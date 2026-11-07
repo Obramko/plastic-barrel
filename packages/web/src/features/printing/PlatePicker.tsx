@@ -1,23 +1,65 @@
-import { CheckmarkFilled, Document, Folder, Search } from '@carbon/icons-react';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  Document,
+  Folder,
+  Grid,
+  List,
+  Search,
+  WarningAlt,
+  ZoomIn,
+} from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Input, Label, SearchField } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
+import { useDates } from '../../app/dates.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
+import { printerFolderQuery } from '../files/queries.ts';
+import { ThumbnailZoom } from '../files/ThumbnailZoom.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import {
+  applyFilters,
+  type Filters,
+  groupPlates,
+  type PlateGroup,
+  type PlateHit,
+  type PlateSort,
+  type PlateTab,
+  searchPlates,
+  sortChoices,
+} from './plateGroups.ts';
 import { type PlateChoice, printerPlatesQuery } from './queries.ts';
 import { useRefusalText } from './refusals.ts';
 import { useHeatingText } from './StrayHeat.tsx';
 import { useStrayHeat } from './useOpenRuns.ts';
 
+const VIEW_KEY = 'pb.platePickerView';
+
+function storedView(): 'list' | 'cards' {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
 export interface PlatePickerProps {
   printer: PrinterView;
-  onPick: (choice: PlateChoice) => void;
+  /** A plate picked under a batch names that batch's order, which the start then puts first. */
+  onPick: (choice: PlateChoice, orderId?: string) => void;
   onPickPlate: (plateId: string) => void;
   onPrintOnce: (file: { path: string; sizeBytes: number; modifiedAt: string }) => void;
   onLinked: (versionId: string) => void;
@@ -25,8 +67,14 @@ export interface PlatePickerProps {
 }
 
 /** A version's thumbnail, or an empty frame for a file without one. */
-export function PlatePicture({ url }: { url: string | null }) {
-  const frame = 'size-11 shrink-0 rounded-control border border-rule bg-surface';
+export function PlatePicture({
+  url,
+  className = 'size-11',
+}: {
+  url: string | null;
+  className?: string;
+}) {
+  const frame = `${className} shrink-0 rounded-control border border-rule bg-surface`;
   return url === null ? (
     <span aria-hidden="true" className={`${frame} flex items-center justify-center text-faint`}>
       <Document size={20} />
@@ -36,48 +84,158 @@ export function PlatePicture({ url }: { url: string | null }) {
   );
 }
 
-function PlateRow({
-  choice,
-  printerName,
-  onPick,
-}: {
-  choice: PlateChoice;
-  printerName: string;
-  onPick: () => void;
-}) {
+/** "16:00" today, "tomorrow 16:00", then "30 Oct, 16:00". */
+function useVisitTime(): (at: string) => string {
+  const { t } = useLingui();
+  const dates = useDates();
+  const now = useNow();
+  const day = (date: Date) =>
+    dates.format(date, { year: 'numeric', month: 'numeric', day: 'numeric' });
+  const nextDay = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  return (at) => {
+    const when = new Date(at);
+    const time = dates.time(when);
+    if (day(when) === day(now)) return time;
+    if (day(when) === day(nextDay)) return t`tomorrow ${time}`;
+    const date = dates.format(when, { day: 'numeric', month: 'short' });
+    return t`${date}, ${time}`;
+  };
+}
+
+/** The planned visit that clears a print started now, and the wait before it. */
+function VisitFit({ fit, inline }: { fit: PlateChoice['fit']; inline?: boolean }) {
   const { t } = useLingui();
   const duration = useDuration();
-  const { versionNumber } = choice;
-  const grams = Math.round(choice.grams);
-  const time = choice.durationS === null ? null : duration(choice.durationS);
+  const visitTime = useVisitTime();
+  if (fit === null) return null;
+  const at = visitTime(fit.visitAt);
+  const wait = duration(fit.waitS);
+  const missed = fit.missedAt === null ? null : visitTime(fit.missedAt);
+  const by = fit.missedByS === null ? '' : duration(fit.missedByS);
   return (
-    <li>
+    <span
+      className={`flex shrink-0 text-sm ${inline ? 'flex-wrap gap-x-1.5' : 'flex-col desk:items-end desk:text-right'} ${fit.close ? 'text-done' : 'text-muted'}`}
+    >
+      <span className="font-medium">{t`visit ${at}`}</span>
+      {missed === null ? (
+        <span>{t`waits ${wait}`}</span>
+      ) : (
+        <span className="text-check">{t`misses the ${missed} visit by ${by}`}</span>
+      )}
+    </span>
+  );
+}
+
+/** Time, grams, version and what the printer holds, in one line. */
+function useFacts(printerName: string): (choice: PlateChoice) => string {
+  const { t } = useLingui();
+  const duration = useDuration();
+  return (choice) => {
+    const { versionNumber, heldVersion } = choice;
+    const grams = Math.round(choice.grams);
+    const time = choice.durationS === null ? null : duration(choice.durationS);
+    const facts =
+      time === null
+        ? t`version ${versionNumber}, ${grams} g`
+        : t`${time}, ${grams} g, version ${versionNumber}`;
+    if (choice.onPrinter) return t`${facts}, on ${printerName}`;
+    return heldVersion === null ? facts : t`${facts}, ${printerName} has version ${heldVersion}`;
+  };
+}
+
+const yields = (choice: PlateChoice) =>
+  choice.parts.map(({ name, count }) => `${name} ×${count}`).join(', ');
+
+function ZoomButton({ choice, onZoom }: { choice: PlateChoice; onZoom: () => void }) {
+  const { t } = useLingui();
+  const name = choice.plateName;
+  if (choice.thumbnailUrl === null) return null;
+  return (
+    <Button
+      variant="plain"
+      size="icon"
+      onPress={onZoom}
+      aria-label={t`Enlarge the picture of ${name}`}
+      className="absolute z-1 size-7 min-h-7 min-w-7"
+    >
+      <ZoomIn size={14} aria-hidden="true" />
+    </Button>
+  );
+}
+
+function PlateRow({
+  choice,
+  why,
+  facts,
+  onPick,
+  onZoom,
+}: {
+  choice: PlateChoice;
+  why?: string | undefined;
+  facts: (choice: PlateChoice) => string;
+  onPick: () => void;
+  onZoom: () => void;
+}) {
+  const given = yields(choice);
+  return (
+    <li className="relative [&>button:first-child]:top-11 [&>button:first-child]:left-11">
+      <ZoomButton choice={choice} onZoom={onZoom} />
       <Button
         variant="plain"
         onPress={onPick}
-        className="flex min-h-16 w-full items-center gap-4 text-left"
+        className="flex min-h-20 w-full items-center gap-x-3 gap-y-1 whitespace-normal text-left"
       >
-        <PlatePicture url={choice.thumbnailUrl} />
-        <span className="flex min-w-0 grow flex-col">
-          <span className="truncate font-medium text-text">{choice.plateName}</span>
-          <span className="text-muted text-sm">
-            {time === null
-              ? t`version ${versionNumber}, ${grams} g`
-              : t`version ${versionNumber}, ${time}, ${grams} g`}
+        <PlatePicture url={choice.thumbnailUrl} className="size-16" />
+        <span className="flex min-w-0 flex-1 flex-col whitespace-normal">
+          <span className="break-words font-medium text-text">{choice.plateName}</span>
+          {given !== '' && <span className="text-sm text-text">{given}</span>}
+          <span className="text-muted text-sm">{facts(choice)}</span>
+          {why !== undefined && <span className="text-muted text-sm">{why}</span>}
+          <span className="desk:hidden">
+            <VisitFit fit={choice.fit} inline />
           </span>
         </span>
-        {choice.onPrinter && (
-          <span className="flex shrink-0 items-center gap-1.5 text-sm">
-            <CheckmarkFilled size={16} aria-hidden="true" className="text-done" />
-            <Trans>on {printerName} already</Trans>
-          </span>
-        )}
+        <span className="hidden desk:block">
+          <VisitFit fit={choice.fit} />
+        </span>
       </Button>
     </li>
   );
 }
 
-/** "Print" on a printer's page: the plates it can print, and its files behind a button (D1). */
+function PlateCard({
+  choice,
+  facts,
+  onPick,
+  onZoom,
+}: {
+  choice: PlateChoice;
+  facts: (choice: PlateChoice) => string;
+  onPick: () => void;
+  onZoom: () => void;
+}) {
+  return (
+    <li className="relative [&>button:first-child]:top-3 [&>button:first-child]:right-3">
+      <ZoomButton choice={choice} onZoom={onZoom} />
+      <Button
+        variant="plain"
+        onPress={onPick}
+        className="flex h-full w-full flex-col items-stretch gap-1.5 whitespace-normal p-2.5 text-left"
+      >
+        <PlatePicture url={choice.thumbnailUrl} className="aspect-square w-full" />
+        <span className="line-clamp-2 whitespace-normal break-words font-medium text-text">
+          {choice.plateName}
+        </span>
+        <span className="whitespace-normal text-muted text-sm">{facts(choice)}</span>
+        <span className="mt-auto">
+          <VisitFit fit={choice.fit} inline />
+        </span>
+      </Button>
+    </li>
+  );
+}
+
+/** "Print" on a printer's page: one list of plates, grouped, filtered and sorted (F89). */
 export function PlatePicker({
   printer,
   onPick,
@@ -92,16 +250,330 @@ export function PlatePicker({
   const refusalText = useRefusalText(printerName);
   const heatingText = useHeatingText(printer);
   const stray = useStrayHeat()(printer);
+  const visitTime = useVisitTime();
+  const dates = useDates();
+  const facts = useFacts(printerName);
   const plates = useQuery(printerPlatesQuery(api, printer.id));
   const [search, setSearch] = useState('');
   const [filesOpen, setFilesOpen] = useState(false);
-  const needle = search.trim().toLocaleLowerCase();
-  const listed = (plates.data?.printable ?? []).filter((choice) =>
-    choice.plateName.toLocaleLowerCase().includes(needle),
-  );
-  const refusals = plates.data?.refusals ?? [];
+  const [chosenTab, setTab] = useState<PlateTab | null>(null);
+  const [view, setView] = useState(storedView);
+  const [filters, setFilters] = useState<Filters>({ customerId: '', productId: '', spool: false });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [chosenSort, setSort] = useState<PlateSort | null>(null);
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const [zoomed, setZoomed] = useState<PlateChoice | null>(null);
+  const searching = search.trim() !== '';
+  const rootFiles = useQuery({ ...printerFolderQuery(api, printer.id, ''), enabled: searching });
+
+  const data = plates.data;
+  const printable = data?.printable ?? [];
+  const needs = data?.needs ?? [];
+  const visits = data?.visits ?? [];
+  const refusals = data?.refusals ?? [];
   const writesOff = refusals.includes('print_writes_off');
-  const count = listed.length;
+  const tab = chosenTab ?? (needs.length > 0 ? 'need' : 'products');
+  const sort = chosenSort ?? (visits.length > 0 ? 'visit' : 'longest');
+  const filterCount =
+    (filters.customerId === '' ? 0 : 1) +
+    (filters.productId === '' ? 0 : 1) +
+    (filters.spool ? 1 : 0);
+  const filtered = applyFilters(printable, filters);
+  const groups = groupPlates(tab, filtered, needs, filters).map((group) => ({
+    ...group,
+    choices: sortChoices(group.choices, sort, group.need),
+  }));
+  /** Whether a batch has plates on this printer, whatever the filters hide. */
+  const hasPlates = (need: PlateGroup['need']) =>
+    printable.some((choice) =>
+      choice.parts.some((part) => need?.parts.some((entry) => entry.partId === part.partId)),
+    );
+  const shownCount = new Set(groups.flatMap((group) => group.choices.map((c) => c.plateId))).size;
+
+  const pick = (choice: PlateChoice, group?: PlateGroup) => onPick(choice, group?.need?.orderId);
+  const setView_ = (next: 'list' | 'cards') => {
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // A browser without storage keeps the view for this dialog.
+    }
+  };
+  const reset = () => setFilters({ customerId: '', productId: '', spool: false });
+
+  const list = (choices: PlateChoice[], group?: PlateGroup) =>
+    view === 'cards' ? (
+      <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 desk:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+        {choices.map((choice) => (
+          <PlateCard
+            key={choice.plateId}
+            choice={choice}
+            facts={facts}
+            onPick={() => pick(choice, group)}
+            onZoom={() => setZoomed(choice)}
+          />
+        ))}
+      </ul>
+    ) : (
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {choices.map((choice) => (
+          <PlateRow
+            key={choice.plateId}
+            choice={choice}
+            facts={facts}
+            onPick={() => pick(choice, group)}
+            onZoom={() => setZoomed(choice)}
+          />
+        ))}
+      </ul>
+    );
+
+  const groupTitle = (group: PlateGroup) => {
+    if (group.need !== null) {
+      const { orderName, batchNumber } = group.need;
+      return t`${orderName}, batch ${batchNumber}`;
+    }
+    return group.title ?? (tab === 'products' ? t`No product` : t`No parts`);
+  };
+  const lacking = (group: PlateGroup) => {
+    const missing = group.need?.parts
+      .map(({ name, remaining }) => `${name} ${remaining}`)
+      .join(', ');
+    return missing === undefined ? null : t`short of ${missing}`;
+  };
+  const isOpen = (group: PlateGroup, index: number) =>
+    toggled[group.key] ?? (tab === 'need' || index === 0);
+
+  const groupList = groups.map((group, index) => {
+    const open = isOpen(group, index);
+    const count = group.choices.length;
+    const deadline = group.need?.deadline ?? null;
+    const by =
+      deadline === null
+        ? null
+        : (() => {
+            const day = dates.format(new Date(deadline), { day: 'numeric', month: 'short' });
+            return t`by ${day}`;
+          })();
+    return (
+      <section
+        key={group.key}
+        className="flex flex-col gap-1 border-rule border-b pb-2 last:border-b-0"
+      >
+        <h3 className="m-0 text-base">
+          <Button
+            variant="quiet"
+            aria-expanded={open}
+            onPress={() => setToggled((was) => ({ ...was, [group.key]: !open }))}
+            className="flex min-h-11 w-full items-center gap-2 whitespace-normal px-0 text-left"
+          >
+            {open ? (
+              <ChevronDown size={16} aria-hidden="true" />
+            ) : (
+              <ChevronRight size={16} aria-hidden="true" />
+            )}
+            <span className="flex min-w-0 grow flex-col whitespace-normal">
+              <span className="break-words font-semibold text-text">{groupTitle(group)}</span>
+              {lacking(group) !== null && (
+                <span className="text-meta text-muted">{lacking(group)}</span>
+              )}
+            </span>
+            <span className="shrink-0 text-meta text-muted">
+              {by ?? t({ message: plural(count, { one: '# plate', other: '# plates' }) })}
+            </span>
+          </Button>
+        </h3>
+        {open && group.need?.spoolRefused === true && (
+          <p className="m-0 flex items-start gap-2 pl-6 text-check">
+            <WarningAlt size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+            {t`The order does not take the spool on ${printerName}.`}
+          </p>
+        )}
+        {open && count === 0 && group.need !== null && (
+          <p className="m-0 pl-6 text-muted">
+            {hasPlates(group.need)
+              ? t`The filters hide the plates of this order.`
+              : t`No plate of this order prints on ${printerName}.`}
+          </p>
+        )}
+        {open && count > 0 && <div className="pl-6">{list(group.choices, group)}</div>}
+      </section>
+    );
+  });
+
+  const hits: PlateHit[] = searching ? searchPlates(filtered, search) : [];
+  const needle = search.trim().toLocaleLowerCase();
+  const files = searching
+    ? (rootFiles.data?.files ?? []).filter((file) => file.name.toLocaleLowerCase().includes(needle))
+    : [];
+  const elsewhere = searching
+    ? (data?.elsewhere ?? []).filter((plate) =>
+        plate.plateName.toLocaleLowerCase().includes(needle),
+      )
+    : [];
+  const whyText = (hit: PlateHit) => {
+    if (hit.why === null) return undefined;
+    const { kind, text } = hit.why;
+    if (kind === 'part') return t`part: ${text}`;
+    return kind === 'product' ? t`product: ${text}` : t`file: ${text}`;
+  };
+
+  const results = (
+    <>
+      {hits.length + files.length > 0 && (
+        <p className="m-0 text-muted">
+          {t({ message: plural(hits.length, { one: '# plate', other: '# plates' }) })}
+          {files.length > 0 &&
+            `, ${t({ message: plural(files.length, { one: '# file', other: '# files' }) })}`}
+        </p>
+      )}
+      {hits.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {hits.map((hit) => (
+            <PlateRow
+              key={hit.choice.plateId}
+              choice={hit.choice}
+              why={whyText(hit)}
+              facts={facts}
+              onPick={() => pick(hit.choice)}
+              onZoom={() => setZoomed(hit.choice)}
+            />
+          ))}
+        </ul>
+      )}
+      {files.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h3 className="m-0 font-semibold text-base">{t`Files on ${printerName}`}</h3>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {files.map((file) => (
+              <li key={file.path} className="border-rule border-t py-1">
+                <Button
+                  variant="quiet"
+                  onPress={() => setFilesOpen(true)}
+                  className="mono w-full justify-start break-all text-left"
+                >
+                  {file.name}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {hits.length === 0 && files.length === 0 && (
+        <div className="flex flex-col items-start gap-2 py-4">
+          <p className="m-0 font-semibold">{t`Nothing for “${search}” on ${printerName}`}</p>
+          {elsewhere[0] !== undefined &&
+            (() => {
+              const { profileName } = elsewhere[0];
+              const count = elsewhere.length;
+              return (
+                <p className="m-0 text-muted">
+                  {t({
+                    message: plural(count, {
+                      one: `${profileName} has # plate with this name. A file prints only on printers of its profile.`,
+                      other: `${profileName} has # plates with this name. A file prints only on printers of its profile.`,
+                    }),
+                  })}
+                </p>
+              );
+            })()}
+          <Button variant="plain" onPress={() => setSearch('')}>
+            {t`Clear the search`}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
+  const nothingYet = data !== undefined && printable.length === 0 && needs.length === 0;
+  const filteredOut = filterCount > 0 && shownCount === 0;
+
+  const body = nothingYet ? (
+    <div className="flex flex-col items-start gap-2 py-4">
+      <p className="m-0 font-semibold">{t`No plate can print on ${printerName} now.`}</p>
+      <p className="m-0 text-muted">
+        {t`Slice a file for this profile and link it, or print a file that is on ${printerName} already.`}
+      </p>
+      <Link to="/plates" className="underline">
+        {t`Go to plates`}
+      </Link>
+    </div>
+  ) : searching ? (
+    results
+  ) : filteredOut ? (
+    <div className="flex flex-col items-start gap-2 py-4">
+      <p className="m-0 font-semibold">{t`No plate fits these filters`}</p>
+      <Button variant="plain" onPress={reset}>
+        {t`Reset the filters`}
+      </Button>
+    </div>
+  ) : tab === 'need' && needs.length === 0 ? (
+    <div className="flex flex-col items-start gap-2 py-4">
+      <p className="m-0 font-semibold">{t`No order needs anything now`}</p>
+      <p className="m-0 text-muted">
+        {t`Every open batch has its parts or running prints that will give them.`}
+      </p>
+      <Button variant="plain" onPress={() => setTab('products')}>
+        {t`Show products`}
+      </Button>
+    </div>
+  ) : (
+    <>
+      {filterCount > 0 && (
+        <p className="m-0 text-muted">{t`${shownCount} of ${printable.length} plates`}</p>
+      )}
+      {tab === 'all' ? list(groups[0]?.choices ?? []) : groupList}
+      {tab === 'products' && (data?.withoutPlates.length ?? 0) > 0 && (
+        <p className="m-0 text-meta text-muted">
+          {(() => {
+            const names = data?.withoutPlates.map(({ name }) => name).join(', ') ?? '';
+            return t`No plates for ${printerName}: ${names}.`;
+          })()}
+        </p>
+      )}
+    </>
+  );
+
+  const customerOptions = [
+    { id: '', label: t`all` },
+    ...(data?.customers ?? []).map(({ id, name }) => ({ id, label: name })),
+  ];
+  const productOptions = [
+    { id: '', label: t`all` },
+    ...[...new Map(printable.flatMap((c) => c.products).map((p) => [p.id, p])).values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ id, name }) => ({ id, label: name })),
+  ];
+  const filterFields = (
+    <>
+      <Select
+        labelSize="small"
+        label={t`Customer`}
+        options={customerOptions}
+        value={filters.customerId}
+        onChange={(customerId) => setFilters((was) => ({ ...was, customerId }))}
+      />
+      <Select
+        labelSize="small"
+        label={t`Product`}
+        options={productOptions}
+        value={filters.productId}
+        onChange={(productId) => setFilters((was) => ({ ...was, productId }))}
+      />
+      <Checkbox
+        isSelected={filters.spool}
+        onChange={(spool) => setFilters((was) => ({ ...was, spool }))}
+      >
+        {t`Fits the spool on ${printerName}`}
+      </Checkbox>
+      {filterCount > 0 && (
+        <Button variant="quiet" onPress={reset}>
+          {t`Reset the filters`}
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <Modal
       title={t`Print on ${printerName}`}
@@ -109,7 +581,7 @@ export function PlatePicker({
       onOpenChange={(open) => !open && onClose()}
       wide
     >
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-3">
         <PrinterSays printer={printer} />
         {refusals.map((refusal) => (
           <Alert key={refusal} tone="warning">
@@ -125,74 +597,159 @@ export function PlatePicker({
             )}
           </Alert>
         ))}
-        <SearchField
-          aria-label={t`Search plates and files`}
-          value={search}
-          onChange={setSearch}
-          className="relative"
-        >
-          <Label className="sr-only">
-            <Trans>Search plates and files</Trans>
-          </Label>
-          <Input
-            placeholder={t`Search plates and files`}
-            className="min-h-11 w-full rounded-control border border-rule bg-surface px-3 pr-9 text-text"
-          />
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="-translate-y-1/2 absolute top-1/2 right-3 text-muted"
-          />
-        </SearchField>
-        {plates.isError && (
-          <Alert tone="error">
-            <Trans>Could not read the plates.</Trans>
-          </Alert>
-        )}
-        <h3 className="m-0 text-base">
-          <Trans>Plates</Trans> <span className="text-muted">{count}</span>
-        </h3>
-        {plates.data !== undefined && count === 0 && (
-          <p className="m-0 text-muted">
-            <Trans>No plate can print on {printerName} now.</Trans>
-          </p>
-        )}
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {listed.map((choice) => (
-            <PlateRow
-              key={choice.plateId}
-              choice={choice}
+        {filesOpen ? (
+          <>
+            <div>
+              <Button variant="quiet" onPress={() => setFilesOpen(false)} className="px-0">
+                <ArrowLeft size={16} aria-hidden="true" />
+                {t`Back to plates`}
+              </Button>
+            </div>
+            <PrinterFileBrowser
+              printerId={printer.id}
               printerName={printerName}
-              onPick={() => onPick(choice)}
+              mode="pick"
+              onChoosePlate={onPickPlate}
+              onLinked={onLinked}
+              {...(writesOff ? {} : { onPrintOnce })}
             />
-          ))}
-        </ul>
-        <div>
-          <Button
-            variant="plain"
-            aria-expanded={filesOpen}
-            onPress={() => setFilesOpen((was) => !was)}
-          >
-            <Folder size={16} aria-hidden="true" />
-            <Trans>Files on {printerName}</Trans>
-          </Button>
-        </div>
-        {filesOpen && (
-          <PrinterFileBrowser
-            printerId={printer.id}
-            printerName={printerName}
-            mode="pick"
-            onChoosePlate={onPickPlate}
-            onLinked={onLinked}
-            {...(writesOff ? {} : { onPrintOnce })}
-          />
+          </>
+        ) : (
+          <>
+            <div className="-mx-4 desk:-mx-6 sticky top-0 z-10 flex flex-col gap-2 border-rule border-b bg-surface px-4 pb-3 desk:px-6">
+              <SearchField
+                aria-label={t`Plate, part, product or file`}
+                value={search}
+                onChange={setSearch}
+                className="relative"
+              >
+                <Label className="sr-only">
+                  <Trans>Plate, part, product or file</Trans>
+                </Label>
+                <Input
+                  placeholder={t`Plate, part, product or file`}
+                  className="min-h-11 w-full rounded-control border border-rule bg-field px-3 pl-9 text-text"
+                />
+                <Search
+                  size={16}
+                  aria-hidden="true"
+                  className="-translate-y-1/2 absolute top-1/2 left-3 text-muted"
+                />
+              </SearchField>
+              {!nothingYet && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!searching && (
+                      <SegmentedControl<PlateTab>
+                        label={t`Group plates by`}
+                        labelHidden
+                        value={tab}
+                        onChange={setTab}
+                        options={[
+                          {
+                            id: 'need',
+                            label: needs.length > 0 ? t`Needed now ${needs.length}` : t`Needed now`,
+                          },
+                          { id: 'products', label: t`Products` },
+                          { id: 'parts', label: t`Parts` },
+                          { id: 'all', label: t`All` },
+                        ]}
+                      />
+                    )}
+                    <div className="flex w-full min-w-0 items-center justify-end gap-2 desk:w-auto desk:flex-1">
+                      <Button
+                        variant="plain"
+                        aria-expanded={filtersOpen}
+                        onPress={() => setFiltersOpen((was) => !was)}
+                        className="desk:hidden"
+                      >
+                        {filterCount > 0 ? t`Filters ${filterCount}` : t`Filters`}
+                      </Button>
+                      <Select
+                        className="min-w-0 flex-1 desk:flex-none"
+                        label={t`Sort`}
+                        labelHidden
+                        options={[
+                          ...(visits.length > 0
+                            ? [{ id: 'visit', label: t`closest to a visit` }]
+                            : []),
+                          { id: 'longest', label: t`longest` },
+                          { id: 'quickest', label: t`quickest` },
+                          ...(tab === 'need' ? [{ id: 'covers', label: t`covers the most` }] : []),
+                          { id: 'name', label: t`by name` },
+                        ]}
+                        value={sort}
+                        onChange={(next) => setSort(next as PlateSort)}
+                      />
+                      {!searching && (
+                        <div className="flex shrink-0 rounded-control border border-rule">
+                          <Button
+                            variant={view === 'list' ? 'plain' : 'quiet'}
+                            size="icon"
+                            aria-label={t`List`}
+                            aria-pressed={view === 'list'}
+                            onPress={() => setView_('list')}
+                          >
+                            <List size={16} aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant={view === 'cards' ? 'plain' : 'quiet'}
+                            size="icon"
+                            aria-label={t`Cards`}
+                            aria-pressed={view === 'cards'}
+                            onPress={() => setView_('cards')}
+                          >
+                            <Grid size={16} aria-hidden="true" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div
+                    className={`${filtersOpen ? 'flex flex-col items-stretch' : 'hidden'} gap-x-3 gap-y-1 desk:flex desk:flex-row desk:flex-wrap desk:items-center`}
+                  >
+                    {filterFields}
+                  </div>
+                </>
+              )}
+            </div>
+            {plates.isError && (
+              <Alert tone="error">
+                <Trans>Could not read the plates.</Trans>
+              </Alert>
+            )}
+            {visits.length > 0 && !searching && (
+              <p className="m-0 text-sm">
+                <span className="text-muted">{t`Next visits:`}</span>{' '}
+                {visits
+                  .slice(0, 4)
+                  .map(({ at, printers }) => `${visitTime(at)} (${printers})`)
+                  .join(', ')}
+              </p>
+            )}
+            {body}
+          </>
         )}
-        <div className="flex justify-end">
+        <div className="-mx-4 desk:-mx-6 sticky bottom-0 z-10 flex items-center gap-2 border-rule border-t bg-surface px-4 pt-3 desk:px-6">
+          {!filesOpen && (
+            <Button variant="plain" onPress={() => setFilesOpen(true)}>
+              <Folder size={16} aria-hidden="true" />
+              <Trans>Files on {printerName}</Trans>
+            </Button>
+          )}
+          <span className="grow" />
           <Button variant="quiet" onPress={onClose}>
             <Trans>Cancel</Trans>
           </Button>
         </div>
       </div>
+      {zoomed !== null && zoomed.thumbnailUrl !== null && (
+        <ThumbnailZoom
+          name={zoomed.plateName}
+          url={zoomed.thumbnailUrl}
+          onClose={() => setZoomed(null)}
+        />
+      )}
     </Modal>
   );
 }

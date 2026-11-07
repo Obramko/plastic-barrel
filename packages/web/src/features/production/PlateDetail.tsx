@@ -16,7 +16,6 @@ import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
-import { NameDialog } from './NameDialog.tsx';
 import { ArchiveButton } from './PartDetail.tsx';
 import { yieldChips } from './PlatesView.tsx';
 import {
@@ -27,6 +26,7 @@ import {
   partsQuery,
   platesQuery,
 } from './queries.ts';
+import { RenamePlateDialog } from './RenamePlateDialog.tsx';
 
 type Version = Plate['versions'][number];
 
@@ -155,15 +155,13 @@ export function PlateDetail({ plateId }: { plateId: string }) {
         onClose={() => setTarget(null)}
         onChanged={replace}
       />
-      <NameDialog
-        title={t`Rename the plate`}
-        isOpen={renaming}
-        onClose={() => setRenaming(false)}
-        label={t`Name`}
-        initial={plate.name}
-        submitLabel={t`Save`}
-        onSubmit={(name) => patch({ name })}
-      />
+      {renaming && (
+        <RenamePlateDialog
+          plate={plate}
+          onClose={() => setRenaming(false)}
+          onSubmit={(name) => patch({ name })}
+        />
+      )}
     </>
   );
 }

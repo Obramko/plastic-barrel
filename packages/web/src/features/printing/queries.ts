@@ -52,7 +52,7 @@ export function printerPlatesQuery(api: Api, printerId: string) {
 export function startPreviewQuery(
   api: Api,
   printerId: string,
-  target: { versionId: string } | { path: string },
+  target: { versionId: string; orderId?: string } | { path: string },
 ) {
   return queryOptions({
     queryKey: [...PRINT_START_KEY, printerId, 'preview', target],

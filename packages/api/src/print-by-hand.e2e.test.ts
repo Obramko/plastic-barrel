@@ -35,6 +35,8 @@ function slicerUpload(segment: string, key: string, bytes: Buffer) {
 
 beforeAll(async () => {
   farm = await printFarm();
+  // This run follows a re-slice that becomes a version by itself.
+  await farm.t.settings.setFarm({ plateAutoVersion: 'on' }, farm.t.clock.now());
   await farm.t.createUser('whiskers', 'purr-purr', ['admin']);
   await farm.t.createUser('mittens', 'mew-mew-mew', ['operator']);
   admin = await farm.t.login('whiskers', 'purr-purr');

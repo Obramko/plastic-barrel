@@ -157,19 +157,26 @@ export function matchProfile(
   return { profileId: fitting.length === 1 ? (fitting[0]?.id ?? null) : null, mismatch: null };
 }
 
-/** The active plate of the profile with this name, trimmed and in any case; null without one. */
+/**
+ * The active plate of the profile with this name, trimmed and in any case, or else the one whose
+ * newest version came from a file of this name (`lastFiles`, by plate id). Null without one, and
+ * when two fit: a guess would make a version of the wrong plate.
+ */
 export function matchPlate(
   baseName: string,
   plates: Array<{ id: string; name: string; printerProfileId: string; archived: boolean }>,
   profileId: string | null,
+  lastFiles: ReadonlyMap<string, string> = new Map(),
 ): string | null {
   if (profileId === null) return null;
-  return (
-    plates.find(
-      (plate) =>
-        !plate.archived && plate.printerProfileId === profileId && same(plate.name, baseName),
-    )?.id ?? null
-  );
+  const active = plates.filter((plate) => !plate.archived && plate.printerProfileId === profileId);
+  const named = active.filter((plate) => same(plate.name, baseName));
+  if (named.length > 0) return named.length === 1 ? (named[0]?.id ?? null) : null;
+  const fromFile = active.filter((plate) => {
+    const file = lastFiles.get(plate.id);
+    return file !== undefined && same(plateBaseName(file), baseName);
+  });
+  return fromFile.length === 1 ? (fromFile[0]?.id ?? null) : null;
 }
 
 /**
@@ -191,22 +198,37 @@ const NOT_A_PART = /\b(purge|wipe|prime)\b/i;
 /**
  * The part each object prints (M2b spec 2.4): the previous version's part for the same object
  * name first, then the part named like the object without its number, else nothing with the name
- * a new part would get. A purge or wipe tower is no part.
+ * a new part would get. A purge or wipe tower is no part. An object named only by a number is a
+ * copy of the object above it, as a slicer numbers them after the first.
  */
 export function proposeObjectMap(
   objects: string[],
   parts: Array<{ id: string; name: string }>,
   previous: Array<{ name: string; partId: string | null }> | null,
 ): UploadProposal['objectMap'] {
-  return objects.map((object) => {
-    const before = previous?.find((entry) => entry.name === object);
-    if (before !== undefined) return { object, partId: before.partId, newPartName: null };
-    const base = objectBaseName(object);
-    const part = parts.find((candidate) => same(candidate.name, base));
-    if (part !== undefined) return { object, partId: part.id, newPartName: null };
-    if (NOT_A_PART.test(base) || base === '') return { object, partId: null, newPartName: null };
-    return { object, partId: null, newPartName: base.charAt(0).toUpperCase() + base.slice(1) };
-  });
+  const proposed: UploadProposal['objectMap'] = [];
+  for (const object of objects) {
+    proposed.push(proposeObject(object, parts, previous, proposed.at(-1)));
+  }
+  return proposed;
+}
+
+function proposeObject(
+  object: string,
+  parts: Array<{ id: string; name: string }>,
+  previous: Array<{ name: string; partId: string | null }> | null,
+  above: UploadProposal['objectMap'][number] | undefined,
+): UploadProposal['objectMap'][number] {
+  const before = previous?.find((entry) => entry.name === object);
+  if (before !== undefined) return { object, partId: before.partId, newPartName: null };
+  const base = objectBaseName(object);
+  if (/^\d+$/.test(base) && above !== undefined && (above.partId ?? above.newPartName) !== null) {
+    return { ...above, object };
+  }
+  const part = parts.find((candidate) => same(candidate.name, base));
+  if (part !== undefined) return { object, partId: part.id, newPartName: null };
+  if (NOT_A_PART.test(base) || base === '') return { object, partId: null, newPartName: null };
+  return { object, partId: null, newPartName: base.charAt(0).toUpperCase() + base.slice(1) };
 }
 
 function sameObjects(analysis: Pick<GcodeAnalysis, 'objects'>, newest: NewestVersion): boolean {

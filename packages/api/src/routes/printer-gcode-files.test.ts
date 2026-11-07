@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { rectangleBed } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrinterFileService } from '../printer-files.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
+
+/** Counts how often Luna's folders are read. */
+function readsOfFolders() {
+  const adapter = t.farm.adapter(luna) as { gcodeFolder: (dir: string) => Promise<unknown> };
+  return vi.spyOn(adapter, 'gcodeFolder');
+}
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -134,7 +140,7 @@ describe("a printer's files", () => {
       recorded: null,
       adopted: false,
       wanted: null,
-      thumbnailUrl: `/api/printers/${luna}/gcode-files/thumbnail?path=wand.gcode`,
+      thumbnailUrl: `/api/printers/${luna}/gcode-files/thumbnail?path=wand.gcode&v=1800000000000`,
     });
     expect(files[0]).toMatchObject({ path: 'no-picture.gcode', thumbnailUrl: null, slicer: null });
   });
@@ -168,6 +174,54 @@ describe("a printer's files", () => {
     expect(shown.headers['content-type']).toBe('image/png');
     expect(new Uint8Array(shown.rawPayload)).toEqual(PICTURE);
     expect((await call('GET', viewer, `${url}?path=no-picture.gcode`)).statusCode).toBe(404);
+  });
+
+  it('a thumbnail read after its folder does not list the folder again', async () => {
+    await list();
+    const reads = readsOfFolders();
+    const url = `/api/printers/${luna}/gcode-files/thumbnail?path=wand.gcode`;
+    expect((await call('GET', viewer, url)).statusCode).toBe(200);
+    expect((await call('GET', viewer, url)).statusCode).toBe(200);
+    expect(reads).not.toHaveBeenCalled();
+    reads.mockRestore();
+  });
+
+  it('a thumbnail with its file’s version may be cached, one without may not', async () => {
+    const url = `/api/printers/${luna}/gcode-files/thumbnail?path=wand.gcode`;
+    const versioned = await call('GET', viewer, `${url}&v=1800000000000`);
+    expect(versioned.headers['cache-control']).toBe('private, max-age=86400');
+    expect((await call('GET', viewer, url)).headers['cache-control']).toBeUndefined();
+  });
+
+  it('a folder’s pictures come from one read, the newest four at most', async () => {
+    for (const [i, name] of ['a', 'b', 'c', 'd', 'e'].entries()) {
+      const path = `pictures/${name}.gcode`;
+      sim.files.put(path, WAND, 1_800_000_000 + i);
+      sim.files.setMetadata(path, {
+        thumbnails: [{ width: 32, height: 32, size: 7, relative_path: `.thumbs/${name}.png` }],
+      });
+    }
+    sim.files.put('pictures/plain.gcode', WAND, 1_900_000_000);
+    const reads = readsOfFolders();
+    const answer = await call(
+      'GET',
+      viewer,
+      `/api/printers/${luna}/gcode-files/pictures?dir=pictures`,
+    );
+    expect(answer.statusCode).toBe(200);
+    const urls: string[] = answer.json().urls;
+    expect(urls.map((url) => /path=pictures%2F(\w)/.exec(url)?.[1])).toEqual(['e', 'd', 'c', 'b']);
+    expect(reads).toHaveBeenCalledTimes(1);
+    reads.mockRestore();
+  });
+
+  it('a folder without pictures has none', async () => {
+    const answer = await call(
+      'GET',
+      viewer,
+      `/api/printers/${luna}/gcode-files/pictures?dir=${encodeURIComponent('Cat Café')}`,
+    );
+    expect(answer.json()).toEqual({ urls: [] });
   });
 
   it('a viewer cannot import', async () => {

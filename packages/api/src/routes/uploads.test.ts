@@ -231,6 +231,103 @@ describe('upload routes', () => {
     expect(again.json().code).toBe('upload_decided');
   });
 
+  it('confirm makes a new product with its parts in one go', async () => {
+    const uploaded = await upload(admin, unique(WAND, 'new product'), 'Product set.gcode');
+    const id = uploaded.json().result.upload.id;
+    const body = await wandConfirm(id, 'Product set');
+    const confirmed = await send('POST', `/api/uploads/${id}/confirm`, admin, {
+      ...body,
+      products: [
+        {
+          product: { name: 'Laser mouse' },
+          lines: [{ part: { newPart: 'Product set handle' }, quantity: 2 }],
+        },
+      ],
+    });
+    expect(confirmed.statusCode).toBe(201);
+    const products = (await send('GET', '/api/products', admin)).json();
+    const parts = (await send('GET', '/api/parts', admin)).json();
+    const handle = parts.find((p: { name: string }) => p.name === 'Product set handle');
+    expect(products.find((p: { name: string }) => p.name === 'Laser mouse')).toMatchObject({
+      lines: [{ partId: handle.id, quantity: 2, margin: null }],
+    });
+  });
+
+  it('confirm adds a part to an existing product and keeps its lines', async () => {
+    const parts = (await send('GET', '/api/parts', admin)).json();
+    const kept = parts.find((p: { name: string }) => p.name === 'Product set handle');
+    const product = (
+      await send('POST', '/api/products', admin, {
+        name: 'Cat wand',
+        lines: [{ partId: kept.id, quantity: 1, margin: null }],
+      })
+    ).json();
+    const uploaded = await upload(admin, unique(WAND, 'existing product'), 'Wand extra.gcode');
+    const id = uploaded.json().result.upload.id;
+    const confirmed = await send('POST', `/api/uploads/${id}/confirm`, admin, {
+      ...(await wandConfirm(id, 'Wand extra')),
+      products: [
+        {
+          product: { id: product.id },
+          lines: [
+            { part: { id: kept.id }, quantity: 5 },
+            { part: { newPart: 'Wand extra handle' }, quantity: 3 },
+          ],
+        },
+      ],
+    });
+    expect(confirmed.statusCode).toBe(201);
+    const after = (await send('GET', `/api/products/${product.id}`, admin)).json();
+    expect(after.lines.map((line: { quantity: number }) => line.quantity).sort()).toEqual([1, 3]);
+  });
+
+  it('a person without catalog.manage cannot make a product at linking', async () => {
+    const uploaded = await upload(operator, unique(WAND, 'no right'), 'No right.gcode');
+    const id = uploaded.json().result.upload.id;
+    const refused = await send('POST', `/api/uploads/${id}/confirm`, operator, {
+      ...(await wandConfirm(id, 'No right')),
+      products: [
+        {
+          product: { name: 'Bell' },
+          lines: [{ part: { newPart: 'No right handle' }, quantity: 1 }],
+        },
+      ],
+    });
+    expect(refused.statusCode).toBe(403);
+    expect((await send('GET', `/api/uploads/${id}`, operator)).json().state).toBe('waiting');
+  });
+
+  it('a refused product leaves no plate behind', async () => {
+    const uploaded = await upload(admin, unique(WAND, 'bad line'), 'Bad line.gcode');
+    const id = uploaded.json().result.upload.id;
+    const refused = await send('POST', `/api/uploads/${id}/confirm`, admin, {
+      ...(await wandConfirm(id, 'Bad line')),
+      products: [
+        {
+          product: { name: 'Bell' },
+          lines: [{ part: { newPart: 'Nothing like it' }, quantity: 1 }],
+        },
+      ],
+    });
+    expect(refused.statusCode).toBe(400);
+    const plates = (await send('GET', '/api/plates', admin)).json();
+    expect(plates.some((p: { name: string }) => p.name === 'Bad line')).toBe(false);
+  });
+
+  it('a re-slice finds a plate renamed since by the file of its newest version', async () => {
+    const first = await upload(operator, unique(WAND, 'renamed one'), 'wand-handles-x4.gcode');
+    const id = first.json().result.upload.id;
+    const made = await send(
+      'POST',
+      `/api/uploads/${id}/confirm`,
+      operator,
+      await wandConfirm(id, 'Cat wand – Wand handle x4 – Cat Tower 0.4, PLA'),
+    );
+    const { plateId } = made.json();
+    const second = await upload(operator, unique(WAND, 'renamed two'), 'wand-handles-x4 v2.gcode');
+    expect(second.json().result.upload.proposal.plateId).toBe(plateId);
+  });
+
   it('a confirmation with other objects answers 400 invalid_object_map', async () => {
     const received = (await upload(operator, unique(WAND, 'objects'), 'Odd wand x4.gcode')).json()
       .result.upload;
@@ -283,6 +380,8 @@ describe('upload routes', () => {
       id: catTower,
       name: 'Cat Tower 0.4',
       modelName: 'Cat Tower',
+      nozzleDiameters: [0.4],
+      nozzleType: null,
     });
     expect(detail.candidates.filamentProfiles.map((p: { name: string }) => p.name)).toContain(
       'Cat PLA Black',

@@ -5517,6 +5517,662 @@
         }
       }
     },
+    "/api/printers/{id}/gcode-files/pictures": {
+      "get": {
+        "summary": "The thumbnails of a folder’s newest files, for its card",
+        "tags": [
+          "printers"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "dir",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "urls"
+                  ],
+                  "properties": {
+                    "urls": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "several_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "several_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "several_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/printers/{id}/gcode-files/thumbnail": {
       "get": {
         "summary": "The thumbnail of a file on a printer",
@@ -5531,6 +6187,15 @@
             "in": "query",
             "name": "path",
             "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "v",
+            "required": false,
+            "description": "The file’s time, as `thumbnailUrl` gives it: a new file is a new address, so the answer may be cached."
           },
           {
             "schema": {
@@ -58434,7 +59099,9 @@
                                 "required": [
                                   "id",
                                   "name",
-                                  "modelName"
+                                  "modelName",
+                                  "nozzleDiameters",
+                                  "nozzleType"
                                 ],
                                 "properties": {
                                   "id": {
@@ -58446,6 +59113,22 @@
                                   },
                                   "modelName": {
                                     "type": "string"
+                                  },
+                                  "nozzleDiameters": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "nozzleType": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 }
                               }
@@ -59221,7 +59904,7 @@
         "tags": [
           "uploads"
         ],
-        "description": "Links a waiting upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4). New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `foreign_profile` for a filament profile of another printer profile, and the plate rules’ codes.",
+        "description": "Links a waiting upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4). New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -59345,6 +60028,97 @@
                     },
                     "maxItems": 1000,
                     "description": "One entry per object of the file, in file order: a part, a new part or `partId` null for \"not a part\". For a file without objects, the parts it prints with `count` each."
+                  },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "product",
+                        "lines"
+                      ],
+                      "properties": {
+                        "product": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "id"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "name"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "part",
+                              "quantity"
+                            ],
+                            "properties": {
+                              "part": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "id"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "newPart"
+                                    ],
+                                    "properties": {
+                                      "newPart": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10000,
+                                "description": "How many go in one kit."
+                              }
+                            }
+                          },
+                          "maxItems": 1000
+                        }
+                      }
+                    },
+                    "maxItems": 100,
+                    "description": "Products that take the parts, made or extended in the same transaction as the plate: a new product by `name`, or lines added to the product `id`, where a part already on it keeps its line. A new part is named by its `newPart` name. Needs `catalog.manage`."
                   },
                   "roles": {
                     "type": "array",
@@ -59700,6 +60474,208 @@
             }
           },
           "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "missing_permission",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "several_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -113788,6 +114764,11 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "plateAutoVersion",
+                        "plateNameModel",
+                        "plateNameProfile",
+                        "plateNameNozzle",
+                        "plateNameNozzleType",
+                        "plateNameFilament",
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerPathPrefix",
@@ -114276,7 +115257,47 @@
                         },
                         "plateAutoVersion": {
                           "type": "string",
-                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameModel": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer model: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameProfile": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer profile: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzle": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle diameter: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzleType": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle type: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameFilament": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the filament type: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -114630,6 +115651,11 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "plateAutoVersion",
+                        "plateNameModel",
+                        "plateNameProfile",
+                        "plateNameNozzle",
+                        "plateNameNozzleType",
+                        "plateNameFilament",
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerFileNamesUtf8",
@@ -115155,7 +116181,47 @@
                         },
                         "plateAutoVersion": {
                           "type": "string",
-                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameModel": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer model: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameProfile": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer profile: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzle": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle diameter: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzleType": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle type: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameFilament": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the filament type: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -115948,7 +117014,67 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                    "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "plateNameModel": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether proposed plate names carry the printer model: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "plateNameProfile": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether proposed plate names carry the printer profile: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "plateNameNozzle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether proposed plate names carry the nozzle diameter: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "plateNameNozzleType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether proposed plate names carry the nozzle type: `on` or `off`.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
+                  "plateNameFilament": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether proposed plate names carry the filament type: `on` or `off`.",
                     "enum": [
                       "on",
                       "off",
@@ -116113,6 +117239,11 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "plateAutoVersion",
+                        "plateNameModel",
+                        "plateNameProfile",
+                        "plateNameNozzle",
+                        "plateNameNozzleType",
+                        "plateNameFilament",
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerPathPrefix",
@@ -116601,7 +117732,47 @@
                         },
                         "plateAutoVersion": {
                           "type": "string",
-                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameModel": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer model: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameProfile": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer profile: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzle": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle diameter: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzleType": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle type: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameFilament": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the filament type: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -116955,6 +118126,11 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "plateAutoVersion",
+                        "plateNameModel",
+                        "plateNameProfile",
+                        "plateNameNozzle",
+                        "plateNameNozzleType",
+                        "plateNameFilament",
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerFileNamesUtf8",
@@ -117480,7 +118656,47 @@
                         },
                         "plateAutoVersion": {
                           "type": "string",
-                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameModel": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer model: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameProfile": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer profile: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzle": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle diameter: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzleType": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle type: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameFilament": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the filament type: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -118167,6 +119383,11 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "plateAutoVersion",
+                        "plateNameModel",
+                        "plateNameProfile",
+                        "plateNameNozzle",
+                        "plateNameNozzleType",
+                        "plateNameFilament",
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerPathPrefix",
@@ -118655,7 +119876,47 @@
                         },
                         "plateAutoVersion": {
                           "type": "string",
-                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameModel": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer model: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameProfile": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer profile: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzle": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle diameter: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzleType": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle type: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameFilament": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the filament type: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -119009,6 +120270,11 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "plateAutoVersion",
+                        "plateNameModel",
+                        "plateNameProfile",
+                        "plateNameNozzle",
+                        "plateNameNozzleType",
+                        "plateNameFilament",
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerFileNamesUtf8",
@@ -119534,7 +120800,47 @@
                         },
                         "plateAutoVersion": {
                           "type": "string",
-                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameModel": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer model: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameProfile": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the printer profile: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzle": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle diameter: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameNozzleType": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the nozzle type: `on` or `off`.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "plateNameFilament": {
+                          "type": "string",
+                          "description": "Whether proposed plate names carry the filament type: `on` or `off`.",
                           "enum": [
                             "on",
                             "off"
@@ -140897,7 +142203,12 @@
                     "printable",
                     "refused",
                     "hurdles",
-                    "refusals"
+                    "refusals",
+                    "needs",
+                    "visits",
+                    "customers",
+                    "withoutPlates",
+                    "elsewhere"
                   ],
                   "properties": {
                     "printable": {
@@ -140912,7 +142223,14 @@
                           "thumbnailUrl",
                           "durationS",
                           "grams",
-                          "onPrinter"
+                          "onPrinter",
+                          "heldVersion",
+                          "parts",
+                          "products",
+                          "customerIds",
+                          "fileName",
+                          "spoolFits",
+                          "fit"
                         ],
                         "properties": {
                           "plateId": {
@@ -140955,6 +142273,144 @@
                           "onPrinter": {
                             "type": "boolean",
                             "description": "Whether the printer holds this version’s file."
+                          },
+                          "heldVersion": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "description": "The newest older version the printer holds; null when it holds none."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "parts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "partId",
+                                "name",
+                                "count"
+                              ],
+                              "properties": {
+                                "partId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "count": {
+                                  "type": "integer"
+                                }
+                              }
+                            },
+                            "description": "What one print gives."
+                          },
+                          "products": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "The active products that take a part of the plate."
+                          },
+                          "customerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "description": "The customers of those products and of active orders that need its parts."
+                          },
+                          "fileName": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The file this version came from."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "spoolFits": {
+                            "anyOf": [
+                              {
+                                "type": "boolean",
+                                "description": "Whether the loaded spool suits the first slot; null when that is not known."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fit": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "visitAt",
+                                  "waitS",
+                                  "close",
+                                  "missedAt",
+                                  "missedByS"
+                                ],
+                                "properties": {
+                                  "visitAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "waitS": {
+                                    "type": "integer",
+                                    "description": "How long the finished print waits for the visit."
+                                  },
+                                  "close": {
+                                    "type": "boolean",
+                                    "description": "Whether the wait is within the visit tolerance."
+                                  },
+                                  "missedAt": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "missedByS": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "description": "The planned visit that clears a print started now, with heat-up, start mesh and cooling; null with no duration or past the last planned visit."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         }
                       }
@@ -141067,6 +142523,167 @@
                         "type": "string"
                       },
                       "description": "Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`."
+                    },
+                    "needs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "orderId",
+                          "orderName",
+                          "customerId",
+                          "deadline",
+                          "batchId",
+                          "batchNumber",
+                          "spoolRefused",
+                          "parts"
+                        ],
+                        "properties": {
+                          "orderId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "orderName": {
+                            "type": "string"
+                          },
+                          "customerId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "deadline": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "batchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "batchNumber": {
+                            "type": "integer"
+                          },
+                          "spoolRefused": {
+                            "type": "boolean",
+                            "description": "Whether the order’s colour rules refuse the loaded spool for a part it lacks."
+                          },
+                          "parts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "partId",
+                                "name",
+                                "remaining"
+                              ],
+                              "properties": {
+                                "partId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "remaining": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "description": "Open batches that lack parts, the order with the first claim first."
+                    },
+                    "visits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "at",
+                          "printers"
+                        ],
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "printers": {
+                            "type": "integer",
+                            "description": "How many printers the visit clears."
+                          }
+                        }
+                      },
+                      "description": "The planned visits at the printer’s location, soonest first."
+                    },
+                    "customers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "withoutPlates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "description": "Active products with no plate this printer can print."
+                    },
+                    "elsewhere": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "plateName",
+                          "profileName"
+                        ],
+                        "properties": {
+                          "plateName": {
+                            "type": "string"
+                          },
+                          "profileName": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "description": "Active plates of other printer profiles."
                     }
                   }
                 }

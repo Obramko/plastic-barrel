@@ -30,6 +30,16 @@ msgstr "{0, plural, one {# конкретний філамент} few {# кон�
 msgid "{0, plural, one {# filament} other {# filaments}}"
 msgstr "{0, plural, one {# філамент} few {# філаменти} many {# філаментів} other {# філаменту}}"
 
+#. placeholder {0}: files.length
+#: src/features/printing/PlatePicker.tsx
+msgid "{0, plural, one {# file} other {# files}}"
+msgstr "{0, plural, one {# файл} few {# файли} many {# файлів} other {# файла}}"
+
+#. placeholder {0}: hits.length
+#: src/features/printing/PlatePicker.tsx
+msgid "{0, plural, one {# plate} other {# plates}}"
+msgstr "{0, plural, one {# плита} few {# плити} many {# плит} other {# плити}}"
+
 #. placeholder {0}: row.spools.length
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {# spool} other {# spools}}"
@@ -197,6 +207,10 @@ msgstr "{count, plural, one {Плита «{name}» має # версію, нар
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} опиниться поза місцем «{placeName}». Спершу перемістіть його.} few {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} many {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.} other {{names} опиняться поза місцем «{placeName}». Спершу перемістіть їх.}}"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "{count, plural, one {{profileName} has # plate with this name. A file prints only on printers of its profile.} other {{profileName} has # plates with this name. A file prints only on printers of its profile.}}"
+msgstr "{count, plural, one {{profileName} має # плиту з такою назвою. Файл друкується лише на принтерах свого профілю.} few {{profileName} має # плити з такою назвою. Файл друкується лише на принтерах свого профілю.} many {{profileName} має # плит з такою назвою. Файл друкується лише на принтерах свого профілю.} other {{profileName} має # плити з такою назвою. Файл друкується лише на принтерах свого профілю.}}"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
@@ -221,6 +235,10 @@ msgstr "{count, plural, one {# модель} few {# моделі} many {# мод
 #: src/features/notifications/NotificationsView.tsx
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# нове} few {# нові} many {# нових} other {# нового}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{count, plural, one {# plate} other {# plates}}"
+msgstr "{count, plural, one {# плита} few {# плити} many {# плит} other {# плити}}"
 
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
@@ -307,9 +325,25 @@ msgstr "{count} × {partName}: партія {batchNumber} замовлення �
 msgid "{count} × {partName}: free stock"
 msgstr "{count} × {partName}: вільний склад"
 
+#: src/features/files/ProductCards.tsx
+msgid "{count} in the file"
+msgstr "{count} у файлі"
+
+#: src/features/files/ProductCards.tsx
+msgid "{count} in the file, already in the product"
+msgstr "{count} у файлі, вже у складі"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "{count} objects with the same name"
 msgstr "{count, plural, one {# об’єкт з однією назвою} few {# об’єкти з однією назвою} many {# об’єктів з однією назвою} other {# об’єкта з однією назвою}}"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "{creating, plural, one {Create # product and the plate} other {Create # products and the plate}}"
+msgstr "{creating, plural, one {Створити # виріб і плиту} few {Створити # вироби й плиту} many {Створити # виробів і плиту} other {Створити # вироба й плиту}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{date}, {time}"
+msgstr "{date}, {time}"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "{day}, {time}"
@@ -338,6 +372,14 @@ msgstr "отримали: {done}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
 msgstr "{extraCount, plural, one {Що буде з # зайвою деталлю} few {Що буде з # зайвими деталями} many {Що буде з # зайвими деталями} other {Що буде з # зайвої деталі}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{facts}, {printerName} has version {heldVersion}"
+msgstr "{facts}, на {printerName} версія {heldVersion}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{facts}, on {printerName}"
+msgstr "{facts}, на {printerName}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{failedCount, plural, one {# printer did not get version {number}} other {# printers did not get version {number}}}"
@@ -595,8 +637,8 @@ msgid "{name}: could not reach the server."
 msgstr "{name}: не вдалося зв’язатися із сервером."
 
 #: src/features/files/LinkFileDialog.tsx
-msgid "{name}: version {next}"
-msgstr "{name}: версія {next}"
+msgid "{name}: version {nextNumber}"
+msgstr "{name}: версія {nextNumber}"
 
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "{name}’s week"
@@ -643,6 +685,10 @@ msgstr "{only} залишиться на фермі без місця."
 #: src/features/production/OrderDetail.tsx
 msgid "{openCount, plural, one {# is open.} other {# are open.}}"
 msgstr "{openCount, plural, one {# відкрита.} few {# відкриті.} many {# відкритих.} other {# відкритої.}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{orderName}, batch {batchNumber}"
+msgstr "{orderName}, партія {batchNumber}"
 
 #: src/features/access/RolesPanel.tsx
 msgid "{people} and {kiosks} have this role."
@@ -779,6 +825,10 @@ msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# виробі} few {# виробах} many {# виробах} other {# виробі}}"
 
 #: src/features/files/LinkFileDialog.tsx
+msgid "{profileName} has a plate with this name."
+msgstr "{profileName} вже має плиту з такою назвою."
+
+#: src/features/files/LinkFileDialog.tsx
 msgid "{profileName} has no plate with this name."
 msgstr "У {profileName} немає плити з такою назвою."
 
@@ -835,6 +885,11 @@ msgstr "{sent} / {total}"
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} МБ/с, ще близько {left} с"
 
+#. placeholder {0}: printable.length
+#: src/features/printing/PlatePicker.tsx
+msgid "{shownCount} of {0} plates"
+msgstr "Плит: {shownCount} із {0}"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{size} MB"
 msgstr "{size} МБ"
@@ -890,6 +945,10 @@ msgstr "{takenAt} (видалено)"
 #: src/features/printer/TemperatureChart.tsx
 msgid "{temperature} °C"
 msgstr "{temperature} °C"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{time}, {grams} g, version {versionNumber}"
+msgstr "{time}, {grams} г, версія {versionNumber}"
 
 #: src/features/farm/Places.tsx
 msgid "{title} · {printersText}"
@@ -1258,6 +1317,10 @@ msgstr "На хвилину менше"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A minute more"
 msgstr "На хвилину більше"
+
+#: src/features/files/ProductCards.tsx
+msgid "A name that is not on the list makes a new product."
+msgstr "Назва, якої немає в списку, створить новий виріб."
 
 #: src/features/production/FilamentsView.tsx
 msgid "A named colour is a word the whole farm uses: orders ask for “black”, and every filament linked to it counts. A filament belongs to one colour."
@@ -1814,6 +1877,10 @@ msgstr "Додати Spoolman"
 msgid "Add the parts one kit is made of: one the farm already has, or a new one."
 msgstr "Додайте деталі, з яких складається один комплект: ті, що вже є на фермі, або нові."
 
+#: src/features/files/PlateNameChoice.tsx
+msgid "Add to the name"
+msgstr "Додати до назви"
+
 #: src/features/access/UsersPanel.tsx
 msgid "Add user"
 msgstr "Додати користувача"
@@ -1875,6 +1942,11 @@ msgstr "Після друку"
 msgid "After its print, about {end}"
 msgstr "Після друку, приблизно о {end}"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "all"
+msgstr "усі"
+
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -1884,6 +1956,10 @@ msgstr "Усі"
 #: src/features/farm/display.ts
 msgid "All closed"
 msgstr "Усі згорнуті"
+
+#: src/features/files/ProductCards.tsx
+msgid "All in one product"
+msgstr "Усе в один виріб"
 
 #: src/features/farm/display.ts
 msgid "All open"
@@ -2092,6 +2168,10 @@ msgstr "як для наступної плити"
 msgid "As the next plate"
 msgstr "Як для наступної плити"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "As the row above: the object’s name is only a number."
+msgstr "Як у рядку вище: назва обʼєкта лише число."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
 msgstr "Як його називає слайсер, наприклад 0.4 чи 0.8HF."
@@ -2190,6 +2270,10 @@ msgstr "Назад до {name}"
 msgid "Back to editing the farm"
 msgstr "Назад до редагування ферми"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Back to plates"
+msgstr "Назад до плит"
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Back to stock"
 msgstr "Назад на склад"
@@ -2240,6 +2324,10 @@ msgstr "Партії"
 #: src/features/production/OrderDetail.tsx
 msgid "Batches of {sizeText}."
 msgstr "Партії по {sizeText}."
+
+#: src/features/files/PlateCombo.tsx
+msgid "becomes version {next}"
+msgstr "стане версією {next}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "bed"
@@ -2335,6 +2423,7 @@ msgstr "Обидва потребують дозволу керувати при
 msgid "Boxed"
 msgstr "У коробку"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Латунь"
@@ -2355,6 +2444,14 @@ msgstr "Обірвалося, ще раз о {at}"
 #: src/ui/ColourChooser.tsx
 msgid "brown"
 msgstr "коричневий"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "by {day}"
+msgstr "до {day}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "by name"
+msgstr "за назвою"
 
 #: src/features/files/VersionFiles.tsx
 msgid "Came from"
@@ -2416,6 +2513,7 @@ msgstr "Можна йти"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/production/RenamePlateDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/QuickChange.tsx
@@ -2479,6 +2577,7 @@ msgstr "Потужність: {capacity} од. вартості запуску"
 
 #: src/features/farm/display.ts
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/printing/PlatePicker.tsx
 msgid "Cards"
 msgstr "Картки"
 
@@ -2707,6 +2806,10 @@ msgstr "Забути бота"
 msgid "Clear the plate"
 msgstr "Зняти друк"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Clear the search"
+msgstr "Очистити пошук"
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
 #: src/features/printing/CheckWindow.tsx
@@ -2828,6 +2931,10 @@ msgstr "Закрита"
 #: src/features/notifications/kinds.tsx
 msgid "Closed: {reason}"
 msgstr "Закрито: {reason}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "closest to a visit"
+msgstr "найближче до обходу"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "coextruded"
@@ -3359,6 +3466,10 @@ msgstr "Зараз є"
 msgid "Count really"
 msgstr "Насправді є"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "covers the most"
+msgstr "закриває найбільше"
+
 #: src/features/printer/HostPanel.tsx
 msgid "CPU"
 msgstr "Процесор"
@@ -3391,6 +3502,10 @@ msgstr "Створити деталь"
 msgid "Create the plate"
 msgstr "Створити плиту"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Create the product and the plate"
+msgstr "Створити виріб і плиту"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Create token"
 msgstr "Створити токен"
@@ -3402,6 +3517,10 @@ msgstr "Створити версію {nextNumber}"
 #: src/features/access/permissions.ts
 msgid "create, change, pause and cancel orders"
 msgstr "створювати, змінювати, призупиняти й скасовувати замовлення"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "current name"
+msgstr "поточна назва"
 
 #: src/features/printer/panels.tsx
 msgid "Current print"
@@ -3427,6 +3546,7 @@ msgstr "Інший тип сопла"
 msgid "Custom nozzle variant"
 msgstr "Інший варіант сопла"
 
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
@@ -3694,6 +3814,10 @@ msgstr "Кожне порожнє значення береться з ферм�
 msgid "Each one left empty follows the printer."
 msgstr "Кожне порожнє значення береться з принтера."
 
+#: src/features/files/ProductCards.tsx
+msgid "Each part its own product"
+msgstr "Кожну деталь окремим виробом"
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "each person"
@@ -3858,6 +3982,10 @@ msgstr "Закінчується наступного дня."
 msgid "Enforced by the manager"
 msgstr "Примусово менеджером"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Enlarge the picture of {name}"
+msgstr "Збільшити зображення {name}"
+
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter a colour."
 msgstr "Введіть колір."
@@ -3921,6 +4049,10 @@ msgstr "Кожен філамент має назву кольору."
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Every filament is accepted."
 msgstr "Підходить будь-який філамент."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Every open batch has its parts or running prints that will give them."
+msgstr "Кожна відкрита партія має свої деталі або друки, що їх дадуть."
 
 #: src/features/production/OrderDetail.tsx
 msgid "Every part has its required count. It asks for nothing more, and waits for you to close it."
@@ -4135,6 +4267,16 @@ msgctxt "printer tile"
 msgid "Filament stuck"
 msgstr "Філамент застряг"
 
+#: src/features/files/PlateNameChoice.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "Filament type"
+msgstr "Тип філаменту"
+
+#. placeholder {0}: values.filament
+#: src/features/files/PlateNameChoice.tsx
+msgid "Filament type: {0}"
+msgstr "Тип філаменту: {0}"
+
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -4164,6 +4306,10 @@ msgstr "Файл є"
 msgid "File names"
 msgstr "Назви файлів"
 
+#: src/features/production/RenamePlateDialog.tsx
+msgid "file of version {number}"
+msgstr "файл версії {number}"
+
 #: src/features/printing/RunStatus.tsx
 msgid "File sent"
 msgstr "Файл надіслано"
@@ -4175,6 +4321,10 @@ msgstr "Налаштування файлів"
 #: src/features/production/PlateDetail.tsx
 msgid "File:"
 msgstr "Файл:"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "file: {text}"
+msgstr "файл: {text}"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -4198,6 +4348,14 @@ msgstr "Скільки файлів надсилати на принтери о�
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Files that need attention"
 msgstr "Файли, що чекають"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Filters"
+msgstr "Фільтри"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Filters {filterCount}"
+msgstr "Фільтри {filterCount}"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Finish ahead of the deadline by, %"
@@ -4231,6 +4389,10 @@ msgstr "Перше під’єднання"
 #: src/features/farm/display.ts
 msgid "First one open"
 msgstr "Розгорнуте перше"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Fits the spool on {printerName}"
+msgstr "Підходить котушка на {printerName}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Fixed"
@@ -4423,9 +4585,9 @@ msgstr "З {name} {release} ({license})"
 msgid "From {raised} to {cleared}"
 msgstr "З {raised} до {cleared}"
 
-#: src/features/files/LinkFileDialog.tsx
-msgid "From the file name."
-msgstr "З назви файлу."
+#: src/features/files/PlateNameChoice.tsx
+msgid "from the file name"
+msgstr "з назви файлу"
 
 #. placeholder {0}: proposal.mismatch.sentThrough
 #: src/features/files/LinkFileDialog.tsx
@@ -4604,6 +4766,10 @@ msgstr "Йти зараз"
 msgid "Go on to print"
 msgstr "Далі до друку"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Go to plates"
+msgstr "Перейти до плит"
+
 #: src/features/blocks/scope.ts
 msgid "Gone"
 msgstr "Видалено"
@@ -4628,6 +4794,10 @@ msgstr "Зелений"
 msgid "grey"
 msgstr "сірий"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Group plates by"
+msgstr "Групувати плити"
+
 #: src/features/settings/texts.ts
 msgid "Grouping window (seconds)"
 msgstr "Вікно групування (секунди)"
@@ -4636,9 +4806,14 @@ msgstr "Вікно групування (секунди)"
 msgid "Had no place"
 msgstr "Без місця"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Hardened steel"
 msgstr "Загартована сталь"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Has parts of this file"
+msgstr "Має деталі цього файлу"
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Has version {older}"
@@ -4793,6 +4968,7 @@ msgid "How it is fed"
 msgstr "Як подається"
 
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PlateNamePreview.tsx
 msgid "How it looks on a real plate"
 msgstr "Як це виглядає на справжній плиті"
 
@@ -4843,6 +5019,10 @@ msgstr "Скільки часу без дотику чи натискання к
 #: src/features/settings/MySettings.tsx
 msgid "How long you take to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
 msgstr "Скільки у вас займає заміна котушки, від найшвидшої до найповільнішої; планувальник будує навколо цього заміну під час закінчення філаменту."
+
+#: src/features/files/ProductCards.tsx
+msgid "How many {name} in one product"
+msgstr "Скільки {name} в одному виробі"
 
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -5034,6 +5214,10 @@ msgstr "У базі даних"
 msgid "In the order they run on the spool."
 msgstr "У порядку, в якому вони йдуть на котушці."
 
+#: src/features/files/ProductCards.tsx
+msgid "In the Print dialog this plate shows under “No product”."
+msgstr "У діалозі «Друкувати» плита буде в групі «Без виробу»."
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for {profileName} then land in Files that need attention."
 msgstr "У слайсері додайте фізичний принтер із типом хоста OctoPrint і вставте ці два значення. Файли, нарізані для {profileName}, тоді потраплятимуть у «Файли, що чекають»."
@@ -5133,6 +5317,10 @@ msgstr "Лишити відкритою"
 #: src/features/settings/LightFields.tsx
 msgid "Kind"
 msgstr "Вид"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "kit"
+msgstr "комплект"
 
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/OrderForm.tsx
@@ -5504,6 +5692,7 @@ msgid "Links point to {stored}."
 msgstr "Посилання ведуть до {stored}."
 
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/printing/PlatePicker.tsx
 msgid "List"
 msgstr "Список"
 
@@ -5772,6 +5961,10 @@ msgstr "Логін відхилено"
 msgid "Login taken from the address."
 msgstr "Логін узято з адреси."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "longest"
+msgstr "найдовші"
+
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
 msgid "Longest"
@@ -5834,6 +6027,10 @@ msgstr "Налаштування обслуговування"
 #: src/features/settings/FilesSettings.tsx
 msgid "Make a new version by itself when a re-sliced file matches its plate"
 msgstr "Самому створювати нову версію, коли перенарізаний файл підходить до своєї плити"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Make it version {next} of that plate"
+msgstr "Зробити версією {next} тієї плити"
 
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -6017,6 +6214,10 @@ msgstr "Мінімальна економія, щоб замінити заре�
 msgid "Minimum time between visits (minutes)"
 msgstr "Найменший проміжок між обходами (хвилини)"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "misses the {missed} visit by {by}"
+msgstr "розминеться з обходом {missed} на {by}"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "Mittens waits for her plate: the dot is green until it is time, then orange."
 msgstr "Мурка чекає на свою плиту: крапка зелена, доки не настане час, а тоді помаранчева."
@@ -6084,6 +6285,7 @@ msgstr "Більше секунд"
 
 #: src/features/farm/MoveDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/files/ProductCards.tsx
 msgid "Move"
 msgstr "Перемістити"
 
@@ -6109,6 +6311,14 @@ msgstr "Посунути {name} нижче"
 #: src/features/farm/FarmEdit.tsx
 msgid "Move {name} up"
 msgstr "Посунути {name} вище"
+
+#: src/features/files/ProductCards.tsx
+msgid "Move {part}"
+msgstr "Перенести {part}"
+
+#: src/features/files/ProductCards.tsx
+msgid "Move it into a product and new batches ask for it too. Open batches stay as they are."
+msgstr "Перенесіть у виріб, і нові партії проситимуть його теж. Відкриті партії не зміняться."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Move it to"
@@ -6138,6 +6348,10 @@ msgstr "Перенесення принтера"
 msgid "multi-material unit"
 msgstr "блок кількох філаментів"
 
+#: src/features/files/PlateNameChoice.tsx
+msgid "My own name"
+msgstr "Своя назва"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "My schedule…"
 msgstr "Мій розклад…"
@@ -6165,9 +6379,9 @@ msgstr "назва"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PartDetail.tsx
-#: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
+#: src/features/production/RenamePlateDialog.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Name"
 msgstr "Назва"
@@ -6188,9 +6402,13 @@ msgstr "Назвати: {name}"
 msgid "Name of the new part"
 msgstr "Назва нової деталі"
 
-#: src/features/files/LinkFileDialog.tsx
+#: src/features/files/PlateNameChoice.tsx
 msgid "Name of the new plate"
 msgstr "Назва нової плити"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Name of the plate"
+msgstr "Назва плити"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Name the colour of {name}"
@@ -6216,6 +6434,15 @@ msgstr "Вузькі екрани: телефони."
 #: src/features/printer/SpoolCard.tsx
 msgid "Nearly empty: have a new spool ready."
 msgstr "Майже порожня: підготуйте нову котушку."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Needed now"
+msgstr "Треба зараз"
+
+#. placeholder {0}: needs.length
+#: src/features/printing/PlatePicker.tsx
+msgid "Needed now {0}"
+msgstr "Треба зараз {0}"
 
 #: src/features/printing/AllocationLines.tsx
 msgid "Needs {left} more."
@@ -6288,6 +6515,7 @@ msgstr "Не кликати людей частіше, ніж раз на цей
 msgid "Never used"
 msgstr "Ще не використовувався"
 
+#: src/features/files/ProductCards.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "new"
 msgstr "нове"
@@ -6335,6 +6563,19 @@ msgstr "Новий пароль"
 #: src/features/files/describe.tsx
 msgid "new plate"
 msgstr "нова плита"
+
+#. placeholder {0}: nextNumber - 1
+#: src/features/files/LinkFileDialog.tsx
+msgid "New prints use version {nextNumber}; queued and running ones keep version {0}."
+msgstr "Нові друки братимуть версію {nextNumber}; ті, що в черзі чи вже йдуть, лишаються на версії {0}."
+
+#: src/features/files/ProductCards.tsx
+msgid "New product"
+msgstr "Новий виріб"
+
+#: src/features/files/ProductCards.tsx
+msgid "New product from these parts"
+msgstr "Новий виріб із цих деталей"
 
 #: src/features/production/PlateDetail.tsx
 msgid "New tag"
@@ -6390,6 +6631,10 @@ msgstr "Наступний обхід"
 #: src/features/farm/NextVisit.tsx
 msgid "Next visit · {name}"
 msgstr "Наступний обхід · {name}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Next visits:"
+msgstr "Наступні обходи:"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Night at home"
@@ -6558,6 +6803,10 @@ msgstr "Сповіщень про {name} немає."
 msgid "No notifications yet."
 msgstr "Сповіщень ще немає."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "No order needs anything now"
+msgstr "Зараз жодне замовлення нічого не просить"
+
 #: src/features/printing/AllocationLines.tsx
 msgid "No order: to free stock"
 msgstr "Без замовлення: на вільний склад"
@@ -6594,6 +6843,10 @@ msgstr "Жодна деталь не підходить під пошук."
 #: src/features/printing/RunHistory.tsx
 msgid "no parts"
 msgstr "без деталей"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "No parts"
+msgstr "Без деталей"
 
 #: src/features/production/PartDetail.tsx
 msgid "No parts in stock."
@@ -6636,6 +6889,10 @@ msgstr "Місць ще немає. Додайте стелажі, столи й
 msgid "No plate can print on {printerName} now."
 msgstr "Зараз жодна плита не може друкуватися на {printerName}."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "No plate fits these filters"
+msgstr "Під ці фільтри плит немає"
+
 #: src/features/production/PlatesView.tsx
 msgid "No plate is archived."
 msgstr "Жодна плита не архівована."
@@ -6644,9 +6901,17 @@ msgstr "Жодна плита не архівована."
 msgid "No plate matches the search."
 msgstr "Жодна плита не відповідає пошуку."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "No plate of this order prints on {printerName}."
+msgstr "Жодна плита цього замовлення не друкується на {printerName}."
+
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "Плити з такою назвою ще немає."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "No plates for {printerName}: {names}."
+msgstr "Без плит для {printerName}: {names}."
 
 #: src/features/production/PlatesView.tsx
 msgid "No plates yet. A plate is made from a file sliced in your slicer."
@@ -6700,6 +6965,11 @@ msgstr "Немає принтерів для показу"
 #: src/features/farm/FarmOverview.tsx
 msgid "No printers yet"
 msgstr "Принтерів ще немає"
+
+#: src/features/files/ProductCards.tsx
+#: src/features/printing/PlatePicker.tsx
+msgid "No product"
+msgstr "Без виробу"
 
 #: src/features/production/ProductsView.tsx
 msgid "No product is archived."
@@ -6924,6 +7194,10 @@ msgstr "Примітка"
 msgid "Note, shown to everyone"
 msgstr "Примітка, її бачать усі"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Nothing for “{search}” on {printerName}"
+msgstr "За запитом «{search}» на {printerName} нічого немає"
+
 #: src/features/printer/panels.tsx
 msgid "Nothing has happened yet."
 msgstr "Поки що нічого не сталося."
@@ -7030,9 +7304,18 @@ msgstr "Сопло {number}"
 msgid "nozzle diameter"
 msgstr "діаметр сопла"
 
+#: src/features/files/PlateNameChoice.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "Nozzle diameter"
+msgstr "Діаметр сопла"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Nozzle diameter, mm"
 msgstr "Діаметр сопла, мм"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "Nozzle diameter: {nozzle} mm"
+msgstr "Діаметр сопла: {nozzle} мм"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Nozzle temperature (°C)"
@@ -7046,9 +7329,16 @@ msgstr "Температура сопла під час вимірювання"
 msgid "nozzle type"
 msgstr "тип сопла"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "Nozzle type"
 msgstr "Тип сопла"
+
+#. placeholder {0}: values.nozzleType
+#: src/features/files/PlateNameChoice.tsx
+msgid "Nozzle type: {0}"
+msgstr "Тип сопла: {0}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "nozzle variant"
@@ -7168,10 +7458,6 @@ msgstr "Увімкнено"
 msgid "on {0}"
 msgstr "на {0}"
 
-#: src/features/printing/PlatePicker.tsx
-msgid "on {printerName} already"
-msgstr "вже на {printerName}"
-
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
 msgstr "На комп’ютері"
@@ -7230,6 +7516,7 @@ msgid "One degree more"
 msgstr "На градус більше"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/ProductCards.tsx
 msgid "One fewer"
 msgstr "На одну менше"
 
@@ -7275,6 +7562,7 @@ msgid "One minute more"
 msgstr "На хвилину більше"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/ProductCards.tsx
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/LotCorrection.tsx
 #: src/features/production/OrderForm.tsx
@@ -7500,6 +7788,10 @@ msgstr "Оригінал"
 msgid "other material"
 msgstr "інший матеріал"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Other plates of {profileName}"
+msgstr "Інші плити {profileName}"
+
 #: src/features/files/describe.tsx
 msgid "other printer profile"
 msgstr "інший профіль принтера"
@@ -7587,12 +7879,17 @@ msgstr "Деталь"
 msgid "Part for {0}"
 msgstr "Деталь для {0}"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "part: {text}"
+msgstr "деталь: {text}"
+
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderForm.tsx
 msgid "parts"
 msgstr "шт."
 
 #: src/app/Shell.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
@@ -7606,6 +7903,10 @@ msgstr "Деталі в одному комплекті"
 #: src/features/settings/FilesSettings.tsx
 msgid "Parts of the file settings"
 msgstr "Частини налаштувань файлів"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "parts only"
+msgstr "лише деталі"
 
 #: src/features/production/ProductsView.tsx
 msgid "Parts per kit"
@@ -7845,16 +8146,23 @@ msgstr "Плита"
 msgid "plate cleared"
 msgstr "друк знято"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Plate names"
+msgstr "Назви плит"
+
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
 msgstr "Треба зняти друк"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Plate, part, product or file"
+msgstr "Плита, деталь, виріб чи файл"
 
 #: src/features/production/PartDetail.tsx
 msgid "Plate: {name} ×{count}"
 msgstr "Плита: {name} ×{count}"
 
 #: src/app/Shell.tsx
-#: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
 msgid "Plates"
@@ -8066,6 +8374,16 @@ msgstr "Принтер у файлі"
 msgid "Printer log"
 msgstr "Журнал принтера"
 
+#: src/features/files/PlateNameChoice.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "Printer model"
+msgstr "Модель принтера"
+
+#. placeholder {0}: values.model
+#: src/features/files/PlateNameChoice.tsx
+msgid "Printer model: {0}"
+msgstr "Модель принтера: {0}"
+
 #: src/app/Shell.tsx
 #: src/features/models/PrinterModelsView.tsx
 msgid "Printer models"
@@ -8080,11 +8398,18 @@ msgid "Printer page"
 msgstr "Сторінка принтера"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "Printer profile"
 msgstr "Профіль принтера"
+
+#. placeholder {0}: values.profile
+#: src/features/files/PlateNameChoice.tsx
+msgid "Printer profile: {0}"
+msgstr "Профіль принтера: {0}"
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -8254,12 +8579,22 @@ msgstr "Пріоритет у черзі"
 msgid "Priority only"
 msgstr "Лише пріоритет"
 
+#: src/features/files/ProductCards.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
 msgid "Product"
 msgstr "Виріб"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "product and kit"
+msgstr "виріб і комплект"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "product and parts"
+msgstr "виріб і деталі"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Product first"
@@ -8268,6 +8603,10 @@ msgstr "Спершу продукт"
 #: src/features/production/PartDetail.tsx
 msgid "Product: {name}"
 msgstr "Виріб: {name}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "product: {text}"
+msgstr "виріб: {text}"
 
 #: src/features/production/OrderForm.tsx
 msgid "Product’s"
@@ -8278,7 +8617,13 @@ msgstr "Як у виробу"
 msgid "Production"
 msgstr "Виробництво"
 
+#: src/features/files/PlateNameChoice.tsx
+msgid "products"
+msgstr "вироби"
+
 #: src/app/Shell.tsx
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
 msgid "Products"
@@ -8307,6 +8652,10 @@ msgstr "Програми, з якими говорить ферма. Поки щ
 #: src/features/printer/panels.tsx
 msgid "Progress"
 msgstr "Прогрес"
+
+#: src/features/production/RenamePlateDialog.tsx
+msgid "Proposals come from version {number}, the newest one."
+msgstr "Пропозиції зібрано з версії {number}, найновішої."
 
 #: src/ui/ColourChooser.tsx
 msgid "purple"
@@ -8344,6 +8693,10 @@ msgstr "Швидка сітка"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Quick mesh: hollow points"
 msgstr "Швидка сітка: порожні точки"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "quickest"
+msgstr "найшвидші"
 
 #: src/features/settings/MySettings.tsx
 msgid "Quickest (seconds)"
@@ -8552,7 +8905,7 @@ msgstr "Перейменувати колір"
 msgid "Rename the customer"
 msgstr "Перейменувати замовника"
 
-#: src/features/production/PlateDetail.tsx
+#: src/features/production/RenamePlateDialog.tsx
 msgid "Rename the plate"
 msgstr "Перейменувати плиту"
 
@@ -8628,6 +8981,10 @@ msgstr "Зарезервовані друки стартують самі"
 
 #: src/features/spools/SpoolFilters.tsx
 msgid "Reset filters"
+msgstr "Скинути фільтри"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Reset the filters"
 msgstr "Скинути фільтри"
 
 #: src/features/printer/KlipperRestart.tsx
@@ -8777,7 +9134,7 @@ msgstr "Той самий"
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/production/FilamentsView.tsx
-#: src/features/production/PlateDetail.tsx
+#: src/features/production/RenamePlateDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
@@ -8929,10 +9286,6 @@ msgstr "Шукати деталі"
 #: src/features/production/PlatesView.tsx
 msgid "Search plates"
 msgstr "Шукати плити"
-
-#: src/features/printing/PlatePicker.tsx
-msgid "Search plates and files"
-msgstr "Шукати плити й файли"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Search profiles"
@@ -9132,6 +9485,10 @@ msgstr "Спільне з {list}"
 msgid "Shared with other printers"
 msgstr "Спільне з іншими принтерами"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "short of {missing}"
+msgstr "бракує: {missing}"
+
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
 msgid "Shortest"
@@ -9168,9 +9525,17 @@ msgstr "Показати гранульні принтери"
 msgid "Show printers as"
 msgstr "Показувати принтери як"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Show products"
+msgstr "Показати вироби"
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Show the address"
 msgstr "Показати адресу"
+
+#: src/features/files/PlateCombo.tsx
+msgid "Show the plates"
+msgstr "Показати плити"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Show the week as"
@@ -9223,6 +9588,10 @@ msgstr "з {time}"
 #: src/app/Shell.tsx
 msgid "Skip to content"
 msgstr "Перейти до вмісту"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Slice a file for this profile and link it, or print a file that is on {printerName} already."
+msgstr "Наріжте файл для цього профілю й привʼяжіть його або надрукуйте файл, що вже є на {printerName}."
 
 #: src/features/production/PlatesView.tsx
 msgid "Slice in your slicer, send the file here, then link it to a plate"
@@ -9356,6 +9725,10 @@ msgstr "Цю деталь ще щось використовує."
 msgid "Something still uses this part. Archive it instead."
 msgstr "Цю деталь ще щось використовує. Натомість заархівуйте її."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Sort"
+msgstr "Сортування"
+
 #: src/features/farm/Places.tsx
 msgid "Sort by"
 msgstr "Сортувати за"
@@ -9472,6 +9845,7 @@ msgstr "Години з людьми, розклади й обходи цієї 
 msgid "Staffed hours: {name}"
 msgstr "Години з людьми: {name}"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Stainless steel"
 msgstr "Нержавна сталь"
@@ -10149,6 +10523,12 @@ msgstr "Файл не каже, який слайсер його зробив. �
 msgid "The file does not say which slicer made it. The manager found {found}; fill in the rest."
 msgstr "Файл не каже, який слайсер його зробив. Менеджер знайшов {found}; решту заповніть самі."
 
+#. placeholder {0}: counts.join(', ')
+#. placeholder {1}: quantities.join(', ')
+#: src/features/files/ProductCards.tsx
+msgid "The file has {0}, so one product takes {1}."
+msgstr "У файлі {0}, тож один виріб бере {1}."
+
 #: src/app/api.ts
 msgid "The file has no thumbnail."
 msgstr "У файлі немає мініатюри."
@@ -10192,6 +10572,10 @@ msgstr "Файл не переміщено."
 #: src/features/files/LinkFileDialog.tsx
 msgid "The file’s thumbnail"
 msgstr "Мініатюра файлу"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "The filters hide the plates of this order."
+msgstr "Фільтри сховали плити цього замовлення."
 
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
@@ -10350,6 +10734,10 @@ msgstr "Модель і її профілі буде видалено. Цьог�
 msgid "The model’s value: {value}"
 msgstr "Значення моделі: {value}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "The new part of another row."
+msgstr "Нова деталь з іншого рядка."
+
 #: src/app/api.ts
 msgid "The newest version has no file for printers."
 msgstr "Найновіша версія не має файлу для принтерів."
@@ -10389,6 +10777,10 @@ msgstr "Єдиний профіль, чия модель і сопло збіг�
 #: src/features/production/OrderDetail.tsx
 msgid "The order did not change."
 msgstr "Замовлення не змінилося."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "The order does not take the spool on {printerName}."
+msgstr "Замовлення не бере котушку на {printerName}."
 
 #: src/features/production/OrderForm.tsx
 msgid "The order was not saved."
@@ -11389,6 +11781,10 @@ msgstr "Цей сервер не може на нього писати"
 msgid "This server may not write to this printer. Switch it off at the machine."
 msgstr "Цьому серверу не дозволено надсилати команди на цей принтер. Вимкніть його вручну."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."
+msgstr "Це типові позначки в «Привʼязати файл» і «Перейменувати плиту». Наявні плити лишаються зі своїми назвами."
+
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."
 msgstr "Це налаштування задається лише для всієї ферми."
@@ -11441,6 +11837,10 @@ msgstr "Поріг, хв"
 #: src/features/settings/LightsTab.tsx
 msgid "through {through}"
 msgstr "через {through}"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "Ticked as in the farm settings; a change here is for this plate only."
+msgstr "Позначено як у налаштуваннях ферми; зміна тут лише для цієї плити."
 
 #: src/features/production/PlateDetail.tsx
 msgid "Time"
@@ -11526,6 +11926,10 @@ msgstr "Токен збережено."
 #: src/features/account/AccountView.tsx
 msgid "Tokens"
 msgstr "Токени"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "tomorrow {time}"
+msgstr "завтра {time}"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "top-ranked"
@@ -11640,6 +12044,10 @@ msgstr "висота до {height} мм"
 #: src/features/models/OrcaPicker.tsx
 msgid "Up to date"
 msgstr "Без змін"
+
+#: src/features/production/ChangePrinterProfileDialog.tsx
+msgid "Update the name: {newName}"
+msgstr "Оновити назву: {newName}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Update the printer database"
@@ -11905,7 +12313,6 @@ msgstr "Версія {version} плити {plate} не дійшла до {printe
 msgid "version {versionNumber}, {grams} g"
 msgstr "версія {versionNumber}, {grams} г"
 
-#: src/features/printing/PlatePicker.tsx
 #: src/features/printing/StartDialog.tsx
 msgid "version {versionNumber}, {time}, {grams} g"
 msgstr "версія {versionNumber}, {time}, {grams} г"
@@ -11927,6 +12334,10 @@ msgstr "Переглядати сповіщення"
 #: src/features/access/permissions.ts
 msgid "View printers"
 msgstr "Переглядати принтери"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "visit {at}"
+msgstr "обхід {at}"
 
 #: src/features/settings/MySettings.tsx
 msgid "Visit settings"
@@ -11960,6 +12371,10 @@ msgstr "Чекає на живлення"
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"
 msgstr "чекає з <0>{clock}</0>"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "waits {wait}"
+msgstr "чекає {wait}"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
@@ -12020,6 +12435,10 @@ msgstr "Зник зі зв’язку"
 #: src/features/settings/FilesSettings.tsx
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "Чим стають {customerToken} і {productToken}, коли плита належить кільком або жодному."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "What automatic names carry"
+msgstr "Що додавати до автоматичних назв"
 
 #: src/features/settings/texts.ts
 msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."

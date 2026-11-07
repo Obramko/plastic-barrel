@@ -218,6 +218,31 @@ export function proposeAllocation(
   );
 }
 
+/** The newest version before `number` that a printer holds; null when it holds none. */
+export function heldBefore(
+  versions: Array<{ id: string; number: number }>,
+  number: number,
+  held: Array<{ versionId: string | null }>,
+): number | null {
+  const older = versions.filter(
+    (version) => version.number < number && held.some((file) => file.versionId === version.id),
+  );
+  return older.reduce<number | null>((top, { number: n }) => Math.max(top ?? 0, n), null);
+}
+
+/**
+ * Whether a loaded spool suits a slot's filament profile: a filament linked to the profile, or for a
+ * spool entered by hand the same material. Null without a spool or a profile.
+ */
+export function spoolFits(
+  spool: { filamentId: string | null; material: string } | null,
+  profile: Pick<FilamentProfile, 'filamentIds' | 'material'> | undefined,
+): boolean | null {
+  if (spool === null || profile === undefined) return null;
+  if (spool.filamentId !== null) return profile.filamentIds.includes(spool.filamentId);
+  return spool.material.trim().toLowerCase() === profile.material.trim().toLowerCase();
+}
+
 /**
  * What to say about a loaded spool (spec 5.5), which never stops a start. Part 1 knows one spool: the
  * one the first slot prints with.

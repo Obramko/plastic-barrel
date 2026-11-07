@@ -6,17 +6,19 @@ import { type SettingsBody, useApi } from '../../app/api.ts';
 import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { PlateNamePreview } from './PlateNamePreview.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
-type Section = 'paths' | 'new' | 'sending';
+type Section = 'paths' | 'new' | 'sending' | 'names';
 
 /** The settings of the Files tab; the General form leaves them alone. */
 export const FILES_TAB_KEYS = [
@@ -24,6 +26,11 @@ export const FILES_TAB_KEYS = [
   'printerPathPrefix',
   'sharedFolderName',
   'plateAutoVersion',
+  'plateNameModel',
+  'plateNameProfile',
+  'plateNameNozzle',
+  'plateNameNozzleType',
+  'plateNameFilament',
   'filesAutoDistribute',
   'printerUploadConcurrency',
   'gcodeMaxMiB',
@@ -105,6 +112,7 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
         { id: 'paths', label: t`Paths on printers` },
         { id: 'new', label: t`New files` },
         { id: 'sending', label: t`Sending to printers` },
+        { id: 'names', label: t`Plate names` },
       ]}
     >
       <SettingsForm
@@ -190,6 +198,45 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
                 { id: 'database', label: texts.storageDatabase },
               ]}
             />
+          </>
+        )}
+        {section === 'names' && (
+          <>
+            <fieldset className="m-0 flex flex-col border-0 p-0">
+              <legend className="p-0 font-semibold">{t`What automatic names carry`}</legend>
+              {(
+                [
+                  ['plateNameModel', t`Printer model`],
+                  ['plateNameProfile', t`Printer profile`],
+                  ['plateNameNozzle', t`Nozzle diameter`],
+                  ['plateNameNozzleType', t`Nozzle type`],
+                  ['plateNameFilament', t`Filament type`],
+                ] as const
+              ).map(([key, label]) => (
+                <Checkbox
+                  key={key}
+                  isSelected={draft[key] === 'on'}
+                  onChange={(on) => set(key, on ? 'on' : 'off')}
+                >
+                  {label}
+                </Checkbox>
+              ))}
+            </fieldset>
+            <PlateNamePreview
+              ticks={{
+                model: draft.plateNameModel === 'on',
+                profile: draft.plateNameProfile === 'on',
+                nozzle: draft.plateNameNozzle === 'on',
+                nozzleType: draft.plateNameNozzleType === 'on',
+                filament: draft.plateNameFilament === 'on',
+              }}
+            />
+            <Alert tone="info">
+              <Trans>
+                This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist
+                keep their names.
+              </Trans>
+            </Alert>
           </>
         )}
         {section === 'sending' && (

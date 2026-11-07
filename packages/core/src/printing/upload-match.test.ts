@@ -284,3 +284,93 @@ describe('matching an upload', () => {
     ]);
   });
 });
+
+describe('an object named only by a number', () => {
+  it('takes the new part of the object above it', () => {
+    expect(proposeObjectMap(['handle', '2', '3'], [], null)).toEqual([
+      { object: 'handle', partId: null, newPartName: 'Handle' },
+      { object: '2', partId: null, newPartName: 'Handle' },
+      { object: '3', partId: null, newPartName: 'Handle' },
+    ]);
+  });
+
+  it('takes the known part of the object above it', () => {
+    const parts = [{ id: 'part-1', name: 'Handle' }];
+    expect(proposeObjectMap(['handle', '2'], parts, null)[1]).toEqual({
+      object: '2',
+      partId: 'part-1',
+      newPartName: null,
+    });
+  });
+
+  it('stays a part of its own at the top of the list', () => {
+    expect(proposeObjectMap(['2', 'handle'], [], null)[0]).toEqual({
+      object: '2',
+      partId: null,
+      newPartName: '2',
+    });
+  });
+
+  it('keeps the previous version first', () => {
+    const previous = [{ name: '2', partId: 'part-2' }];
+    expect(proposeObjectMap(['handle', '2'], [], previous)[1]?.partId).toBe('part-2');
+  });
+});
+
+describe('a plate found by the file of its newest version', () => {
+  const plates = [
+    { id: 'plate-1', name: 'Cat wand – Wand handle x4', printerProfileId: 'p', archived: false },
+    { id: 'plate-2', name: 'handles-x4', printerProfileId: 'q', archived: false },
+  ];
+  const files = new Map([
+    ['plate-1', 'wand-handles-x4.gcode'],
+    ['plate-2', 'wand-handles-x4.gcode'],
+  ]);
+
+  it('matches within the profile', () => {
+    expect(matchPlate('wand-handles-x4', plates, 'p', files)).toBe('plate-1');
+    expect(matchPlate('wand-handles-x4', plates, 'q', files)).toBe('plate-2');
+  });
+
+  it('prefers a plate named like the file', () => {
+    const named = [
+      ...plates,
+      { id: 'plate-3', name: 'wand-handles-x4', printerProfileId: 'p', archived: false },
+    ];
+    expect(matchPlate('wand-handles-x4', named, 'p', files)).toBe('plate-3');
+  });
+
+  it('finds nothing when two plates came from a file of this name', () => {
+    const twins = [
+      { id: 'one', name: 'Wand handles', printerProfileId: 'p', archived: false },
+      { id: 'two', name: 'Spare handles', printerProfileId: 'p', archived: false },
+    ];
+    const same = new Map([
+      ['one', 'handles.gcode'],
+      ['two', 'handles.gcode'],
+    ]);
+    expect(matchPlate('handles', twins, 'p', same)).toBeNull();
+  });
+
+  it('finds nothing when two plates have this name', () => {
+    const twins = [
+      { id: 'one', name: 'handles', printerProfileId: 'p', archived: false },
+      { id: 'two', name: 'Handles', printerProfileId: 'p', archived: false },
+    ];
+    expect(matchPlate('handles', twins, 'p')).toBeNull();
+  });
+
+  it('does not fall back on a file when the name is ambiguous', () => {
+    const twins = [
+      { id: 'one', name: 'handles', printerProfileId: 'p', archived: false },
+      { id: 'two', name: 'Handles', printerProfileId: 'p', archived: false },
+      { id: 'three', name: 'Wand handle x4', printerProfileId: 'p', archived: false },
+    ];
+    expect(matchPlate('handles', twins, 'p', new Map([['three', 'handles.gcode']]))).toBeNull();
+  });
+
+  it('leaves an archived plate out', () => {
+    const archived = plates.map((plate) => ({ ...plate, archived: true }));
+    expect(matchPlate('wand-handles-x4', archived, 'p', files)).toBeNull();
+  });
+});

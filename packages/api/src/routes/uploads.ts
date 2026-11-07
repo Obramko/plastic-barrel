@@ -252,7 +252,15 @@ export const UploadSchema = Type.Object({
 
 const CandidatesSchema = Type.Object(
   {
-    profiles: Type.Array(Type.Object({ id: Uuid, name: Type.String(), modelName: Type.String() })),
+    profiles: Type.Array(
+      Type.Object({
+        id: Uuid,
+        name: Type.String(),
+        modelName: Type.String(),
+        nozzleDiameters: Type.Array(Type.Number()),
+        nozzleType: Nullable(Type.String()),
+      }),
+    ),
     plates: Type.Array(
       Type.Object({
         id: Uuid,
@@ -310,6 +318,14 @@ export const ReceiveResultSchema = Type.Union(
   },
 );
 
+const ProductLine = Type.Object({
+  part: Type.Union([
+    Type.Object({ id: Uuid }),
+    Type.Object({ newPart: Type.String({ minLength: 1, maxLength: 200 }) }),
+  ]),
+  quantity: Type.Integer({ minimum: 1, maximum: 10_000, description: 'How many go in one kit.' }),
+});
+
 const ConfirmBody = Type.Object({
   profileId: Uuid,
   plate: Type.Union([
@@ -337,6 +353,22 @@ const ConfirmBody = Type.Object({
       description:
         'One entry per object of the file, in file order: a part, a new part or `partId` null for "not a part". For a file without objects, the parts it prints with `count` each.',
     },
+  ),
+  products: Type.Optional(
+    Type.Array(
+      Type.Object({
+        product: Type.Union([
+          Type.Object({ id: Uuid }),
+          Type.Object({ name: Type.String({ minLength: 1, maxLength: 200 }) }),
+        ]),
+        lines: Type.Array(ProductLine, { maxItems: 1000 }),
+      }),
+      {
+        maxItems: 100,
+        description:
+          'Products that take the parts, made or extended in the same transaction as the plate: a new product by `name`, or lines added to the product `id`, where a part already on it keeps its line. A new part is named by its `newPart` name. Needs `catalog.manage`.',
+      },
+    ),
   ),
   roles: Type.Optional(
     Type.Array(
@@ -558,6 +590,8 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
           id: profile.id,
           name: profile.name,
           modelName: modelNames.get(profile.modelId) ?? '',
+          nozzleDiameters: profile.nozzleDiameters,
+          nozzleType: profile.nozzleType,
         })),
         plates: await Promise.all(
           plates.map(async (plate) => {
@@ -623,13 +657,25 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
       schema: {
         tags,
         description:
-          'Links a waiting upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4). New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `foreign_profile` for a filament profile of another printer profile, and the plate rules’ codes.',
+          'Links a waiting upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4). New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`.',
         params: IdParams,
         body: ConfirmBody,
-        response: { 201: VersionWithPlate, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+        response: {
+          201: VersionWithPlate,
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
+      const makesProducts = (request.body.products ?? []).length > 0;
+      if (makesProducts && request.principal?.permissions.has('catalog.manage') !== true) {
+        return reply
+          .code(403)
+          .send(fail('missing_permission', 'Missing permission catalog.manage'));
+      }
       try {
         const version = await deps.uploadService.confirm(
           request.params.id,

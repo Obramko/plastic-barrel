@@ -30,6 +30,16 @@ msgstr "{0, plural, one {# exact filament} other {# exact filaments}}"
 msgid "{0, plural, one {# filament} other {# filaments}}"
 msgstr "{0, plural, one {# filament} other {# filaments}}"
 
+#. placeholder {0}: files.length
+#: src/features/printing/PlatePicker.tsx
+msgid "{0, plural, one {# file} other {# files}}"
+msgstr "{0, plural, one {# file} other {# files}}"
+
+#. placeholder {0}: hits.length
+#: src/features/printing/PlatePicker.tsx
+msgid "{0, plural, one {# plate} other {# plates}}"
+msgstr "{0, plural, one {# plate} other {# plates}}"
+
 #. placeholder {0}: row.spools.length
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {# spool} other {# spools}}"
@@ -197,6 +207,10 @@ msgstr "{count, plural, one {{name} has # version sliced for {currentName}. Its 
 msgid "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 msgstr "{count, plural, one {{names} would stand outside {placeName}. Move it first.} other {{names} would stand outside {placeName}. Move them first.}}"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "{count, plural, one {{profileName} has # plate with this name. A file prints only on printers of its profile.} other {{profileName} has # plates with this name. A file prints only on printers of its profile.}}"
+msgstr "{count, plural, one {{profileName} has # plate with this name. A file prints only on printers of its profile.} other {{profileName} has # plates with this name. A file prints only on printers of its profile.}}"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# day} other {# days}}"
@@ -221,6 +235,10 @@ msgstr "{count, plural, one {# model} other {# models}}"
 #: src/features/notifications/NotificationsView.tsx
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# new} other {# new}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{count, plural, one {# plate} other {# plates}}"
+msgstr "{count, plural, one {# plate} other {# plates}}"
 
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
@@ -307,9 +325,25 @@ msgstr "{count} × {partName}: batch {batchNumber} of {orderName}"
 msgid "{count} × {partName}: free stock"
 msgstr "{count} × {partName}: free stock"
 
+#: src/features/files/ProductCards.tsx
+msgid "{count} in the file"
+msgstr "{count} in the file"
+
+#: src/features/files/ProductCards.tsx
+msgid "{count} in the file, already in the product"
+msgstr "{count} in the file, already in the product"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "{count} objects with the same name"
 msgstr "{count} objects with the same name"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "{creating, plural, one {Create # product and the plate} other {Create # products and the plate}}"
+msgstr "{creating, plural, one {Create # product and the plate} other {Create # products and the plate}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{date}, {time}"
+msgstr "{date}, {time}"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "{day}, {time}"
@@ -338,6 +372,14 @@ msgstr "{done} got it"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
 msgstr "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{facts}, {printerName} has version {heldVersion}"
+msgstr "{facts}, {printerName} has version {heldVersion}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{facts}, on {printerName}"
+msgstr "{facts}, on {printerName}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{failedCount, plural, one {# printer did not get version {number}} other {# printers did not get version {number}}}"
@@ -595,8 +637,8 @@ msgid "{name}: could not reach the server."
 msgstr "{name}: could not reach the server."
 
 #: src/features/files/LinkFileDialog.tsx
-msgid "{name}: version {next}"
-msgstr "{name}: version {next}"
+msgid "{name}: version {nextNumber}"
+msgstr "{name}: version {nextNumber}"
 
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "{name}’s week"
@@ -643,6 +685,10 @@ msgstr "{only} stays on the farm without a place."
 #: src/features/production/OrderDetail.tsx
 msgid "{openCount, plural, one {# is open.} other {# are open.}}"
 msgstr "{openCount, plural, one {# is open.} other {# are open.}}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{orderName}, batch {batchNumber}"
+msgstr "{orderName}, batch {batchNumber}"
 
 #: src/features/access/RolesPanel.tsx
 msgid "{people} and {kiosks} have this role."
@@ -779,6 +825,10 @@ msgid "{productCount, plural, one {# product} other {# products}}"
 msgstr "{productCount, plural, one {# product} other {# products}}"
 
 #: src/features/files/LinkFileDialog.tsx
+msgid "{profileName} has a plate with this name."
+msgstr "{profileName} has a plate with this name."
+
+#: src/features/files/LinkFileDialog.tsx
 msgid "{profileName} has no plate with this name."
 msgstr "{profileName} has no plate with this name."
 
@@ -835,6 +885,11 @@ msgstr "{sent} / {total}"
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} MB/s, about {left} s left"
 
+#. placeholder {0}: printable.length
+#: src/features/printing/PlatePicker.tsx
+msgid "{shownCount} of {0} plates"
+msgstr "{shownCount} of {0} plates"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{size} MB"
 msgstr "{size} MB"
@@ -890,6 +945,10 @@ msgstr "{takenAt} (removed)"
 #: src/features/printer/TemperatureChart.tsx
 msgid "{temperature} °C"
 msgstr "{temperature} °C"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "{time}, {grams} g, version {versionNumber}"
+msgstr "{time}, {grams} g, version {versionNumber}"
 
 #: src/features/farm/Places.tsx
 msgid "{title} · {printersText}"
@@ -1258,6 +1317,10 @@ msgstr "A minute less"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A minute more"
 msgstr "A minute more"
+
+#: src/features/files/ProductCards.tsx
+msgid "A name that is not on the list makes a new product."
+msgstr "A name that is not on the list makes a new product."
 
 #: src/features/production/FilamentsView.tsx
 msgid "A named colour is a word the whole farm uses: orders ask for “black”, and every filament linked to it counts. A filament belongs to one colour."
@@ -1814,6 +1877,10 @@ msgstr "Add Spoolman"
 msgid "Add the parts one kit is made of: one the farm already has, or a new one."
 msgstr "Add the parts one kit is made of: one the farm already has, or a new one."
 
+#: src/features/files/PlateNameChoice.tsx
+msgid "Add to the name"
+msgstr "Add to the name"
+
 #: src/features/access/UsersPanel.tsx
 msgid "Add user"
 msgstr "Add user"
@@ -1875,6 +1942,11 @@ msgstr "After its print"
 msgid "After its print, about {end}"
 msgstr "After its print, about {end}"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "all"
+msgstr "all"
+
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -1884,6 +1956,10 @@ msgstr "All"
 #: src/features/farm/display.ts
 msgid "All closed"
 msgstr "All closed"
+
+#: src/features/files/ProductCards.tsx
+msgid "All in one product"
+msgstr "All in one product"
 
 #: src/features/farm/display.ts
 msgid "All open"
@@ -2092,6 +2168,10 @@ msgstr "as the next plate"
 msgid "As the next plate"
 msgstr "As the next plate"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "As the row above: the object’s name is only a number."
+msgstr "As the row above: the object’s name is only a number."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "As the slicer names it, such as 0.4 or 0.8HF."
 msgstr "As the slicer names it, such as 0.4 or 0.8HF."
@@ -2190,6 +2270,10 @@ msgstr "Back to {name}"
 msgid "Back to editing the farm"
 msgstr "Back to editing the farm"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Back to plates"
+msgstr "Back to plates"
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Back to stock"
 msgstr "Back to stock"
@@ -2240,6 +2324,10 @@ msgstr "Batches"
 #: src/features/production/OrderDetail.tsx
 msgid "Batches of {sizeText}."
 msgstr "Batches of {sizeText}."
+
+#: src/features/files/PlateCombo.tsx
+msgid "becomes version {next}"
+msgstr "becomes version {next}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "bed"
@@ -2335,6 +2423,7 @@ msgstr "Both need permission to operate printers. The print goes on once both ar
 msgid "Boxed"
 msgstr "Boxed"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Brass"
@@ -2355,6 +2444,14 @@ msgstr "Broke off, trying again at {at}"
 #: src/ui/ColourChooser.tsx
 msgid "brown"
 msgstr "brown"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "by {day}"
+msgstr "by {day}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "by name"
+msgstr "by name"
 
 #: src/features/files/VersionFiles.tsx
 msgid "Came from"
@@ -2416,6 +2513,7 @@ msgstr "Can go"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/ProductDetail.tsx
+#: src/features/production/RenamePlateDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/QuickChange.tsx
@@ -2479,6 +2577,7 @@ msgstr "Capacity: {capacity} start-cost units"
 
 #: src/features/farm/display.ts
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/printing/PlatePicker.tsx
 msgid "Cards"
 msgstr "Cards"
 
@@ -2707,6 +2806,10 @@ msgstr "Clear the bot"
 msgid "Clear the plate"
 msgstr "Clear the plate"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Clear the search"
+msgstr "Clear the search"
+
 #: src/features/farm/NeedsYou.tsx
 #: src/features/printer/panels.tsx
 #: src/features/printing/CheckWindow.tsx
@@ -2828,6 +2931,10 @@ msgstr "Closed"
 #: src/features/notifications/kinds.tsx
 msgid "Closed: {reason}"
 msgstr "Closed: {reason}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "closest to a visit"
+msgstr "closest to a visit"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "coextruded"
@@ -3359,6 +3466,10 @@ msgstr "Count now"
 msgid "Count really"
 msgstr "Count really"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "covers the most"
+msgstr "covers the most"
+
 #: src/features/printer/HostPanel.tsx
 msgid "CPU"
 msgstr "CPU"
@@ -3391,6 +3502,10 @@ msgstr "Create part"
 msgid "Create the plate"
 msgstr "Create the plate"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Create the product and the plate"
+msgstr "Create the product and the plate"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Create token"
 msgstr "Create token"
@@ -3402,6 +3517,10 @@ msgstr "Create version {nextNumber}"
 #: src/features/access/permissions.ts
 msgid "create, change, pause and cancel orders"
 msgstr "create, change, pause and cancel orders"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "current name"
+msgstr "current name"
 
 #: src/features/printer/panels.tsx
 msgid "Current print"
@@ -3427,6 +3546,7 @@ msgstr "Custom nozzle type"
 msgid "Custom nozzle variant"
 msgstr "Custom nozzle variant"
 
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
@@ -3694,6 +3814,10 @@ msgstr "Each one left empty follows the farm."
 msgid "Each one left empty follows the printer."
 msgstr "Each one left empty follows the printer."
 
+#: src/features/files/ProductCards.tsx
+msgid "Each part its own product"
+msgstr "Each part its own product"
+
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
 msgid "each person"
@@ -3858,6 +3982,10 @@ msgstr "Ends the next day."
 msgid "Enforced by the manager"
 msgstr "Enforced by the manager"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Enlarge the picture of {name}"
+msgstr "Enlarge the picture of {name}"
+
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter a colour."
 msgstr "Enter a colour."
@@ -3921,6 +4049,10 @@ msgstr "Every filament has a colour name."
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Every filament is accepted."
 msgstr "Every filament is accepted."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Every open batch has its parts or running prints that will give them."
+msgstr "Every open batch has its parts or running prints that will give them."
 
 #: src/features/production/OrderDetail.tsx
 msgid "Every part has its required count. It asks for nothing more, and waits for you to close it."
@@ -4135,6 +4267,16 @@ msgctxt "printer tile"
 msgid "Filament stuck"
 msgstr "Filament stuck"
 
+#: src/features/files/PlateNameChoice.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "Filament type"
+msgstr "Filament type"
+
+#. placeholder {0}: values.filament
+#: src/features/files/PlateNameChoice.tsx
+msgid "Filament type: {0}"
+msgstr "Filament type: {0}"
+
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -4164,6 +4306,10 @@ msgstr "File attached"
 msgid "File names"
 msgstr "File names"
 
+#: src/features/production/RenamePlateDialog.tsx
+msgid "file of version {number}"
+msgstr "file of version {number}"
+
 #: src/features/printing/RunStatus.tsx
 msgid "File sent"
 msgstr "File sent"
@@ -4175,6 +4321,10 @@ msgstr "File settings"
 #: src/features/production/PlateDetail.tsx
 msgid "File:"
 msgstr "File:"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "file: {text}"
+msgstr "file: {text}"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/PrinterDetail.tsx
@@ -4198,6 +4348,14 @@ msgstr "Files sent to printers at the same time"
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Files that need attention"
 msgstr "Files that need attention"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Filters"
+msgstr "Filters"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Filters {filterCount}"
+msgstr "Filters {filterCount}"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Finish ahead of the deadline by, %"
@@ -4231,6 +4389,10 @@ msgstr "First connection"
 #: src/features/farm/display.ts
 msgid "First one open"
 msgstr "First one open"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Fits the spool on {printerName}"
+msgstr "Fits the spool on {printerName}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Fixed"
@@ -4423,9 +4585,9 @@ msgstr "From {name} {release} ({license})"
 msgid "From {raised} to {cleared}"
 msgstr "From {raised} to {cleared}"
 
-#: src/features/files/LinkFileDialog.tsx
-msgid "From the file name."
-msgstr "From the file name."
+#: src/features/files/PlateNameChoice.tsx
+msgid "from the file name"
+msgstr "from the file name"
 
 #. placeholder {0}: proposal.mismatch.sentThrough
 #: src/features/files/LinkFileDialog.tsx
@@ -4604,6 +4766,10 @@ msgstr "Go now"
 msgid "Go on to print"
 msgstr "Go on to print"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Go to plates"
+msgstr "Go to plates"
+
 #: src/features/blocks/scope.ts
 msgid "Gone"
 msgstr "Gone"
@@ -4628,6 +4794,10 @@ msgstr "Green"
 msgid "grey"
 msgstr "grey"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Group plates by"
+msgstr "Group plates by"
+
 #: src/features/settings/texts.ts
 msgid "Grouping window (seconds)"
 msgstr "Grouping window (seconds)"
@@ -4636,9 +4806,14 @@ msgstr "Grouping window (seconds)"
 msgid "Had no place"
 msgstr "Had no place"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Hardened steel"
 msgstr "Hardened steel"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Has parts of this file"
+msgstr "Has parts of this file"
 
 #: src/features/files/DistributeDialog.tsx
 msgid "Has version {older}"
@@ -4793,6 +4968,7 @@ msgid "How it is fed"
 msgstr "How it is fed"
 
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PlateNamePreview.tsx
 msgid "How it looks on a real plate"
 msgstr "How it looks on a real plate"
 
@@ -4843,6 +5019,10 @@ msgstr "How long without a touch or key press before your screen lets go of the 
 #: src/features/settings/MySettings.tsx
 msgid "How long you take to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
 msgstr "How long you take to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
+
+#: src/features/files/ProductCards.tsx
+msgid "How many {name} in one product"
+msgstr "How many {name} in one product"
 
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -5034,6 +5214,10 @@ msgstr "In the database"
 msgid "In the order they run on the spool."
 msgstr "In the order they run on the spool."
 
+#: src/features/files/ProductCards.tsx
+msgid "In the Print dialog this plate shows under “No product”."
+msgstr "In the Print dialog this plate shows under “No product”."
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for {profileName} then land in Files that need attention."
 msgstr "In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for {profileName} then land in Files that need attention."
@@ -5133,6 +5317,10 @@ msgstr "Keep it open"
 #: src/features/settings/LightFields.tsx
 msgid "Kind"
 msgstr "Kind"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "kit"
+msgstr "kit"
 
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/OrderForm.tsx
@@ -5504,6 +5692,7 @@ msgid "Links point to {stored}."
 msgstr "Links point to {stored}."
 
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/printing/PlatePicker.tsx
 msgid "List"
 msgstr "List"
 
@@ -5772,6 +5961,10 @@ msgstr "Login refused"
 msgid "Login taken from the address."
 msgstr "Login taken from the address."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "longest"
+msgstr "longest"
+
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
 msgid "Longest"
@@ -5834,6 +6027,10 @@ msgstr "Maintenance settings"
 #: src/features/settings/FilesSettings.tsx
 msgid "Make a new version by itself when a re-sliced file matches its plate"
 msgstr "Make a new version by itself when a re-sliced file matches its plate"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Make it version {next} of that plate"
+msgstr "Make it version {next} of that plate"
 
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -6017,6 +6214,10 @@ msgstr "Minimum saving to replace a reserved plate, min"
 msgid "Minimum time between visits (minutes)"
 msgstr "Minimum time between visits (minutes)"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "misses the {missed} visit by {by}"
+msgstr "misses the {missed} visit by {by}"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "Mittens waits for her plate: the dot is green until it is time, then orange."
 msgstr "Mittens waits for her plate: the dot is green until it is time, then orange."
@@ -6084,6 +6285,7 @@ msgstr "More seconds"
 
 #: src/features/farm/MoveDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/files/ProductCards.tsx
 msgid "Move"
 msgstr "Move"
 
@@ -6109,6 +6311,14 @@ msgstr "Move {name} down"
 #: src/features/farm/FarmEdit.tsx
 msgid "Move {name} up"
 msgstr "Move {name} up"
+
+#: src/features/files/ProductCards.tsx
+msgid "Move {part}"
+msgstr "Move {part}"
+
+#: src/features/files/ProductCards.tsx
+msgid "Move it into a product and new batches ask for it too. Open batches stay as they are."
+msgstr "Move it into a product and new batches ask for it too. Open batches stay as they are."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "Move it to"
@@ -6138,6 +6348,10 @@ msgstr "Moving a printer"
 msgid "multi-material unit"
 msgstr "multi-material unit"
 
+#: src/features/files/PlateNameChoice.tsx
+msgid "My own name"
+msgstr "My own name"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "My schedule…"
 msgstr "My schedule…"
@@ -6165,9 +6379,9 @@ msgstr "name"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartColoursEditor.tsx
 #: src/features/production/PartDetail.tsx
-#: src/features/production/PlateDetail.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
+#: src/features/production/RenamePlateDialog.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Name"
 msgstr "Name"
@@ -6188,9 +6402,13 @@ msgstr "Name it: {name}"
 msgid "Name of the new part"
 msgstr "Name of the new part"
 
-#: src/features/files/LinkFileDialog.tsx
+#: src/features/files/PlateNameChoice.tsx
 msgid "Name of the new plate"
 msgstr "Name of the new plate"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Name of the plate"
+msgstr "Name of the plate"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Name the colour of {name}"
@@ -6216,6 +6434,15 @@ msgstr "Narrow screens: phones."
 #: src/features/printer/SpoolCard.tsx
 msgid "Nearly empty: have a new spool ready."
 msgstr "Nearly empty: have a new spool ready."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Needed now"
+msgstr "Needed now"
+
+#. placeholder {0}: needs.length
+#: src/features/printing/PlatePicker.tsx
+msgid "Needed now {0}"
+msgstr "Needed now {0}"
 
 #: src/features/printing/AllocationLines.tsx
 msgid "Needs {left} more."
@@ -6288,6 +6515,7 @@ msgstr "Never call people more often than this. Anyone can still go earlier, onc
 msgid "Never used"
 msgstr "Never used"
 
+#: src/features/files/ProductCards.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "new"
 msgstr "new"
@@ -6335,6 +6563,19 @@ msgstr "New password"
 #: src/features/files/describe.tsx
 msgid "new plate"
 msgstr "new plate"
+
+#. placeholder {0}: nextNumber - 1
+#: src/features/files/LinkFileDialog.tsx
+msgid "New prints use version {nextNumber}; queued and running ones keep version {0}."
+msgstr "New prints use version {nextNumber}; queued and running ones keep version {0}."
+
+#: src/features/files/ProductCards.tsx
+msgid "New product"
+msgstr "New product"
+
+#: src/features/files/ProductCards.tsx
+msgid "New product from these parts"
+msgstr "New product from these parts"
 
 #: src/features/production/PlateDetail.tsx
 msgid "New tag"
@@ -6390,6 +6631,10 @@ msgstr "Next visit"
 #: src/features/farm/NextVisit.tsx
 msgid "Next visit · {name}"
 msgstr "Next visit · {name}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Next visits:"
+msgstr "Next visits:"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Night at home"
@@ -6558,6 +6803,10 @@ msgstr "No notifications about {name}."
 msgid "No notifications yet."
 msgstr "No notifications yet."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "No order needs anything now"
+msgstr "No order needs anything now"
+
 #: src/features/printing/AllocationLines.tsx
 msgid "No order: to free stock"
 msgstr "No order: to free stock"
@@ -6594,6 +6843,10 @@ msgstr "No part matches the search."
 #: src/features/printing/RunHistory.tsx
 msgid "no parts"
 msgstr "no parts"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "No parts"
+msgstr "No parts"
 
 #: src/features/production/PartDetail.tsx
 msgid "No parts in stock."
@@ -6636,6 +6889,10 @@ msgstr "No places yet. Add the racks, tables and floor spots of the farm."
 msgid "No plate can print on {printerName} now."
 msgstr "No plate can print on {printerName} now."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "No plate fits these filters"
+msgstr "No plate fits these filters"
+
 #: src/features/production/PlatesView.tsx
 msgid "No plate is archived."
 msgstr "No plate is archived."
@@ -6644,9 +6901,17 @@ msgstr "No plate is archived."
 msgid "No plate matches the search."
 msgstr "No plate matches the search."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "No plate of this order prints on {printerName}."
+msgstr "No plate of this order prints on {printerName}."
+
 #: src/features/files/describe.tsx
 msgid "No plate with this name yet."
 msgstr "No plate with this name yet."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "No plates for {printerName}: {names}."
+msgstr "No plates for {printerName}: {names}."
 
 #: src/features/production/PlatesView.tsx
 msgid "No plates yet. A plate is made from a file sliced in your slicer."
@@ -6700,6 +6965,11 @@ msgstr "No printers to show"
 #: src/features/farm/FarmOverview.tsx
 msgid "No printers yet"
 msgstr "No printers yet"
+
+#: src/features/files/ProductCards.tsx
+#: src/features/printing/PlatePicker.tsx
+msgid "No product"
+msgstr "No product"
 
 #: src/features/production/ProductsView.tsx
 msgid "No product is archived."
@@ -6924,6 +7194,10 @@ msgstr "Note"
 msgid "Note, shown to everyone"
 msgstr "Note, shown to everyone"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Nothing for “{search}” on {printerName}"
+msgstr "Nothing for “{search}” on {printerName}"
+
 #: src/features/printer/panels.tsx
 msgid "Nothing has happened yet."
 msgstr "Nothing has happened yet."
@@ -7030,9 +7304,18 @@ msgstr "Nozzle {number}"
 msgid "nozzle diameter"
 msgstr "nozzle diameter"
 
+#: src/features/files/PlateNameChoice.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "Nozzle diameter"
+msgstr "Nozzle diameter"
+
 #: src/features/models/ProfileDialog.tsx
 msgid "Nozzle diameter, mm"
 msgstr "Nozzle diameter, mm"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "Nozzle diameter: {nozzle} mm"
+msgstr "Nozzle diameter: {nozzle} mm"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Nozzle temperature (°C)"
@@ -7046,9 +7329,16 @@ msgstr "Nozzle temperature while measuring"
 msgid "nozzle type"
 msgstr "nozzle type"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "Nozzle type"
 msgstr "Nozzle type"
+
+#. placeholder {0}: values.nozzleType
+#: src/features/files/PlateNameChoice.tsx
+msgid "Nozzle type: {0}"
+msgstr "Nozzle type: {0}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "nozzle variant"
@@ -7168,10 +7458,6 @@ msgstr "On"
 msgid "on {0}"
 msgstr "on {0}"
 
-#: src/features/printing/PlatePicker.tsx
-msgid "on {printerName} already"
-msgstr "on {printerName} already"
-
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
 msgstr "On a computer"
@@ -7230,6 +7516,7 @@ msgid "One degree more"
 msgstr "One degree more"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/ProductCards.tsx
 msgid "One fewer"
 msgstr "One fewer"
 
@@ -7275,6 +7562,7 @@ msgid "One minute more"
 msgstr "One minute more"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/ProductCards.tsx
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/LotCorrection.tsx
 #: src/features/production/OrderForm.tsx
@@ -7500,6 +7788,10 @@ msgstr "Original"
 msgid "other material"
 msgstr "other material"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Other plates of {profileName}"
+msgstr "Other plates of {profileName}"
+
 #: src/features/files/describe.tsx
 msgid "other printer profile"
 msgstr "other printer profile"
@@ -7587,12 +7879,17 @@ msgstr "Part"
 msgid "Part for {0}"
 msgstr "Part for {0}"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "part: {text}"
+msgstr "part: {text}"
+
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderForm.tsx
 msgid "parts"
 msgstr "parts"
 
 #: src/app/Shell.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
@@ -7606,6 +7903,10 @@ msgstr "Parts in one kit"
 #: src/features/settings/FilesSettings.tsx
 msgid "Parts of the file settings"
 msgstr "Parts of the file settings"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "parts only"
+msgstr "parts only"
 
 #: src/features/production/ProductsView.tsx
 msgid "Parts per kit"
@@ -7845,16 +8146,23 @@ msgstr "Plate"
 msgid "plate cleared"
 msgstr "plate cleared"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Plate names"
+msgstr "Plate names"
+
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
 msgstr "Plate to clear"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Plate, part, product or file"
+msgstr "Plate, part, product or file"
 
 #: src/features/production/PartDetail.tsx
 msgid "Plate: {name} ×{count}"
 msgstr "Plate: {name} ×{count}"
 
 #: src/app/Shell.tsx
-#: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
 msgid "Plates"
@@ -8066,6 +8374,16 @@ msgstr "Printer in the file"
 msgid "Printer log"
 msgstr "Printer log"
 
+#: src/features/files/PlateNameChoice.tsx
+#: src/features/settings/FilesSettings.tsx
+msgid "Printer model"
+msgstr "Printer model"
+
+#. placeholder {0}: values.model
+#: src/features/files/PlateNameChoice.tsx
+msgid "Printer model: {0}"
+msgstr "Printer model: {0}"
+
 #: src/app/Shell.tsx
 #: src/features/models/PrinterModelsView.tsx
 msgid "Printer models"
@@ -8080,11 +8398,18 @@ msgid "Printer page"
 msgstr "Printer page"
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "Printer profile"
 msgstr "Printer profile"
+
+#. placeholder {0}: values.profile
+#: src/features/files/PlateNameChoice.tsx
+msgid "Printer profile: {0}"
+msgstr "Printer profile: {0}"
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -8254,12 +8579,22 @@ msgstr "Priority in the queue"
 msgid "Priority only"
 msgstr "Priority only"
 
+#: src/features/files/ProductCards.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/AddKitsDialog.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
 msgid "Product"
 msgstr "Product"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "product and kit"
+msgstr "product and kit"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "product and parts"
+msgstr "product and parts"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Product first"
@@ -8268,6 +8603,10 @@ msgstr "Product first"
 #: src/features/production/PartDetail.tsx
 msgid "Product: {name}"
 msgstr "Product: {name}"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "product: {text}"
+msgstr "product: {text}"
 
 #: src/features/production/OrderForm.tsx
 msgid "Product’s"
@@ -8278,7 +8617,13 @@ msgstr "Product’s"
 msgid "Production"
 msgstr "Production"
 
+#: src/features/files/PlateNameChoice.tsx
+msgid "products"
+msgstr "products"
+
 #: src/app/Shell.tsx
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
 msgid "Products"
@@ -8307,6 +8652,10 @@ msgstr "Programs the farm talks to. Today that is Spoolman, the spool inventory.
 #: src/features/printer/panels.tsx
 msgid "Progress"
 msgstr "Progress"
+
+#: src/features/production/RenamePlateDialog.tsx
+msgid "Proposals come from version {number}, the newest one."
+msgstr "Proposals come from version {number}, the newest one."
 
 #: src/ui/ColourChooser.tsx
 msgid "purple"
@@ -8344,6 +8693,10 @@ msgstr "Quick mesh"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Quick mesh: hollow points"
 msgstr "Quick mesh: hollow points"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "quickest"
+msgstr "quickest"
 
 #: src/features/settings/MySettings.tsx
 msgid "Quickest (seconds)"
@@ -8552,7 +8905,7 @@ msgstr "Rename the colour"
 msgid "Rename the customer"
 msgstr "Rename the customer"
 
-#: src/features/production/PlateDetail.tsx
+#: src/features/production/RenamePlateDialog.tsx
 msgid "Rename the plate"
 msgstr "Rename the plate"
 
@@ -8629,6 +8982,10 @@ msgstr "Reserved prints start by themselves"
 #: src/features/spools/SpoolFilters.tsx
 msgid "Reset filters"
 msgstr "Reset filters"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Reset the filters"
+msgstr "Reset the filters"
 
 #: src/features/printer/KlipperRestart.tsx
 msgid "Restart firmware"
@@ -8777,7 +9134,7 @@ msgstr "Same"
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/production/FilamentsView.tsx
-#: src/features/production/PlateDetail.tsx
+#: src/features/production/RenamePlateDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
@@ -8929,10 +9286,6 @@ msgstr "Search parts"
 #: src/features/production/PlatesView.tsx
 msgid "Search plates"
 msgstr "Search plates"
-
-#: src/features/printing/PlatePicker.tsx
-msgid "Search plates and files"
-msgstr "Search plates and files"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Search profiles"
@@ -9132,6 +9485,10 @@ msgstr "Shared with {list}"
 msgid "Shared with other printers"
 msgstr "Shared with other printers"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "short of {missing}"
+msgstr "short of {missing}"
+
 #: src/features/settings/texts.ts
 msgctxt "clearing time"
 msgid "Shortest"
@@ -9168,9 +9525,17 @@ msgstr "Show pellet printers"
 msgid "Show printers as"
 msgstr "Show printers as"
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Show products"
+msgstr "Show products"
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Show the address"
 msgstr "Show the address"
+
+#: src/features/files/PlateCombo.tsx
+msgid "Show the plates"
+msgstr "Show the plates"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Show the week as"
@@ -9223,6 +9588,10 @@ msgstr "since {time}"
 #: src/app/Shell.tsx
 msgid "Skip to content"
 msgstr "Skip to content"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Slice a file for this profile and link it, or print a file that is on {printerName} already."
+msgstr "Slice a file for this profile and link it, or print a file that is on {printerName} already."
 
 #: src/features/production/PlatesView.tsx
 msgid "Slice in your slicer, send the file here, then link it to a plate"
@@ -9356,6 +9725,10 @@ msgstr "Something still uses this part."
 msgid "Something still uses this part. Archive it instead."
 msgstr "Something still uses this part. Archive it instead."
 
+#: src/features/printing/PlatePicker.tsx
+msgid "Sort"
+msgstr "Sort"
+
 #: src/features/farm/Places.tsx
 msgid "Sort by"
 msgstr "Sort by"
@@ -9472,6 +9845,7 @@ msgstr "Staffed hours, schedules and visits of this location run on this clock."
 msgid "Staffed hours: {name}"
 msgstr "Staffed hours: {name}"
 
+#: src/features/files/PlateNameChoice.tsx
 #: src/features/models/ProfileDialog.tsx
 msgid "Stainless steel"
 msgstr "Stainless steel"
@@ -10149,6 +10523,12 @@ msgstr "The file does not say which slicer made it. The manager found {found} an
 msgid "The file does not say which slicer made it. The manager found {found}; fill in the rest."
 msgstr "The file does not say which slicer made it. The manager found {found}; fill in the rest."
 
+#. placeholder {0}: counts.join(', ')
+#. placeholder {1}: quantities.join(', ')
+#: src/features/files/ProductCards.tsx
+msgid "The file has {0}, so one product takes {1}."
+msgstr "The file has {0}, so one product takes {1}."
+
 #: src/app/api.ts
 msgid "The file has no thumbnail."
 msgstr "The file has no thumbnail."
@@ -10192,6 +10572,10 @@ msgstr "The file was not moved."
 #: src/features/files/LinkFileDialog.tsx
 msgid "The file’s thumbnail"
 msgstr "The file’s thumbnail"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "The filters hide the plates of this order."
+msgstr "The filters hide the plates of this order."
 
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
@@ -10350,6 +10734,10 @@ msgstr "The model and its profiles are removed. This cannot be undone."
 msgid "The model’s value: {value}"
 msgstr "The model’s value: {value}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "The new part of another row."
+msgstr "The new part of another row."
+
 #: src/app/api.ts
 msgid "The newest version has no file for printers."
 msgstr "The newest version has no file for printers."
@@ -10389,6 +10777,10 @@ msgstr "The only profile whose model and nozzle match the file."
 #: src/features/production/OrderDetail.tsx
 msgid "The order did not change."
 msgstr "The order did not change."
+
+#: src/features/printing/PlatePicker.tsx
+msgid "The order does not take the spool on {printerName}."
+msgstr "The order does not take the spool on {printerName}."
 
 #: src/features/production/OrderForm.tsx
 msgid "The order was not saved."
@@ -11389,6 +11781,10 @@ msgstr "This server may not write to it"
 msgid "This server may not write to this printer. Switch it off at the machine."
 msgstr "This server may not write to this printer. Switch it off at the machine."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."
+msgstr "This sets the ticks in “Link the file” and “Rename the plate”. Plates that exist keep their names."
+
 #: src/app/api.ts
 msgid "This setting is set for the whole farm only."
 msgstr "This setting is set for the whole farm only."
@@ -11441,6 +11837,10 @@ msgstr "Threshold, min"
 #: src/features/settings/LightsTab.tsx
 msgid "through {through}"
 msgstr "through {through}"
+
+#: src/features/files/PlateNameChoice.tsx
+msgid "Ticked as in the farm settings; a change here is for this plate only."
+msgstr "Ticked as in the farm settings; a change here is for this plate only."
 
 #: src/features/production/PlateDetail.tsx
 msgid "Time"
@@ -11526,6 +11926,10 @@ msgstr "Token saved."
 #: src/features/account/AccountView.tsx
 msgid "Tokens"
 msgstr "Tokens"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "tomorrow {time}"
+msgstr "tomorrow {time}"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "top-ranked"
@@ -11640,6 +12044,10 @@ msgstr "up to {height} mm high"
 #: src/features/models/OrcaPicker.tsx
 msgid "Up to date"
 msgstr "Up to date"
+
+#: src/features/production/ChangePrinterProfileDialog.tsx
+msgid "Update the name: {newName}"
+msgstr "Update the name: {newName}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Update the printer database"
@@ -11905,7 +12313,6 @@ msgstr "Version {version} of {plate} did not reach {printers}."
 msgid "version {versionNumber}, {grams} g"
 msgstr "version {versionNumber}, {grams} g"
 
-#: src/features/printing/PlatePicker.tsx
 #: src/features/printing/StartDialog.tsx
 msgid "version {versionNumber}, {time}, {grams} g"
 msgstr "version {versionNumber}, {time}, {grams} g"
@@ -11927,6 +12334,10 @@ msgstr "View notifications"
 #: src/features/access/permissions.ts
 msgid "View printers"
 msgstr "View printers"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "visit {at}"
+msgstr "visit {at}"
 
 #: src/features/settings/MySettings.tsx
 msgid "Visit settings"
@@ -11960,6 +12371,10 @@ msgstr "Waiting for power"
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"
 msgstr "waiting since <0>{clock}</0>"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "waits {wait}"
+msgstr "waits {wait}"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
@@ -12020,6 +12435,10 @@ msgstr "Went offline"
 #: src/features/settings/FilesSettings.tsx
 msgid "What {customerToken} and {productToken} become when a plate belongs to several or none."
 msgstr "What {customerToken} and {productToken} become when a plate belongs to several or none."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "What automatic names carry"
+msgstr "What automatic names carry"
 
 #: src/features/settings/texts.ts
 msgid "What comes first when a spool runs out. Product first counts the wait for a spool change as idle time like any other. Spool timing first puts a plate that would run out with nobody there to change the spool last."

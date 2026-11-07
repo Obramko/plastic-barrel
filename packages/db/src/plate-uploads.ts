@@ -166,6 +166,19 @@ export class PlateUploadRepository {
   }
 
   /** The upload a version was made from; null for a version made otherwise, such as by the seed. */
+  /** The file name each plate's newest version with a file came from, by plate id. */
+  async lastFileNames(): Promise<Map<string, string>> {
+    const rows = await this.#db
+      .selectFrom('plate_uploads')
+      .innerJoin('plate_versions', 'plate_versions.id', 'plate_uploads.version_id')
+      .select(['plate_versions.plate_id', 'plate_uploads.original_name'])
+      .distinctOn('plate_versions.plate_id')
+      .orderBy('plate_versions.plate_id')
+      .orderBy('plate_versions.number', 'desc')
+      .execute();
+    return new Map(rows.map((row) => [row.plate_id, row.original_name]));
+  }
+
   async byVersion(versionId: string): Promise<PlateUpload | null> {
     const row = await this.#db
       .selectFrom('plate_uploads')

@@ -36,6 +36,7 @@ import {
   type PlateUpload,
   type PlateUploadRepository,
   type PrinterModelRepository,
+  type ProductRepository,
   type SettingsRepository,
   type StoredFile,
   type StoredPlateVersion,
@@ -64,6 +65,14 @@ export interface ConfirmInput {
   slots: Array<{ slot: number; filamentProfileId: string; grams: number; feed: SlotFeed }>;
   durationS: number | null;
   bedTempC: number | null;
+  /**
+   * Products that take the file's parts, made or extended with the plate: a new product by name, or
+   * lines added to an existing one. A new part is named by its `newPart` name.
+   */
+  products?: Array<{
+    product: { id: string } | { name: string };
+    lines: Array<{ part: { id: string } | { newPart: string }; quantity: number }>;
+  }>;
 }
 
 export type ReceiveResult =
@@ -100,6 +109,7 @@ export interface UploadDeps {
   plateFiles: PlateFileRepository;
   plates: PlateRepository;
   parts: PartRepository;
+  products: ProductRepository;
   colours: ColourRepository;
   models: PrinterModelRepository;
   files: FileStore;
@@ -174,7 +184,7 @@ export class UploadService {
 
     const all = await plates.list();
     const baseName = plateBaseName(meta.name);
-    const plateId = matchPlate(baseName, all, profileId);
+    const plateId = matchPlate(baseName, all, profileId, await uploads.lastFileNames());
     const plate = plateId === null ? null : (all.find((p) => p.id === plateId) ?? null);
     const waiting = await uploads.findWaitingBySha(file.sha256);
     if (waiting !== null) return { kind: 'waiting', upload: waiting };
@@ -262,7 +272,7 @@ export class UploadService {
     input: ConfirmInput,
     by: string | null,
   ): Promise<StoredPlateVersion> {
-    const { uploads, plateFiles, plates, parts, files } = this.#deps;
+    const { uploads, plateFiles, plates, parts, products, files } = this.#deps;
     const upload = await uploads.get(uploadId);
     if (upload === null) throw new UploadNotFoundError(uploadId);
     if (upload.state !== 'waiting') throw new UploadStateError(upload.state);
@@ -365,6 +375,19 @@ export class UploadService {
             partId: partOf[i] ?? null,
           })),
         );
+      }
+      for (const { product, lines } of input.products ?? []) {
+        const bom = lines.map(({ part, quantity }) => {
+          if ('id' in part) return { partId: part.id, quantity, margin: null };
+          const newPart = made.get(part.newPart.trim().toLowerCase());
+          if (newPart === undefined) {
+            throw new UploadInputError(`No new part is called ${part.newPart}`);
+          }
+          return { partId: newPart.id, quantity, margin: null };
+        });
+        if ('id' in product) await products.addLines(product.id, bom, trx);
+        else
+          await products.create({ name: product.name.trim(), customerId: null, lines: bom }, trx);
       }
       await uploads.markConfirmed(trx, upload.id, versionId, by);
       return { ...stored, hasFile: true };

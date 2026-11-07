@@ -62,6 +62,8 @@ beforeAll(async () => {
   whiskers = (await t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   mittens = (await t.createUser('mittens', 'mew-mew-mew', ['operator'])).id;
   await t.createUser('socks', 'socks-socks', ['viewer']);
+  // Most tests here are about automatic versions, which a farm turns on.
+  await t.settings.setFarm({ plateAutoVersion: 'on' }, t.clock.now());
   const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
   const tower = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
   catTower = (

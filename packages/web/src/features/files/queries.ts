@@ -45,6 +45,42 @@ export function printerFolderQuery(api: Api, printerId: string, dir: string) {
   });
 }
 
+/** At most this many folder cards ask a printer at the same time. */
+const CARDS_AT_ONCE = 2;
+let asking = 0;
+const waiting: Array<() => void> = [];
+
+/** Runs `work` when a turn is free, so a page of folders does not flood the printer. */
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (asking >= CARDS_AT_ONCE) await new Promise<void>((resolve) => waiting.push(resolve));
+  else asking += 1;
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    if (next === undefined) asking -= 1;
+    else next();
+  }
+}
+
+/** The pictures of a folder's newest files, for its card. */
+export function folderPicturesQuery(api: Api, printerId: string, dir: string) {
+  return queryOptions({
+    queryKey: [...PRINTER_FILES_KEY, printerId, dir, 'pictures'],
+    staleTime: 60_000,
+    queryFn: () =>
+      inTurn(async () => {
+        const { data, response } = await api.GET('/api/printers/{id}/gcode-files/pictures', {
+          params: { path: { id: printerId }, query: { dir } },
+        });
+        if (data === undefined) {
+          throw new ApiError('GET /api/printers/{id}/gcode-files/pictures', response.status);
+        }
+        return data.urls;
+      }),
+  });
+}
+
 /** How often the page asks after files it waits for. */
 const IMPORT_POLL_MS = 500;
 

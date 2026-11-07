@@ -246,6 +246,36 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
   );
 
   api.get(
+    '/api/printers/:id/gcode-files/pictures',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags,
+        summary: 'The thumbnails of a folder’s newest files, for its card',
+        params: IdParams,
+        querystring: Type.Object({ dir: Type.String() }),
+        response: {
+          200: Type.Object({ urls: Type.Array(Type.String()) }),
+          400: ErrorBody,
+          404: ErrorBody,
+          503: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { dir } = request.query;
+      if (!insideGcodes(dir)) {
+        return reply.code(400).send(fail('invalid_request', 'Not a folder under gcodes'));
+      }
+      try {
+        return { urls: await service.folderPictures(request.params.id, dir) };
+      } catch (error) {
+        return sendFileProblem(reply, error);
+      }
+    },
+  );
+
+  api.get(
     '/api/printers/:id/gcode-files/thumbnail',
     {
       config: { permission: 'authenticated' },
@@ -253,12 +283,20 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
         tags,
         summary: 'The thumbnail of a file on a printer',
         params: IdParams,
-        querystring: Type.Object({ path: Type.String() }),
+        querystring: Type.Object({
+          path: Type.String(),
+          v: Type.Optional(
+            Type.String({
+              description:
+                'The file’s time, as `thumbnailUrl` gives it: a new file is a new address, so the answer may be cached.',
+            }),
+          ),
+        }),
         response: { 400: ErrorBody, 404: ErrorBody, 503: ErrorBody },
       },
     },
     async (request, reply) => {
-      const { path } = request.query;
+      const { path, v } = request.query;
       if (!insideGcodes(path)) {
         return reply.code(400).send(fail('invalid_request', 'Not a path under gcodes'));
       }
@@ -267,6 +305,7 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
         if (thumbnail === null) {
           return reply.code(404).send(fail('not_found', 'This file has no thumbnail'));
         }
+        if (v !== undefined) reply.header('cache-control', 'private, max-age=86400');
         return reply.type(thumbnail.mediaType).send(Readable.from(thumbnail.bytes) as never);
       } catch (error) {
         if (error instanceof PrinterFileError && error.problem === 'not_found') {

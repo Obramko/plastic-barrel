@@ -118,7 +118,7 @@ import { tokenRoutes } from './routes/tokens.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
-import { visitForecastRoutes } from './routes/visits-forecast.ts';
+import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
 import { RunTracker } from './run-tracker.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
@@ -550,6 +550,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     power,
     blocks,
     writesAllowed,
+    forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
   });
   printRunRoutes(app, { ...deps, dispatcher, printStarts });
   await distributions.start();

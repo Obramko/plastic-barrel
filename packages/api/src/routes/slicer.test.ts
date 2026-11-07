@@ -219,6 +219,39 @@ describe('the slicer endpoint', () => {
     expect(response.json().code).toBe('binary_gcode');
   });
 
+  it('a re-slice of a known plate waits for a person by default and is listed', async () => {
+    await slicerUpload(segment, key, unique('first version'));
+    const waiting = (await send('GET', '/api/uploads?state=waiting', admin)).json();
+    const first = waiting[0];
+    const detail = (await send('GET', `/api/uploads/${first.id}`, admin)).json();
+    const pla = detail.candidates.filamentProfiles.find(
+      (p: { printerProfileId: string }) => p.printerProfileId === catTower,
+    );
+    const linked = await send('POST', `/api/uploads/${first.id}/confirm`, admin, {
+      profileId: catTower,
+      plate: { name: 'Wand handles x4', requiredTags: [] },
+      objects: detail.analysis.objects.map((o: { name: string }) => ({
+        object: o.name,
+        newPart: { name: 'Slicer wand handle' },
+      })),
+      slots: [{ slot: 0, filamentProfileId: pla.id, grams: 41.3, feed: 'tool' }],
+      durationS: 8045,
+      bedTempC: 60,
+    });
+    expect(linked.statusCode).toBe(201);
+    notifications.length = 0;
+    expect((await slicerUpload(segment, key, unique('re-slice'))).statusCode).toBe(201);
+    const after = (await send('GET', '/api/uploads?state=waiting', admin)).json();
+    expect(after[0]).toMatchObject({
+      source: 'slicer',
+      proposal: { plateId: linked.json().plateId },
+    });
+    expect(notifications.map((n) => n.kind)).toEqual(['upload_waiting']);
+    const plates = (await send('GET', '/api/plates', admin)).json();
+    const plate = plates.find((p: { id: string }) => p.id === linked.json().plateId);
+    expect(plate.versions).toHaveLength(1);
+  });
+
   it('the endpoint answers nothing but its two routes', async () => {
     for (const url of [
       `/slicer/${segment}/api/job`,

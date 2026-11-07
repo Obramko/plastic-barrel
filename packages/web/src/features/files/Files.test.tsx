@@ -35,6 +35,10 @@ const confirmer = me({
   username: 'mittens',
   permissions: ['printers.view', 'files.upload', 'files.confirm'],
 });
+const manager = me({
+  username: 'tiger',
+  permissions: ['printers.view', 'files.upload', 'files.confirm', 'catalog.manage'],
+});
 const viewer = me({ username: 'socks', permissions: ['printers.view'] });
 
 const handles = (count: number) =>
@@ -168,7 +172,15 @@ function serve({
     }
     if (path === '/api/imports') return { status: 200, body: imports };
     if (path === '/api/imports/job-1/cancel') return { status: 200, body: { id: 'job-1' } };
-    if (['/api/notifications', '/api/printers', '/api/places', '/api/orders'].includes(path)) {
+    if (
+      [
+        '/api/notifications',
+        '/api/printers',
+        '/api/places',
+        '/api/orders',
+        '/api/products',
+      ].includes(path)
+    ) {
       return { status: 200, body: [] };
     }
     if (path === '/api/parts') {
@@ -245,9 +257,9 @@ describe('files that need attention and linking a file', () => {
     await screen.findByRole('button', { name: 'Upload a file' });
     await chooseFile(user);
     const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
-    expect(
-      within(dialog).getByRole('button', { name: /Wand handles x4: version 4/ }),
-    ).toBeVisible();
+    expect(within(dialog).getByRole('combobox', { name: 'Plate' })).toHaveValue(
+      'Wand handles x4: version 4',
+    );
     const sent = fetch.calls.find((call) => call.method === 'POST' && call.path === '/api/uploads');
     expect(sent?.body).toMatchObject({ contentType: 'application/octet-stream' });
   });
@@ -270,6 +282,89 @@ describe('files that need attention and linking a file', () => {
       durationS: 8045,
       bedTempC: 60,
     });
+  });
+
+  /** A file of new parts for no plate yet. */
+  function freshUpload(names: string[], newPartName: (name: string) => string) {
+    const base = upload(UPLOAD, 4);
+    return {
+      ...base,
+      analysis: { ...base.analysis, objects: names.map((name) => ({ name, outline: null })) },
+      proposal: {
+        ...base.proposal,
+        plateId: null,
+        newPlateName: 'mouse-set',
+        objectMap: names.map((object) => ({
+          object,
+          partId: null,
+          newPartName: newPartName(object),
+        })),
+      },
+    } as unknown as ReturnType<typeof upload>;
+  }
+
+  it('objects named by a number share the new part above them', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({ waiting: [freshUpload(['handle', '2', '3'], () => 'Handle')] });
+    renderAt(`/plates?link=${UPLOAD}`, fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(
+      (await within(dialog).findAllByText('As the row above: the object’s name is only a number.'))
+        .length,
+    ).toBe(2);
+    await user.click(within(dialog).getByRole('button', { name: 'Create the plate' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toMatchObject({
+      plate: { name: 'Handle x3', requiredTags: [] },
+      objects: ['handle', '2', '3'].map((object) => ({ object, newPart: { name: 'Handle' } })),
+    });
+  });
+
+  it('a new product takes the file’s parts with their ratio', async () => {
+    const user = userEvent.setup();
+    const names = ['mouse_1', 'mouse_2', 'ear_1', 'ear_2', 'ear_3', 'ear_4'];
+    const fetch = serve({
+      user: manager,
+      waiting: [freshUpload(names, (name) => (name.startsWith('ear') ? 'Ear' : 'Shell'))],
+    });
+    renderAt(`/plates?link=${UPLOAD}`, fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    await user.click(
+      await within(dialog).findByRole('button', { name: 'New product from these parts' }),
+    );
+    const product = within(dialog).getByRole('combobox', { name: 'Product' });
+    await user.clear(product);
+    await user.type(product, 'Laser mouse');
+    await user.keyboard('{Tab}');
+    await user.click(within(dialog).getByRole('radio', { name: /kit x2/ }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create the product and the plate' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toMatchObject({
+      plate: { name: 'Laser mouse – kit x2' },
+      products: [
+        {
+          product: { name: 'Laser mouse' },
+          lines: [
+            { part: { newPart: 'Shell' }, quantity: 1 },
+            { part: { newPart: 'Ear' }, quantity: 2 },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('a person without catalog.manage cannot make a product', async () => {
+    const fetch = serve({ waiting: [freshUpload(['mouse_1'], () => 'Shell')] });
+    renderAt(`/plates?link=${UPLOAD}`, fetch);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    await within(dialog).findByRole('button', { name: 'Create the plate' });
+    expect(
+      within(dialog).queryByRole('button', { name: 'New product from these parts' }),
+    ).toBeNull();
   });
 
   it('four handle objects show as four handles', async () => {

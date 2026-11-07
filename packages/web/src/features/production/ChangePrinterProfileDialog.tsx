@@ -1,6 +1,8 @@
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import type { Plate } from './queries.ts';
 
@@ -32,6 +34,10 @@ export function ChangePrinterProfileDialog({
   const count = plate.versions.length;
   const name = plate.name;
   const targetName = target?.name ?? '';
+  const [updateName, setUpdateName] = useState(true);
+  // Only a name that holds the old profile says something wrong after the move.
+  const holdsProfile = currentName !== '' && name.includes(currentName);
+  const newName = name.replace(currentName, targetName);
   return (
     <ConfirmDialog
       title={t`Change the printer profile?`}
@@ -46,8 +52,16 @@ export function ChangePrinterProfileDialog({
           body: { printerProfileId: target.id },
         });
         if (data === undefined) return errorMessage(error);
-        onChanged(data);
-        return null;
+        if (!holdsProfile || !updateName) {
+          onChanged(data);
+          return null;
+        }
+        const renamed = await api.PATCH('/api/plates/{id}', {
+          params: { path: { id: plate.id } },
+          body: { name: newName },
+        });
+        onChanged(renamed.data ?? data);
+        return renamed.data === undefined ? errorMessage(renamed.error) : null;
       }}
     >
       <p className="m-0">
@@ -64,6 +78,11 @@ export function ChangePrinterProfileDialog({
           missing one is created without linked filaments. The tags stay.
         </Trans>
       </p>
+      {holdsProfile && (
+        <Checkbox isSelected={updateName} onChange={setUpdateName}>
+          {t`Update the name: ${newName}`}
+        </Checkbox>
+      )}
     </ConfirmDialog>
   );
 }

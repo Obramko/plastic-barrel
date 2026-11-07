@@ -265,9 +265,19 @@ export interface Settings {
   printBlocksFeature: OnOff;
   /**
    * Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next
-   * version without a person (M2b spec 2.4).
+   * version without a person (M2b spec 2.4). Off by default: a person confirms each version.
    */
   plateAutoVersion: OnOff;
+  /** Whether proposed plate names carry the printer model (M2b spec 2.4). */
+  plateNameModel: OnOff;
+  /** Whether proposed plate names carry the printer profile (M2b spec 2.4). */
+  plateNameProfile: OnOff;
+  /** Whether proposed plate names carry the nozzle diameter (M2b spec 2.4). */
+  plateNameNozzle: OnOff;
+  /** Whether proposed plate names carry the nozzle type (M2b spec 2.4). */
+  plateNameNozzleType: OnOff;
+  /** Whether proposed plate names carry the filament type (M2b spec 2.4). */
+  plateNameFilament: OnOff;
   /** Whether a new version goes to the printers of its profile by itself (M2b spec 3.3). */
   filesAutoDistribute: OnOff;
   /**
@@ -748,7 +758,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     scopes: ['farm'],
   },
   // Files and printing (M2b spec, section 7).
-  plateAutoVersion: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  plateAutoVersion: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
+  plateNameModel: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
+  plateNameProfile: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  plateNameNozzle: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
+  plateNameNozzleType: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['farm'],
+  },
+  plateNameFilament: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
   filesAutoDistribute: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'off',

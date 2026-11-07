@@ -18,12 +18,25 @@ import {
   FILAMENT_PROFILES_KEY,
   PARTS_KEY,
   PLATES_KEY,
+  PRODUCTS_KEY,
   partsQuery,
   platesQuery,
+  productsQuery,
 } from '../production/queries.ts';
 import { DistributeChoice } from './DistributeDialog.tsx';
 import { groupObjects, type ObjectGroup, useDuration } from './describe.tsx';
 import { DiscardDialog } from './FilesNeedingAttention.tsx';
+import {
+  confirmProducts,
+  type FilePart,
+  initialProducts,
+  nameProducts,
+  type Product,
+  type ProductDraft,
+} from './linkProducts.ts';
+import { PlateCombo, type PlateSection } from './PlateCombo.tsx';
+import { PlateNameChoice, usePlateName } from './PlateNameChoice.tsx';
+import { ProductCards } from './ProductCards.tsx';
 import {
   type ConfirmBody,
   type SlotFeed,
@@ -34,6 +47,8 @@ import {
 
 const NEW = 'new';
 const NONE = 'none';
+/** A group that is the new part of another group: `as:<group key>`. */
+const AS = 'as:';
 
 /** What the person chose for a group of objects: a part, a new part with its name, or no part. */
 interface GroupChoice {
@@ -53,7 +68,6 @@ interface SlotDraft {
 interface Draft {
   profileId: string;
   plateId: string;
-  newPlateName: string;
   tags: string;
   groups: Record<string, GroupChoice>;
   slots: SlotDraft[];
@@ -66,15 +80,22 @@ interface Draft {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** A group's choice with `as:` followed to the new part it stands for. */
+function resolved(choice: GroupChoice, groups: Draft['groups']): GroupChoice {
+  if (!choice.value.startsWith(AS)) return choice;
+  const source = groups[choice.value.slice(AS.length)];
+  return source === undefined ? choice : { ...choice, value: NEW, newName: source.newName };
+}
+
 /** The plate of the profile that the file names, as the server matched it or by name. */
 function plateFor(detail: UploadDetail, profileId: string): string {
   const proposed = detail.candidates.plates.find((plate) => plate.id === detail.proposal.plateId);
   if (proposed !== undefined && proposed.printerProfileId === profileId) return proposed.id;
-  const byName = detail.candidates.plates.find(
+  const byName = detail.candidates.plates.filter(
     (plate) =>
       plate.printerProfileId === profileId && same(plate.name, detail.proposal.newPlateName),
   );
-  return byName?.id ?? NEW;
+  return byName.length === 1 ? (byName[0]?.id ?? NEW) : NEW;
 }
 
 /** Each slot's filament profile by the name the file gives it, within the printer profile. */
@@ -118,11 +139,19 @@ function initialDraft(detail: UploadDetail, groups: ObjectGroup[]): Draft {
   for (const group of groups) {
     const entry = proposal.objectMap.find((e) => e.object === group.names[0]);
     const known = entry?.partId != null && candidates.parts.some((p) => p.id === entry.partId);
+    const twin = Object.entries(choices).find(
+      ([, choice]) =>
+        choice.value === NEW &&
+        entry?.newPartName != null &&
+        same(choice.newName, entry.newPartName),
+    );
     choices[group.key] = known
       ? { value: entry?.partId ?? NONE, newName: '', count: 1 }
-      : entry?.newPartName != null
-        ? { value: NEW, newName: entry.newPartName, count: 1 }
-        : { value: NONE, newName: '', count: 1 };
+      : twin !== undefined
+        ? { value: `${AS}${twin[0]}`, newName: '', count: 1 }
+        : entry?.newPartName != null
+          ? { value: NEW, newName: entry.newPartName, count: 1 }
+          : { value: NONE, newName: '', count: 1 };
   }
   if (groups.length === 0) {
     choices[''] = { value: NEW, newName: proposal.newPlateName, count: 1 };
@@ -130,7 +159,6 @@ function initialDraft(detail: UploadDetail, groups: ObjectGroup[]): Draft {
   return {
     profileId,
     plateId: plateFor(detail, profileId),
-    newPlateName: proposal.newPlateName,
     tags: '',
     groups: choices,
     slots: slotsFor(detail, profileId, null),
@@ -214,6 +242,8 @@ function LinkForm({
   const duration = useDuration();
   const parts = useQuery(partsQuery(api)).data;
   const plates = useQuery(platesQuery(api)).data;
+  const allProducts = useQuery(productsQuery(api)).data;
+  const canManage = me != null && can(me, 'catalog.manage');
   const { analysis, proposal, candidates } = detail;
   const groups = useMemo(() => groupObjects(analysis.objects), [analysis.objects]);
   const [draft, setDraft] = useState<Draft>(() => initialDraft(detail, groups));
@@ -242,7 +272,16 @@ function LinkForm({
   const setGroup = (key: string, change: Partial<GroupChoice>) =>
     setDraft((d) => {
       const before = d.groups[key] ?? { value: NONE, newName: '', count: 1 };
-      return { ...d, groups: { ...d.groups, [key]: { ...before, ...change } } };
+      const after = { ...before, ...change };
+      const groupChoices = { ...d.groups, [key]: after };
+      // A group that stops being a new part takes the groups that were that part with it.
+      if (after.value !== NEW) {
+        for (const [other, choice] of Object.entries(groupChoices)) {
+          if (choice.value === `${AS}${key}`)
+            groupChoices[other] = { ...choice, value: after.value };
+        }
+      }
+      return { ...d, groups: groupChoices };
     });
   const setSlot = (index: number, change: Partial<SlotDraft>) =>
     setDraft((d) => ({
@@ -256,7 +295,8 @@ function LinkForm({
     const newest = plates?.find((p) => p.id === draft.plateId)?.versions.at(-1);
     const rows: Array<{ key: string; label: string; slot: number }> = [];
     const seen = new Set<string>();
-    for (const choice of Object.values(draft.groups)) {
+    for (const raw of Object.values(draft.groups)) {
+      const choice = resolved(raw, draft.groups);
       if (choice.value === NONE) continue;
       if (choice.value === NEW) {
         const name = choice.newName.trim();
@@ -293,7 +333,8 @@ function LinkForm({
     }
     return analysis.objects.map(({ name }) => {
       const group = groups.find((g) => g.names.includes(name));
-      const choice = group === undefined ? undefined : draft.groups[group.key];
+      const raw = group === undefined ? undefined : draft.groups[group.key];
+      const choice = raw === undefined ? undefined : resolved(raw, draft.groups);
       if (choice === undefined || choice.value === NONE) return { object: name, partId: null };
       if (choice.value === NEW) return { object: name, newPart: { name: choice.newName.trim() } };
       return { object: name, partId: choice.value };
@@ -304,21 +345,77 @@ function LinkForm({
     (g) => g.value === NEW && g.newName.trim() === '',
   );
   const missingProfile = draft.slots.some((s) => s.filamentProfileId === '');
+
+  /** The parts the file prints, a part of several groups once with their counts added. */
+  const fileParts = useMemo(() => {
+    const found = new Map<string, FilePart>();
+    const rows = groups.length === 0 ? [{ key: '', names: [''] }] : groups;
+    for (const group of rows) {
+      const raw = draft.groups[group.key];
+      if (raw === undefined) continue;
+      const source = raw.value.startsWith(AS) ? raw.value.slice(AS.length) : group.key;
+      const value = raw.value.startsWith(AS) ? NEW : raw.value;
+      if (value === NONE) continue;
+      const newName = draft.groups[source]?.newName.trim() ?? '';
+      if (value === NEW && newName === '') continue;
+      const key = value === NEW ? `g:${source}` : `p:${value}`;
+      const count = groups.length === 0 ? raw.count : group.names.length;
+      const before = found.get(key);
+      const name =
+        value === NEW ? newName : (candidates.parts.find((p) => p.id === value)?.name ?? '');
+      found.set(key, {
+        key,
+        name,
+        count: (before?.count ?? 0) + count,
+        partId: value === NEW ? null : value,
+      });
+    }
+    return [...found.values()];
+  }, [groups, draft.groups, candidates.parts]);
+  const products = useMemo<Product[]>(
+    () => (allProducts ?? []).filter((product) => !product.archived),
+    [allProducts],
+  );
+  const [touchedProducts, setProducts] = useState<ProductDraft | null>(null);
+  const productDraft = touchedProducts ?? initialProducts(fileParts, products);
+  const partNames = useMemo(
+    () => new Map((parts ?? []).map((part) => [part.id, part.name])),
+    [parts],
+  );
+  const pick = usePlateName({
+    parts: fileParts.map(({ name, count }) => ({ name, count })),
+    products: nameProducts(productDraft, fileParts, products, partNames),
+    fileName: proposal.newPlateName,
+    facts: {
+      model: profile?.modelName ?? '',
+      profile: profileName,
+      nozzleDiameters: profile?.nozzleDiameters ?? [],
+      nozzleType: profile?.nozzleType ?? null,
+      materials: draft.slots.flatMap(
+        (slot) => filamentProfiles.find((p) => p.id === slot.filamentProfileId)?.material ?? [],
+      ),
+    },
+  });
+  const taken = candidates.plates.find(
+    (p) => p.printerProfileId === draft.profileId && same(p.name, pick.name),
+  );
+  const newParts = fileParts.some((part) => part.partId === null);
   const blocked =
     draft.profileId === '' ||
     missingName ||
     missingProfile ||
-    (draft.plateId === NEW && draft.newPlateName.trim() === '');
+    (draft.plateId === NEW && pick.name.trim() === '');
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (blocked) return;
+    const toConfirm = confirmProducts(productDraft, fileParts, products);
     const body: ConfirmBody = {
       profileId: draft.profileId,
       plate:
         draft.plateId === NEW
           ? {
-              name: draft.newPlateName.trim(),
+              name: pick.name.trim(),
               requiredTags: draft.tags
                 .split(',')
                 .map((tag) => tag.trim())
@@ -339,6 +436,7 @@ function LinkForm({
                   },
             ),
           }),
+      ...(canManage && toConfirm.length > 0 ? { products: toConfirm } : {}),
       slots: draft.slots,
       durationS:
         analysis.printTimeS ?? (draft.minutes === null ? null : Math.round(draft.minutes * 60)),
@@ -355,7 +453,7 @@ function LinkForm({
         return;
       }
       await Promise.all(
-        [UPLOADS_KEY, PLATES_KEY, PARTS_KEY, FILAMENT_PROFILES_KEY].map((queryKey) =>
+        [UPLOADS_KEY, PLATES_KEY, PARTS_KEY, PRODUCTS_KEY, FILAMENT_PROFILES_KEY].map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),
         ),
       );
@@ -374,16 +472,35 @@ function LinkForm({
   const unknown = analysis.slicer.family === 'unknown';
   const objectCount = analysis.objects.length;
   const found = t({ message: plural(objectCount, { one: '# object', other: '# objects' }) });
-  const plateOptions = [
-    ...candidates.plates
-      .filter((p) => p.printerProfileId === draft.profileId)
-      .map((p) => {
-        const name = p.name;
-        const next = (p.newest?.number ?? 0) + 1;
-        return { id: p.id, label: t`${name}: version ${next}` };
-      }),
-    { id: NEW, label: t`A new plate` },
+  const ofProfile = candidates.plates.filter((p) => p.printerProfileId === draft.profileId);
+  const known = new Set(fileParts.flatMap((part) => part.partId ?? []));
+  const holdsParts = (p: (typeof ofProfile)[number]) =>
+    p.newest?.objects.some((object) => object.partId !== null && known.has(object.partId)) === true;
+  const asOption = (p: (typeof ofProfile)[number]) => ({
+    id: p.id,
+    name: p.name,
+    next: (p.newest?.number ?? 0) + 1,
+  });
+  const plateSections: PlateSection[] = [
+    {
+      id: 'parts',
+      title: t`Has parts of this file`,
+      plates: ofProfile.filter(holdsParts).map(asOption),
+    },
+    {
+      id: 'others',
+      title: t`Other plates of ${profileName}`,
+      plates: ofProfile.filter((p) => !holdsParts(p)).map(asOption),
+    },
+    { id: 'fresh', title: '', plates: [{ id: NEW, name: t`A new plate`, next: null }] },
   ];
+  const plateLabel =
+    plate === null
+      ? t`A new plate`
+      : (() => {
+          const name = plate.name;
+          return t`${name}: version ${nextNumber}`;
+        })();
   const profileHint =
     proposal.mismatch !== null
       ? t`From the file. ${proposal.mismatch.sentThrough} would refuse it.`
@@ -393,6 +510,10 @@ function LinkForm({
           ? t`The only profile whose model and nozzle match the file.`
           : undefined;
   const previous = plate?.newest ?? null;
+  const creating = canManage
+    ? confirmProducts(productDraft, fileParts, products).filter(({ product }) => 'name' in product)
+        .length
+    : 0;
 
   return (
     // Inside the dialog every field label takes the size of a group's, below the dialog's title.
@@ -456,38 +577,23 @@ function LinkForm({
             onChange={setProfile}
             {...(profileHint === undefined ? {} : { description: profileHint })}
           />
-          <Select
-            layout="stacked"
+          <PlateCombo
             label={t`Plate`}
-            options={plateOptions}
+            sections={plateSections}
             value={draft.plateId}
+            selectedLabel={plateLabel}
             onChange={(plateId) => setDraft((d) => ({ ...d, plateId }))}
             description={
               plate !== null
-                ? t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+                ? plate.id === proposal.plateId
+                  ? t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+                  : t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
                 : profileName === ''
                   ? undefined
                   : t`${profileName} has no plate with this name.`
             }
           />
         </div>
-        {draft.plateId === NEW && (
-          <div className="grid gap-4 desk:grid-cols-2">
-            <TextField
-              label={t`Name of the new plate`}
-              description={t`From the file name.`}
-              value={draft.newPlateName}
-              onChange={(newPlateName) => setDraft((d) => ({ ...d, newPlateName }))}
-              isRequired
-            />
-            <TextField
-              label={t`Tags a printer must have`}
-              description={t`Separate tags with commas.`}
-              value={draft.tags}
-              onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
-            />
-          </div>
-        )}
         {(analysis.printTimeS === null || bed === null) && (
           <div className="grid gap-4 desk:grid-cols-2">
             {analysis.printTimeS === null && (
@@ -531,8 +637,11 @@ function LinkForm({
             const before =
               previous?.objects.filter((o) => groupObjects([o])[0]?.key === group.key) ?? [];
             const version = previous?.number ?? 0;
-            const hint =
-              choice.value === NEW
+            const hint = choice.value.startsWith(AS)
+              ? /^\d+$/.test(group.key)
+                ? t`As the row above: the object’s name is only a number.`
+                : t`The new part of another row.`
+              : choice.value === NEW
                 ? t`Made when you link the file.`
                 : previous !== null && before.length > 0 && before.length !== count
                   ? t`Version ${version} had ${before.length} of them. This file has ${count}.`
@@ -541,7 +650,13 @@ function LinkForm({
                       before[0]?.partId === (choice.value === NONE ? null : choice.value)
                     ? t`As in version ${version}.`
                     : undefined;
+            const fresh = Object.entries(draft.groups).flatMap(([key, other]) =>
+              key === group.key || other.value !== NEW || other.newName.trim() === ''
+                ? []
+                : [{ id: `${AS}${key}`, label: other.newName.trim() }],
+            );
             const options = [
+              ...fresh,
               ...candidates.parts.map((p) => ({
                 id: p.id,
                 label: groups.length === 0 ? p.name : `${p.name} ×${count}`,
@@ -599,6 +714,52 @@ function LinkForm({
             );
           })}
         </section>
+
+        {(draft.plateId === NEW || newParts) && allProducts !== undefined && (
+          <section className="flex flex-col gap-2">
+            <Heading>
+              <Trans>Products</Trans>
+            </Heading>
+            <ProductCards
+              parts={fileParts}
+              products={products}
+              draft={productDraft}
+              canManage={canManage}
+              onChange={setProducts}
+            />
+          </section>
+        )}
+
+        {draft.plateId === NEW && (
+          <>
+            <PlateNameChoice
+              pick={pick}
+              label={t`Name of the plate`}
+              warning={
+                taken !== undefined && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Alert tone="warning">{t`${profileName} has a plate with this name.`}</Alert>
+                    <Button
+                      variant="plain"
+                      onPress={() => setDraft((d) => ({ ...d, plateId: taken.id }))}
+                    >
+                      {(() => {
+                        const next = (taken.newest?.number ?? 0) + 1;
+                        return t`Make it version ${next} of that plate`;
+                      })()}
+                    </Button>
+                  </div>
+                )
+              }
+            />
+            <TextField
+              label={t`Tags a printer must have`}
+              description={t`Separate tags with commas.`}
+              value={draft.tags}
+              onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
+            />
+          </>
+        )}
 
         <section className="flex flex-col gap-2">
           <Heading>
@@ -754,9 +915,18 @@ function LinkForm({
               <Button type="submit" variant="brass" isDisabled={blocked} isPending={pending}>
                 {fromPrinter
                   ? t`Link`
-                  : draft.plateId === NEW
-                    ? t`Create the plate`
-                    : t`Create version ${nextNumber}`}
+                  : draft.plateId !== NEW
+                    ? t`Create version ${nextNumber}`
+                    : creating > 1
+                      ? t({
+                          message: plural(creating, {
+                            one: 'Create # product and the plate',
+                            other: 'Create # products and the plate',
+                          }),
+                        })
+                      : creating === 1
+                        ? t`Create the product and the plate`
+                        : t`Create the plate`}
               </Button>
             )}
           </div>

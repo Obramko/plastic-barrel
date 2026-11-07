@@ -101,7 +101,12 @@ describe('settings registry', () => {
       colourMatchDeltaE: 5,
       stockFeature: 'on',
       printBlocksFeature: 'on',
-      plateAutoVersion: 'on',
+      plateAutoVersion: 'off',
+      plateNameModel: 'off',
+      plateNameProfile: 'on',
+      plateNameNozzle: 'off',
+      plateNameNozzleType: 'off',
+      plateNameFilament: 'on',
       filesAutoDistribute: 'off',
       printerPathTemplate: '{customer}/{plate} v{version}',
       printerFileNamesUtf8: 'on',
@@ -174,7 +179,7 @@ describe('settings registry', () => {
   });
 
   it('the M2b settings have the spec defaults and levels', () => {
-    expect(DEFAULT_SETTINGS.plateAutoVersion).toBe('on');
+    expect(DEFAULT_SETTINGS.plateAutoVersion).toBe('off');
     expect(DEFAULT_SETTINGS.printerPathTemplate).toBe('{customer}/{plate} v{version}');
     expect(DEFAULT_SETTINGS.printerPathPrefix).toBe('');
     expect(DEFAULT_SETTINGS.printerFileNamesUtf8).toBe('on');
@@ -186,6 +191,11 @@ describe('settings registry', () => {
     expect(SETTINGS.printerPathPrefix.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     for (const key of [
       'plateAutoVersion',
+      'plateNameModel',
+      'plateNameProfile',
+      'plateNameNozzle',
+      'plateNameNozzleType',
+      'plateNameFilament',
       'filesAutoDistribute',
       'printerPathTemplate',
       'sharedFolderName',

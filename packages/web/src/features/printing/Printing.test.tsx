@@ -32,8 +32,20 @@ const choice = {
   durationS: 5400,
   grams: 64,
   onPrinter: true,
+  heldVersion: null,
+  parts: [],
+  products: [],
+  customerIds: [],
+  fileName: null,
+  spoolFits: null,
+  fit: null,
 };
 const linked = { ...choice, plateName: 'Bell', versionId: LINKED, onPrinter: false };
+
+/** The `orderId` of each start preview read. */
+const previewOrders: Array<string | null> = [];
+
+const PICKER = { needs: [], visits: [], customers: [], withoutPlates: [], elsewhere: [] };
 
 const batch = (orderName: string, batchNumber: number, partId: string, change = {}) => ({
   orderId: `0-${orderName}`,
@@ -98,6 +110,7 @@ function open(
     preview?: Record<string, unknown>;
     view?: Parameters<typeof printer>[0];
     refused?: Record<string, unknown>[];
+    plates?: Record<string, unknown>;
   } = {},
 ) {
   let view = printer({ id: LUNA, name: 'Luna', ...options.view });
@@ -114,10 +127,17 @@ function open(
           refused: options.refused ?? [],
           hurdles: [],
           refusals: [],
+          needs: [],
+          visits: [],
+          customers: [],
+          withoutPlates: [],
+          elsewhere: [],
+          ...options.plates,
         },
       };
     }
     if (path === `/api/printers/${LUNA}/start-preview`) {
+      previewOrders.push(query.get('orderId'));
       return {
         status: 200,
         body:
@@ -313,7 +333,7 @@ describe('printing from a printer’s page', () => {
     open();
     expect(await screen.findByRole('heading', { name: 'Print on Luna' })).toBeInTheDocument();
     expect(await screen.findByText('Handle and base')).toBeInTheDocument();
-    expect(screen.getByText('on Luna already')).toBeInTheDocument();
+    expect(screen.getByText(/, on Luna$/)).toBeInTheDocument();
     expect(screen.queryByText('Cannot print on Luna')).toBeNull();
   });
 
@@ -437,7 +457,10 @@ describe('printing from a printer’s page', () => {
       }
       if (path === `/api/printers/${LUNA}/plates`) {
         const printable = reads > 1 ? [choice, linked] : [choice];
-        return { status: 200, body: { printable, refused: [], hurdles: [], refusals: [] } };
+        return {
+          status: 200,
+          body: { printable, refused: [], hurdles: [], refusals: [], ...PICKER },
+        };
       }
       if (path === `/api/printers/${LUNA}/start-preview`) return { status: 200, body: preview() };
       return { status: 404 };
@@ -486,7 +509,7 @@ describe('printing from a printer’s page', () => {
       if (path === `/api/printers/${LUNA}/plates`) {
         return {
           status: 200,
-          body: { printable: [choice], refused: [], hurdles: [], refusals: [] },
+          body: { printable: [choice], refused: [], hurdles: [], refusals: [], ...PICKER },
         };
       }
       if (path === `/api/printers/${LUNA}/start-preview`) return { status: 200, body: preview() };
@@ -506,7 +529,7 @@ describe('printing from a printer’s page', () => {
   it('the dialog proposes a line for each part', async () => {
     const user = userEvent.setup();
     open();
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     expect(await screen.findByText('1 × Wand handle')).toBeInTheDocument();
     expect(screen.getByText('1 × Scratching post base')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /batch 2 of Cat wands/ })).toBeInTheDocument();
@@ -516,7 +539,7 @@ describe('printing from a printer’s page', () => {
   it('choosing no order sends a free line', async () => {
     const user = userEvent.setup();
     const { fetch } = open();
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     await user.click(await screen.findByRole('button', { name: /batch 2 of Cat wands/ }));
     await user.click(await screen.findByRole('option', { name: 'No order: to free stock' }));
     await user.click(screen.getByRole('button', { name: 'Start printing' }));
@@ -537,7 +560,7 @@ describe('printing from a printer’s page', () => {
     open({
       preview: { warnings: [{ kind: 'may_run_short', slot: 0, remainingG: 30, neededG: 45 }] },
     });
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     expect(await screen.findByText(/About 30 g left, the plate needs 45 g/)).toBeInTheDocument();
   });
 
@@ -552,7 +575,7 @@ describe('printing from a printer’s page', () => {
         ],
       },
     });
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     await user.click(await screen.findByRole('button', { name: /batch 2 of Cat wands/ }));
     await user.click(await screen.findByRole('option', { name: 'batch 3 of Cat wands' }));
     expect(await screen.findByText(/will not count for batch 3 of Cat wands/)).toBeInTheDocument();
@@ -570,7 +593,7 @@ describe('printing from a printer’s page', () => {
         },
       },
     });
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     await screen.findByText(/is not linked to Cat PLA Basic/);
     await user.click(screen.getByRole('radio', { name: 'Save the link' }));
     await user.click(screen.getByRole('button', { name: 'Start printing' }));
@@ -581,7 +604,7 @@ describe('printing from a printer’s page', () => {
   it('a needs-check printer opens the check window and goes on after Checked and Cleared', async () => {
     const user = userEvent.setup();
     open({ view: { needsCheck: { reason: 'klipper_error' }, state: 'awaiting_clear' } });
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     const window = await screen.findByRole('dialog', { name: 'Before printing on Luna' });
     const onward = within(window).getByRole('button', { name: 'Go on to print' });
     expect(onward).toBeDisabled();
@@ -599,7 +622,7 @@ describe('printing from a printer’s page', () => {
     open({
       preview: { block: { id: 'b', note: 'Neighbours sleep', endsAt: '2026-10-27T05:00:00.000Z' } },
     });
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     await screen.findByText(/Only an admin can start through a print block/);
     expect(screen.queryByRole('checkbox', { name: /Start anyway/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Start printing' })).toBeDisabled();
@@ -611,7 +634,7 @@ describe('printing from a printer’s page', () => {
       permissions: [...STAFF, 'prints.override'],
       preview: { block: { id: 'b', note: 'Neighbours sleep', endsAt: null } },
     });
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     await user.click(await screen.findByRole('checkbox', { name: /Start anyway/ }));
     await user.click(screen.getByRole('button', { name: 'Start through the block' }));
     await waitFor(() => expect(printBody(fetch)).toBeDefined());
@@ -621,11 +644,118 @@ describe('printing from a printer’s page', () => {
   it('start when power is free sends power wait', async () => {
     const user = userEvent.setup();
     const { fetch } = open({ preview: { power: { free: false, source: 'Cat room socket' } } });
-    await user.click(await screen.findByRole('button', { name: /Handle and base/ }));
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     await screen.findByRole('radio', { name: /Start when power is free/ });
     expect(screen.queryByRole('radio', { name: /Start now/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Start printing' }));
     await waitFor(() => expect(printBody(fetch)).toBeDefined());
     expect(printBody(fetch)).toMatchObject({ power: 'wait' });
+  });
+});
+
+describe('the print dialog', () => {
+  const part = { partId: HANDLE, name: 'Wand handle', count: 4 };
+  const wand = { id: 'wand', name: 'Cat wand' };
+  const fit = (waitS: number) => ({
+    visitAt: TEST_NOW.toISOString(),
+    waitS,
+    close: waitS < 900,
+    missedAt: null,
+    missedByS: null,
+  });
+  const near = { ...choice, plateName: 'Near', plateId: 'near', parts: [part], fit: fit(600) };
+  const far = {
+    ...choice,
+    plateName: 'Far',
+    plateId: 'far',
+    parts: [part],
+    products: [wand],
+    fit: fit(6000),
+  };
+  const need = {
+    orderId: '0-Cat wands',
+    orderName: 'Cat wands',
+    customerId: null,
+    deadline: null,
+    batchId: 'Cat wands-2',
+    batchNumber: 2,
+    spoolRefused: false,
+    parts: [{ partId: HANDLE, name: 'Wand handle', remaining: 14 }],
+  };
+
+  it('opens on what is needed, the plate closest to a visit first', async () => {
+    open({ plates: { printable: [far, near], needs: [need], visits: [] } });
+    expect(await screen.findByRole('radio', { name: 'Needed now 1' })).toBeChecked();
+    expect(screen.getByText('Cat wands, batch 2')).toBeInTheDocument();
+    expect(screen.getByText('short of Wand handle 14')).toBeInTheDocument();
+  });
+
+  it('names the day of a visit past tomorrow', async () => {
+    const day = 24 * 3600 * 1000;
+    const at = (days: number) => new Date(TEST_NOW.getTime() + days * day).toISOString();
+    open({
+      plates: {
+        printable: [near],
+        visits: [
+          { at: at(0), printers: 1 },
+          { at: at(1), printers: 1 },
+          { at: at(3), printers: 1 },
+        ],
+      },
+    });
+    const line = (await screen.findByText('Next visits:')).parentElement;
+    expect(line?.textContent).toMatch(/tomorrow \d\d:\d\d \(1\)/);
+    expect(line?.textContent).toMatch(/Oct (29|30), \d\d:\d\d \(1\)/);
+    expect(line?.textContent?.match(/tomorrow/g)).toHaveLength(1);
+  });
+
+  it('says when filters, not the printer, hide a batch’s plates', async () => {
+    const user = userEvent.setup();
+    const base = { partId: 'base', name: 'Post base', count: 2 };
+    const other = {
+      ...need,
+      batchId: 'Posts-1',
+      orderName: 'Posts',
+      parts: [{ partId: 'base', name: 'Post base', remaining: 6 }],
+    };
+    const posts = { ...choice, plateName: 'Posts', plateId: 'posts', parts: [base] };
+    open({
+      plates: { printable: [{ ...near, spoolFits: false }, posts], needs: [need, other] },
+    });
+    await user.click(await screen.findByRole('checkbox', { name: 'Fits the spool on Luna' }));
+    expect(await screen.findByText('The filters hide the plates of this order.')).toBeVisible();
+    expect(screen.queryByText('No plate of this order prints on Luna.')).toBeNull();
+  });
+
+  it('opens on products when nothing is needed', async () => {
+    open({ plates: { printable: [far], needs: [] } });
+    expect(await screen.findByRole('radio', { name: 'Products' })).toBeChecked();
+    expect(await screen.findByRole('heading', { name: /Cat wand/ })).toBeInTheDocument();
+  });
+
+  it('a plate picked under a batch puts that order first', async () => {
+    const user = userEvent.setup();
+    open({ plates: { printable: [near], needs: [need] } });
+    await user.click(await screen.findByRole('button', { name: /^Near/ }));
+    await waitFor(() => expect(previewOrders).toContain('0-Cat wands'));
+  });
+
+  it('a search finds a plate by its part and says so', async () => {
+    const user = userEvent.setup();
+    open({ plates: { printable: [near], needs: [] } });
+    await user.type(await screen.findByRole('searchbox'), 'wand');
+    expect(await screen.findByText('part: Wand handle')).toBeInTheDocument();
+  });
+
+  it('an empty search names a plate of another profile', async () => {
+    const user = userEvent.setup();
+    open({
+      plates: {
+        printable: [near],
+        elsewhere: [{ plateName: 'Cat tunnel', profileName: 'Kitten Mini 0.6' }],
+      },
+    });
+    await user.type(await screen.findByRole('searchbox'), 'tunnel');
+    expect(await screen.findByText(/Kitten Mini 0.6 has 1 plate with this name/)).toBeVisible();
   });
 });

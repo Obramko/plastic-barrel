@@ -207,12 +207,29 @@ export interface PrinterFileDeps extends PathDeps {
   writesAllowed: (printerId: string) => Promise<boolean>;
 }
 
+/** How many pictures a folder's card shows. */
+const FOLDER_PICTURES = 4;
+/** How long a folder's listing answers for its thumbnails. */
+const LISTING_MS = 60_000;
+/** How many thumbnails a printer sends at the same time. */
+const PICTURES_AT_ONCE = 2;
+
+/** Where a file's thumbnail is served; its time makes a new file a new address. */
+function thumbnailUrl(printerId: string, file: Pick<GcodeFolderFile, 'path' | 'modifiedAt'>) {
+  const path = encodeURIComponent(file.path);
+  return `/api/printers/${printerId}/gcode-files/thumbnail?path=${path}&v=${file.modifiedAt.getTime()}`;
+}
+
 /** Puts versions' files on printers and remembers what it put where (M2b spec 3.2 and 3.3). */
 export class PrinterFileService {
   readonly #deps: PrinterFileDeps;
   readonly #turns: Turns;
   /** One at a time per path of a folder, or two printers of it would send the same file. */
   readonly #paths = new Queues();
+  /** What each folder held when last read, so the thumbnails of a folder do not read it again. */
+  readonly #listings = new Map<string, { at: number; files: GcodeFolderFile[] }>();
+  /** A printer serves few thumbnails at a time, so the folder a person opened need not queue. */
+  readonly #pictures = new Map<string, Turns>();
 
   constructor(deps: PrinterFileDeps) {
     this.#deps = deps;
@@ -466,7 +483,7 @@ export class PrinterFileService {
       throw new PrinterFileError('unavailable', 'This printer keeps no files');
     }
     const [listed, records, prefix, misplaced, sharedFolder] = await Promise.all([
-      adapter.gcodeFolder(dir),
+      this.#list(printerId, adapter, dir),
       this.#deps.printerFiles.forPrinter(printerId),
       this.#managedPrefix(printerId),
       this.misplaced(printerId),
@@ -488,10 +505,7 @@ export class PrinterFileService {
           recorded: record === null ? null : await this.#known(record),
           adopted: record?.origin === 'adopted',
           wanted: record === null ? null : (wanted.get(file.path) ?? null),
-          thumbnailUrl:
-            thumbnailPath === null
-              ? null
-              : `/api/printers/${printerId}/gcode-files/thumbnail?path=${encodeURIComponent(file.path)}`,
+          thumbnailUrl: thumbnailPath === null ? null : thumbnailUrl(printerId, file),
         };
       }),
     );
@@ -512,13 +526,57 @@ export class PrinterFileService {
     path: string,
   ): Promise<{ bytes: AsyncIterable<Uint8Array>; mediaType: string } | null> {
     const adapter = await this.#reader(printerId);
-    const listed = await adapter.gcodeFolder?.(folderOf(path));
-    const file = listed?.files.find((candidate) => candidate.path === path);
-    if (file?.thumbnailPath == null) return null;
+    const dir = folderOf(path);
+    const known = this.#recent(printerId, dir)?.find((candidate) => candidate.path === path);
+    const file =
+      known ?? (await this.#list(printerId, adapter, dir)).files.find((f) => f.path === path);
+    const thumbnailPath = file?.thumbnailPath ?? null;
+    if (thumbnailPath === null) return null;
     return {
-      bytes: await this.download(printerId, file.thumbnailPath),
-      mediaType: /\.jpe?g$/i.test(file.thumbnailPath) ? 'image/jpeg' : 'image/png',
+      bytes: await this.#turnsOfPictures(printerId).run(new AbortController().signal, () =>
+        this.download(printerId, thumbnailPath),
+      ),
+      mediaType: /\.jpe?g$/i.test(thumbnailPath) ? 'image/jpeg' : 'image/png',
     };
+  }
+
+  /** The thumbnails a folder's card shows, of its newest files, from one read of the folder. */
+  async folderPictures(printerId: string, dir: string): Promise<string[]> {
+    const adapter = await this.#reader(printerId);
+    const files = this.#recent(printerId, dir) ?? (await this.#list(printerId, adapter, dir)).files;
+    return files
+      .filter((file) => file.thumbnailPath !== null)
+      .toSorted((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime())
+      .slice(0, FOLDER_PICTURES)
+      .map((file) => thumbnailUrl(printerId, file));
+  }
+
+  async #list(
+    printerId: string,
+    adapter: { gcodeFolder?: PrinterAdapter['gcodeFolder'] },
+    dir: string,
+  ): Promise<{ folders: string[]; files: GcodeFolderFile[] }> {
+    if (adapter.gcodeFolder === undefined) {
+      throw new PrinterFileError('unavailable', 'This printer keeps no files');
+    }
+    const listed = await adapter.gcodeFolder(dir);
+    const at = this.#deps.clock.now().getTime();
+    this.#listings.set(`${printerId}\0${dir}`, { at, files: listed.files });
+    return listed;
+  }
+
+  /** The files of a folder as read a moment ago; undefined when that was too long ago. */
+  #recent(printerId: string, dir: string): GcodeFolderFile[] | undefined {
+    const listing = this.#listings.get(`${printerId}\0${dir}`);
+    const fresh =
+      listing !== undefined && this.#deps.clock.now().getTime() - listing.at < LISTING_MS;
+    return fresh ? listing.files : undefined;
+  }
+
+  #turnsOfPictures(printerId: string): Turns {
+    const turns = this.#pictures.get(printerId) ?? new Turns(async () => PICTURES_AT_ONCE);
+    this.#pictures.set(printerId, turns);
+    return turns;
   }
 
   /** Streams a file off the printer; a read, so `writesAllowed` does not apply. */

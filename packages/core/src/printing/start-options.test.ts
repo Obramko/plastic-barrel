@@ -10,8 +10,10 @@ import {
   bedOverrun,
   fileProfileNote,
   fileStartRefusals,
+  heldBefore,
   printerBed,
   proposeAllocation,
+  spoolFits,
   spoolWarnings,
   startHurdles,
   startRefusals,
@@ -502,5 +504,41 @@ describe('a one-off print', () => {
     expect(fileProfileNote(0.6, 0.4).matches).toBe(false);
     expect(fileProfileNote(null, 0.4).matches).toBeNull();
     expect(fileProfileNote(0.4, null).matches).toBeNull();
+  });
+});
+
+describe('spoolFits', () => {
+  const profile = { filamentIds: ['pla-black'], material: 'PLA' };
+
+  it('knows nothing without a spool or a profile', () => {
+    expect(spoolFits(null, profile)).toBeNull();
+    expect(spoolFits({ filamentId: 'pla-black', material: 'PLA' }, undefined)).toBeNull();
+  });
+
+  it('takes a spool of a linked filament and no other', () => {
+    expect(spoolFits({ filamentId: 'pla-black', material: 'PLA' }, profile)).toBe(true);
+    expect(spoolFits({ filamentId: 'petg-red', material: 'PETG' }, profile)).toBe(false);
+  });
+
+  it('compares a spool entered by hand by its material', () => {
+    expect(spoolFits({ filamentId: null, material: 'pla' }, profile)).toBe(true);
+    expect(spoolFits({ filamentId: null, material: 'PETG' }, profile)).toBe(false);
+  });
+});
+
+describe('heldBefore', () => {
+  const versions = [
+    { id: 'one', number: 1 },
+    { id: 'two', number: 2 },
+    { id: 'three', number: 3 },
+  ];
+
+  it('finds the newest older version on the printer', () => {
+    const held = [{ versionId: 'one' }, { versionId: 'two' }, { versionId: null }];
+    expect(heldBefore(versions, 3, held)).toBe(2);
+  });
+
+  it('ignores the version itself', () => {
+    expect(heldBefore(versions, 3, [{ versionId: 'three' }])).toBeNull();
   });
 });

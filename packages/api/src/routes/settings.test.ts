@@ -76,7 +76,12 @@ const DEFAULTS = {
   colourMatchDeltaE: 5,
   stockFeature: 'on',
   printBlocksFeature: 'on',
-  plateAutoVersion: 'on',
+  plateAutoVersion: 'off',
+  plateNameModel: 'off',
+  plateNameProfile: 'on',
+  plateNameNozzle: 'off',
+  plateNameNozzleType: 'off',
+  plateNameFilament: 'on',
   filesAutoDistribute: 'off',
   printerPathTemplate: '{customer}/{plate} v{version}',
   printerPathPrefix: '',
@@ -398,18 +403,18 @@ describe('settings API', () => {
     const response = await put(admin, 'farm', {
       printerPathTemplate: '{profile}/{plate} v{version}',
       printerPathPrefix: 'farm/',
-      plateAutoVersion: 'off',
+      plateAutoVersion: 'on',
     });
     expect(response.statusCode).toBe(200);
     expect(response.json().farm).toMatchObject({
       printerPathTemplate: '{profile}/{plate} v{version}',
       printerPathPrefix: 'farm/',
-      plateAutoVersion: 'off',
+      plateAutoVersion: 'on',
     });
     await put(admin, 'farm', {
       printerPathTemplate: '{customer}/{plate} v{version}',
       printerPathPrefix: '',
-      plateAutoVersion: 'on',
+      plateAutoVersion: 'off',
     });
   });
 

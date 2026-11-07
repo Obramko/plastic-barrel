@@ -1184,6 +1184,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/printers/{id}/gcode-files/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The thumbnails of a folder’s newest files, for its card */
+        get: {
+            parameters: {
+                query: {
+                    dir: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            urls: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "other_profile" | "bed_too_small" | "too_many_tools" | "several_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "other_profile" | "bed_too_small" | "too_many_tools" | "several_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "other_profile" | "bed_too_small" | "too_many_tools" | "several_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/printers/{id}/gcode-files/thumbnail": {
         parameters: {
             query?: never;
@@ -1196,6 +1289,8 @@ export interface paths {
             parameters: {
                 query: {
                     path: string;
+                    /** @description The file’s time, as `thumbnailUrl` gives it: a new file is a new address, so the answer may be cached. */
+                    v?: string;
                 };
                 header?: never;
                 path: {
@@ -10218,6 +10313,8 @@ export interface paths {
                                     id: string;
                                     name: string;
                                     modelName: string;
+                                    nozzleDiameters: number[];
+                                    nozzleType: string | null;
                                 }[];
                                 /** @description The active plates, each with its newest version’s object map. */
                                 plates: {
@@ -10352,7 +10449,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Links a waiting upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4). New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `foreign_profile` for a filament profile of another printer profile, and the plate rules’ codes. */
+        /** @description Links a waiting upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4). New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`. */
         post: {
             parameters: {
                 query?: never;
@@ -10386,6 +10483,25 @@ export interface paths {
                             };
                             count?: number;
                         })[];
+                        /** @description Products that take the parts, made or extended in the same transaction as the plate: a new product by `name`, or lines added to the product `id`, where a part already on it keeps its line. A new part is named by its `newPart` name. Needs `catalog.manage`. */
+                        products?: {
+                            product: {
+                                /** Format: uuid */
+                                id: string;
+                            } | {
+                                name: string;
+                            };
+                            lines: {
+                                part: {
+                                    /** Format: uuid */
+                                    id: string;
+                                } | {
+                                    newPart: string;
+                                };
+                                /** @description How many go in one kit. */
+                                quantity: number;
+                            }[];
+                        }[];
                         /** @description Which slot prints each colour of each part; a new part, which has one colour, is named by its `newPart` name. Left out, the map fills itself or copies the newest version’s. */
                         roles?: ({
                             /** Format: uuid */
@@ -10469,6 +10585,23 @@ export interface paths {
                 };
                 /** @description Default Response */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "other_profile" | "bed_too_small" | "too_many_tools" | "several_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -20592,10 +20725,35 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
-                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
+                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
                                 plateAutoVersion: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer model: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameModel: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer profile: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameProfile: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle diameter: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzle: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzleType: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the filament type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameFilament: "on" | "off";
                                 /**
                                  * @description Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.
                                  * @enum {string}
@@ -20919,10 +21077,35 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
-                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
+                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
                                 plateAutoVersion: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer model: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameModel: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer profile: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameProfile: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle diameter: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzle: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzleType: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the filament type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameFilament: "on" | "off";
                                 /**
                                  * @description Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.
                                  * @enum {string}
@@ -21182,10 +21365,35 @@ export interface paths {
                          */
                         printBlocksFeature?: "on" | "off" | null;
                         /**
-                         * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
+                         * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                          * @enum {string|null}
                          */
                         plateAutoVersion?: "on" | "off" | null;
+                        /**
+                         * @description Whether proposed plate names carry the printer model: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        plateNameModel?: "on" | "off" | null;
+                        /**
+                         * @description Whether proposed plate names carry the printer profile: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        plateNameProfile?: "on" | "off" | null;
+                        /**
+                         * @description Whether proposed plate names carry the nozzle diameter: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        plateNameNozzle?: "on" | "off" | null;
+                        /**
+                         * @description Whether proposed plate names carry the nozzle type: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        plateNameNozzleType?: "on" | "off" | null;
+                        /**
+                         * @description Whether proposed plate names carry the filament type: `on` or `off`.
+                         * @enum {string|null}
+                         */
+                        plateNameFilament?: "on" | "off" | null;
                         /**
                          * @description Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.
                          * @enum {string|null}
@@ -21419,10 +21627,35 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
-                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
+                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
                                 plateAutoVersion: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer model: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameModel: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer profile: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameProfile: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle diameter: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzle: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzleType: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the filament type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameFilament: "on" | "off";
                                 /**
                                  * @description Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.
                                  * @enum {string}
@@ -21746,10 +21979,35 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
-                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
+                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
                                 plateAutoVersion: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer model: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameModel: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer profile: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameProfile: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle diameter: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzle: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzleType: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the filament type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameFilament: "on" | "off";
                                 /**
                                  * @description Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.
                                  * @enum {string}
@@ -22125,10 +22383,35 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
-                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
+                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
                                 plateAutoVersion: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer model: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameModel: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer profile: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameProfile: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle diameter: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzle: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzleType: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the filament type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameFilament: "on" | "off";
                                 /**
                                  * @description Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.
                                  * @enum {string}
@@ -22452,10 +22735,35 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
-                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
+                                 * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
                                 plateAutoVersion: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer model: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameModel: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the printer profile: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameProfile: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle diameter: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzle: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the nozzle type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameNozzleType: "on" | "off";
+                                /**
+                                 * @description Whether proposed plate names carry the filament type: `on` or `off`.
+                                 * @enum {string}
+                                 */
+                                plateNameFilament: "on" | "off";
                                 /**
                                  * @description Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.
                                  * @enum {string}
@@ -26380,6 +26688,34 @@ export interface paths {
                                 grams: number;
                                 /** @description Whether the printer holds this version’s file. */
                                 onPrinter: boolean;
+                                heldVersion: number | null;
+                                /** @description What one print gives. */
+                                parts: {
+                                    /** Format: uuid */
+                                    partId: string;
+                                    name: string;
+                                    count: number;
+                                }[];
+                                /** @description The active products that take a part of the plate. */
+                                products: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                /** @description The customers of those products and of active orders that need its parts. */
+                                customerIds: string[];
+                                fileName: string | null;
+                                spoolFits: boolean | null;
+                                fit: {
+                                    /** Format: date-time */
+                                    visitAt: string;
+                                    /** @description How long the finished print waits for the visit. */
+                                    waitS: number;
+                                    /** @description Whether the wait is within the visit tolerance. */
+                                    close: boolean;
+                                    missedAt: string | null;
+                                    missedByS: number | null;
+                                } | null;
                             }[];
                             refused: {
                                 /** Format: uuid */
@@ -26400,6 +26736,48 @@ export interface paths {
                             hurdles: string[];
                             /** @description Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`. */
                             refusals: string[];
+                            /** @description Open batches that lack parts, the order with the first claim first. */
+                            needs: {
+                                /** Format: uuid */
+                                orderId: string;
+                                orderName: string;
+                                customerId: string | null;
+                                deadline: string | null;
+                                /** Format: uuid */
+                                batchId: string;
+                                batchNumber: number;
+                                /** @description Whether the order’s colour rules refuse the loaded spool for a part it lacks. */
+                                spoolRefused: boolean;
+                                parts: {
+                                    /** Format: uuid */
+                                    partId: string;
+                                    name: string;
+                                    remaining: number;
+                                }[];
+                            }[];
+                            /** @description The planned visits at the printer’s location, soonest first. */
+                            visits: {
+                                /** Format: date-time */
+                                at: string;
+                                /** @description How many printers the visit clears. */
+                                printers: number;
+                            }[];
+                            customers: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            /** @description Active products with no plate this printer can print. */
+                            withoutPlates: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            /** @description Active plates of other printer profiles. */
+                            elsewhere: {
+                                plateName: string;
+                                profileName: string;
+                            }[];
                         };
                     };
                 };

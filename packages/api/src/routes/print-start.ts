@@ -3,19 +3,24 @@ import {
   type BedOverrun,
   bedOverrun,
   type Clock,
+  effectiveSettings,
   emergencyStopRefusal,
   type FarmRuntime,
   fileProfileNote,
   fileStartRefusals,
   heatersOffRefusal,
+  heldBefore,
   type LotFilament,
   objectOutlines,
   orderAccepts,
+  ordersByClaim,
+  type PlateVersion,
   type PowerBudget,
   PrinterFileError,
   type PrinterView,
   printableVersion,
   printerBed,
+  printReadyAt,
   proposeAllocation,
   type RunSlot,
   remaining,
@@ -23,13 +28,16 @@ import {
   type SpoolWarning,
   type StartHurdle,
   type StartRefusal,
+  spoolFits,
   spoolWarnings,
   startHurdles,
   startRefusals,
   strayHeat,
+  visitFit,
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
+  CustomerRepository,
   OrderBookStore,
   PartRepository,
   PlateFileRepository,
@@ -38,6 +46,8 @@ import type {
   PrinterFileRepository,
   PrinterModelRepository,
   PrintRunRepository,
+  ProductRepository,
+  SettingsRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -45,6 +55,7 @@ import { ErrorBody, type ErrorCode, fail } from '../errors.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import type { PrinterFileService } from '../printer-files.ts';
+import type { ForecastOut } from './visits-forecast.ts';
 
 interface PrintStartDeps {
   farm: FarmRuntime;
@@ -63,6 +74,11 @@ interface PrintStartDeps {
   runs: PrintRunRepository;
   clock: Clock;
   writesAllowed: (printerId: string) => Promise<boolean>;
+  products: ProductRepository;
+  customers: CustomerRepository;
+  settings: Pick<SettingsRepository, 'farm'>;
+  /** The planned visits as of now. */
+  forecast: () => Promise<ForecastOut>;
 }
 
 const tags = ['print runs'];
@@ -102,6 +118,65 @@ const PlateChoice = Type.Object({
   durationS: Nullable(Type.Number()),
   grams: Type.Number(),
   onPrinter: Type.Boolean({ description: 'Whether the printer holds this version’s file.' }),
+  heldVersion: Nullable(
+    Type.Integer({
+      description: 'The newest older version the printer holds; null when it holds none.',
+    }),
+  ),
+  parts: Type.Array(
+    Type.Object({
+      partId: Type.String({ format: 'uuid' }),
+      name: Type.String(),
+      count: Type.Integer(),
+    }),
+    { description: 'What one print gives.' },
+  ),
+  products: Type.Array(Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }), {
+    description: 'The active products that take a part of the plate.',
+  }),
+  customerIds: Type.Array(Type.String({ format: 'uuid' }), {
+    description: 'The customers of those products and of active orders that need its parts.',
+  }),
+  fileName: Nullable(Type.String({ description: 'The file this version came from.' })),
+  spoolFits: Nullable(
+    Type.Boolean({
+      description: 'Whether the loaded spool suits the first slot; null when that is not known.',
+    }),
+  ),
+  fit: Nullable(
+    Type.Object(
+      {
+        visitAt: Type.String({ format: 'date-time' }),
+        waitS: Type.Integer({ description: 'How long the finished print waits for the visit.' }),
+        close: Type.Boolean({ description: 'Whether the wait is within the visit tolerance.' }),
+        missedAt: Nullable(Type.String({ format: 'date-time' })),
+        missedByS: Nullable(Type.Integer()),
+      },
+      {
+        description:
+          'The planned visit that clears a print started now, with heat-up, start mesh and cooling; null with no duration or past the last planned visit.',
+      },
+    ),
+  ),
+});
+
+const Need = Type.Object({
+  orderId: Type.String({ format: 'uuid' }),
+  orderName: Type.String(),
+  customerId: Nullable(Type.String({ format: 'uuid' })),
+  deadline: Nullable(Type.String({ format: 'date-time' })),
+  batchId: Type.String({ format: 'uuid' }),
+  batchNumber: Type.Integer(),
+  spoolRefused: Type.Boolean({
+    description: 'Whether the order’s colour rules refuse the loaded spool for a part it lacks.',
+  }),
+  parts: Type.Array(
+    Type.Object({
+      partId: Type.String({ format: 'uuid' }),
+      name: Type.String(),
+      remaining: Type.Integer(),
+    }),
+  ),
 });
 
 const Line = Type.Object({
@@ -330,6 +405,137 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
     return folder.files.find((file) => file.path === path) ?? null;
   }
 
+  /** What every plate of the print dialog is read against. */
+  async function pickerContext(view: PrinterView) {
+    const [book, parts, products, customers, filaments, models, lastFiles, forecast, settings] =
+      await Promise.all([
+        deps.bookStore.read(),
+        deps.parts.list(),
+        deps.products.list({ archived: false }),
+        deps.customers.list(),
+        deps.colours.listProfiles(),
+        deps.models.listProfiles(),
+        deps.uploads.lastFileNames(),
+        deps.forecast(),
+        deps.settings.farm(),
+      ]);
+    const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
+    const running = await deps.runs.forBatches(open);
+    const partName = new Map(parts.map((part) => [part.id, part.name]));
+    const filamentId = view.spool?.filamentId ?? null;
+    const needs = ordersByClaim(book).flatMap((order) =>
+      book.batches
+        .filter((batch) => batch.orderId === order.id && batch.state === 'open')
+        .sort((a, b) => a.number - b.number)
+        .flatMap((batch) => {
+          const lacking = batch.parts.flatMap(({ partId }) => {
+            const left = remaining(book, running, batch.id, partId);
+            return left <= 0 ? [] : [{ partId, name: partName.get(partId) ?? '', remaining: left }];
+          });
+          if (lacking.length === 0) return [];
+          const spoolRefused =
+            filamentId !== null &&
+            lacking.some(({ partId }) => {
+              const roles = parts.find((part) => part.id === partId)?.roles ?? [];
+              const loaded: LotFilament = { kind: 'filaments', filamentIds: [filamentId] };
+              const asked = Object.fromEntries(roles.map((role) => [role.id, loaded]));
+              return !orderAccepts(book, order.id, partId, asked);
+            });
+          return [
+            {
+              orderId: order.id,
+              orderName: order.name,
+              customerId: order.customerId,
+              deadline: order.deadline?.toISOString() ?? null,
+              batchId: batch.id,
+              batchNumber: batch.number,
+              spoolRefused,
+              parts: lacking,
+            },
+          ];
+        }),
+    );
+    const visits = (
+      forecast.locations.find((entry) => entry.locationId === view.location.id)?.visits ?? []
+    ).map(({ at, printers }) => ({ at, printers: printers.length }));
+    const farm = effectiveSettings(settings, {});
+    const own = deps.farm.printerSettings(view.id);
+    return {
+      needs,
+      visits,
+      products,
+      partName,
+      filaments: new Map(filaments.map((profile) => [profile.id, profile])),
+      lastFiles,
+      customers: customers.map(({ id, name }) => ({ id, name })),
+      profileNames: new Map(models.map((profile) => [profile.id, profile.name])),
+      toleranceS: farm.visitToleranceMin * 60,
+      preheatS: (own?.preheatMin.value ?? farm.preheatMin) * 60,
+      startMeshS: (own?.startMeshMin.value ?? farm.startMeshMin) * 60,
+    };
+  }
+
+  /** What the print dialog groups, filters and sorts a plate by. */
+  function pickerFacts(
+    context: Awaited<ReturnType<typeof pickerContext>>,
+    view: PrinterView,
+    plateId: string,
+    version: PlateVersion,
+  ) {
+    const partIds = Object.keys(version.yields);
+    const products = context.products.filter((product) =>
+      product.lines.some((line) => partIds.includes(line.partId)),
+    );
+    const customerIds = new Set([
+      ...products.flatMap(({ customerId }) => (customerId === null ? [] : [customerId])),
+      ...context.needs.flatMap(({ customerId, parts }) =>
+        customerId !== null && parts.some((part) => partIds.includes(part.partId))
+          ? [customerId]
+          : [],
+      ),
+    ]);
+    const first = version.slots[0];
+    const readyAt =
+      version.durationS === null
+        ? null
+        : printReadyAt(deps.clock.now(), {
+            preheatS: context.preheatS,
+            startMeshS: context.startMeshS,
+            durationS: version.durationS,
+            coolingS: view.coolingS,
+          });
+    const fit =
+      readyAt === null
+        ? null
+        : visitFit(
+            readyAt,
+            context.visits.map(({ at }) => at),
+            context.toleranceS,
+          );
+    return {
+      parts: partIds.map((partId) => ({
+        partId,
+        name: context.partName.get(partId) ?? '',
+        count: version.yields[partId] ?? 0,
+      })),
+      products: products.map(({ id, name }) => ({ id, name })),
+      customerIds: [...customerIds],
+      fileName: context.lastFiles.get(plateId) ?? null,
+      spoolFits: spoolFits(
+        view.spool,
+        first === undefined ? undefined : context.filaments.get(first.filamentProfileId),
+      ),
+      fit:
+        fit === null
+          ? null
+          : {
+              ...fit,
+              visitAt: fit.visitAt.toISOString(),
+              missedAt: fit.missedAt?.toISOString() ?? null,
+            },
+    };
+  }
+
   api.get(
     '/api/printers/:id/plates',
     {
@@ -352,6 +558,27 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             ),
             hurdles: Hurdles,
             refusals: Refusals,
+            needs: Type.Array(Need, {
+              description: 'Open batches that lack parts, the order with the first claim first.',
+            }),
+            visits: Type.Array(
+              Type.Object({
+                at: Type.String({ format: 'date-time' }),
+                printers: Type.Integer({ description: 'How many printers the visit clears.' }),
+              }),
+              { description: 'The planned visits at the printer’s location, soonest first.' },
+            ),
+            customers: Type.Array(
+              Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
+            ),
+            withoutPlates: Type.Array(
+              Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() }),
+              { description: 'Active products with no plate this printer can print.' },
+            ),
+            elsewhere: Type.Array(
+              Type.Object({ plateName: Type.String(), profileName: Type.String() }),
+              { description: 'Active plates of other printer profiles.' },
+            ),
           }),
           404: ErrorBody,
         },
@@ -364,9 +591,12 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       }
       const refusals = await printerRefusals(view);
       const held = await deps.printerFiles.forPrinter(view.id);
+      const context = await pickerContext(view);
+      const plates = await deps.plates.list();
       const printable = [];
       const refused = [];
-      for (const plate of await deps.plates.list()) {
+      const printed = new Set<string>();
+      for (const plate of plates) {
         const version = printableVersion(plate.versions);
         const own = await plateRefusals(view, plate.printerProfileId, version?.id ?? null);
         // A version newer than the printable one, just linked without a print time, says so itself.
@@ -380,6 +610,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           continue;
         }
         const { thumbnail } = await deps.plateFiles.files(version.id);
+        const facts = pickerFacts(context, view, plate.id, version);
+        for (const product of facts.products) printed.add(product.id);
         printable.push({
           plateId: plate.id,
           plateName: plate.name,
@@ -390,9 +622,30 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           durationS: version.durationS,
           grams: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
           onPrinter: held.some((file) => file.versionId === version.id),
+          heldVersion: heldBefore(plate.versions, version.number, held),
+          ...facts,
         });
       }
-      return { printable, refused, hurdles: startHurdles(view), refusals };
+      return {
+        printable,
+        refused,
+        hurdles: startHurdles(view),
+        refusals,
+        needs: context.needs,
+        visits: context.visits.map(({ at, printers }) => ({
+          at: at.toISOString(),
+          printers,
+        })),
+        customers: context.customers,
+        withoutPlates: context.products
+          .filter((product) => !printed.has(product.id))
+          .map(({ id, name }) => ({ id, name })),
+        elsewhere: plates.flatMap((plate) => {
+          if (plate.archived || plate.printerProfileId === view.profileId) return [];
+          const profileName = context.profileNames.get(plate.printerProfileId) ?? '';
+          return [{ plateName: plate.name, profileName }];
+        }),
+      };
     },
   );
 

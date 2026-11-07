@@ -18,7 +18,7 @@ import {
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { Button as AriaButton, Link } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
@@ -31,6 +31,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { FileThumb } from './FilesNeedingAttention.tsx';
 import { LinkFileDialog } from './LinkFileDialog.tsx';
 import {
+  folderPicturesQuery,
   importPrinterFiles,
   PRINTER_FILES_KEY,
   type PrinterFolderFile,
@@ -151,6 +152,64 @@ const ROW = 'border-rule border-b';
 const FILE_GRID =
   'grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 desk:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)]';
 
+/** Whether the element has come on screen; without `IntersectionObserver` it counts as seen. */
+function useSeen(ref: RefObject<Element | null>): boolean {
+  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (seen || ref.current === null) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ref, seen]);
+  return seen;
+}
+
+/**
+ * A folder's card picture: what is inside, in a drawn folder; the plain icon without pictures. It
+ * asks only once the card is on screen, as a printer answers slowly and the open folder comes first.
+ */
+function FolderPictures({ printerId, path }: { printerId: string; path: string }) {
+  const place = useRef<HTMLSpanElement>(null);
+  const seen = useSeen(place);
+  const pictures = useQuery({ ...folderPicturesQuery(useApi(), printerId, path), enabled: seen });
+  const urls = pictures.data ?? [];
+  return (
+    <span ref={place} className="flex size-full items-center justify-center">
+      {urls.length === 0 ? (
+        <Folder size={32} aria-hidden="true" />
+      ) : (
+        <span className="relative block h-full w-full max-w-40">
+          <svg
+            viewBox="0 0 156 112"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute inset-0 size-full fill-none stroke-current"
+          >
+            <path
+              vectorEffect="non-scaling-stroke"
+              strokeWidth="1.5"
+              d="M6 2h40c2 0 3 1 4 2l10 10h90c2 0 4 2 4 4v88c0 2-2 4-4 4H6c-2 0-4-2-4-4V6c0-2 2-4 4-4z"
+            />
+          </svg>
+          <span className="absolute inset-x-3 top-5 bottom-2 grid grid-cols-2 grid-rows-2 gap-1">
+            {urls.map((url) => (
+              <img
+                key={url}
+                src={url}
+                alt=""
+                loading="lazy"
+                className="size-full min-h-0 rounded-sm object-contain"
+              />
+            ))}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** A folder or "Up a folder": a whole row or card that opens it. */
 function FolderEntry({
   view,
@@ -177,7 +236,7 @@ function FolderEntry({
           onPress={onOpen}
           className="flex h-full flex-col gap-2 rounded-surface p-2.5 text-left outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <span className="flex aspect-[4/3] items-center justify-center rounded-control bg-field text-muted">
+          <span className="flex aspect-[4/3] items-center justify-center rounded-control bg-field p-1 text-muted">
             {icon}
           </span>
           <span className="font-medium">{name}</span>
@@ -677,8 +736,13 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
                     data-folder="managed"
                     className="text-brass-hi"
                   />
+                ) : view === 'cards' ? (
+                  <FolderPictures
+                    printerId={printerId}
+                    path={dir === '' ? name : `${dir}/${name}`}
+                  />
                 ) : (
-                  <Folder size={view === 'cards' ? 32 : 24} aria-hidden="true" />
+                  <Folder size={24} aria-hidden="true" />
                 )
               }
               name={name}

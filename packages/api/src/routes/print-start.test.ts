@@ -7,7 +7,7 @@ let admin: string;
 let operator: string;
 let plate: SchedulerPlate;
 
-function send(method: 'GET' | 'POST', url: string, session: string, payload?: unknown) {
+function send(method: 'GET' | 'POST' | 'PUT', url: string, session: string, payload?: unknown) {
   return farm.t.app.inject({
     method,
     url,
@@ -525,5 +525,79 @@ describe('a printer left heating after a failed job', () => {
     );
     sim.tick(1000);
     await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+  });
+});
+
+describe('what the print dialog shows', () => {
+  it('names the parts, products, customers and the file of each plate', async () => {
+    const { id } = await farm.addPrinter('Dialog');
+    const customer = await farm.t.customers.create('Cat Café');
+    const product = await farm.t.products.create({
+      name: 'Cat wand',
+      customerId: customer.id,
+      lines: [{ partId: farm.handle, quantity: 1, margin: null }],
+    });
+    await farm.t.products.create({ name: 'Scratching post', customerId: null, lines: [] });
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    const choice = answer.printable.find(
+      (entry: { plateId: string }) => entry.plateId === plate.id,
+    );
+    expect(choice).toMatchObject({
+      parts: [{ partId: farm.handle, name: 'Wand handle', count: 4 }],
+      products: [{ id: product.id, name: 'Cat wand' }],
+      customerIds: [customer.id],
+      heldVersion: null,
+      spoolFits: null,
+      fit: null,
+    });
+    expect(answer.customers).toContainEqual({ id: customer.id, name: 'Cat Café' });
+    expect(answer.withoutPlates).toContainEqual(
+      expect.objectContaining({ name: 'Scratching post' }),
+    );
+    expect(answer.visits).toEqual([]);
+  });
+
+  it('lists the open batches that need parts, first claim first', async () => {
+    const { id } = await farm.addPrinter('Needs');
+    const order = (
+      await send('POST', '/api/orders', admin, {
+        name: 'Cat wands',
+        priority: 1,
+        deadline: '2026-11-12T10:00:00.000Z',
+        target: { kind: 'part', partId: farm.handle, count: 4 },
+        batchSize: 4,
+        parts: [],
+      })
+    ).json();
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    expect(answer.needs).toContainEqual({
+      orderId: order.id,
+      orderName: 'Cat wands',
+      customerId: null,
+      deadline: '2026-11-12T10:00:00.000Z',
+      batchId: order.batches[0].id,
+      batchNumber: 1,
+      spoolRefused: false,
+      parts: [{ partId: farm.handle, name: 'Wand handle', remaining: 4 }],
+    });
+  });
+
+  it('gives the planned visits of the printer’s location', async () => {
+    const { id } = await farm.addPrinter('Visited');
+    const location = farm.t.farm.view(id)?.location.id ?? '';
+    const weekly = [1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, from: '00:00', to: '23:59' }));
+    await send('PUT', `/api/schedules/me/${location}`, admin, { weekly });
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    expect(answer.visits.length).toBeGreaterThan(0);
+    expect(answer.visits[0]).toEqual({ at: expect.any(String), printers: expect.any(Number) });
+  });
+
+  it('names the plates of other profiles for an empty search', async () => {
+    const { id } = await farm.addPrinter('Elsewhere');
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    expect(answer.elsewhere).toContainEqual({
+      plateName: 'For another printer',
+      profileName: 'Kitten Mini 0.6',
+    });
   });
 });

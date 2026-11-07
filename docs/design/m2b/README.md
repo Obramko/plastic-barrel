@@ -303,6 +303,73 @@ under 44 px at 1440, 1728, 390 and 375, and spacing was checked by eye.
 | `dist-notice` | One notification for the printers that failed together |
 | `dist-settings` | Farm settings, Files: a new version goes out by itself |
 
+## F89 and F86: printing and linking a file
+
+Decided with the owner on 2026-11-07, frame by frame. The print dialog's flat list of plates did not suit the
+owner, and "Link the file" could make a part but not a product. Both changes replace decision 5's list and
+extend decision 2; everything else in those decisions holds.
+
+**1. The print dialog is one list with a switch.** "Needed now", "Products", "Parts" and "All" regroup the same
+plates. "Needed now" lists open batches by priority, what each lacks and the plates that give it; picking a
+plate under a batch opens the start dialog with that order first. The dialog opens there, or on "Products"
+when nothing is needed. Groups fold, and "List" and "Cards" apply to every tab. The other option, groups on the
+left and cards on the right, was dropped: a phone would need a second screen and the build two layouts. Frames
+`pd-need`, `pd-products`, `pd-parts`, `pd-cards`.
+
+**2. A plate's product stays derived from its parts.** A part in two products shows its plate in both groups.
+No column on plates.
+
+**3. Filters instead of "Only on Luna".** Customer, product, and a tick for what fits the spool on the printer.
+The owner dropped a filter for what the printer holds: sending a file takes seconds. A filter stays on when
+the tab changes and during a search. On a phone the filters fold behind one button. When they leave nothing
+the dialog says why and offers "Reset the filters". Frames `pd-filtered`, `pd-filter-open`, `pd-filter-none`.
+
+**4. The sort order is "closest to a visit".** The aim is to bring a printer that ran ahead or fell behind back
+into step with the others. Each plate shows the planned visit that would clear it and the wait before it, and
+says so when it misses a visit by less than the tolerance. The count runs over all the planned visits,
+measured to those already planned, not to one the plate's own finish would make. With no visit planned the
+order is "longest". Batches keep their priority; the sort applies inside them. A line above the list names the
+next visits. The file being on the printer moved from the right of the row into its facts. Frame `pd-sort`.
+
+**5. Search covers plates, parts, products and file names.** It drops the tabs and the groups and says why a
+plate matched. When it finds nothing and a plate of another profile has that name, one line says so: the
+section the owner dropped in decision 5 does not come back. Frames `pd-search`, `pd-search-none`.
+
+**6. "Files on Luna" takes the place of the list**, with a way back. Frames `pd-files`, `pd-empty`, `pd-noneed`.
+
+**7. A folder's card shows what is inside.** In the Cards view of the one file browser, up to four thumbnails
+of the newest files directly in that folder, inside a drawn folder. The manager's own folder keeps its icon.
+Frame `pd-files-cards`.
+
+**8. The list of parts offers the new parts of the form.** An object list like `handle`, `2`, `3`, `4`, `5` used
+to need the name pasted into each row. An object named only by a number now takes the part of the row above
+by itself, and the list can correct it. Frames `lf-map-same`, `lf-map-done`.
+
+**9. The product is found by the parts, and made on the spot.** The blocks are cards, one per product. A new
+product takes its parts from the file, with quantities from their ratio (8 and 16 give 1 and 2). Each part moves
+with its own button to another product, a new one or none; "Each part its own product" and "All in one product"
+do it in one click, so one product and several are the same screen. A part already in a product is shown and
+cannot change. Confirming makes the products in the same transaction as the plate, because new parts exist only
+then. Making or changing a product needs `catalog.manage`. In this dialog a part goes to one product; a second
+one is added on the product page. Frames `lf-found`, `lf-pick`, `lf-new`, `lf-split`, `lf-split-move`,
+`lf-split-mixed`, `lf-add`, `lf-none`, `lf-long`.
+
+**10. A plate's name is picked, not typed.** The proposals come from the object map: product and part, product
+and kit when the counts fit the BOM, parts only, the file name, or an own name. A name that is taken warns and
+offers the next version of that plate. Frames `lf-taken`.
+
+**11. Names tell plates of different printers apart.** Five ticks add the printer model, the profile, the nozzle
+diameter, the nozzle type and the filament type to the proposals, in that order. A value already in the name is
+not repeated. The defaults are set once in Farm settings, Files, "Plate names", with the profile and the filament
+ticked; the dialogs override them for one plate. Existing plates keep their names. Frame `fs-names`.
+
+**12. A re-slice still finds its plate.** A picked name no longer equals the file's, so a plate also matches the
+name of the file its newest version came from. No new column: `plate_uploads` holds it. The plate can be chosen
+by hand, with search and the plates holding this file's parts first. Frames `lf-next`, `lf-plate-pick`.
+
+**13. Renaming a plate offers the same names**, built from its newest version. When a plate's profile changes and
+its name holds the old one, the dialog offers to update the name. An own name stays. Frame `lf-rename`.
+
 ## Strings
 
 `strings.tsv` lists every string in the frames, English first, Ukrainian second (formal «ви»). It is

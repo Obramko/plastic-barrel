@@ -39,9 +39,10 @@ settings, and name the project after the plate.
 **Upload** sends the file to the manager, which reads it on the server. Then:
 
 - It is a re-slice of a plate you have, with the same object names, slots, filament profiles and feeds as
-  the newest version. It becomes the next version by itself, with the object map and the colour map copied,
-  and the people who link files get a notification such as "Wand handles x4: version 3 from OrcaSlicer, maps
-  copied". The farm setting `plateAutoVersion` turns this off.
+  the newest version. It waits under **Files that need attention** with that plate proposed, and one click
+  makes the next version. With the farm setting `plateAutoVersion` on, it becomes the next version by itself,
+  with the object map and the colour map copied, and the people who link files get a notification such as
+  "Wand handles x4: version 3 from OrcaSlicer, maps copied".
 - It is byte for byte the newest version's file. Nothing changes.
 - Anything else waits under **Files that need attention** on the Plates screen, with its reasons: a new
   plate, sliced for another printer profile, changed objects, changed slots, or a slicer the manager does

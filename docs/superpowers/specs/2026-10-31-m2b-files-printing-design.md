@@ -177,7 +177,8 @@ The profile comes first, because a file is never printed on a printer it was not
 
 The plate is the one of that profile whose name matches the file name without its extension and
 without a version suffix the slicer or the template added ("Wand handles x4 v3" matches "Wand handles
-x4"). With no match the dialog proposes a new plate named after the file. **[default]**
+x4"), or the file its newest version came from, so a plate renamed or given a picked name (2.4) still
+finds its re-slice. With no match the dialog proposes a new plate named after the file. **[default]**
 
 ### 2.4 Confirming an upload
 
@@ -191,7 +192,15 @@ The confirmation dialog shows what the manager read and lets the person set:
   in by itself in the cases M2a lists;
 - for each slot, the filament profile (one of the chosen printer profile), the grams and how it is fed,
   with what the file said filled in;
-- print time and bed temperature, when the file did not say.
+- print time and bed temperature, when the file did not say;
+- the products of the parts: a product found by its parts, a new product whose quantities come from
+  the ratio of the file's counts, or several, one card each. A part moves between them or stays with
+  no product. This needs `catalog.manage`, and products are made in the same transaction as the plate;
+- the name of a new plate, picked from proposals built from the object map, with the printer details
+  of `plateNameModel` and its neighbours (section 7) added; the file name or an own name also do.
+
+An object named only by a number takes the part of the object above it. Decisions 8 to 12 of F89 and F86
+in `docs/design/m2b/README.md` hold the details.
 
 Confirming creates the next version of the plate (M2a 2.5), with its yields counted from the object
 map. The upload becomes `confirmed` and releases its use of the file; the version takes it (2.5).
@@ -200,6 +209,10 @@ An upload that is byte for byte the original of the plate's newest version creat
 person sees "this is version 3 already". **[default]**
 
 #### Automatic versions
+
+Revised on 2026-11-07, the owner's decision: a person confirms every new version, so
+`plateAutoVersion` is off by default. With it off, a re-slice waits under "Files that need attention"
+like any other file, with its plate proposed. The setting stays for farms that want this.
 
 When `plateAutoVersion` is on (section 7), an upload from a slicer endpoint that matches a plate (2.3)
 whose newest version has the same object names, the same number of slots, the same filament profile
@@ -463,6 +476,9 @@ The plate picker on a printer's page lists only the plates that printer can prin
 printer's files behind a button; a file that a plate version holds chooses its plate, any other offers
 "Link to a plate…" and "Print once" (`docs/design/m2b/README.md`, decisions 1a and 5).
 
+Revised on 2026-11-07: the picker groups the plates by what is needed now, by product or by part, with
+filters and a sort by how close a print comes to a planned visit (F89 in the same README).
+
 The printer picker lists printers that can print the plate first, then the rest with the reason they
 cannot. A suggestion for the mockups, not a requirement: the picker as a dialog with the list on the
 left and the selected printer's camera on the right. The start dialog shows the printer's camera
@@ -619,7 +635,8 @@ tool or per multi-material lane, and the scheduler's use of them, are backlog it
 
 | Key | Levels | Default | Description |
 |---|---|---|---|
-| `plateAutoVersion` | farm | on | A re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person (2.4). |
+| `plateAutoVersion` | farm | off | A re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person (2.4). Off since 2026-11-07, by the owner's decision. |
+| `plateNameModel`, `plateNameProfile`, `plateNameNozzle`, `plateNameNozzleType`, `plateNameFilament` | farm | off, on, off, off, on | What the proposed plate names carry (2.4); the dialogs change it for one plate. |
 | `filesAutoDistribute` | farm | off | A new version goes to every printer of its profile, as if someone pressed "Distribute to printers" (3.3). |
 | `printerPathTemplate` | farm | `{customer}/{plate} v{version}` | Where a version's file goes under the printer's `gcodes` root, with the tokens of 3.1. **[default]** |
 | `printerFileNamesUtf8` | model, profile, printer | on | The printer takes UTF-8 in file names. Off: the manager transliterates the path to ASCII (3.1). **[default]** |

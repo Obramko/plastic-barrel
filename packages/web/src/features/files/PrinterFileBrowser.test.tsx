@@ -87,6 +87,9 @@ function open(
     if (path === `/api/printers/${LUNA}/gcode-files`) {
       return { status: 200, body: query.get('dir') === 'Cat Café' ? CAFE : (options.root ?? ROOT) };
     }
+    if (path === `/api/printers/${LUNA}/gcode-files/pictures`) {
+      return { status: 200, body: { urls: ['/pictures/one.png', '/pictures/two.png'] } };
+    }
     if (path === `/api/printers/${LUNA}/gcode-files/import`) {
       const { paths } = body as { paths: string[] };
       jobs = paths.map((filePath, i) => ({
@@ -167,6 +170,20 @@ describe('PrinterFileBrowser', () => {
     expect(within(farm).getByText('the manager’s folder')).toBeInTheDocument();
     expect(farm.querySelector('[data-folder="managed"]')).not.toBeNull();
     expect((await row('Cat Café')).querySelector('[data-folder="managed"]')).toBeNull();
+  });
+
+  it('a folder’s card shows its pictures; the manager’s folder and a list ask for none', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await screen.findByText('Cat Café');
+    const asked = () =>
+      fetch.calls.filter((call) => call.path.endsWith('/gcode-files/pictures')).length;
+    expect(asked()).toBe(0);
+    await user.click(await screen.findByRole('radio', { name: 'Cards' }));
+    await waitFor(() =>
+      expect(document.querySelectorAll('img[src^="/pictures/"]')).toHaveLength(2),
+    );
+    expect(asked()).toBe(1);
   });
 
   it('Cards is remembered after a reload', async () => {

@@ -34,7 +34,9 @@ export interface OnceFile {
   modifiedAt: string;
 }
 
-export type StartChoice = { kind: 'plate'; choice: PlateChoice } | { kind: 'file'; file: OnceFile };
+export type StartChoice =
+  | { kind: 'plate'; choice: PlateChoice; orderId?: string }
+  | { kind: 'file'; file: OnceFile };
 
 export interface StartDialogProps {
   printer: PrinterView;
@@ -57,7 +59,12 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
     startPreviewQuery(
       api,
       printer.id,
-      target.kind === 'plate' ? { versionId: target.choice.versionId } : { path: target.file.path },
+      target.kind === 'plate'
+        ? {
+            versionId: target.choice.versionId,
+            ...(target.orderId === undefined ? {} : { orderId: target.orderId }),
+          }
+        : { path: target.file.path },
     ),
   );
   const [lines, setLines] = useState<AllocationLine[] | null>(null);

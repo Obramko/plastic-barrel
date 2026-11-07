@@ -84,8 +84,8 @@ export class ProductRepository {
    * Creates a product. Refuses a part named on two lines (`duplicate_part`), an archived part
    * (`archived_part`) and an unknown part or customer (`unknown_part`, `unknown_customer`).
    */
-  async create(input: NewProduct): Promise<Product> {
-    return this.#db.transaction().execute(async (trx) => {
+  async create(input: NewProduct, within?: Transaction<Database>): Promise<Product> {
+    const write = async (trx: Transaction<Database>) => {
       await this.#checkCustomer(trx, input.customerId);
       await this.#checkLines(trx, input.lines, new Set());
       const row = await trx
@@ -95,7 +95,23 @@ export class ProductRepository {
         .executeTakeFirstOrThrow();
       await this.#writeLines(trx, row.id, input.lines);
       return this.#readOrThrow(trx, row.id);
-    });
+    };
+    return within === undefined ? this.#db.transaction().execute(write) : write(within);
+  }
+
+  /** Adds lines to a product inside `trx`; a part already on it keeps its line. */
+  async addLines(id: string, lines: BomLine[], trx: Transaction<Database>): Promise<void> {
+    const current = await trx
+      .selectFrom('products')
+      .select('id')
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (current === undefined) throw new CatalogRuleError('not_found', 'No such product');
+    const kept = new Set(((await linesOf(trx, [id])).get(id) ?? []).map((line) => line.partId));
+    const added = lines.filter((line) => !kept.has(line.partId));
+    await this.#checkLines(trx, added, new Set());
+    await this.#writeLines(trx, id, added);
   }
 
   /**

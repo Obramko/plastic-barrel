@@ -131,9 +131,9 @@ export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion 
   return (
     <PlatePicker
       printer={printer}
-      onPick={(choice) => {
+      onPick={(choice, orderId) => {
         setWanted(null);
-        setTarget({ kind: 'plate', choice });
+        setTarget({ kind: 'plate', choice, ...(orderId === undefined ? {} : { orderId }) });
       }}
       onPickPlate={(plateId) => setWanted({ plateId })}
       onPrintOnce={(file) => {
