@@ -240,6 +240,19 @@ export function emergencyStopRefusal(snapshot: {
 }
 
 /**
+ * Why a restart of Klipper cannot go now, or null when it can. It belongs to a Klipper in `shutdown`
+ * or `error`: on one that runs it would end whatever the printer is doing.
+ */
+export function restartRefusal(snapshot: {
+  connection: string;
+  klippy: string | null;
+}): 'offline' | 'not_shut_down' | null {
+  if (snapshot.connection !== 'online') return 'offline';
+  if (snapshot.klippy === 'shutdown' || snapshot.klippy === 'error') return null;
+  return snapshot.klippy === 'ready' || snapshot.klippy === 'startup' ? 'not_shut_down' : 'offline';
+}
+
+/**
  * Whether a print started on the printer clears a check with this reason (spec 4.1.4). Only a check
  * for a lost sight does: the printer was not seen to fail, and a start the manager did not send
  * means a person was there. Any other reason waits for a person to return the printer, since a

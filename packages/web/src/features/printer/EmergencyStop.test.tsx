@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Me, PrinterView } from '../../app/api.ts';
 import { fakeFetch, me, printer, printing, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import { EmergencyStop, KlipperShutDown } from './EmergencyStop.tsx';
+import { EmergencyStop } from './EmergencyStop.tsx';
 
 const clock = new FakeClock(TEST_NOW);
 const STOP = `/api/printers/${printer().id}/emergency-stop`;
@@ -120,19 +120,5 @@ describe('EmergencyStop', () => {
     show(printing(), { status: 204 }, me({ roles: ['viewer'], permissions: ['printers.view'] }));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole('button', { name: 'Emergency stop' })).not.toBeInTheDocument();
-  });
-});
-
-describe('KlipperShutDown', () => {
-  it('says how to bring a shut-down printer back', async () => {
-    renderInApp(<KlipperShutDown printer={klippy('shutdown')} />, { clock });
-    const notice = await screen.findByRole('alert');
-    expect(notice).toHaveTextContent('Klipper is shut down');
-    expect(notice).toHaveTextContent('restart its firmware');
-  });
-
-  it('stays away from a printer that runs', () => {
-    renderInApp(<KlipperShutDown printer={printer()} />, { clock });
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

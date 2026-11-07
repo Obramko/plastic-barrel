@@ -1736,6 +1736,10 @@ msgstr "Лише адміністраторів"
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Лише для адміністраторів; записується в друк і в журнал {printerName}."
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "After a restart, look the printer over and mark it as checked."
+msgstr "Після перезапуску огляньте принтер і позначте його перевіреним."
+
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -4031,6 +4035,14 @@ msgstr "Завершені друки на заблокованих принте
 msgid "Finished, clear the plate"
 msgstr "Готово, зніміть друк"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Firmware restarted"
+msgstr "Прошивку перезапущено"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Firmware restarted by {subject}"
+msgstr "Прошивку перезапущено: {subject}"
+
 #: src/features/farm/states.tsx
 msgid "First connection"
 msgstr "Перше під’єднання"
@@ -4913,9 +4925,13 @@ msgstr "Помилка Klipper"
 msgid "Klipper is not connected to Moonraker"
 msgstr "Klipper не під’єднаний до Moonraker"
 
-#: src/features/printer/EmergencyStop.tsx
-msgid "Klipper is shut down. To bring the printer back, restart its firmware on the printer’s own screen or web page; the manager cannot do this. Then look it over and mark it as checked."
-msgstr "Klipper вимкнений. Щоб повернути принтер до роботи, перезапустіть прошивку на його екрані або вебсторінці: менеджер цього не вміє. Потім огляньте принтер і позначте його перевіреним."
+#: src/app/api.ts
+msgid "Klipper is running, so it needs no restart."
+msgstr "Klipper працює, перезапуск не потрібен."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper is shut down."
+msgstr "Klipper вимкнений."
 
 #: src/features/farm/states.tsx
 msgid "Klipper is starting"
@@ -4933,6 +4949,18 @@ msgstr "Макроси Klipper"
 msgid "Klipper pin"
 msgstr "Пін Klipper"
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
+msgstr "Klipper перечитає конфігурацію, а плати керування залишаться як є. Це не позначає принтер перевіреним."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Klipper restarted"
+msgstr "Klipper перезапущено"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Klipper restarted by {subject}"
+msgstr "Klipper перезапущено: {subject}"
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Klipper shut down"
 msgstr "Klipper вимкнувся"
@@ -4940,6 +4968,10 @@ msgstr "Klipper вимкнувся"
 #: src/features/printer/HealthPanel.tsx
 msgid "Klipper stopped with an error"
 msgstr "Klipper зупинився з помилкою"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper stopped with an error."
+msgstr "Klipper зупинився з помилкою."
 
 #: src/app/LanguageSwitch.tsx
 #: src/features/settings/texts.ts
@@ -8259,6 +8291,28 @@ msgstr "Зарезервовані друки стартують самі"
 msgid "Reset filters"
 msgstr "Скинути фільтри"
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart firmware"
+msgstr "Перезапустити прошивку"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart firmware on {0}?"
+msgstr "Перезапустити прошивку на {0}?"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart Klipper"
+msgstr "Перезапустити Klipper"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart Klipper on {0}?"
+msgstr "Перезапустити Klipper на {0}?"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart Klipper reloads the configuration. Restart firmware also resets the printer’s boards, which a shutdown needs."
+msgstr "«Перезапустити Klipper» перечитує конфігурацію. «Перезапустити прошивку» ще й перезавантажує плати керування принтера, що потрібно після вимкнення."
+
 #: src/features/access/DeletedBuiltinRoles.tsx
 #: src/features/archive/RestoreDialog.tsx
 #: src/features/production/PartDetail.tsx
@@ -10032,6 +10086,10 @@ msgid "The printer did not answer. Check that it is on and try again."
 msgstr "Принтер не відповів. Перевірте, чи він увімкнений, і спробуйте ще раз."
 
 #: src/app/api.ts
+msgid "The printer did not confirm the restart. Look at the printer before you try again."
+msgstr "Принтер не підтвердив перезапуск. Перш ніж пробувати знову, подивіться на принтер."
+
+#: src/app/api.ts
 msgid "The printer did not confirm the stop. It may still be running: switch it off at the machine."
 msgstr "Принтер не підтвердив зупинку. Можливо, він ще працює: вимкніть його вручну."
 
@@ -10048,8 +10106,8 @@ msgid "The printer gives no address for this camera."
 msgstr "Принтер не вказує адреси цієї камери."
 
 #: src/features/printer/EmergencyStop.tsx
-msgid "The printer halts at once and the print is lost. It stays stopped until its firmware is restarted at the printer."
-msgstr "Принтер зупиниться негайно, а друк буде втрачено. Він залишиться зупиненим, доки на ньому не перезапустять прошивку."
+msgid "The printer halts at once and the print is lost. It stays stopped until someone restarts its firmware."
+msgstr "Принтер зупиниться негайно, а друк буде втрачено. Він залишиться зупиненим, доки хтось не перезапустить прошивку."
 
 #: src/app/api.ts
 msgid "The printer has a print that has not ended."
@@ -10129,6 +10187,10 @@ msgstr "Принтер повідомить, що він уміє, коли бу
 msgid "The printer software warns about something"
 msgstr "Програма принтера про щось попереджає"
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "The printer stays stopped until someone restarts it."
+msgstr "Принтер залишиться зупиненим, доки хтось його не перезапустить."
+
 #: src/features/printing/runText.ts
 msgid "the printer stopped printing"
 msgstr "принтер припинив друк"
@@ -10149,6 +10211,10 @@ msgstr "принтер в архіві"
 #: src/features/notifications/kinds.tsx
 msgid "the printer was removed"
 msgstr "принтер вилучено"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
+msgstr "Плати керування принтера перезавантажаться, і Klipper запуститься знову. Це не позначає принтер перевіреним."
 
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
@@ -10301,6 +10367,10 @@ msgstr "Сервер не прийняв це значення. Перевірт
 #: src/features/printer/EmergencyStop.tsx
 msgid "The server did not answer. Switch the printer off at the machine."
 msgstr "Сервер не відповів. Вимкніть принтер вручну."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "The server did not answer. Try again in a moment."
+msgstr "Сервер не відповів. Спробуйте ще раз за мить."
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "The server did not archive the printer."

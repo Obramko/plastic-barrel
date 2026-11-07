@@ -4,7 +4,6 @@ import { emergencyStopRefusal } from '@plastic-barrel/core';
 import { useEffect, useState } from 'react';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
-import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 
@@ -69,23 +68,10 @@ export function EmergencyStop({ printer, size = 'md', onAsking }: EmergencyStopP
         onConfirm={stop}
       >
         <Trans>
-          The printer halts at once and the print is lost. It stays stopped until its firmware is
-          restarted at the printer.
+          The printer halts at once and the print is lost. It stays stopped until someone restarts
+          its firmware.
         </Trans>
       </ConfirmDialog>
     </>
-  );
-}
-
-/** What a shut-down Klipper means and how to bring it back; the manager has no restart of its own. */
-export function KlipperShutDown({ printer }: { printer: PrinterView }) {
-  if (printer.snapshot.klippy !== 'shutdown') return null;
-  return (
-    <Alert tone="error">
-      <Trans>
-        Klipper is shut down. To bring the printer back, restart its firmware on the printer’s own
-        screen or web page; the manager cannot do this. Then look it over and mark it as checked.
-      </Trans>
-    </Alert>
   );
 }

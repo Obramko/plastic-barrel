@@ -133,6 +133,20 @@ describe('printer page', () => {
     vi.unstubAllGlobals();
   });
 
+  it('the head shows the first line of Klipper’s reason, the warning all of it', async () => {
+    const reason = 'Shutdown due to webhooks request\nOnce the underlying issue is corrected';
+    const stopped: PrinterView = {
+      ...luna,
+      state: 'error',
+      snapshot: { ...luna.snapshot, klippy: 'shutdown', stateMessage: reason },
+    };
+    renderPrinter(serve(operator, stopped));
+    const heading = await screen.findByRole('heading', { level: 1, name: luna.name });
+    const head = heading.parentElement?.parentElement;
+    await waitFor(() => expect(head).toHaveTextContent('(Shutdown due to webhooks request)'));
+    expect(head).not.toHaveTextContent('Once the underlying issue');
+  });
+
   it('changes the mode through the API and shows the new mode', async () => {
     const fetch = serve(operator, luna);
     renderPrinter(fetch);

@@ -15,6 +15,7 @@ import {
 import { MoonrakerSim, type SimSpoolman } from '@plastic-barrel/moonraker-sim';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMoonrakerAdapter, READ_ONLY_HTTP_PATHS, READ_ONLY_METHODS } from './adapter.ts';
+import { WriteRefusedError } from './write-guard.ts';
 
 const FAST = {
   backoffInitialMs: 20,
@@ -1489,6 +1490,44 @@ describe('print writes', () => {
     await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
     sim.setKlippy('disconnected');
     await expect(adapter?.emergencyStop?.()).rejects.toThrow();
+  });
+
+  it('a firmware restart brings a shut-down Klipper back', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await adapter?.emergencyStop?.();
+    await waitFor((snapshot) => snapshot.klippy === 'shutdown', 'the shutdown');
+    await adapter?.restart?.('firmware');
+    expect(sim.received.map(({ method }) => method)).toContain('printer.firmware_restart');
+    expect(sim.sentScripts).toEqual([]);
+    await waitFor((snapshot) => snapshot.klippy === 'disconnected', 'Klipper gone');
+    sim.tick(60);
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready again');
+  });
+
+  it('a Klipper restart is a call of its own', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.setKlippy('error', 'Option in the wrong section');
+    await waitFor((snapshot) => snapshot.klippy === 'error', 'the error');
+    await adapter?.restart?.('klipper');
+    expect(sim.received.map(({ method }) => method)).toContain('printer.restart');
+  });
+
+  it('a restart of a Klipper that runs is refused and never sent', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    await expect(adapter?.restart?.('firmware')).rejects.toThrow(WriteRefusedError);
+    expect(sim.received.map(({ method }) => method)).not.toContain('printer.firmware_restart');
+  });
+
+  it('a restart the printer refuses rejects', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    sim.setKlippy('shutdown', 'Lost communication with MCU');
+    await waitFor((snapshot) => snapshot.klippy === 'shutdown', 'the shutdown');
+    sim.fail('printer.firmware_restart', 'Klipper said no');
+    await expect(adapter?.restart?.('firmware')).rejects.toThrow();
   });
 
   it('starts a recorded path exactly as it is written', async () => {

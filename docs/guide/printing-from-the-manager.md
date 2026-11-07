@@ -72,12 +72,23 @@ The printer halts as it would on `M112`. What it was printing is lost: the run e
 "emergency stop" and no parts land, and a start still under way is cancelled. The printer log records
 who pressed it.
 
-Klipper then stays shut down, and the page says so. The manager cannot restart it, so restart the
-firmware on the printer's own screen or web page. Look the printer over and press **Checked**; nothing
-starts on it before that.
+Klipper then stays shut down, and the page says so. To bring it back, see the next section.
 
 If the dialog says the printer did not confirm the stop, it may still be running. Switch it off at the
 machine.
+
+## Restart a stopped Klipper
+
+While Klipper is shut down or stopped with an error, the printer page and the printer's slide in the
+walk-through show two buttons, for anyone who may operate printers:
+
+- **Restart firmware** resets the printer's boards and starts Klipper again. A shutdown needs this one.
+- **Restart Klipper** reloads the configuration and leaves the boards as they are. Use it after you fix
+  a configuration error.
+
+Each asks once, naming the printer. Klipper comes back by itself after that, and the printer log records
+who pressed the button. A restart does not settle the check: look the printer over and press **Checked**;
+nothing starts on it before that.
 
 ## When the print is done
 

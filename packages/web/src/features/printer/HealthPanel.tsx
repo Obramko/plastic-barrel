@@ -26,6 +26,8 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'restored',
   'start_over_budget',
   'emergency_stop',
+  'klipper_restart',
+  'firmware_restart',
 ]);
 
 /** How many log entries the printer page shows. */
@@ -101,6 +103,12 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`A print started over the power budget`;
       case 'emergency_stop':
         return warning.subject === null ? t`Emergency stop` : t`Emergency stop by ${subject}`;
+      case 'klipper_restart':
+        return warning.subject === null ? t`Klipper restarted` : t`Klipper restarted by ${subject}`;
+      case 'firmware_restart':
+        return warning.subject === null
+          ? t`Firmware restarted`
+          : t`Firmware restarted by ${subject}`;
       case 'archived':
         return warning.subject === null ? t`Archived` : t`Archived by ${subject}`;
       case 'restored':

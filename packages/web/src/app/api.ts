@@ -72,6 +72,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   diff_too_large: msg`The two versions differ too much to compare here.`,
   already_shut_down: msg`The printer has stopped already.`,
   emergency_stop_failed: msg`The printer did not confirm the stop. It may still be running: switch it off at the machine.`,
+  not_shut_down: msg`Klipper is running, so it needs no restart.`,
+  restart_failed: msg`The printer did not confirm the restart. Look at the printer before you try again.`,
   place_not_found: msg`That place no longer exists.`,
   unknown_place: msg`That place or cell no longer exists. Pick another one.`,
   unknown_location: msg`That location no longer exists. Reload the page.`,

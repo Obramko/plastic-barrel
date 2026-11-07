@@ -26,6 +26,10 @@ class RpcError extends Error {
   }
 }
 
+const RESTART_STARTUP_S = 3;
+const RESTART_READY_S = 7;
+const BOARDS_SHUT_DOWN = "Can not update MCU 'mcu' config as it is shutdown";
+
 /** Names of the Raspberry Pi throttle bits, as Moonraker reports them in `flags`. */
 const THROTTLE_FLAGS: Array<[number, string]> = [
   [0, 'Under-Voltage Detected'],
@@ -93,6 +97,8 @@ const METHODS = new Set([
   'printer.print.start',
   'printer.print.cancel',
   'printer.emergency_stop',
+  'printer.restart',
+  'printer.firmware_restart',
   'server.spoolman.get_spool_id',
   'server.spoolman.proxy',
   'server.spoolman.post_spool_id',
@@ -418,6 +424,9 @@ export class MoonrakerSim {
   #lights: SimLightState | null = null;
   /** Messages that methods fail with, by method, as set by `fail`. */
   #failures = new Map<string, string>();
+  /** The boards stay shut down through a restart of Klipper alone. */
+  #boardsShutDown = false;
+  #restart: { firmware: boolean; elapsedS: number } | null = null;
   /** Every line sent through `printer.gcode.script`, in order. */
   readonly sentScripts: string[] = [];
   /** Open MJPEG streams, so `stop` can end them. */
@@ -481,6 +490,8 @@ export class MoonrakerSim {
 
   setKlippy(state: KlippyState, message?: string): void {
     this.#klippy = state;
+    if (state === 'shutdown') this.#boardsShutDown = true;
+    if (state === 'ready') this.#boardsShutDown = false;
     this.#stateMessage = message ?? (state === 'ready' ? 'Printer is ready' : `Klipper ${state}`);
     this.#objects.webhooks = { state, state_message: this.#stateMessage };
     if (state === 'disconnected') {
@@ -536,6 +547,7 @@ export class MoonrakerSim {
     }
     if (Object.keys(patch).length > 0) this.#applyStatus(patch);
     this.#advanceJob(seconds);
+    this.#advanceRestart(seconds);
   }
 
   /** How fast one heater moves, in °C a second; `heater` as Klipper's `HEATER=` names it. */
@@ -574,6 +586,29 @@ export class MoonrakerSim {
       print_stats: { print_duration: job.printedS },
       virtual_sdcard: { progress: job.printedS / job.lengthS },
     });
+  }
+
+  /** Klipper leaves, and whatever the printer was doing goes with it; `tick` brings it back. */
+  #beginRestart(firmware: boolean): void {
+    this.setKlippy('disconnected');
+    if (this.#job !== null) this.finishPrint('error');
+    this.setStatus({ print_stats: { state: 'standby', filename: '' } });
+    this.#restart = { firmware, elapsedS: 0 };
+  }
+
+  /** The times are a real printer's, which is back about seven seconds after a firmware restart. */
+  #advanceRestart(seconds: number): void {
+    const restart = this.#restart;
+    if (restart === null) return;
+    restart.elapsedS += seconds;
+    if (restart.elapsedS < RESTART_STARTUP_S) return;
+    if (restart.elapsedS < RESTART_READY_S) {
+      if (this.#klippy !== 'startup') this.setKlippy('startup');
+      return;
+    }
+    this.#restart = null;
+    if (this.#boardsShutDown && !restart.firmware) this.setKlippy('error', BOARDS_SHUT_DOWN);
+    else this.setKlippy('ready');
   }
 
   /** Starts a job as `printer.print.start` does, or as a person at the printer's screen does. */
@@ -1079,9 +1114,19 @@ export class MoonrakerSim {
         const failure = this.#failures.get(method);
         if (failure !== undefined) throw new RpcError(500, failure);
         if (this.#klippy === 'disconnected') throw new RpcError(503, 'Klippy Disconnected');
+        this.#restart = null;
         this.setKlippy('shutdown', 'Shutdown due to webhooks request');
         if (this.#job === null) this.#runLine('TURN_OFF_HEATERS');
         else this.finishPrint('error');
+        return 'ok';
+      }
+      case 'printer.restart':
+      case 'printer.firmware_restart': {
+        const failure = this.#failures.get(method);
+        if (failure !== undefined) throw new RpcError(500, failure);
+        // Moonraker takes a Klipper that is away as restarting already.
+        if (this.#klippy === 'disconnected') return 'ok';
+        this.#beginRestart(method === 'printer.firmware_restart');
         return 'ok';
       }
       case 'server.history.list': {

@@ -14,6 +14,7 @@ import {
   type PrinterSnapshot,
   plateInUse,
   readyForCommand,
+  restartRefusal,
   type SightRegained,
   setMode,
   technicalState,
@@ -638,5 +639,19 @@ describe('emergencyStopRefusal', () => {
     ['connecting', 'ready', 'offline'],
   ] as const)('%s with Klipper %s answers %s', (connection, klippy, refusal) => {
     expect(emergencyStopRefusal({ connection, klippy })).toBe(refusal);
+  });
+});
+
+describe('restartRefusal', () => {
+  it.each([
+    ['online', 'shutdown', null],
+    ['online', 'error', null],
+    ['online', 'ready', 'not_shut_down'],
+    ['online', 'startup', 'not_shut_down'],
+    ['online', 'disconnected', 'offline'],
+    ['online', null, 'offline'],
+    ['connecting', 'shutdown', 'offline'],
+  ] as const)('%s with Klipper %s answers %s', (connection, klippy, refusal) => {
+    expect(restartRefusal({ connection, klippy })).toBe(refusal);
   });
 });

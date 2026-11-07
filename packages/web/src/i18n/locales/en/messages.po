@@ -1736,6 +1736,10 @@ msgstr "Admins only"
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Admins only; recorded on the print and in {printerName}’s log."
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "After a restart, look the printer over and mark it as checked."
+msgstr "After a restart, look the printer over and mark it as checked."
+
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -4031,6 +4035,14 @@ msgstr "Finished prints on blocked printers call people"
 msgid "Finished, clear the plate"
 msgstr "Finished, clear the plate"
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Firmware restarted"
+msgstr "Firmware restarted"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Firmware restarted by {subject}"
+msgstr "Firmware restarted by {subject}"
+
 #: src/features/farm/states.tsx
 msgid "First connection"
 msgstr "First connection"
@@ -4913,9 +4925,13 @@ msgstr "Klipper error"
 msgid "Klipper is not connected to Moonraker"
 msgstr "Klipper is not connected to Moonraker"
 
-#: src/features/printer/EmergencyStop.tsx
-msgid "Klipper is shut down. To bring the printer back, restart its firmware on the printer’s own screen or web page; the manager cannot do this. Then look it over and mark it as checked."
-msgstr "Klipper is shut down. To bring the printer back, restart its firmware on the printer’s own screen or web page; the manager cannot do this. Then look it over and mark it as checked."
+#: src/app/api.ts
+msgid "Klipper is running, so it needs no restart."
+msgstr "Klipper is running, so it needs no restart."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper is shut down."
+msgstr "Klipper is shut down."
 
 #: src/features/farm/states.tsx
 msgid "Klipper is starting"
@@ -4933,6 +4949,18 @@ msgstr "Klipper macros"
 msgid "Klipper pin"
 msgstr "Klipper pin"
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
+msgstr "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Klipper restarted"
+msgstr "Klipper restarted"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Klipper restarted by {subject}"
+msgstr "Klipper restarted by {subject}"
+
 #: src/features/printer/HealthPanel.tsx
 msgid "Klipper shut down"
 msgstr "Klipper shut down"
@@ -4940,6 +4968,10 @@ msgstr "Klipper shut down"
 #: src/features/printer/HealthPanel.tsx
 msgid "Klipper stopped with an error"
 msgstr "Klipper stopped with an error"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Klipper stopped with an error."
+msgstr "Klipper stopped with an error."
 
 #: src/app/LanguageSwitch.tsx
 #: src/features/settings/texts.ts
@@ -8259,6 +8291,28 @@ msgstr "Reserved prints start by themselves"
 msgid "Reset filters"
 msgstr "Reset filters"
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart firmware"
+msgstr "Restart firmware"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart firmware on {0}?"
+msgstr "Restart firmware on {0}?"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart Klipper"
+msgstr "Restart Klipper"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart Klipper on {0}?"
+msgstr "Restart Klipper on {0}?"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "Restart Klipper reloads the configuration. Restart firmware also resets the printer’s boards, which a shutdown needs."
+msgstr "Restart Klipper reloads the configuration. Restart firmware also resets the printer’s boards, which a shutdown needs."
+
 #: src/features/access/DeletedBuiltinRoles.tsx
 #: src/features/archive/RestoreDialog.tsx
 #: src/features/production/PartDetail.tsx
@@ -10032,6 +10086,10 @@ msgid "The printer did not answer. Check that it is on and try again."
 msgstr "The printer did not answer. Check that it is on and try again."
 
 #: src/app/api.ts
+msgid "The printer did not confirm the restart. Look at the printer before you try again."
+msgstr "The printer did not confirm the restart. Look at the printer before you try again."
+
+#: src/app/api.ts
 msgid "The printer did not confirm the stop. It may still be running: switch it off at the machine."
 msgstr "The printer did not confirm the stop. It may still be running: switch it off at the machine."
 
@@ -10048,8 +10106,8 @@ msgid "The printer gives no address for this camera."
 msgstr "The printer gives no address for this camera."
 
 #: src/features/printer/EmergencyStop.tsx
-msgid "The printer halts at once and the print is lost. It stays stopped until its firmware is restarted at the printer."
-msgstr "The printer halts at once and the print is lost. It stays stopped until its firmware is restarted at the printer."
+msgid "The printer halts at once and the print is lost. It stays stopped until someone restarts its firmware."
+msgstr "The printer halts at once and the print is lost. It stays stopped until someone restarts its firmware."
 
 #: src/app/api.ts
 msgid "The printer has a print that has not ended."
@@ -10129,6 +10187,10 @@ msgstr "The printer reports what it can do once it is online."
 msgid "The printer software warns about something"
 msgstr "The printer software warns about something"
 
+#: src/features/printer/KlipperRestart.tsx
+msgid "The printer stays stopped until someone restarts it."
+msgstr "The printer stays stopped until someone restarts it."
+
 #: src/features/printing/runText.ts
 msgid "the printer stopped printing"
 msgstr "the printer stopped printing"
@@ -10149,6 +10211,10 @@ msgstr "the printer was archived"
 #: src/features/notifications/kinds.tsx
 msgid "the printer was removed"
 msgstr "the printer was removed"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
+msgstr "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
 
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
@@ -10301,6 +10367,10 @@ msgstr "The server did not accept this value. Check the field."
 #: src/features/printer/EmergencyStop.tsx
 msgid "The server did not answer. Switch the printer off at the machine."
 msgstr "The server did not answer. Switch the printer off at the machine."
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "The server did not answer. Try again in a moment."
+msgstr "The server did not answer. Try again in a moment."
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "The server did not archive the printer."

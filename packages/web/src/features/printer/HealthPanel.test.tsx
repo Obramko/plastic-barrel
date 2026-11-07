@@ -316,10 +316,13 @@ describe('printer health', () => {
         moment('b1', 'restored', 'whiskers', '2026-10-26T22:00:00.000Z'),
         moment('b2', 'archived', 'whiskers', '2026-10-25T21:00:00.000Z'),
         moment('b3', 'archived', null, '2026-10-24T21:00:00.000Z'),
+        moment('b4', 'firmware_restart', 'mittens', '2026-10-23T21:00:00.000Z'),
+        moment('b5', 'klipper_restart', 'mittens', '2026-10-22T21:00:00.000Z'),
       ]),
     });
     const region = await screen.findByRole('region', { name: 'Printer log' });
-    const [stop, restored, archived, anonymous] = await within(region).findAllByRole('listitem');
+    const [stop, restored, archived, anonymous, firmware, klipper] =
+      await within(region).findAllByRole('listitem');
     expect(stop).toHaveTextContent('Emergency stop by mittens');
     expect(stop).not.toHaveTextContent('still there');
     expect(restored).toHaveTextContent('Restored by whiskers');
@@ -327,6 +330,12 @@ describe('printer health', () => {
     expect(restored).not.toHaveTextContent('still there');
     expect(archived).toHaveTextContent('Archived by whiskers');
     expect(anonymous).toHaveTextContent(/^Archived\s*Noticed/);
+    expect(firmware).toHaveTextContent('Firmware restarted by mittens');
+    expect(firmware).toHaveTextContent('Noticed Oct 23, 21:00');
+    expect(firmware).not.toHaveTextContent('still there');
+    expect(klipper).toHaveTextContent('Klipper restarted by mittens');
+    expect(klipper).toHaveTextContent('Noticed Oct 22, 21:00');
+    expect(klipper).not.toHaveTextContent('still there');
   });
 
   it('says when nothing is logged yet', async () => {

@@ -315,6 +315,41 @@ describe('the emergency stop', () => {
   });
 });
 
+describe('restarting Klipper', () => {
+  const stopped = { ...tiger, klippy: 'shutdown' } as const;
+
+  it.each(['printer.restart', 'printer.firmware_restart'])(
+    '%s passes on a printer in shutdown or error',
+    (method) => {
+      expect(() => guard.rpc(method, {}, stopped)).not.toThrow();
+      expect(() => guard.rpc(method, {}, { ...tiger, klippy: 'error' })).not.toThrow();
+    },
+  );
+
+  it.each(['printer.restart', 'printer.firmware_restart'])(
+    '%s is refused on a Klipper that runs, since it would end a print',
+    (method) => {
+      expect(() => guard.rpc(method, {}, { ...tiger, klippy: 'ready' })).toThrow(WriteRefusedError);
+      expect(() => guard.rpc(method, {}, { ...tiger, klippy: 'startup' })).toThrow(
+        WriteRefusedError,
+      );
+      expect(() => guard.rpc(method, {}, tiger)).toThrow(WriteRefusedError);
+      expect(() => guard.rpc(method, {})).toThrow(WriteRefusedError);
+    },
+  );
+
+  it('a restart with a parameter is refused', () => {
+    expect(() => guard.rpc('printer.restart', { script: 'SAVE_CONFIG' }, stopped)).toThrow(
+      WriteRefusedError,
+    );
+  });
+
+  it('the G-code lines stay refused', () => {
+    expect(() => guard.gcode(['FIRMWARE_RESTART'], tiger)).toThrow(WriteRefusedError);
+    expect(() => guard.gcode(['RESTART'], tiger)).toThrow(WriteRefusedError);
+  });
+});
+
 describe('starting a print', () => {
   const recorded = { ...tiger, recordedPaths: new Set(['Cat Café/Wand handles x4 v1.gcode']) };
 

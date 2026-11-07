@@ -58,7 +58,11 @@ export type PrinterLogEvent =
   /** A print began over the power budget, on a person's word (M2b spec 5.6). */
   | 'start_over_budget'
   /** A person pressed the emergency stop; the subject names them. */
-  | 'emergency_stop';
+  | 'emergency_stop'
+  /** A person restarted Klipper from the manager; the subject names them. */
+  | 'klipper_restart'
+  /** A person restarted Klipper and reset the boards from the manager; the subject names them. */
+  | 'firmware_restart';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */

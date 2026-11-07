@@ -56,6 +56,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `diff_too_large` | 422 | Two configuration versions differ too much to compare in reasonable time. |
 | `already_shut_down` | 409 | An emergency stop found Klipper shut down or in error already: the printer is stopped. Nothing was sent. |
 | `emergency_stop_failed` | 502 | The printer did not take an emergency stop, or did not answer. It may still be running, so stop it at the machine. A start not yet at the printer is cancelled even so; a run on the printer stays as it was. |
+| `not_shut_down` | 409 | A restart found Klipper running or starting: it needs none, and a restart would end what the printer is doing. Nothing was sent. |
+| `restart_failed` | 502 | The printer did not take a restart of Klipper, or did not answer. Klipper may be coming back anyway, so look at the printer before you press it again. |
 | `place_not_found` | 404 | No place with that id. |
 | `unknown_place` | 400 | A placement names a place that does not exist. |
 | `outside` | 400 | A placement's cell lies outside its place. |
@@ -152,8 +154,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `version_not_found` | 404 | No plate version with that id. |
 | `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
 | `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode` | 409 | That version cannot start on that printer (M2b spec 5.3). `several_tools` goes when spools per tool arrive. |
-| `offline`, `paused`, `heating`, `out_of_service` | 409 | That printer takes no start now. A printing printer answers `printing`. An emergency stop answers `offline` too, when it cannot reach Klipper. |
-| `start_in_progress` | 409 | The printer has a start under way or an open run. |
+| `offline`, `paused`, `heating`, `out_of_service` | 409 | That printer takes no start now. A printing printer answers `printing`. An emergency stop and a restart of Klipper answer `offline` too, when they cannot reach Klipper. |
+| `start_in_progress` | 409 | The printer has a start under way or an open run. A restart of Klipper answers it too while a start or another restart holds the printer. |
 | `needs_check`, `not_cleared` | 409 | A person settles the printer's check or clears its plate first (M2b spec 5.4). |
 | `print_blocked` | 409 | A print block is in force and the start did not ask to go through it. |
 | `override_needed` | 403 | The start asks for something that needs `prints.override` or `filaments.map`. |

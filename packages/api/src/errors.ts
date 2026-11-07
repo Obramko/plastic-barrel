@@ -41,6 +41,8 @@ export const ERROR_CODES = [
   'diff_too_large',
   'already_shut_down',
   'emergency_stop_failed',
+  'not_shut_down',
+  'restart_failed',
   // Places and placement rules
   'place_not_found',
   'unknown_place',

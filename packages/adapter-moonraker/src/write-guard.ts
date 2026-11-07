@@ -1,4 +1,4 @@
-import type { CheckedUploadPath } from '@plastic-barrel/core';
+import type { CheckedUploadPath, KlippyState } from '@plastic-barrel/core';
 import { READ_ONLY_METHODS } from './adapter.ts';
 
 /**
@@ -72,6 +72,8 @@ export interface GuardedPrinter {
   lights?: PrinterLightNames;
   /** The paths the manager recorded on the printer; without them every print start is refused. */
   recordedPaths?: ReadonlySet<string>;
+  /** Klipper's state as last seen; without it every restart is refused. */
+  klippy?: KlippyState | null;
 }
 
 /**
@@ -94,7 +96,9 @@ export interface WriteGuard {
    * result is not known in advance. `printer.print.start` with a `filename` in
    * `printer.recordedPaths` and nothing else. `printer.emergency_stop` with no parameters: Klipper
    * halts at once, where a queued `M112` would wait behind the G-code before it, which is why `gcode`
-   * refuses that line. `printer.gcode.script` is refused here: its lines go through `gcode`.
+   * refuses that line. `printer.restart` and `printer.firmware_restart` with no parameters, only
+   * while `printer.klippy` is `shutdown` or `error`: on a Klipper that runs they end the print.
+   * `printer.gcode.script` is refused here: its lines go through `gcode`.
    */
   rpc(method: string, params: unknown, printer?: GuardedPrinter): void;
   /**
@@ -264,6 +268,13 @@ export function createWriteGuard(): WriteGuard {
       }
       if (method === 'printer.emergency_stop') {
         if (Object.keys(values).length > 0) refuse('An emergency stop takes no parameters');
+        return;
+      }
+      if (method === 'printer.restart' || method === 'printer.firmware_restart') {
+        if (Object.keys(values).length > 0) refuse('A restart takes no parameters');
+        if (printer?.klippy !== 'shutdown' && printer?.klippy !== 'error') {
+          refuse('Only a Klipper in shutdown or error is restarted');
+        }
         return;
       }
       refuse(`Refusing ${method}`);

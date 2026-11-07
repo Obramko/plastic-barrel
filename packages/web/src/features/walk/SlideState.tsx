@@ -7,7 +7,8 @@ import { LastKnown } from '../../app/LastKnown.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
 import { TILE_HEIGHT, TileBody, useTilePadding } from '../farm/PrinterTile.tsx';
 import { OUT_OF_SERVICE_TILE, useCheckReason } from '../farm/states.tsx';
-import { EmergencyStop, KlipperShutDown } from '../printer/EmergencyStop.tsx';
+import { EmergencyStop } from '../printer/EmergencyStop.tsx';
+import { KlipperRestart } from '../printer/KlipperRestart.tsx';
 import { SlideActions } from './SlideActions.tsx';
 import { SlidePrint } from './SlidePrint.tsx';
 
@@ -38,7 +39,13 @@ export function SlideState({
       </div>
       {/* New for each printer, so a question does not follow the walk. */}
       <EmergencyStop key={`stop-${printer.id}`} printer={printer} size="lg" onAsking={onAsking} />
-      <KlipperShutDown printer={printer} />
+      {/* New for each printer, so a question does not follow the walk. */}
+      <KlipperRestart
+        key={`restart-${printer.id}`}
+        printer={printer}
+        size="lg"
+        onAsking={onAsking}
+      />
       {filename !== null && (
         <dl className="m-0 flex flex-col gap-0.5">
           <dt className="text-meta text-muted">

@@ -7,6 +7,9 @@ import type { ConnectionState, PrinterSnapshot } from './printer.ts';
 import type { CheckedUploadPath, GcodeEntry, GcodeFolderFile } from './printing/placement.ts';
 import type { TemperatureSeries } from './temperatures.ts';
 
+/** `klipper` restarts the host's program, `firmware` also resets the printer's boards. */
+export type KlipperRestartKind = 'klipper' | 'firmware';
+
 /** Features a printer may or may not offer; adapters find them by probing the printer (spec 5.2.3). */
 export type Capability =
   | 'status'
@@ -191,6 +194,12 @@ export interface PrinterAdapter {
    * `gcodeDirectory`.
    */
   emergencyStop?(): Promise<void>;
+  /**
+   * Restarts a Klipper in `shutdown` or `error`, through the write guard: `klipper` reloads the
+   * host's program and configuration, `firmware` also resets the printer's boards. Rejects when the
+   * printer cannot be asked or did not take it. Optional, like `gcodeDirectory`.
+   */
+  restart?(kind: KlipperRestartKind): Promise<void>;
   /** The heaters the printer listed with their `max_temp`, by the id of their readings. */
   heaterLimits?(): Array<{ id: string; maxTempC: number }>;
   /**

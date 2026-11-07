@@ -243,7 +243,15 @@ and the walk-through slide show a red button while Klipper can take the stop; on
 the printer, and Enter or a second press sends. A start under way is cancelled and gives its power slot
 back, a run ends in error with the reason `emergency_stop` and lands no parts, the printer latches the
 check with that reason, and the printer log names the person. Klipper stays shut down until someone
-restarts its firmware at the printer: the manager has no restart, and the page says so.
+restarts it.
+
+A restart from the manager is `POST /api/printers/:id/restart` with the kind, `klipper` or `firmware`.
+It needs `printers.operate` and goes to Moonraker's `printer.restart` or `printer.firmware_restart`
+through the write guard as a typed call, only while Klipper is in `shutdown` or `error`: on a Klipper
+that runs it would end the print, so the route and the guard both refuse it. `RESTART` and
+`FIRMWARE_RESTART` as G-code stay refused. The printer page and the walk-through slide show both buttons
+while Klipper is stopped, with a short confirmation that names the printer. The printer log names the
+person. A restart leaves the check as it is: a person still presses "Checked".
 
 {4.1.5} Mode can be changed from the UI, from bots and from printer macros. Every change is an event. A
 maintenance log can be built on these events later, as a plugin.

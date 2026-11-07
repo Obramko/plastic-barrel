@@ -27,10 +27,11 @@ import type { OnceFile } from '../printing/StartDialog.tsx';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
-import { EmergencyStop, KlipperShutDown } from './EmergencyStop.tsx';
+import { EmergencyStop } from './EmergencyStop.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
 import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
 import { HostPanel } from './HostPanel.tsx';
+import { KlipperRestart } from './KlipperRestart.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 import { OtherPrinters } from './OtherPrinters.tsx';
 import {
@@ -54,7 +55,8 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
     printer.state === 'offline'
       ? offlineReason
       : printer.state === 'error'
-        ? printer.snapshot.stateMessage
+        ? // Klipper's reason can run to five lines; the first says what happened.
+          (printer.snapshot.stateMessage?.split('\n')[0] ?? null)
         : null;
   return (
     <span
@@ -213,7 +215,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           />
         </div>
       </div>
-      <KlipperShutDown printer={printer} />
+      <KlipperRestart printer={printer} />
       {canArchive && (
         <ArchiveDialog
           printer={printer}

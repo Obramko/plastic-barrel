@@ -14,6 +14,7 @@ import {
   proposeAllocation,
   type RunSlot,
   remaining,
+  restartRefusal,
   type SpoolWarning,
   type StartHurdle,
   type StartRefusal,
@@ -459,7 +460,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Halts the printer at once, as `M112` does, whatever it is doing, and leaves Klipper shut down until someone restarts its firmware at the printer. Answers 204 once the printer took it. A start under way is cancelled and a run ends `error`, both with the reason `emergency_stop`, and no parts land; the printer needs a check, and the printer log names the person. 409 `offline` when Klipper cannot be reached, `already_shut_down` when it is shut down already, `print_writes_off` on a server that may not write to this printer; 502 `emergency_stop_failed` when the printer did not take it, so it may still run; a start not yet at the printer is cancelled even then.',
+          'Halts the printer at once, as `M112` does, whatever it is doing, and leaves Klipper shut down until someone restarts its firmware (`POST /api/printers/:id/restart`). Answers 204 once the printer took it. A start under way is cancelled and a run ends `error`, both with the reason `emergency_stop`, and no parts land; the printer needs a check, and the printer log names the person. 409 `offline` when Klipper cannot be reached, `already_shut_down` when it is shut down already, `print_writes_off` on a server that may not write to this printer; 502 `emergency_stop_failed` when the printer did not take it, so it may still run; a start not yet at the printer is cancelled even then.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody, 502: ErrorBody },
       },
@@ -486,6 +487,53 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         return reply
           .code(502)
           .send(fail('emergency_stop_failed', 'The printer did not take the emergency stop'));
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/restart',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Restarts a Klipper in `shutdown` or `error`. `klipper` reloads the host program and its configuration and leaves the boards as they are, so boards that shut down bring it to `error`; `firmware` also resets the boards, and is what a shutdown needs. Answers 204 once the printer took it; Klipper comes back by itself after that. A check the printer latched stays until a person settles it, and the printer log names the person. 409 `not_shut_down` when Klipper runs or is starting, `offline` when it cannot be reached, `print_writes_off` on a server that may not write to this printer, `start_in_progress` while a start holds the printer; 502 `restart_failed` when the printer did not take it.',
+        params: IdParams,
+        body: Type.Object({
+          kind: Type.Union([Type.Literal('klipper'), Type.Literal('firmware')]),
+        }),
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody, 502: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const view = deps.farm.view(id);
+      if (view === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      if (!(await deps.writesAllowed(id))) {
+        return reply
+          .code(409)
+          .send(fail('print_writes_off', 'This server may not write to this printer'));
+      }
+      const refusal = restartRefusal(view.snapshot);
+      if (refusal !== null) {
+        return reply.code(409).send(fail(refusal, `Refused: ${refusal}`));
+      }
+      try {
+        await deps.printStarts.restart(id, request.body.kind, request.principal?.username ?? null);
+      } catch (error) {
+        if (error instanceof StartConflict) {
+          return reply.code(409).send(fail(error.code, error.message));
+        }
+        // Klipper may have moved on while this ran, and then that is the answer.
+        const now = deps.farm.view(id);
+        const moved = now === null ? null : restartRefusal(now.snapshot);
+        if (moved !== null) return reply.code(409).send(fail(moved, `Refused: ${moved}`));
+        request.log.error({ err: error, printerId: id }, 'The restart failed');
+        return reply.code(502).send(fail('restart_failed', 'The printer did not take the restart'));
       }
       return reply.code(204).send(null);
     },

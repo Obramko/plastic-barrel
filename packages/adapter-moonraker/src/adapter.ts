@@ -9,6 +9,7 @@ import {
   type GcodeFolderFile,
   type HostHealth,
   type HostInfo,
+  type KlipperRestartKind,
   type KlippyState,
   type LightCandidates,
   type LightDriver,
@@ -606,6 +607,13 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#guard.rpc('printer.emergency_stop', {});
     if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
     await this.#rpc.call('printer.emergency_stop');
+  }
+
+  async restart(kind: KlipperRestartKind): Promise<void> {
+    const method = kind === 'firmware' ? 'printer.firmware_restart' : 'printer.restart';
+    this.#guard.rpc(method, {}, { ...this.#guarded(), klippy: this.#klippy });
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    await this.#rpc.call(method);
   }
 
   async startPrint(path: string, recordedPaths: ReadonlySet<string>): Promise<void> {

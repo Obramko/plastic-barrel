@@ -229,6 +229,26 @@ describe('the walk-through screen', () => {
     );
   });
 
+  it('a shut-down printer’s slide restarts it', async () => {
+    const stopped = { ...mittens, snapshot: { ...mittens.snapshot, klippy: 'shutdown' as const } };
+    const path = `/api/printers/${stopped.id}/restart`;
+    const { fetch } = open(`/walk?printer=${stopped.id}`, {
+      printers: [stopped, fluffy],
+      route: (method, url) => (method === 'POST' && url === path ? { status: 204 } : null),
+    });
+    await shown('Mittens');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Restart firmware' }));
+    expect(screen.queryByRole('button', { name: 'Emergency stop' })).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Restart firmware on Mittens?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Restart firmware' }));
+    await waitFor(() =>
+      expect(fetch.calls.filter((call) => call.path === path)).toEqual([
+        { method: 'POST', path, body: { kind: 'firmware' } },
+      ]),
+    );
+  });
+
   it('a swipe moves also when the printers arrive after the screen opened', async () => {
     stubPhone();
     open(`/walk?printer=${whiskers.id}`);

@@ -4,6 +4,7 @@ import {
   callSafely,
   type FarmHooks,
   type FarmRuntime,
+  type KlipperRestartKind,
   type PlateVersion,
   type PowerBudget,
   type PowerClaim,
@@ -219,6 +220,24 @@ export class PrinterStarts {
       .catch(note);
     await open?.finished;
     await dispatcher.endRun(printerId, 'error', EMERGENCY_STOP).catch(note);
+  }
+
+  /**
+   * Restarts a stopped Klipper and logs who asked. A check the printer latched stays: a person still
+   * looks it over. Rejects when the printer did not take it, or with `StartConflict` while a start
+   * holds the printer.
+   */
+  async restart(printerId: string, kind: KlipperRestartKind, by: string | null): Promise<void> {
+    const { farm, printerLog, clock, onHookError } = this.#deps;
+    const adapter = farm.adapter(printerId);
+    if (adapter?.restart === undefined) throw new Error('This printer has no restart');
+    const condition = kind === 'firmware' ? 'firmware_restart' : 'klipper_restart';
+    await this.withLock(printerId, async () => {
+      await adapter.restart?.(kind);
+      await printerLog
+        .addEvent(printerId, { condition, subject: by }, clock.now())
+        .catch((failure: unknown) => onHookError(failure, 'print-start'));
+    });
   }
 
   /** A person's answer to an unclear start (M2b plan R11). */

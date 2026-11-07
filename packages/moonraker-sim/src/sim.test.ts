@@ -111,6 +111,70 @@ describe('MoonrakerSim', () => {
     expect((await client.call('printer.emergency_stop')).error?.code).toBe(503);
   });
 
+  it('printer.firmware_restart takes Klipper through startup back to ready, job forgotten', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    await client.call('printer.emergency_stop');
+    expect((await client.call('printer.firmware_restart')).result).toBe('ok');
+    await client.flush();
+    expect(client.notifications.map((n) => n.method)).toContain('notify_klippy_disconnected');
+    sim.tick(3);
+    expect((await client.call('printer.info')).result).toMatchObject({ state: 'startup' });
+    sim.tick(4);
+    expect((await client.call('printer.info')).result).toMatchObject({ state: 'ready' });
+    await client.flush();
+    expect(client.notifications.map((n) => n.method)).toContain('notify_klippy_ready');
+    const reply = await client.call('printer.objects.query', { objects: { print_stats: null } });
+    expect(reply.result).toMatchObject({ status: { print_stats: { state: 'standby' } } });
+  });
+
+  it('printer.restart cannot bring back boards that shut down: Klipper lands in error', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    await client.call('printer.emergency_stop');
+    expect((await client.call('printer.restart')).result).toBe('ok');
+    sim.tick(7);
+    expect((await client.call('printer.info')).result).toMatchObject({ state: 'error' });
+    await client.call('printer.firmware_restart');
+    sim.tick(7);
+    expect((await client.call('printer.info')).result).toMatchObject({ state: 'ready' });
+  });
+
+  it('printer.restart clears a Klipper error when the boards run', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.setKlippy('error', 'Option in the wrong section');
+    await client.call('printer.restart');
+    sim.tick(7);
+    expect((await client.call('printer.info')).result).toMatchObject({ state: 'ready' });
+  });
+
+  it.each(['printer.restart', 'printer.firmware_restart'])(
+    '%s fails on demand, and answers ok with Klipper away, as Moonraker does',
+    async (method) => {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.fail(method, 'Not today');
+      expect((await client.call(method)).error?.code).toBe(500);
+      sim.fail(method, null);
+      sim.setKlippy('disconnected');
+      expect((await client.call(method)).result).toBe('ok');
+      sim.tick(7);
+      expect((await client.call('printer.info')).result).toMatchObject({ state: 'disconnected' });
+    },
+  );
+
+  it('an emergency stop during a restart keeps Klipper shut down', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    await client.call('printer.emergency_stop');
+    await client.call('printer.firmware_restart');
+    sim.tick(3);
+    await client.call('printer.emergency_stop');
+    sim.tick(7);
+    expect((await client.call('printer.info')).result).toMatchObject({ state: 'shutdown' });
+  });
+
   it('sends only changed fields and keeps the rest of the state', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });
@@ -152,12 +216,10 @@ describe('MoonrakerSim', () => {
   it('rejects unknown methods with -32601', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });
-    expect((await client.call('printer.firmware_restart', { filename: 'x' })).error?.code).toBe(
-      -32601,
-    );
+    expect((await client.call('printer.reboot_cat', { filename: 'x' })).error?.code).toBe(-32601);
     expect(sim.received.map((r) => r.method)).toEqual([
       'server.connection.identify',
-      'printer.firmware_restart',
+      'printer.reboot_cat',
     ]);
   });
 
