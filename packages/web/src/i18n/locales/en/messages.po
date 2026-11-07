@@ -1470,6 +1470,10 @@ msgstr "A printer warns once when its controller board gets this hot."
 msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "A printer warns once when the computer it runs on gets this hot."
 
+#: src/features/settings/texts.ts
+msgid "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
+msgstr "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
+
 #: src/features/production/ProductsView.tsx
 msgid "A product is a kit of parts"
 msgstr "A product is a kit of parts"
@@ -6659,6 +6663,11 @@ msgstr "no pre-heat inside it"
 msgid "No print since the printer connected."
 msgstr "No print since the printer connected."
 
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "No print, but a heater or the motors are on"
+msgstr "No print, but a heater or the motors are on"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "No printer has this plate’s profile yet."
 msgstr "No printer has this plate’s profile yet."
@@ -8593,6 +8602,10 @@ msgstr "Replaced here"
 #: src/features/settings/texts.ts
 msgid "Report a lost connection after (minutes)"
 msgstr "Report a lost connection after (minutes)"
+
+#: src/features/settings/texts.ts
+msgid "Report a printer left on after (minutes)"
+msgstr "Report a printer left on after (minutes)"
 
 #: src/features/settings/LightFields.tsx
 msgid "Reported by printers of this model"

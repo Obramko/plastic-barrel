@@ -600,6 +600,16 @@ describe('notifications', () => {
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
+  it('says a printer was left on with no print', async () => {
+    renderNotifications(
+      serve([notification({ kind: 'printer_warning', printerName: 'Socks', reason: 'left_on' })]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(await within(list).findByRole('link', { name: /^Socks/ })).toHaveTextContent(
+      'No print, but a heater or the motors are on',
+    );
+  });
+
   it('says why a print paused', async () => {
     const paused = (id: number, printerName: string, reason: string | null) =>
       notification({

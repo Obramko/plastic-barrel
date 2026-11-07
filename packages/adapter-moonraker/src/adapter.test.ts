@@ -230,6 +230,22 @@ describe('Moonraker adapter', () => {
       expect(capabilities).not.toContain('bed_probe');
     });
 
+    it('subscribes to the stepper enable state and follows it', async () => {
+      const { sim, waitFor } = await connect();
+      const ready = await waitFor(online, 'online');
+      expect(subscribedObjects(sim).stepper_enable).toEqual(['steppers']);
+      expect(ready.steppersEnabled).toBe(false);
+      sim.setSteppersEnabled(true);
+      await waitFor((s) => s.steppersEnabled === true, 'steppers on');
+    });
+
+    it('reports no stepper state when Klipper lists no stepper_enable', async () => {
+      const { sim, waitFor } = await connect('cat-key', (s) => s.withoutStepperEnable());
+      const ready = await waitFor(online, 'online');
+      expect('stepper_enable' in subscribedObjects(sim)).toBe(false);
+      expect(ready.steppersEnabled).toBeNull();
+    });
+
     it('subscribes to the probed matrix only', async () => {
       const { sim, waitFor } = await connect();
       await waitFor(online, 'online');

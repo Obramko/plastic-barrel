@@ -200,6 +200,27 @@ describe('printer health', () => {
     expect(items[1]).toHaveTextContent('From Oct 26, 20:00 to Oct 26, 20:10');
   });
 
+  it('says a printer was left on with no print', async () => {
+    renderInApp(<HealthPanel printer={mittens} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000a9',
+          condition: 'left_on',
+          severity: 'warning',
+          message: null,
+          raisedAt: '2026-10-26T15:00:00.000Z',
+          clearedAt: '2026-10-26T15:20:00.000Z',
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('No print, but a heater or the motors are on');
+    expect(item).toHaveTextContent('From Oct 26, 15:00 to Oct 26, 15:20');
+  });
+
   it('shows a dip since the host started as a moment, not as lasting trouble', async () => {
     renderInApp(<HealthPanel printer={mittens} />, {
       clock,

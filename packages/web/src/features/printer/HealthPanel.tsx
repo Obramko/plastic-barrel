@@ -99,6 +99,8 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`Could not switch the light off: ${subject}`;
       case 'spoolman_mismatch':
         return t`The printer uses another Spoolman than the farm`;
+      case 'left_on':
+        return t`No print, but a heater or the motors are on`;
       case 'light_command':
         return t`Light: ${subject}`;
       case 'start_over_budget':

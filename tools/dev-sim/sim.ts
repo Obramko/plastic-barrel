@@ -1,7 +1,8 @@
 /**
  * Starts simulated Moonraker printers for local development: `pnpm dev:sim`.
  * Ports 17101-17104, API key `dev-key`. One prints, one heats and then stays too slow to reach a
- * print's temperature, one idles with its filament sensor switched off, ready for a print, and one prints into hardware trouble every few minutes: a hot host, an overheating
+ * print's temperature, one idles with its filament sensor switched off and its motors powered, as if
+ * someone homed it and walked away, and one prints into hardware trouble every few minutes: a hot host, an overheating
  * stepper driver, low voltage, and a filament runout that pauses the print until a new spool goes in.
  * Its PAUSE macro turns the runout sensor off, as some printers' macros do, and RESUME turns it on.
  * Each lists a camera that the simulator serves at `/webcam/`: a live MJPEG stream, a snapshot of a
@@ -58,6 +59,7 @@ heating.setStatus({ heater_bed: { temperature: 25, target: 60, power: 1 } });
 heating.setHeatRate('heater_bed', 1);
 // Some firmwares switch their filament sensors off outside prints (spec 4.10.7).
 idle.setFilamentSensorEnabled(false);
+idle.setSteppersEnabled(true);
 troubled.setFileMetadata('laser-mouse.gcode', { estimated_time: 14_400 });
 troubled.setStatus({
   print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 0 },

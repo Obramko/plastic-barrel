@@ -34,6 +34,7 @@ export type LightSettingKey = (typeof LIGHT_SETTING_KEYS)[number];
 export type OwnSettingKey =
   | 'coolingMin'
   | 'offlineNotifyMin'
+  | 'leftOnWarnMin'
   | 'preheatMin'
   | 'startMeshMin'
   | 'hostTemperatureLimitC'
@@ -55,6 +56,7 @@ export type OwnInherited = {
 export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'coolingMin',
   'offlineNotifyMin',
+  'leftOnWarnMin',
   'preheatMin',
   'startMeshMin',
   'hostTemperatureLimitC',

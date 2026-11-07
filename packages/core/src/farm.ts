@@ -55,6 +55,7 @@ import {
   type UploadNotice,
 } from './hooks.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
+import { isLeftOn, stepLeftOn } from './left-on.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
 import type { Location } from './location.ts';
@@ -347,6 +348,8 @@ interface Entry {
   offlineNotified: boolean;
   /** Since when an online printer has been unreachable; null while it is online. */
   unreachableSince: Date | null;
+  /** Since when the printer has been left on; in memory only, see `stepLeftOn`. */
+  leftOnSince: Date | null;
   /**
    * Why and since when the manager has not seen the printer online with Klipper ready since it last
    * could; null while it can. A snapshot that `decidesSight` settles it (spec 4.1.4).
@@ -636,6 +639,7 @@ export class FarmRuntime {
       this.expireHold().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.expireOnMyWay().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.notifyOffline().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
+      this.checkLeftOn().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     }, this.#deps.holdCheckMs ?? DEFAULT_HOLD_CHECK_MS);
   }
 
@@ -1560,6 +1564,63 @@ export class FarmRuntime {
     );
   }
 
+  /**
+   * Steps the left-on check of every printer. The runtime calls this every `holdCheckMs`, since a
+   * printer that only holds its motors sends no snapshots.
+   */
+  async checkLeftOn(): Promise<void> {
+    await Promise.all(
+      [...this.#entries.values()].map((entry) =>
+        this.#enqueue(entry, async () => {
+          if (!entry.retired) await this.#stepLeftOn(entry);
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Opens or closes the `left_on` warning (spec 4.13.6). It only reports: nothing here goes to the
+   * printer. A warning that could not be written stays unopened, so the next step tries again.
+   */
+  async #stepLeftOn(entry: Entry): Promise<void> {
+    const open = entry.warnings.list().find((warning) => warning.condition === 'left_on');
+    const now = this.#deps.clock.now();
+    const step = stepLeftOn({
+      since: entry.leftOnSince,
+      open: open !== undefined,
+      leftOn: isLeftOn(entry.snapshot),
+      now,
+      thresholdMin: this.#settings(entry).leftOnWarnMin.value,
+    });
+    entry.leftOnSince = step.since;
+    if (step.action === 'close' && open !== undefined) {
+      entry.warnings.close('left_on', null);
+      try {
+        await this.#deps.store.clearWarning(open.id, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+      await this.#publish(entry);
+    } else if (step.action === 'open') {
+      const warning: PrinterWarning = {
+        condition: 'left_on',
+        subject: null,
+        severity: WARNING_CONDITIONS.left_on.severity,
+        message: null,
+        value: null,
+      };
+      try {
+        const id = await this.#deps.store.addWarning(entry.printer.id, warning, now);
+        entry.warnings.open(warning, id, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+        return;
+      }
+      await this.#publish(entry);
+      await this.#notify(entry, 'printer_warning', 'left_on', null, { toPrivateChats: false });
+    }
+  }
+
   async #notifyOfflineDue(entry: Entry): Promise<void> {
     if (entry.unreachableSince === null || entry.offlineNotified) return;
     const unreachableMs = this.#deps.clock.now().getTime() - entry.unreachableSince.getTime();
@@ -1600,6 +1661,7 @@ export class FarmRuntime {
       cameras: [],
       offlineNotified: false,
       unreachableSince: null,
+      leftOnSince: null,
       sightLost,
       waitingSince,
       temperatures: new TemperatureHistory(),
@@ -1724,6 +1786,7 @@ export class FarmRuntime {
     const visit = !previous.plateCleared && next.plateCleared && next.mode !== 'out_of_service';
     if (visit) await this.#recordVisit([entry.printer.location.id]);
     const raised = await this.#trackWarnings(entry, snapshot);
+    if (!entry.retired) await this.#stepLeftOn(entry);
     await this.#publish(entry);
     if (visit) await this.#cameOnMyWay([entry.printer.location.id]);
 

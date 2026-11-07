@@ -112,6 +112,11 @@ export interface PrinterSnapshot {
   heaters: HeaterReading[];
   sensors: SensorReading[];
   filamentSensors: FilamentSensorReading[];
+  /**
+   * Whether any stepper motor is powered (Klipper's `stepper_enable`); null when the printer does not
+   * say. A powered motor holds its position, so it is on even when nothing moves.
+   */
+  steppersEnabled: boolean | null;
   /** What the printer reports it can reach; null while it is offline or reports nothing. */
   axisLimits: AxisLimits | null;
   health: PrinterHealth;

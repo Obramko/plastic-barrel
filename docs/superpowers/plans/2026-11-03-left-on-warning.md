@@ -520,4 +520,12 @@ they are:
    (start, stop, pause, temperatures, moves and so on), it goes to the people who hold it (backlog
    {12.4bg}).
 
+Decisions made while building, against `main` at `543c0eb`, for the owner to confirm:
+
+3. The `left_on` log line is tested in `HealthPanel.test.tsx`, where the panel's other log entries are
+   tested, not in `PrinterPage.test.tsx`.
+4. `POST /api/printers/:id/heaters-off` came after this plan. A printer with stray heat counts as left on
+   like any other, and whoever reads the warning can switch the heaters off with that button. The
+   manager still switches nothing off by itself.
+
 The pull request adds its own rulings here, each with a link to the owner's comment.

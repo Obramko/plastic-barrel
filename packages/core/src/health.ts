@@ -17,7 +17,9 @@ export type WarningCondition =
   /** A light the manager owns could not be switched off for three minutes (camera light spec 9). */
   | 'light_stuck_on'
   /** The printer's Spoolman is not the farm's Spoolman (M2a plan R2a). */
-  | 'spoolman_mismatch';
+  | 'spoolman_mismatch'
+  /** A printer with no print kept a heater or its motors on for `leftOnWarnMin` (spec 4.13.6). */
+  | 'left_on';
 
 export type WarningSeverity = 'warning' | 'critical';
 
@@ -32,7 +34,8 @@ export type WarningSource =
   | 'klipper'
   | 'bed'
   | 'light'
-  | 'spoolman';
+  | 'spoolman'
+  | 'idle';
 
 export interface PrinterWarning {
   condition: WarningCondition;
@@ -166,6 +169,15 @@ export const WARNING_CONDITIONS: { readonly [C in WarningCondition]: ConditionRu
   spoolman_mismatch: {
     severity: 'warning',
     source: 'spoolman',
+    notifies: true,
+    quiet: false,
+    shown: true,
+  },
+  // The farm opens and closes it (`#stepLeftOn`), so no snapshot detection lists its source. It
+  // notifies once when it opens, with an audience of its own.
+  left_on: {
+    severity: 'warning',
+    source: 'idle',
     notifies: true,
     quiet: false,
     shown: true,

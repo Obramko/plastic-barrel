@@ -11,6 +11,7 @@ import { bounds, useSettingTexts } from './texts.ts';
 type NumberKey =
   | 'coolingMin'
   | 'offlineNotifyMin'
+  | 'leftOnWarnMin'
   | 'preheatMin'
   | 'startMeshMin'
   | 'hostTemperatureLimitC'
@@ -90,6 +91,7 @@ export function OwnSettingsFields({
     <>
       {field('coolingMin', texts.coolingLabel, ...minute)}
       {field('offlineNotifyMin', texts.offlineLabel, ...minute)}
+      {field('leftOnWarnMin', texts.leftOnLabel, ...minute)}
       {field('preheatMin', t`Bed pre-heat time (minutes)`, ...minute)}
       {field('startMeshMin', t`Start mesh time (minutes)`, ...minute)}
       <FieldGroup

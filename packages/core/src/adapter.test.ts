@@ -20,6 +20,7 @@ describe('emptySnapshot', () => {
       heaters: [],
       sensors: [],
       filamentSensors: [],
+      steppersEnabled: null,
       axisLimits: null,
       health: { host: null, drivers: [], softwareWarnings: [] },
     });

@@ -76,6 +76,12 @@ describe('notificationLine', () => {
     expect(notificationLine('uk', 'printer_warning', 'Mittens', 'host_throttled')).toBe(
       'Mittens: плата хоста знижує частоту (тротлінг)',
     );
+    expect(notificationLine('en', 'printer_warning', 'Socks', 'left_on')).toBe(
+      'Socks: no print, but a heater or the motors are on',
+    );
+    expect(notificationLine('uk', 'printer_warning', 'Socks', 'left_on')).toBe(
+      'Socks: немає друку, але ввімкнено нагрівач або мотори',
+    );
   });
 
   it('names a paused print and its cause, in both languages', () => {

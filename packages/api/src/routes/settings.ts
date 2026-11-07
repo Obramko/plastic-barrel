@@ -274,6 +274,12 @@ const FARM_FIELDS = {
     description:
       'How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online.',
   },
+  leftOnWarnMin: {
+    type: 'integer',
+    ...bounds('leftOnWarnMin'),
+    description:
+      'How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off.',
+  },
   bedCheck: {
     type: 'string',
     enum: choices('bedCheck'),
@@ -620,6 +626,7 @@ const AllSettings = Type.Object({
   fileReserveMiB: field('fileReserveMiB'),
   coolingMin: field('coolingMin'),
   offlineNotifyMin: field('offlineNotifyMin'),
+  leftOnWarnMin: field('leftOnWarnMin'),
   bedCheck: field('bedCheck'),
   bedAutoMeasure: field('bedAutoMeasure'),
   bedLimitMm: field('bedLimitMm'),
@@ -695,6 +702,7 @@ const FARM_ONLY = [
   'fileReserveMiB',
   'coolingMin',
   'offlineNotifyMin',
+  'leftOnWarnMin',
   'bedCheck',
   'bedAutoMeasure',
   'bedLimitMm',
@@ -779,6 +787,7 @@ const AllChanges = Type.Object({
   fileReserveMiB: nullable('fileReserveMiB'),
   coolingMin: nullable('coolingMin'),
   offlineNotifyMin: nullable('offlineNotifyMin'),
+  leftOnWarnMin: nullable('leftOnWarnMin'),
   bedCheck: nullable('bedCheck'),
   bedAutoMeasure: nullable('bedAutoMeasure'),
   bedLimitMm: nullable('bedLimitMm'),

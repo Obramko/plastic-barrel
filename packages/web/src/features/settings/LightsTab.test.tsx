@@ -43,6 +43,7 @@ const FARM = {
   fileReserveMiB: 1024,
   coolingMin: 0,
   offlineNotifyMin: 5,
+  leftOnWarnMin: 60,
   ...BED_DEFAULTS,
   ...LIGHT_DEFAULTS,
 };

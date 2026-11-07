@@ -1113,6 +1113,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         // Only the matrix: it changes when a mesh is probed, loaded or cleared, and Moonraker sends
         // a subscribed field only then. The rest is asked for when that happens.
         if (name === 'bed_mesh') subscription[name] = ['probed_matrix'];
+        if (name === 'stepper_enable') subscription[name] = ['steppers'];
       }
       this.#pendingUpdates = [];
       const subscribed = record(

@@ -1470,6 +1470,10 @@ msgstr "Принтер попередить один раз, коли його �
 msgid "A printer warns once when the computer it runs on gets this hot."
 msgstr "Принтер попередить один раз, коли комп’ютер, на якому він працює, нагріється до цієї температури."
 
+#: src/features/settings/texts.ts
+msgid "A printer with no print running or paused that keeps a heater or its motors on this long is reported, in case someone forgot to switch it off. The manager switches nothing off itself. 0 turns the check off."
+msgstr "Якщо на принтері немає друку чи паузи, а нагрівач або мотори лишаються ввімкненими стільки часу, ви отримаєте сповіщення: можливо, принтер забули вимкнути. Сам менеджер нічого не вимикає. 0 вимикає перевірку."
+
 #: src/features/production/ProductsView.tsx
 msgid "A product is a kit of parts"
 msgstr "Виріб — це комплект деталей"
@@ -6659,6 +6663,11 @@ msgstr "без нагріву всередині"
 msgid "No print since the printer connected."
 msgstr "Відколи принтер під’єднано, друку не було."
 
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/HealthPanel.tsx
+msgid "No print, but a heater or the motors are on"
+msgstr "Немає друку, але ввімкнено нагрівач або мотори"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "No printer has this plate’s profile yet."
 msgstr "Жоден принтер ще не має профілю цієї плити."
@@ -8593,6 +8602,10 @@ msgstr "Тут замінено"
 #: src/features/settings/texts.ts
 msgid "Report a lost connection after (minutes)"
 msgstr "Сповіщати про втрату зв'язку через (хвилини)"
+
+#: src/features/settings/texts.ts
+msgid "Report a printer left on after (minutes)"
+msgstr "Сповіщати про ввімкнений без друку принтер через (хвилини)"
 
 #: src/features/settings/LightFields.tsx
 msgid "Reported by printers of this model"

@@ -290,6 +290,12 @@ function axisLimitsFrom(toolhead: Record<string, unknown> | undefined): AxisLimi
   return minX < maxX && minY < maxY ? { minX, minY, maxX, maxY } : null;
 }
 
+/** Whether any stepper in Klipper's `steppers` map is enabled; null when it is no such map. */
+function steppersEnabledIn(steppers: unknown): boolean | null {
+  if (typeof steppers !== 'object' || steppers === null || Array.isArray(steppers)) return null;
+  return Object.values(steppers).some((enabled) => enabled === true);
+}
+
 export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnapshot {
   const printStats = status.print_stats ?? {};
   const rawState = String(printStats.state ?? 'standby');
@@ -361,6 +367,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
     heaters,
     sensors,
     filamentSensors,
+    steppersEnabled: steppersEnabledIn(status.stepper_enable?.steppers),
     // The status outlives a lost connection, and a Klipper that is down may come back with a new config.
     axisLimits:
       meta.connection === 'online' && meta.klippy === 'ready'

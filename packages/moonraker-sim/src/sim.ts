@@ -335,6 +335,12 @@ function bedMeshState(
   };
 }
 
+/** The `stepper_enable` object with every stepper powered or none. */
+function steppersEnabled(enabled: boolean): ObjectState[string] {
+  const names = ['stepper_x', 'stepper_y', 'stepper_z', 'extruder'];
+  return { steppers: Object.fromEntries(names.map((name) => [name, enabled])) };
+}
+
 function defaultObjects(): ObjectState {
   return {
     webhooks: { state: 'ready', state_message: 'Printer is ready' },
@@ -348,6 +354,7 @@ function defaultObjects(): ObjectState {
     virtual_sdcard: { progress: 0, is_active: false, file_position: 0, file_size: 0 },
     display_status: { progress: 0, message: null },
     toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0] },
+    stepper_enable: steppersEnabled(false),
     heater_bed: { temperature: 22, target: 0, power: 0 },
     extruder: { temperature: 22, target: 0, power: 0 },
     'temperature_sensor mcu_temp': {
@@ -730,6 +737,11 @@ export class MoonrakerSim {
     this.#removeObject('probe');
   }
 
+  /** Removes the `stepper_enable` object, as on a Klipper that does not report it. */
+  withoutStepperEnable(): void {
+    this.#removeObject('stepper_enable');
+  }
+
   /** Removes the `bed_mesh` object, as on a printer without bed mesh compensation. */
   withoutBedMesh(): void {
     this.#removeObject('bed_mesh');
@@ -904,6 +916,11 @@ export class MoonrakerSim {
    */
   setPauseMacroDisablesSensor(on: boolean): void {
     this.#pauseMacroDisablesSensor = on;
+  }
+
+  /** Powers every stepper or none, as homing does and `M84` undoes. */
+  setSteppersEnabled(enabled: boolean): void {
+    this.setStatus({ stepper_enable: steppersEnabled(enabled) });
   }
 
   /** Switches the runout sensor on or off, as `SET_FILAMENT_SENSOR ENABLE=` does. */

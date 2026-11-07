@@ -52,7 +52,11 @@ function serve(
 ) {
   let models = start.models ?? [printerModel()];
   let profiles = start.profiles ?? [printerProfile()];
-  const own: Record<string, unknown> = { coolingMin: 20, offlineNotifyMin: null };
+  const own: Record<string, unknown> = {
+    coolingMin: 20,
+    offlineNotifyMin: null,
+    leftOnWarnMin: null,
+  };
   const level = (key: string, farm: number) => ({
     value: own[key] ?? farm,
     from: own[key] === null ? 'farm' : 'model',
@@ -60,7 +64,11 @@ function serve(
     model: own[key],
   });
   /** What the profile sets itself; the model's cooling time is the one `own` holds. */
-  const ownProfile: Record<string, unknown> = { coolingMin: null, offlineNotifyMin: null };
+  const ownProfile: Record<string, unknown> = {
+    coolingMin: null,
+    offlineNotifyMin: null,
+    leftOnWarnMin: null,
+  };
   const profileLevel = (key: string, farm: number) => {
     const inherited = own[key] ?? farm;
     return {
@@ -85,6 +93,7 @@ function serve(
           ...timingLevels({}, 'profile'),
           coolingMin: profileLevel('coolingMin', 0),
           offlineNotifyMin: profileLevel('offlineNotifyMin', 5),
+          leftOnWarnMin: profileLevel('leftOnWarnMin', 60),
         },
       };
     }
@@ -101,6 +110,7 @@ function serve(
           ...timingLevels(),
           coolingMin: level('coolingMin', 0),
           offlineNotifyMin: level('offlineNotifyMin', 5),
+          leftOnWarnMin: level('leftOnWarnMin', 60),
         },
       };
     }
@@ -295,6 +305,10 @@ describe('the printer models page', () => {
     expect(offline).toHaveValue('');
     expect(offline).toHaveAttribute('placeholder', '5');
     expect(offline).toHaveAccessibleDescription(/Empty uses the farm value: 5 minutes\./);
+    expect(within(own).getByLabelText('Report a printer left on after (minutes)')).toHaveAttribute(
+      'placeholder',
+      '60',
+    );
 
     await user.clear(cooling);
     await user.type(offline, '2');

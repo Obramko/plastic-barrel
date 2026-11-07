@@ -48,6 +48,7 @@ describe('settings registry', () => {
       fileReserveMiB: 1024,
       coolingMin: 0,
       offlineNotifyMin: 5,
+      leftOnWarnMin: 60,
       displayStyleComputer: 'cards',
       displayPlacesComputer: 'all',
       displaySortComputer: 'name:asc',
@@ -150,6 +151,10 @@ describe('settings registry', () => {
     expect(isValidSetting('offlineNotifyMin', 0)).toBe(true);
     expect(isValidSetting('offlineNotifyMin', 240)).toBe(true);
     expect(isValidSetting('offlineNotifyMin', 241)).toBe(false);
+    expect(isValidSetting('leftOnWarnMin', 0)).toBe(true);
+    expect(isValidSetting('leftOnWarnMin', 1440)).toBe(true);
+    expect(isValidSetting('leftOnWarnMin', 1441)).toBe(false);
+    expect(isValidSetting('leftOnWarnMin', -1)).toBe(false);
   });
 
   it('keeps the on-my-way timeout for the farm, from 5 minutes to 4 hours', () => {
@@ -309,6 +314,7 @@ describe('settings registry', () => {
       'mcuTemperatureLimitC',
       'coolingMin',
       'offlineNotifyMin',
+      'leftOnWarnMin',
       ...BED_SETTING_KEYS,
       'swapThresholdMin',
       'swapStrategy',
@@ -328,6 +334,7 @@ describe('settings registry', () => {
     ]);
     expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(SETTINGS.leftOnWarnMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     for (const key of SETTING_KEYS) {
       if (PRINTER_SETTING_KEYS.includes(key as never)) continue;
       expect(SETTINGS[key].scopes, key).not.toContain('model');

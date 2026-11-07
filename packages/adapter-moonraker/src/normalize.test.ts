@@ -49,6 +49,22 @@ describe('mergeStatus', () => {
 });
 
 describe('toSnapshot', () => {
+  it('reports powered steppers when any stepper is enabled', () => {
+    const status = { stepper_enable: { steppers: { stepper_x: false, extruder: true } } };
+    expect(toSnapshot(status, meta).steppersEnabled).toBe(true);
+  });
+
+  it('reports no powered steppers when none is enabled', () => {
+    const status = { stepper_enable: { steppers: { stepper_x: false, extruder: false } } };
+    expect(toSnapshot(status, meta).steppersEnabled).toBe(false);
+  });
+
+  it('says nothing about the steppers when the printer does not report them', () => {
+    expect(toSnapshot({}, meta).steppersEnabled).toBeNull();
+    expect(toSnapshot({ stepper_enable: { steppers: null } }, meta).steppersEnabled).toBeNull();
+    expect(toSnapshot({ stepper_enable: { steppers: [] } }, meta).steppersEnabled).toBeNull();
+  });
+
   it('maps the job from print_stats and virtual_sdcard', () => {
     const snapshot = toSnapshot(
       {

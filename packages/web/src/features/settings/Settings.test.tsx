@@ -36,6 +36,7 @@ const FARM = {
   fileReserveMiB: 1024,
   coolingMin: 0,
   offlineNotifyMin: 5,
+  leftOnWarnMin: 60,
   stockFeature: 'on',
   ...BED_DEFAULTS,
   ...LIGHT_DEFAULTS,
@@ -356,6 +357,29 @@ describe('settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { coolingMin: 15 },
+      }),
+    );
+  }, 15_000);
+
+  it('shows the left-on threshold on the farm settings page', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const leftOn = within(form).getByRole('textbox', {
+      name: 'Report a printer left on after (minutes)',
+    });
+    await waitFor(() => expect(leftOn).toHaveValue('60'));
+    expect(leftOn).toHaveAccessibleDescription(/The manager switches nothing off itself\./);
+    await user.clear(leftOn);
+    await user.type(leftOn, '90');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { leftOnWarnMin: 90 },
       }),
     );
   }, 15_000);

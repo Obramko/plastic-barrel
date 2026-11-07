@@ -10658,6 +10658,7 @@
                           "job",
                           "heaters",
                           "sensors",
+                          "steppersEnabled",
                           "filamentSensors",
                           "axisLimits",
                           "health"
@@ -10878,6 +10879,17 @@
                               },
                               "description": "A temperature sensor that is not a heater."
                             }
+                          },
+                          "steppersEnabled": {
+                            "anyOf": [
+                              {
+                                "type": "boolean",
+                                "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "filamentSensors": {
                             "type": "array",
@@ -11342,7 +11354,8 @@
                                 "klipper_error",
                                 "bed_out_of_level",
                                 "light_stuck_on",
-                                "spoolman_mismatch"
+                                "spoolman_mismatch",
+                                "left_on"
                               ],
                               "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                             },
@@ -11997,6 +12010,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -12217,6 +12231,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -12681,7 +12706,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -13852,6 +13878,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -14072,6 +14099,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -14536,7 +14574,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -15410,6 +15449,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -15630,6 +15670,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -16094,7 +16145,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -17861,6 +17913,7 @@
                           "bed_out_of_level",
                           "light_stuck_on",
                           "spoolman_mismatch",
+                          "left_on",
                           "config_changed",
                           "light_command",
                           "archived",
@@ -17873,7 +17926,7 @@
                           "heaters_off",
                           "paused"
                         ],
-                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended."
+                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended."
                       },
                       "subject": {
                         "anyOf": [
@@ -20310,6 +20363,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -20530,6 +20584,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -20994,7 +21059,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -22568,6 +22634,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -22788,6 +22855,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -23252,7 +23330,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -24056,6 +24135,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -24276,6 +24356,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -24740,7 +24831,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -25533,6 +25625,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -25753,6 +25846,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -26217,7 +26321,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -27010,6 +27115,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -27230,6 +27336,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -27694,7 +27811,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -28476,6 +28594,7 @@
                           "job",
                           "heaters",
                           "sensors",
+                          "steppersEnabled",
                           "filamentSensors",
                           "axisLimits",
                           "health"
@@ -28696,6 +28815,17 @@
                               },
                               "description": "A temperature sensor that is not a heater."
                             }
+                          },
+                          "steppersEnabled": {
+                            "anyOf": [
+                              {
+                                "type": "boolean",
+                                "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "filamentSensors": {
                             "type": "array",
@@ -29160,7 +29290,8 @@
                                 "klipper_error",
                                 "bed_out_of_level",
                                 "light_stuck_on",
-                                "spoolman_mismatch"
+                                "spoolman_mismatch",
+                                "left_on"
                               ],
                               "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                             },
@@ -29944,6 +30075,7 @@
                           "job",
                           "heaters",
                           "sensors",
+                          "steppersEnabled",
                           "filamentSensors",
                           "axisLimits",
                           "health"
@@ -30164,6 +30296,17 @@
                               },
                               "description": "A temperature sensor that is not a heater."
                             }
+                          },
+                          "steppersEnabled": {
+                            "anyOf": [
+                              {
+                                "type": "boolean",
+                                "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "filamentSensors": {
                             "type": "array",
@@ -30628,7 +30771,8 @@
                                 "klipper_error",
                                 "bed_out_of_level",
                                 "light_stuck_on",
-                                "spoolman_mismatch"
+                                "spoolman_mismatch",
+                                "left_on"
                               ],
                               "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                             },
@@ -32423,6 +32567,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -32643,6 +32788,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -33107,7 +33263,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -90485,6 +90642,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -90705,6 +90863,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -91169,7 +91338,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -92444,6 +92614,7 @@
                         "job",
                         "heaters",
                         "sensors",
+                        "steppersEnabled",
                         "filamentSensors",
                         "axisLimits",
                         "health"
@@ -92664,6 +92835,17 @@
                             },
                             "description": "A temperature sensor that is not a heater."
                           }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "filamentSensors": {
                           "type": "array",
@@ -93128,7 +93310,8 @@
                               "klipper_error",
                               "bed_out_of_level",
                               "light_stuck_on",
-                              "spoolman_mismatch"
+                              "spoolman_mismatch",
+                              "left_on"
                             ],
                             "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
                           },
@@ -113542,6 +113725,7 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -113732,6 +113916,12 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "leftOnWarnMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                         },
                         "bedCheck": {
                           "type": "string",
@@ -114375,6 +114565,7 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -114568,6 +114759,12 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "leftOnWarnMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                         },
                         "bedCheck": {
                           "type": "string",
@@ -115225,6 +115422,15 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                   },
+                  "leftOnWarnMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
+                  },
                   "bedCheck": {
                     "type": [
                       "string",
@@ -115844,6 +116050,7 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -116034,6 +116241,12 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "leftOnWarnMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                         },
                         "bedCheck": {
                           "type": "string",
@@ -116677,6 +116890,7 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -116870,6 +117084,12 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "leftOnWarnMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                         },
                         "bedCheck": {
                           "type": "string",
@@ -117884,6 +118104,7 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -118074,6 +118295,12 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "leftOnWarnMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                         },
                         "bedCheck": {
                           "type": "string",
@@ -118717,6 +118944,7 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
                         "bedLimitMm",
@@ -118910,6 +119138,12 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "leftOnWarnMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                         },
                         "bedCheck": {
                           "type": "string",
@@ -119787,6 +120021,7 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -120151,6 +120386,90 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "leftOnWarnMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -122807,6 +123126,15 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
                   },
+                  "leftOnWarnMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off. Null clears the override, so the next level up applies."
+                  },
                   "bedCheck": {
                     "type": [
                       "string",
@@ -123092,6 +123420,7 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -123456,6 +123785,90 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "leftOnWarnMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -126296,6 +126709,7 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -126513,6 +126927,54 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "leftOnWarnMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -127986,6 +128448,15 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
                   },
+                  "leftOnWarnMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off. Null clears the override, so the next level up applies."
+                  },
                   "bedCheck": {
                     "type": [
                       "string",
@@ -128240,6 +128711,7 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -128457,6 +128929,54 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "leftOnWarnMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -130114,6 +130634,7 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -130403,6 +130924,72 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "leftOnWarnMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                     },
                     "bedCheck": {
                       "type": "object",
@@ -132329,6 +132916,15 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
                   },
+                  "leftOnWarnMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off. Null clears the override, so the next level up applies."
+                  },
                   "bedCheck": {
                     "type": [
                       "string",
@@ -132583,6 +133179,7 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
                     "bedLimitMm",
@@ -132872,6 +133469,72 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "leftOnWarnMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "How long a printer with no print running or paused may keep a heater or its stepper motors on before it is reported left on, in minutes; 0 turns the check off. The manager only reports it; it switches nothing off."
                     },
                     "bedCheck": {
                       "type": "object",

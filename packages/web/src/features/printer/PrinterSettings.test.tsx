@@ -73,7 +73,11 @@ function serve(
   } = {},
 ) {
   let current = start;
-  const own: Record<string, unknown> = { coolingMin: null, offlineNotifyMin: null };
+  const own: Record<string, unknown> = {
+    coolingMin: null,
+    offlineNotifyMin: null,
+    leftOnWarnMin: null,
+  };
   const levels = () => ({
     ...bedLevels(
       {
@@ -106,6 +110,14 @@ function serve(
       model: null,
       profile: null,
       printer: own.offlineNotifyMin,
+    },
+    leftOnWarnMin: {
+      value: own.leftOnWarnMin ?? 60,
+      from: own.leftOnWarnMin === null ? 'farm' : 'printer',
+      farm: 60,
+      model: null,
+      profile: null,
+      printer: own.leftOnWarnMin,
     },
   });
   return fakeFetch((method, path, body) => {
@@ -244,6 +256,9 @@ describe('printer settings', () => {
     const offline = within(own).getByLabelText('Report a lost connection after (minutes)');
     expect(offline).toHaveAttribute('placeholder', '5');
     expect(offline).toHaveAccessibleDescription(/Empty uses the farm value: 5 minutes\./);
+    const leftOn = within(own).getByLabelText('Report a printer left on after (minutes)');
+    expect(leftOn).toHaveAttribute('placeholder', '60');
+    expect(leftOn).toHaveAccessibleDescription(/Empty uses the farm value: 60 minutes\./);
   });
 
   it('sets the printer’s light settings, and shows its lights only with lights.manage', async () => {

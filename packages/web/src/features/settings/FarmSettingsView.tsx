@@ -217,6 +217,16 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.offlineHelp}
       />
       <NumberField
+        label={texts.leftOnLabel}
+        value={draft.leftOnWarnMin}
+        onChange={(value) => set('leftOnWarnMin', value)}
+        {...bounds('leftOnWarnMin')}
+        labelAside={<SettingLevels setting="leftOnWarnMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.leftOnHelp}
+      />
+      <NumberField
         label={texts.groupLabel}
         value={draft.notificationGroupS}
         onChange={(value) => set('notificationGroupS', value)}

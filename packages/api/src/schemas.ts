@@ -286,6 +286,8 @@ export const PrinterLogEntry = Type.Object({
       '`light_stuck_on` is a light the manager could not switch off for three minutes. ' +
       '`spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads ' +
       'differently through it. ' +
+      '`left_on` is a printer with no print that kept a heater or its motors on for ' +
+      '`leftOnWarnMin` minutes. ' +
       '`archived` and `restored` are the moments someone moved the printer to the archive or ' +
       'back, named in `subject`. `emergency_stop` is the moment someone stopped the printer ' +
       'from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted ' +
@@ -500,6 +502,13 @@ export const PrinterView = Type.Object({
         },
         { description: 'A temperature sensor that is not a heater.' },
       ),
+    ),
+    steppersEnabled: Nullable(
+      Type.Boolean({
+        description:
+          'Whether any stepper motor is powered, which holds it in place; null when the printer ' +
+          'does not report it.',
+      }),
     ),
     filamentSensors: Type.Array(
       Type.Object({

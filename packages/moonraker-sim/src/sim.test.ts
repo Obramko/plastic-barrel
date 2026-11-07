@@ -53,6 +53,23 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('switches every stepper on and off together', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    const steppers = async () => {
+      const reply = await client.call('printer.objects.query', {
+        objects: { stepper_enable: ['steppers'] },
+      });
+      return (reply.result as { status: { stepper_enable: { steppers: object } } }).status
+        .stepper_enable.steppers;
+    };
+    expect(Object.values(await steppers())).toEqual([false, false, false, false]);
+    sim.setSteppersEnabled(true);
+    expect(Object.values(await steppers())).toEqual([true, true, true, true]);
+    sim.setSteppersEnabled(false);
+    expect(Object.values(await steppers())).toEqual([false, false, false, false]);
+  });
+
   it('applies a status change queued for after the subscribe at the next request', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });

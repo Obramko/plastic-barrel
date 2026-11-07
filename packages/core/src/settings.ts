@@ -130,6 +130,11 @@ export interface Settings {
    * it at once. A printer back sooner is reported neither offline nor online.
    */
   offlineNotifyMin: number;
+  /**
+   * How long a printer with no print may keep a heater or its motors on before it is reported left
+   * on, in minutes; 0 turns the check off (spec 4.13.6).
+   */
+  leftOnWarnMin: number;
   /** How the farm page shows printers on a wide screen: a computer or a tablet (spec 4.1.10). */
   displayStyleComputer: DisplayStyle;
   /** Which places start open on a wide screen. */
@@ -340,6 +345,7 @@ export type PrinterSettingKey =
   | 'mcuTemperatureLimitC'
   | 'coolingMin'
   | 'offlineNotifyMin'
+  | 'leftOnWarnMin'
   | BedSettingKey
   | 'swapThresholdMin'
   | 'swapStrategy'
@@ -479,6 +485,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   offlineNotifyMin: {
     type: { kind: 'integer', minimum: 0, maximum: 240 },
     default: 5,
+    scopes: CATALOG,
+  },
+  leftOnWarnMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 1440 },
+    default: 60,
     scopes: CATALOG,
   },
   displayStyleComputer: {

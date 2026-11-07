@@ -1715,6 +1715,188 @@ describe('FarmRuntime', () => {
     });
   });
 
+  describe('a printer left on', () => {
+    const HOUR_MS = 60 * 60_000;
+
+    function hot(job: JobState = 'standby'): PrinterSnapshot {
+      return {
+        ...online(job),
+        heaters: [
+          {
+            id: 'heater_bed',
+            kind: 'bed',
+            temperature: 60,
+            target: 60,
+            power: 0.3,
+            maxPower: null,
+          },
+        ],
+      };
+    }
+    const warnings = (store: MemoryStore) =>
+      store.notifications.filter((notification) => notification.kind === 'printer_warning');
+
+    async function leftOnFarm() {
+      const context = await setup([printer('a', awaitingCheck)]);
+      await context.farm.setFarmSettings({ leftOnWarnMin: 60 });
+      return { ...context, adapter: fakeAdapter(context.adapters, 'a') };
+    }
+
+    it('warns once when a printer stays left on for the threshold', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(59 * 60_000);
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([]);
+      clock.advance(60_000);
+      await farm.checkLeftOn();
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([
+        expect.objectContaining({
+          reason: 'left_on',
+          recipientIds: null,
+          toGroupChats: true,
+          toPrivateChats: false,
+        }),
+      ]);
+      expect(farm.view('a')?.warnings.map((warning) => warning.condition)).toEqual(['left_on']);
+    });
+
+    it('warns about powered motors without any new snapshot', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push({ ...online(), steppersEnabled: true });
+      await farm.whenIdle();
+      clock.advance(HOUR_MS);
+      await farm.checkLeftOn();
+      expect(warnings(store).map((notification) => notification.reason)).toEqual(['left_on']);
+    });
+
+    it('closes the warning and its notification once everything is off', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(HOUR_MS);
+      await farm.checkLeftOn();
+      adapter.push(online());
+      await farm.whenIdle();
+      expect(store.log.map((entry) => entry.clearedAt)).toEqual([clock.now()]);
+      expect(farm.view('a')?.warnings).toEqual([]);
+      expect(warnings(store)[0]?.closedReason).toBe('warning_cleared');
+    });
+
+    it('starts again from zero after the printer was switched off', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(50 * 60_000);
+      adapter.push(online());
+      await farm.whenIdle();
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(50 * 60_000);
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([]);
+    });
+
+    it('does not warn while a print runs', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot('printing'));
+      await farm.whenIdle();
+      clock.advance(2 * HOUR_MS);
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([]);
+    });
+
+    it('never warns about a paused print, however long the pause and with its motors held', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot('printing'));
+      adapter.push({ ...hot('paused'), steppersEnabled: true });
+      await farm.whenIdle();
+      clock.advance(24 * HOUR_MS);
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([]);
+      expect(farm.view('a')?.warnings).toEqual([]);
+    });
+
+    it('keeps counting while the printer is offline for a moment', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(30 * 60_000);
+      adapter.push(emptySnapshot('unreachable'));
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(30 * 60_000);
+      await farm.checkLeftOn();
+      expect(warnings(store).map((notification) => notification.reason)).toEqual(['left_on']);
+    });
+
+    it('does not warn with a threshold of 0', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      await farm.setFarmSettings({ leftOnWarnMin: 0 });
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(2 * HOUR_MS);
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([]);
+    });
+
+    it('closes an open warning when the check is turned off', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(HOUR_MS);
+      await farm.checkLeftOn();
+      await farm.setFarmSettings({ leftOnWarnMin: 0 });
+      await farm.checkLeftOn();
+      expect(farm.view('a')?.warnings).toEqual([]);
+      expect(warnings(store)[0]?.closedReason).toBe('warning_cleared');
+    });
+
+    it('tries again when the warning cannot be written', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      const errors: string[] = [];
+      farm.setHookErrorHandler((_error, tap) => errors.push(tap));
+      const add = store.addWarning.bind(store);
+      store.addWarning = async () => {
+        throw new Error('disk full');
+      };
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(HOUR_MS);
+      await farm.checkLeftOn();
+      expect(errors).toEqual(['printer-log']);
+      expect(warnings(store)).toEqual([]);
+      store.addWarning = add;
+      await farm.checkLeftOn();
+      expect(warnings(store).map((notification) => notification.reason)).toEqual(['left_on']);
+    });
+
+    it('keeps an open warning across a restart without a second notification', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)], (s) => {
+        s.log.push({
+          id: 'w1',
+          printerId: 'a',
+          condition: 'left_on',
+          subject: null,
+          severity: 'warning',
+          message: null,
+          value: null,
+          raisedAt: new Date('2026-10-25T22:00:00Z'),
+          clearedAt: null,
+        });
+      });
+      await farm.setFarmSettings({ leftOnWarnMin: 60 });
+      fakeAdapter(adapters, 'a').push(hot());
+      await farm.whenIdle();
+      clock.advance(2 * HOUR_MS);
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([]);
+      expect(farm.view('a')?.warnings.map((warning) => warning.id)).toEqual(['w1']);
+    });
+  });
+
   describe('printer warnings', () => {
     function hot(cpuTemperature: number): PrinterSnapshot {
       const snapshot = online();
