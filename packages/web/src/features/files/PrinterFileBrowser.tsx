@@ -17,7 +17,7 @@ import {
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Button as AriaButton, Link } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
@@ -84,7 +84,8 @@ function useFileImport(props: PrinterFileBrowserProps) {
   const client = useQueryClient();
   const [queue, setQueue] = useState<string[]>([]);
   const [problems, setProblems] = useState<string[]>([]);
-  const [importing, setImporting] = useState(false);
+  const [fetching, setFetching] = useState<ReadonlySet<string>>(new Set());
+  const started = useRef(false);
 
   function problemOf(path: string, error: string): string {
     const name = path.slice(path.lastIndexOf('/') + 1);
@@ -99,7 +100,10 @@ function useFileImport(props: PrinterFileBrowserProps) {
   }
 
   async function start(paths: string[]): Promise<void> {
-    setImporting(true);
+    // The printer may take many seconds over a file, and a person presses again meanwhile.
+    if (started.current) return;
+    started.current = true;
+    setFetching(new Set(paths));
     setProblems([]);
     const notes: string[] = [];
     const waiting: string[] = [];
@@ -118,7 +122,8 @@ function useFileImport(props: PrinterFileBrowserProps) {
         (error instanceof Error ? error.message : null) ?? t`Could not import from ${printerName}.`,
       );
     }
-    setImporting(false);
+    started.current = false;
+    setFetching(new Set());
     setProblems(notes);
     setQueue(waiting);
     void client.invalidateQueries({ queryKey: UPLOADS_KEY });
@@ -137,7 +142,7 @@ function useFileImport(props: PrinterFileBrowserProps) {
     queue[0] === undefined ? null : (
       <LinkFileDialog key={queue[0]} uploadId={queue[0]} onDone={next} />
     );
-  return { start, importing, problems, dialog };
+  return { start, fetching, problems, dialog };
 }
 
 const ROW = 'border-rule border-b';
@@ -270,6 +275,8 @@ function FileStatus({
   canImport,
   canMove,
   canPrint,
+  fetching,
+  busy,
   onLink,
   onMove,
   onCopy,
@@ -280,13 +287,17 @@ function FileStatus({
   canImport: boolean;
   canMove: boolean;
   canPrint: boolean;
+  /** This file is coming from the printer. */
+  fetching: boolean;
+  /** Some file is: the manager imports one request at a time. */
+  busy: boolean;
   onLink: () => void;
   onMove: () => void;
   onCopy: () => void;
 }) {
   const { t } = useLingui();
   const { recorded, wanted } = file;
-  const { mode, onChoosePlate, onPrintOnce } = props;
+  const { mode, onChoosePlate, onPrintOnce, printerName } = props;
   if (recorded !== null) {
     const { plateName, versionNumber } = recorded;
     const label = file.adopted
@@ -349,16 +360,17 @@ function FileStatus({
         <Trans>not linked</Trans>
       </span>
       {offers && (canImport || (canPrint && onPrintOnce !== undefined)) && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex max-w-full flex-wrap gap-2 [&>button]:max-w-full [&>button]:whitespace-normal">
           {canImport && (
-            <Button onPress={onLink}>
-              <LinkIcon size={16} aria-hidden="true" />
-              {t`Link to a plate…`}
+            <Button isPending={fetching} isDisabled={busy && !fetching} onPress={onLink}>
+              {!fetching && <LinkIcon size={16} aria-hidden="true" />}
+              {fetching ? t`Fetching the file from ${printerName}…` : t`Link to a plate…`}
             </Button>
           )}
           {canPrint && onPrintOnce !== undefined && (
             <Button
               variant="quiet"
+              isDisabled={fetching}
               onPress={() =>
                 onPrintOnce({
                   path: file.path,
@@ -394,6 +406,7 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [zoomed, setZoomed] = useState<PrinterFolderFile | null>(null);
   const [moving, setMoving] = useState<PrinterFolderFile | null>(null);
+  const [importingTicked, setImportingTicked] = useState(false);
   const folder = useQuery(printerFolderQuery(api, printerId, dir));
   const waiting = useQuery(waitingUploadsQuery(api));
   const importer = useFileImport(props);
@@ -423,9 +436,20 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
     (a, b) => Number(b.managed) - Number(a.managed),
   );
   const count = ticked.size;
+  const busy = importer.fetching.size > 0;
   const importLabel = t({
     message: plural(count, { one: 'Import # file', other: 'Import # files' }),
   });
+  const fetchingCount = importer.fetching.size;
+  const fetchingLabel =
+    fetchingCount === 1
+      ? t`Fetching the file from ${printerName}…`
+      : t({
+          message: plural(fetchingCount, {
+            one: `Fetching # file from ${printerName}…`,
+            other: `Fetching # files from ${printerName}…`,
+          }),
+        });
   const readAt = dates.format(new Date(folder.dataUpdatedAt), {
     hour: '2-digit',
     minute: '2-digit',
@@ -445,7 +469,9 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
   }
 
   async function importTicked(): Promise<void> {
+    setImportingTicked(true);
     await importer.start([...ticked]);
+    setImportingTicked(false);
     setTicked(new Set());
   }
 
@@ -470,6 +496,7 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
       <Checkbox
         aria-label={t`Import ${name}`}
         isSelected={ticked.has(file.path)}
+        isDisabled={busy}
         onChange={(on) => tick(file.path, on)}
       />
     );
@@ -481,6 +508,8 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
         canImport={canImport}
         canMove={canMove}
         canPrint={canPrint}
+        fetching={importer.fetching.has(file.path)}
+        busy={busy}
         onLink={() => void importer.start([file.path])}
         onMove={() => setMoving(file)}
         onCopy={() => copy.mutate(file.path)}
@@ -518,11 +547,12 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
   const importButton = (
     <Button
       variant="brass"
-      isDisabled={count === 0 || importer.importing}
+      isPending={importingTicked}
+      isDisabled={!importingTicked && (count === 0 || busy)}
       onPress={() => void importTicked()}
     >
-      <DocumentImport size={16} aria-hidden="true" />
-      {importLabel}
+      {!importingTicked && <DocumentImport size={16} aria-hidden="true" />}
+      {importingTicked ? fetchingLabel : importLabel}
     </Button>
   );
 
@@ -536,7 +566,7 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
               <p className="m-0 text-meta text-muted">{t`Read from ${printerName} at ${readAt}`}</p>
             )}
           </div>
-          {count > 0 && importButton}
+          {(count > 0 || importingTicked) && importButton}
         </div>
       )}
       {importer.problems.length > 0 && (

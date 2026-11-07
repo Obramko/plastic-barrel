@@ -339,6 +339,10 @@ msgstr "{farmInterval} s"
 msgid "{farmStyle}, {farmPlaces}"
 msgstr "{farmStyle}, {farmPlaces}"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
+msgstr "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "{filaments, plural, one {# filament} other {# filaments}}"
 msgstr "{filaments, plural, one {# filament} other {# filaments}}"
@@ -3887,6 +3891,10 @@ msgstr "Farm-wide. Who may change them: people who manage settings."
 #: src/features/settings/texts.ts
 msgid "Features"
 msgstr "Features"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Fetching the file from {printerName}…"
+msgstr "Fetching the file from {printerName}…"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Fewer columns"
@@ -9972,6 +9980,14 @@ msgstr "The objects of this file do not fit the bed of {printerName}."
 msgid "The objects of this file do not fit this printer's bed."
 msgstr "The objects of this file do not fit this printer's bed."
 
+#: src/features/printing/refusals.ts
+msgid "The objects reach {objects} mm on {letter}, and {printerName} reaches {limit} mm."
+msgstr "The objects reach {objects} mm on {letter}, and {printerName} reaches {limit} mm."
+
+#: src/features/printing/refusals.ts
+msgid "The objects start at {objects} mm on {letter}, and {printerName} starts at {limit} mm."
+msgstr "The objects start at {objects} mm on {letter}, and {printerName} starts at {limit} mm."
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The old key for {name} stops working at once. A slicer that still uses it gets refused until you paste the new one."
 msgstr "The old key for {name} stops working at once. A slicer that still uses it gets refused until you paste the new one."
@@ -10965,6 +10981,10 @@ msgstr "This version has no file for printers."
 #: src/features/printing/refusals.ts
 msgid "This version has no file to print."
 msgstr "This version has no file to print."
+
+#: src/features/printing/refusals.ts
+msgid "This version has no file, print time or bed temperature."
+msgstr "This version has no file, print time or bed temperature."
 
 #: src/app/api.ts
 msgid "This version has no such file."

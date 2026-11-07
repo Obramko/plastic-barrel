@@ -339,6 +339,10 @@ msgstr "{farmInterval} с"
 msgid "{farmStyle}, {farmPlaces}"
 msgstr "{farmStyle}, {farmPlaces}"
 
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "{fetchingCount, plural, one {Fetching # file from {printerName}…} other {Fetching # files from {printerName}…}}"
+msgstr "{fetchingCount, plural, one {Завантажуємо # файл із {printerName}…} few {Завантажуємо # файли із {printerName}…} many {Завантажуємо # файлів із {printerName}…} other {Завантажуємо # файлу із {printerName}…}}"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "{filaments, plural, one {# filament} other {# filaments}}"
 msgstr "{filaments, plural, one {# філамент} few {# філаменти} many {# філаментів} other {# філаменту}}"
@@ -3887,6 +3891,10 @@ msgstr "Для всієї ферми. Змінювати можуть ті, хт
 #: src/features/settings/texts.ts
 msgid "Features"
 msgstr "Можливості"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Fetching the file from {printerName}…"
+msgstr "Завантажуємо файл із {printerName}…"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Fewer columns"
@@ -9972,6 +9980,14 @@ msgstr "Обʼєкти цього файлу не вміщаються на ст
 msgid "The objects of this file do not fit this printer's bed."
 msgstr "Обʼєкти цього файлу не вміщаються на стіл цього принтера."
 
+#: src/features/printing/refusals.ts
+msgid "The objects reach {objects} mm on {letter}, and {printerName} reaches {limit} mm."
+msgstr "Об’єкти сягають {objects} мм по {letter}, а {printerName} сягає {limit} мм."
+
+#: src/features/printing/refusals.ts
+msgid "The objects start at {objects} mm on {letter}, and {printerName} starts at {limit} mm."
+msgstr "Об’єкти починаються з {objects} мм по {letter}, а {printerName} дістає лише до {limit} мм."
+
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The old key for {name} stops working at once. A slicer that still uses it gets refused until you paste the new one."
 msgstr "Старий ключ для {name} одразу перестане працювати. Слайсер, що ще ним користується, отримуватиме відмову, доки ви не вставите новий."
@@ -10965,6 +10981,10 @@ msgstr "Ця версія не має файлу для принтерів."
 #: src/features/printing/refusals.ts
 msgid "This version has no file to print."
 msgstr "У цієї версії немає файлу для друку."
+
+#: src/features/printing/refusals.ts
+msgid "This version has no file, print time or bed temperature."
+msgstr "У цієї версії немає файлу, часу друку чи температури столу."
 
 #: src/app/api.ts
 msgid "This version has no such file."

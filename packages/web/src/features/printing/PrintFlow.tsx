@@ -8,7 +8,8 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { CheckWindow } from './CheckWindow.tsx';
 import { PlatePicker } from './PlatePicker.tsx';
-import { PRINT_START_KEY, printerPlatesQuery } from './queries.ts';
+import { PRINT_START_KEY, printerPlatesQuery, type RefusedPlate } from './queries.ts';
+import { useRefusalText } from './refusals.ts';
 import { type OnceFile, type StartChoice, StartDialog } from './StartDialog.tsx';
 
 export interface PrintFlowProps {
@@ -20,12 +21,47 @@ export interface PrintFlowProps {
   startWithVersion?: string;
 }
 
+/** Why the plate a person asked for does not print here; the plate picker lists none of these. */
+function PlateRefused({
+  printerName,
+  refused,
+  onClose,
+}: {
+  printerName: string;
+  refused: RefusedPlate | undefined;
+  onClose: () => void;
+}) {
+  const { t } = useLingui();
+  const refusalText = useRefusalText(printerName);
+  return (
+    <Modal title={t`Print on ${printerName}`} isOpen onOpenChange={(open) => !open && onClose()}>
+      <div className="flex flex-col gap-2">
+        {refused === undefined ? (
+          <Alert tone="warning">
+            <Trans>This plate cannot print on {printerName} now.</Trans>
+          </Alert>
+        ) : (
+          refused.refusals.map((refusal) => (
+            <Alert key={refusal} tone="warning">
+              {refusalText(refusal, refused.bedOverrun)}
+            </Alert>
+          ))
+        )}
+      </div>
+      <div className="mt-4 flex justify-end">
+        <Button variant="quiet" onPress={onClose}>
+          <Trans>Close</Trans>
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 /**
  * A start by hand from one printer: the plate picker, the check window when the printer waits for a
  * person, then the start dialog (M2b spec 5.1 and 5.4).
  */
 export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion }: PrintFlowProps) {
-  const { t } = useLingui();
   const api = useApi();
   const client = useQueryClient();
   const printer = useQuery(printersQuery(api)).data?.find((view) => view.id === printerId);
@@ -36,6 +72,8 @@ export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion 
   const [wanted, setWanted] = useState<{ versionId?: string; plateId?: string } | null>(
     startWithVersion === undefined ? null : { versionId: startWithVersion },
   );
+  // A version just linked is missing from a list read before it, so nothing is said until a new one.
+  const [reading, setReading] = useState(startWithVersion !== undefined);
   const [sawWait, setSawWait] = useState(false);
   const [goneOn, setGoneOn] = useState(false);
   const waits =
@@ -45,18 +83,22 @@ export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion 
     if (target !== null && waits) setSawWait(true);
   }, [target, waits]);
 
+  useEffect(() => {
+    if (!reading) return;
+    void client.invalidateQueries({ queryKey: PRINT_START_KEY }).then(() => setReading(false));
+  }, [reading, client]);
+
+  const answer = wanted === null || reading || plates.isError ? undefined : plates.data;
+  const isWanted = (candidate: { plateId: string; versionId: string | null }) =>
+    candidate.versionId === wanted?.versionId || candidate.plateId === wanted?.plateId;
+  const choice = answer?.printable.find(isWanted);
+
   // A plate named by a file, or a version just linked, is chosen once the list holds it.
   useEffect(() => {
-    if (wanted === null || plates.data === undefined) return;
-    const choice = plates.data.printable.find(
-      (candidate) =>
-        candidate.versionId === wanted.versionId || candidate.plateId === wanted.plateId,
-    );
-    if (choice !== undefined) {
-      setTarget({ kind: 'plate', choice });
-      setWanted(null);
-    }
-  }, [wanted, plates.data]);
+    if (choice === undefined) return;
+    setTarget({ kind: 'plate', choice });
+    setWanted(null);
+  }, [choice]);
 
   if (printer === undefined) return null;
   const printerName = printer.name;
@@ -67,29 +109,30 @@ export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion 
     }
     return <StartDialog printer={printer} target={target} onClose={onClose} />;
   }
-  if (wanted !== null && plates.data !== undefined) {
+  if (answer !== undefined && choice === undefined) {
     return (
-      <Modal title={t`Print on ${printerName}`} isOpen onOpenChange={(open) => !open && onClose()}>
-        <Alert tone="warning">
-          <Trans>This plate cannot print on {printerName} now.</Trans>
-        </Alert>
-        <div className="mt-4 flex justify-end">
-          <Button variant="quiet" onPress={onClose}>
-            <Trans>Close</Trans>
-          </Button>
-        </div>
-      </Modal>
+      <PlateRefused
+        printerName={printerName}
+        refused={answer.refused.find(isWanted)}
+        onClose={onClose}
+      />
     );
   }
   return (
     <PlatePicker
       printer={printer}
-      onPick={(choice) => setTarget({ kind: 'plate', choice })}
+      onPick={(choice) => {
+        setWanted(null);
+        setTarget({ kind: 'plate', choice });
+      }}
       onPickPlate={(plateId) => setWanted({ plateId })}
-      onPrintOnce={(file) => setTarget({ kind: 'file', file })}
+      onPrintOnce={(file) => {
+        setWanted(null);
+        setTarget({ kind: 'file', file });
+      }}
       onLinked={(versionId) => {
         setWanted({ versionId });
-        void client.invalidateQueries({ queryKey: PRINT_START_KEY });
+        setReading(true);
       }}
       onClose={onClose}
     />

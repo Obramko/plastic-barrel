@@ -37,6 +37,25 @@ const once = (session: string, id: string, path: string, change: Record<string, 
     ...change,
   });
 
+/** A plate whose one object reaches `x` millimetres along the bed. */
+async function plateReaching(name: string, x: number): Promise<SchedulerPlate> {
+  const reaching = await farm.plateOf(name);
+  await farm.t.bookStore.database.transaction().execute(async (trx) => {
+    await farm.t.plateFiles.setObjects(trx, reaching.versionId, [
+      {
+        name: 'Wand handle',
+        outline: [
+          [10, 10],
+          [x, 10],
+          [x, 50],
+        ],
+        partId: farm.handle,
+      },
+    ]);
+  });
+  return reaching;
+}
+
 beforeAll(async () => {
   farm = await printFarm();
   await farm.t.createUser('whiskers', 'purr-purr', ['admin']);
@@ -208,5 +227,129 @@ describe('start routes', () => {
     const answer = await start(id, operator);
     expect(answer.statusCode).toBe(409);
     expect(answer.json().code).toBe('printing');
+  });
+});
+
+describe('the bed a printer really has', () => {
+  let plain: string;
+
+  beforeAll(async () => {
+    ({ id: plain } = await farm.addPrinter('Plain'));
+  });
+
+  const refusalsOf = async (id: string, versionId: string) =>
+    (await send('GET', `/api/printers/${id}/start-preview?versionId=${versionId}`, operator)).json()
+      .refusals;
+
+  it('a file past the catalog bed starts on a printer whose limits reach it', async () => {
+    const { id, sim } = await farm.addPrinter('Widened');
+    const reaching = await plateReaching('Long wand', 229);
+    expect(await refusalsOf(id, reaching.versionId)).toContain('bed_too_small');
+    sim.setStatus({ toolhead: { axis_maximum: [230, 230, 250, 0] } });
+    await until('the wider limits', () => {
+      return farm.t.farm.view(id)?.snapshot.axisLimits?.maxX === 230;
+    });
+    expect(await refusalsOf(id, reaching.versionId)).toEqual([]);
+  });
+
+  it('printers of one profile are checked each by its own limits', async () => {
+    const wide = await farm.addPrinter('Wide');
+    const narrow = await farm.addPrinter('Narrow');
+    const reaching = await plateReaching('Bell wand', 210);
+    wide.sim.setStatus({ toolhead: { axis_maximum: [230, 230, 250, 0] } });
+    narrow.sim.setStatus({ toolhead: { axis_maximum: [200, 200, 250, 0] } });
+    await until('the narrow limits', () => {
+      return farm.t.farm.view(narrow.id)?.snapshot.axisLimits?.maxX === 200;
+    });
+    await until('the wide limits', () => {
+      return farm.t.farm.view(wide.id)?.snapshot.axisLimits?.maxX === 230;
+    });
+    expect(await refusalsOf(wide.id, reaching.versionId)).toEqual([]);
+    expect(await refusalsOf(narrow.id, reaching.versionId)).toContain('bed_too_small');
+  });
+
+  it('a plate refused on its own account says why, past the printable list', async () => {
+    const id = plain;
+    const reaching = await plateReaching('Too long wand', 229);
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    expect(answer.printable.map((choice: { plateId: string }) => choice.plateId)).not.toContain(
+      reaching.id,
+    );
+    expect(answer.refused).toContainEqual({
+      plateId: reaching.id,
+      versionId: reaching.versionId,
+      refusals: ['bed_too_small'],
+      bedOverrun: { axis: 'x', side: 'max', objectsMm: 229, printerMm: 220 },
+    });
+  });
+
+  it('the start preview gives the same numbers', async () => {
+    const id = plain;
+    const reaching = await plateReaching('Another long wand', 225);
+    const answer = await send(
+      'GET',
+      `/api/printers/${id}/start-preview?versionId=${reaching.versionId}`,
+      operator,
+    );
+    expect(answer.json().bedOverrun).toEqual({
+      axis: 'x',
+      side: 'max',
+      objectsMm: 225,
+      printerMm: 220,
+    });
+  });
+
+  it('a plate of another profile and a plate without a printable version say why', async () => {
+    const id = plain;
+    const other = await farm.t.models.createProfile({
+      modelId: (await farm.t.models.listModels())[0]?.id ?? '',
+      name: 'Kitten Mini 0.8',
+      variant: '0.8',
+      nozzleDiameters: [0.8],
+    });
+    const foreign = await farm.t.plates.create({
+      name: 'Kitten plate',
+      printerProfileId: other.id,
+      requiredTags: [],
+    });
+    const empty = await farm.t.plates.create({
+      name: 'Empty plate',
+      printerProfileId: farm.catTower,
+      requiredTags: [],
+    });
+    const { refused } = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    expect(refused).toContainEqual({
+      plateId: foreign.id,
+      versionId: null,
+      refusals: ['other_profile'],
+      bedOverrun: null,
+    });
+    expect(refused).toContainEqual({
+      plateId: empty.id,
+      versionId: null,
+      refusals: ['not_printable'],
+      bedOverrun: null,
+    });
+  });
+
+  it('a version newer than the printable one says it cannot print', async () => {
+    const id = plain;
+    const printable = await farm.plateOf('Wand with a bare version');
+    const bare = await farm.t.plates.addVersion(printable.id, {
+      yields: { [farm.handle]: 4 },
+      slots: [{ slot: 0, filamentProfileId: farm.pla, grams: 41.3 }],
+      bedTempC: 60,
+      durationS: null,
+    });
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    expect(answer.printable).toContainEqual(
+      expect.objectContaining({ plateId: printable.id, versionId: printable.versionId }),
+    );
+    expect(answer.refused).toContainEqual({
+      plateId: printable.id,
+      versionId: bare.id,
+      refusals: ['not_printable'],
+      bedOverrun: null,
+    });
   });
 });

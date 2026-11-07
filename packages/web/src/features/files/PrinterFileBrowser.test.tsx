@@ -179,6 +179,123 @@ describe('PrinterFileBrowser', () => {
     });
   });
 
+  describe('while a file comes from the printer', () => {
+    /** Answers the import only when told to, as a printer takes its time over a file. */
+    function slowImport(props: Partial<PrinterFileBrowserProps> = {}) {
+      const release = Promise.withResolvers<void>();
+      const answers = fakeFetch((_method, path, body, query) => {
+        if (path === '/api/auth/me') return { status: 200, body: me({ permissions: STAFF }) };
+        if (path === `/api/printers/${LUNA}/gcode-files`) {
+          return { status: 200, body: query.get('dir') === 'Cat Café' ? CAFE : ROOT };
+        }
+        if (path === `/api/printers/${LUNA}/gcode-files/import`) {
+          const { paths } = body as { paths: string[] };
+          return {
+            status: 200,
+            body: { results: paths.map((p) => ({ path: p, error: 'not_found' })) },
+          };
+        }
+        if (path === '/api/uploads') return { status: 200, body: [] };
+        return { status: 404 };
+      });
+      const imports = () => answers.calls.filter((call) => call.path.endsWith('/import'));
+      const fetch = Object.assign(
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (url.endsWith('/import')) await release.promise;
+          return answers(input, init);
+        },
+        { calls: answers.calls },
+      );
+      renderInApp(
+        <PrinterFileBrowser
+          printerId={LUNA}
+          printerName="Luna"
+          mode="manage"
+          onPrintOnce={() => {}}
+          {...props}
+        />,
+        { fetch, clock: new FakeClock(TEST_NOW) },
+      );
+      return { release, imports };
+    }
+
+    const row = async (name: string) =>
+      (await screen.findByText(name)).closest('li') as HTMLElement;
+
+    it('Link goes busy at once and says what it does', async () => {
+      const user = userEvent.setup();
+      slowImport();
+      const bell = await row('cat-bell-x6.gcode');
+      await user.click(within(bell).getByRole('button', { name: 'Link to a plate…' }));
+      expect(
+        within(bell).getByRole('button', { name: /Fetching the file from Luna…/ }),
+      ).toBeInTheDocument();
+      expect(within(bell).getByRole('button', { name: 'Print once' })).toBeDisabled();
+      expect(within(bell).getByRole('checkbox')).toBeDisabled();
+    });
+
+    it('a second press sends nothing, and no other Link starts meanwhile', async () => {
+      const user = userEvent.setup();
+      const { release, imports } = slowImport();
+      const bell = await row('cat-bell-x6.gcode');
+      const cube = await row('calibration-cube.gcode');
+      await user.dblClick(within(bell).getByRole('button', { name: 'Link to a plate…' }));
+      const other = within(cube).getByRole('button', { name: 'Link to a plate…' });
+      expect(other).toBeDisabled();
+      expect(within(cube).getByRole('button', { name: 'Print once' })).toBeEnabled();
+      await user.click(other);
+      release.resolve();
+      expect(
+        await screen.findByText('cat-bell-x6.gcode is no longer on Luna.'),
+      ).toBeInTheDocument();
+      expect(imports()).toHaveLength(1);
+    });
+
+    it('the row is free again when the printer answers', async () => {
+      const user = userEvent.setup();
+      const { release } = slowImport();
+      const bell = await row('cat-bell-x6.gcode');
+      await user.click(within(bell).getByRole('button', { name: 'Link to a plate…' }));
+      release.resolve();
+      expect(await within(bell).findByRole('button', { name: 'Link to a plate…' })).toBeEnabled();
+      expect(within(bell).getByRole('button', { name: 'Print once' })).toBeEnabled();
+    });
+
+    it('Link on a ticked file leaves the Import button alone', async () => {
+      const user = userEvent.setup();
+      slowImport();
+      const bell = await row('cat-bell-x6.gcode');
+      await user.click(within(bell).getByRole('checkbox'));
+      await user.click(screen.getByRole('checkbox', { name: 'Import calibration-cube.gcode' }));
+      await user.click(within(bell).getByRole('button', { name: 'Link to a plate…' }));
+      expect(screen.getByRole('button', { name: 'Import 2 files' })).toBeDisabled();
+    });
+
+    it('Import stays busy after a move to another folder', async () => {
+      const user = userEvent.setup();
+      slowImport({ mode: 'import' });
+      await user.click(await screen.findByRole('checkbox', { name: 'Import cat-bell-x6.gcode' }));
+      await user.click(screen.getByRole('button', { name: 'Import 1 file' }));
+      await user.click(screen.getByRole('button', { name: /Cat Café/ }));
+      expect(
+        screen.getByRole('button', { name: /Fetching the file from Luna…/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('Import says how many files are coming', async () => {
+      const user = userEvent.setup();
+      slowImport({ mode: 'import' });
+      await user.click(await screen.findByRole('checkbox', { name: 'Import cat-bell-x6.gcode' }));
+      await user.click(screen.getByRole('checkbox', { name: 'Import calibration-cube.gcode' }));
+      await user.click(screen.getByRole('button', { name: 'Import 2 files' }));
+      expect(
+        screen.getByRole('button', { name: /Fetching 2 files from Luna…/ }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Import cat-bell-x6.gcode' })).toBeDisabled();
+    });
+  });
+
   it('a recorded file in pick mode chooses its plate', async () => {
     const user = userEvent.setup();
     const onChoosePlate = vi.fn();

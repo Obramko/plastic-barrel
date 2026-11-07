@@ -105,6 +105,17 @@ describe('Moonraker adapter', () => {
     expect(snapshot.job).toMatchObject({ state: 'printing', progress: 0.1 });
   });
 
+  it('reports how far the printer reaches, and reads it again after Klipper restarts', async () => {
+    const { sim, waitFor } = await connect();
+    const snapshot = await waitFor(online, 'online');
+    expect(snapshot.axisLimits).toEqual({ minX: 0, minY: 0, maxX: 220, maxY: 220 });
+    sim.setKlippy('disconnected');
+    await waitFor((s) => s.axisLimits === null, 'the limits gone with Klipper');
+    sim.setStatus({ toolhead: { axis_maximum: [230, 230, 250, 0] } });
+    sim.setKlippy('ready');
+    await waitFor((s) => s.axisLimits?.maxX === 230, 'the wider limits');
+  });
+
   it('stops retrying after a wrong API key', async () => {
     const { sim, waitFor } = await connect('dog-key');
     await waitFor((s) => s.connection === 'auth_failed', 'auth_failed');

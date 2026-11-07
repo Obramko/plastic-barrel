@@ -1093,6 +1093,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         print_stats: null,
         virtual_sdcard: ['progress', 'is_active'],
         display_status: ['progress', 'message'],
+        toolhead: ['axis_minimum', 'axis_maximum'],
       };
       for (const name of objects) {
         if (heaterKind(name) !== null) subscription[name] = ['temperature', 'target', 'power'];

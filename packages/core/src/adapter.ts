@@ -240,6 +240,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
     heaters: [],
     sensors: [],
     filamentSensors: [],
+    axisLimits: null,
     health: { host: null, drivers: [], softwareWarnings: [] },
   };
 }

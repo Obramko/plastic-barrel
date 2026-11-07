@@ -136,6 +136,32 @@ describe('toSnapshot', () => {
   });
 });
 
+describe('axis limits', () => {
+  const toolhead = { axis_minimum: [-4, 0, -2, 0], axis_maximum: [230, 225, 250, 0] };
+
+  it('reads the X and Y travel Klipper reports', () => {
+    expect(toSnapshot({ toolhead }, meta).axisLimits).toEqual({
+      minX: -4,
+      minY: 0,
+      maxX: 230,
+      maxY: 225,
+    });
+  });
+
+  it('is null without a toolhead, with odd limits, or an empty range', () => {
+    expect(toSnapshot({}, meta).axisLimits).toBeNull();
+    expect(toSnapshot({ toolhead: { axis_minimum: 'x' } }, meta).axisLimits).toBeNull();
+    const flat = { axis_minimum: [0, 0, 0], axis_maximum: [0, 220, 250] };
+    expect(toSnapshot({ toolhead: flat }, meta).axisLimits).toBeNull();
+  });
+
+  it('says nothing of limits it remembers from before a connection or Klipper went away', () => {
+    const gone = { ...meta, connection: 'unreachable' as const, klippy: null };
+    expect(toSnapshot({ toolhead }, gone).axisLimits).toBeNull();
+    expect(toSnapshot({ toolhead }, { ...meta, klippy: 'shutdown' }).axisLimits).toBeNull();
+  });
+});
+
 describe('temperature sensors', () => {
   it('tells MCU and host sensors from the config', () => {
     expect(

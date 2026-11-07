@@ -1,16 +1,20 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  type BedOverrun,
+  bedOverrun,
   type Clock,
   emergencyStopRefusal,
   type FarmRuntime,
   fileProfileNote,
   fileStartRefusals,
   type LotFilament,
+  objectOutlines,
   orderAccepts,
   type PowerBudget,
   PrinterFileError,
   type PrinterView,
   printableVersion,
+  printerBed,
   proposeAllocation,
   type RunSlot,
   remaining,
@@ -65,12 +69,27 @@ const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T)
 const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
 const Refusals = Type.Array(Type.String(), {
   description:
-    'Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`.',
+    'Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`.',
 });
 const Hurdles = Type.Array(Type.String(), {
   description:
     'What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`.',
 });
+
+const Overrun = Nullable(
+  Type.Object(
+    {
+      axis: Type.Union([Type.Literal('x'), Type.Literal('y')]),
+      side: Type.Union([Type.Literal('min'), Type.Literal('max')]),
+      objectsMm: Type.Number({ description: 'How far the objects go on that side.' }),
+      printerMm: Type.Number({ description: 'How far the printer’s bed goes on that side.' }),
+    },
+    {
+      description:
+        'Where the objects pass the edge of the bed by the most. Null when they stay inside its bounding box, as objects that only meet an excluded area do.',
+    },
+  ),
+);
 
 const PlateChoice = Type.Object({
   plateId: Type.String({ format: 'uuid' }),
@@ -131,6 +150,7 @@ const Preview = Type.Object({
   power: Nullable(Type.Object({ free: Type.Boolean(), source: Type.String() })),
   hurdles: Hurdles,
   refusals: Refusals,
+  bedOverrun: Overrun,
   batches: Type.Array(
     Type.Object({
       orderId: Type.String(),
@@ -196,6 +216,11 @@ async function profileOf(deps: PrintStartDeps, view: PrinterView) {
   };
 }
 
+/** A refusal that needs no look at a version's objects. */
+function noVersion(refusal: StartRefusal) {
+  return { refusals: [refusal], bedOverrun: null };
+}
+
 /** The filament loaded, as a run records it for its first slot; later slots are unknown (Part 1). */
 function slotsOf(view: PrinterView, count: number): RunSlot[] {
   const { spool } = view;
@@ -216,10 +241,13 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   const signedIn = { permission: 'authenticated' } as const;
 
   /** The refusals of a version on a printer; the printer's own state is `printerRefusals`. */
-  async function versionRefusals(view: PrinterView, versionId: string): Promise<StartRefusal[]> {
+  async function versionRefusals(
+    view: PrinterView,
+    versionId: string,
+  ): Promise<{ refusals: StartRefusal[]; bedOverrun: BedOverrun | null }> {
     const version = await deps.plates.version(versionId);
     const plate = version === null ? null : await deps.plates.get(version.plateId);
-    if (version === null || plate === null) return ['no_file'];
+    if (version === null || plate === null) return noVersion('no_file');
     const [objects, upload, profile, open, writesAllowed] = await Promise.all([
       deps.plateFiles.objects(versionId),
       deps.uploads.byVersion(versionId),
@@ -227,7 +255,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       deps.runs.open(view.id),
       deps.writesAllowed(view.id),
     ]);
-    return startRefusals({
+    const refusals = startRefusals({
       view,
       profile,
       version: {
@@ -240,6 +268,17 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       openRun: open !== null,
       writesAllowed,
     });
+    const overrun =
+      profile === null
+        ? null
+        : bedOverrun(objectOutlines(objects), printerBed(profile.bed, view.snapshot.axisLimits));
+    return { refusals, bedOverrun: overrun };
+  }
+
+  /** Why a plate is not for this printer, without reading a version of another profile. */
+  async function plateRefusals(view: PrinterView, profileId: string, versionId: string | null) {
+    if (profileId !== view.profileId) return noVersion('other_profile');
+    return versionId === null ? noVersion('not_printable') : versionRefusals(view, versionId);
   }
 
   async function printerRefusals(view: PrinterView): Promise<StartRefusal[]> {
@@ -281,11 +320,19 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'The plates this printer can print, each with its newest printable version (M2b spec 5.1). Plates it cannot print are not listed. `refusals` say why the printer itself takes no start now, `hurdles` what a person settles first. 404 `printer_not_found`.',
+          'The plates this printer can print, each with its newest printable version (M2b spec 5.1), in `printable`. `refused` holds every other plate with its own reasons, for a client that was asked for that plate by name: `versionId` is its newest printable version, null without one. A version newer than that one has an entry of its own with `not_printable`. A plate of another profile says only `other_profile`. `refusals` say why the printer itself takes no start now, `hurdles` what a person settles first. 404 `printer_not_found`.',
         params: IdParams,
         response: {
           200: Type.Object({
             printable: Type.Array(PlateChoice),
+            refused: Type.Array(
+              Type.Object({
+                plateId: Type.String({ format: 'uuid' }),
+                versionId: Nullable(Type.String({ format: 'uuid' })),
+                refusals: Refusals,
+                bedOverrun: Overrun,
+              }),
+            ),
             hurdles: Hurdles,
             refusals: Refusals,
           }),
@@ -301,12 +348,20 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const refusals = await printerRefusals(view);
       const held = await deps.printerFiles.forPrinter(view.id);
       const printable = [];
+      const refused = [];
       for (const plate of await deps.plates.list()) {
-        if (plate.printerProfileId !== view.profileId) continue;
         const version = printableVersion(plate.versions);
-        if (version === null) continue;
-        const own = await versionRefusals(view, version.id);
-        if (own.some((refusal) => !refusals.includes(refusal))) continue;
+        const own = await plateRefusals(view, plate.printerProfileId, version?.id ?? null);
+        // A version newer than the printable one, just linked without a print time, says so itself.
+        for (const { id, number } of plate.versions) {
+          if (number <= (version?.number ?? 0)) continue;
+          const lacking = await plateRefusals(view, plate.printerProfileId, null);
+          refused.push({ plateId: plate.id, versionId: id, ...lacking });
+        }
+        if (version === null || own.refusals.some((refusal) => !refusals.includes(refusal))) {
+          refused.push({ plateId: plate.id, versionId: version?.id ?? null, ...own });
+          continue;
+        }
         const { thumbnail } = await deps.plateFiles.files(version.id);
         printable.push({
           plateId: plate.id,
@@ -320,7 +375,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           onPrinter: held.some((file) => file.versionId === version.id),
         });
       }
-      return { printable, hurdles: startHurdles(view), refusals };
+      return { printable, refused, hurdles: startHurdles(view), refusals };
     },
   );
 
@@ -372,6 +427,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           batches: [],
           names: { parts: {}, profiles: {} },
           refusals: await printerRefusals(view),
+          bedOverrun: null,
           file: {
             sizeBytes: file.sizeBytes,
             modifiedAt: file.modifiedAt,
@@ -448,7 +504,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             profiles.flatMap((profile) => (profile === null ? [] : [[profile.id, profile.name]])),
           ),
         },
-        refusals: await versionRefusals(view, version.id),
+        ...(await versionRefusals(view, version.id)),
       };
     },
   );
@@ -581,7 +637,9 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         return reply.code(409).send(fail(hurdle, `The printer waits for a person: ${hurdle}`));
       }
       const refusals =
-        version === null ? await printerRefusals(view) : await versionRefusals(view, version.id);
+        version === null
+          ? await printerRefusals(view)
+          : (await versionRefusals(view, version.id)).refusals;
       const refusal = refusals[0];
       if (refusal !== undefined) {
         return reply.code(409).send(fail(refusal as ErrorCode, `Refused: ${refusal}`));

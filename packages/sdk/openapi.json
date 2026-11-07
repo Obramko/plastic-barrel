@@ -8921,6 +8921,7 @@
                           "heaters",
                           "sensors",
                           "filamentSensors",
+                          "axisLimits",
                           "health"
                         ],
                         "properties": {
@@ -9159,6 +9160,37 @@
                               }
                             },
                             "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                          },
+                          "axisLimits": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "minX",
+                                  "minY",
+                                  "maxX",
+                                  "maxY"
+                                ],
+                                "properties": {
+                                  "minX": {
+                                    "type": "number"
+                                  },
+                                  "minY": {
+                                    "type": "number"
+                                  },
+                                  "maxX": {
+                                    "type": "number"
+                                  },
+                                  "maxY": {
+                                    "type": "number"
+                                  }
+                                },
+                                "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "health": {
                             "type": "object",
@@ -10192,6 +10224,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -10430,6 +10463,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -11949,6 +12013,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -12187,6 +12252,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -13417,6 +13513,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -13655,6 +13752,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -18106,6 +18234,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -18344,6 +18473,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -20246,6 +20406,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -20484,6 +20645,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -21656,6 +21848,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -21894,6 +22087,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -23055,6 +23279,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -23293,6 +23518,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -24454,6 +24710,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -24692,6 +24949,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -25842,6 +26130,7 @@
                           "heaters",
                           "sensors",
                           "filamentSensors",
+                          "axisLimits",
                           "health"
                         ],
                         "properties": {
@@ -26080,6 +26369,37 @@
                               }
                             },
                             "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                          },
+                          "axisLimits": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "minX",
+                                  "minY",
+                                  "maxX",
+                                  "maxY"
+                                ],
+                                "properties": {
+                                  "minX": {
+                                    "type": "number"
+                                  },
+                                  "minY": {
+                                    "type": "number"
+                                  },
+                                  "maxX": {
+                                    "type": "number"
+                                  },
+                                  "maxY": {
+                                    "type": "number"
+                                  }
+                                },
+                                "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "health": {
                             "type": "object",
@@ -27232,6 +27552,7 @@
                           "heaters",
                           "sensors",
                           "filamentSensors",
+                          "axisLimits",
                           "health"
                         ],
                         "properties": {
@@ -27470,6 +27791,37 @@
                               }
                             },
                             "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                          },
+                          "axisLimits": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "minX",
+                                  "minY",
+                                  "maxX",
+                                  "maxY"
+                                ],
+                                "properties": {
+                                  "minX": {
+                                    "type": "number"
+                                  },
+                                  "minY": {
+                                    "type": "number"
+                                  },
+                                  "maxX": {
+                                    "type": "number"
+                                  },
+                                  "maxY": {
+                                    "type": "number"
+                                  }
+                                },
+                                "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "health": {
                             "type": "object",
@@ -29582,6 +29934,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -29820,6 +30173,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -85856,6 +86240,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -86094,6 +86479,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -87717,6 +88133,7 @@
                         "heaters",
                         "sensors",
                         "filamentSensors",
+                        "axisLimits",
                         "health"
                       ],
                       "properties": {
@@ -87955,6 +88372,37 @@
                             }
                           },
                           "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "health": {
                           "type": "object",
@@ -134151,7 +134599,7 @@
         "tags": [
           "print runs"
         ],
-        "description": "The plates this printer can print, each with its newest printable version (M2b spec 5.1). Plates it cannot print are not listed. `refusals` say why the printer itself takes no start now, `hurdles` what a person settles first. 404 `printer_not_found`.",
+        "description": "The plates this printer can print, each with its newest printable version (M2b spec 5.1), in `printable`. `refused` holds every other plate with its own reasons, for a client that was asked for that plate by name: `versionId` is its newest printable version, null without one. A version newer than that one has an entry of its own with `not_printable`. A plate of another profile says only `other_profile`. `refusals` say why the printer itself takes no start now, `hurdles` what a person settles first. 404 `printer_not_found`.",
         "parameters": [
           {
             "schema": {
@@ -134172,6 +134620,7 @@
                   "type": "object",
                   "required": [
                     "printable",
+                    "refused",
                     "hurdles",
                     "refusals"
                   ],
@@ -134235,6 +134684,101 @@
                         }
                       }
                     },
+                    "refused": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "plateId",
+                          "versionId",
+                          "refusals",
+                          "bedOverrun"
+                        ],
+                        "properties": {
+                          "plateId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "versionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "refusals": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`."
+                          },
+                          "bedOverrun": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "axis",
+                                  "side",
+                                  "objectsMm",
+                                  "printerMm"
+                                ],
+                                "properties": {
+                                  "axis": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "x"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "y"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "side": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "min"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "max"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "objectsMm": {
+                                    "type": "number",
+                                    "description": "How far the objects go on that side."
+                                  },
+                                  "printerMm": {
+                                    "type": "number",
+                                    "description": "How far the printer’s bed goes on that side."
+                                  }
+                                },
+                                "description": "Where the objects pass the edge of the bed by the most. Null when they stay inside its bounding box, as objects that only meet an excluded area do."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
                     "hurdles": {
                       "type": "array",
                       "items": {
@@ -134247,7 +134791,7 @@
                       "items": {
                         "type": "string"
                       },
-                      "description": "Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`."
+                      "description": "Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`."
                     }
                   }
                 }
@@ -134508,6 +135052,7 @@
                     "power",
                     "hurdles",
                     "refusals",
+                    "bedOverrun",
                     "batches",
                     "names"
                   ],
@@ -134726,7 +135271,66 @@
                       "items": {
                         "type": "string"
                       },
-                      "description": "Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`."
+                      "description": "Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`."
+                    },
+                    "bedOverrun": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "axis",
+                            "side",
+                            "objectsMm",
+                            "printerMm"
+                          ],
+                          "properties": {
+                            "axis": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "x"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "y"
+                                  ]
+                                }
+                              ]
+                            },
+                            "side": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "min"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "max"
+                                  ]
+                                }
+                              ]
+                            },
+                            "objectsMm": {
+                              "type": "number",
+                              "description": "How far the objects go on that side."
+                            },
+                            "printerMm": {
+                              "type": "number",
+                              "description": "How far the printer’s bed goes on that side."
+                            }
+                          },
+                          "description": "Where the objects pass the edge of the bed by the most. Null when they stay inside its bounding box, as objects that only meet an excluded area do."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "batches": {
                       "type": "array",

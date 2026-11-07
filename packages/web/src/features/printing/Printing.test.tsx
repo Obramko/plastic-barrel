@@ -1,6 +1,7 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
@@ -11,6 +12,7 @@ const LUNA = '00000000-0000-4000-8000-00000000aaaa';
 const WANDS_PLATE = '00000000-0000-4000-8000-00000000bbb1';
 const WANDS = '00000000-0000-4000-8000-00000000ccc1';
 const LINKED = '00000000-0000-4000-8000-00000000ccc2';
+const TOO_LONG = '00000000-0000-4000-8000-00000000ccc3';
 const HANDLE = '00000000-0000-4000-8000-00000000ddd1';
 const BASE = '00000000-0000-4000-8000-00000000ddd2';
 const STAFF = [
@@ -74,12 +76,27 @@ function preview(change: Record<string, unknown> = {}) {
   };
 }
 
+/** The flow reopened for a version linked after its plates were read, as Link and print does. */
+function LinkedLater({ onReady }: { onReady: (link: () => void) => void }) {
+  const [versionId, setVersionId] = useState<string | undefined>(undefined);
+  onReady(() => setVersionId(LINKED));
+  return (
+    <PrintFlow
+      key={versionId ?? 'picker'}
+      printerId={LUNA}
+      onClose={() => {}}
+      {...(versionId === undefined ? {} : { startWithVersion: versionId })}
+    />
+  );
+}
+
 function open(
   options: {
     permissions?: string[];
     props?: Partial<PrintFlowProps>;
     preview?: Record<string, unknown>;
     view?: Parameters<typeof printer>[0];
+    refused?: Record<string, unknown>[];
   } = {},
 ) {
   let view = printer({ id: LUNA, name: 'Luna', ...options.view });
@@ -89,7 +106,15 @@ function open(
     }
     if (path === '/api/printers') return { status: 200, body: [view] };
     if (path === `/api/printers/${LUNA}/plates`) {
-      return { status: 200, body: { printable: [choice, linked], hurdles: [], refusals: [] } };
+      return {
+        status: 200,
+        body: {
+          printable: [choice, linked],
+          refused: options.refused ?? [],
+          hurdles: [],
+          refusals: [],
+        },
+      };
     }
     if (path === `/api/printers/${LUNA}/start-preview`) {
       return {
@@ -209,6 +234,121 @@ describe('printing from a printer’s page', () => {
     expect(await screen.findByRole('heading', { name: 'Print Bell on Luna' })).toBeInTheDocument();
   });
 
+  it('a plate past the printer’s reach says how far each goes', async () => {
+    const bedOverrun = { axis: 'x', side: 'max', objectsMm: 229, printerMm: 220 };
+    open({
+      props: { startWithVersion: TOO_LONG },
+      refused: [
+        {
+          plateId: WANDS_PLATE,
+          versionId: TOO_LONG,
+          refusals: ['bed_too_small', 'too_many_tools'],
+          bedOverrun,
+        },
+      ],
+    });
+    expect(
+      await screen.findByText('The objects reach 229 mm on X, and Luna reaches 220 mm.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('This file needs more tools than Luna has.')).toBeInTheDocument();
+    expect(screen.queryByText('This plate cannot print on Luna now.')).toBeNull();
+  });
+
+  it('objects below the origin say where they start', async () => {
+    const bedOverrun = { axis: 'y', side: 'min', objectsMm: -6.5, printerMm: 0 };
+    open({
+      props: { startWithVersion: TOO_LONG },
+      refused: [
+        { plateId: WANDS_PLATE, versionId: TOO_LONG, refusals: ['bed_too_small'], bedOverrun },
+      ],
+    });
+    expect(
+      await screen.findByText('The objects start at -6.5 mm on Y, and Luna starts at 0 mm.'),
+    ).toBeInTheDocument();
+  });
+
+  it('a bed refusal without numbers keeps the plain line', async () => {
+    open({
+      props: { startWithVersion: TOO_LONG },
+      refused: [
+        {
+          plateId: WANDS_PLATE,
+          versionId: TOO_LONG,
+          refusals: ['bed_too_small'],
+          bedOverrun: null,
+        },
+      ],
+    });
+    expect(
+      await screen.findByText('The objects of this file do not fit the bed of Luna.'),
+    ).toBeInTheDocument();
+  });
+
+  it('a version just linked that cannot print says what it lacks', async () => {
+    open({
+      props: { startWithVersion: TOO_LONG },
+      refused: [
+        {
+          plateId: WANDS_PLATE,
+          versionId: TOO_LONG,
+          refusals: ['not_printable'],
+          bedOverrun: null,
+        },
+      ],
+    });
+    expect(
+      await screen.findByText('This version has no file, print time or bed temperature.'),
+    ).toBeInTheDocument();
+  });
+
+  it('a plate the list does not know keeps the general line', async () => {
+    open({ props: { startWithVersion: TOO_LONG } });
+    expect(await screen.findByText('This plate cannot print on Luna now.')).toBeInTheDocument();
+  });
+
+  it('a version just linked waits for the list to be read again', async () => {
+    const release = Promise.withResolvers<void>();
+    let reads = 0;
+    const answers = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me({ permissions: STAFF }) };
+      if (path === '/api/printers') {
+        return { status: 200, body: [printer({ id: LUNA, name: 'Luna' })] };
+      }
+      if (path === `/api/printers/${LUNA}/plates`) {
+        const printable = reads > 1 ? [choice, linked] : [choice];
+        return { status: 200, body: { printable, refused: [], hurdles: [], refusals: [] } };
+      }
+      if (path === `/api/printers/${LUNA}/start-preview`) return { status: 200, body: preview() };
+      return { status: 404 };
+    });
+    const fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.endsWith('/plates')) {
+          reads += 1;
+          if (reads > 1) await release.promise;
+        }
+        return answers(input, init);
+      },
+      { calls: answers.calls },
+    );
+    let link = () => {};
+    renderInApp(
+      <LinkedLater
+        onReady={(linkNow) => {
+          link = linkNow;
+        }}
+      />,
+      { fetch, clock: new FakeClock(TEST_NOW) },
+    );
+    await screen.findByText('Handle and base');
+    act(() => link());
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    expect(screen.queryByText('This plate cannot print on Luna now.')).toBeNull();
+    release.resolve();
+    expect(await screen.findByRole('heading', { name: 'Print Bell on Luna' })).toBeInTheDocument();
+  });
+
   it('Link and print lists the printers of the plate’s profile, then starts on the one picked', async () => {
     const user = userEvent.setup();
     const fetch = fakeFetch((_method, path) => {
@@ -223,7 +363,10 @@ describe('printing from a printer’s page', () => {
         };
       }
       if (path === `/api/printers/${LUNA}/plates`) {
-        return { status: 200, body: { printable: [choice], hurdles: [], refusals: [] } };
+        return {
+          status: 200,
+          body: { printable: [choice], refused: [], hurdles: [], refusals: [] },
+        };
       }
       if (path === `/api/printers/${LUNA}/start-preview`) return { status: 200, body: preview() };
       return { status: 404 };

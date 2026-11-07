@@ -7,8 +7,10 @@ import type { OrderBook } from '../production/order-book.ts';
 import type { RoleSlot, VersionSlot } from '../production/plates.ts';
 import {
   bedFits,
+  bedOverrun,
   fileProfileNote,
   fileStartRefusals,
+  printerBed,
   proposeAllocation,
   spoolWarnings,
   startHurdles,
@@ -18,9 +20,16 @@ import {
 const BED = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
 const CAT_TOWER = { id: 'cat-tower', extruders: 1, bed: BED };
 const TWINS = { id: 'cat-tower', extruders: 2, bed: BED };
+const REACH_230 = { minX: 0, minY: 0, maxX: 230, maxY: 230 };
 
 function view(change: Partial<PrinterView> = {}): PrinterView {
-  return { mode: 'manual', needsCheck: null, state: 'idle', ...change } as PrinterView;
+  return {
+    mode: 'manual',
+    needsCheck: null,
+    state: 'idle',
+    snapshot: { axisLimits: null },
+    ...change,
+  } as PrinterView;
 }
 
 function version(change = {}) {
@@ -44,6 +53,93 @@ const refusals = (versionChange = {}, change = {}) =>
     ...change,
   });
 
+describe('printerBed', () => {
+  it('a rectangular catalog bed gives way to the reported limits, its exclusion kept', () => {
+    const purge: [number, number][] = [
+      [0, 0],
+      [20, 0],
+      [20, 20],
+      [0, 20],
+    ];
+    expect(printerBed({ ...BED, exclude: purge }, { ...REACH_230, minX: -4 })).toEqual({
+      polygon: [
+        [-4, 0],
+        [230, 0],
+        [230, 230],
+        [-4, 230],
+      ],
+      exclude: purge,
+      maxHeight: 250,
+    });
+  });
+
+  it('without limits the catalog bed stays', () => {
+    expect(printerBed(BED, null)).toBe(BED);
+  });
+
+  it('a round bed stays, as a delta reports the square around it', () => {
+    const round = {
+      polygon: Array.from({ length: 16 }, (_, index): [number, number] => {
+        const angle = (index / 16) * 2 * Math.PI;
+        return [100 * Math.cos(angle), 100 * Math.sin(angle)];
+      }),
+      exclude: [],
+      maxHeight: 250,
+    };
+    const square = { minX: -100, minY: -100, maxX: 100, maxY: 100 };
+    expect(printerBed(round, square)).toBe(round);
+  });
+});
+
+describe('bedOverrun', () => {
+  it('names the far edge the objects pass, with both numbers', () => {
+    expect(
+      bedOverrun(
+        [
+          [
+            [10, 10],
+            [229, 50],
+          ],
+        ],
+        BED,
+      ),
+    ).toEqual({
+      axis: 'x',
+      side: 'max',
+      objectsMm: 229,
+      printerMm: 220,
+    });
+  });
+
+  it('names the near edge for objects below the origin', () => {
+    expect(
+      bedOverrun(
+        [
+          [
+            [10, -6],
+            [50, 50],
+          ],
+        ],
+        BED,
+      ),
+    ).toEqual({
+      axis: 'y',
+      side: 'min',
+      objectsMm: -6,
+      printerMm: 0,
+    });
+  });
+
+  it('takes the axis passed by the most', () => {
+    expect(bedOverrun([[[225, 240]]], BED)).toMatchObject({ axis: 'y', objectsMm: 240 });
+  });
+
+  it('has nothing to say about objects inside the outline', () => {
+    expect(bedOverrun([[[10, 10]]], BED)).toBeNull();
+    expect(bedOverrun([], BED)).toBeNull();
+  });
+});
+
 describe('startRefusals', () => {
   it('a printable plate on a free printer has no refusals', () => {
     expect(refusals()).toEqual([]);
@@ -59,6 +155,24 @@ describe('startRefusals', () => {
 
   it('objects past the bed edge are refused', () => {
     expect(refusals({ objects: [{ outline: [[300, 10]] }] })).toContain('bed_too_small');
+  });
+
+  it('a printer that reaches past the catalog bed takes objects up to its own limit', () => {
+    const wide = view({ snapshot: { axisLimits: REACH_230 } } as Partial<PrinterView>);
+    const answer = refusals({ objects: [{ outline: [[229, 10]] }] }, { view: wide });
+    expect(answer).not.toContain('bed_too_small');
+  });
+
+  it('a printer that reaches less than the catalog bed refuses what the bed would hold', () => {
+    const narrow = view({
+      snapshot: { axisLimits: { minX: 0, minY: 0, maxX: 200, maxY: 200 } },
+    } as Partial<PrinterView>);
+    const answer = refusals({ objects: [{ outline: [[210, 10]] }] }, { view: narrow });
+    expect(answer).toContain('bed_too_small');
+  });
+
+  it('a printer that reports nothing is checked against the catalog bed', () => {
+    expect(refusals({ objects: [{ outline: [[229, 10]] }] })).toContain('bed_too_small');
   });
 
   it('a two-tool file is refused on a one-tool profile', () => {

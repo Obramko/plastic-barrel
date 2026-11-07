@@ -341,6 +341,7 @@ function defaultObjects(): ObjectState {
     print_stats: { state: 'standby', filename: '', print_duration: 0, total_duration: 0 },
     virtual_sdcard: { progress: 0, is_active: false, file_position: 0, file_size: 0 },
     display_status: { progress: 0, message: null },
+    toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0] },
     heater_bed: { temperature: 22, target: 0, power: 0 },
     extruder: { temperature: 22, target: 0, power: 0 },
     'temperature_sensor mcu_temp': {

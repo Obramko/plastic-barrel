@@ -501,6 +501,21 @@ export const PrinterView = Type.Object({
           'when the printer has none.',
       },
     ),
+    axisLimits: Nullable(
+      Type.Object(
+        {
+          minX: Type.Number(),
+          minY: Type.Number(),
+          maxX: Type.Number(),
+          maxY: Type.Number(),
+        },
+        {
+          description:
+            'The rectangle the toolhead may reach, in millimetres, as the printer reports it now; ' +
+            'null while it is offline or reports nothing.',
+        },
+      ),
+    ),
     health: Type.Object(
       {
         host: Nullable(

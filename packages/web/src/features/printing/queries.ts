@@ -6,6 +6,10 @@ import { type Api, ApiError } from '../../app/api.ts';
 export type PrinterPlates =
   paths['/api/printers/{id}/plates']['get']['responses'][200]['content']['application/json'];
 export type PlateChoice = PrinterPlates['printable'][number];
+/** A plate this printer does not take, with its own reasons. */
+export type RefusedPlate = PrinterPlates['refused'][number];
+/** Where a file's objects pass the printer's bed; null when no edge says it. */
+export type BedOverrun = RefusedPlate['bedOverrun'];
 /** What the start dialog shows. */
 export type StartPreview =
   paths['/api/printers/{id}/start-preview']['get']['responses'][200]['content']['application/json'];

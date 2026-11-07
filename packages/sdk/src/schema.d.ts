@@ -1777,6 +1777,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -1991,6 +1997,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -2251,6 +2263,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -2542,6 +2560,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -3282,6 +3306,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -3565,6 +3595,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -3797,6 +3833,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -4032,6 +4074,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -4267,6 +4315,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -4500,6 +4554,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -4733,6 +4793,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -5143,6 +5209,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -15881,6 +15953,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -16164,6 +16242,12 @@ export interface paths {
                                     enabled: boolean;
                                     filamentDetected: boolean;
                                 }[];
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
                                 /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
                                 health: {
                                     host: {
@@ -25747,7 +25831,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The plates this printer can print, each with its newest printable version (M2b spec 5.1). Plates it cannot print are not listed. `refusals` say why the printer itself takes no start now, `hurdles` what a person settles first. 404 `printer_not_found`. */
+        /** @description The plates this printer can print, each with its newest printable version (M2b spec 5.1), in `printable`. `refused` holds every other plate with its own reasons, for a client that was asked for that plate by name: `versionId` is its newest printable version, null without one. A version newer than that one has an entry of its own with `not_printable`. A plate of another profile says only `other_profile`. `refusals` say why the printer itself takes no start now, `hurdles` what a person settles first. 404 `printer_not_found`. */
         get: {
             parameters: {
                 query?: never;
@@ -25779,9 +25863,24 @@ export interface paths {
                                 /** @description Whether the printer holds this version’s file. */
                                 onPrinter: boolean;
                             }[];
+                            refused: {
+                                /** Format: uuid */
+                                plateId: string;
+                                versionId: string | null;
+                                /** @description Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`. */
+                                refusals: string[];
+                                bedOverrun: {
+                                    axis: "x" | "y";
+                                    side: "min" | "max";
+                                    /** @description How far the objects go on that side. */
+                                    objectsMm: number;
+                                    /** @description How far the printer’s bed goes on that side. */
+                                    printerMm: number;
+                                } | null;
+                            }[];
                             /** @description What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`. */
                             hurdles: string[];
-                            /** @description Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`. */
+                            /** @description Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`. */
                             refusals: string[];
                         };
                     };
@@ -25881,8 +25980,16 @@ export interface paths {
                             } | null;
                             /** @description What a person settles in the check window first (M2b spec 5.4): `needs_check`, `not_cleared`. */
                             hurdles: string[];
-                            /** @description Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`. */
+                            /** @description Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`. */
                             refusals: string[];
+                            bedOverrun: {
+                                axis: "x" | "y";
+                                side: "min" | "max";
+                                /** @description How far the objects go on that side. */
+                                objectsMm: number;
+                                /** @description How far the printer’s bed goes on that side. */
+                                printerMm: number;
+                            } | null;
                             /** @description The open batches a person may give each part to instead. */
                             batches: {
                                 orderId: string;

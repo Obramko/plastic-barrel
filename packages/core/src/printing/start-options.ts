@@ -1,5 +1,6 @@
-import type { BedGeometry, BedPoint } from '../bed.ts';
+import { type BedGeometry, type BedPoint, describeBed } from '../bed.ts';
 import type { PrinterView } from '../hooks.ts';
+import type { AxisLimits } from '../printer.ts';
 import type { LotFilament } from '../production/colour-rules.ts';
 import type { FilamentProfile } from '../production/model.ts';
 import {
@@ -19,6 +20,8 @@ export type StartRefusal =
   /** Part 1 starts one spool only; gone in Task 6.4. */
   | 'several_tools'
   | 'no_file'
+  /** The version lacks a file, a print time or a bed temperature. */
+  | 'not_printable'
   | 'waiting_upload'
   | 'copy_mode'
   | 'offline'
@@ -70,6 +73,36 @@ function onEdge(point: BedPoint, polygon: BedPoint[]): boolean {
   });
 }
 
+/** Where objects leave a bed: the side of an axis, how far they go and how far the bed does. */
+export interface BedOverrun {
+  axis: 'x' | 'y';
+  side: 'min' | 'max';
+  objectsMm: number;
+  printerMm: number;
+}
+
+/**
+ * The edge of the bed's bounding box the objects pass by the most; null when they stay inside it,
+ * which an object that only meets an excluded area or a round bed's curve does.
+ */
+export function bedOverrun(outlines: BedPoint[][], bed: BedGeometry): BedOverrun | null {
+  const points = outlines.flat();
+  if (points.length === 0) return null;
+  const { originX, originY, width, depth } = describeBed(bed.polygon);
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  const edges: BedOverrun[] = [
+    { axis: 'x', side: 'max', objectsMm: Math.max(...xs), printerMm: originX + width },
+    { axis: 'y', side: 'max', objectsMm: Math.max(...ys), printerMm: originY + depth },
+    { axis: 'x', side: 'min', objectsMm: Math.min(...xs), printerMm: originX },
+    { axis: 'y', side: 'min', objectsMm: Math.min(...ys), printerMm: originY },
+  ];
+  const past = (edge: BedOverrun) =>
+    edge.side === 'max' ? edge.objectsMm - edge.printerMm : edge.printerMm - edge.objectsMm;
+  const worst = edges.toSorted((a, b) => past(b) - past(a))[0];
+  return worst !== undefined && past(worst) > 0 ? worst : null;
+}
+
 /** Whether every outline lies on the bed and off its excluded area. */
 export function bedFits(outlines: BedPoint[][], bed: BedGeometry): boolean {
   return outlines.every((outline) =>
@@ -78,6 +111,24 @@ export function bedFits(outlines: BedPoint[][], bed: BedGeometry): boolean {
       return onBed && (bed.exclude.length === 0 || !inside(point, bed.exclude));
     }),
   );
+}
+
+/**
+ * The bed a file must fit on this printer: the limits it reports, wider or narrower than the catalog
+ * says, or the catalog's bed when it reports none (spec 5.3). A bed that is no rectangle stays, as
+ * limits only tell the box around it: a delta reports the square around its circle. The excluded
+ * area stays either way.
+ */
+export function printerBed(bed: BedGeometry, limits: AxisLimits | null): BedGeometry {
+  if (limits === null || describeBed(bed.polygon).shape !== 'rectangle') return bed;
+  const { minX, minY, maxX, maxY } = limits;
+  const polygon: BedPoint[] = [
+    [minX, minY],
+    [maxX, minY],
+    [maxX, maxY],
+    [minX, maxY],
+  ];
+  return { ...bed, polygon };
 }
 
 function printerRefusals(input: {
@@ -97,6 +148,11 @@ function printerRefusals(input: {
   return refusals;
 }
 
+/** The outlines of a file's objects that have one. */
+export function objectOutlines(objects: Array<{ outline: BedPoint[] | null }>): BedPoint[][] {
+  return objects.flatMap((object) => (object.outline === null ? [] : [object.outline]));
+}
+
 /** What stops this version on this printer, with the reason shown (spec 5.3). */
 export function startRefusals(input: {
   view: PrinterView;
@@ -112,14 +168,12 @@ export function startRefusals(input: {
   openRun: boolean;
   writesAllowed: boolean;
 }): StartRefusal[] {
-  const { profile, version } = input;
+  const { view, profile, version } = input;
   const refusals: StartRefusal[] = [];
   if (profile?.id !== version.plateProfileId) refusals.push('other_profile');
   if (profile !== null) {
-    const outlines = version.objects.flatMap((object) =>
-      object.outline === null ? [] : [object.outline],
-    );
-    if (!bedFits(outlines, profile.bed)) refusals.push('bed_too_small');
+    const bed = printerBed(profile.bed, view.snapshot.axisLimits);
+    if (!bedFits(objectOutlines(version.objects), bed)) refusals.push('bed_too_small');
     const tools = version.slots.filter((slot) => slot.feed === 'tool').length;
     if (tools > profile.extruders) refusals.push('too_many_tools');
     else if (tools > 1) refusals.push('several_tools');

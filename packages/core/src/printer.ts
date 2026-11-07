@@ -91,6 +91,14 @@ export interface JobSnapshot {
   pauseCause: PauseCause | null;
 }
 
+/** The rectangle a printer's toolhead may reach, in G-code coordinates and millimetres. */
+export interface AxisLimits {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
 /** What an adapter knows about a printer right now, in our own terms. */
 export interface PrinterSnapshot {
   connection: ConnectionState;
@@ -100,6 +108,8 @@ export interface PrinterSnapshot {
   heaters: HeaterReading[];
   sensors: SensorReading[];
   filamentSensors: FilamentSensorReading[];
+  /** What the printer reports it can reach; null while it is offline or reports nothing. */
+  axisLimits: AxisLimits | null;
   health: PrinterHealth;
 }
 

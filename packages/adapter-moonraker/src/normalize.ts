@@ -1,4 +1,5 @@
 import type {
+  AxisLimits,
   BedMeshReading,
   Camera,
   Capability,
@@ -274,6 +275,16 @@ function normalisedPower(raw: number | null, maxPower: number | null): number | 
   return maxPower !== null && maxPower > 0 ? raw / maxPower : raw;
 }
 
+/** X and Y of `toolhead.axis_minimum` and `axis_maximum`, coordinates that start x, y, z. */
+function axisLimitsFrom(toolhead: Record<string, unknown> | undefined): AxisLimits | null {
+  const lowest = numbers(toolhead?.axis_minimum);
+  const highest = numbers(toolhead?.axis_maximum);
+  const [minX = null, minY = null] = lowest ?? [];
+  const [maxX = null, maxY = null] = highest ?? [];
+  if (minX === null || minY === null || maxX === null || maxY === null) return null;
+  return minX < maxX && minY < maxY ? { minX, minY, maxX, maxY } : null;
+}
+
 export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnapshot {
   const printStats = status.print_stats ?? {};
   const rawState = String(printStats.state ?? 'standby');
@@ -343,6 +354,11 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
     heaters,
     sensors,
     filamentSensors,
+    // The status outlives a lost connection, and a Klipper that is down may come back with a new config.
+    axisLimits:
+      meta.connection === 'online' && meta.klippy === 'ready'
+        ? axisLimitsFrom(status.toolhead)
+        : null,
     health: { host: meta.host, drivers, softwareWarnings: meta.softwareWarnings },
   };
 }

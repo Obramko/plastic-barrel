@@ -455,6 +455,12 @@ These refuse the start, with the reason shown:
 - a printer that is offline, printing, paused, heating for someone else or out of service;
 - a file that sets copy or mirror mode (decision 9).
 
+The printer's bed in the first line is what that printer reaches: the rectangle of Klipper's
+`toolhead.axis_minimum` and `axis_maximum`, wider or narrower than the catalog's bed, since two printers
+of one profile may differ. The catalog's bed counts for a printer that is offline or reports no limits,
+and for a bed that is no rectangle, because limits only tell the box around it: a delta reports the
+square around its circle. The catalog's excluded area counts either way.
+
 ### 5.4 Plate not cleared, printer needs a check
 
 When the plate is not marked cleared or the printer needs a check ({4.1.4}), the start dialog does not

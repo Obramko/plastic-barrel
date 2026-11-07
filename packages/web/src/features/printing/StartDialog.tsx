@@ -135,7 +135,7 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
           )}
           {refusals.map((refusal) => (
             <Alert key={refusal} tone="error">
-              {refusalText(refusal)}
+              {refusalText(refusal, data?.bedOverrun)}
             </Alert>
           ))}
           {data?.file !== undefined && <FileNote printerName={printerName} note={data.file.note} />}
@@ -188,7 +188,7 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
               />
             </>
           )}
-          {refused !== null && <Alert tone="error">{refusalText(refused)}</Alert>}
+          {refused !== null && <Alert tone="error">{refusalText(refused, data?.bedOverrun)}</Alert>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="quiet" onPress={onClose}>
               <Trans>Cancel</Trans>
