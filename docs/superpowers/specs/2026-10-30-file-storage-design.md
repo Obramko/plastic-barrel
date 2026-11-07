@@ -359,6 +359,7 @@ Main design 4.6.1, 4.15.3, 3.2c, 9.4 and 9.6 are updated to say this.
 | Printer history (F32) | Attaches thumbnails and, if needed, gcode to a history entry. It decides how long entries live and detaches when it removes them. |
 | Manager health tab (F31) | Reads `stats()`. |
 | Configuration backups (4.15) | Kind `config`, described in section 10. |
+| Gcode compression ({12.4bl}) | Compresses gcode above the backends and adds `file_damaged`; see `2026-11-07-gcode-compression-design.md`. |
 | A future S3 backend | Implements the backend capabilities, adds its own settings, gets `redirect` delivery. No caller changes. |
 
 No hooks are added now. A consumer knows when it stored a file. Events can be added when something needs

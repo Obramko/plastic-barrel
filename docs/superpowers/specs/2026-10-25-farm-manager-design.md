@@ -1590,7 +1590,14 @@ thumbnail beside it, for plates whose object names do not say what they are. M2b
 {12.4bk} Exporting a file that OrcaSlicer imports as a printer profile, with the slicer address and its
 key already filled in.
 
-{12.4bl} Compressing the gcode files the manager stores.
+{12.4bl} Compressing the gcode files the manager stores. Designed in
+`2026-11-07-gcode-compression-design.md`.
+
+{12.4bm} Keeping one copy of a plate version's gcode. Each version stores its original and a marked copy
+that differs by one line, so half of the gcode on a farm is duplicate bytes. The manager could keep the
+marked copy's hash alone and build the file from the original when it sends it, which halves what
+compression leaves. The marker's code would then have to stay byte-stable for good: a marked file built
+differently no longer matches its hash, and the printer refuses it. Raised by the owner on 7 November 2026.
 
 {12.5} Doubtful: a customer portal.
 
