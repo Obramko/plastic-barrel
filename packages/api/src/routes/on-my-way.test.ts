@@ -118,6 +118,7 @@ beforeAll(async () => {
     lastJobState: null,
     lastKlippy: null,
     finishedAt: null,
+    pause: null,
   });
   await t.farm.reload(tiger.id);
   tigerId = tiger.id;

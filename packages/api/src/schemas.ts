@@ -275,6 +275,7 @@ export const PrinterLogEntry = Type.Object({
       'klipper_restart',
       'firmware_restart',
       'heaters_off',
+      'paused',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -288,7 +289,8 @@ export const PrinterLogEntry = Type.Object({
       '`archived` and `restored` are the moments someone moved the printer to the archive or ' +
       'back, named in `subject`. `emergency_stop` is the moment someone stopped the printer ' +
       'from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted ' +
-      'it from there, each named in `subject`.',
+      'it from there, each named in `subject`. `paused` is no trouble either: a pause of the ' +
+      'job, from when the manager saw it begin to when the print resumed or ended.',
   }),
   subject: Nullable(
     Type.String({
@@ -296,7 +298,8 @@ export const PrinterLogEntry = Type.Object({
         'What it is about when a printer can have several, such as `stepper_x` or a sensor; for ' +
         '`config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
-        '`firmware_restart` the username of the person.',
+        '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
+        '`jam`, when known.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {
@@ -648,7 +651,8 @@ export const Notification = Type.Object({
       description:
         'Why: for `needs_check` the reason for the check, such as `first_connection`; for ' +
         '`printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` ' +
-        'for `catalog_rate_limited`; null for other kinds.',
+        'for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or ' +
+        '`jam`, when known; null for other kinds.',
     }),
   ),
   hold: Nullable(

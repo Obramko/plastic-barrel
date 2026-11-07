@@ -95,6 +95,47 @@ describe('PrinterRepository', () => {
     expect((await printers.get(created.id))?.place).toBeNull();
   });
 
+  it('keeps the current pause across a read', async () => {
+    const created = await printers.create({
+      name: 'Paused Mittens',
+      adapter: 'moonraker',
+      baseUrl: 'http://mittens.local',
+      apiKey: null,
+    });
+    const since = new Date('2026-11-03T14:20:00Z');
+    const runtime = {
+      mode: 'auto',
+      needsCheck: null,
+      everConnected: true,
+      plateCleared: true,
+      lastJobState: 'paused',
+      lastKlippy: 'ready',
+      finishedAt: null,
+    } as const;
+    expect((await printers.get(created.id))?.pause).toBeNull();
+    for (const pause of [
+      { since, cause: 'runout' },
+      { since, cause: 'jam' },
+      { since, cause: null },
+      null,
+    ] as const) {
+      await printers.updateRuntime(created.id, { ...runtime, pause });
+      expect((await printers.get(created.id))?.pause).toEqual(pause);
+    }
+  });
+
+  it('refuses a pause cause without a time', async () => {
+    const created = await printers.create({
+      name: 'Paused Socks',
+      adapter: 'moonraker',
+      baseUrl: 'http://socks.local',
+      apiKey: null,
+    });
+    await expect(
+      sql`update printers set pause_cause = 'runout' where id = ${created.id}`.execute(test.db),
+    ).rejects.toThrow(/printers_pause_cause_needs_time/);
+  });
+
   it('persists the runtime state', async () => {
     const created = await printers.create({
       name: 'Tiger',
@@ -111,6 +152,7 @@ describe('PrinterRepository', () => {
       lastJobState: 'cancelled',
       lastKlippy: 'ready',
       finishedAt: new Date('2026-10-26T01:10:00Z'),
+      pause: null,
     });
     expect(await printers.get(created.id)).toMatchObject({
       lastJobState: 'cancelled',
@@ -138,6 +180,7 @@ describe('PrinterRepository', () => {
       lastJobState: 'standby',
       lastKlippy: 'ready',
       finishedAt: null,
+      pause: null,
     });
     expect((await printers.get(created.id))?.needsCheck).toEqual({ reason: 'preheat_timeout' });
   });
@@ -595,6 +638,7 @@ describe('archiving printers', () => {
       lastJobState: null,
       lastKlippy: 'ready',
       finishedAt: null,
+      pause: null,
     });
     await printers.archive(cat.id, { at: archiveAt });
     const restored = await printers.restore(cat.id, {});

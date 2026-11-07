@@ -17870,15 +17870,16 @@
                           "emergency_stop",
                           "klipper_restart",
                           "firmware_restart",
-                          "heaters_off"
+                          "heaters_off",
+                          "paused"
                         ],
-                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`."
+                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended."
                       },
                       "subject": {
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and `firmware_restart` the username of the person."
+                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `config_changed` the paths of the files, comma-separated; for `light_stuck_on` the name of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and `firmware_restart` the username of the person; for `paused` its cause, `runout` or `jam`, when known."
                           },
                           {
                             "type": "null"
@@ -111444,7 +111445,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "Why: for `needs_check` the reason for the check, such as `first_connection`; for `printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` for `catalog_rate_limited`; null for other kinds."
+                            "description": "Why: for `needs_check` the reason for the check, such as `first_connection`; for `printer_warning` the condition, such as `driver_overheated`; `token` or `anonymous` for `catalog_rate_limited`; for `print_paused` the cause of the pause, `runout` or `jam`, when known; null for other kinds."
                           },
                           {
                             "type": "null"
@@ -111713,6 +111714,8 @@
                               "online",
                               "warning_cleared",
                               "hold_ended",
+                              "resumed",
+                              "print_ended",
                               "printer_removed",
                               "printer_archived"
                             ],

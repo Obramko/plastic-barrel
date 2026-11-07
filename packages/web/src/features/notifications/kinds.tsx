@@ -35,6 +35,7 @@ export function useKindLook(): (kind: string) => KindLook {
     },
     print_failed: { text: t`Print failed`, icon: MisuseOutline, tone: 'text-err' },
     print_cancelled: { text: t`Print cancelled`, icon: WarningAlt, tone: 'text-check' },
+    print_paused: { text: t`Print paused`, icon: PauseOutline, tone: 'text-check' },
     needs_check: { text: t`Needs a check`, icon: WarningAlt, tone: 'text-check' },
     printer_offline: { text: t`Went offline`, icon: ConnectionSignalOff, tone: 'text-off' },
     printer_online: { text: t`Back online`, icon: ConnectionSignal, tone: 'text-done' },
@@ -92,6 +93,8 @@ export function useClosedText(): (closedReason: string | null) => string {
     online: t`back online`,
     warning_cleared: t`the warning cleared`,
     hold_ended: t`the clearing hold ended`,
+    resumed: t`the print resumed`,
+    print_ended: t`the print ended`,
     printer_removed: t`the printer was removed`,
     printer_archived: t`the printer was archived`,
   };
@@ -236,6 +239,10 @@ export function useNotificationText(): (
     light_stuck_on: t`Could not switch the light off`,
     spoolman_mismatch: t`The printer uses another Spoolman than the farm`,
   };
+  const pauses: Record<string, string> = {
+    runout: t`Print paused: out of filament`,
+    jam: t`Print paused: filament stuck`,
+  };
   const limits: Record<string, string> = {
     anonymous: t`GitHub limited the printer database import. A GitHub token in Farm settings raises the limit.`,
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
@@ -251,7 +258,9 @@ export function useNotificationText(): (
           ? warnings[reason]
           : kind === 'catalog_rate_limited'
             ? limits[reason]
-            : undefined) ??
+            : kind === 'print_paused'
+              ? pauses[reason]
+              : undefined) ??
     holdText({ kind, hold: hold ?? null }) ??
     look(kind).text;
 }

@@ -21,14 +21,19 @@ import {
   type StoredPrinter,
   type StoredRuntime,
 } from './farm.ts';
-import { type OpenWarning, type PrinterWarning, WARNING_QUIET_S } from './health.ts';
+import {
+  type OpenWarning,
+  type PrinterLogEvent,
+  type PrinterWarning,
+  WARNING_QUIET_S,
+} from './health.ts';
 import { type ClearingHold, HoldRuleError } from './hold.ts';
 import { createFarmHooks, type FarmNotification, type PrinterView } from './hooks.ts';
 import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from './host.ts';
 import type { Location } from './location.ts';
 import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
-import type { JobState, PrinterSnapshot } from './printer.ts';
+import type { JobState, PauseCause, PrinterSnapshot } from './printer.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
@@ -241,6 +246,21 @@ class MemoryStore implements FarmStore {
     return closed.map((n) => n.id);
   }
   log: Array<OpenWarning & { printerId: string; clearedAt: Date | null }> = [];
+  events: Array<{
+    printerId: string;
+    condition: PrinterLogEvent;
+    subject: string | null;
+    raisedAt: Date;
+    clearedAt: Date;
+  }> = [];
+  async addLogEvent(
+    printerId: string,
+    event: { condition: PrinterLogEvent; subject: string | null },
+    raisedAt: Date,
+    clearedAt: Date,
+  ): Promise<void> {
+    this.events.push({ printerId, ...event, raisedAt, clearedAt });
+  }
   async openWarnings(): Promise<Array<OpenWarning & { printerId: string }>> {
     return this.log.filter((entry) => entry.clearedAt === null);
   }
@@ -324,6 +344,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     lastJobState: null,
     lastKlippy: null,
     finishedAt: null,
+    pause: null,
     overrides: NO_OVERRIDES,
     ...overrides,
   };
@@ -730,6 +751,158 @@ describe('FarmRuntime', () => {
     await farm.whenIdle();
     expect(store.notifications.map((n) => n.kind)).toEqual(['print_finished']);
     expect(farm.view('a')?.state).toBe('awaiting_clear');
+  });
+
+  describe('pauses', () => {
+    function paused(cause: PauseCause | null = 'runout'): PrinterSnapshot {
+      const snapshot = online('paused');
+      return { ...snapshot, job: { ...snapshot.job, pauseCause: cause } };
+    }
+    const pausedKinds = (store: MemoryStore) =>
+      store.notifications.filter((notification) => notification.kind === 'print_paused');
+
+    it('notifies once when a print pauses, with the runout cause', async () => {
+      const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(paused());
+      adapter.push(paused());
+      await farm.whenIdle();
+      expect(pausedKinds(store)).toEqual([
+        expect.objectContaining({
+          reason: 'runout',
+          recipientIds: null,
+          toGroupChats: true,
+          toPrivateChats: false,
+          closedAt: null,
+        }),
+      ]);
+    });
+
+    it('notifies a pause without a cause with no reason', async () => {
+      const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(paused(null));
+      await farm.whenIdle();
+      expect(pausedKinds(store).map((notification) => notification.reason)).toEqual([null]);
+    });
+
+    it('closes the pause notification when the print resumes and logs the pause', async () => {
+      const { store, adapters, farm, clock } = await setup([printer('a', awaitingCheck)]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      const pausedAt = new Date('2026-10-26T14:20:00Z');
+      const resumedAt = new Date('2026-10-26T14:35:00Z');
+      clock.set(pausedAt);
+      adapter.push(paused());
+      await farm.whenIdle();
+      expect(store.events).toEqual([]);
+      clock.set(resumedAt);
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(pausedKinds(store)[0]?.closedReason).toBe('resumed');
+      expect(store.events).toEqual([
+        {
+          printerId: 'a',
+          condition: 'paused',
+          subject: 'runout',
+          raisedAt: pausedAt,
+          clearedAt: resumedAt,
+        },
+      ]);
+    });
+
+    it('closes it as ended when the print is cancelled while paused', async () => {
+      const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(paused());
+      adapter.push(online('cancelled'));
+      await farm.whenIdle();
+      expect(pausedKinds(store)[0]?.closedReason).toBe('print_ended');
+      expect(store.notifications.map((notification) => notification.kind)).toEqual(
+        expect.arrayContaining(['print_paused', 'print_cancelled']),
+      );
+    });
+
+    it('keeps the notification open while a paused printer is offline', async () => {
+      const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(paused());
+      adapter.push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      expect(pausedKinds(store)[0]?.closedAt).toBeNull();
+      expect(store.events).toEqual([]);
+    });
+
+    it('keeps the pause across a restart and waits since it began', async () => {
+      const since = new Date('2026-10-26T00:40:00Z');
+      const { store, adapters, farm } = await setup([
+        printer('a', {
+          everConnected: true,
+          lastJobState: 'paused',
+          lastKlippy: 'ready',
+          pause: { since, cause: 'runout' },
+        }),
+      ]);
+      fakeAdapter(adapters, 'a').push(paused());
+      await farm.whenIdle();
+      expect(store.notifications).toEqual([]);
+      expect(farm.view('a')?.waitingSince).toEqual(since);
+    });
+
+    it('waits since the pause after a restart also on a printer that needs a check', async () => {
+      const since = new Date('2026-10-26T00:40:00Z');
+      const { adapters, farm } = await setup([
+        printer('a', {
+          ...awaitingCheck,
+          lastJobState: 'paused',
+          lastKlippy: 'ready',
+          pause: { since, cause: 'runout' },
+        }),
+      ]);
+      expect(farm.view('a')?.waitingSince).toEqual(since);
+      fakeAdapter(adapters, 'a').push(paused());
+      await farm.whenIdle();
+      expect(farm.view('a')?.waitingSince).toEqual(since);
+    });
+
+    it('saves the pause once', async () => {
+      const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      const save = store.saveRuntime.bind(store);
+      let saves = 0;
+      store.saveRuntime = async (id, runtime) => {
+        saves += 1;
+        await save(id, runtime);
+      };
+      adapter.push(paused());
+      adapter.push(paused());
+      await farm.whenIdle();
+      expect(saves).toBe(1);
+      expect(store.saved.get('a')?.pause).toMatchObject({ cause: 'runout' });
+    });
+
+    it('logs nothing when the log cannot be written, and still closes the notification', async () => {
+      const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
+      const errors: string[] = [];
+      farm.setHookErrorHandler((_error, tap) => errors.push(tap));
+      store.addLogEvent = async () => {
+        throw new Error('disk full');
+      };
+      const adapter = fakeAdapter(adapters, 'a');
+      adapter.push(online('printing'));
+      adapter.push(paused());
+      adapter.push(online('printing'));
+      await farm.whenIdle();
+      expect(errors).toEqual(['printer-log']);
+      expect(pausedKinds(store)[0]?.closedReason).toBe('resumed');
+    });
   });
 
   it('reports printers going offline and back, but not the first connection', async () => {

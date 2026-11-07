@@ -47,6 +47,7 @@ async function waitingPrinter(name: string, placeId: string | null): Promise<voi
     lastJobState: null,
     lastKlippy: null,
     finishedAt: null,
+    pause: null,
   });
   await t.farm.reload(created.id);
 }

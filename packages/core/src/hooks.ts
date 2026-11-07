@@ -132,7 +132,8 @@ export interface PrinterView {
   endsAt: Date | null;
   /**
    * When the printer began to wait for a person (a check, a plate to clear or a pause), or null when
-   * it does not wait. Kept in memory only: after a restart it counts from when the manager started.
+   * it does not wait. Kept in memory, except for a pause, which counts from when it began (spec
+   * 4.8.7); any other wait counts from when the manager started after a restart.
    */
   waitingSince: Date | null;
   /**
@@ -163,6 +164,8 @@ export type NotificationKind =
   | 'print_finished'
   | 'print_failed'
   | 'print_cancelled'
+  /** A print paused (spec 4.8.7); `reason` is its cause, such as `runout`, when known. */
+  | 'print_paused'
   | 'needs_check'
   | 'printer_offline'
   | 'printer_online'
@@ -244,7 +247,8 @@ export interface FarmNotification {
   /**
    * Why: for `needs_check` the reason for the check, for `printer_warning` the condition; for
    * `catalog_rate_limited`, `token` when the refused requests carried a token and `anonymous` when
-   * not; for the `print_block_*` kinds the block's note; null for every other kind.
+   * not; for the `print_block_*` kinds the block's note; for `print_paused` the cause of the pause,
+   * such as `runout`, when known; null for every other kind.
    */
   reason: string | null;
   /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */

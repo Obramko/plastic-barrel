@@ -85,8 +85,16 @@ export class PrinterLogRepository {
     return row.id;
   }
 
-  /** Writes an event, cleared at once since it is a moment rather than lasting trouble. */
-  async addEvent(printerId: string, event: PrinterLogEventEntry, at: Date): Promise<string> {
+  /**
+   * Writes an event, cleared at once since it is a moment rather than lasting trouble; one that
+   * lasted, such as a pause, passes its end as `clearedAt`.
+   */
+  async addEvent(
+    printerId: string,
+    event: PrinterLogEventEntry,
+    at: Date,
+    clearedAt: Date = at,
+  ): Promise<string> {
     const row = await this.#db
       .insertInto('printer_log')
       .values({
@@ -97,7 +105,7 @@ export class PrinterLogRepository {
         message: null,
         value: null,
         raised_at: at,
-        cleared_at: at,
+        cleared_at: clearedAt,
       })
       .returning('id')
       .executeTakeFirstOrThrow();

@@ -28,6 +28,7 @@ export * from './light/settings.ts';
 export * from './location.ts';
 export * from './notification-closing.ts';
 export * from './on-my-way.ts';
+export * from './pause.ts';
 export * from './power-budget.ts';
 export * from './printer.ts';
 export * from './printing/index.ts';

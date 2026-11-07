@@ -293,6 +293,33 @@ describe('printer health', () => {
     expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
   });
 
+  it('shows a pause with its cause, from its start to its end', async () => {
+    const pause = (id: string, subject: string | null, raisedAt: string, clearedAt: string) => ({
+      ...shutdown,
+      id: `00000000-0000-4000-8000-0000000000${id}`,
+      condition: 'paused' as const,
+      subject,
+      severity: 'info' as const,
+      message: null,
+      raisedAt,
+      clearedAt,
+    });
+    renderInApp(<HealthPanel printer={mittens} />, {
+      clock,
+      fetch: serve([
+        pause('b1', 'runout', '2026-10-26T14:20:00.000Z', '2026-10-26T14:35:00.000Z'),
+        pause('b2', 'jam', '2026-10-26T13:00:00.000Z', '2026-10-26T13:05:00.000Z'),
+        pause('b3', null, '2026-10-26T12:00:00.000Z', '2026-10-26T12:05:00.000Z'),
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [runout, jam, unknown] = await within(region).findAllByRole('listitem');
+    expect(runout).toHaveTextContent('Paused: out of filament');
+    expect(runout).toHaveTextContent('From Oct 26, 14:20 to Oct 26, 14:35');
+    expect(jam).toHaveTextContent('Paused: filament stuck');
+    expect(unknown).toHaveTextContent(/^PausedFrom/);
+  });
+
   it('shows archiving, restoring and an emergency stop as moments with the person who did it', async () => {
     const moment = (
       id: string,

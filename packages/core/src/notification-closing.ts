@@ -8,6 +8,8 @@ export const CLOSE_REASONS = [
   'online',
   'warning_cleared',
   'hold_ended',
+  'resumed',
+  'print_ended',
   'printer_removed',
   'printer_archived',
 ] as const;
@@ -29,6 +31,7 @@ const HOLD_KINDS: ReadonlySet<NotificationKind> = new Set([
  */
 export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...PRINT_KINDS,
+  'print_paused',
   'needs_check',
   'printer_offline',
   'printer_warning',
@@ -40,6 +43,8 @@ export interface PrinterState {
   online: boolean;
   /** A print is running or paused on the plate. */
   printing: boolean;
+  /** The stored job state is `paused`, so it stays true while a paused printer is offline. */
+  paused: boolean;
   plateCleared: boolean;
   needsCheck: boolean;
   outOfService: boolean;
@@ -108,6 +113,9 @@ function ended(
     case 'print_cancelled':
       if (printer.printing || superseded) return 'print_started';
       return printer.plateCleared ? 'plate_cleared' : null;
+    case 'print_paused':
+      if (printer.paused) return null;
+      return printer.printing ? 'resumed' : 'print_ended';
     case 'needs_check':
       return printer.needsCheck ? null : 'checked';
     case 'printer_offline':

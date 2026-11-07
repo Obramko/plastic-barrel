@@ -7664,6 +7664,7 @@ msgstr "Pause the slideshow"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
+#: src/features/printer/HealthPanel.tsx
 #: src/features/printer/panels.tsx
 msgid "Paused"
 msgstr "Paused"
@@ -7687,6 +7688,14 @@ msgstr "Paused, filament stuck"
 #: src/features/farm/status.ts
 msgid "Paused, no filament"
 msgstr "Paused, no filament"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Paused: filament stuck"
+msgstr "Paused: filament stuck"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Paused: out of filament"
+msgstr "Paused: out of filament"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"
@@ -8008,6 +8017,18 @@ msgstr "Print on which printer?"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Print once"
 msgstr "Print once"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print paused"
+msgstr "Print paused"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print paused: filament stuck"
+msgstr "Print paused: filament stuck"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print paused: out of filament"
+msgstr "Print paused: out of filament"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
@@ -10452,9 +10473,17 @@ msgstr "The preview cannot say which filaments this rule accepts. You can still 
 msgid "The print did not start"
 msgstr "The print did not start"
 
+#: src/features/notifications/kinds.tsx
+msgid "the print ended"
+msgstr "the print ended"
+
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "The print is done. Nothing starts here until the plate is cleared."
+
+#: src/features/notifications/kinds.tsx
+msgid "the print resumed"
+msgstr "the print resumed"
 
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx

@@ -545,6 +545,8 @@ erDiagram
     timestamptz archived_at
     jsonb archived_from
     uuid files_from_printer_id FK
+    timestamptz paused_at
+    text pause_cause
   }
   products {
     uuid id PK
@@ -1264,7 +1266,7 @@ Events shown in the notification centre and sent to channels.
 | `printer_id` | `uuid` | yes |  | The printer it is about; null after the printer is deleted and for notifications about the whole farm, such as `catalog_rate_limited` and the clearing hold kinds. |
 | `printer_name` | `text` | no |  | Printer name at the time, kept when the printer is deleted; empty for notifications about the whole farm, such as a clearing hold. |
 | `created_at` | `timestamp with time zone` | no |  | When it happened. |
-| `reason` | `text` | yes |  | Why: for `needs_check` the reason for the check (such as `first_connection`), for `printer_warning` the condition (such as `driver_overheated`), for `catalog_rate_limited` `token` when the refused requests carried a token and `anonymous` when not; null for other kinds and for notifications stored before it was recorded. |
+| `reason` | `text` | yes |  | Why: for `needs_check` the reason for the check (such as `first_connection`), for `printer_warning` the condition (such as `driver_overheated`), for `catalog_rate_limited` `token` when the refused requests carried a token and `anonymous` when not, for `print_paused` the cause of the pause (`runout` or `jam`) when known; null for other kinds and for notifications stored before it was recorded. |
 | `hold_note` | `text` | yes |  | For `clearing_hold_set`, `clearing_hold_changed` and `clearing_hold_ended`: the hold’s note; null for other kinds. |
 | `hold_by` | `text` | yes |  | For the clearing hold kinds: who set, changed or ended the hold; null for other kinds and when the hold ran out at its end time. |
 | `hold_ends_at` | `timestamp with time zone` | yes |  | For the clearing hold kinds: when the hold ends or ended by itself; null for other kinds and for a hold without an end time. |
@@ -1272,7 +1274,7 @@ Events shown in the notification centre and sent to channels.
 | `recipient_ids` | `uuid[]` | yes |  | The people the notification is for (H10); the centre, the event stream and the bots show it only to them. Null means everyone, as for every notification before recipients existed. |
 | `to_group_chats` | `boolean` | no | `true` | Whether the group chats get it too: every group chat whose binding covers its subject. |
 | `closed_at` | `timestamp with time zone` | yes |  | When the state the notification describes ended and it closed by itself (notification cleanup spec 1.2); null while it is open and for kinds that never close. A closed notification stays in the history and is unread for nobody. |
-| `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, printer_removed or printer_archived; null while open. |
+| `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, resumed, print_ended, printer_removed or printer_archived; null while open. |
 | `upload` | `jsonb` | yes |  | The file, for `upload_waiting` and `plate_version_added`, as JSON: the upload, the file name, the plate, the version it became, the slicer, the reasons it waits and whether the slicer asked to print it; null for every other kind. |
 | `to_private_chats` | `boolean` | no | `true` | Whether the bots send it to private chats too: each recipient's own linked chat. False keeps it to the app and the group chats (spec 4.8.8). True for every notification stored before it was recorded. |
 
@@ -1781,19 +1783,19 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 
 ## printer_log
 
-The log of each printer: one row per warning, from when it was raised until it cleared, and one per change of its configuration files.
+The log of each printer: one row per warning, from when it was raised until it cleared, one per change of its configuration files, and one per pause of its job, written when the pause ends.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Log entry id. |
 | `printer_id` | `uuid` | no |  | The printer that reported it. |
-| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files. |
-| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated. Null otherwise. |
+| `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files; `paused` for a pause of the job. |
+| `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated; for `paused` the cause, `runout` or `jam`, when known. Null otherwise. |
 | `severity` | `text` | no |  | `warning` or `critical`; `info` for an entry that is no trouble, such as `config_changed`. |
 | `message` | `text` | yes |  | The printer's own words, such as Klipper's shutdown reason; null when it gave none. |
 | `value` | `double precision` | yes |  | The measured value, such as a temperature in °C, when there is one. |
 | `raised_at` | `timestamp with time zone` | no |  | When the manager first saw it. |
-| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written. |
+| `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written; for `paused` that is when the pause ended, and `raised_at` is when it began. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
@@ -1890,6 +1892,8 @@ A printer the farm manages, reached through one adapter.
 | `archived_at` | `timestamp with time zone` | yes |  | When the printer was archived; null while it is active. |
 | `archived_from` | `jsonb` | yes |  | Where the printer stood when it was archived, as {"placeName", "row", "column", "locationName"} copied at that moment (row and column 0-based, as place_row and place_column); null when it stood nowhere. For display only: deleting the place later changes nothing. |
 | `files_from_printer_id` | `uuid` | yes |  | The printer that owns the gcodes folder this printer shares; its printer_files rows count for both. Null for a printer with a folder of its own. The owner itself never has one, so there are no chains. |
+| `paused_at` | `timestamp with time zone` | yes |  | When the manager saw the printer's current pause begin, so the wait counts from it after a restart (spec 4.8.7); null while the job is not paused, and for a pause that began before it was recorded. |
+| `pause_cause` | `text` | yes |  | Why the current pause happened, as the readings showed it while it lasted: `runout` or `jam`; null when unknown or not paused. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
@@ -1901,6 +1905,8 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((files_from_printer_id <> id))`
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
 - Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text]))))`
+- Check: `CHECK ((pause_cause = ANY (ARRAY['runout'::text, 'jam'::text])))`
+- Check: `CHECK (((pause_cause IS NULL) OR (paused_at IS NOT NULL)))`
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`

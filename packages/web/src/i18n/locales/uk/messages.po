@@ -7664,6 +7664,7 @@ msgstr "Призупинити автопоказ"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
+#: src/features/printer/HealthPanel.tsx
 #: src/features/printer/panels.tsx
 msgid "Paused"
 msgstr "На паузі"
@@ -7687,6 +7688,14 @@ msgstr "На паузі, філамент застряг"
 #: src/features/farm/status.ts
 msgid "Paused, no filament"
 msgstr "На паузі, немає філаменту"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Paused: filament stuck"
+msgstr "На паузі: філамент застряг"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Paused: out of filament"
+msgstr "На паузі: закінчився філамент"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"
@@ -8008,6 +8017,18 @@ msgstr "На якому принтері друкувати?"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Print once"
 msgstr "Надрукувати один раз"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print paused"
+msgstr "Друк на паузі"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print paused: filament stuck"
+msgstr "Друк на паузі: філамент застряг"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print paused: out of filament"
+msgstr "Друк на паузі: закінчився філамент"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
@@ -10452,9 +10473,17 @@ msgstr "Попередній перегляд не може сказати, як
 msgid "The print did not start"
 msgstr "Друк не почався"
 
+#: src/features/notifications/kinds.tsx
+msgid "the print ended"
+msgstr "друк закінчився"
+
 #: src/features/printer/panels.tsx
 msgid "The print is done. Nothing starts here until the plate is cleared."
 msgstr "Друк завершено. Поки його не знято, тут нічого не запуститься."
+
+#: src/features/notifications/kinds.tsx
+msgid "the print resumed"
+msgstr "друк продовжено"
 
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx

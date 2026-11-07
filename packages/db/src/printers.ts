@@ -1,8 +1,10 @@
 import type {
+  CurrentPause,
   JobState,
   KlippyState,
   ManualFilament,
   NeedsCheckReason,
+  PauseCause,
   PrinterLocation,
   PrinterMode,
   PrinterPhoto,
@@ -57,6 +59,7 @@ export interface PrinterRecord {
   lastJobState: JobState | null;
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
+  pause: CurrentPause | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out for everyone. */
@@ -145,6 +148,10 @@ function toRecord(row: PrinterRow): PrinterRecord {
     lastJobState: row.last_job_state as JobState | null,
     lastKlippy: row.last_klippy as KlippyState | null,
     finishedAt: row.finished_at,
+    pause:
+      row.paused_at === null
+        ? null
+        : { since: row.paused_at, cause: row.pause_cause as PauseCause | null },
     hiddenTemperatureSeries: row.hidden_temperature_series,
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
@@ -646,6 +653,8 @@ export class PrinterRepository {
         last_job_state: runtime.lastJobState,
         last_klippy: runtime.lastKlippy,
         finished_at: runtime.finishedAt,
+        paused_at: runtime.pause?.since ?? null,
+        pause_cause: runtime.pause?.cause ?? null,
       })
       .where('id', '=', id)
       .execute();

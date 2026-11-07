@@ -119,6 +119,9 @@ export function useWarningText(): (warning: LogItem) => string {
         return warning.subject === null
           ? t`Firmware restarted`
           : t`Firmware restarted by ${subject}`;
+      case 'paused':
+        if (warning.subject === 'runout') return t`Paused: out of filament`;
+        return warning.subject === 'jam' ? t`Paused: filament stuck` : t`Paused`;
       case 'archived':
         return warning.subject === null ? t`Archived` : t`Archived by ${subject}`;
       case 'restored':

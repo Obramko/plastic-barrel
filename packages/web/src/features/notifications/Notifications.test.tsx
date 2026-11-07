@@ -206,6 +206,8 @@ const CLOSED_REASONS = [
   ['online', 'Oreo', 'back online', 'знову на зв’язку'],
   ['warning_cleared', 'Luna', 'the warning cleared', 'попередження зникло'],
   ['hold_ended', 'Ginger', 'the clearing hold ended', 'заборона зняття закінчилася'],
+  ['resumed', 'Pumpkin', 'the print resumed', 'друк продовжено'],
+  ['print_ended', 'Biscuit', 'the print ended', 'друк закінчився'],
   ['printer_removed', 'Tiger', 'the printer was removed', 'принтер вилучено'],
   ['printer_archived', 'Patches', 'the printer was archived', 'принтер в архіві'],
 ] as const;
@@ -596,6 +598,29 @@ describe('notifications', () => {
     const unread = [oreo, luna, ginger, ...mittensFailed].slice(0, count);
     renderNotifications(serve([...unread, tiger], { language: 'uk' }));
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('says why a print paused', async () => {
+    const paused = (id: number, printerName: string, reason: string | null) =>
+      notification({
+        id: idFor(5, id),
+        kind: 'print_paused',
+        printerName,
+        reason,
+      });
+    renderNotifications(
+      serve([paused(0, 'Mittens', 'runout'), paused(1, 'Socks', 'jam'), paused(2, 'Oreo', null)]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(await within(list).findByRole('link', { name: /^Mittens/ })).toHaveTextContent(
+      'Print paused: out of filament',
+    );
+    expect(within(list).getByRole('link', { name: /^Socks/ })).toHaveTextContent(
+      'Print paused: filament stuck',
+    );
+    const unknown = within(list).getByRole('link', { name: /^Oreo/ });
+    expect(unknown).toHaveTextContent('Print paused');
+    expect(unknown).not.toHaveTextContent('Print paused:');
   });
 
   describe('closed notifications', () => {

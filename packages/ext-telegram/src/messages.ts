@@ -236,6 +236,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_finished: (printer) => `${printer}: print finished`,
     print_failed: (printer) => `${printer}: print failed`,
     print_cancelled: (printer) => `${printer}: print cancelled`,
+    print_paused: (printer) => `${printer}: print paused`,
     needs_check: (printer) => `${printer}: needs a check`,
     printer_offline: (printer) => `${printer}: went offline`,
     printer_online: (printer) => `${printer}: back online`,
@@ -244,6 +245,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_finished: (printer) => `${printer}: друк завершено`,
     print_failed: (printer) => `${printer}: друк не вдався`,
     print_cancelled: (printer) => `${printer}: друк скасовано`,
+    print_paused: (printer) => `${printer}: друк на паузі`,
     needs_check: (printer) => `${printer}: потрібна перевірка`,
     printer_offline: (printer) => `${printer}: зник зі зв'язку`,
     printer_online: (printer) => `${printer}: знову на зв'язку`,
@@ -251,6 +253,12 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
 };
 
 /** What a `printer_warning` is about, by its condition (spec 4.13). */
+/** Why a print paused, after the line of `print_paused`. */
+const PAUSES: Record<Language, Record<string, string>> = {
+  en: { runout: 'out of filament', jam: 'filament stuck' },
+  uk: { runout: 'закінчився філамент', jam: 'філамент застряг' },
+};
+
 const WARNINGS: Record<Language, Record<string, string>> = {
   en: {
     host_under_voltage: 'low voltage on the host board',
@@ -409,6 +417,8 @@ export function notificationLine(
   }
   const farm = FARM_NOTIFICATIONS[language][kind];
   if (farm !== undefined) return farm(reason);
+  const pause = kind === 'print_paused' && reason !== null ? PAUSES[language][reason] : undefined;
+  if (pause !== undefined) return `${NOTIFICATIONS[language].print_paused?.(printer)}, ${pause}`;
   return NOTIFICATIONS[language][kind]?.(printer) ?? `${printer}: ${kind}`;
 }
 
@@ -533,6 +543,8 @@ const CLOSED: Record<Language, Record<string, string>> = {
     online: 'back online',
     warning_cleared: 'warning cleared',
     hold_ended: 'hold ended',
+    resumed: 'print resumed',
+    print_ended: 'print ended',
     printer_removed: 'printer removed',
     printer_archived: 'printer archived',
   },
@@ -543,6 +555,8 @@ const CLOSED: Record<Language, Record<string, string>> = {
     online: "знову на зв'язку",
     warning_cleared: 'попередження зникло',
     hold_ended: 'заборона зняття закінчилася',
+    resumed: 'друк продовжено',
+    print_ended: 'друк закінчився',
     printer_removed: 'принтер вилучено',
     printer_archived: 'принтер в архіві',
   },

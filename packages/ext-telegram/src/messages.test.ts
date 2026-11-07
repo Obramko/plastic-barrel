@@ -78,6 +78,17 @@ describe('notificationLine', () => {
     );
   });
 
+  it('names a paused print and its cause, in both languages', () => {
+    const line = (language: 'en' | 'uk', cause: string | null) =>
+      notificationLine(language, 'print_paused', 'Mittens', cause);
+    expect(line('en', null)).toBe('Mittens: print paused');
+    expect(line('uk', null)).toBe('Mittens: друк на паузі');
+    expect(line('en', 'runout')).toBe('Mittens: print paused, out of filament');
+    expect(line('uk', 'runout')).toBe('Mittens: друк на паузі, закінчився філамент');
+    expect(line('en', 'jam')).toBe('Mittens: print paused, filament stuck');
+    expect(line('uk', 'jam')).toBe('Mittens: друк на паузі, філамент застряг');
+  });
+
   it('still reads for a condition from a newer server', () => {
     expect(notificationLine('en', 'printer_warning', 'Socks', 'cat_on_the_bed')).toBe(
       'Socks: a hardware warning',
@@ -203,6 +214,8 @@ describe('closedSuffix', () => {
         'online',
         'warning_cleared',
         'hold_ended',
+        'resumed',
+        'print_ended',
         'printer_removed',
         'printer_archived',
       ].map((reason) => [closedSuffix('en', reason), closedSuffix('uk', reason)]),
@@ -213,6 +226,8 @@ describe('closedSuffix', () => {
       ['✓ back online', "✓ знову на зв'язку"],
       ['✓ warning cleared', '✓ попередження зникло'],
       ['✓ hold ended', '✓ заборона зняття закінчилася'],
+      ['✓ print resumed', '✓ друк продовжено'],
+      ['✓ print ended', '✓ друк закінчився'],
       ['✓ printer removed', '✓ принтер вилучено'],
       ['✓ printer archived', '✓ принтер в архіві'],
     ]);

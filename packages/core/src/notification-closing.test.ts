@@ -36,6 +36,7 @@ function notification(
 const waiting: PrinterState = {
   online: true,
   printing: false,
+  paused: false,
   plateCleared: false,
   needsCheck: false,
   outOfService: false,
@@ -67,6 +68,26 @@ describe('settlePrinter', () => {
     expect(settlePrinter([newer, older], waiting)).toEqual([
       { id: older.id, reason: 'print_started' },
     ]);
+  });
+
+  it('keeps a pause notification open while the printer is paused', () => {
+    const paused = notification('print_paused');
+    expect(settlePrinter([paused], { ...waiting, printing: true, paused: true })).toEqual([]);
+    expect(
+      settlePrinter([paused], { ...waiting, online: false, printing: true, paused: true }),
+    ).toEqual([]);
+  });
+
+  it('closes a pause notification as resumed when the print runs again', () => {
+    const paused = notification('print_paused');
+    expect(settlePrinter([paused], { ...waiting, printing: true })).toEqual([
+      { id: paused.id, reason: 'resumed' },
+    ]);
+  });
+
+  it('closes a pause notification as ended when the job is over', () => {
+    const paused = notification('print_paused');
+    expect(settlePrinter([paused], waiting)).toEqual([{ id: paused.id, reason: 'print_ended' }]);
   });
 
   it('closes a needs-check notification once the check is lifted', () => {

@@ -66,7 +66,9 @@ export type PrinterLogEvent =
   /** A person restarted Klipper and reset the boards from the manager; the subject names them. */
   | 'firmware_restart'
   /** A person switched every heater off (M2b spec 5.3); the subject names them. */
-  | 'heaters_off';
+  | 'heaters_off'
+  /** A pause of the job, from when the farm saw it begin to its end (spec 4.8.7); the subject is its cause. */
+  | 'paused';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */

@@ -23,6 +23,8 @@ export interface PrintersTable {
   last_job_state: string | null;
   last_klippy: string | null;
   finished_at: Date | null;
+  paused_at: Date | null;
+  pause_cause: string | null;
   profile_id: string | null;
   image_id: string | null;
   power_source_id: string | null;

@@ -141,6 +141,24 @@ describe('PrinterLogRepository', () => {
     await log.clear(open, at('13:30'));
   });
 
+  it('writes an event that lasted from one time to another', async () => {
+    const id = await log.addEvent(
+      mittens,
+      { condition: 'paused', subject: 'runout' },
+      at('14:20'),
+      at('14:35'),
+    );
+    const entries = await log.list(mittens, { limit: 50 });
+    expect(entries.find((entry) => entry.id === id)).toMatchObject({
+      condition: 'paused',
+      subject: 'runout',
+      severity: 'info',
+      raisedAt: at('14:20'),
+      clearedAt: at('14:35'),
+    });
+    expect((await log.open()).map((entry) => entry.id)).not.toContain(id);
+  });
+
   it('forgets the log of a deleted printer', async () => {
     await printers.archive(socks, { at: now });
     expect(await printers.deleteArchived(socks, now)).toBe('deleted');

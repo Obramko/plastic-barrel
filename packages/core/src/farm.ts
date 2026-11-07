@@ -24,6 +24,7 @@ import {
   detectWarnings,
   type HealthLimits,
   type OpenWarning,
+  type PrinterLogEvent,
   type PrinterWarning,
   WARNING_CONDITIONS,
   type WarningCondition,
@@ -67,8 +68,10 @@ import {
   settlePrinter,
 } from './notification-closing.ts';
 import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
+import { stepPause } from './pause.ts';
 import {
   applySnapshot,
+  type CurrentPause,
   clearNeedsCheck,
   clearPlate,
   decidesSight,
@@ -139,6 +142,7 @@ export interface StoredPrinter {
   lastJobState: JobState | null;
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
+  pause: CurrentPause | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -193,6 +197,16 @@ export interface FarmStore {
   /** Writes a new warning to the printer's error log and returns its id. */
   addWarning(printerId: string, warning: PrinterWarning, raisedAt: Date): Promise<string>;
   clearWarning(id: string, clearedAt: Date): Promise<void>;
+  /**
+   * Writes an event that lasted from `raisedAt` to `clearedAt` to the printer's log, such as a pause
+   * (spec 4.8.7). An event that is a moment passes the same time twice.
+   */
+  addLogEvent(
+    printerId: string,
+    event: { condition: PrinterLogEvent; subject: string | null },
+    raisedAt: Date,
+    clearedAt: Date,
+  ): Promise<void>;
   /** Gives a warning that is still open another subject; a closed one is left alone. */
   retitleWarning(id: string, subject: string): Promise<void>;
   /** Stores a bed measurement and returns its id. */
@@ -500,6 +514,7 @@ function printerState(entry: Entry): PrinterState {
     online: entry.snapshot.connection === 'online',
     // The stored job state, so a print that runs is known even before the printer answers again.
     printing: runtime.lastJobState === 'printing' || runtime.lastJobState === 'paused',
+    paused: runtime.lastJobState === 'paused',
     plateCleared: runtime.plateCleared,
     needsCheck: runtime.needsCheck !== null,
     outOfService: runtime.mode === 'out_of_service',
@@ -524,7 +539,9 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.plateCleared === b.plateCleared &&
     a.lastJobState === b.lastJobState &&
     a.lastKlippy === b.lastKlippy &&
-    a.finishedAt?.getTime() === b.finishedAt?.getTime()
+    a.finishedAt?.getTime() === b.finishedAt?.getTime() &&
+    a.pause?.since.getTime() === b.pause?.since.getTime() &&
+    a.pause?.cause === b.pause?.cause
   );
 }
 
@@ -1577,6 +1594,7 @@ export class FarmRuntime {
         lastJobState: printer.lastJobState,
         lastKlippy: printer.lastKlippy,
         finishedAt: printer.finishedAt,
+        pause: printer.pause,
       },
       capabilities: [],
       cameras: [],
@@ -1685,6 +1703,8 @@ export class FarmRuntime {
     if (previous.plateCleared && !next.plateCleared) {
       next = { ...next, finishedAt: this.#deps.clock.now() };
     }
+    const pause = stepPause(previous, next, snapshot, now);
+    next = pause.runtime;
     entry.snapshot = snapshot;
     entry.runtime = next;
     // Readings only mean something while Klipper runs; otherwise they are what Moonraker cached.
@@ -1718,6 +1738,18 @@ export class FarmRuntime {
         : undefined;
     if (finished !== undefined) {
       await this.#notify(entry, finished);
+    }
+    if (pause.ended !== null) {
+      const { cause, since } = pause.ended;
+      try {
+        const event = { condition: 'paused', subject: cause } as const;
+        await this.#deps.store.addLogEvent(entry.printer.id, event, since, now);
+      } catch (error) {
+        this.#hookError(error, 'printer-log');
+      }
+    }
+    if (pause.began) {
+      await this.#notify(entry, 'print_paused', null, null, { toPrivateChats: false });
     }
     if (previousConnection === 'online' && snapshot.connection === 'unreachable') {
       entry.unreachableSince = this.#deps.clock.now();
@@ -1975,7 +2007,8 @@ export class FarmRuntime {
   #trackWaiting(entry: Entry): void {
     const state = technicalState(entry.snapshot, entry.runtime);
     if (waitsForPerson({ needsCheck: entry.runtime.needsCheck, state })) {
-      entry.waitingSince ??= this.#deps.clock.now();
+      // After a restart a check starts the wait before any snapshot shows the pause it holds.
+      entry.waitingSince ??= entry.runtime.pause?.since ?? this.#deps.clock.now();
     } else if (state !== 'offline') {
       entry.waitingSince = null;
     }
@@ -2125,7 +2158,7 @@ export class FarmRuntime {
       kind,
       printerId: entry.printer.id,
       printerName: entry.printer.name,
-      reason: kind === 'needs_check' ? (entry.runtime.needsCheck?.reason ?? null) : condition,
+      reason: this.#notificationReason(entry, kind, condition),
       hold: null,
       bed,
       recipientIds: null,
@@ -2142,6 +2175,16 @@ export class FarmRuntime {
     // One raised while its state no longer holds, such as about a printer out of service, closes
     // at once.
     await this.#settlePrinterNotifications(entry.printer.id);
+  }
+
+  #notificationReason(
+    entry: Entry,
+    kind: NotificationKind,
+    condition: WarningCondition | null,
+  ): string | null {
+    if (kind === 'needs_check') return entry.runtime.needsCheck?.reason ?? null;
+    if (kind === 'print_paused') return entry.runtime.pause?.cause ?? null;
+    return condition;
   }
 
   /**

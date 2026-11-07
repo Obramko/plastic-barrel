@@ -61,6 +61,9 @@ export function createFarmStore(deps: {
     openWarnings: () => deps.printerLog.open(),
     addWarning: (printerId, warning, raisedAt) => deps.printerLog.add(printerId, warning, raisedAt),
     clearWarning: (id, clearedAt) => deps.printerLog.clear(id, clearedAt),
+    addLogEvent: async (printerId, event, raisedAt, clearedAt) => {
+      await deps.printerLog.addEvent(printerId, event, raisedAt, clearedAt);
+    },
     retitleWarning: (id, subject) => deps.printerLog.retitle(id, subject),
     addBedMeasurement: (measurement) => deps.bedMeasurements.add(measurement),
     latestBedMeasurements: (printerId) => deps.bedMeasurements.latest(printerId),

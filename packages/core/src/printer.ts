@@ -181,6 +181,14 @@ export const IDLE_UNCHANGED_MAX_MS = 60_000;
  */
 const SAME_BOOT_TOLERANCE_S = 5;
 
+/** A pause of the printer's job as the farm saw it (spec 4.8.7). */
+export interface CurrentPause {
+  /** When the farm saw the job go into pause. */
+  since: Date;
+  /** Why, when the readings showed it while the pause lasted; null when unknown. */
+  cause: PauseCause | null;
+}
+
 /** The farm-side state of a printer that survives restarts (spec 4.1). */
 export interface PrinterRuntime {
   mode: PrinterMode;
@@ -194,6 +202,8 @@ export interface PrinterRuntime {
    * end is known. It stays until the next print ends.
    */
   finishedAt: Date | null;
+  /** The pause of the job while the stored job state is `paused`; null otherwise. */
+  pause: CurrentPause | null;
 }
 
 export const initialRuntime: PrinterRuntime = {
@@ -204,6 +214,7 @@ export const initialRuntime: PrinterRuntime = {
   lastJobState: null,
   lastKlippy: null,
   finishedAt: null,
+  pause: null,
 };
 
 /** A heater counts as warming up while it is more than this far below its target. */

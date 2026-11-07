@@ -506,5 +506,18 @@ component.
 3. The runout text is short: "Print paused: out of filament", without asking to load a spool. The owner
    ruled this on 2026-11-03 and left the other texts and defaults as they are.
 
+Decisions made while building, against `main` at `543c0eb`, for the owner to confirm:
+
+4. `PauseCause` gained `jam` after this plan was written. The pause keeps it like `runout`: the check on
+   `pause_cause` allows both, and the texts follow the printer tile's "Filament stuck": "Print paused:
+   filament stuck", "Paused: filament stuck", Telegram "Mittens: print paused, filament stuck", in
+   Ukrainian «Друк на паузі: філамент застряг», «На паузі: філамент застряг», «Mittens: друк на паузі,
+   філамент застряг». The texts and descriptions above name only `runout`.
+5. The test of the log line lives in `HealthPanel.test.tsx`, where the panel's other log entries are
+   tested, not in `PrinterPage.test.tsx`.
+6. `#trackWaiting` takes `entry.runtime.pause?.since` whatever the state, not only while the state is
+   `paused` as "The farm" says. A printer with a check starts its wait when it opens, while its state is
+   still `offline`, so the plan's rule counted the wait from the restart on such a printer.
+
 The pull request adds its own rulings here, each with a link to the owner's comment when it records a
 decision.
