@@ -809,8 +809,8 @@ export interface Database {
   print_blocks: PrintBlocksTable;
 }
 
-export function createDatabase(connectionString: string): Kysely<Database> {
+export function createDatabase(connectionString: string, maxConnections = 10): Kysely<Database> {
   return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString }) }),
+    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: maxConnections }) }),
   });
 }

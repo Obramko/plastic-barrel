@@ -11,6 +11,7 @@ import {
   LOADED_CODE,
   lockKey,
   migrationSources,
+  TEST_POOL_SIZE,
   type TestDatabase,
   templateName,
 } from './test-db.ts';
@@ -151,6 +152,18 @@ describe('createTestDatabase', () => {
     ended.mockRestore();
     expect(closed).toContain(new URL(ADMIN_URL).pathname.slice(1));
     expect(await sql`select 1 as one`.execute(db)).toMatchObject({ rows: [{ one: 1 }] });
+  });
+
+  it('keeps to a small pool however many queries wait', async () => {
+    const { db } = await open();
+    const backends = await Promise.all(
+      Array.from({ length: 12 }, async () => {
+        const { rows } = await sql<{ pid: number }>`
+          select pg_backend_pid() as pid, pg_sleep(0.05)`.execute(db);
+        return rows[0]?.pid;
+      }),
+    );
+    expect(new Set(backends).size).toBeLessThanOrEqual(TEST_POOL_SIZE);
   });
 
   it('reports a migration target that does not exist', async () => {

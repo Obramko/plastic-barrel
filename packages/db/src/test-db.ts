@@ -31,6 +31,14 @@ export interface TestDatabaseOptions {
  */
 const DROP_WAIT_MS = 5000;
 
+/**
+ * How many connections one test database may open. A pool keeps what it opened, and each worker
+ * holds a pool: at 10 each, 16 workers filled the server's 100 with idle connections, and refused
+ * the next client, whoever it was. At 3 they hold 48, plus the admin connections of creating and
+ * dropping databases.
+ */
+export const TEST_POOL_SIZE = 3;
+
 /** PostgreSQL cuts a longer name without a word, and then finds no database under the full one. */
 const MAX_NAME_LENGTH = 63;
 
@@ -168,7 +176,7 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
   const adminUrl = process.env.TEST_DATABASE_URL ?? DEFAULT_URL;
   const admin = await connectAdmin(adminUrl);
   const name = `pb_test_${randomBytes(6).toString('hex')}`;
-  const db = createDatabase(databaseUrl(adminUrl, name));
+  const db = createDatabase(databaseUrl(adminUrl, name), TEST_POOL_SIZE);
   const target = options.migrateTo;
   const migrate = (db: Kysely<Database>) =>
     target === undefined ? migrateToLatest(db) : migrateTo(db, target);
