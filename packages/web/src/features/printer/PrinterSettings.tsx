@@ -504,6 +504,7 @@ function ArchivePrinter({
   from: SettingsOrigin | undefined;
 }) {
   const { t } = useLingui();
+  const me = useMe().data;
   const [open, setOpen] = useState(false);
 
   return (
@@ -513,6 +514,14 @@ function ArchivePrinter({
           The printer leaves the farm. Its history stays, and you can restore it from the archive.
         </Trans>
       </p>
+      {me != null && can(me, 'printers.delete') && (
+        <p className="m-0 max-w-prose text-muted">
+          <Trans>
+            To delete a printer for good, archive it first. Its page in the archive has the delete
+            button.
+          </Trans>
+        </p>
+      )}
       <div>
         <Button onPress={() => setOpen(true)} className="w-full desk:w-auto">
           <Archive size={16} aria-hidden="true" />
@@ -547,7 +556,10 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const canView = me != null && can(me, 'printers.view');
   const canOperate = me != null && can(me, 'printers.operate');
   const canArchive = me != null && can(me, 'printers.archive');
-  const printers = useQuery({ ...printersQuery(api), enabled: canView && canManage });
+  const printers = useQuery({
+    ...printersQuery(api),
+    enabled: canView && (canManage || canArchive),
+  });
   const connection = useQuery({ ...connectionQuery(api, printerId), enabled: canManage });
   const models = useQuery({ ...modelsQuery(api), enabled: canView && canManage });
   const profiles = useQuery({ ...profilesQuery(api), enabled: canView && canManage });
@@ -578,7 +590,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
       </Link>
     );
 
-  if (!canManage) {
+  if (!canManage && !canArchive) {
     return (
       <>
         {back(null)}
@@ -617,6 +629,18 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   }
 
   const name = printer.name;
+  if (!canManage) {
+    return (
+      <>
+        {back(name)}
+        <PageHeader title={t`${name} settings`} />
+        <p className="m-0 text-muted">
+          <Trans>Changing a printer needs the printers.manage permission.</Trans>
+        </p>
+        <ArchivePrinter printer={printer} from={from} />
+      </>
+    );
+  }
   const inDetails = section === 'general' || section === 'connection';
   return (
     <>

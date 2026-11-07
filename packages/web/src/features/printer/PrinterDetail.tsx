@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, Play, Settings } from '@carbon/icons-react';
+import { ArrowLeft, Play, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -14,7 +14,6 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { ArchiveDialog } from '../archive/ArchiveDialog.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
@@ -115,7 +114,6 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   const canManage = me != null && can(me, 'printers.manage');
   const canArchive = me != null && can(me, 'printers.archive');
   const canPrint = me != null && can(me, 'prints.start');
-  const [archiving, setArchiving] = useState(false);
   const [printing, setPrinting] = useState<{ startWithFile?: OnceFile } | null>(null);
   const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
@@ -199,7 +197,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
                   )}
                   <ModeSwitch printer={printer} canOperate={canOperate} />
                 </div>
-                {canManage && (
+                {(canManage || canArchive) && (
                   <Link
                     to="/printers/$printerId/settings"
                     params={{ printerId: printer.id }}
@@ -210,26 +208,12 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
                     <Trans>Printer settings</Trans>
                   </Link>
                 )}
-                {canArchive && (
-                  <Button variant="quiet" className="px-0" onPress={() => setArchiving(true)}>
-                    <Archive size={16} aria-hidden="true" />
-                    <Trans>Archive printer…</Trans>
-                  </Button>
-                )}
               </div>
             }
           />
         </div>
       </div>
       <KlipperRestart printer={printer} />
-      {canArchive && (
-        <ArchiveDialog
-          printer={printer}
-          from={undefined}
-          isOpen={archiving}
-          onClose={() => setArchiving(false)}
-        />
-      )}
       {canPrint && printing !== null && (
         <PrintFlow printerId={printer.id} onClose={() => setPrinting(null)} {...printing} />
       )}

@@ -2211,7 +2211,6 @@ msgstr "Архівуйте її: вона лишиться в історії, а
 msgid "Archive printer"
 msgstr "Архівувати принтер"
 
-#: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Archive printer…"
 msgstr "Архівувати принтер…"
@@ -12322,6 +12321,10 @@ msgstr "Час показується в цьому поясі всім, хто 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "To"
 msgstr "До"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
+msgstr "Щоб видалити принтер назовсім, спершу заархівуйте його. Кнопка видалення є на його сторінці в архіві."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"

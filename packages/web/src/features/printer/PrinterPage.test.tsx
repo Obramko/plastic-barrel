@@ -516,33 +516,24 @@ describe('printer page', () => {
     expect(screen.queryByRole('link', { name: 'Printer settings' })).toBeNull();
   });
 
-  it('offers archiving to a person with printers.archive but not printers.manage, and archives', async () => {
+  it('leads a person who may only archive to the printer settings', async () => {
     const archivist = me({
       roles: ['archivist'],
       permissions: ['printers.archive', 'printers.operate', 'printers.view'],
     });
-    const fetch = serve(archivist, luna);
-    const history = renderPrinter(fetch);
-    const user = userEvent.setup();
+    renderPrinter(serve(archivist, luna));
 
-    await screen.findByRole('radiogroup', { name: 'Mode' });
-    expect(screen.queryByRole('link', { name: 'Printer settings' })).toBeNull();
-    await user.click(await screen.findByRole('button', { name: 'Archive printer…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Archive printer' }));
-
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'POST',
-        path: `/api/printers/${luna.id}/archive`,
-        body: undefined,
-      }),
-    );
-    await waitFor(() => expect(history.location.pathname).toBe('/'));
+    const link = await screen.findByRole('link', { name: 'Printer settings' });
+    expect(link).toHaveAttribute('href', `/printers/${luna.id}/settings?from=printer`);
+    expect(screen.queryByRole('button', { name: 'Archive printer…' })).toBeNull();
   });
 
-  it('offers no archiving without printers.archive', async () => {
-    renderPrinter(serve(manager, luna));
+  it('has no archive button in the header', async () => {
+    const archiver = me({
+      ...manager,
+      permissions: [...manager.permissions, 'printers.archive'],
+    });
+    renderPrinter(serve(archiver, luna));
     await screen.findByRole('link', { name: 'Printer settings' });
     expect(screen.queryByRole('button', { name: 'Archive printer…' })).toBeNull();
   });

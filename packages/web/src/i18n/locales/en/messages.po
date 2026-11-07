@@ -2211,7 +2211,6 @@ msgstr "Archive it instead: it stays in the history and cannot be put into new p
 msgid "Archive printer"
 msgstr "Archive printer"
 
-#: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Archive printer…"
 msgstr "Archive printer…"
@@ -12322,6 +12321,10 @@ msgstr "Times are shown in this zone to everyone who has not chosen their own."
 #: src/features/schedule/ExceptionsList.tsx
 msgid "To"
 msgstr "To"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
+msgstr "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"

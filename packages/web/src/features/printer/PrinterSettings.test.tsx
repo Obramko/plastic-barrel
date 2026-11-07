@@ -781,6 +781,66 @@ describe('printer settings', () => {
     expect(fetch.calls.some((call) => call.path.endsWith('/connection'))).toBe(false);
   });
 
+  describe('a person who may only archive', () => {
+    const archivist = me({
+      roles: ['archivist'],
+      permissions: ['printers.archive', 'printers.view'],
+    });
+
+    it('shows a person who may only archive the Archive section and nothing else', async () => {
+      const fetch = serve(archivist);
+      renderSettings(fetch);
+      expect(await screen.findByRole('heading', { name: 'Luna settings' })).toBeInTheDocument();
+      expect(
+        screen.getByText('Changing a printer needs the printers.manage permission.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Archive printer…' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Cameras' })).toBeNull();
+      expect(
+        fetch.calls.some(
+          ({ path }) =>
+            path.endsWith('/connection') || path.includes('/models') || path.includes('/profiles'),
+        ),
+      ).toBe(false);
+    });
+
+    it('archives from the settings with printers.archive alone', async () => {
+      const fetch = serve(archivist);
+      const history = renderSettings(fetch);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Archive printer…' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
+      await user.click(within(dialog).getByRole('button', { name: 'Archive printer' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'POST',
+          path: `/api/printers/${luna.id}/archive`,
+          body: undefined,
+        }),
+      );
+      await waitFor(() => expect(history.location.pathname).toBe('/'));
+    });
+  });
+
+  it('says where deleting happens to a person who may delete', async () => {
+    const text =
+      'To delete a printer for good, archive it first. Its page in the archive has the delete button.';
+    const { unmount } = render(
+      <App
+        fetch={serve(me({ ...manager, permissions: [...manager.permissions, 'printers.delete'] }))}
+        clock={clock}
+        history={createMemoryHistory({ initialEntries: [`/printers/${luna.id}/settings`] })}
+      />,
+    );
+    await openSection('Archive');
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    unmount();
+    renderSettings(serve(manager));
+    await openSection('Archive');
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
   it('opened from the farm edit mode, leads back there', async () => {
     const { unmount } = render(
       <App
