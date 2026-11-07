@@ -91,6 +91,7 @@ import {
 } from './printer.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
+import type { PrinterChain } from './scheduler/blocks.ts';
 import type { Announcement, Spool } from './scheduler/model.ts';
 import {
   PRINTER_SETTING_KEYS,
@@ -337,8 +338,18 @@ function endedWindow(now: Date): HoldWindow {
   return { from: now, to: new Date(now.getTime() + HOLD_ENDED_WINDOW_MS) };
 }
 
+/** What a printer's settings came to, and the values that were worked out from. */
+interface ResolvedEntrySettings {
+  farm: PrinterSettings;
+  overrides: PrinterOverrides;
+  settings: ResolvedPrinterSettings;
+  bed: BedState['applied'];
+}
+
 interface Entry {
   printer: StoredPrinter;
+  /** See `#resolved`; null until the first time something asks. */
+  resolved: ResolvedEntrySettings | null;
   adapter: PrinterAdapter;
   unsubscribe: () => void;
   snapshot: PrinterSnapshot;
@@ -681,6 +692,15 @@ export class FarmRuntime {
   view(id: string): PrinterView | null {
     const entry = this.#entries.get(id);
     return entry === undefined ? null : this.#view(entry);
+  }
+
+  /** Where each printer stands, for what needs no more of it than that. */
+  chains(): PrinterChain[] {
+    return [...this.#entries.values()].map(({ printer }) => ({
+      printerId: printer.id,
+      placeId: printer.place?.id ?? null,
+      locationId: printer.location.id,
+    }));
   }
 
   /** The printer's heaters and sensors over the last `sinceS` seconds, or null for an unknown one. */
@@ -1538,9 +1558,28 @@ export class FarmRuntime {
     );
   }
 
+  /**
+   * What the printer's settings come to. Every view and snapshot asks, so the answer stays until the
+   * farm settings or the printer's overrides are replaced; neither is ever changed in place.
+   */
+  #resolved(entry: Entry): ResolvedEntrySettings {
+    const farm = this.#farmSettings;
+    const { overrides } = entry.printer;
+    const kept = entry.resolved;
+    if (kept !== null && kept.farm === farm && kept.overrides === overrides) return kept;
+    const settings = resolvePrinterSettings(farm, overrides);
+    const { checkOn, limits } = bedLevelSettingsOf(
+      Object.fromEntries(BED_SETTING_KEYS.map((key) => [key, settings[key].value])) as Parameters<
+        typeof bedLevelSettingsOf
+      >[0],
+    );
+    entry.resolved = { farm, overrides, settings, bed: { checkOn, limits } };
+    return entry.resolved;
+  }
+
   /** What applies to the printer: its own value, else its model's, else the farm's. */
   #settings(entry: Entry): ResolvedPrinterSettings {
-    return resolvePrinterSettings(this.#farmSettings, entry.printer.overrides);
+    return this.#resolved(entry).settings;
   }
 
   /** The temperatures at which the printer's boards count as overheating. */
@@ -1554,13 +1593,7 @@ export class FarmRuntime {
 
   /** The switch and limits of the printer's bed level check. */
   #bedSettings(entry: Entry): BedState['applied'] {
-    const resolved = this.#settings(entry);
-    const { checkOn, limits } = bedLevelSettingsOf(
-      Object.fromEntries(BED_SETTING_KEYS.map((key) => [key, resolved[key].value])) as Parameters<
-        typeof bedLevelSettingsOf
-      >[0],
-    );
-    return { checkOn, limits };
+    return this.#resolved(entry).bed;
   }
 
   /**
@@ -1654,6 +1687,7 @@ export class FarmRuntime {
     const secret = await this.#deps.store.getSecret(printer.id);
     const adapter = this.#deps.adapters(printer, secret);
     const entry: Entry = {
+      resolved: null,
       bed: {
         ...NO_BED_STATE,
         applied: { checkOn: false, limits: { controlledMm: 0, quickMm: 0 } },

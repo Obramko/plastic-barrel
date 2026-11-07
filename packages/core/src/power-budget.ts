@@ -32,12 +32,12 @@ export interface PowerGate {
 export interface PowerBudgetDeps {
   clock: Clock;
   sources: () => PowerSource[];
-  printers: () => Array<{
-    id: string;
+  /** What the budget needs of one printer; null for an unknown printer. */
+  printer: (printerId: string) => {
     power: { sourceId: string; cost: number } | null;
     /** The conservative pre-heat time; a hold outside the scheduler ends after twice this at the latest. */
     preheatS: number;
-  }>;
+  } | null;
   /** Called when units of a source become free, so the loop can replan (spec 3.1 `power_freed`). */
   onFreed: (sourceId: string) => void;
 }
@@ -98,15 +98,11 @@ export class PowerBudget implements PowerGate {
     this.#deps = deps;
   }
 
-  #printer(printerId: string) {
-    return this.#deps.printers().find((printer) => printer.id === printerId) ?? null;
-  }
-
   /** Reads a printer's heaters: starts, keeps or ends the hold of a bed heating outside the scheduler. */
   observe(printerId: string, snapshot: PrinterSnapshot): void {
     const now = this.#deps.clock.now().getTime();
     this.#expire(now);
-    const printer = this.#printer(printerId);
+    const printer = this.#deps.printer(printerId);
     if (printer?.power == null || this.#claims.has(printerId)) return;
     const full = drawsFullPower(snapshot);
     if (!full) this.#spent.delete(printerId);
@@ -130,7 +126,7 @@ export class PowerBudget implements PowerGate {
   /** Ends the outside holds whose draw stayed low for a minute or that ran past their fallback. */
   #expire(now: number): void {
     for (const [printerId, hold] of this.#outside) {
-      const preheatS = this.#printer(printerId)?.preheatS ?? 0;
+      const preheatS = this.#deps.printer(printerId)?.preheatS ?? 0;
       const dropped = hold.lowSince !== null && now - hold.lowSince >= SUSTAINED_DROP_MS;
       const ranOut = now - hold.since >= 2 * preheatS * 1000;
       if (!dropped && !ranOut) continue;
@@ -155,7 +151,7 @@ export class PowerBudget implements PowerGate {
   }
 
   #room(printerId: string): boolean {
-    const power = this.#printer(printerId)?.power ?? null;
+    const power = this.#deps.printer(printerId)?.power ?? null;
     if (power === null) return true;
     const source = this.#deps.sources().find((candidate) => candidate.id === power.sourceId);
     // A bed of this printer already heating outside the scheduler holds its units already.
@@ -171,7 +167,7 @@ export class PowerBudget implements PowerGate {
     this.#expire(now.getTime());
     const held = this.#claims.get(printerId);
     if (held !== undefined) return held;
-    const printer = this.#printer(printerId);
+    const printer = this.#deps.printer(printerId);
     const power = printer?.power ?? null;
     if (!this.#room(printerId)) return null;
     if (power !== null) this.#outside.delete(printerId);
@@ -207,7 +203,7 @@ export class PowerBudget implements PowerGate {
           reject(signal.reason);
           return;
         }
-        const power = this.#printer(printerId)?.power ?? null;
+        const power = this.#deps.printer(printerId)?.power ?? null;
         if (
           power !== null &&
           !this.#deps.sources().some((source) => source.id === power.sourceId)
@@ -238,7 +234,10 @@ export class PowerBudget implements PowerGate {
     const result: PowerHold[] = [];
     const until = (printerId: string, from: number) =>
       new Date(
-        Math.max(from + (this.#printer(printerId)?.preheatS ?? 0) * 1000, now.getTime() + 60_000),
+        Math.max(
+          from + (this.#deps.printer(printerId)?.preheatS ?? 0) * 1000,
+          now.getTime() + 60_000,
+        ),
       );
     for (const [printerId, hold] of this.#outside) {
       result.push({

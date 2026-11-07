@@ -1,5 +1,5 @@
-import type { PowerBudget } from '@plastic-barrel/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { emptySnapshot, type PowerBudget } from '@plastic-barrel/core';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createFarmPower } from './power.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
@@ -41,6 +41,14 @@ describe('the farm’s power budget', () => {
     mittens.sim.setStatus({ heater_bed: { temperature: 30, target: 60, power: 1 } });
     await until('the hold', () => power.holds(farm.t.clock.now()).length > 0);
     expect(power.tryClaim(socks.id, 'preheat', farm.t.clock.now())).toBeNull();
+  });
+
+  it('a snapshot reads only the printer it came from', async () => {
+    const oreo = await printerOnSource('Oreo', source);
+    const views = vi.spyOn(farm.t.farm, 'views');
+    onTestFinished(() => views.mockRestore());
+    power.observe(oreo.id, emptySnapshot('online'));
+    expect(views).not.toHaveBeenCalled();
   });
 
   it('a claim is released and powerFreed raised', async () => {

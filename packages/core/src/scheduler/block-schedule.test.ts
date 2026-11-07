@@ -59,6 +59,37 @@ afterEach(() => {
 });
 
 describe('BlockSchedule', () => {
+  describe('every printer at once', () => {
+    function counted(blocks: PrintBlock[]) {
+      const chainsRead = vi.fn(() => chains);
+      const schedule = new BlockSchedule({
+        clock: new FakeClock(at('2026-11-06T20:00:00Z')),
+        blocks: () => blocks,
+        chains: chainsRead,
+        zones: () => ({ byLocation: { farm: 'Europe/Paris' }, farm: 'Europe/Paris' }),
+        blockMargin: () => ({ share: 0.05, minS: 600 }),
+      });
+      return { schedule, chainsRead };
+    }
+    const from = at('2026-11-06T20:00:00Z');
+    const to = at('2026-11-08T20:00:00Z');
+
+    it('reads where the printers stand once and leaves out those without a stretch', () => {
+      const { schedule, chainsRead } = counted([night()]);
+      const stretches = schedule.stretchesByPrinter(from, to);
+      expect(chainsRead).toHaveBeenCalledTimes(1);
+      expect([...stretches.keys()]).toEqual(['tiger']);
+      expect(stretches.get('tiger')).toEqual(schedule.stretches('tiger', from, to));
+    });
+
+    it('does not look at the printers while no block is open', () => {
+      const { schedule, chainsRead } = counted([]);
+      expect(schedule.stretchesByPrinter(from, to)).toEqual(new Map());
+      expect(schedule.stretches('tiger', from, to)).toEqual([]);
+      expect(chainsRead).not.toHaveBeenCalled();
+    });
+  });
+
   it('says what a printer may do at a moment', () => {
     const { schedule } = setup('2026-11-06T12:00:00Z');
     expect(schedule.at('tiger', at('2026-11-06T22:00:00Z'))).toEqual({

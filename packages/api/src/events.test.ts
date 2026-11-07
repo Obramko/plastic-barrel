@@ -1,7 +1,8 @@
 import { emptySnapshot, type FarmNotification, type PrinterView } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import WebSocket from 'ws';
+import { PrintBlocks } from './print-blocks.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
 
 let t: TestApp;
@@ -750,5 +751,34 @@ describe('event stream', () => {
     ).toBe(false);
     socket.close();
     without.socket.close();
+  });
+
+  it('offers warnings, visits and the forecast once per window for a burst of printer updates', async () => {
+    const { socket } = await open({ cookie: `pb_session=${await t.login('socks', 'meow-meow')}` });
+    const warnings = vi.spyOn(PrintBlocks.prototype, 'warnings');
+    onTestFinished(() => warnings.mockRestore());
+    for (let i = 0; i < 10; i++) await t.hooks.printerUpdated.promise(view(`Tiger ${i}`));
+    // At most one pass, or none when an earlier update's window is still open.
+    expect(warnings.mock.calls.length).toBeLessThanOrEqual(1);
+    const before = warnings.mock.calls.length;
+    // What the burst changed still goes out, at the end of the window.
+    await waitFor(() => warnings.mock.calls.length === before + 1, 'the pass after the burst');
+    socket.close();
+  });
+
+  it('works out no block warnings for a printer update nobody who sees printers watches', async () => {
+    await settle();
+    const blind = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: await t.login('tiger', 'roar-roar') },
+      payload: { name: 'update-blind', permissions: ['notifications.view'] },
+    });
+    const { socket } = await open({ authorization: `Bearer ${blind.json().token}` });
+    const warnings = vi.spyOn(PrintBlocks.prototype, 'warnings');
+    onTestFinished(() => warnings.mockRestore());
+    await t.hooks.printerUpdated.promise(view('Mittens'));
+    expect(warnings).not.toHaveBeenCalled();
+    socket.close();
   });
 });

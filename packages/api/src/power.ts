@@ -26,13 +26,15 @@ export async function createFarmPower(deps: FarmPowerDeps): Promise<PowerBudget>
   const budget = new PowerBudget({
     clock,
     sources: () => sources,
-    printers: () =>
-      farm.views().map((view) => ({
-        id: view.id,
+    printer: (printerId) => {
+      const view = farm.view(printerId);
+      if (view === null) return null;
+      return {
         power:
           view.power === null ? null : { sourceId: view.power.sourceId, cost: view.power.cost },
-        preheatS: (farm.printerSettings(view.id)?.preheatMin.value ?? 0) * 60,
-      })),
+        preheatS: (farm.printerSettings(printerId)?.preheatMin.value ?? 0) * 60,
+      };
+    },
     onFreed: (sourceId) => {
       void callSafely(hooks.powerFreed, { sourceId }, onHookError);
     },

@@ -26,7 +26,7 @@ export const BLOCK_HORIZON_MS = 8 * 86_400_000;
  */
 export class PrintBlocks {
   readonly #repository: PrintBlockRepository;
-  readonly #farm: Pick<FarmRuntime, 'views' | 'locations'>;
+  readonly #farm: Pick<FarmRuntime, 'views' | 'chains' | 'locations'>;
   readonly #settings: SettingsService;
   readonly #clock: Clock;
   readonly #hooks: FarmHooks;
@@ -42,7 +42,7 @@ export class PrintBlocks {
 
   constructor(deps: {
     repository: PrintBlockRepository;
-    farm: Pick<FarmRuntime, 'views' | 'locations'>;
+    farm: Pick<FarmRuntime, 'views' | 'chains' | 'locations'>;
     settings: SettingsService;
     clock: Clock;
     hooks: FarmHooks;
@@ -57,12 +57,7 @@ export class PrintBlocks {
     this.schedule = new BlockSchedule({
       clock: deps.clock,
       blocks: () => this.#active,
-      chains: () =>
-        this.#farm.views().map((view) => ({
-          printerId: view.id,
-          placeId: view.place?.id ?? null,
-          locationId: view.location.id,
-        })),
+      chains: () => this.#farm.chains(),
       zones: () => ({
         byLocation: Object.fromEntries(
           this.#farm.locations().map((location) => [location.id, zoneOf(location, this.#farmZone)]),
@@ -99,12 +94,7 @@ export class PrintBlocks {
    */
   stretches(from: Date = this.#clock.now()): Map<string, BlockedStretch[]> {
     const to = new Date(this.#clock.now().getTime() + BLOCK_HORIZON_MS);
-    const byPrinter = new Map<string, BlockedStretch[]>();
-    for (const view of this.#farm.views()) {
-      const stretches = this.schedule.stretches(view.id, from, to);
-      if (stretches.length > 0) byPrinter.set(view.id, stretches);
-    }
-    return byPrinter;
+    return this.schedule.stretchesByPrinter(from, to);
   }
 
   /** For each printer under a block now, until when it holds; for the next-visit planner (spec 5.12). */
@@ -125,7 +115,8 @@ export class PrintBlocks {
   warnings(): BlockWarning[] {
     const now = this.#clock.now();
     const since = new Date(now.getTime() - BLOCK_HORIZON_MS);
-    return printsPastOverrun(this.#farm.views(), this.stretches(since), now);
+    const stretches = this.stretches(since);
+    return stretches.size === 0 ? [] : printsPastOverrun(this.#farm.views(), stretches, now);
   }
 
   /** A block was set, changed or lifted: reads the blocks again and tells every listener. */

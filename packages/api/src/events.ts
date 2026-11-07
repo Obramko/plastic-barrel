@@ -255,14 +255,47 @@ export async function registerEvents(
    * list differs. The list is the same for everyone who sees printers.
    */
   function offerWarnings(targets: Iterable<Client>): void {
+    const viewers = [...targets].filter((client) =>
+      client.principal.permissions.has('printers.view'),
+    );
+    if (viewers.length === 0) return;
     const warnings = deps.blocks.warnings();
     const key = warningsKey(warnings);
-    for (const client of targets) {
-      if (!client.principal.permissions.has('printers.view')) continue;
+    for (const client of viewers) {
       if (key === client.warningsKey) continue;
       client.warningsKey = key;
       sendThrottled(client, 'block_warnings', { type: 'block_warnings', warnings });
     }
+  }
+
+  /** The window after a pass over the printer updates, and whether an update waits for its end. */
+  let updatePass: { timer: ReturnType<typeof setTimeout>; again: boolean } | null = null;
+
+  /**
+   * Offers what a printer update can move, which takes a look at every printer. Printers report
+   * several times a second, so this runs at once and then at most once per throttle window, the
+   * pace at which clients get these messages anyway; an update inside a window is seen at its end.
+   */
+  async function offerAfterUpdate(): Promise<void> {
+    if (clients.size === 0) return;
+    if (updatePass !== null) {
+      updatePass.again = true;
+      return;
+    }
+    const pass = {
+      again: false,
+      timer: setTimeout(() => {
+        updatePass = null;
+        if (!pass.again) return;
+        offerAfterUpdate().catch((error: unknown) =>
+          app.log.warn({ error }, 'Could not send the visits after printer updates'),
+        );
+      }, THROTTLE_MS),
+    };
+    updatePass = pass;
+    offerWarnings(clients);
+    await offerVisits(clients);
+    await offerForecast(clients);
   }
 
   deps.hooks.printerUpdated.tapPromise(TAP, async (printer) => {
@@ -270,9 +303,7 @@ export async function registerEvents(
       if (!client.principal.permissions.has('printers.view')) continue;
       sendThrottled(client, `printer:${printer.id}`, { type: 'printer', printer });
     }
-    offerWarnings(clients);
-    await offerVisits(clients);
-    await offerForecast(clients);
+    await offerAfterUpdate();
   });
   deps.hooks.printerRemoved.tapPromise(TAP, async ({ id }) => {
     for (const client of clients) {
@@ -451,6 +482,7 @@ export async function registerEvents(
     }
   });
   app.addHook('onClose', async () => {
+    if (updatePass !== null) clearTimeout(updatePass.timer);
     stopWatchingInputs();
     stopWatchingNotifications();
     stopWatchingAccounts();

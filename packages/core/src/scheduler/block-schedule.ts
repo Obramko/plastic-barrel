@@ -60,12 +60,36 @@ export class BlockSchedule {
 
   /** The printer's blocked stretches that reach into `from`..`to`; none for an unknown printer. */
   stretches(printerId: string, from: Date, to: Date): BlockedStretch[] {
+    const blocks = this.#deps.blocks();
+    if (blocks.length === 0) return [];
     const chain = this.#chain(printerId);
     if (chain === null) return [];
+    return this.#stretchesOf(chain, blocks, this.#deps.zones(), from, to);
+  }
+
+  /** The blocked stretches that reach into `from`..`to` by printer; those without one are left out. */
+  stretchesByPrinter(from: Date, to: Date): Map<string, BlockedStretch[]> {
+    const byPrinter = new Map<string, BlockedStretch[]>();
+    const blocks = this.#deps.blocks();
+    if (blocks.length === 0) return byPrinter;
     const zones = this.#deps.zones();
+    for (const chain of this.#deps.chains()) {
+      const stretches = this.#stretchesOf(chain, blocks, zones, from, to);
+      if (stretches.length > 0) byPrinter.set(chain.printerId, stretches);
+    }
+    return byPrinter;
+  }
+
+  #stretchesOf(
+    chain: PrinterChain,
+    blocks: PrintBlock[],
+    zones: ReturnType<BlockScheduleDeps['zones']>,
+    from: Date,
+    to: Date,
+  ): BlockedStretch[] {
     return blockedStretches(
       chain,
-      this.#deps.blocks(),
+      blocks,
       { location: zones.byLocation[chain.locationId] ?? zones.farm, farm: zones.farm },
       from,
       to,

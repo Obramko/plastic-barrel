@@ -13,12 +13,13 @@ function setup(capacity = 4, withoutSource: string[] = []) {
   const budget = new PowerBudget({
     clock,
     sources: () => [{ id: 'inverter', locationId: 'farm', name: 'Inverter', capacity }],
-    printers: () =>
-      NAMES.map((id) => ({
-        id,
-        power: withoutSource.includes(id) ? null : { sourceId: 'inverter', cost: 1 },
-        preheatS: 600,
-      })),
+    printer: (id) =>
+      NAMES.includes(id)
+        ? {
+            power: withoutSource.includes(id) ? null : { sourceId: 'inverter', cost: 1 },
+            preheatS: 600,
+          }
+        : null,
     onFreed: (sourceId) => freed.push(sourceId),
   });
   return { clock, budget, freed };
@@ -131,7 +132,7 @@ describe('PowerBudget', () => {
     const budget = new PowerBudget({
       clock,
       sources: () => [],
-      printers: () => [{ id: 'luna', power: { sourceId: 'inverter', cost: 1 }, preheatS: 600 }],
+      printer: () => ({ power: { sourceId: 'inverter', cost: 1 }, preheatS: 600 }),
       onFreed: () => {},
     });
     await expect(
@@ -145,12 +146,7 @@ describe('PowerBudget', () => {
     const budget = new PowerBudget({
       clock,
       sources: () => [{ id: 'inverter', locationId: 'farm', name: 'Inverter', capacity }],
-      printers: () =>
-        ['luna', 'tiger'].map((id) => ({
-          id,
-          power: { sourceId: 'inverter', cost: 1 },
-          preheatS: 600,
-        })),
+      printer: () => ({ power: { sourceId: 'inverter', cost: 1 }, preheatS: 600 }),
       onFreed: () => {},
     });
     budget.tryClaim('luna', 'preheat', clock.now());

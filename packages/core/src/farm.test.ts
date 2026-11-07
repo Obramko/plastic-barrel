@@ -407,6 +407,69 @@ describe('FarmRuntime', () => {
     expect(farm.view('a')?.needsCheck).toEqual({ reason: 'first_connection' });
   });
 
+  it('says where each printer stands', async () => {
+    const place = { id: 'left-rack', name: 'Left rack', row: 1, column: 2 };
+    const { farm } = await setup([printer('a', { place }), printer('b')]);
+    expect(farm.chains()).toEqual([
+      { printerId: 'a', placeId: 'left-rack', locationId: FARM.id },
+      { printerId: 'b', placeId: null, locationId: FARM.id },
+    ]);
+  });
+
+  describe('resolved settings', () => {
+    /** Overrides that count how often a resolution reads them. */
+    function countedOverrides() {
+      const read = { times: 0 };
+      const overrides = {
+        ...NO_OVERRIDES,
+        get printer() {
+          read.times += 1;
+          return { coolingMin: 5 };
+        },
+      };
+      return { read, overrides };
+    }
+
+    it('are worked out once for as many views and snapshots as come', async () => {
+      const { read, overrides } = countedOverrides();
+      const { adapters, farm } = await setup([printer('a', { overrides })]);
+      read.times = 0;
+      for (let i = 0; i < 3; i++) {
+        adapters.get('a')?.push(online());
+        await farm.whenIdle();
+        expect(farm.views()[0]?.coolingS).toBe(300);
+      }
+      expect(farm.printerSettings('a')?.coolingMin.value).toBe(5);
+      expect(read.times).toBe(0);
+    });
+
+    it('follow a change of the farm settings at once', async () => {
+      const { farm } = await setup([printer('a')]);
+      await farm.setFarmSettings({ coolingMin: 7, startCost: 2, bedLimitMm: 0.3 });
+      await farm.setFarmSettings({ coolingMin: 9, startCost: 3, bedLimitMm: 0.4 });
+      expect(farm.view('a')?.coolingS).toBe(540);
+      expect(farm.view('a')?.bedLevel.limitMm).toBe(0.4);
+      expect(farm.printerSettings('a')?.startCost.value).toBe(3);
+    });
+
+    it("follow a change of the printer's own values at once", async () => {
+      const { store, farm } = await setup([printer('a')]);
+      await farm.setFarmSettings({ coolingMin: 7 });
+      expect(farm.view('a')?.coolingS).toBe(420);
+      store.printers = [
+        printer('a', {
+          overrides: { model: {}, profile: {}, printer: { coolingMin: 1, bedLimitMm: 0.2 } },
+        }),
+      ];
+      await farm.refresh('a');
+      expect(farm.view('a')?.coolingS).toBe(60);
+      expect(farm.view('a')?.bedLevel.limitMm).toBe(0.2);
+      store.printers = [printer('a')];
+      await farm.refresh('a');
+      expect(farm.view('a')?.coolingS).toBe(420);
+    });
+  });
+
   it('announces a notification about the farm without a printer', async () => {
     const { store, hooks, farm } = await setup([]);
     const heard: FarmNotification[] = [];
