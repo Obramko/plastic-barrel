@@ -10,7 +10,7 @@ import {
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import {
   errorMessage,
@@ -36,6 +36,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { SectionList } from '../../ui/SectionList.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { TextField } from '../../ui/TextField.tsx';
@@ -45,9 +46,13 @@ import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { PRINTER_FILES_KEY } from '../files/queries.ts';
 import { PrinterPower } from '../power/PrinterPower.tsx';
-import { PrinterOwnSettings } from './PrinterOwnSettings.tsx';
+import { type OwnSettingsPart, PrinterOwnSettings } from './PrinterOwnSettings.tsx';
 import { PrinterPhotoSection } from './PrinterPhotoSection.tsx';
 import type { SettingsOrigin } from './settingsOrigin.ts';
+
+type PrinterSection = 'general' | 'connection' | OwnSettingsPart | 'power' | 'cameras' | 'archive';
+
+const OWN_PARTS: readonly string[] = ['own', 'maintenance', 'lights'] satisfies OwnSettingsPart[];
 
 const NO_PROFILE = 'none';
 const OWN_FOLDER = 'own';
@@ -229,16 +234,18 @@ function FilesFolderField({
 }
 
 /**
- * Name, tags, profile, files folder, Moonraker address and API key. Only what changed about the
- * profile, the folder and the connection is sent.
+ * Name, tags, profile, files folder, Moonraker address and API key, in one form over two sections
+ * with one save. Only what changed about the profile, the folder and the connection is sent.
  */
 function DetailsForm({
+  section,
   printer,
   printers,
   connection,
   models,
   profiles,
 }: {
+  section: PrinterSection;
   printer: PrinterView;
   /** The farm's printers, to choose whose folder this one uses. */
   printers: PrinterView[];
@@ -340,37 +347,43 @@ function DetailsForm({
           void submit();
         }}
       >
-        <TextField
-          label={t`Name`}
-          name="name"
-          isRequired
-          maxLength={100}
-          value={name}
-          onChange={setName}
-          validate={(value) => (value.trim() === '' ? t`Give the printer a name.` : null)}
-        />
-        <TextField
-          label={t`Tags`}
-          name="tags"
-          description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
-          value={tags}
-          onChange={setTags}
-        />
-        <Select
-          label={t`Profile`}
-          options={profileOptions}
-          value={profileId}
-          onChange={setProfileId}
-          className="flex-wrap"
-        />
-        <FilesFolderField
-          printer={printer}
-          printers={printers}
-          value={filesFrom}
-          onChange={(to) => setFolderChoice({ from: storedFolder, to })}
-        />
+        <div data-section="general" hidden={section !== 'general'} className="flex flex-col gap-4">
+          <TextField
+            label={t`Name`}
+            name="name"
+            isRequired
+            maxLength={100}
+            value={name}
+            onChange={setName}
+            validate={(value) => (value.trim() === '' ? t`Give the printer a name.` : null)}
+          />
+          <TextField
+            label={t`Tags`}
+            name="tags"
+            description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
+            value={tags}
+            onChange={setTags}
+          />
+          <Select
+            label={t`Profile`}
+            options={profileOptions}
+            value={profileId}
+            onChange={setProfileId}
+            className="flex-wrap"
+          />
+          <FilesFolderField
+            printer={printer}
+            printers={printers}
+            value={filesFrom}
+            onChange={(to) => setFolderChoice({ from: storedFolder, to })}
+          />
+        </div>
         {connection !== null && (
-          <>
+          <div
+            data-section="connection"
+            hidden={section !== 'connection'}
+            className="flex flex-col gap-4"
+          >
             <TextField
               label={t`Moonraker URL`}
               name="baseUrl"
@@ -400,7 +413,7 @@ function DetailsForm({
                 <Trans>Remove the API key</Trans>
               </Checkbox>
             )}
-          </>
+          </div>
         )}
         {error !== null && <Alert tone="error">{error}</Alert>}
         {saved && (
@@ -521,9 +534,10 @@ export interface PrinterSettingsProps {
 }
 
 /**
- * The setup of one printer (`printers.manage`), away from the page watched while it prints: name,
- * tags, Moonraker address and API key, its own cooling time and offline delay, which cameras its page shows, how it is connected and what
- * it can do, and archiving it (`printers.archive`).
+ * The setup of one printer (`printers.manage`), away from the page watched while it prints, in
+ * sections: name and tags, Moonraker address and API key, its own settings, which cameras its page
+ * shows, how it is connected and what it can do, and archiving it (`printers.archive`). Every
+ * section stays mounted, so what was typed in one survives a look at another.
  */
 export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const { t } = useLingui();
@@ -538,6 +552,13 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   const models = useQuery({ ...modelsQuery(api), enabled: canView && canManage });
   const profiles = useQuery({ ...profilesQuery(api), enabled: canView && canManage });
   const printer = printers.data?.find((view) => view.id === printerId);
+  const [section, setSection] = useState<PrinterSection>('general');
+
+  /** A field that refuses a save may sit in a section that is not open; that one opens. */
+  function openRefused(event: FormEvent) {
+    const refused = (event.target as Element).closest<HTMLElement>('[data-section]');
+    if (refused !== null) setSection(refused.dataset.section as PrinterSection);
+  }
 
   const back = (name: string | null) =>
     from === 'farm-edit' ? (
@@ -596,44 +617,79 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
   }
 
   const name = printer.name;
+  const inDetails = section === 'general' || section === 'connection';
   return (
     <>
       {back(name)}
       <PageHeader title={t`${name} settings`} />
-      {(connection.data === undefined && !connection.isError) ||
-      (profiles.data === undefined && !profiles.isError) ? (
-        <p role="status" className="m-0 text-muted">
-          <Trans>Loading the printer…</Trans>
-        </p>
-      ) : (
-        <>
-          {connection.isError && (
-            <Alert tone="error">
-              <Trans>
-                Could not load the Moonraker address. The name and tags can still change.
-              </Trans>
-            </Alert>
-          )}
-          <DetailsForm
-            printer={printer}
-            printers={printers.data ?? []}
-            connection={connection.data ?? null}
-            models={models.data ?? []}
-            profiles={profiles.data ?? []}
+      <SectionList
+        label={t`Parts of the printer settings`}
+        current={section}
+        onChange={setSection}
+        sections={[
+          { id: 'general', label: t`General` },
+          { id: 'connection', label: t`Connection` },
+          { id: 'own', label: t`Own settings` },
+          { id: 'maintenance', label: t`Maintenance` },
+          { id: 'lights', label: t`Lights` },
+          { id: 'power', label: t`Power` },
+          { id: 'cameras', label: t`Cameras` },
+          ...(canArchive ? [{ id: 'archive' as const, label: t`Archive` }] : []),
+        ]}
+      >
+        <div className="flex min-w-0 flex-col gap-6" onInvalidCapture={openRefused}>
+          <div hidden={!inDetails}>
+            {(connection.data === undefined && !connection.isError) ||
+            (profiles.data === undefined && !profiles.isError) ? (
+              <p role="status" className="m-0 text-muted">
+                <Trans>Loading the printer…</Trans>
+              </p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {connection.isError && section === 'connection' && (
+                  <Alert tone="error">
+                    <Trans>
+                      Could not load the Moonraker address. The name and tags can still change.
+                    </Trans>
+                  </Alert>
+                )}
+                <DetailsForm
+                  section={section}
+                  printer={printer}
+                  printers={printers.data ?? []}
+                  connection={connection.data ?? null}
+                  models={models.data ?? []}
+                  profiles={profiles.data ?? []}
+                />
+              </div>
+            )}
+          </div>
+          <div hidden={section !== 'general'}>
+            <PrinterPhotoSection printer={printer} />
+          </div>
+          <div hidden={section !== 'connection'} className="flex flex-col gap-6">
+            <ConnectionFacts printer={printer} />
+          </div>
+          <PrinterOwnSettings
+            printerId={printer.id}
+            availability={printer.bedLevel.availability}
+            profileId={printer.profileId}
+            cameras={printer.cameras.map((camera) => camera.name)}
+            part={OWN_PARTS.includes(section) ? (section as OwnSettingsPart) : null}
           />
-        </>
-      )}
-      <PrinterOwnSettings
-        printerId={printer.id}
-        availability={printer.bedLevel.availability}
-        profileId={printer.profileId}
-        cameras={printer.cameras.map((camera) => camera.name)}
-      />
-      <PrinterPower printer={printer} />
-      <PrinterPhotoSection printer={printer} />
-      <CameraChoices printer={printer} canOperate={canOperate} />
-      <ConnectionFacts printer={printer} />
-      {canArchive && <ArchivePrinter printer={printer} from={from} />}
+          <div hidden={section !== 'power'}>
+            <PrinterPower printer={printer} />
+          </div>
+          <div hidden={section !== 'cameras'}>
+            <CameraChoices printer={printer} canOperate={canOperate} />
+          </div>
+          {canArchive && (
+            <div hidden={section !== 'archive'}>
+              <ArchivePrinter printer={printer} from={from} />
+            </div>
+          )}
+        </div>
+      </SectionList>
     </>
   );
 }

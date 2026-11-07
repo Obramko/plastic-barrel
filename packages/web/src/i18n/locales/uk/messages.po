@@ -4812,6 +4812,7 @@ msgid "G-code flavour"
 msgstr "Діалект G-коду"
 
 #: src/features/account/AccountView.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "General"
 msgstr "Загальне"
@@ -5728,6 +5729,7 @@ msgstr "Світло: {subject}"
 
 #: src/features/account/AccountView.tsx
 #: src/features/models/LightsBlock.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Lights"
 msgstr "Світло"
@@ -6215,6 +6217,8 @@ msgstr "Створиться, коли ви прив’яжете файл."
 msgid "Main menu"
 msgstr "Головне меню"
 
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MaintenanceGroup.tsx
 msgid "Maintenance"
@@ -8075,6 +8079,7 @@ msgstr "Свій стіл: {0}, {1}"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Own settings"
 msgstr "Власні налаштування"
 
@@ -8128,6 +8133,10 @@ msgstr "Частини налаштувань файлів"
 #: src/features/settings/PowerSettings.tsx
 msgid "Parts of the power settings"
 msgstr "Частини налаштувань живлення"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Parts of the printer settings"
+msgstr "Частини налаштувань принтера"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
@@ -8427,6 +8436,7 @@ msgid "Point at a day to see the hours. Click it to change them."
 msgstr "Наведіть на день, щоб побачити години. Клацніть, щоб змінити."
 
 #: src/features/power/PrinterPower.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/printing/RunStatus.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Power"

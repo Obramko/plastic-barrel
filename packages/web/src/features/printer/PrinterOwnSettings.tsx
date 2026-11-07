@@ -14,25 +14,29 @@ import {
   printerSettingsQuery,
 } from '../../app/ownSettings.ts';
 import { can, useMe } from '../../app/session.ts';
-import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { LightsBlock } from '../models/LightsBlock.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
 import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
-import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import { runSave, type SaveState, SettingsForm } from '../settings/SettingsForm.tsx';
 import { PrinterPathLine } from './PrinterPathLine.tsx';
 
+/** The sections of the printer settings page that show a part of the own settings. */
+export type OwnSettingsPart = 'own' | 'maintenance' | 'lights';
+
+/** One form with one save, so a value typed in one section goes with the others. */
 function OwnSettingsForm({
   printerId,
   levels,
   availability,
+  part,
 }: {
   printerId: string;
   levels: PrinterSettingLevels;
   availability: BedLevelAvailability;
+  part: OwnSettingsPart | null;
 }) {
   const { t } = useLingui();
   const api = useApi();
@@ -68,16 +72,22 @@ function OwnSettingsForm({
       isDirty={Object.keys(changes).length > 0}
       onSave={save}
     >
-      <OwnSettingsFields
-        level="printer"
-        values={draft}
-        inherited={inherited}
-        onChange={(values: OwnValues) => {
-          setDraft(values);
-          setState('idle');
-        }}
-      />
-      <MaintenanceGroup>
+      <div data-section="own" hidden={part !== 'own'} className="flex flex-col gap-6">
+        <OwnSettingsFields
+          level="printer"
+          values={draft}
+          inherited={inherited}
+          onChange={(values: OwnValues) => {
+            setDraft(values);
+            setState('idle');
+          }}
+        />
+      </div>
+      <div
+        data-section="maintenance"
+        hidden={part !== 'maintenance'}
+        className="flex flex-col gap-6"
+      >
         <BedLevelSettings
           level="printer"
           values={draft}
@@ -88,11 +98,11 @@ function OwnSettingsForm({
             setState('idle');
           }}
         />
-      </MaintenanceGroup>
-      <FieldGroup
-        legend={t`Light settings`}
-        description={t`For this printer’s lights; an empty value follows its profile, its model or the farm.`}
-      >
+      </div>
+      <div data-section="lights" hidden={part !== 'lights'} className="flex flex-col gap-6">
+        <p className="m-0 max-w-prose text-muted">
+          {t`For this printer’s lights; an empty value follows its profile, its model or the farm.`}
+        </p>
         <LightSettingsFields
           level="printer"
           values={draft}
@@ -102,7 +112,7 @@ function OwnSettingsForm({
             setState('idle');
           }}
         />
-      </FieldGroup>
+      </div>
     </SettingsForm>
   );
 }
@@ -148,6 +158,7 @@ export function PrinterOwnSettings({
   availability,
   profileId = null,
   cameras = [],
+  part,
 }: {
   printerId: string;
   /** Whether the printer has a bed probe and a `bed_mesh` section (bed level spec 10.1). */
@@ -156,34 +167,52 @@ export function PrinterOwnSettings({
   profileId?: string | null;
   /** The names of the printer's cameras, for the lights that shine for one of them. */
   cameras?: readonly string[];
+  /** The part to show; null while another section of the page is open. */
+  part: OwnSettingsPart | null;
 }) {
   const api = useApi();
   const me = useMe().data;
   const levels = useQuery(printerSettingsQuery(api, printerId));
+  const title = {
+    own: <Trans>Own settings</Trans>,
+    maintenance: <Trans>Maintenance</Trans>,
+    lights: <Trans>Light settings</Trans>,
+  }[part ?? 'own'];
   return (
-    <Section title={<Trans>Own settings</Trans>}>
-      {levels.data === undefined ? (
-        <p role={levels.isError ? 'alert' : 'status'} className="m-0 text-muted">
-          {levels.isError ? (
-            <Trans>Could not load the printer’s own settings.</Trans>
-          ) : (
-            <Trans>Loading the printer’s own settings…</Trans>
-          )}
-        </p>
-      ) : (
-        <>
-          <OwnSettingsForm printerId={printerId} levels={levels.data} availability={availability} />
-          <PrinterPathLine printerId={printerId} profileId={profileId} />
-          {me != null && can(me, 'lights.manage') && (
-            <PrinterLights
+    <div hidden={part === null}>
+      <Section title={title} divider={false}>
+        {levels.data === undefined ? (
+          <p role={levels.isError ? 'alert' : 'status'} className="m-0 text-muted">
+            {levels.isError ? (
+              <Trans>Could not load the printer’s own settings.</Trans>
+            ) : (
+              <Trans>Loading the printer’s own settings…</Trans>
+            )}
+          </p>
+        ) : (
+          <>
+            <OwnSettingsForm
               printerId={printerId}
-              profileId={profileId}
-              cameras={cameras}
               levels={levels.data}
+              availability={availability}
+              part={part}
             />
-          )}
-        </>
-      )}
-    </Section>
+            <div hidden={part !== 'own'}>
+              <PrinterPathLine printerId={printerId} profileId={profileId} />
+            </div>
+            {me != null && can(me, 'lights.manage') && (
+              <div hidden={part !== 'lights'}>
+                <PrinterLights
+                  printerId={printerId}
+                  profileId={profileId}
+                  cameras={cameras}
+                  levels={levels.data}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </Section>
+    </div>
   );
 }

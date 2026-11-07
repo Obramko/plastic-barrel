@@ -4812,6 +4812,7 @@ msgid "G-code flavour"
 msgstr "G-code flavour"
 
 #: src/features/account/AccountView.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "General"
 msgstr "General"
@@ -5728,6 +5729,7 @@ msgstr "Light: {subject}"
 
 #: src/features/account/AccountView.tsx
 #: src/features/models/LightsBlock.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Lights"
 msgstr "Lights"
@@ -6215,6 +6217,8 @@ msgstr "Made when you link the file."
 msgid "Main menu"
 msgstr "Main menu"
 
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MaintenanceGroup.tsx
 msgid "Maintenance"
@@ -8075,6 +8079,7 @@ msgstr "Own bed: {0}, {1}"
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
 msgid "Own settings"
 msgstr "Own settings"
 
@@ -8128,6 +8133,10 @@ msgstr "Parts of the file settings"
 #: src/features/settings/PowerSettings.tsx
 msgid "Parts of the power settings"
 msgstr "Parts of the power settings"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Parts of the printer settings"
+msgstr "Parts of the printer settings"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
@@ -8427,6 +8436,7 @@ msgid "Point at a day to see the hours. Click it to change them."
 msgstr "Point at a day to see the hours. Click it to change them."
 
 #: src/features/power/PrinterPower.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/printing/RunStatus.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Power"

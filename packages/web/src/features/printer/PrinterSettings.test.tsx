@@ -199,8 +199,13 @@ function renderAt(fetch: typeof globalThis.fetch, path: string) {
   return history;
 }
 
+async function openSection(name: string) {
+  await userEvent.setup().click(await screen.findByRole('button', { name }));
+}
+
 async function archiveLuna() {
   const user = userEvent.setup();
+  await openSection('Archive');
   await user.click(await screen.findByRole('button', { name: 'Archive printer…' }));
   const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
   await user.click(within(dialog).getByRole('button', { name: 'Archive printer' }));
@@ -246,8 +251,57 @@ describe('printer settings', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Luna the Second');
   });
 
+  describe('the sections', () => {
+    it('opens on the general one and shows one section at a time', async () => {
+      renderSettings(serve(manager));
+      expect(await screen.findByRole('textbox', { name: /Name/ })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'General' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(screen.queryByRole('textbox', { name: /Moonraker URL/ })).toBeNull();
+      await openSection('Connection');
+      expect(screen.getByRole('textbox', { name: /Moonraker URL/ })).toBeVisible();
+      expect(screen.queryByRole('textbox', { name: /Name/ })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Archive' })).toBeNull();
+    });
+
+    it('keeps what was typed in a section while another one is open', async () => {
+      const user = userEvent.setup();
+      const fetch = serve(manager);
+      renderSettings(fetch);
+      const name = await screen.findByRole('textbox', { name: /Name/ });
+      await user.clear(name);
+      await user.type(name, 'Luna the Second');
+      await openSection('Connection');
+      const address = screen.getByRole('textbox', { name: /Moonraker URL/ });
+      await user.clear(address);
+      await user.type(address, 'http://luna.local:7126');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() =>
+        expect(lastPatch(fetch)).toMatchObject({
+          name: 'Luna the Second',
+          baseUrl: 'http://luna.local:7126',
+        }),
+      );
+    });
+
+    it('opens the section of a field that refuses the save', async () => {
+      const user = userEvent.setup();
+      const fetch = serve(manager);
+      renderSettings(fetch);
+      await openSection('Connection');
+      await user.clear(screen.getByRole('textbox', { name: /Moonraker URL/ }));
+      await openSection('General');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('textbox', { name: /Moonraker URL/ })).toBeVisible();
+      expect(lastPatch(fetch)).toBeUndefined();
+    });
+  });
+
   it('shows what the printer inherits while its own settings are empty', async () => {
     renderSettings(serve(manager));
+    await openSection('Own settings');
     const own = await screen.findByRole('form', { name: 'Own settings' });
     const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
     expect(cooling).toHaveValue('');
@@ -264,10 +318,11 @@ describe('printer settings', () => {
   it('sets the printer’s light settings, and shows its lights only with lights.manage', async () => {
     const fetch = serve(me({ ...manager, permissions: [...manager.permissions, 'lights.manage'] }));
     renderSettings(fetch);
+    await openSection('Lights');
     const user = userEvent.setup();
     const own = await screen.findByRole('form', { name: 'Own settings' });
-    const settings = within(own).getByRole('group', { name: 'Light settings' });
-    const auto = within(settings).getByRole('radiogroup', { name: 'Auto light' });
+    expect(screen.getByRole('heading', { name: 'Light settings' })).toBeVisible();
+    const auto = within(own).getByRole('radiogroup', { name: 'Auto light' });
     expect(auto).toHaveAccessibleDescription('Follows the farm: off');
     await user.click(within(auto).getByRole('radio', { name: 'On' }));
     expect(auto).toHaveAccessibleDescription('The farm’s value: off');
@@ -285,12 +340,14 @@ describe('printer settings', () => {
 
   it('keeps the printer’s lights from someone who may not change them', async () => {
     renderSettings(serve(manager));
+    await openSection('Lights');
     await screen.findByRole('form', { name: 'Own settings' });
     expect(screen.queryByRole('heading', { name: 'Lights' })).toBeNull();
   });
 
   it('says the printer inherits from its profile when the profile sets a value', async () => {
     renderSettings(serve(manager, luna, { profileCoolingMin: 45 }));
+    await openSection('Own settings');
     const own = await screen.findByRole('form', { name: 'Own settings' });
     const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
     expect(cooling).toHaveAttribute('placeholder', '45');
@@ -300,6 +357,7 @@ describe('printer settings', () => {
   it('sets the printer’s own cooling time and clears it again', async () => {
     const fetch = serve(manager);
     renderSettings(fetch);
+    await openSection('Own settings');
     const user = userEvent.setup();
     const own = await screen.findByRole('form', { name: 'Own settings' });
     const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
@@ -329,6 +387,7 @@ describe('printer settings', () => {
 
   it('asks before leaving with an own setting not saved', async () => {
     renderSettings(serve(manager));
+    await openSection('Own settings');
     const user = userEvent.setup();
     const own = await screen.findByRole('form', { name: 'Own settings' });
     await user.type(within(own).getByLabelText('Report a lost connection after (minutes)'), '2');
@@ -344,6 +403,7 @@ describe('printer settings', () => {
 
     it('follows the model and says so, and shows the rest while the model has the check on', async () => {
       renderSettings(serve(manager, luna, { model: { bedCheck: 'on', bedLimitMm: 0.3 } }));
+      await openSection('Maintenance');
       const own = await screen.findByRole('form', { name: 'Own settings' });
       const check = within(own).getByRole('radiogroup', { name: 'Bed level check' });
       expect(within(check).getByRole('radio', { name: 'Inherit' })).toBeChecked();
@@ -360,6 +420,7 @@ describe('printer settings', () => {
           profile: { bedLimitMm: 0.25 },
         }),
       );
+      await openSection('Maintenance');
       const own = await screen.findByRole('form', { name: 'Own settings' });
       const check = within(own).getByRole('radiogroup', { name: 'Bed level check' });
       expect(check).toHaveAccessibleDescription('Follows the model: on');
@@ -370,9 +431,10 @@ describe('printer settings', () => {
 
     it('shows one switch while the farm has the check off', async () => {
       renderSettings(serve(manager));
+      await openSection('Maintenance');
       const own = await screen.findByRole('form', { name: 'Own settings' });
-      const maintenance = within(own).getByRole('group', { name: 'Maintenance' });
-      const group = within(maintenance).getByRole('group', { name: 'Bed level' });
+      expect(screen.getByRole('heading', { name: 'Maintenance' })).toBeVisible();
+      const group = within(own).getByRole('group', { name: 'Bed level' });
       expect(within(group).getAllByRole('radiogroup')).toHaveLength(1);
       expect(within(group).getByRole('radio', { name: 'Inherit' })).toBeChecked();
       expect(within(group).getByRole('radiogroup')).toHaveAccessibleDescription(
@@ -383,6 +445,7 @@ describe('printer settings', () => {
     it('turns the check on for this printer and saves the numbers typed', async () => {
       const fetch = serve(manager);
       renderSettings(fetch);
+      await openSection('Maintenance');
       const user = userEvent.setup();
       const own = await screen.findByRole('form', { name: 'Own settings' });
       const check = within(own).getByRole('radiogroup', { name: 'Bed level check' });
@@ -403,6 +466,7 @@ describe('printer settings', () => {
     it('does not save while the command is not valid', async () => {
       const fetch = serve(manager, luna, { farm: { bedCheck: 'on' } });
       renderSettings(fetch);
+      await openSection('Maintenance');
       const user = userEvent.setup();
       const own = await screen.findByRole('form', { name: 'Own settings' });
       const command = within(own).getByLabelText('Measurement command');
@@ -434,6 +498,7 @@ describe('printer settings', () => {
         bedLevel: { ...luna.bedLevel, availability: 'no_probe' },
       });
       renderSettings(serve(manager, blind, { farm: { bedCheck: 'on' } }));
+      await openSection('Maintenance');
       const own = await screen.findByRole('form', { name: 'Own settings' });
       expect(await within(own).findByText('No bed probe')).toBeVisible();
       for (const name of ['Bed level check', 'Automatic controlled measurement']) {
@@ -446,6 +511,7 @@ describe('printer settings', () => {
   it('changes the address without resending the key', async () => {
     const fetch = serve(manager);
     renderSettings(fetch);
+    await openSection('Connection');
     const user = userEvent.setup();
 
     const url = await screen.findByLabelText('Moonraker URL');
@@ -466,6 +532,7 @@ describe('printer settings', () => {
   it('replaces the API key, or removes it only when asked', async () => {
     const fetch = serve(manager);
     renderSettings(fetch);
+    await openSection('Connection');
     const user = userEvent.setup();
 
     await user.click(await screen.findByLabelText('New API key'));
@@ -565,6 +632,7 @@ describe('printer settings', () => {
       hiddenCameras: ['Nozzle cam'],
     });
     renderSettings(fetch);
+    await openSection('Cameras');
     const user = userEvent.setup();
     const group = await screen.findByRole('group', { name: 'Show on the printer page' });
     const whisker = within(group).getByRole('checkbox', { name: 'Whisker cam' });
@@ -584,6 +652,7 @@ describe('printer settings', () => {
 
   it('shows the connection and what the printer can do', async () => {
     renderSettings(serve(manager));
+    await openSection('Connection');
     const connection = await screen.findByRole('region', { name: 'Connection' });
     expect(connection).toHaveTextContent('Moonraker');
     expect(connection).toHaveTextContent('online');
@@ -597,6 +666,7 @@ describe('printer settings', () => {
 
   it('the settings page has an Archive button and no Delete button', async () => {
     renderSettings(serve(manager));
+    await openSection('Archive');
     expect(await screen.findByRole('region', { name: 'Archive' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Archive printer…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
@@ -611,12 +681,13 @@ describe('printer settings', () => {
     );
     renderSettings(fetch);
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Archive' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Archive printer…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
+    expect(screen.queryByText('Archive printer…')).toBeNull();
   });
 
   it('the dialog text says history is kept and the printer can be restored', async () => {
     renderSettings(serve(manager));
+    await openSection('Archive');
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive printer…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
     expect(dialog).toHaveTextContent(
@@ -626,6 +697,7 @@ describe('printer settings', () => {
 
   it('warns about each shared light that goes dark', async () => {
     renderSettings(serve(manager, luna, { sharedLights: ['Rack strip', 'Shelf lamp'] }));
+    await openSection('Archive');
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive printer…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
     expect(
@@ -640,6 +712,7 @@ describe('printer settings', () => {
 
   it('names the printer that takes over a shared folder', async () => {
     renderSettings(serve(manager, luna, { folderHeir: 'Socks' }));
+    await openSection('Archive');
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive printer…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
     expect(
@@ -683,6 +756,7 @@ describe('printer settings', () => {
   it('asks in Ukrainian before archiving', async () => {
     activateLocale('uk');
     renderSettings(serve(manager));
+    await openSection('Архів');
     await userEvent
       .setup()
       .click(await screen.findByRole('button', { name: 'Архівувати принтер…' }));
