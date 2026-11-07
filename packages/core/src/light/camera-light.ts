@@ -24,12 +24,16 @@ export interface CameraLightDeps {
   release(leaseId: string): void;
   /** The runner's `waitReady`: waits out the turn-on delay of every light wanted on; lists the ones that failed. */
   waitReady(lightIds: string[], signal?: AbortSignal): Promise<{ failed: string[] }>;
+  /** A light's turn-on delay in seconds. */
+  onDelayS(lightId: string): number;
   /** Timers, as the runner's `Scheduler`. */
   schedule: Scheduler;
 }
 
 /** How often the lease is renewed while the picture is taken (camera light spec, section 4). */
 const RENEW_EVERY_MS = 15_000;
+/** How long a wait may take beyond the longest turn-on delay; room for a failed "on" and its retry. */
+const WAIT_ALLOWANCE_MS = 30_000;
 
 /**
  * Runs `action`, a picture of a camera that nobody asked for, with the camera lit. The server takes a
@@ -41,6 +45,10 @@ const RENEW_EVERY_MS = 15_000;
  * fails to come on, or the lease cannot be opened, `lightFailed` is true and the caller marks the
  * picture "the light did not come on". A camera nothing lights, or a printer whose auto light is off,
  * runs the action at once and `lightFailed` stays false.
+ *
+ * The wait ends at the longest turn-on delay of the lights plus 30 s, and the action then runs with
+ * `lightFailed` true. Only the wait ends: a command to a light may stand behind the printer's own
+ * G-code for many minutes, and it goes on, so the light comes on late and goes off with the lease.
  *
  * @example
  * const { result, lightFailed } = await withCameraLight(
@@ -78,8 +86,20 @@ export async function withCameraLight<T>(
   };
   renewLater();
   try {
-    const { failed } = await deps.waitReady(lightIds);
-    return { result: await action(), lightFailed: failed.length > 0 };
+    const limit = new AbortController();
+    const longestDelayS = Math.max(0, ...lightIds.map((lightId) => deps.onDelayS(lightId)));
+    const cancelLimit = deps.schedule.after(longestDelayS * 1000 + WAIT_ALLOWANCE_MS, () =>
+      limit.abort(),
+    );
+    let lightFailed = true;
+    try {
+      const { failed } = await deps.waitReady(lightIds, limit.signal);
+      lightFailed = failed.length > 0;
+    } catch {
+      // A dark picture beats none (spec 9).
+    }
+    cancelLimit();
+    return { result: await action(), lightFailed };
   } finally {
     cancelRenewal();
     deps.release(leaseId);

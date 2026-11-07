@@ -23,6 +23,11 @@ export class FakeScheduler implements Scheduler {
     };
   }
 
+  /** How many timers are waiting. */
+  get pending(): number {
+    return this.#timers.length;
+  }
+
   async advance(ms: number): Promise<void> {
     const until = this.clock.now().getTime() + ms;
     await settle();

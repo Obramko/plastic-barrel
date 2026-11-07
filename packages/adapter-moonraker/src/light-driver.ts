@@ -26,11 +26,14 @@ export interface LightPort {
   steps(steps: GcodeStep[]): Promise<void>;
   /** `printer.objects.query` for these objects. */
   query(objects: Record<string, string[] | null>): Promise<Record<string, Record<string, unknown>>>;
-  /** Moonraker's power devices with their state, read now. */
-  devices(): Promise<Array<{ device: string; status: string }>>;
+  /**
+   * Moonraker's power devices with their state, read now; null when Moonraker is known to have no
+   * `power` component. A component list not known yet counts as having it, so the read decides.
+   */
+  devices(): Promise<Array<{ device: string; status: string }> | null>;
   powerDevice(device: string, action: 'on' | 'off'): Promise<void>;
-  /** Moonraker's WLED strips with their state and brightness, read now. */
-  strips(): Promise<Record<string, { status: string; brightness: number }>>;
+  /** Moonraker's WLED strips with their state and brightness, read now; null as for `devices`. */
+  strips(): Promise<Record<string, { status: string; brightness: number }> | null>;
   wledStrip(strip: string, action: 'on' | 'off', brightness?: number): Promise<void>;
 }
 
@@ -141,13 +144,13 @@ function macroDriver(port: LightPort, onMacro: string, offMacro: string): LightD
 function powerDriver(port: LightPort, device: string): LightDriver {
   return {
     async read() {
-      const found = (await port.devices()).find((entry) => entry.device === device);
+      const found = (await port.devices())?.find((entry) => entry.device === device);
       if (found === undefined) throw new LightNotFoundError(device);
       return { on: found.status === 'on', level: null };
     },
     async set(state) {
       // Asked first, so a device the printer does not have is "not found", not a refused write.
-      if (!(await port.devices()).some((entry) => entry.device === device)) {
+      if (!(await port.devices())?.some((entry) => entry.device === device)) {
         throw new LightNotFoundError(device);
       }
       await port.powerDevice(device, state.on ? 'on' : 'off');
@@ -158,13 +161,13 @@ function powerDriver(port: LightPort, device: string): LightDriver {
 function stripDriver(port: LightPort, strip: string): LightDriver {
   return {
     async read() {
-      const found = (await port.strips())[strip];
+      const found = (await port.strips())?.[strip];
       if (found === undefined) throw new LightNotFoundError(strip);
       if (found.status !== 'on') return { on: false, level: null };
       return { on: true, level: { brightnessPct: brightnessPct(found.brightness), colour: null } };
     },
     async set(state) {
-      if ((await port.strips())[strip] === undefined) throw new LightNotFoundError(strip);
+      if ((await port.strips())?.[strip] === undefined) throw new LightNotFoundError(strip);
       if (!state.on) {
         await port.wledStrip(strip, 'off');
         return;

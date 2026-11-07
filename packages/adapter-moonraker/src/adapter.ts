@@ -315,8 +315,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #savedProfiles: Record<string, number[][]> | null = null;
   /** Whether `server.info` listed the `spoolman` component on this connection. */
   #hasSpoolman = false;
-  /** The components `server.info` listed when Klipper was last ready. */
-  #components: string[] = [];
+  /** The components `server.info` listed when Klipper was last ready; null before that. */
+  #components: string[] | null = null;
   /** The heaters with their `max_temp`, for the write guard. */
   #heaterLimits: GuardedPrinter['heaters'] = [];
   /** The Klipper objects that can be lights, found when Klipper was last ready. */
@@ -649,8 +649,10 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   async lightCandidates(): Promise<LightCandidates> {
     const objects = this.#lightObjects;
-    const devices = this.#components.includes('power') ? await this.#readDevices() : null;
-    const strips = this.#components.includes('wled') ? Object.keys(await this.#readStrips()) : null;
+    const devices = this.#components?.includes('power') ? await this.#readDevices() : null;
+    const strips = this.#components?.includes('wled')
+      ? Object.keys(await this.#readStrips())
+      : null;
     return {
       pins: [...objects.pins].map(([name, pin]) => ({ name, pwm: pin.pwm })),
       leds: [...objects.leds.keys()],
@@ -671,7 +673,11 @@ class MoonrakerAdapter implements PrinterAdapter {
 
   /** What the light drivers reach; every write passes the guard with the printer's lists. */
   readonly #lightPort: LightPort = {
-    objects: () => this.#lightObjects,
+    objects: () => {
+      // Empty before Klipper's first ready on this adapter, which says nothing about the printer.
+      if (this.#components === null) throw new RpcError(-1, 'Not connected');
+      return this.#lightObjects;
+    },
     steps: (steps) => this.#runSteps(steps),
     query: async (objects) =>
       record(record(await this.#call('printer.objects.query', { objects })).status) as Record<
@@ -679,12 +685,14 @@ class MoonrakerAdapter implements PrinterAdapter {
         Record<string, unknown>
       >,
     devices: async () =>
-      (await this.#readDevices()).map(({ device, status }) => ({ device, status })),
+      this.#components?.includes('power') === false
+        ? null
+        : (await this.#readDevices()).map(({ device, status }) => ({ device, status })),
     powerDevice: async (device, action) => {
       if (!this.#deviceNames.includes(device)) await this.#readDevices();
       await this.#lightCall('machine.device_power.post_device', { device, action });
     },
-    strips: () => this.#readStrips(),
+    strips: async () => (this.#components?.includes('wled') === false ? null : this.#readStrips()),
     wledStrip: async (strip, action, brightness) => {
       if (!this.#stripNames.includes(strip)) await this.#readStrips();
       await this.#lightCall('machine.wled.post_strip', {

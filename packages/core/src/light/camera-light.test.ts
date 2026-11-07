@@ -70,6 +70,7 @@ class FakeDeps implements CameraLightDeps {
   openError: Error | null = null;
   failed: string[] = [];
   waitReadyResult: Promise<{ failed: string[] }> | null = null;
+  delays: Record<string, number> = { 'mittens:Head': 2 };
 
   async openSystemLease(req: {
     printerId: string;
@@ -90,10 +91,18 @@ class FakeDeps implements CameraLightDeps {
     this.calls.push(`release ${leaseId}`);
   }
 
-  async waitReady(lightIds: string[]): Promise<{ failed: string[] }> {
+  async waitReady(lightIds: string[], signal?: AbortSignal): Promise<{ failed: string[] }> {
     this.waited.push(lightIds);
     this.calls.push('wait');
-    return this.waitReadyResult ?? { failed: this.failed };
+    const result = this.waitReadyResult ?? Promise.resolve({ failed: this.failed });
+    return new Promise((resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+      result.then(resolve, reject);
+    });
+  }
+
+  onDelayS(lightId: string): number {
+    return this.delays[lightId] ?? 0;
   }
 }
 
@@ -179,16 +188,79 @@ describe('withCameraLight', () => {
     const deps = new FakeDeps();
     const wait = deferred<{ failed: string[] }>();
     deps.waitReadyResult = wait.promise;
+    const running = withCameraLight(deps, request, async () => {
+      deps.calls.push('action');
+      return 'dark picture';
+    });
+    wait.reject(new Error('Mittens went away'));
+    expect(await running).toEqual({ result: 'dark picture', lightFailed: true });
+    expect(deps.calls).toEqual(['open', 'wait', 'action', 'release lease-1']);
+    expect(deps.schedule.pending).toBe(0);
+  });
+
+  it('a wait that never ends is cut off at the limit, the action runs and lightFailed is true', async () => {
+    const deps = new FakeDeps();
+    deps.waitReadyResult = deferred<{ failed: string[] }>().promise;
+    let ran = 0;
+    const running = withCameraLight(deps, request, async () => {
+      ran += 1;
+      return 'dark picture';
+    });
+    await deps.schedule.advance(31_999);
+    expect(ran).toBe(0);
+    await deps.schedule.advance(1);
+    expect(ran).toBe(1);
+    expect(await running).toEqual({ result: 'dark picture', lightFailed: true });
+  });
+
+  it('the limit is the longest turn-on delay plus the allowance', async () => {
+    const deps = new FakeDeps();
+    deps.lease = { leaseId: 'lease-1', lightIds: ['mittens:Head', 'mittens:Bed'], active: true };
+    deps.delays = { 'mittens:Head': 2, 'mittens:Bed': 60 };
+    deps.waitReadyResult = deferred<{ failed: string[] }>().promise;
     let ran = false;
     const running = withCameraLight(deps, request, async () => {
       ran = true;
-      return 'picture';
+      return 'dark picture';
     });
-    wait.reject(new Error('Mittens went away'));
-    await expect(running).rejects.toThrow('Mittens went away');
+    await deps.schedule.advance(89_999);
     expect(ran).toBe(false);
-    expect(deps.calls).toEqual(['open', 'wait', 'release lease-1']);
+    await deps.schedule.advance(1);
+    expect(ran).toBe(true);
+    await running;
+  });
+
+  it('the lease is renewed and then released after the timeout', async () => {
+    const deps = new FakeDeps();
+    deps.waitReadyResult = deferred<{ failed: string[] }>().promise;
+    const hold = deferred<string>();
+    const running = withCameraLight(deps, request, () => hold.promise);
+    await deps.schedule.advance(32_000);
+    await deps.schedule.advance(13_000);
+    expect(deps.calls.filter((call) => call.startsWith('renew'))).toHaveLength(3);
+    expect(deps.calls).not.toContain('release lease-1');
+    hold.resolve('dark picture');
+    await running;
+    expect(deps.calls.at(-1)).toBe('release lease-1');
+  });
+
+  it('no timer is left behind', async () => {
+    const deps = new FakeDeps();
+    deps.waitReadyResult = deferred<{ failed: string[] }>().promise;
+    const running = withCameraLight(deps, request, async () => 'dark picture');
+    await deps.schedule.advance(32_000);
+    await running;
     expect(deps.schedule.pending).toBe(0);
+  });
+
+  it('a wait that ends before the limit cancels the timer', async () => {
+    const deps = new FakeDeps();
+    const hold = deferred<string>();
+    const running = withCameraLight(deps, request, () => hold.promise);
+    await deps.schedule.advance(0);
+    expect(deps.schedule.pending).toBe(1);
+    hold.resolve('picture');
+    expect(await running).toEqual({ result: 'picture', lightFailed: false });
   });
 
   it('opening the lease failing still runs the action with lightFailed', async () => {

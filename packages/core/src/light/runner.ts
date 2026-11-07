@@ -70,6 +70,17 @@ export interface AttachOptions {
   reachable: boolean;
 }
 
+/** What a light's driver is built from: two lights alike here switch the same device. */
+export function lightDevice(light: ResolvedLight): string {
+  return JSON.stringify([light.kind, light.params, light.drivingPrinterId]);
+}
+
+/** A light that was detached and still fails to go off, by the name it had. */
+export interface RetiredLight {
+  name: string;
+  printerIds: string[];
+}
+
 /** Turns what the engine wants into driver calls, with the retries and controls of the spec. */
 export interface LightRunner {
   /** Starts running a light, or takes its new driver and tuning when it runs already. */
@@ -80,19 +91,29 @@ export interface LightRunner {
     options: AttachOptions,
   ): void;
   /**
-   * Stops running a light. A light the manager may have turned on is switched off first through
-   * the driver it had, so a changed descriptor does not leave the old pin burning.
+   * Stops running a light. A light the manager may have turned on is switched off through the driver
+   * it had, so a changed descriptor does not leave the old pin burning. A failed "off" is retried on
+   * the schedule of an automatic "off" until it works, the device says it has no such light, a new
+   * light takes over the same device or `dropPrinter` ends it. Resolves after the first attempt, or
+   * after `RETIRE_WAIT_MS` when that attempt stands in the printer's queue; it goes on regardless.
    */
   detach(lightId: string): Promise<void>;
   /**
    * A printer's connection came up: a command that failed is sent again now, and a light the
    * manager owns (manager only or enforced), in auto with nobody looking, is read and switched off
-   * when it is on or cannot be read (spec 6).
+   * when it is on or cannot be read (spec 6). Lights being retired through it are tried at once.
    */
   printerConnected(printerId: string): void;
+  /**
+   * A printer left the farm: lights retired through it are given up, and so is a light reached
+   * directly once none of its printers is left.
+   */
+  dropPrinter(printerId: string): void;
   health(lightId: string): LightHealth;
   /** Whether the light is on as far as the manager knows; null when it does not know. */
   isOn(lightId: string): boolean | null;
+  /** The turn-on delay a light runs with, in seconds; 0 for a light that does not run. */
+  onDelayS(lightId: string): number;
   /**
    * Waits until every one of these lights that is wanted on has been on for its full turn-on delay,
    * or has failed. Resolves with the lights that failed; rejects when `signal` aborts.
@@ -101,6 +122,10 @@ export interface LightRunner {
   onHealth(listener: (lightId: string, health: LightHealth) => void): () => void;
   /** Called after a light's known state changed (on, off, unknown). */
   onState(listener: (lightId: string) => void): () => void;
+  /** The detached lights whose "off" has failed for three minutes (spec 9). */
+  stuckRetired(): RetiredLight[];
+  /** Called when a detached light enters or leaves `stuckRetired`. */
+  onRetiredStuck(listener: (light: RetiredLight) => void): () => void;
   /** Cancels every timer; for shutting down. */
   stop(): void;
 }
@@ -114,6 +139,12 @@ const OFF_RETRY_EVERY_MS = 60_000;
 const STUCK_AFTER_MS = 180_000;
 /** How often an enforced light is checked (spec 6). */
 export const ENFORCE_EVERY_MS = 30_000;
+/**
+ * How long `detach` waits for its first "off". A printer answers G-code only after what it is running
+ * (a bed heating, a mesh being probed), which can take many minutes, and a reload must not wait that
+ * long. Ten seconds is what a printer that answers at all needs.
+ */
+const RETIRE_WAIT_MS = 10_000;
 
 interface Failure {
   /** What the failed command wanted. */
@@ -141,6 +172,8 @@ interface Track {
   /** "Together": the light was on already when looking started, so the manager leaves it. */
   leftAlone: boolean;
   busy: boolean;
+  /** The command in flight, settled when its answer has been handled. */
+  sending: Promise<void> | null;
   /** Something changed while a command was in flight; evaluate again afterwards. */
   again: boolean;
   /** A connection came up while the light was busy; run the check of section 6 afterwards. */
@@ -152,6 +185,26 @@ interface Track {
   cancelWake: (() => void) | null;
   cancelEnforce: (() => void) | null;
   waiters: Set<() => void>;
+}
+
+/** A light that no longer runs in this form and may still be on. */
+interface Retiring {
+  light: ResolvedLight;
+  driver: LightDriver;
+  via: string | null;
+  /** The printers that still hear about it, for the log. */
+  printerIds: string[];
+  attempts: number;
+  /** When the "off" first failed, the light's own failures before it was detached included. */
+  since: number | null;
+  stuck: boolean;
+  busy: boolean;
+  /** Its printer connected during an attempt; try again as soon as it ends. */
+  again: boolean;
+  cancelRetry: (() => void) | null;
+  cancelStuck: (() => void) | null;
+  /** Ends the wait of `detach`. */
+  firstDone: (() => void) | null;
 }
 
 function sameLevel(a: LightLevel | null, b: LightLevel | null): boolean {
@@ -170,8 +223,11 @@ export function createLightRunner(options: {
 }): LightRunner {
   const { engine, clock, schedule, log } = options;
   const tracks = new Map<string, Track>();
+  /** Apart from the tracks: a new light with the same id may run while the old one is switched off. */
+  const retiring = new Set<Retiring>();
   const healthListeners = new Set<(lightId: string, health: LightHealth) => void>();
   const stateListeners = new Set<(lightId: string) => void>();
+  const retiredStuckListeners = new Set<(light: RetiredLight) => void>();
   const now = () => clock.now().getTime();
 
   const stopEngine = engine.onChange((lightIds) => {
@@ -313,10 +369,11 @@ export function createLightRunner(options: {
       reason,
       holders: engine.holders(id),
     };
-    track.driver.set({ on, level }).then(
+    track.sending = track.driver.set({ on, level }).then(
       () => {
         log({ ...event, ok: true, error: null });
         track.busy = false;
+        track.sending = null;
         if (tracks.get(id) !== track) return;
         clearFailure(track);
         track.known = { on, level };
@@ -333,6 +390,7 @@ export function createLightRunner(options: {
       (error: unknown) => {
         log({ ...event, ok: false, error: message(error) });
         track.busy = false;
+        track.sending = null;
         if (tracks.get(id) !== track) return;
         const previous = track.failure;
         const failure: Failure =
@@ -521,6 +579,72 @@ export function createLightRunner(options: {
     track.cancelEnforce = null;
   };
 
+  const setRetiredStuck = (job: Retiring, stuck: boolean) => {
+    job.stuck = stuck;
+    for (const listener of retiredStuckListeners) {
+      listener({ name: job.light.name, printerIds: [...job.printerIds] });
+    }
+  };
+
+  const endRetire = (job: Retiring) => {
+    retiring.delete(job);
+    job.cancelRetry?.();
+    job.cancelStuck?.();
+    job.cancelRetry = null;
+    job.cancelStuck = null;
+    job.firstDone?.();
+    if (job.stuck) setRetiredStuck(job, false);
+  };
+
+  /** Like `watchStuck`: three minutes after the first failure the light counts as stuck on. */
+  const watchRetiredStuck = (job: Retiring) => {
+    job.since ??= now();
+    if (job.stuck || job.cancelStuck !== null) return;
+    job.cancelStuck = schedule.after(Math.max(0, job.since + STUCK_AFTER_MS - now()), () => {
+      job.cancelStuck = null;
+      setRetiredStuck(job, true);
+    });
+  };
+
+  /** One attempt to switch off a retired light, after the command `after` has been answered. */
+  const retire = async (job: Retiring, after: Promise<void> | null = null) => {
+    job.busy = true;
+    job.again = false;
+    await after;
+    if (!retiring.has(job)) return;
+    const event = {
+      lightId: job.light.id,
+      printerIds: [...job.printerIds],
+      action: 'off' as const,
+      level: null,
+      reason: 'retire' as const,
+      holders: engine.holders(job.light.id),
+    };
+    try {
+      await job.driver.set({ on: false, level: null });
+      log({ ...event, ok: true, error: null });
+      endRetire(job);
+    } catch (error) {
+      log({ ...event, ok: false, error: message(error) });
+      // A light the device does not have is not on.
+      if (error instanceof LightMissingError) endRetire(job);
+    }
+    job.busy = false;
+    job.firstDone?.();
+    if (!retiring.has(job)) return;
+    job.attempts += 1;
+    watchRetiredStuck(job);
+    if (job.again) {
+      void retire(job);
+      return;
+    }
+    const delay = OFF_RETRY_MS[job.attempts - 1] ?? OFF_RETRY_EVERY_MS;
+    job.cancelRetry = schedule.after(delay, () => {
+      job.cancelRetry = null;
+      void retire(job);
+    });
+  };
+
   return {
     attach(light, driver, tuning, attachOptions) {
       const existing = tracks.get(light.id);
@@ -546,6 +670,7 @@ export function createLightRunner(options: {
         onSince: null,
         leftAlone: false,
         busy: false,
+        sending: null,
         again: false,
         settlePending: false,
         failure: null,
@@ -557,6 +682,12 @@ export function createLightRunner(options: {
         waiters: new Set(),
       };
       tracks.set(light.id, track);
+      // The same device under a new name: an old "off" would put out what this light switches on.
+      for (const job of retiring) {
+        if (lightDevice(job.light) !== lightDevice(light)) continue;
+        endRetire(job);
+        track.mayBeOn = true;
+      }
       enforce(track);
       if (attachOptions.reachable) settle(track);
       else evaluate(light.id);
@@ -569,25 +700,57 @@ export function createLightRunner(options: {
       cancelAll(track);
       stateChanged(track);
       if (!track.mayBeOn || track.leftAlone) return;
-      const event = {
-        lightId,
+      const job: Retiring = {
+        light: track.light,
+        driver: track.driver,
+        via: track.via,
         printerIds: [...track.light.printerIds],
-        action: 'off' as const,
-        level: null,
-        reason: 'retire' as const,
-        holders: engine.holders(lightId),
+        attempts: 0,
+        since: track.failure?.want === false ? track.failure.since : null,
+        // A warning already open stays open: the same light is failing the same way.
+        stuck: track.health === 'stuck_on',
+        busy: false,
+        again: false,
+        cancelRetry: null,
+        cancelStuck: null,
+        firstDone: null,
       };
-      try {
-        await track.driver.set({ on: false, level: null });
-        log({ ...event, ok: true, error: null });
-      } catch (error) {
-        log({ ...event, ok: false, error: message(error) });
-      }
+      retiring.add(job);
+      await new Promise<void>((resolve) => {
+        const cancelWait = schedule.after(RETIRE_WAIT_MS, () => {
+          job.firstDone = null;
+          resolve();
+        });
+        job.firstDone = () => {
+          job.firstDone = null;
+          cancelWait();
+          resolve();
+        };
+        // An "on" in flight goes first, or it would land after the "off" and leave the light on.
+        void retire(job, track.sending);
+      });
     },
 
     printerConnected(printerId) {
       for (const track of tracks.values()) {
         if (track.via === printerId) settle(track);
+      }
+      for (const job of retiring) {
+        if (job.via !== printerId) continue;
+        if (job.busy) {
+          job.again = true;
+          continue;
+        }
+        job.cancelRetry?.();
+        job.cancelRetry = null;
+        void retire(job);
+      }
+    },
+
+    dropPrinter(printerId) {
+      for (const job of retiring) {
+        job.printerIds = job.printerIds.filter((id) => id !== printerId);
+        if (job.via === printerId || job.printerIds.length === 0) endRetire(job);
       }
     },
 
@@ -597,6 +760,10 @@ export function createLightRunner(options: {
 
     isOn(lightId) {
       return tracks.get(lightId)?.known?.on ?? null;
+    },
+
+    onDelayS(lightId) {
+      return tracks.get(lightId)?.tuning.onDelayS ?? 0;
     },
 
     waitReady(lightIds, signal) {
@@ -675,9 +842,21 @@ export function createLightRunner(options: {
       return () => stateListeners.delete(listener);
     },
 
+    stuckRetired() {
+      return [...retiring]
+        .filter((job) => job.stuck)
+        .map((job) => ({ name: job.light.name, printerIds: [...job.printerIds] }));
+    },
+
+    onRetiredStuck(listener) {
+      retiredStuckListeners.add(listener);
+      return () => retiredStuckListeners.delete(listener);
+    },
+
     stop() {
       stopEngine();
       for (const track of tracks.values()) cancelAll(track);
+      for (const job of retiring) endRetire(job);
     },
   };
 }

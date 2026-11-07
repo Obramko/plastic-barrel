@@ -258,6 +258,64 @@ describe('the Klipper and Moonraker light driver', () => {
     ]);
   });
 
+  it('a power device on a Moonraker without the power component is "not found", and nothing is requested', async () => {
+    const { adapter, sim } = await ready({ pins: { case_light: { pwm: false } } });
+    const driver = adapter.lightDriver?.(light('moonraker_power', { device: 'frame_lamp' }));
+    const failure = await driver?.set({ on: true, level: WHITE }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(LightMissingError);
+    expect(failure).toHaveProperty('message', 'frame_lamp not found on this printer');
+    await expect(driver?.read()).rejects.toBeInstanceOf(LightMissingError);
+    expect(sim.received.map((r) => r.method)).not.toContain('machine.device_power.devices');
+  });
+
+  it('a strip on a Moonraker without the wled component is "not found", and nothing is requested', async () => {
+    const { adapter, sim } = await ready({ pins: { case_light: { pwm: false } } });
+    const driver = adapter.lightDriver?.(light('moonraker_wled', { strip: 'rack' }));
+    const failure = await driver?.set({ on: true, level: WHITE }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(LightMissingError);
+    expect(failure).toHaveProperty('message', 'rack not found on this printer');
+    await expect(driver?.read()).rejects.toBeInstanceOf(LightMissingError);
+    expect(sim.received.map((r) => r.method)).not.toContain('machine.wled.strips');
+  });
+
+  it('before the adapter knows its components the failure is a plain one', async () => {
+    const started = createMoonrakerAdapter(
+      { baseUrl: 'http://127.0.0.1:9', apiKey: 'cat-key' },
+      { version: '0.0.0-test', ...FAST },
+    );
+    for (const lit of [
+      light('moonraker_power', { device: 'frame_lamp' }),
+      light('moonraker_wled', { strip: 'rack' }),
+    ]) {
+      const driver = started.lightDriver?.(lit);
+      const failure = await driver
+        ?.set({ on: true, level: WHITE })
+        .catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).not.toBeInstanceOf(LightMissingError);
+      await expect(driver?.read()).rejects.not.toBeInstanceOf(LightMissingError);
+    }
+  });
+
+  it('before Klipper was ready a pin, an LED or a macro is not called missing either', async () => {
+    const started = createMoonrakerAdapter(
+      { baseUrl: 'http://127.0.0.1:9', apiKey: 'cat-key' },
+      { version: '0.0.0-test', ...FAST },
+    );
+    for (const lit of [
+      light('klipper_pin', { pin: 'case_light' }),
+      light('klipper_led', { led: 'toolhead' }),
+      light('klipper_macro', { onMacro: 'LIGHTS_ON', offMacro: 'LIGHTS_OFF' }),
+    ]) {
+      const failure = await started
+        .lightDriver?.(lit)
+        ?.set({ on: false, level: null })
+        .catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).not.toBeInstanceOf(LightMissingError);
+    }
+  });
+
   it('a pin the printer lacks rejects with "not found on this printer"', async () => {
     const { adapter, sim } = await ready();
     const driver = adapter.lightDriver?.(light('klipper_pin', { pin: 'disco_ball' }));

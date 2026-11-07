@@ -19,6 +19,8 @@ class FakeLight implements LightDriver {
   state: LightState = { on: false, level: null };
   sets: LightState[] = [];
   failing = false;
+  /** While set, a command stays open until this settles. */
+  held: Promise<void> | null = null;
 
   async read(): Promise<LightState | null> {
     if (this.failing) throw new Error('Mittens is not responding');
@@ -27,6 +29,7 @@ class FakeLight implements LightDriver {
 
   async set(state: LightState): Promise<void> {
     this.sets.push(state);
+    if (this.held !== null) await this.held;
     if (this.failing) throw new Error('Mittens is not responding');
     this.state = { ...state };
   }
@@ -386,6 +389,155 @@ describe('the light service', () => {
     pin('mittens').failing = false;
     await scheduler.advance(60_000);
     expect(stuck.at(-1)).toEqual(['mittens', 'Head', false]);
+    service.stop();
+  });
+
+  describe('a light changed while it may be on', () => {
+    const lampTwo: LightDescriptor = { ...head, params: { pin: 'lamp_two' } };
+    const headWarning = { condition: 'light_stuck_on', subject: 'Head' };
+
+    /** Mittens's `Head` was lit by a lease and its pin does not answer. */
+    async function lit(views = [view('mittens')]) {
+      const context = setup({ views });
+      await context.service.start();
+      const held = await lease(context.service);
+      await context.scheduler.advance(0);
+      context.pin('mittens').failing = true;
+      return { ...context, held };
+    }
+
+    it('changing the pin of a light while its printer is offline switches the old pin off when the printer connects', async () => {
+      const { service, pin, scheduler, hooks, store } = await lit();
+      store.printer.set('mittens', [lampTwo]);
+      await service.reload();
+      await hooks.printerUpdated.promise(view('mittens', { ready: false }));
+      expect(pin('mittens').state.on).toBe(true);
+      pin('mittens').failing = false;
+      await hooks.printerUpdated.promise(view('mittens'));
+      await scheduler.advance(0);
+      expect(pin('mittens').state.on).toBe(false);
+      service.stop();
+    });
+
+    it('removing a printer ends the retries of its lights', async () => {
+      const views = [view('mittens')];
+      const { service, pin, scheduler, hooks } = await lit(views);
+      views.length = 0;
+      await hooks.printerRemoved.promise({ id: 'mittens' });
+      const sent = pin('mittens').sets.length;
+      await scheduler.advance(600_000);
+      expect(pin('mittens').sets).toHaveLength(sent);
+      service.stop();
+    });
+
+    it('removing a printer ends the retries of a light changed before', async () => {
+      const views = [view('mittens')];
+      const { service, pin, scheduler, hooks, store } = await lit(views);
+      store.printer.set('mittens', [lampTwo]);
+      await service.reload();
+      views.length = 0;
+      await hooks.printerRemoved.promise({ id: 'mittens' });
+      const sent = pin('mittens').sets.length;
+      await scheduler.advance(600_000);
+      expect(pin('mittens').sets).toHaveLength(sent);
+      service.stop();
+    });
+
+    it('a light that cannot be switched off for 3 minutes after a change raises the stuck warning under its old name, and closes it when the switch off works', async () => {
+      const { service, pin, scheduler, store, stuck } = await lit();
+      store.model = [{ ...head, name: 'Top', params: { pin: 'lamp_two' } }];
+      await service.reload();
+      await scheduler.advance(179_999);
+      expect(stuck).toEqual([]);
+      await scheduler.advance(1);
+      expect(stuck).toEqual([['mittens', 'Head', true]]);
+      pin('mittens').failing = false;
+      await scheduler.advance(60_000);
+      expect(stuck).toEqual([
+        ['mittens', 'Head', true],
+        ['mittens', 'Head', false],
+      ]);
+      service.stop();
+    });
+
+    it('a warning held by a retire job survives a reload', async () => {
+      const views = [view('mittens')];
+      const { service, scheduler, store, stuck } = await lit(views);
+      store.printer.set('mittens', [lampTwo]);
+      await service.reload();
+      await scheduler.advance(180_000);
+      expect(stuck).toEqual([['mittens', 'Head', true]]);
+      views[0] = view('mittens', { warnings: [headWarning] });
+      await service.reload();
+      expect(stuck).toEqual([['mittens', 'Head', true]]);
+      service.stop();
+    });
+
+    it('a new light of the same name recovering leaves the warning of the old one open', async () => {
+      const { service, pin, scheduler, store, stuck, held } = await lit();
+      store.printer.set('mittens', [lampTwo]);
+      await service.reload();
+      await scheduler.advance(0);
+      const fresh = pin('mittens', 'lamp_two');
+      fresh.failing = true;
+      service.releaseLease(held.id, ANN);
+      await scheduler.advance(10_000 + 180_000);
+      expect(stuck.at(-1)).toEqual(['mittens', 'Head', true]);
+      fresh.failing = false;
+      await scheduler.advance(60_000);
+      expect(fresh.state.on).toBe(false);
+      expect(stuck.at(-1)).toEqual(['mittens', 'Head', true]);
+      pin('mittens').failing = false;
+      await scheduler.advance(60_000);
+      expect(stuck.at(-1)).toEqual(['mittens', 'Head', false]);
+      service.stop();
+    });
+
+    it('a stuck light that is changed keeps its warning open without a gap', async () => {
+      const views = [view('mittens')];
+      const { service, pin, scheduler, store, stuck, held } = await lit(views);
+      service.releaseLease(held.id, ANN);
+      await scheduler.advance(10_000 + 180_000);
+      expect(stuck).toEqual([['mittens', 'Head', true]]);
+      views[0] = view('mittens', { warnings: [headWarning] });
+      store.printer.set('mittens', [lampTwo]);
+      await service.reload();
+      expect(stuck).toEqual([['mittens', 'Head', true]]);
+      pin('mittens').failing = false;
+      await scheduler.advance(60_000);
+      expect(stuck.at(-1)).toEqual(['mittens', 'Head', false]);
+      service.stop();
+    });
+  });
+
+  it('a picture stops waiting for a command stuck behind G-code, which still finishes', async () => {
+    const store = new Store();
+    store.model = [{ ...head, cameras: [], tuning: { onDelayS: 5 } }];
+    const { service, pin, scheduler } = setup({ store, views: [view('mittens')] });
+    await service.start();
+    let answer = () => {};
+    pin('mittens').held = new Promise((resolve) => {
+      answer = resolve;
+    });
+    let ran = false;
+    const picture = withCameraLight(
+      service.cameraLightDeps(),
+      { printerId: 'mittens', camera: 'Whisker cam', purpose: 'print_end_picture' },
+      async () => {
+        ran = true;
+        return 'dark picture';
+      },
+    );
+    await scheduler.advance(34_999);
+    expect(ran).toBe(false);
+    await scheduler.advance(1);
+    expect(await picture).toEqual({ result: 'dark picture', lightFailed: true });
+    expect(pin('mittens').sets).toHaveLength(1);
+    pin('mittens').held = null;
+    answer();
+    await scheduler.advance(600_000);
+    expect(pin('mittens').sets.map((state) => state.on)).toEqual([true, false]);
+    expect(pin('mittens').state.on).toBe(false);
     service.stop();
   });
 

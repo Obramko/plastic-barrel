@@ -99,8 +99,9 @@ A feature that takes a camera picture without a person (the snapshot at the end 
 history, a check) calls one helper, `withCameraLight(printer, camera, purpose, action)`. It takes a lease for the
 server, waits the turn-on delay, runs the action and gives the lease back, after which the off grace applies.
 It uses the printer-level settings, with no user level. In manual mode it just runs the action. If the light
-fails, the action runs anyway (section 9). Features name the capability ("a picture of this camera"); none of
-them knows how a light works.
+fails, the action runs anyway (section 9). The wait ends at the longest turn-on delay among the camera's lights
+plus 30 seconds; a command still queued on the printer goes on, so the light may come on after the picture.
+Features name the capability ("a picture of this camera"); none of them knows how a light works.
 
 ## 5. Manual mode
 
@@ -204,6 +205,12 @@ web interface cannot.
 - "Off": retried after 10 seconds, 30 seconds, 1 minute and then every minute until it works or someone takes
   the light into manual mode. After 3 minutes of failure the printer gets the warning "Could not switch the
   light off": one notification, also to chat extensions, cleared by itself when the light goes off.
+- A light changed, disabled or deleted while it may be on is switched off through the driver it had. That "off"
+  follows the same schedule and goes out at once when the printer connects. It stops when it works, when the
+  device says it has no such light, when a new light takes over the same device, or when the printer leaves the
+  farm. After 3 minutes of failure the printer gets the same warning under the light's old name. The retries live
+  in memory, so a server restart ends them (answers 1 and 2 in the
+  [tails plan](../plans/2026-10-31-camera-light-tails.md#questions-for-the-owner)).
 - Moonraker refusing a power device that is `locked_while_printing`, a printer in the `error` or `shutdown`
   state, and a controller that is off the network all take these paths.
 - Every command to a light is written to the printer's event log with who or what held the lease, what was sent

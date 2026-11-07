@@ -21,6 +21,7 @@ import {
   type LightHealth,
   type LightLogEvent,
   type LightRunner,
+  lightDevice,
   type Scheduler,
 } from './runner.ts';
 import { resolveLightSettings, tuningFor } from './settings.ts';
@@ -193,10 +194,20 @@ export class LightService {
     const hooks = this.#deps.hooks;
     const tap = 'camera-light';
     hooks.printerUpdated.tapPromise(tap, async (view) => this.#seen(view));
-    hooks.printerRemoved.tapPromise(tap, async () => this.reload());
+    hooks.printerRemoved.tapPromise(tap, async ({ id }) => {
+      try {
+        await this.reload();
+      } finally {
+        // After the reload, which retires the printer's own lights.
+        this.runner.dropPrinter(id);
+      }
+    });
     this.#stops.push(
-      this.runner.onHealth((lightId, health) => this.#healthChanged(lightId, health)),
+      this.runner.onHealth((lightId) => this.#healthChanged(lightId)),
       this.runner.onState((lightId) => this.#changed(lightId)),
+      this.runner.onRetiredStuck(({ name, printerIds }) => {
+        for (const printerId of printerIds) this.#reportStuck(printerId, name);
+      }),
       this.engine.onChange((lightIds) => {
         for (const lightId of lightIds) this.#changed(lightId);
       }),
@@ -381,6 +392,7 @@ export class LightService {
         this.engine.release(leaseId);
       },
       waitReady: (lightIds, signal) => this.runner.waitReady(lightIds, signal),
+      onDelayS: (lightId) => this.runner.onDelayS(lightId),
       schedule: this.#deps.schedule,
     };
   }
@@ -515,7 +527,7 @@ export class LightService {
 
     for (const [id, running] of this.#running) {
       const light = lights.get(id);
-      if (light === undefined || this.#signature(light) !== running.signature) {
+      if (light === undefined || lightDevice(light) !== running.signature) {
         this.#running.delete(id);
         await this.runner.detach(id);
       }
@@ -538,7 +550,7 @@ export class LightService {
       if (driver === null) continue;
       const known = this.#running.get(light.id);
       const reachable = via === null || this.#ready.has(via);
-      this.#running.set(light.id, { light, signature: this.#signature(light), via });
+      this.#running.set(light.id, { light, signature: lightDevice(light), via });
       this.runner.attach(light, driver, tuning, {
         via,
         reachable: known === undefined && reachable,
@@ -571,28 +583,38 @@ export class LightService {
   /**
    * Closes every "could not switch the light off" warning whose light is not stuck now: after a
    * restart (the warning comes back from storage while the runner starts fresh), and after the
-   * light was changed, renamed or removed. A light still stuck opens it again through its health.
+   * light was changed, renamed or removed. A light still stuck opens it again through its health; a
+   * light being switched off after a change keeps it under the name it had.
    */
   #syncStuckWarnings(views: PrinterView[]): void {
     for (const view of views) {
       for (const warning of view.warnings) {
         if (warning.condition !== 'light_stuck_on' || warning.subject === null) continue;
-        const stuck = this.#lights.some(
-          (light) =>
-            light.printerIds.includes(view.id) &&
-            light.name === warning.subject &&
-            this.runner.health(light.id) === 'stuck_on',
-        );
-        if (stuck) continue;
-        this.#deps.farm
-          .setLightStuck(view.id, warning.subject, false)
-          .catch((error: unknown) => this.#deps.onError?.(error));
+        if (!this.#stuck(view.id, warning.subject)) this.#reportStuck(view.id, warning.subject);
       }
     }
   }
 
-  #signature(light: ResolvedLight): string {
-    return JSON.stringify([light.kind, light.params, light.drivingPrinterId]);
+  /** Whether a light of this name on this printer is stuck on, running or retired. */
+  #stuck(printerId: string, name: string): boolean {
+    return (
+      this.#lights.some(
+        (light) =>
+          light.printerIds.includes(printerId) &&
+          light.name === name &&
+          this.runner.health(light.id) === 'stuck_on',
+      ) ||
+      this.runner
+        .stuckRetired()
+        .some((light) => light.printerIds.includes(printerId) && light.name === name)
+    );
+  }
+
+  /** Brings the warning of this name in line with `#stuck`; lights can share a name for a while. */
+  #reportStuck(printerId: string, name: string): void {
+    this.#deps.farm
+      .setLightStuck(printerId, name, this.#stuck(printerId, name))
+      .catch((error: unknown) => this.#deps.onError?.(error));
   }
 
   async #tuning(light: ResolvedLight, views: PrinterView[]): Promise<LightTuning> {
@@ -609,14 +631,10 @@ export class LightService {
     );
   }
 
-  #healthChanged(lightId: string, health: LightHealth): void {
+  #healthChanged(lightId: string): void {
     const light = this.#lights.find((candidate) => candidate.id === lightId);
     if (light !== undefined) {
-      for (const printerId of light.printerIds) {
-        this.#deps.farm
-          .setLightStuck(printerId, light.name, health === 'stuck_on')
-          .catch((error: unknown) => this.#deps.onError?.(error));
-      }
+      for (const printerId of light.printerIds) this.#reportStuck(printerId, light.name);
     }
     this.#changed(lightId);
   }

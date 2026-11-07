@@ -21,6 +21,8 @@ class FakeLight implements LightDriver {
   failing = false;
   /** The device does not have this light at all. */
   missing = false;
+  /** While set, a command stays open until this settles. */
+  held: Promise<void> | null = null;
   sets: LightState[] = [];
   reads = 0;
 
@@ -32,6 +34,7 @@ class FakeLight implements LightDriver {
 
   async set(state: LightState): Promise<void> {
     this.sets.push(state);
+    if (this.held !== null) await this.held;
     if (this.missing) throw new LightMissingError('case_light not found on this printer');
     if (this.failing) throw new Error('Mittens is not responding');
     this.state = { ...state };
@@ -533,10 +536,237 @@ describe('the light runner', () => {
     expect(light.sets).toEqual([ON, OFF]);
   });
 
-  it('detach leaves a light the manager never turned on', async () => {
+  it('a retired light that the manager never turned on is left alone', async () => {
     const { light, runner } = setup();
     await runner.detach(head.id);
     expect(light.sets).toEqual([]);
+  });
+
+  describe('a retired light', () => {
+    /** A light the manager turned on, detached while its printer does not answer. */
+    async function retired() {
+      const context = setup();
+      context.lease();
+      await context.scheduler.advance(0);
+      context.light.failing = true;
+      await context.runner.detach(head.id);
+      return context;
+    }
+
+    const lampTwo: ResolvedLight = { ...head, params: { pin: 'lamp_two' } };
+
+    it('a retired light whose off fails is tried again after 10 s, 30 s, 1 min and then every minute', async () => {
+      const { scheduler, light } = await retired();
+      const offs = () => light.sets.filter((state) => !state.on).length;
+      expect(offs()).toBe(1);
+      await scheduler.advance(9_999);
+      expect(offs()).toBe(1);
+      await scheduler.advance(1);
+      expect(offs()).toBe(2);
+      await scheduler.advance(29_999);
+      expect(offs()).toBe(2);
+      await scheduler.advance(1);
+      expect(offs()).toBe(3);
+      await scheduler.advance(60_000);
+      expect(offs()).toBe(4);
+      await scheduler.advance(60_000);
+      expect(offs()).toBe(5);
+      light.failing = false;
+      await scheduler.advance(60_000);
+      expect(offs()).toBe(6);
+      expect(light.state.on).toBe(false);
+      await scheduler.advance(600_000);
+      expect(offs()).toBe(6);
+      expect(scheduler.pending).toBe(0);
+    });
+
+    it('a retired light is tried again at once when its printer connects', async () => {
+      const { scheduler, light, runner } = await retired();
+      light.failing = false;
+      runner.printerConnected('mittens');
+      await scheduler.advance(0);
+      expect(light.state.on).toBe(false);
+      expect(scheduler.pending).toBe(0);
+    });
+
+    it('a printer of another light does not hurry a retired light', async () => {
+      const { scheduler, light, runner } = await retired();
+      light.failing = false;
+      runner.printerConnected('whiskers');
+      await scheduler.advance(0);
+      expect(light.state.on).toBe(true);
+    });
+
+    it('a printer that connects during an attempt is tried again right after it ends', async () => {
+      const { scheduler, light, runner } = await retired();
+      let answer = () => {};
+      light.held = new Promise((resolve) => {
+        answer = resolve;
+      });
+      await scheduler.advance(10_000);
+      expect(light.sets.filter((state) => !state.on)).toHaveLength(2);
+      runner.printerConnected('mittens');
+      await scheduler.advance(0);
+      expect(light.sets.filter((state) => !state.on)).toHaveLength(2);
+      light.held = null;
+      answer();
+      await scheduler.advance(0);
+      expect(light.sets.filter((state) => !state.on)).toHaveLength(3);
+    });
+
+    it('a retired light stops being retried when the device says it has no such light', async () => {
+      const { scheduler, light } = await retired();
+      light.missing = true;
+      await scheduler.advance(10_000);
+      const sent = light.sets.length;
+      await scheduler.advance(600_000);
+      expect(light.sets).toHaveLength(sent);
+      expect(scheduler.pending).toBe(0);
+    });
+
+    it('a retired light is switched off even when a new light with the same id was attached meanwhile', async () => {
+      const { scheduler, light, runner, lease } = await retired();
+      const other = new FakeLight();
+      runner.attach(lampTwo, other, tuning(), { via: 'mittens', reachable: false });
+      lease();
+      await scheduler.advance(0);
+      expect(other.state.on).toBe(true);
+      light.failing = false;
+      await scheduler.advance(10_000);
+      expect(light.state.on).toBe(false);
+      expect(other.state.on).toBe(true);
+    });
+
+    it('every attempt to switch off a retired light is logged with the reason retire', async () => {
+      const { scheduler, light, logs } = await retired();
+      await scheduler.advance(10_000);
+      light.failing = false;
+      await scheduler.advance(30_000);
+      expect(
+        logs
+          .filter((entry) => entry.action === 'off')
+          .map(({ reason, ok, error }) => ({ reason, ok, error })),
+      ).toEqual([
+        { reason: 'retire', ok: false, error: 'Mittens is not responding' },
+        { reason: 'retire', ok: false, error: 'Mittens is not responding' },
+        { reason: 'retire', ok: true, error: null },
+      ]);
+    });
+
+    it('stop() cancels the retries of a retired light', async () => {
+      const { scheduler, light, runner } = await retired();
+      const sent = light.sets.length;
+      runner.stop();
+      expect(scheduler.pending).toBe(0);
+      await scheduler.advance(600_000);
+      expect(light.sets).toHaveLength(sent);
+    });
+
+    it('an on that is still in flight when the light is detached ends with the light off', async () => {
+      const { scheduler, light, lease, runner } = setup();
+      let answer = () => {};
+      light.held = new Promise((resolve) => {
+        answer = resolve;
+      });
+      lease();
+      await scheduler.advance(0);
+      light.held = null;
+      const detached = runner.detach(head.id);
+      await scheduler.advance(0);
+      expect(light.sets).toEqual([ON]);
+      answer();
+      await detached;
+      expect(light.sets).toEqual([ON, OFF]);
+      expect(light.state.on).toBe(false);
+    });
+
+    it('detach stops waiting for an off that stands in the queue of a printer busy with its own G-code', async () => {
+      const { scheduler, light, lease, runner } = setup();
+      lease();
+      await scheduler.advance(0);
+      let answer = () => {};
+      light.held = new Promise((resolve) => {
+        answer = resolve;
+      });
+      let returned = false;
+      const detached = runner.detach(head.id).then(() => {
+        returned = true;
+      });
+      await scheduler.advance(9_999);
+      expect(returned).toBe(false);
+      await scheduler.advance(1);
+      await detached;
+      expect(light.state.on).toBe(true);
+      light.held = null;
+      answer();
+      await scheduler.advance(0);
+      expect(light.state.on).toBe(false);
+      expect(scheduler.pending).toBe(0);
+    });
+
+    it('a new light on the same pin ends the retries, so its on is not switched off', async () => {
+      const { scheduler, light, runner, engine } = await retired();
+      const top: ResolvedLight = { ...head, id: 'mittens:Top', name: 'Top' };
+      runner.attach(top, light, tuning(), { via: 'mittens', reachable: false });
+      light.failing = false;
+      engine.openLease({
+        holder: { kind: 'user', userId: 'ann' },
+        lightIds: [top.id],
+        auto: true,
+        idleLimitS: 300,
+      });
+      await scheduler.advance(30_000);
+      expect(light.state.on).toBe(true);
+    });
+
+    it('a new light on the same pin takes over switching it off', async () => {
+      const { scheduler, light, runner } = await retired();
+      const top: ResolvedLight = { ...head, id: 'mittens:Top', name: 'Top' };
+      light.failing = false;
+      runner.attach(top, light, tuning(), { via: 'mittens', reachable: false });
+      await scheduler.advance(0);
+      expect(light.state.on).toBe(false);
+      expect(scheduler.pending).toBe(0);
+    });
+
+    it('dropPrinter ends the retries of the lights it drives', async () => {
+      const { scheduler, light, runner } = await retired();
+      const sent = light.sets.length;
+      runner.dropPrinter('mittens');
+      expect(scheduler.pending).toBe(0);
+      await scheduler.advance(600_000);
+      expect(light.sets).toHaveLength(sent);
+    });
+
+    it('a light reached directly is retried until the last of its printers is gone', async () => {
+      const { scheduler, engine, runner } = setup();
+      const lamp: ResolvedLight = {
+        ...head,
+        id: 'desk-lamp',
+        shared: true,
+        kind: 'wled_http',
+        params: { address: 'lamp.cats.test' },
+        printerIds: ['mittens', 'whiskers'],
+        drivingPrinterId: null,
+      };
+      const direct = new FakeLight();
+      runner.attach(lamp, direct, tuning(), { via: null, reachable: false });
+      engine.openLease({
+        holder: { kind: 'user', userId: 'ann' },
+        lightIds: [lamp.id],
+        auto: true,
+        idleLimitS: 300,
+      });
+      await scheduler.advance(0);
+      direct.failing = true;
+      await runner.detach(lamp.id);
+      runner.dropPrinter('mittens');
+      await scheduler.advance(10_000);
+      expect(direct.sets.filter((state) => !state.on)).toHaveLength(2);
+      runner.dropPrinter('whiskers');
+      await scheduler.advance(600_000);
+      expect(direct.sets.filter((state) => !state.on)).toHaveLength(2);
+    });
   });
 
   it('every command is logged with its holder', async () => {

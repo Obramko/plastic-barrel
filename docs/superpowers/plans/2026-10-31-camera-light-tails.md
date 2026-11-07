@@ -566,5 +566,45 @@ lease ends it tries "off", gets the same error and retries every minute. After 3
 
 ## Rulings
 
-None yet. The pull request adds them here, each with a link to the owner's comment when it records a
-decision.
+The owner's answers are the ones under "Questions for the owner"; nothing was asked in the issues. The
+rulings below were made while building Phases 1 and 3 from main at `d7541a1`, where the light code was as
+this file describes, apart from what follows.
+
+### Phase 1
+
+- **G-code can wait 20 minutes.** Since #129 a pin, LED or macro command waits up to `gcodeTimeoutMs`
+  behind Klipper's queue. Intended behaviour 7 would then hold a reload, and the route behind it, for as
+  long as the printer heats its bed. `detach` waits 10 seconds at most for the first attempt, which goes on
+  in the background. A new light's "on" may then go out before the old "off" is answered. Klipper runs G-code
+  in the order it was sent; power and WLED calls have no such order, but they are not held up by the queue.
+- **The same pin under a new name.** Review Focus, first point: `attach` ends a retire job on the same device
+  (same kind, params and driving printer), and the new light inherits `mayBeOn`. The old "off" cannot put out
+  the new light, and the new light still switches the pin off when nobody needs it. One gap stays: an "on" still in Klipper's
+  queue at the moment of the rename lands after the new light has read the pin as off, and nobody owes the
+  "off" until the next lease. Two lights that run on one pin at the same time remain out of scope.
+- **A printer removed.** The `printerRemoved` tap reloads first and calls `dropPrinter` after, because the
+  reload itself retires the printer's own lights. `dropPrinter` ends the jobs driven through that printer; a
+  light with no driving printer (WLED over HTTP) ends when the last of its printers is gone.
+- **One check for the warning.** The service decides the warning from running and retired lights together,
+  also on a health change, so a healthy new light of the same name does not close a retire job's warning.
+- **A stuck light that is changed.** The job takes over the failure time and the stuck state of the light it
+  replaces, so the warning stays open instead of closing and notifying again 3 minutes later.
+
+### Phase 3
+
+- **The limit and #129.** Since #129 a pin, LED or macro command may wait 20 minutes behind Klipper's queue,
+  so the "about 25 seconds" under tail 3 and question 4 holds only for Moonraker's power and WLED calls. The two
+  limits sit on different layers: `gcodeTimeoutMs` bounds a command, the new limit bounds a picture's wait.
+  The abort stops `waitReady` and nothing else, so #129 keeps working: while the bed heats, the picture comes
+  after the turn-on delay plus 30 seconds, dark and marked `lightFailed`, and the command stays in the queue.
+  The light then comes on late and goes off with the lease.
+- **Where the delay comes from.** Only the runner holds a light's tuning, so `CameraLightDeps` gets
+  `onDelayS(lightId)` through a new `runner.onDelayS`.
+- **The check for a missing component** is in the port: `devices` and `strips` answer null, and the drivers
+  turn that into `LightNotFoundError`. `powerDevice` and `wledStrip` stay as they are, because the drivers
+  always ask for the list first.
+- **Pins, LEDs and macros before Klipper was ready.** A new adapter, after a printer's address changed, has
+  empty lists until Klipper is ready, so a pin looked missing and a retire job ended with the pin still on.
+  `objects()` now fails plainly while the components are not known, which goes beyond tail 6. A lease on a
+  printer that has been off since the server started therefore retries like one that went offline later,
+  including the warning after 3 minutes, instead of showing "not found".
