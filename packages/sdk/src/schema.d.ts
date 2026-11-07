@@ -19673,6 +19673,8 @@ export interface paths {
                             recipientIds: string[] | null;
                             /** @description Whether the bots post it in the group chats too. */
                             toGroupChats: boolean;
+                            /** @description Whether the bots send it to the private chats of the people it is for. False keeps it to the app and the group chats. */
+                            toPrivateChats: boolean;
                             /** Format: date-time */
                             createdAt: string;
                             readAt: string | null;

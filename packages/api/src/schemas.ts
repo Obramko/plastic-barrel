@@ -734,6 +734,11 @@ export const Notification = Type.Object({
   toGroupChats: Type.Boolean({
     description: 'Whether the bots post it in the group chats too.',
   }),
+  toPrivateChats: Type.Boolean({
+    description:
+      'Whether the bots send it to the private chats of the people it is for. False keeps it to ' +
+      'the app and the group chats.',
+  }),
   createdAt: DateTime,
   readAt: Nullable(
     Type.Unsafe<Date>({

@@ -263,6 +263,11 @@ export interface FarmNotification {
   recipientIds: string[] | null;
   /** Whether the group chats get it too: every group chat whose binding covers its subject. */
   toGroupChats: boolean;
+  /**
+   * Whether the bots send it to private chats: each recipient's own linked chat. False keeps it to the
+   * app and the group chats, for news only the people who look after printers need (spec 4.8.8).
+   */
+  toPrivateChats: boolean;
   createdAt: Date;
   /**
    * When the state it describes ended and it closed by itself (notification cleanup spec 1.2); null

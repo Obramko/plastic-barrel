@@ -48,6 +48,8 @@ export interface FarmEvent {
   recipientIds?: string[] | null;
   /** Whether the group chats get it too; missing from older servers means yes. */
   toGroupChats?: boolean;
+  /** Whether private chats get it; missing from older servers means yes. */
+  toPrivateChats?: boolean;
   createdAt: string;
   /** When it closed because its state ended; null or missing while it is open. */
   closedAt?: string | null;

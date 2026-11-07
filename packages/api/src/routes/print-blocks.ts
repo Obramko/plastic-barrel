@@ -334,6 +334,7 @@ export function printBlockRoutes(
     await deps.farm.announce(kind, block.note, {
       recipientIds,
       toGroupChats: announcement.groupChats,
+      toPrivateChats: true,
     });
   }
 

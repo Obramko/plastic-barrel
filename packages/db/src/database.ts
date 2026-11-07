@@ -476,6 +476,7 @@ export interface NotificationsTable {
   upload: NullableJson;
   recipient_ids: string[] | null;
   to_group_chats: Generated<boolean>;
+  to_private_chats: Generated<boolean>;
   created_at: Date;
   closed_at: Date | null;
   closed_reason: string | null;

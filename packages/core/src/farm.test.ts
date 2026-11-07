@@ -398,6 +398,7 @@ describe('FarmRuntime', () => {
       printerId: null,
       printerName: '',
       reason: 'anonymous',
+      toPrivateChats: true,
       createdAt: new Date('2026-10-26T01:00:00Z'),
     });
     expect(store.notifications).toEqual([announced]);
@@ -417,6 +418,26 @@ describe('FarmRuntime', () => {
     expect(named).toMatchObject({ recipientIds: ['u1', 'u2'], toGroupChats: false });
     expect(chats).toMatchObject({ recipientIds: [], toGroupChats: true });
     expect(store.notifications).toEqual([named, chats]);
+  });
+
+  it('announces to the app and the group chats only', async () => {
+    const { store, hooks, farm } = await setup([]);
+    const heard: FarmNotification[] = [];
+    hooks.notification.tapPromise('test', async (notification) => {
+      heard.push(notification);
+    });
+    const announced = await farm.announce('print_block_set', 'nap time', {
+      recipientIds: null,
+      toGroupChats: true,
+      toPrivateChats: false,
+    });
+    expect(announced).toMatchObject({
+      recipientIds: null,
+      toGroupChats: true,
+      toPrivateChats: false,
+    });
+    expect(store.notifications).toEqual([announced]);
+    expect(heard).toEqual([announced]);
   });
 
   it('says in a check notification why the printer needs a check', async () => {
@@ -3427,6 +3448,7 @@ describe('closing notifications', () => {
       bed: null,
       recipientIds: null,
       toGroupChats: true,
+      toPrivateChats: true,
       createdAt: new Date('2026-10-26T00:00:00Z'),
       closedAt: null,
       closedReason: null,

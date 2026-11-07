@@ -83,6 +83,7 @@ export function createFarmStore(deps: {
         upload: notification.upload ?? null,
         recipientIds: notification.recipientIds,
         toGroupChats: notification.toGroupChats,
+        toPrivateChats: notification.toPrivateChats,
         createdAt: notification.createdAt,
       });
       return {
@@ -96,6 +97,7 @@ export function createFarmStore(deps: {
         upload: stored.upload,
         recipientIds: stored.recipientIds,
         toGroupChats: stored.toGroupChats,
+        toPrivateChats: stored.toPrivateChats,
         createdAt: stored.createdAt,
         closedAt: null,
         closedReason: null,
@@ -112,6 +114,7 @@ export function createFarmStore(deps: {
         bed: stored.bed,
         recipientIds: stored.recipientIds,
         toGroupChats: stored.toGroupChats,
+        toPrivateChats: stored.toPrivateChats,
         createdAt: stored.createdAt,
         closedAt: stored.closedAt,
         closedReason: stored.closedReason as CloseReason | null,

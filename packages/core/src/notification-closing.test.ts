@@ -24,6 +24,7 @@ function notification(
     bed: null,
     recipientIds: null,
     toGroupChats: true,
+    toPrivateChats: true,
     createdAt: new Date(Date.UTC(2026, 9, 31, 10, next)),
     closedAt: null,
     closedReason: null,

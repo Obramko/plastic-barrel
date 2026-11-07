@@ -222,6 +222,28 @@ describe('Notifier', () => {
     expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: went offline']);
   });
 
+  it('sends a notification kept out of private chats to the group only', async () => {
+    const { chatId, cookie } = await linkedChat();
+    const group = nextChat++;
+    await link(cookie, group, 'group');
+    const n = notifier();
+    await n.push({ ...event('Mittens'), toPrivateChats: false });
+    await n.stop();
+    expect(sentTo(chatId)).toEqual([]);
+    expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: print finished']);
+  });
+
+  it('sends to private chats when an older server leaves the flag out', async () => {
+    const { chatId, cookie } = await linkedChat();
+    const group = nextChat++;
+    await link(cookie, group, 'group');
+    const n = notifier();
+    await n.push(event('Mittens'));
+    await n.stop();
+    expect(sentTo(chatId).map((m) => m.text)).toEqual(['Mittens: print finished']);
+    expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: print finished']);
+  });
+
   it('follows a changed farm language in a group at once', async () => {
     const { chatId } = await linkedChat({ chatKind: 'group' });
     await setFarm({ language: 'uk' });

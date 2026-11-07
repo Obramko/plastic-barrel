@@ -46,6 +46,7 @@ export interface NotificationRecord {
   recipientIds: string[] | null;
   /** Whether the group chats get it too. */
   toGroupChats: boolean;
+  toPrivateChats: boolean;
   createdAt: Date;
   /** When the person the list was read for marked it read; null while it is unread for them. */
   readAt: Date | null;
@@ -92,6 +93,7 @@ export class NotificationRepository {
       | 'upload'
       | 'recipientIds'
       | 'toGroupChats'
+      | 'toPrivateChats'
     > & {
       hold?: NotificationHold | null;
       bed?: NotificationBed | null;
@@ -100,6 +102,8 @@ export class NotificationRepository {
       recipientIds?: string[] | null;
       /** True when left out. */
       toGroupChats?: boolean;
+      /** True when left out. */
+      toPrivateChats?: boolean;
     },
   ): Promise<NotificationRecord> {
     const hold = input.hold ?? null;
@@ -118,6 +122,7 @@ export class NotificationRepository {
         upload: input.upload == null ? null : JSON.stringify(input.upload),
         recipient_ids: input.recipientIds ?? null,
         to_group_chats: input.toGroupChats ?? true,
+        to_private_chats: input.toPrivateChats ?? true,
         created_at: input.createdAt,
       })
       .returningAll()
@@ -250,6 +255,7 @@ function toRecord(row: {
   upload: unknown;
   recipient_ids: string[] | null;
   to_group_chats: boolean;
+  to_private_chats: boolean;
   created_at: Date;
   read_at: Date | null;
   closed_at: Date | null;
@@ -269,6 +275,7 @@ function toRecord(row: {
     upload: (row.upload ?? null) as NotificationUpload | null,
     recipientIds: row.recipient_ids,
     toGroupChats: row.to_group_chats,
+    toPrivateChats: row.to_private_chats,
     createdAt: row.created_at,
     readAt: row.read_at,
     closedAt: row.closed_at,

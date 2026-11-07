@@ -54,10 +54,12 @@ function canReceive(link: TelegramLink | null): link is TelegramLink {
 
 /**
  * Whether the notification is for this chat (H10): a private chat of one of its recipients, or of
- * anyone when it names nobody; a group chat when it goes to the group chats.
+ * anyone when it names nobody, unless it stays out of private chats; a group chat when it goes to
+ * the group chats.
  */
 function addressedTo(event: FarmEvent, link: TelegramLink): boolean {
   if (link.chatKind === 'group') return event.toGroupChats ?? true;
+  if (event.toPrivateChats === false) return false;
   const recipients = event.recipientIds ?? null;
   return recipients === null || recipients.includes(link.userId);
 }

@@ -111413,6 +111413,7 @@
                       "upload",
                       "recipientIds",
                       "toGroupChats",
+                      "toPrivateChats",
                       "createdAt",
                       "readAt",
                       "closedAt",
@@ -111668,6 +111669,10 @@
                       "toGroupChats": {
                         "type": "boolean",
                         "description": "Whether the bots post it in the group chats too."
+                      },
+                      "toPrivateChats": {
+                        "type": "boolean",
+                        "description": "Whether the bots send it to the private chats of the people it is for. False keeps it to the app and the group chats."
                       },
                       "createdAt": {
                         "type": "string",

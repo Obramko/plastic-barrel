@@ -46,10 +46,25 @@ describe('NotificationRepository', () => {
 
   it('old notifications have null recipients and reach everyone', async () => {
     const plain = await add('Mittens', '01:00');
-    expect(plain).toMatchObject({ recipientIds: null, toGroupChats: true });
+    expect(plain).toMatchObject({ recipientIds: null, toGroupChats: true, toPrivateChats: true });
     for (const userId of [mittens, socks]) {
       expect(await notifications.countUnread(userId)).toBe(1);
     }
+  });
+
+  it('keeps a notification out of private chats when asked', async () => {
+    const added = await notifications.add({
+      kind: 'printer_warning',
+      printerId: null,
+      printerName: 'Mittens',
+      reason: null,
+      toPrivateChats: false,
+      createdAt: at('02:00'),
+    });
+    expect(added.toPrivateChats).toBe(false);
+    expect(await notifications.list({ userId: mittens, limit: 10, unreadOnly: false })).toEqual([
+      expect.objectContaining({ id: added.id, toPrivateChats: false }),
+    ]);
   });
 
   it('a notification for two people is listed and counted for them only', async () => {

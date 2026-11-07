@@ -241,6 +241,7 @@ erDiagram
     timestamptz closed_at
     text closed_reason
     jsonb upload
+    boolean to_private_chats
   }
   on_my_way {
     uuid id PK
@@ -1273,6 +1274,7 @@ Events shown in the notification centre and sent to channels.
 | `closed_at` | `timestamp with time zone` | yes |  | When the state the notification describes ended and it closed by itself (notification cleanup spec 1.2); null while it is open and for kinds that never close. A closed notification stays in the history and is unread for nobody. |
 | `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, printer_removed or printer_archived; null while open. |
 | `upload` | `jsonb` | yes |  | The file, for `upload_waiting` and `plate_version_added`, as JSON: the upload, the file name, the plate, the version it became, the slicer, the reasons it waits and whether the slicer asked to print it; null for every other kind. |
+| `to_private_chats` | `boolean` | no | `true` | Whether the bots send it to private chats too: each recipient's own linked chat. False keeps it to the app and the group chats (spec 4.8.8). True for every notification stored before it was recorded. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)

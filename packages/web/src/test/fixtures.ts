@@ -163,6 +163,7 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     upload: null,
     recipientIds: null,
     toGroupChats: true,
+    toPrivateChats: true,
     createdAt: '2026-10-26T23:10:00.000Z',
     readAt: null,
     closedAt: null,

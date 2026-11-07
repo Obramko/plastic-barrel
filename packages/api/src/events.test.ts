@@ -67,6 +67,7 @@ const notification: FarmNotification = {
   bed: null,
   recipientIds: null,
   toGroupChats: true,
+  toPrivateChats: true,
   createdAt: new Date('2026-10-26T04:00:00Z'),
   closedAt: null,
   closedReason: null,

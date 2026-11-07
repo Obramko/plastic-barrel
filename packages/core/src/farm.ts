@@ -1458,6 +1458,7 @@ export class FarmRuntime {
       bed: null,
       recipientIds: recipientsOf(announce, context),
       toGroupChats: announce.groupChats,
+      toPrivateChats: true,
       createdAt: this.#deps.clock.now(),
       closedAt: null,
       closedReason: null,
@@ -2118,6 +2119,7 @@ export class FarmRuntime {
     kind: NotificationKind,
     condition: WarningCondition | null = null,
     bed: BedNotice | null = null,
+    audience: { toPrivateChats: boolean } = { toPrivateChats: true },
   ): Promise<void> {
     const notification = await this.#deps.store.addNotification({
       kind,
@@ -2128,6 +2130,7 @@ export class FarmRuntime {
       bed,
       recipientIds: null,
       toGroupChats: true,
+      toPrivateChats: audience.toPrivateChats,
       createdAt: this.#deps.clock.now(),
       closedAt: null,
       closedReason: null,
@@ -2144,12 +2147,16 @@ export class FarmRuntime {
   /**
    * Stores and publishes a notification about the farm rather than one printer, such as a printer
    * database refusing an import. Without `audience` it goes to everyone and the group chats; a
-   * print block names its recipients (H10).
+   * print block names its recipients (H10). Private chats get it unless `toPrivateChats` is false.
    */
   async announce(
     kind: NotificationKind,
     reason: string | null = null,
-    audience: { recipientIds: string[] | null; toGroupChats: boolean } = {
+    audience: {
+      recipientIds: string[] | null;
+      toGroupChats: boolean;
+      toPrivateChats?: boolean;
+    } = {
       recipientIds: null,
       toGroupChats: true,
     },
@@ -2165,6 +2172,7 @@ export class FarmRuntime {
       upload: about.upload ?? null,
       recipientIds: audience.recipientIds,
       toGroupChats: audience.toGroupChats,
+      toPrivateChats: audience.toPrivateChats ?? true,
       createdAt: this.#deps.clock.now(),
       closedAt: null,
       closedReason: null,
