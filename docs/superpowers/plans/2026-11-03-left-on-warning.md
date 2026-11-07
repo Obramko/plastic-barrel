@@ -246,7 +246,7 @@ and does not notify again.
 ```ts
 leftOnWarnMin: {
   type: { kind: 'integer', minimum: 0, maximum: 1440 },
-  default: 60,
+  default: 30,
   scopes: CATALOG,
 },
 ```
@@ -254,7 +254,7 @@ leftOnWarnMin: {
 with the doc comment: "How long a printer with no print may keep a heater or its motors on before it
 is reported left on, in minutes; 0 turns the check off (spec 4.13.6)."
 
-Default 60 minutes, as the owner asked; range 0 to 1440 (a day) **[default]** (question 4).
+Default 30 minutes (ruling 6; 60 when first built); range 0 to 1440 (a day) **[default]** (question 4).
 
 The API route lists it next to `offlineNotifyMin` in all four places, with the description: "How long
 a printer with no print running or paused may keep a heater or its stepper motors on before it is
@@ -308,12 +308,12 @@ issue, and the agent waits.
 1. Which heaters count? Default: every heater with a target, the chamber included. A chamber left at
    60 °C overnight wastes power like a bed does. Recommended: all.
 2. Does the farm's own pre-heat count? Default: yes, with no exception. It lasts `preheatMin`
-   (10 minutes by default) before the print starts; one that runs for the whole hour is a fault.
+   (10 minutes by default) before the print starts; one that runs for the whole threshold is a fault.
    Recommended: yes.
 3. Is the time since the printer was left on kept across a restart? Default: no, in memory. After a
    restart the count starts again, so the warning may come up to one threshold later than it would
    have. Recommended: in memory.
-4. The range of `leftOnWarnMin`. Default: 0 to 1440 minutes, 60 by default, 0 turns the check off for
+4. The range of `leftOnWarnMin`. Default: 0 to 1440 minutes, 30 by default, 0 turns the check off for
    a printer that is a test bench. Recommended as given.
 5. The texts in "Texts". Recommended as given.
 
@@ -432,7 +432,7 @@ wiring that copies `setLightStuck` and `notifyOffline`.
 - Regenerated: `packages/sdk/openapi.json`, `packages/sdk/src/schema.d.ts`
 
 - [ ] **Step 1: Failing test** in `settings.test.ts`: where the test reads the farm settings and their
-  defaults, `leftOnWarnMin` is 60; a `PATCH` with 1441 is refused with 400.
+  defaults, `leftOnWarnMin` is 30; a `PATCH` with 1441 is refused with 400.
 - [ ] **Step 2: Run** `pnpm exec vitest run packages/api/src/routes/settings.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement** the four entries of "The setting" in `settings.ts`. In `schemas.ts`, the
   printer log's `condition` description names `left_on`: "`left_on` is a printer with no print that
@@ -529,3 +529,10 @@ Decisions made while building, against `main` at `543c0eb`, for the owner to con
    manager still switches nothing off by itself.
 
 The pull request adds its own rulings here, each with a link to the owner's comment.
+
+The owner ruled on these on 2026-11-07, after the warning shipped:
+
+5. The warning reaches the group chats for a printer out of service too, even one under repair. Its
+   notification stays open until the warning closes, and removing or archiving the printer closes it
+   as usual. Every other notification of such a printer still closes with `printer_removed`.
+6. `leftOnWarnMin` is 30 minutes by default, not 60.

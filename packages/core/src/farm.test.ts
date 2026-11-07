@@ -1742,6 +1742,41 @@ describe('FarmRuntime', () => {
       return { ...context, adapter: fakeAdapter(context.adapters, 'a') };
     }
 
+    it('warns about a printer out of service and keeps the notification open', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      await farm.setMode('a', 'out_of_service');
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(HOUR_MS);
+      await farm.checkLeftOn();
+      await farm.checkLeftOn();
+      expect(warnings(store)).toEqual([
+        expect.objectContaining({
+          reason: 'left_on',
+          toGroupChats: true,
+          toPrivateChats: false,
+          closedAt: null,
+        }),
+      ]);
+      adapter.push(online());
+      await farm.whenIdle();
+      expect(warnings(store)).toEqual([
+        expect.objectContaining({ reason: 'left_on', closedReason: 'warning_cleared' }),
+      ]);
+    });
+
+    it('keeps an open left-on notification when the printer goes out of service', async () => {
+      const { store, adapter, farm, clock } = await leftOnFarm();
+      adapter.push(hot());
+      await farm.whenIdle();
+      clock.advance(HOUR_MS);
+      await farm.checkLeftOn();
+      await farm.setMode('a', 'out_of_service');
+      expect(warnings(store)).toEqual([
+        expect.objectContaining({ reason: 'left_on', closedAt: null }),
+      ]);
+    });
+
     it('warns once when a printer stays left on for the threshold', async () => {
       const { store, adapter, farm, clock } = await leftOnFarm();
       adapter.push(hot());

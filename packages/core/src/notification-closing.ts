@@ -59,8 +59,8 @@ export interface Closing {
 
 /**
  * The open notifications of one printer whose state has ended, with the reason. `printer` is null
- * for a printer that is gone. A printer out of service closes everything about it. A print
- * notification closes when a print runs on the plate or a newer print notification exists (a print
+ * for a printer that is gone. A printer out of service closes everything about it but the left-on
+ * warning, which closes like any other warning (spec 4.13.6). A print notification closes when a print runs on the plate or a newer print notification exists (a print
  * that ran while the manager was off), else when the plate is cleared. A warning closes when no
  * open warning of its condition is left; one that names no condition, when none is left at all.
  */
@@ -78,7 +78,7 @@ export function settlePrinter(
     );
   for (const notification of open) {
     const reason =
-      printer === null || printer.outOfService
+      printer === null || (printer.outOfService && !isLeftOnWarning(notification))
         ? 'printer_removed'
         : ended(notification, printer, notification !== newestPrint);
     if (reason !== null) closings.push({ id: notification.id, reason });
@@ -130,6 +130,10 @@ function ended(
     default:
       return null;
   }
+}
+
+function isLeftOnWarning(notification: FarmNotification): boolean {
+  return notification.kind === 'printer_warning' && notification.reason === 'left_on';
 }
 
 function newer(a: FarmNotification, b: FarmNotification): boolean {

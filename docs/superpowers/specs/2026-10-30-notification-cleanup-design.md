@@ -118,7 +118,7 @@ from this).
 | Closed notification shape | `closedAt` and `closedReason` on the notification; the API and the event stream carry them |
 | How channels learn of a closing | a `notification_closed` event with the notification id on the event stream |
 | A restart | on start the manager closes every open notification whose state no longer holds, so a state that ended while it was off does not leave a stale one |
-| A printer taken out of service or deleted | its open notifications close with reason `printer_removed` |
+| A printer taken out of service or deleted | its open notifications close with reason `printer_removed`; on a printer out of service the left-on warning stays open until the warning closes (main spec 4.13.6) |
 | A new print started outside the manager | closes the print notifications the same way as one the manager started |
 | `closedMessages` | values `leave` and `mark`; default `leave`; scopes farm and user |
 | New key | `notificationGroupS`, range 0 to 600, default 30, scopes farm and user |

@@ -151,6 +151,43 @@ describe('settlePrinter', () => {
     expect(settlePrinter([finished, online], { ...waiting, outOfService: true })).toEqual(removed);
     expect(settlePrinter([finished, online], null)).toEqual(removed);
   });
+
+  describe('the left-on warning of a printer out of service', () => {
+    const repair: PrinterState = { ...waiting, outOfService: true, warningConditions: ['left_on'] };
+
+    it('stays open while the warning is open', () => {
+      const leftOn = notification('printer_warning', { reason: 'left_on' });
+      expect(settlePrinter([leftOn], repair)).toEqual([]);
+    });
+
+    it('closes once the warning is gone', () => {
+      const leftOn = notification('printer_warning', { reason: 'left_on' });
+      expect(settlePrinter([leftOn], { ...repair, warningConditions: [] })).toEqual([
+        { id: leftOn.id, reason: 'warning_cleared' },
+      ]);
+    });
+
+    it('closes when the printer is gone or archived', () => {
+      const leftOn = notification('printer_warning', { reason: 'left_on' });
+      expect(settlePrinter([leftOn], null)).toEqual([{ id: leftOn.id, reason: 'printer_removed' }]);
+      expect(archivePrinter([leftOn])).toEqual([{ id: leftOn.id, reason: 'printer_archived' }]);
+    });
+
+    it('leaves the printer’s other warnings closing as before', () => {
+      const leftOn = notification('printer_warning', { reason: 'left_on' });
+      const hot = notification('printer_warning', { reason: 'driver_overheating' });
+      const unnamed = notification('printer_warning');
+      expect(
+        settlePrinter([leftOn, hot, unnamed], {
+          ...repair,
+          warningConditions: ['left_on', 'driver_overheating'],
+        }),
+      ).toEqual([
+        { id: hot.id, reason: 'printer_removed' },
+        { id: unnamed.id, reason: 'printer_removed' },
+      ]);
+    });
+  });
 });
 
 describe('settleFarm', () => {

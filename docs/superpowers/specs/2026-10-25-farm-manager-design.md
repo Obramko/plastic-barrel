@@ -939,14 +939,15 @@ paused, and keeps any heater's target above zero (bed, extruder, chamber or any 
 stepper motor powered for `leftOnWarnMin` minutes opens a `left_on` warning: someone may have
 forgotten it after manual work. It shows like any other warning (4.13.4) and notifies once, in the
 app and the group chats only (4.8.8), and it closes, with its notification, on the first snapshot that
-shows a print running or paused or nothing on. A pre-heat the farm started itself counts like any
+shows a print running or paused or nothing on. A printer out of service counts too, even one under
+repair: this is the one notification of such a printer that stays open. A pre-heat the farm started itself counts like any
 other heater. A paused print never counts, however long it waits: a printer paused because its
 filament ran out holds its motors on so the head keeps its place. The farm only reports: it never
 switches a heater or a motor off, and above all never the motors of a paused print, which would ruin
 it. It counts the time in memory, from the first snapshot that shows the
 printer left on, and checks every 15 seconds as well as on each snapshot, since a printer that only
 holds its motors sends no updates; after a restart of the manager the count starts again, and a
-warning already open stays open without a second notification. `leftOnWarnMin` is 60 minutes by
+warning already open stays open without a second notification. `leftOnWarnMin` is 30 minutes by
 default, 0 to 1440, and 0 turns the check off; it has a farm value and overrides per model, profile
 and printer (9.4b). Klipper's own `idle_timeout` usually switches heaters and motors off after 10
 minutes, so this warns where that timeout is longer or does something else. Planned in

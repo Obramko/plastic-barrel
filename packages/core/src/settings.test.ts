@@ -48,7 +48,7 @@ describe('settings registry', () => {
       fileReserveMiB: 1024,
       coolingMin: 0,
       offlineNotifyMin: 5,
-      leftOnWarnMin: 60,
+      leftOnWarnMin: 30,
       displayStyleComputer: 'cards',
       displayPlacesComputer: 'all',
       displaySortComputer: 'name:asc',

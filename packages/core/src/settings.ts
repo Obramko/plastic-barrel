@@ -489,7 +489,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   },
   leftOnWarnMin: {
     type: { kind: 'integer', minimum: 0, maximum: 1440 },
-    default: 60,
+    default: 30,
     scopes: CATALOG,
   },
   displayStyleComputer: {

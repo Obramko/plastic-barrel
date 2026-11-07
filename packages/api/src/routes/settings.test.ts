@@ -25,7 +25,7 @@ const DEFAULTS = {
   fileReserveMiB: 1024,
   coolingMin: 0,
   offlineNotifyMin: 5,
-  leftOnWarnMin: 60,
+  leftOnWarnMin: 30,
   bedCheck: 'off',
   bedAutoMeasure: 'off',
   bedLimitMm: 0.5,
