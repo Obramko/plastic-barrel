@@ -119,8 +119,7 @@ export function GitHubTokenForm() {
       >
         <TextField
           label={state.data?.configured === true ? t`New token` : t`Token`}
-          type="password"
-          autoComplete="off"
+          secret
           isRequired
           maxLength={255}
           value={token}

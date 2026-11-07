@@ -137,8 +137,7 @@ function AddPrinterForm({
         <TextField
           label={t`API key`}
           name="apiKey"
-          type="password"
-          autoComplete="off"
+          secret
           description={t`Leave empty if Moonraker does not ask for one.`}
           value={apiKey}
           onChange={setApiKey}
@@ -146,6 +145,7 @@ function AddPrinterForm({
         <TextField
           label={t`Tags`}
           name="tags"
+          autoComplete="off"
           description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
           value={tags}
           onChange={setTags}

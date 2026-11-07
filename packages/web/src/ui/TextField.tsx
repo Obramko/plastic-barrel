@@ -14,6 +14,12 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | '
   placeholder?: string;
   /** Why the value is refused, shown under the field and read with it; the field is marked invalid. */
   errorMessage?: string | null | undefined;
+  /**
+   * A key or token the person pastes in: masked where the browser can, and a plain text field
+   * otherwise, because a password field makes the browser offer to save it as a login and fill in
+   * a username nearby.
+   */
+  secret?: boolean;
   /** The label size: `small` sets it at the caption size instead of the heading size a lone label gets. */
   labelSize?: FieldLabelSize;
 }
@@ -25,12 +31,14 @@ export function TextField({
   isRequired,
   labelSize,
   errorMessage,
+  secret = false,
   ...props
 }: TextFieldProps) {
   const refused = errorMessage !== undefined && errorMessage !== null;
   return (
     <AriaTextField
       {...props}
+      {...(secret ? { type: 'text' as const, autoComplete: 'off' } : {})}
       {...(isRequired === undefined ? {} : { isRequired })}
       {...(errorMessage === undefined ? {} : { validationBehavior: 'aria' as const })}
       {...(refused ? { isInvalid: true } : {})}
@@ -41,7 +49,8 @@ export function TextField({
       </FieldLabel>
       <Input
         {...(placeholder === undefined ? {} : { placeholder })}
-        className="field min-h-11 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[invalid]:border-err data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2"
+        {...(secret ? { spellCheck: false, 'data-1p-ignore': '', 'data-lpignore': 'true' } : {})}
+        className={`field min-h-11 px-3 text-label text-text desk:text-body outline-brass-hi placeholder:text-faint data-[invalid]:border-err data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2${secret ? ' [-webkit-text-security:disc]' : ''}`}
       />
       {description !== undefined && (
         <Text slot="description" className="text-meta text-muted">

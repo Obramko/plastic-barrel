@@ -360,6 +360,7 @@ function DetailsForm({
           <TextField
             label={t`Tags`}
             name="tags"
+            autoComplete="off"
             description={t`Separate tags with commas, such as big-bed, 0.6-nozzle.`}
             value={tags}
             onChange={setTags}
@@ -397,8 +398,7 @@ function DetailsForm({
               <TextField
                 label={hasKey ? t`New API key` : t`API key`}
                 name="apiKey"
-                type="password"
-                autoComplete="off"
+                secret
                 description={
                   hasKey
                     ? t`Leave empty to keep the current key.`
