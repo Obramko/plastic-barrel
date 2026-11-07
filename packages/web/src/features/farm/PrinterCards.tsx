@@ -11,7 +11,10 @@ import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
 
-/** A large card's height on a wide screen, 184 px in every state, so a rack stays an even grid. */
+/**
+ * A large card's height on a wide screen, 184 px, so a rack stays an even grid. Only warnings grow it,
+ * because their words are never cut.
+ */
 export const LARGE_HEIGHT = 'desk:h-46';
 /** A small card's height: 44 px on a phone for a finger, 40 px with a mouse. */
 export const SMALL_HEIGHT = 'h-11 desk:h-10';
@@ -62,7 +65,7 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
-      className={`surface flex min-w-0 flex-col gap-2 px-3.5 py-3 no-underline outline-brass-hi hover:bg-surface-hover ${LARGE_HEIGHT} ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      className={`surface flex min-w-0 flex-col gap-2 px-3.5 py-3 no-underline outline-brass-hi hover:bg-surface-hover ${warnings === null ? LARGE_HEIGHT : 'desk:min-h-46'} ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       <span className="flex min-w-0 items-center gap-3">
         {printer.photo !== null && (

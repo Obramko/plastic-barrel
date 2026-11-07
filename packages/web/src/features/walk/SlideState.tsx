@@ -5,7 +5,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { LastKnown } from '../../app/LastKnown.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
-import { TILE_HEIGHT, TileBody, useTilePadding } from '../farm/PrinterTile.tsx';
+import { TileBody, useTileBox } from '../farm/PrinterTile.tsx';
 import { OUT_OF_SERVICE_TILE, useCheckReason } from '../farm/states.tsx';
 import { EmergencyStop } from '../printer/EmergencyStop.tsx';
 import { KlipperRestart } from '../printer/KlipperRestart.tsx';
@@ -28,13 +28,13 @@ export function SlideState({
 }) {
   const now = useNow();
   const checkReason = useCheckReason();
-  const padding = useTilePadding(printer);
+  const box = useTileBox(printer);
   const { filename } = printer.snapshot.job;
   const outOfService = printer.mode === 'out_of_service';
   return (
     <LastKnown innerClassName="flex flex-col gap-4">
       <div
-        className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${padding} ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+        className={`surface flex min-w-0 gap-3 ${box} ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
       >
         <TileBody printer={printer} now={now} named={false} />
       </div>

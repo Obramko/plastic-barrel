@@ -114,6 +114,14 @@ describe('warning marker', () => {
     expect(mark?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
+  it('wraps a warning whole, and the tile grows for it from its usual height', async () => {
+    renderInApp(<PrinterTile printer={one} now={TEST_NOW} />, { clock });
+    const words = await screen.findByText('The bed is out of level');
+    expect(words).not.toHaveClass('truncate');
+    expect(screen.getByRole('link')).toHaveClass('min-h-24');
+    expect(screen.getByRole('link')).not.toHaveClass('h-24');
+  });
+
   it('gives the tile a description with the warnings, and leaves a tile without any alone', async () => {
     renderInApp(<PrinterTile printer={two} now={TEST_NOW} />, { clock });
     expect(await screen.findByRole('link')).toHaveAccessibleDescription(

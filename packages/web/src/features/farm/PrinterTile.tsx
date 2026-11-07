@@ -29,7 +29,7 @@ export function receivingPercent(
   return `${totalBytes === 0 ? 0 : Math.round((sentBytes / totalBytes) * 100)}%`;
 }
 
-/** The fixed height of a tile, 96 px; an empty cell beside one keeps it too. */
+/** The height of a tile, 96 px; an empty cell beside one keeps it too. */
 export const TILE_HEIGHT = 'h-24';
 
 export interface PrinterTileProps {
@@ -49,9 +49,14 @@ function useTileExtras(printer: PrinterView) {
   return { warnings, noFilament, stuck, change: atChange ? change : null, extras };
 }
 
-/** The padding of a tile: less with a third line, which fits the same height. */
-export function useTilePadding(printer: PrinterView): string {
-  return useTileExtras(printer).extras ? 'px-4 py-3' : 'p-4';
+/**
+ * The height and padding of a tile: less padding with a third line, which fits the same height. Only
+ * warnings make a tile taller, because their words are never cut.
+ */
+export function useTileBox(printer: PrinterView): string {
+  const { extras, warnings } = useTileExtras(printer);
+  if (warnings !== null) return 'min-h-24 items-stretch px-4 py-3';
+  return `${TILE_HEIGHT} items-center ${extras ? 'px-4 py-3' : 'p-4'}`;
 }
 
 export interface TileBodyProps extends PrinterTileProps {
@@ -69,8 +74,8 @@ export interface TileBodyProps extends PrinterTileProps {
  * glance. The first line is the name, the second the state, or the progress and end time of a print;
  * the photo, when the printer has one, sits beside them at 56 px. Words are in label size, numbers in
  * body size, to be read from a step back. A pause gets a third line with its reason when there is
- * one to tell (no filament), in the same height with less padding. A printer out of service shows
- * only that, in red, on a shaded tile.
+ * one to tell (no filament), in the same height with less padding; warnings get one too, and their
+ * words may make the tile taller. A printer out of service shows only that, in red, on a shaded tile.
  */
 export function TileBody({ printer, now, named = true, nameId, stateId }: TileBodyProps) {
   const { t } = useLingui();
@@ -156,7 +161,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
           src={imageUrl(printer.photo.id)}
           alt=""
           loading="lazy"
-          className="size-14 shrink-0 rounded-control bg-ground object-contain"
+          className="size-14 shrink-0 self-center rounded-control bg-ground object-contain"
         />
       )}
       <span
@@ -213,7 +218,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
   const search = useContext(ListSearchContext);
   const nameId = useId();
   const stateId = useId();
-  const padding = useTilePadding(printer);
+  const box = useTileBox(printer);
   const outOfService = printer.mode === 'out_of_service';
   return (
     <Link
@@ -223,7 +228,7 @@ export function PrinterTile({ printer, now }: PrinterTileProps) {
       aria-labelledby={nameId}
       aria-describedby={stateId}
       data-out-of-service={outOfService}
-      className={`surface flex ${TILE_HEIGHT} min-w-0 items-center gap-3 ${padding} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
+      className={`surface flex min-w-0 gap-3 ${box} no-underline outline-brass-hi hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       <TileBody printer={printer} now={now} nameId={nameId} stateId={stateId} />
     </Link>
