@@ -29,7 +29,12 @@ try {
     db,
     backends: [disk, new DatabaseBackend(db)],
     clock: systemClock,
-    policy: { backendFor: async () => null, reserveBytes: async () => 0 },
+    policy: {
+      backendFor: async () => null,
+      reserveBytes: async () => 0,
+      compressionLevel: async () => null,
+      compressibleMediaTypes: [],
+    },
   });
   const seeded = await seedDevelopment(db, files);
   console.log(

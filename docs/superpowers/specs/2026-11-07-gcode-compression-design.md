@@ -38,7 +38,8 @@ On one 8.8 MB file, gzip level 6 gave 27 % in 0.38 s, xz level 6 gave 10 % in 3.
 
 ## 1. Settings
 
-Two farm settings in the Storage block of Farm settings, General, next to where new files go:
+Two farm settings in their own Compression section of Farm settings, Files. Storage and Configuration
+backups moved from General to the same tab, as sections of their own:
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
@@ -62,8 +63,8 @@ The bytes are a standard zstd frame with its checksum on, so `zstd -d` reads a f
 printer agent ({12.4bh}) can unpack one later. The disk path stays `blobs/ab/cd/<sha256>`, in both forms.
 
 Compression happens above the backends, so `disk` and `database` hold whatever they are given. The 16 MiB
-limit of the `database` backend applies to the bytes it holds, and the farm's `gcodeMaxMiB` applies to the
-plain file, as it always has.
+limit of the `database` backend and the farm's `gcodeMaxMiB` both apply to the plain file, as they always
+have, so that any stored file can also be unpacked.
 
 ## 3. Storing a file
 
@@ -102,31 +103,32 @@ rare, and pictures still go through nginx.
 Repack brings the stored gcode files in line with the settings: compressed at the set level when the switch
 is on, plain when it is off. A file counts as out of line when its `zstd_level` differs from that target.
 
-The Storage block shows how many files that is and their plain size, for example "34 files, 958 MiB". The
-"Repack" button is active only when that number is above zero, and it follows the saved settings. When the
-switch is off the block also says how much more disk unpacking will take.
+The Compression section shows how many files that is and their plain size, for example "34 files, 958 MiB",
+in a card of its own under the Save button. The "Repack" button is active only when that number is above
+zero, and it follows the saved settings. When the switch is off the card also says how much more disk
+unpacking will take.
 
 Pressing the button starts a background job:
 
 - It takes the list of files and the target at the start. A settings change during the run does not change
   either; what the run left out is shown afterwards as still to repack.
 - It works on one file at a time, in the backend that already holds it.
-- The block shows files and bytes done, the time left and a "Cancel" button. The time left comes from the
+- The card shows files and bytes done, the time left and a "Cancel" button. The time left comes from the
   bytes done so far and the time they took.
 - "Cancel" stops after the current file. Files done stay as they are.
-- A server restart ends the run the same way. Nothing about a run is stored: the count recomputes from the
+- A server restart ends the run too, without waiting for the current file, which stays as it was. Nothing about a run is stored: the count recomputes from the
   rows, so pressing the button again continues.
 
 Each file is replaced atomically. The job writes the new bytes to a temporary place, checks that unpacking
 them gives the file's `sha256`, and only then replaces the old bytes and updates the row, under the lock of
 that hash. An interrupted run leaves every file whole, in its old form or its new one.
 
-A file that fails the check stays as it is and counts as failed. The run goes on, and the block says how many
+A file that fails the check stays as it is and counts as failed. The run goes on, and the card says how many
 failed. A file that was deleted during the run is skipped and is no failure. When free space would drop below
 `fileReserveMiB`, the run stops and says so; this happens mostly when unpacking.
 
-`settings.manage` starts and cancels a run. Anyone who can see the settings page sees the count and the
-progress, with the buttons disabled.
+`settings.manage` starts and cancels a run, and the farm settings page needs it too. Through the API anyone
+signed in reads the count and the progress.
 
 ## 6. Damaged files
 

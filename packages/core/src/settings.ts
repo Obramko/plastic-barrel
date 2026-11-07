@@ -300,6 +300,10 @@ export interface Settings {
   gcodeMaxMiB: number;
   /** Where new gcode files are stored; files already stored stay where they are. */
   fileBackendGcode: FileBackend;
+  /** Whether new gcode files are stored compressed; files already stored stay as they are. */
+  gcodeCompress: OnOff;
+  /** The zstd level of new gcode files; levels above 19 need far more memory. */
+  gcodeCompressLevel: number;
 }
 
 export type SettingKey = keyof Settings;
@@ -806,6 +810,12 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   fileBackendGcode: {
     type: { kind: 'choice', values: FILE_BACKENDS },
     default: 'disk',
+    scopes: ['farm'],
+  },
+  gcodeCompress: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  gcodeCompressLevel: {
+    type: { kind: 'integer', minimum: 1, maximum: 19 },
+    default: 3,
     scopes: ['farm'],
   },
 };

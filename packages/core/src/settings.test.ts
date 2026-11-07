@@ -115,6 +115,8 @@ describe('settings registry', () => {
       printerUploadConcurrency: 2,
       gcodeMaxMiB: 512,
       fileBackendGcode: 'disk',
+      gcodeCompress: 'on',
+      gcodeCompressLevel: 3,
     });
   });
 
@@ -205,6 +207,20 @@ describe('settings registry', () => {
     ] as const) {
       expect(SETTINGS[key].scopes, key).toEqual(['farm']);
     }
+  });
+
+  it('gcode compression is on at level 3 by default, for the farm only', () => {
+    expect(DEFAULT_SETTINGS.gcodeCompress).toBe('on');
+    expect(DEFAULT_SETTINGS.gcodeCompressLevel).toBe(3);
+    expect(SETTINGS.gcodeCompress.scopes).toEqual(['farm']);
+    expect(SETTINGS.gcodeCompressLevel.scopes).toEqual(['farm']);
+  });
+
+  it('the compression level stays between 1 and 19', () => {
+    expect(isValidSetting('gcodeCompressLevel', 0)).toBe(false);
+    expect(isValidSetting('gcodeCompressLevel', 1)).toBe(true);
+    expect(isValidSetting('gcodeCompressLevel', 19)).toBe(true);
+    expect(isValidSetting('gcodeCompressLevel', 20)).toBe(false);
   });
 
   it('a template that gives an empty path is refused', () => {

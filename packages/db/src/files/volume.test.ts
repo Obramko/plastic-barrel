@@ -29,8 +29,8 @@ async function volumeId(): Promise<unknown> {
 }
 
 async function storeOnDisk(): Promise<void> {
-  await sql`insert into stored_files (sha256, backend, size_bytes, media_type, created_at, touched_at)
-    values (${SHA}, 'disk', 3, 'image/png', now(), now())`.execute(test.db);
+  await sql`insert into stored_files (sha256, backend, size_bytes, stored_bytes, media_type, created_at, touched_at)
+    values (${SHA}, 'disk', 3, 3, 'image/png', now(), now())`.execute(test.db);
 }
 
 describe('DiskBackend.claim', () => {

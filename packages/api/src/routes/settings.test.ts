@@ -89,6 +89,8 @@ const DEFAULTS = {
   printerUploadConcurrency: 2,
   gcodeMaxMiB: 512,
   fileBackendGcode: 'disk',
+  gcodeCompress: 'on',
+  gcodeCompressLevel: 3,
 };
 /** What applies to a person also has the settings only a person or a printer holds. */
 const EFFECTIVE_DEFAULTS = {

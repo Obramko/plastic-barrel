@@ -568,6 +568,17 @@ const FARM_FIELDS = {
     description:
       'Where new gcode files are stored: `disk` or `database`. It applies to new files only; files already stored stay where they are.',
   },
+  gcodeCompress: {
+    type: 'string',
+    enum: choices('gcodeCompress'),
+    description:
+      'Whether new gcode files are stored compressed. It applies to new files only; `POST /api/files/repack` brings stored files in line.',
+  },
+  gcodeCompressLevel: {
+    type: 'integer',
+    ...bounds('gcodeCompressLevel'),
+    description: 'The zstd level of new gcode files, from 1 to 19.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -716,6 +727,8 @@ const AllSettings = Type.Object({
   printerUploadConcurrency: field('printerUploadConcurrency'),
   gcodeMaxMiB: field('gcodeMaxMiB'),
   fileBackendGcode: field('fileBackendGcode'),
+  gcodeCompress: field('gcodeCompress'),
+  gcodeCompressLevel: field('gcodeCompressLevel'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -782,6 +795,8 @@ const FARM_ONLY = [
   'printerUploadConcurrency',
   'gcodeMaxMiB',
   'fileBackendGcode',
+  'gcodeCompress',
+  'gcodeCompressLevel',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -887,6 +902,8 @@ const AllChanges = Type.Object({
   printerUploadConcurrency: nullable('printerUploadConcurrency'),
   gcodeMaxMiB: nullable('gcodeMaxMiB'),
   fileBackendGcode: nullable('fileBackendGcode'),
+  gcodeCompress: nullable('gcodeCompress'),
+  gcodeCompressLevel: nullable('gcodeCompressLevel'),
 });
 const FarmChanges = Type.Omit(AllChanges, NOT_FARM);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);

@@ -1,5 +1,5 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
@@ -16,12 +16,25 @@ const FARM = {
   printerUploadConcurrency: 2,
   gcodeMaxMiB: 512,
   fileBackendGcode: 'disk',
+  fileBackendImage: 'disk',
+  fileBackendConfig: 'database',
+  fileReserveMiB: 1024,
+  gcodeCompress: 'on',
+  gcodeCompressLevel: 3,
+  configBackupIntervalH: 24,
+  configBackupKeepVersions: 50,
 } as unknown as FilesSettingsProps['farm'];
 
 function open() {
   const fetch = fakeFetch((method, path, body) => {
     if (path === '/api/auth/me')
       return { status: 200, body: me({ permissions: ['settings.manage'] }) };
+    if (path === '/api/files/repack') {
+      return {
+        status: 200,
+        body: { state: 'idle', pending: { files: 0, bytes: 0, neededBytes: 0 }, run: null },
+      };
+    }
     if (path === '/api/printer-path/preview' && method === 'POST') {
       const { template } = body as { template: string };
       return {
@@ -36,12 +49,108 @@ function open() {
 }
 
 describe('the Files settings', () => {
-  it('the Files tab lists its three sections on the left', async () => {
+  it('the Files tab lists its sections on the left', async () => {
     open();
     const nav = await screen.findByRole('navigation', { name: 'Parts of the file settings' });
-    expect(nav).toHaveTextContent('Paths on printers');
-    expect(nav).toHaveTextContent('New files');
-    expect(nav).toHaveTextContent('Sending to printers');
+    for (const section of [
+      'Paths on printers',
+      'New files',
+      'Sending to printers',
+      'Storage',
+      'Compression',
+      'Configuration backups',
+    ]) {
+      expect(nav).toHaveTextContent(section);
+    }
+  });
+
+  it('sets where new files are stored and the free space to keep', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: 'Storage' }));
+    const storage = screen.getByRole('group', { name: 'Storage' });
+    expect(storage).toHaveAccessibleDescription(/apply to new files only/);
+    const pictures = within(storage).getByRole('radiogroup', {
+      name: 'Where new pictures are stored',
+    });
+    const gcode = within(storage).getByRole('radiogroup', { name: 'Where sliced files are kept' });
+    expect(
+      within(
+        within(storage).getByRole('radiogroup', {
+          name: 'Where new configuration backups are stored',
+        }),
+      ).getByRole('radio', { name: 'In the database' }),
+    ).toBeChecked();
+    await user.click(within(pictures).getByRole('radio', { name: 'In the database' }));
+    await user.click(within(gcode).getByRole('radio', { name: 'In the database' }));
+    const reserve = within(storage).getByRole('textbox', { name: 'Free space to keep (MiB)' });
+    await user.clear(reserve);
+    await user.type(reserve, '512');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { fileBackendImage: 'database', fileBackendGcode: 'database', fileReserveMiB: 512 },
+      }),
+    );
+  });
+
+  it('sets the configuration backups', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: 'Configuration backups' }));
+    const interval = screen.getByRole('textbox', { name: 'Configuration backup interval (hours)' });
+    await user.clear(interval);
+    await user.type(interval, '12');
+    const keep = screen.getByRole('textbox', { name: 'Configuration versions kept per file' });
+    await user.clear(keep);
+    await user.type(keep, '20');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { configBackupIntervalH: 12, configBackupKeepVersions: 20 },
+      }),
+    );
+  });
+
+  it('sets the compression level and reads the count again after the save', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: 'Compression' }));
+    expect(await screen.findByText('All stored files match these settings.')).toBeVisible();
+    const level = screen.getByRole('textbox', { name: 'Compression level, 1 to 19' });
+    await user.clear(level);
+    await user.type(level, '9');
+    const reads = () => fetch.calls.filter((call) => call.path === '/api/files/repack').length;
+    const before = reads();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { gcodeCompressLevel: 9 },
+      }),
+    );
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
+  it('the level goes away with the switch off', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open();
+    await user.click(await screen.findByRole('button', { name: 'Compression' }));
+    await user.click(screen.getByRole('switch', { name: 'Compress sliced files' }));
+    expect(screen.queryByRole('textbox', { name: 'Compression level, 1 to 19' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { gcodeCompress: 'off' },
+      }),
+    );
   });
 
   it('the preview follows the template as it is typed', async () => {

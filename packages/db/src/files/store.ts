@@ -1,8 +1,17 @@
-import type { Readable } from 'node:stream';
+import { createHash } from 'node:crypto';
+import { addAbortSignal, type Readable } from 'node:stream';
 import type { Clock } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from '../database.ts';
 import type { ByteRange, Delivery, StagedFile, StorageBackend } from './backend.ts';
+import {
+  ByteCounter,
+  chained,
+  isZstdFrame,
+  packStream,
+  plainStream,
+  sliceStream,
+} from './compression.ts';
 import { FileStorageError } from './errors.ts';
 import type { BackendName, FileKind } from './kind.ts';
 import { KeyedLock } from './lock.ts';
@@ -18,7 +27,12 @@ export const FILE_GRACE_MS = 3_600_000;
 export interface StoredFile {
   sha256: string;
   backend: BackendName;
+  /** The size of the plain file; `sha256` is its hash too. */
   sizeBytes: number;
+  /** The size of the bytes the backend holds. */
+  storedBytes: number;
+  /** The zstd level of the bytes; null for a plain file. Only statistics and repack read it. */
+  zstdLevel: number | null;
   mediaType: string;
   createdAt: Date;
   touchedAt: Date;
@@ -45,6 +59,16 @@ export interface FilePolicy {
   backendFor(kind: FileKind): Promise<BackendName | null>;
   /** Free bytes the disk keeps; a new file that would leave less is refused. */
   reserveBytes(): Promise<number>;
+  /** The zstd level for new files of the kind; null stores them plain. */
+  compressionLevel(kind: FileKind): Promise<number | null>;
+  /** The media types whose stored bytes can be a zstd frame. */
+  readonly compressibleMediaTypes: readonly string[];
+}
+
+/** The form stored files of some media types should have: a zstd level, or null for plain. */
+export interface RepackTarget {
+  mediaTypes: readonly string[];
+  level: number | null;
 }
 
 /** Numbers for the health page (spec 8). A file used by two consumers counts for both. */
@@ -60,6 +84,8 @@ type FileRow = {
   sha256: string;
   backend: BackendName;
   size_bytes: string;
+  stored_bytes: string;
+  zstd_level: number | null;
   media_type: string;
   created_at: Date;
   touched_at: Date;
@@ -70,6 +96,8 @@ function toFile(row: FileRow): StoredFile {
     sha256: row.sha256,
     backend: row.backend,
     sizeBytes: Number(row.size_bytes),
+    storedBytes: Number(row.stored_bytes),
+    zstdLevel: row.zstd_level,
     mediaType: row.media_type,
     createdAt: row.created_at,
     touchedAt: row.touched_at,
@@ -130,13 +158,23 @@ export class FileStore {
     options: { maxBytes?: number; expectedBytes?: number } = {},
   ): Promise<StoredFile> {
     const target = this.#backend((await this.#policy.backendFor(kind)) ?? kind.defaultBackend);
-    if (options.expectedBytes !== undefined) await this.#checkSpace(target, options.expectedBytes);
-    const meter = new FileMeter(kind, options.maxBytes ?? kind.maxBytes);
+    const level = await this.#policy.compressionLevel(kind);
+    // The declared size says little about what a compressed file will take.
+    if (options.expectedBytes !== undefined && level === null) {
+      await this.#checkSpace(target, options.expectedBytes);
+    }
+    const limit = Math.min(options.maxBytes ?? kind.maxBytes, target.maxFileBytes ?? Infinity);
+    const meter = new FileMeter(kind, limit);
     source.on('error', (error) => meter.destroy(error));
-    const staged = await target.stage(source.pipe(meter));
+    const counter = new ByteCounter();
+    const metered = source.pipe(meter);
+    const staged = await target.stage(
+      level === null ? metered : chained(metered, packStream(level), counter),
+    );
     try {
-      const metered = meter.result;
-      return await this.#lock.run(metered.sha256, () => this.#settle(target, staged, metered));
+      const file = meter.result;
+      const stored = { bytes: level === null ? file.size : counter.bytes, level };
+      return await this.#lock.run(file.sha256, () => this.#settle(target, staged, file, stored));
     } finally {
       // Committed bytes are no longer staged, so this only removes what was not used.
       await staged.discard();
@@ -144,10 +182,19 @@ export class FileStore {
   }
 
   /** Writes staged bytes unless the content is stored already; runs under the hash's lock. */
-  async #settle(target: StorageBackend, staged: StagedFile, file: Metered): Promise<StoredFile> {
+  async #settle(
+    target: StorageBackend,
+    staged: StagedFile,
+    file: Metered,
+    stored: { bytes: number; level: number | null },
+  ): Promise<StoredFile> {
     const now = this.#clock.now();
     const existing = await this.stat(file.sha256);
-    if (existing !== null && (await this.#backend(existing.backend).has(file.sha256))) {
+    const present = existing !== null && (await this.#backend(existing.backend).has(file.sha256));
+    // Stored bytes are checked only when read, so bytes that passed the meter may repair a
+    // compressed file that went bad; that takes its own backend, as a file does not move.
+    const replacing = present && existing.zstdLevel !== null && existing.backend === target.name;
+    if (present && !replacing) {
       await this.#db
         .updateTable('stored_files')
         .set({ touched_at: now })
@@ -156,10 +203,12 @@ export class FileStore {
       return { ...existing, touchedAt: now };
     }
     // New content, or a row whose bytes went missing: the bytes go where new files of the kind go.
-    await this.#checkSpace(target, file.size);
+    if (!replacing) await this.#checkSpace(target, stored.bytes);
     const values = {
       backend: target.name,
       size_bytes: file.size,
+      stored_bytes: stored.bytes,
+      zstd_level: stored.level,
       media_type: file.mediaType,
       touched_at: now,
     };
@@ -175,6 +224,8 @@ export class FileStore {
       sha256: file.sha256,
       backend: target.name,
       sizeBytes: file.size,
+      storedBytes: stored.bytes,
+      zstdLevel: stored.level,
       mediaType: file.mediaType,
       createdAt: existing?.createdAt ?? now,
       touchedAt: now,
@@ -225,25 +276,131 @@ export class FileStore {
     return (await query.executeTakeFirst()) !== undefined;
   }
 
-  /** The bytes of the file, or of one range of them. Throws `file_missing` when they are gone. */
-  open(file: StoredFile, range?: ByteRange): Promise<Readable> {
-    return this.#backend(file.backend).open(file.sha256, range);
+  /**
+   * The plain bytes of the file, or of one range of them. The bytes themselves say whether they are
+   * compressed, because the caller's row may be older than a repack. Throws `file_missing` when they
+   * are gone; the stream fails with `file_damaged` when a compressed file went bad.
+   */
+  async open(file: StoredFile, range?: ByteRange): Promise<Readable> {
+    const backend = this.#backend(file.backend);
+    if (!this.#compressible(file)) return backend.open(file.sha256, range);
+    const plain = await plainStream(await backend.open(file.sha256), file.sha256);
+    return range === undefined ? plain : chained(plain, sliceStream(range));
+  }
+
+  #compressible(file: StoredFile): boolean {
+    return this.#policy.compressibleMediaTypes.includes(file.mediaType);
   }
 
   /**
    * How the bytes of the file can be sent: by the server, or by a proxy in front of it. Throws
    * `file_missing` before handing the proxy a file that is gone, since the proxy would answer with
-   * its own 404 page.
+   * its own 404 page. A compressed file is sent by the server, since a proxy cannot unpack it.
    */
   async delivery(file: StoredFile): Promise<Delivery> {
     const backend = this.#backend(file.backend);
     const delivery = backend.delivery(file.sha256);
-    if (delivery.kind === 'accel' && !(await backend.has(file.sha256))) {
+    if (delivery.kind !== 'accel') return delivery;
+    if (!(await backend.has(file.sha256))) {
       throw new FileStorageError('file_missing', 'The file is no longer on the disk', {
         sha256: file.sha256,
       });
     }
+    if (this.#compressible(file)) {
+      for await (const head of await backend.open(file.sha256, { start: 0, end: 3 })) {
+        if (isZstdFrame(head as Buffer)) return { kind: 'stream' };
+      }
+    }
     return delivery;
+  }
+
+  /** How many stored files differ from `target`, their plain size, and what unpacking adds. */
+  async pendingRepack(
+    target: RepackTarget,
+  ): Promise<{ files: number; bytes: number; neededBytes: number }> {
+    const row = await this.#outOfLine(target)
+      .select([
+        sql<string>`count(*)`.as('files'),
+        sql<string>`coalesce(sum(size_bytes), 0)`.as('bytes'),
+        sql<string>`coalesce(sum(size_bytes - stored_bytes), 0)`.as('grown'),
+      ])
+      .executeTakeFirstOrThrow();
+    return {
+      files: Number(row.files),
+      bytes: Number(row.bytes),
+      neededBytes: target.level === null ? Number(row.grown) : 0,
+    };
+  }
+
+  /** The stored files that differ from `target`. */
+  async repackList(target: RepackTarget): Promise<Array<{ sha256: string; sizeBytes: number }>> {
+    const rows = await this.#outOfLine(target)
+      .select(['sha256', 'size_bytes'])
+      .orderBy('sha256')
+      .execute();
+    return rows.map((row) => ({ sha256: row.sha256, sizeBytes: Number(row.size_bytes) }));
+  }
+
+  #outOfLine(target: RepackTarget) {
+    return this.#db
+      .selectFrom('stored_files')
+      .where('media_type', 'in', [...target.mediaTypes])
+      .where(sql<boolean>`zstd_level is distinct from ${target.level}`);
+  }
+
+  /**
+   * Brings one file to the form of `target`, in the backend that holds it. The new bytes are checked
+   * against the file's hash before they replace the old ones, so a failure leaves the file as it
+   * was. Answers `gone` when the file went in the meantime. Throws `file_damaged` when the file does
+   * not match its hash, `file_missing` when its bytes are gone and `storage_full` when unpacking
+   * would cross the reserve. An abort of `signal` stops the work and leaves the file as it was.
+   */
+  repack(sha256: string, target: RepackTarget, signal?: AbortSignal): Promise<'done' | 'gone'> {
+    return this.#lock.run(sha256, () => this.#repackOne(sha256, target.level, signal));
+  }
+
+  async #repackOne(
+    sha256: string,
+    level: number | null,
+    signal: AbortSignal | undefined,
+  ): Promise<'done' | 'gone'> {
+    const file = await this.stat(sha256);
+    if (file === null) return 'gone';
+    if (file.zstdLevel === level) return 'done';
+    const backend = this.#backend(file.backend);
+    // Only unpacking takes much more room; compressing must work on a disk short of space.
+    if (level === null) await this.#checkSpace(backend, file.sizeBytes - file.storedBytes);
+    const counter = new ByteCounter();
+    const plain = await this.open(file);
+    if (signal !== undefined) addAbortSignal(signal, plain);
+    const staged = await backend.stage(
+      level === null ? chained(plain, counter) : chained(plain, packStream(level), counter),
+    );
+    try {
+      await this.#verify(staged, sha256);
+      signal?.throwIfAborted();
+      await this.#db.transaction().execute(async (trx) => {
+        await trx
+          .updateTable('stored_files')
+          .set({ stored_bytes: counter.bytes, zstd_level: level })
+          .where('sha256', '=', sha256)
+          .execute();
+        await staged.commit(sha256, trx);
+      });
+    } finally {
+      await staged.discard();
+    }
+    return 'done';
+  }
+
+  /** Throws `file_damaged` unless the staged bytes give the file of `sha256`. */
+  async #verify(staged: StagedFile, sha256: string): Promise<void> {
+    const hash = createHash('sha256');
+    for await (const chunk of await plainStream(staged.read(), sha256))
+      hash.update(chunk as Buffer);
+    if (hash.digest('hex') !== sha256) {
+      throw new FileStorageError('file_damaged', 'The stored file is damaged', { sha256 });
+    }
   }
 
   /** Registers a use in the consumer's transaction. Registering the same use again does nothing. */
@@ -358,13 +515,13 @@ export class FileStore {
       .select([
         'backend',
         sql<string>`count(*)`.as('files'),
-        sql<string>`sum(size_bytes)`.as('bytes'),
+        sql<string>`sum(stored_bytes)`.as('bytes'),
       ])
       .groupBy('backend')
       .orderBy('backend')
       .execute();
     const consumers = await sql<{ consumer: string; files: string; bytes: string }>`
-      select u.consumer, count(*) as files, sum(f.size_bytes) as bytes
+      select u.consumer, count(*) as files, sum(f.stored_bytes) as bytes
       from (select distinct consumer, sha256 from file_usage) u
       join stored_files f on f.sha256 = u.sha256
       group by u.consumer order by u.consumer`.execute(this.#db);

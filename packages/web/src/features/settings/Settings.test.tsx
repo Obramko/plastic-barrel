@@ -557,55 +557,14 @@ describe('settings', () => {
     }, 15_000);
   });
 
-  it('sets the backups of configuration files and where new files are stored', async () => {
-    const fetch = serve();
-    renderAt('/settings', fetch);
-    const user = userEvent.setup();
-
+  it('the General form leaves storage and backups to the Files tab', async () => {
+    renderAt('/settings', serve());
     const form = await screen.findByRole('form', { name: 'Farm settings' });
-    const interval = within(form).getByRole('textbox', {
-      name: 'Configuration backup interval (hours)',
-    });
-    const keep = within(form).getByRole('textbox', {
-      name: 'Configuration versions kept per file',
-    });
-    const storage = within(form).getByRole('group', { name: 'Storage' });
-    const pictures = within(storage).getByRole('radiogroup', {
-      name: 'Where new pictures are stored',
-    });
-    const backups = within(storage).getByRole('radiogroup', {
-      name: 'Where new configuration backups are stored',
-    });
-    expect(within(pictures).getByRole('radio', { name: 'On the disk' })).toBeChecked();
-    expect(within(backups).getByRole('radio', { name: 'In the database' })).toBeChecked();
-    expect(storage).toHaveAccessibleDescription(/apply to new files only/);
-    const reserve = within(storage).getByRole('textbox', { name: 'Free space to keep (MiB)' });
-    expect(reserve).toHaveValue('1,024');
-    expect(storage).toHaveTextContent(
-      'Uploads are refused when the disk would have less free space than this, so the database and logs never run out of room.',
-    );
-
-    await user.clear(interval);
-    await user.type(interval, '12');
-    await user.clear(keep);
-    await user.type(keep, '20');
-    await user.click(within(pictures).getByRole('radio', { name: 'In the database' }));
-    await user.clear(reserve);
-    await user.type(reserve, '512');
-    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: {
-          configBackupIntervalH: 12,
-          configBackupKeepVersions: 20,
-          fileBackendImage: 'database',
-          fileReserveMiB: 512,
-        },
-      }),
-    );
-  }, 15_000);
+    expect(within(form).queryByRole('group', { name: 'Storage' })).toBeNull();
+    expect(
+      within(form).queryByRole('textbox', { name: 'Configuration backup interval (hours)' }),
+    ).toBeNull();
+  });
 
   it('says when the farm’s clearing time does not apply to me because of my own', async () => {
     renderAt(

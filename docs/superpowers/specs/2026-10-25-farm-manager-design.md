@@ -703,7 +703,8 @@ The first report is stored. A later report of the same username, as after a rest
 nothing. A different username is not used: any token with `channels.link` could otherwise move
 everyone's deep links to a bot it controls. The server keeps it as a pending change, with who
 reported it (the token's name) and when, and the page keeps linking to the stored bot. People with
-`settings.manage` see the stored and the pending username on the account page and either use the new
+`settings.manage` see the stored and the pending username in Farm settings, External services, Telegram
+and either use the new
 one (`POST /api/channel-links/{channel}/bot/accept` with the pending username), keep the old one
 (`DELETE /api/channel-links/{channel}/bot/pending`), or clear the bot
 (`DELETE /api/channel-links/{channel}/bot`), after which the next report is stored again.

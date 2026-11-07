@@ -32,6 +32,7 @@ import type {
   StoredFile,
   StoredPlateVersion,
 } from '@plastic-barrel/db';
+import { FileStorageError } from '@plastic-barrel/db';
 
 /** A printer this server may not write to (R1). */
 export class PrintWritesOffError extends Error {}
@@ -44,6 +45,8 @@ export class FilePrintingError extends Error {}
 
 /** A version without the file it would need on a printer. */
 export class VersionFileMissingError extends Error {}
+/** The version's file is stored but went bad; uploading it again repairs it. */
+export class VersionFileDamagedError extends VersionFileMissingError {}
 
 /** A printer or version the caller named does not exist. */
 export class PrinterFileLookupError extends Error {
@@ -446,10 +449,14 @@ export class PrinterFileService {
       if (placement.kind === 'present') return { path: placement.path, uploaded: false };
       const stored = await this.#deps.files.stat(marked);
       if (stored === null) throw new VersionFileMissingError(`The bytes of ${marked} are gone`);
+      let damaged: VersionFileDamagedError | null = null;
+      const onDamage = (error: FileStorageError) => {
+        damaged = new VersionFileDamagedError(error.message);
+      };
       const send = () =>
         adapter.uploadGcode?.({
           path: placement.path,
-          open: () => this.#read(stored),
+          open: () => this.#read(stored, onDamage),
           sizeBytes: stored.sizeBytes,
           sha256: marked,
           signal,
@@ -458,10 +465,15 @@ export class PrinterFileService {
             : { onProgress: (sent: number) => onProgress(sent, stored.sizeBytes) }),
         }) ?? Promise.reject(new PrinterUploadError('unavailable', 'This printer takes no files'));
       // A damaged transfer is tried once more (M2b spec 3.3).
-      const entry = await send().catch((error: unknown) => {
-        if (error instanceof PrinterUploadError && error.code === 'checksum') return send();
-        throw error;
-      });
+      const entry = await send()
+        .catch((error: unknown) => {
+          if (error instanceof PrinterUploadError && error.code === 'checksum') return send();
+          throw error;
+        })
+        .catch((error: unknown) => {
+          // The adapter sees only a broken body; the reason is known here.
+          throw damaged ?? error;
+        });
       await this.#record(printerId, {
         path: entry.path,
         versionId,
@@ -706,8 +718,16 @@ export class PrinterFileService {
     return busy;
   }
 
-  async *#read(file: StoredFile): AsyncIterable<Uint8Array> {
-    yield* await this.#deps.files.open(file);
+  async *#read(
+    file: StoredFile,
+    onDamage: (error: FileStorageError) => void,
+  ): AsyncIterable<Uint8Array> {
+    try {
+      yield* await this.#deps.files.open(file);
+    } catch (error) {
+      if (error instanceof FileStorageError && error.code === 'file_damaged') onDamage(error);
+      throw error;
+    }
   }
 
   #record(printerId: string, record: PrinterFileRecord): Promise<void> {

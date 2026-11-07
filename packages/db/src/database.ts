@@ -610,6 +610,9 @@ export interface StoredFilesTable {
   backend: 'disk' | 'database';
   /** A `bigint`: `pg` returns it as a string, so the repository converts with `Number`. */
   size_bytes: ColumnType<string, string | number, string | number>;
+  /** A `bigint`, like `size_bytes`. */
+  stored_bytes: ColumnType<string, string | number, string | number>;
+  zstd_level: number | null;
   media_type: string;
   created_at: Date;
   touched_at: Date;

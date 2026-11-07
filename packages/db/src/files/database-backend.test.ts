@@ -35,6 +35,7 @@ describe('DatabaseBackend', () => {
           sha256: LASER_MOUSE,
           backend: 'database',
           size_bytes: '10',
+          stored_bytes: '10',
           media_type: 'text/plain',
           created_at: now,
           touched_at: now,

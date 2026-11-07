@@ -3,7 +3,8 @@ export type FileErrorCode =
   | 'file_too_large'
   | 'file_type_not_allowed'
   | 'storage_full'
-  | 'file_missing';
+  | 'file_missing'
+  | 'file_damaged';
 
 /**
  * A failure of the file storage that has a meaning outside it. Callers map `code` to their own

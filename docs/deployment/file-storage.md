@@ -33,7 +33,8 @@ $PB_FILES_DIR/
   tmp/                    uploads in progress
 ```
 
-Stored files have no extension. The same bytes are stored once, however many printers use them.
+Stored files have no extension. The same bytes are stored once, however many printers use them. A
+compressed gcode file is a standard zstd frame under the same path, so `zstd -d` reads it.
 
 `tmp/` only holds half-finished uploads. The server empties it at every start, so do not keep anything
 else there. It belongs to one running server. The core runs as a single instance (ADR 0007), so this
@@ -81,6 +82,8 @@ If you write your own configuration, these details matter:
   whole gcode file.
 - `proxy_set_header Host $http_host` keeps the port. The event stream compares the browser's `Origin` with
   `Host`, and `$host` drops the port, so the server would refuse the connection on any port but 80 or 443.
+- nginx cannot unpack zstd, so the server itself sends a compressed gcode file. Pictures and plain files still
+  go through nginx.
 - The `/_files/` location sets the security headers again. On `X-Accel-Redirect`, nginx keeps only a few of
   the server's headers, such as `Content-Type`, and drops `X-Content-Type-Options` and the
   `Content-Security-Policy`.
@@ -111,17 +114,19 @@ server, which checks the right, the size and the file type and computes the hash
 ## Hardware
 
 The reference farm is 50 printers on a Raspberry Pi. Nothing in the file layer holds a file in memory.
-Put the volume and the database on an SSD, not an SD card: uploads and PostgreSQL both write a lot.
+[Running a farm on a Raspberry Pi](raspberry-pi.md) has the advice for one.
 
 ## Settings
 
-In the web app, open Farm settings, then General, then Storage:
+In the web app, open Farm settings, then Files. Storage holds the first three, Compression the last two:
 
 | Setting in the app | API name | Default |
 |---|---|---|
 | Where new pictures are stored (on the disk, or in the database) | `fileBackendImage` | disk |
 | Where new configuration backups are stored | `fileBackendConfig` | database |
 | Free space to keep (MiB) | `fileReserveMiB` | 1024 |
+| Compress sliced files | `gcodeCompress` | on |
+| Compression level, 1 to 19 | `gcodeCompressLevel` | 3 |
 
 A change applies to new files only. Stored files stay where they are. The `database` backend holds objects up to
 16 MiB and always streams them through the server.
@@ -132,6 +137,35 @@ refused upload never deletes an existing file to make room.
 
 A file that nothing uses any more is deleted. Releasing the last use removes it at once, unless the same
 bytes were stored within the last hour. An hourly cleanup removes any that were missed.
+
+## Compressing gcode
+
+Sliced files take most of a farm's storage and compress to about a fifth of their size. The server compresses
+them as they arrive, and unpacks them whenever something reads them, so printers still get plain gcode.
+Pictures and configuration files are not compressed.
+
+The two settings apply to new files. An upgrade leaves files already stored as they are. Below the settings
+the app shows how many stored files differ from them, and Repack brings those in line: compressed at the set
+level when the switch is on, plain when it is off. It runs in the background, one file at a time, with its
+progress and the time left on the same page. Starting and cancelling it needs `settings.manage`.
+
+- Cancel stops after the current file, and the files done stay as they are. A server restart ends a run
+  without waiting for the current file, which stays as it was. Press Repack again to go on.
+- Each file is replaced in one step, after the server has checked the new bytes against the file's hash. A
+  run that stops leaves every file whole.
+- A file that fails the check stays as it is and counts as failed. The run goes on.
+- The run stops when free space would drop below the reserve. Unpacking is what usually gets there, and the
+  page says how much room it needs before you press the button.
+
+A flipped byte spoils the rest of a compressed file, and zstd's checksum notices when the file is read. The
+read fails with `file_damaged` (410), or a download breaks off when the damage lies further in, and an upload
+to a printer stops. Uploading the same file again repairs it.
+
+### Going back to an older version
+
+An older version of the server cannot read compressed files. Before you downgrade, turn Compress sliced
+files off, press Repack and wait for it to finish. The migration refuses to go back while any file is
+compressed.
 
 ## Upgrading
 

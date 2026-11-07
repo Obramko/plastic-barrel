@@ -1,24 +1,27 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { checkPathPrefix, checkPathTemplate, type FileBackend } from '@plastic-barrel/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type SettingsBody, useApi } from '../../app/api.ts';
 import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
-import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { PlateNamePreview } from './PlateNamePreview.tsx';
+import { RepackPanel } from './RepackPanel.tsx';
+import { REPACK_KEY } from './repackQuery.ts';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
-type Section = 'paths' | 'new' | 'sending' | 'names';
+type Section = 'paths' | 'new' | 'sending' | 'names' | 'storage' | 'compression' | 'backups';
 
 /** The settings of the Files tab; the General form leaves them alone. */
 export const FILES_TAB_KEYS = [
@@ -35,6 +38,13 @@ export const FILES_TAB_KEYS = [
   'printerUploadConcurrency',
   'gcodeMaxMiB',
   'fileBackendGcode',
+  'fileBackendImage',
+  'fileBackendConfig',
+  'fileReserveMiB',
+  'gcodeCompress',
+  'gcodeCompressLevel',
+  'configBackupIntervalH',
+  'configBackupKeepVersions',
 ] as const;
 
 const TOKENS = ['plate', 'version', 'customer', 'product', 'profile', 'material', 'date'];
@@ -70,11 +80,16 @@ function PathPreview({ template, prefix }: { template: string; prefix: string })
   );
 }
 
-/** Farm settings, Files: paths on printers, new files, sending to printers (D5, decision 12). */
+/** Farm settings, Files: paths, new files, sending, storage, compression, config backups. */
 export function FilesSettings({ farm }: FilesSettingsProps) {
   const { t } = useLingui();
   const texts = useSettingTexts();
   const save = useSaveSettings();
+  const queryClient = useQueryClient();
+  const storageOptions = [
+    { id: 'disk', label: texts.storageDisk },
+    { id: 'database', label: texts.storageDatabase },
+  ] satisfies SegmentedOption<FileBackend>[];
   const [section, setSection] = useState<Section>('paths');
   const [draft, setDraft] = useState(farm);
   const [state, setState] = useState<SaveState>('idle');
@@ -100,6 +115,8 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
     setState('pending');
     const result = await runSave(() => save.farm(changes as FarmSettingsChanges));
     setState(result);
+    // What counts as out of line follows the saved settings.
+    void queryClient.invalidateQueries({ queryKey: REPACK_KEY });
     return result === 'saved';
   }
 
@@ -113,6 +130,9 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
         { id: 'new', label: t`New files` },
         { id: 'sending', label: t`Sending to printers` },
         { id: 'names', label: t`Plate names` },
+        { id: 'storage', label: t`Storage` },
+        { id: 'compression', label: t`Compression` },
+        { id: 'backups', label: t`Configuration backups` },
       ]}
     >
       <SettingsForm
@@ -189,15 +209,6 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
               incrementLabel={t`A mebibyte more`}
               decrementLabel={t`A mebibyte less`}
             />
-            <SegmentedControl<FileBackend>
-              label={t`Where sliced files are kept`}
-              value={draft.fileBackendGcode as FileBackend}
-              onChange={(value) => set('fileBackendGcode', value)}
-              options={[
-                { id: 'disk', label: texts.storageDisk },
-                { id: 'database', label: texts.storageDatabase },
-              ]}
-            />
           </>
         )}
         {section === 'names' && (
@@ -264,7 +275,95 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
             />
           </>
         )}
+        {section === 'storage' && (
+          <FieldGroup legend={texts.storageLegend} description={texts.storageBackendHelp}>
+            <SegmentedControl<FileBackend>
+              label={t`Where sliced files are kept`}
+              layout="stacked"
+              value={draft.fileBackendGcode as FileBackend}
+              onChange={(value) => set('fileBackendGcode', value)}
+              options={storageOptions}
+              labelAside={<SettingLevels setting="fileBackendGcode" editing="farm" />}
+            />
+            <SegmentedControl<FileBackend>
+              label={texts.storageImageLabel}
+              layout="stacked"
+              value={draft.fileBackendImage as FileBackend}
+              onChange={(value) => set('fileBackendImage', value)}
+              options={storageOptions}
+              labelAside={<SettingLevels setting="fileBackendImage" editing="farm" />}
+            />
+            <SegmentedControl<FileBackend>
+              label={texts.storageConfigLabel}
+              layout="stacked"
+              value={draft.fileBackendConfig as FileBackend}
+              onChange={(value) => set('fileBackendConfig', value)}
+              options={storageOptions}
+              labelAside={<SettingLevels setting="fileBackendConfig" editing="farm" />}
+            />
+            <NumberField
+              label={texts.storageReserveLabel}
+              value={draft.fileReserveMiB}
+              onChange={(value) => value !== null && set('fileReserveMiB', value)}
+              {...bounds('fileReserveMiB')}
+              labelAside={<SettingLevels setting="fileReserveMiB" editing="farm" />}
+              incrementLabel={t`One MiB more`}
+              decrementLabel={t`One MiB less`}
+              description={texts.storageReserveHelp}
+            />
+          </FieldGroup>
+        )}
+        {section === 'compression' && (
+          <FieldGroup legend={t`Compression`}>
+            <Switch
+              isSelected={draft.gcodeCompress === 'on'}
+              onChange={(on) => set('gcodeCompress', on ? 'on' : 'off')}
+            >
+              <Trans>Compress sliced files</Trans>
+            </Switch>
+            <p className="m-0 max-w-prose text-meta text-muted">
+              <Trans>Printers still get plain gcode. This applies to new files.</Trans>
+            </p>
+            {draft.gcodeCompress === 'on' && (
+              <NumberField
+                label={t`Compression level, 1 to 19`}
+                value={draft.gcodeCompressLevel}
+                onChange={(value) => value !== null && set('gcodeCompressLevel', value)}
+                {...bounds('gcodeCompressLevel')}
+                labelAside={<SettingLevels setting="gcodeCompressLevel" editing="farm" />}
+                incrementLabel={t`A level more`}
+                decrementLabel={t`A level less`}
+                description={t`A higher level saves more disk and takes longer to store a file.`}
+              />
+            )}
+          </FieldGroup>
+        )}
+        {section === 'backups' && (
+          <FieldGroup legend={t`Configuration backups`}>
+            <NumberField
+              label={texts.backupIntervalLabel}
+              value={draft.configBackupIntervalH}
+              onChange={(value) => value !== null && set('configBackupIntervalH', value)}
+              {...bounds('configBackupIntervalH')}
+              labelAside={<SettingLevels setting="configBackupIntervalH" editing="farm" />}
+              incrementLabel={t`An hour more`}
+              decrementLabel={t`An hour less`}
+              description={texts.backupIntervalHelp}
+            />
+            <NumberField
+              label={texts.backupKeepLabel}
+              value={draft.configBackupKeepVersions}
+              onChange={(value) => value !== null && set('configBackupKeepVersions', value)}
+              {...bounds('configBackupKeepVersions')}
+              labelAside={<SettingLevels setting="configBackupKeepVersions" editing="farm" />}
+              incrementLabel={t`One version more`}
+              decrementLabel={t`One version less`}
+              description={texts.backupKeepHelp}
+            />
+          </FieldGroup>
+        )}
       </SettingsForm>
+      {section === 'compression' && <RepackPanel />}
     </SectionList>
   );
 }

@@ -153,6 +153,7 @@ export class DiskBackend implements StorageBackend {
           throw error;
         }
       },
+      read: () => createReadStream(tempPath),
       discard: () => rm(tempPath, { force: true }),
     };
   }

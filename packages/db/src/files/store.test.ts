@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { mkdir, readdir, rm } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { FakeClock } from '@plastic-barrel/core';
@@ -9,8 +9,8 @@ import { createTestDatabase, createTestFiles, type TestDatabase } from '../test-
 import { DatabaseBackend } from './database-backend.ts';
 import { DiskBackend } from './disk.ts';
 import { FileStorageError } from './errors.ts';
-import type { FileKind } from './kind.ts';
-import { FILE_GRACE_MS, FileStore } from './store.ts';
+import type { BackendName, FileKind } from './kind.ts';
+import { FILE_GRACE_MS, FileStore, type StoredFile } from './store.ts';
 
 const MiB = 1024 * 1024;
 
@@ -214,7 +214,12 @@ describe('FileStore.put', () => {
         new DatabaseBackend(database.db),
       ],
       clock,
-      policy: { backendFor: async () => null, reserveBytes: async () => MiB },
+      policy: {
+        backendFor: async () => null,
+        reserveBytes: async () => MiB,
+        compressionLevel: async () => null,
+        compressibleMediaTypes: [],
+      },
     });
     await expect(full.put(from(toy('mouse')), catToy)).resolves.toMatchObject({ backend: 'disk' });
     await remove();
@@ -244,7 +249,12 @@ describe('FileStore uses and purging', () => {
       db: database.db,
       backends: [disk, new DatabaseBackend(database.db)],
       clock,
-      policy: { backendFor: async () => null, reserveBytes: async () => 0 },
+      policy: {
+        backendFor: async () => null,
+        reserveBytes: async () => 0,
+        compressionLevel: async () => null,
+        compressibleMediaTypes: [],
+      },
       onPurgeError: (_error, sha256) => {
         failures.push(sha256);
       },
@@ -351,9 +361,305 @@ describe('FileStore.stats', () => {
   });
 });
 
-describe('FileStore memory', () => {
-  it('stays flat for a large upload and a large download', async () => {
+/** The whole file; damage fails `open` or the stream, depending on where it lies. */
+async function whole(files: FileStore, file: StoredFile): Promise<Buffer> {
+  return collect(await files.open(file));
+}
+
+describe('FileStore compression', () => {
+  const big = toy('feather '.repeat(12_800));
+  const compressing = {
+    policy: {
+      compressionLevel: async () => 3,
+      compressibleMediaTypes: ['application/x-cat-toy'],
+    },
+  };
+
+  it('a compressed file keeps the hash and size of its plain bytes', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    expect(file).toMatchObject({ sha256: sha(big), sizeBytes: big.length, zstdLevel: 3 });
+    expect(file.storedBytes).toBeLessThan(big.length);
+    const onDisk = await readFile(disk.blobPath(file.sha256));
+    expect(onDisk.length).toBe(file.storedBytes);
+    expect(onDisk.subarray(0, 4).toString('hex')).toBe('28b52ffd');
+    expect(await files.stat(file.sha256)).toEqual(file);
+    await remove();
+  });
+
+  it('a file is stored plain when the policy gives no level', async () => {
     const { files, remove } = await setup();
+    const file = await files.put(from(big), catToy);
+    expect(file).toMatchObject({ storedBytes: big.length, zstdLevel: null });
+    await remove();
+  });
+
+  it('a file that fits only once compressed is stored', async () => {
+    const { files, remove } = await setup({ ...compressing, freeBytes: 50 * 1024 });
+    const file = await files.put(from(big), catToy, { expectedBytes: big.length });
+    expect(file.storedBytes).toBeLessThan(50 * 1024);
+    await remove();
+  });
+
+  it('a compressed file over the reserve is refused after staging', async () => {
+    const { files, dir, remove } = await setup({ ...compressing, freeBytes: 50 * 1024 });
+    await expect(
+      files.put(from(Buffer.concat([toy(''), randomBytes(100 * 1024)])), catToy),
+    ).rejects.toMatchObject({ code: 'storage_full' });
+    expect(await listFiles(`${dir}/blobs`)).toEqual([]);
+    expect(await listFiles(`${dir}/tmp`)).toEqual([]);
+    await remove();
+  });
+
+  it('a size limit crossed under compression leaves nothing behind', async () => {
+    const { files, dir, remove } = await setup(compressing);
+    await expect(files.put(from(big), catToy, { maxBytes: 1000 })).rejects.toMatchObject({
+      code: 'file_too_large',
+    });
+    expect(await listFiles(`${dir}/blobs`)).toEqual([]);
+    expect(await listFiles(`${dir}/tmp`)).toEqual([]);
+    await remove();
+  });
+
+  it('a kind that is refused leaves nothing behind', async () => {
+    const { files, dir, remove } = await setup(compressing);
+    await expect(files.put(from(Buffer.from('WOOF')), catToy)).rejects.toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+    expect(await listFiles(`${dir}/tmp`)).toEqual([]);
+    await remove();
+  });
+
+  it('a source that breaks leaves nothing behind', async () => {
+    const { files, dir, remove } = await setup(compressing);
+    async function* broken() {
+      yield toy('scratching post');
+      throw new Error('the cat pulled the cable');
+    }
+    await expect(files.put(Readable.from(broken()), catToy)).rejects.toThrow('cable');
+    expect(await listFiles(`${dir}/tmp`)).toEqual([]);
+    await remove();
+  });
+
+  it('bytes stored again replace a compressed file', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    await writeFile(disk.blobPath(file.sha256), 'chewed by the cat');
+    await files.put(from(big), catToy);
+    const onDisk = await readFile(disk.blobPath(file.sha256));
+    expect(onDisk.subarray(0, 4).toString('hex')).toBe('28b52ffd');
+    await remove();
+  });
+
+  it('bytes stored again replace a compressed file even past the reserve', async () => {
+    let reserve = 0;
+    const { files, remove } = await setup({
+      policy: { ...compressing.policy, reserveBytes: async () => reserve },
+    });
+    await files.put(from(big), catToy);
+    reserve = 2 ** 50;
+    await expect(files.put(from(big), catToy)).resolves.toMatchObject({ zstdLevel: 3 });
+    await remove();
+  });
+
+  it('bytes stored again leave a compressed file alone in another backend', async () => {
+    let backend: BackendName = 'disk';
+    const { files, disk, remove } = await setup({
+      policy: { ...compressing.policy, backendFor: async () => backend },
+    });
+    const file = await files.put(from(big), catToy);
+    await writeFile(disk.blobPath(file.sha256), 'chewed by the cat');
+    backend = 'database';
+    await expect(files.put(from(big), catToy)).resolves.toMatchObject({ backend: 'disk' });
+    expect((await readFile(disk.blobPath(file.sha256))).toString()).toBe('chewed by the cat');
+    await remove();
+  });
+
+  it('open gives the plain bytes of a compressed file', async () => {
+    const { files, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    expect((await collect(await files.open(file))).equals(big)).toBe(true);
+    await remove();
+  });
+
+  it('a range of a compressed file equals the range of the plain file', async () => {
+    const { files, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    const last = big.length - 1;
+    for (const [start, end] of [
+      [0, 9],
+      [1000, 2000],
+      [last - 5, last],
+      [70_000, 90_000],
+    ] as const) {
+      const part = await collect(await files.open(file, { start, end }));
+      expect(part.equals(big.subarray(start, end + 1)), `${start}-${end}`).toBe(true);
+    }
+    await remove();
+  });
+
+  it('a row that says compressed over plain bytes reads correctly', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    await writeFile(disk.blobPath(file.sha256), big);
+    expect((await collect(await files.open(file))).equals(big)).toBe(true);
+    await remove();
+  });
+
+  it('a row that says plain over compressed bytes reads correctly', async () => {
+    const { files, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    await database.db.updateTable('stored_files').set({ zstd_level: null }).execute();
+    const stale = await files.stat(file.sha256);
+    expect(stale?.zstdLevel).toBeNull();
+    expect((await collect(await files.open(stale ?? file))).equals(big)).toBe(true);
+    await remove();
+  });
+
+  it('reads a short file and an empty one of a compressible type', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    await writeFile(disk.blobPath(file.sha256), 'ME');
+    expect((await collect(await files.open(file))).toString()).toBe('ME');
+    await writeFile(disk.blobPath(file.sha256), '');
+    expect((await collect(await files.open(file))).length).toBe(0);
+    await remove();
+  });
+
+  it('reads a compressed file in the database backend', async () => {
+    const { files, remove } = await setup({
+      policy: { ...compressing.policy, backendFor: async () => 'database' as const },
+    });
+    const file = await files.put(from(big), catToy);
+    expect(file).toMatchObject({ backend: 'database', zstdLevel: 3 });
+    expect((await collect(await files.open(file))).equals(big)).toBe(true);
+    await remove();
+  });
+
+  it('the database backend limit counts the plain size, so a file can always be unpacked', async () => {
+    const { files, remove } = await setup({
+      policy: { ...compressing.policy, backendFor: async () => 'database' as const },
+    });
+    const large = Buffer.concat([toy(''), Buffer.alloc(17 * MiB, 'purr ')]);
+    await expect(files.put(from(large), { ...catToy, maxBytes: 32 * MiB })).rejects.toMatchObject({
+      code: 'file_too_large',
+    });
+    await remove();
+  });
+
+  it('a flipped byte in a compressed file fails with file_damaged', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    const onDisk = await readFile(disk.blobPath(file.sha256));
+    onDisk[onDisk.length >> 1] = (onDisk[onDisk.length >> 1] ?? 0) ^ 0xff;
+    await writeFile(disk.blobPath(file.sha256), onDisk);
+    await expect(whole(files, file)).rejects.toMatchObject({ code: 'file_damaged' });
+    await remove();
+  });
+
+  it('damage past the first block fails the stream with file_damaged', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const noisy = Buffer.concat([toy(''), randomBytes(600 * 1024)]);
+    const file = await files.put(from(noisy), { ...catToy, maxBytes: 2 * MiB });
+    const onDisk = await readFile(disk.blobPath(file.sha256));
+    const at = onDisk.length - 1000;
+    onDisk[at] = (onDisk[at] ?? 0) ^ 0xff;
+    await writeFile(disk.blobPath(file.sha256), onDisk);
+    const stream = await files.open(file);
+    await expect(collect(stream)).rejects.toMatchObject({ code: 'file_damaged' });
+    await remove();
+  });
+
+  it('a compressed file cut short fails with file_damaged', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    const onDisk = await readFile(disk.blobPath(file.sha256));
+    await writeFile(disk.blobPath(file.sha256), onDisk.subarray(0, onDisk.length - 3));
+    await expect(whole(files, file)).rejects.toMatchObject({ code: 'file_damaged' });
+    await remove();
+  });
+
+  it('storing the bytes again repairs a damaged file', async () => {
+    const { files, disk, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    await writeFile(disk.blobPath(file.sha256), Buffer.from('28b52ffd00', 'hex'));
+    await expect(files.open(file)).rejects.toMatchObject({ code: 'file_damaged' });
+    await files.put(from(big), catToy);
+    expect((await collect(await files.open(file))).equals(big)).toBe(true);
+    await remove();
+  });
+
+  it('a file of another type that starts with the frame magic is not unpacked', async () => {
+    const { files, disk, remove } = await setup({
+      policy: { ...compressing.policy, compressibleMediaTypes: ['text/x-gcode'] },
+    });
+    const file = await files.put(from(big), catToy);
+    expect((await collect(await files.open(file))).subarray(0, 4).toString('hex')).toBe('28b52ffd');
+    expect(file.storedBytes).toBe((await readFile(disk.blobPath(file.sha256))).length);
+    await remove();
+  });
+
+  describe('delivery behind a proxy', () => {
+    async function proxied() {
+      const test = await setup(compressing);
+      const files = new FileStore({
+        db: database.db,
+        backends: [new DiskBackend({ dir: test.dir, accelPrefix: '/_files/' })],
+        clock,
+        policy: {
+          backendFor: async () => null,
+          reserveBytes: async () => 0,
+          ...compressing.policy,
+        },
+      });
+      return { ...test, proxied: files };
+    }
+
+    it('a compressed file is sent by the server', async () => {
+      const { files, proxied: store, remove } = await proxied();
+      const file = await files.put(from(big), catToy);
+      expect(await store.delivery(file)).toEqual({ kind: 'stream' });
+      await remove();
+    });
+
+    it('a row that says plain over a compressed file is not handed to the proxy', async () => {
+      const { files, proxied: store, remove } = await proxied();
+      const file = await files.put(from(big), catToy);
+      expect(await store.delivery({ ...file, zstdLevel: null })).toEqual({ kind: 'stream' });
+      await remove();
+    });
+
+    it('a plain file still goes to the proxy', async () => {
+      const { files, disk, proxied: store, remove } = await proxied();
+      const file = await files.put(from(big), catToy);
+      await writeFile(disk.blobPath(file.sha256), big);
+      expect((await store.delivery(file)).kind).toBe('accel');
+      await remove();
+    });
+  });
+
+  it('stats counts the stored bytes', async () => {
+    const { files, remove } = await setup(compressing);
+    const file = await files.put(from(big), catToy);
+    await use(files, file.sha256);
+    const stats = await files.stats();
+    expect(stats.backends).toEqual([{ backend: 'disk', files: 1, bytes: file.storedBytes }]);
+    expect(stats.consumers).toEqual([{ consumer: 'cat', files: 1, bytes: file.storedBytes }]);
+    await remove();
+  });
+});
+
+describe('FileStore memory', () => {
+  it.each([
+    ['plain', null],
+    ['compressed', 3],
+  ])('stays flat for a large upload and a large download, %s', async (_name, level) => {
+    const { files, remove } = await setup({
+      policy: {
+        compressionLevel: async () => level,
+        compressibleMediaTypes: ['application/x-cat-toy'],
+      },
+    });
     const big: FileKind = { ...catToy, maxBytes: 512 * MiB };
     const chunk = Buffer.alloc(64 * 1024, 7);
     const used = () => {

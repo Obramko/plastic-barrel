@@ -207,6 +207,9 @@ export const ERROR_CODES = [
   'file_type_not_allowed',
   'storage_full',
   'file_missing',
+  'file_damaged',
+  'repack_running',
+  'repack_nothing',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

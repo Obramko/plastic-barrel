@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { rectangleBed } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -529,6 +530,15 @@ describe('adopted files', () => {
 
     // with both, a start uses the copy
     expect(await service.ensure(luna, versionId, NEVER)).toEqual({ path: copy, uploaded: false });
+  });
+
+  it('Copy there of a damaged file says so', async () => {
+    const { versionId } = await adopt('chewed.gcode', 'Chewed wand');
+    const { marked } = await t.plateFiles.files(versionId);
+    await writeFile(t.disk.blobPath(marked as string), Buffer.from('28b52ffd00', 'hex'));
+    const answer = await post('copy', 'chewed.gcode');
+    expect(answer.statusCode).toBe(410);
+    expect(answer.json().code).toBe('file_damaged');
   });
 
   it('moving the printing file answers file_printing', async () => {

@@ -30,6 +30,16 @@ msgstr "{0, plural, one {# exact filament} other {# exact filaments}}"
 msgid "{0, plural, one {# filament} other {# filaments}}"
 msgstr "{0, plural, one {# filament} other {# filaments}}"
 
+#. placeholder {0}: run.failedFiles
+#: src/features/settings/RepackPanel.tsx
+msgid "{0, plural, one {# file could not be repacked and stays as it was.} other {# files could not be repacked and stay as they were.}}"
+msgstr "{0, plural, one {# file could not be repacked and stays as it was.} other {# files could not be repacked and stay as they were.}}"
+
+#. placeholder {0}: pending.files
+#: src/features/settings/RepackPanel.tsx
+msgid "{0, plural, one {# file, {bytes}, differs from these settings.} other {# files, {bytes}, differ from these settings.}}"
+msgstr "{0, plural, one {# file, {bytes}, differs from these settings.} other {# files, {bytes}, differ from these settings.}}"
+
 #. placeholder {0}: files.length
 #: src/features/printing/PlatePicker.tsx
 msgid "{0, plural, one {# file} other {# files}}"
@@ -49,6 +59,11 @@ msgstr "{0, plural, one {# spool} other {# spools}}"
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {And # more filament.} other {And # more filaments.}}"
+
+#. placeholder {0}: run.doneFiles
+#: src/features/settings/RepackPanel.tsx
+msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
+msgstr "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 
 #. placeholder {0}: ignored.length
 #: src/features/production/PlateDetail.tsx
@@ -369,6 +384,10 @@ msgstr "{done, plural, one {Version {number} is on # printer} other {Version {nu
 msgid "{done} got it"
 msgstr "{done} got it"
 
+#: src/features/settings/RepackPanel.tsx
+msgid "{done} of {files} files, {doneMegabytes} of {total}"
+msgstr "{done} of {files} files, {doneMegabytes} of {total}"
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
 msgstr "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
@@ -654,7 +673,7 @@ msgctxt "several people"
 msgid "{names} will be left without a role and will see nothing until someone gives them another."
 msgstr "{names} will be left without a role and will see nothing until someone gives them another."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 
@@ -872,6 +891,10 @@ msgstr "{rest} more"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{retrying} tries again"
 msgstr "{retrying} tries again"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "{seconds} s"
+msgstr "{seconds} s"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sending} sending"
@@ -1225,6 +1248,10 @@ msgstr "A green dot. You can go to the printers now, but nobody is calling you y
 msgid "A hardware warning"
 msgstr "A hardware warning"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "A higher level saves more disk and takes longer to store a file."
+msgstr "A higher level saves more disk and takes longer to store a file."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A hundredth of a millimetre less"
 msgstr "A hundredth of a millimetre less"
@@ -1232,6 +1259,14 @@ msgstr "A hundredth of a millimetre less"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A hundredth of a millimetre more"
 msgstr "A hundredth of a millimetre more"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A level less"
+msgstr "A level less"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A level more"
+msgstr "A level more"
 
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
@@ -1670,6 +1705,10 @@ msgstr "A warning appears when the printer’s computer or its control board get
 msgid "About {left} g left, the plate needs {needed} g: a spool change during the print."
 msgstr "About {left} g left, the plate needs {needed} g: a spool change during the print."
 
+#: src/features/settings/RepackPanel.tsx
+msgid "About {time} left"
+msgstr "About {time} left"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Above the camera"
 msgstr "Above the camera"
@@ -1981,6 +2020,14 @@ msgstr "All spools"
 msgid "All spools: the profile has no links yet"
 msgstr "All spools: the profile has no links yet"
 
+#: src/app/api.ts
+msgid "All stored files already match the settings."
+msgstr "All stored files already match the settings."
+
+#: src/features/settings/RepackPanel.tsx
+msgid "All stored files match these settings."
+msgstr "All stored files match these settings."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Allow mixing colours during a print"
 msgstr "Allow mixing colours during a print"
@@ -2009,12 +2056,12 @@ msgstr "An archived product or part cannot go in a new order."
 msgid "An empty language uses the default name."
 msgstr "An empty language uses the default name."
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "An hour less"
 msgstr "An hour less"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "An hour more"
 msgstr "An hour more"
@@ -2519,6 +2566,7 @@ msgstr "Can go"
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
+#: src/features/settings/RepackPanel.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
@@ -2554,6 +2602,10 @@ msgstr "Cancelled"
 #: src/features/printing/runText.ts
 msgid "cancelled by a person"
 msgstr "cancelled by a person"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Cancelled. {done}"
+msgstr "Cancelled. {done}"
 
 #: src/features/production/PartDetail.tsx
 msgid "Cannot be deleted: used by {usedBy}. Archive it instead: it stays in the history and cannot be put into new products or orders."
@@ -2797,7 +2849,7 @@ msgstr "Choose…"
 msgid "Choosing the plate"
 msgstr "Choosing the plate"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Clear the bot"
 msgstr "Clear the bot"
 
@@ -3011,6 +3063,18 @@ msgctxt "batch state"
 msgid "Complete"
 msgstr "Complete"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Compress sliced files"
+msgstr "Compress sliced files"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Compression"
+msgstr "Compression"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Compression level, 1 to 19"
+msgstr "Compression level, 1 to 19"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Computer (host) limit (°C)"
 msgstr "Computer (host) limit (°C)"
@@ -3020,6 +3084,7 @@ msgid "Configuration backup interval (hours)"
 msgstr "Configuration backup interval (hours)"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "Configuration backups"
 msgstr "Configuration backups"
 
@@ -3405,6 +3470,7 @@ msgstr "Could not reach the server."
 #: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
+#: src/features/settings/TelegramBot.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 #: src/ui/PictureUpload.tsx
@@ -3443,6 +3509,10 @@ msgstr "Could not send the file."
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not set up the slicer address."
 msgstr "Could not set up the slicer address."
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Could not start repacking."
+msgstr "Could not start repacking."
 
 #: src/features/notifications/kinds.tsx
 msgid "Could not switch the light off"
@@ -3822,6 +3892,10 @@ msgstr "Each part its own product"
 msgctxt "set for"
 msgid "each person"
 msgstr "each person"
+
+#: src/features/settings/TelegramBot.tsx
+msgid "Each person links their own chats on their account page, under Notifications."
+msgstr "Each person links their own chats on their account page, under Notifications."
 
 #: src/app/api.ts
 msgid "Each person sets this for themselves; the farm has no value for it."
@@ -4331,6 +4405,10 @@ msgstr "file: {text}"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Files"
 msgstr "Files"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Files already stored"
+msgstr "Files already stored"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Files folder"
@@ -5304,7 +5382,7 @@ msgstr "Its spool counts as an unknown filament until this is fixed."
 msgid "Its spools are known by filament."
 msgstr "Its spools are known by filament."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Keep {stored}"
 msgstr "Keep {stored}"
 
@@ -5687,7 +5765,7 @@ msgstr "Linked to {0}: {1}"
 msgid "Linked: {linkedName}"
 msgstr "Linked: {linkedName}"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
 msgstr "Links point to {stored}."
 
@@ -6664,6 +6742,10 @@ msgstr "No bed probe"
 msgid "No blocks. Printers start whenever the scheduler sends a plate."
 msgstr "No blocks. Printers start whenever the scheduler sends a plate."
 
+#: src/features/settings/TelegramBot.tsx
+msgid "No bot has connected to the server. It is not running or not set up."
+msgstr "No bot has connected to the server. It is not running or not set up."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
@@ -7545,11 +7627,11 @@ msgstr "One lamp or strip that several printers use. Looking at a camera of any 
 msgid "One less"
 msgstr "One less"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One MiB less"
 msgstr "One MiB less"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One MiB more"
 msgstr "One MiB more"
 
@@ -7608,11 +7690,11 @@ msgstr "One table has no places to fold: it is always shown in full."
 msgid "One table per place, a row per printer"
 msgstr "One table per place, a row per printer"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One version less"
 msgstr "One version less"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One version more"
 msgstr "One version more"
 
@@ -8464,6 +8546,10 @@ msgstr "Printers on one source heat their beds one after another so the source i
 msgid "Printers still draw from this power source. Point them elsewhere first."
 msgstr "Printers still draw from this power source. Point them elsewhere first."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Printers still get plain gcode. This applies to new files."
+msgstr "Printers still get plain gcode. This applies to new files."
+
 #: src/features/settings/LightsTab.tsx
 msgid "Printers that use this light will no longer have it. Its mode and its own values go with it."
 msgstr "Printers that use this light will no longer have it. Its mode and its own values go with it."
@@ -8640,10 +8726,6 @@ msgstr "Profile"
 #: src/features/models/LightsBlock.tsx
 msgid "Profiles and printers use this name."
 msgstr "Profiles and printers use this name."
-
-#: src/features/settings/ExternalServices.tsx
-msgid "Programs the farm talks to. Today that is Spoolman, the spool inventory."
-msgstr "Programs the farm talks to. Today that is Spoolman, the spool inventory."
 
 #: src/features/farm/display.ts
 #: src/features/farm/PrinterCards.tsx
@@ -8908,6 +8990,22 @@ msgstr "Rename the customer"
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Rename the plate"
 msgstr "Rename the plate"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Repack"
+msgstr "Repack"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Repacking"
+msgstr "Repacking"
+
+#: src/app/api.ts
+msgid "Repacking is already running."
+msgstr "Repacking is already running."
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Repacking runs in the background, one file at a time. Printing and uploads go on."
+msgstr "Repacking runs in the background, one file at a time. Printing and uploads go on."
 
 #: src/features/production/PartDetail.tsx
 msgid "Replace"
@@ -10020,6 +10118,15 @@ msgstr "Stop {0} now?"
 msgid "Stop now"
 msgstr "Stop now"
 
+#: src/features/settings/RepackPanel.tsx
+msgid "Stopped: the disk reached the free space to keep. {done}"
+msgstr "Stopped: the disk reached the free space to keep. {done}"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Stopping after this file"
+msgstr "Stopping after this file"
+
+#: src/features/settings/FilesSettings.tsx
 #: src/features/settings/texts.ts
 msgid "Storage"
 msgstr "Storage"
@@ -10366,7 +10473,7 @@ msgstr "The bed temperature of a controlled measurement. As the next plate measu
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "The bed temperature when no plate is queued for the printer."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "The bot reported a new username."
 
@@ -10472,6 +10579,10 @@ msgstr "The farm page lists the groups in this order. Drag a group by its handle
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
+
+#: src/features/settings/TelegramBot.tsx
+msgid "The farm’s bot is <0>{mention}</0>."
+msgstr "The farm’s bot is <0>{mention}</0>."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The farm’s bot: <0>{handle}</0>"
@@ -11195,7 +11306,7 @@ msgstr "The server did not answer. Try again in a moment."
 msgid "The server did not archive the printer."
 msgstr "The server did not archive the printer."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "The server did not change the bot."
 msgstr "The server did not change the bot."
 
@@ -11420,6 +11531,10 @@ msgstr "The slowest you change a spool."
 msgid "The source was not deleted."
 msgstr "The source was not deleted."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "The spool inventory the farm reads."
+msgstr "The spool inventory the farm reads."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The spool was not taken."
 msgstr "The spool was not taken."
@@ -11448,6 +11563,14 @@ msgstr "The stepper driver of {subject} overheated"
 msgid "The stepper driver of {subject} reports a short circuit"
 msgstr "The stepper driver of {subject} reports a short circuit"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "The stored file is damaged; upload it again"
+msgstr "The stored file is damaged; upload it again"
+
+#: src/app/api.ts
+msgid "The stored file is damaged. Upload it again."
+msgstr "The stored file is damaged. Upload it again."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The test failed."
 msgstr "The test failed."
@@ -11455,10 +11578,6 @@ msgstr "The test failed."
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "The token for {createdName} is shown only once. After you close this, nobody can see it again."
-
-#: src/features/settings/texts.ts
-msgid "The two choices apply to new files only. Files already stored stay where they are."
-msgstr "The two choices apply to new files only. Files already stored stay where they are."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions are the same."
@@ -11517,6 +11636,10 @@ msgstr "There is nothing at this address. <0>Back to the farm</0>"
 #: src/features/models/OrcaPicker.tsx
 msgid "These cannot be imported:"
 msgstr "These cannot be imported:"
+
+#: src/features/settings/texts.ts
+msgid "These choices apply to new files only. Files already stored stay where they are."
+msgstr "These choices apply to new files only. Files already stored stay where they are."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "These were not imported:"
@@ -12011,6 +12134,10 @@ msgstr "Unlink"
 msgid "Unlink {name}"
 msgstr "Unlink {name}"
 
+#: src/features/settings/RepackPanel.tsx
+msgid "Unpacking takes {needed} more disk."
+msgstr "Unpacking takes {needed} more disk."
+
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
 #: src/features/walk/WalkScreen.tsx
@@ -12098,7 +12225,7 @@ msgstr "Uploads are refused when the disk would have less free space than this, 
 msgid "Uptime"
 msgstr "Uptime"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Use {next}"
 msgstr "Use {next}"
 

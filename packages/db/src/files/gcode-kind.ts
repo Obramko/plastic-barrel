@@ -33,6 +33,9 @@ export function gcodeRefusal(head: Uint8Array): GcodeRefusal | null {
   return first !== undefined && GCODE_LINE.test(first.trimStart()) ? null : 'not_gcode';
 }
 
+/** The media type of a stored gcode file. */
+export const GCODE_MEDIA_TYPE = 'text/x-gcode';
+
 /**
  * A sliced gcode file: the original of a plate version, its marked copy and every upload (M2b spec
  * 2.1). Up to 512 MiB; callers pass the farm's `gcodeMaxMiB` to `FileStore.put` as `maxBytes`.
@@ -41,6 +44,6 @@ export const GCODE_KIND: FileKind = {
   name: 'gcode',
   maxBytes: 512 * 1024 * 1024,
   headBytes: 4096,
-  detect: (head) => (gcodeRefusal(head) === null ? 'text/x-gcode' : null),
+  detect: (head) => (gcodeRefusal(head) === null ? GCODE_MEDIA_TYPE : null),
   defaultBackend: 'disk',
 };

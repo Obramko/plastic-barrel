@@ -19,6 +19,10 @@ export class DatabaseBackend implements StorageBackend {
     this.#maxBytes = options.maxBytes ?? DATABASE_BACKEND_MAX_BYTES;
   }
 
+  get maxFileBytes(): number {
+    return this.#maxBytes;
+  }
+
   async stage(source: Readable): Promise<StagedFile> {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -52,6 +56,10 @@ export class DatabaseBackend implements StorageBackend {
             oc.column('sha256').doUpdateSet({ bytes: (eb) => eb.ref('excluded.bytes') }),
           )
           .execute();
+      },
+      read: () => {
+        if (bytes === null) throw new Error('The staged bytes were discarded');
+        return Readable.from([bytes]);
       },
       discard: async () => {
         bytes = null;

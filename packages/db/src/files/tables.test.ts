@@ -14,6 +14,7 @@ async function addFile(sha256: string) {
       sha256,
       backend: 'database',
       size_bytes: '5',
+      stored_bytes: '5',
       media_type: 'image/png',
       created_at: now,
       touched_at: now,
@@ -96,6 +97,7 @@ describe('stored file tables', () => {
           sha256: 'CAFE',
           backend: 'disk',
           size_bytes: '1',
+          stored_bytes: '1',
           media_type: 'image/png',
           created_at: now,
           touched_at: now,
@@ -113,6 +115,7 @@ describe('stored file tables', () => {
           // A backend the types do not allow, to see that the database refuses it too.
           backend: 's3' as 'disk',
           size_bytes: '1',
+          stored_bytes: '1',
           media_type: 'image/png',
           created_at: now,
           touched_at: now,

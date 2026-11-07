@@ -6,6 +6,7 @@ import type {
   FarmNotification,
   FarmRuntime,
   PrinterView,
+  RepackStatus,
 } from '@plastic-barrel/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
@@ -56,7 +57,8 @@ type Message =
       runId: string;
       printerId: string | null;
       upload?: { sentBytes: number; totalBytes: number };
-    };
+    }
+  | { type: 'file_repack_changed'; status: RepackStatus };
 
 /**
  * What a client would notice in the warnings: which print runs into which block, and the minute it
@@ -388,6 +390,18 @@ export async function registerEvents(
     for (const client of clients) {
       if (!client.principal.permissions.has('files.upload')) continue;
       sendThrottled(client, 'import', { type: 'import_changed' });
+    }
+  });
+  // A repack got further: the storage settings follow. Its start and end are not held back.
+  deps.hooks.fileRepackChanged.tapPromise(TAP, async ({ status }) => {
+    const message: Message = { type: 'file_repack_changed', status };
+    for (const client of clients) {
+      if (status.state === 'running') {
+        sendThrottled(client, 'file_repack', message);
+      } else {
+        dropThrottled(client, 'file_repack');
+        send(client, message);
+      }
     }
   });
   // A distribution moved on, or a file got further: the plate page and the farm follow (M2b 3.3).

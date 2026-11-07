@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REPACK_KEY } from '../features/settings/repackQuery.ts';
 import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
 import type { PrinterView, VisitResponse } from './api.ts';
 import { backoffMs, type EventSocket, mergePrinter, useEvents } from './events.ts';
@@ -113,6 +114,14 @@ describe('useEvents', () => {
 
     act(() => sockets[0]?.send({ type: 'printer', printer: { ...mittens, state: 'printing' } }));
     expect(queryClient.getQueryData<PrinterView[]>(PRINTERS_KEY)?.[0]?.state).toBe('printing');
+  });
+
+  it('keeps the repack state from the stream', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    const status = { state: 'running', pending: { files: 3 }, run: null };
+    act(() => sockets[0]?.send({ type: 'file_repack_changed', status }));
+    expect(queryClient.getQueryData(REPACK_KEY)).toEqual(status);
   });
 
   it('drops a removed printer from the list and forgets its connection', async () => {

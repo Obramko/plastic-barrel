@@ -19,7 +19,7 @@ shows them.
 Compose builds the image on the machine that runs it and tags it `plastic-barrel:local`. The `Dockerfile`
 names no architecture, and every base image exists for `linux/amd64` and `linux/arm64` (a Raspberry Pi with
 a 64-bit system). Runtime dependencies have no native code. So far the image has been built and checked
-on `linux/amd64` only.
+on `linux/amd64` only. [Running a farm on a Raspberry Pi](raspberry-pi.md) has the advice for one.
 
 ## First start
 

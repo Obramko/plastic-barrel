@@ -56,6 +56,23 @@ describe('file policy', () => {
     await settings.setFarm({ fileBackendGcode: 'disk' }, NOW);
   });
 
+  it('only gcode gets a compression level', async () => {
+    const policy = filePolicy(settings);
+    expect(await policy.compressionLevel(kind('gcode'))).toBe(3);
+    expect(await policy.compressionLevel(kind('image'))).toBeNull();
+    expect(await policy.compressionLevel(kind('config'))).toBeNull();
+    expect(policy.compressibleMediaTypes).toEqual(['text/x-gcode']);
+  });
+
+  it('the level follows the farm setting, and the switch off gives no level', async () => {
+    const policy = filePolicy(settings);
+    await settings.setFarm({ gcodeCompressLevel: 9 }, NOW);
+    expect(await policy.compressionLevel(kind('gcode'))).toBe(9);
+    await settings.setFarm({ gcodeCompress: 'off' }, NOW);
+    expect(await policy.compressionLevel(kind('gcode'))).toBeNull();
+    await settings.setFarm({ gcodeCompress: 'on', gcodeCompressLevel: 3 }, NOW);
+  });
+
   it('turns the reserve from MiB into bytes', async () => {
     const policy = filePolicy(settings);
     await settings.setFarm({ fileReserveMiB: 256 }, NOW);

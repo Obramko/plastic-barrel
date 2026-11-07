@@ -21,6 +21,7 @@ import {
   PrinterFileLookupError,
   type PrinterFileService,
   PrintWritesOffError,
+  VersionFileDamagedError,
   VersionFileMissingError,
 } from '../printer-files.ts';
 import { type ImportJob, type ImportOutcome, PrinterImports } from '../printer-imports.ts';
@@ -328,6 +329,9 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
       return reply
         .code(409)
         .send(fail('print_writes_off', 'This server may not write to this printer'));
+    }
+    if (error instanceof VersionFileDamagedError) {
+      return reply.code(410).send(fail('file_damaged', error.message));
     }
     if (error instanceof VersionFileMissingError) {
       return reply.code(409).send(fail('version_without_file', 'The version has no file to send'));

@@ -6,17 +6,16 @@ import { useEffect, useState } from 'react';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
-import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button, buttonClass } from '../../ui/Button.tsx';
 import { CopyButton } from '../../ui/CopyButton.tsx';
 import { QrCode } from '../../ui/QrCode.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { botQuery, botUrl, CHANNEL } from '../settings/TelegramBot.tsx';
 
 type Link =
   paths['/api/channel-links/mine']['get']['responses'][200]['content']['application/json'][number];
 
-const CHANNEL = 'telegram';
 const LINKS_KEY = ['channel-links', 'mine'] as const;
 /** While a code is shown, the linked chats are fetched this often, to notice the scan. */
 const POLL_MS = 3_000;
@@ -37,50 +36,6 @@ function linksQuery(api: Api) {
       return data;
     },
   });
-}
-
-/**
- * The bot's username once the extension has reported it (spec 4.8.4b), else null. An older server
- * without the route, or one that does not answer, counts as unknown: the code alone still works.
- */
-function botQuery(api: Api) {
-  return queryOptions({
-    queryKey: BOT_KEY,
-    queryFn: async () => {
-      const { data } = await api.GET('/api/channel-links/{channel}/bot', {
-        params: { path: { channel: CHANNEL } },
-      });
-      return data?.username ?? null;
-    },
-    retry: false,
-  });
-}
-
-const BOT_KEY = ['channel-links', CHANNEL, 'bot'] as const;
-const PENDING_KEY = [...BOT_KEY, 'pending'] as const;
-
-/** A different bot username reported after the one in use, waiting for an admin (spec 4.8.4b). */
-function pendingBotQuery(api: Api, enabled: boolean) {
-  return queryOptions({
-    queryKey: PENDING_KEY,
-    queryFn: async () => {
-      const { data, response } = await api.GET('/api/channel-links/{channel}/bot/pending', {
-        params: { path: { channel: CHANNEL } },
-      });
-      if (!response.ok) {
-        throw new ApiError('GET /api/channel-links/{channel}/bot/pending', response.status);
-      }
-      return data ?? null;
-    },
-    enabled,
-    retry: false,
-  });
-}
-
-/** A Telegram link to the bot; with a code, a deep link that sends `/start CODE` (spec 4.8.4b). */
-function botUrl(username: string, code?: string): string {
-  const base = `https://t.me/${encodeURIComponent(username)}`;
-  return code === undefined ? base : `${base}?start=${encodeURIComponent(code)}`;
 }
 
 function LinkedChat({ link }: { link: Link }) {
@@ -148,96 +103,6 @@ function LinkedChat({ link }: { link: Link }) {
   );
 }
 
-type PendingBot = NonNullable<
-  paths['/api/channel-links/{channel}/bot/pending']['get']['responses'][200]['content']['application/json']
->;
-
-/**
- * For admins: the bot reported a username other than the one in use. Links keep pointing to the
- * stored bot until the admin uses the new one; they may also keep the old one or clear the bot.
- */
-function BotChange({ current, pending }: { current: string | null; pending: PendingBot }) {
-  const { t } = useLingui();
-  const dates = useDates();
-  const api = useApi();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const at = new Date(pending.reportedAt);
-  const day = dates.format(at, { day: 'numeric', month: 'short' });
-  const time = dates.time(at);
-  const by = pending.reportedBy;
-  const next = `@${pending.username}`;
-  const stored = current === null ? '' : `@${current}`;
-
-  async function act(request: () => Promise<{ response: Response; error?: unknown }>) {
-    setBusy(true);
-    setError(null);
-    try {
-      const { response, error: failure } = await request();
-      if (!response.ok) {
-        setError(errorMessage(failure) ?? t`The server did not change the bot.`);
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: BOT_KEY });
-    } catch {
-      setError(t`Could not reach the server. Try again in a moment.`);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const path = { params: { path: { channel: CHANNEL } } };
-
-  return (
-    <Alert tone="warning">
-      <div className="flex flex-col gap-2">
-        <p className="m-0">
-          <span className="font-medium">
-            <Trans>The bot reported a new username.</Trans>
-          </span>{' '}
-          {current !== null && <Trans>Links point to {stored}.</Trans>}{' '}
-          <Trans>
-            {next} was reported by {by} on {day} at {time} and is not used until you accept it.
-          </Trans>
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="brass"
-            isDisabled={busy}
-            onPress={() =>
-              void act(() =>
-                api.POST('/api/channel-links/{channel}/bot/accept', {
-                  ...path,
-                  body: { username: pending.username },
-                }),
-              )
-            }
-          >
-            <Trans>Use {next}</Trans>
-          </Button>
-          {current !== null && (
-            <Button
-              isDisabled={busy}
-              onPress={() =>
-                void act(() => api.DELETE('/api/channel-links/{channel}/bot/pending', path))
-              }
-            >
-              <Trans>Keep {stored}</Trans>
-            </Button>
-          )}
-          <Button
-            isDisabled={busy}
-            onPress={() => void act(() => api.DELETE('/api/channel-links/{channel}/bot', path))}
-          >
-            <Trans>Clear the bot</Trans>
-          </Button>
-        </div>
-        {error !== null && <p className="m-0 text-err">{error}</p>}
-      </div>
-    </Alert>
-  );
-}
-
 /** Why the panel shows no QR code: the bot reports its username when it starts (spec 4.8.4b). */
 function NoBotHint() {
   return (
@@ -254,8 +119,7 @@ function NoBotHint() {
  * Links Telegram chats to this account (spec 4.8.4): a one-time code to send to the farm's bot, and
  * the chats linked so far. Once the bot has reported its username, the panel also links to the bot
  * and, with a code, to a deep link that links the chat on "Start", each with a QR code for a phone.
- * Codes come only from a signed-in browser session; the server says so. An admin also sees a bot
- * username reported later that differs from the one in use, and decides about it.
+ * Codes come only from a signed-in browser session; the server says so.
  */
 export function TelegramPanel() {
   const { t } = useLingui();
@@ -279,9 +143,6 @@ export function TelegramPanel() {
   const bot = botAnswer.data ?? null;
   /** The server answered that no bot has reported: say why there is no QR code. */
   const noBot = botAnswer.isSuccess && bot === null;
-  const me = useMe().data;
-  const admin = me != null && can(me, 'settings.manage');
-  const pendingBot = useQuery(pendingBotQuery(api, admin)).data ?? null;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -352,7 +213,6 @@ export function TelegramPanel() {
         </span>
       }
     >
-      {admin && pendingBot !== null && <BotChange current={bot} pending={pendingBot} />}
       {code !== null && !expired ? (
         <div className="surface flex flex-wrap items-start gap-4 p-4">
           {bot !== null && (

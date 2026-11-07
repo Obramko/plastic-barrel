@@ -20,6 +20,7 @@ const STATUS: Record<FileStorageError['code'], number> = {
   file_type_not_allowed: 415,
   storage_full: 507,
   file_missing: 410,
+  file_damaged: 410,
 };
 
 /**
@@ -201,7 +202,7 @@ export function receiveNamedUpload(
 
 /** Answers a failure of the file storage with its status and an error body. */
 export function sendFileError(reply: FastifyReply, error: FileStorageError): FastifyReply {
-  if (error.code !== 'file_missing') readRestOfUpload(reply);
+  if (error.code !== 'file_missing' && error.code !== 'file_damaged') readRestOfUpload(reply);
   return reply.code(STATUS[error.code]).send(fail(error.code, error.message));
 }
 

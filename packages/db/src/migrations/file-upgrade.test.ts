@@ -113,8 +113,10 @@ describe('the upgrade to file storage', () => {
     await migrateToLatest(db(), { filesDir });
     await rm(blob(filesDir, sha(PICTURE)));
     const lost = Buffer.concat([PNG, Buffer.from('laser mouse')]);
-    await sql`insert into stored_files (sha256, backend, size_bytes, media_type, created_at, touched_at)
-      values (${sha(lost)}, 'disk', ${lost.length}, 'image/png', now(), now())`.execute(db());
+    await sql`insert into stored_files (sha256, backend, size_bytes, stored_bytes, media_type, created_at, touched_at)
+      values (${sha(lost)}, 'disk', ${lost.length}, ${lost.length}, 'image/png', now(), now())`.execute(
+      db(),
+    );
     const disk = new DiskBackend({ dir: filesDir });
     await disk.prepare();
 

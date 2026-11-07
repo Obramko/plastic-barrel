@@ -363,6 +363,28 @@ export interface FarmHooks {
   distributionChanged: AsyncParallelHook<
     [{ plateId: string; printerId?: string; upload?: UploadProgress }]
   >;
+  /** A repack of the stored files started, got further or ended. */
+  fileRepackChanged: AsyncParallelHook<[{ status: RepackStatus }]>;
+}
+
+/** How the stored files stand against the storage settings, and how the last repack went. */
+export interface RepackStatus {
+  state: 'idle' | 'running' | 'cancelling';
+  /** The files out of line with the settings; `neededBytes` is what unpacking them adds. */
+  pending: { files: number; bytes: number; neededBytes: number };
+  /** The run under way or the last one since the server started. */
+  run: {
+    doneFiles: number;
+    totalFiles: number;
+    /** Plain bytes of the files handled so far, failed ones included. */
+    doneBytes: number;
+    totalBytes: number;
+    failedFiles: number;
+    /** Null until the first file is done, and once the run is over. */
+    etaSeconds: number | null;
+    /** Null while the run lasts. */
+    stopped: 'finished' | 'cancelled' | 'storage_full' | null;
+  } | null;
 }
 
 /** What the farm's Spoolman is after a change: `configured` is false once it was removed. */
@@ -399,6 +421,7 @@ export function createFarmHooks(): FarmHooks {
     uploadChanged: new AsyncParallelHook(['change']),
     distributionChanged: new AsyncParallelHook(['change']),
     importChanged: new AsyncParallelHook(['change']),
+    fileRepackChanged: new AsyncParallelHook(['change']),
   };
 }
 

@@ -258,6 +258,8 @@ export async function createTestFiles(
     policy: {
       backendFor: async () => null,
       reserveBytes: async () => 0,
+      compressionLevel: async () => null,
+      compressibleMediaTypes: [],
       ...options.policy,
     },
   });

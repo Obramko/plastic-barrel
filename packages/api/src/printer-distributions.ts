@@ -22,7 +22,11 @@ import type {
   StoredDistribution,
 } from '@plastic-barrel/db';
 import type { PrinterFileService } from './printer-files.ts';
-import { PrintWritesOffError, VersionFileMissingError } from './printer-files.ts';
+import {
+  PrintWritesOffError,
+  VersionFileDamagedError,
+  VersionFileMissingError,
+} from './printer-files.ts';
 
 const TAP = 'distributions';
 /** How long a broken upload waits for its second try (M2b spec 3.3). */
@@ -606,6 +610,7 @@ export class PrinterDistributions {
 /** The code a failed upload is kept under; only `unavailable` is worth a second try. */
 function problemOf(error: unknown): string {
   if (error instanceof PrintWritesOffError) return 'print_writes_off';
+  if (error instanceof VersionFileDamagedError) return 'file_damaged';
   if (error instanceof VersionFileMissingError) return 'file_missing';
   if (error instanceof PrinterUploadError) return error.code;
   if (error instanceof PrinterFileError) return 'unavailable';

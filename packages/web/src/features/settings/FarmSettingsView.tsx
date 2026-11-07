@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { BED_SETTING_KEYS, type ClosedMessages, type FileBackend } from '@plastic-barrel/core';
+import { BED_SETTING_KEYS, type ClosedMessages } from '@plastic-barrel/core';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
@@ -20,7 +20,6 @@ import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { ExternalServices } from './ExternalServices.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import { FILES_TAB_KEYS, FilesSettings } from './FilesSettings.tsx';
-import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { LightsTab } from './LightsTab.tsx';
 import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
 import { SCHEDULER_TAB_KEYS, SchedulerSettings } from './SchedulerSettings.tsx';
@@ -66,10 +65,6 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
   const now = useNow(60 * 60 * 1000);
   const [draft, setDraft] = useState(farm);
   const [state, setState] = useState<SaveState>('idle');
-  const storageOptions: SegmentedOption<FileBackend>[] = [
-    { id: 'disk', label: texts.storageDisk },
-    { id: 'database', label: texts.storageDatabase },
-  ];
 
   const closedOptions: SegmentedOption<ClosedMessages>[] = [
     { id: 'leave', label: texts.closedLeave },
@@ -275,54 +270,6 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         decrementLabel={t`A degree less`}
         description={texts.mcuLimitHelp}
       />
-      <NumberField
-        label={texts.backupIntervalLabel}
-        value={draft.configBackupIntervalH}
-        onChange={(value) => set('configBackupIntervalH', value)}
-        {...bounds('configBackupIntervalH')}
-        labelAside={<SettingLevels setting="configBackupIntervalH" editing="farm" />}
-        incrementLabel={t`An hour more`}
-        decrementLabel={t`An hour less`}
-        description={texts.backupIntervalHelp}
-      />
-      <NumberField
-        label={texts.backupKeepLabel}
-        value={draft.configBackupKeepVersions}
-        onChange={(value) => set('configBackupKeepVersions', value)}
-        {...bounds('configBackupKeepVersions')}
-        labelAside={<SettingLevels setting="configBackupKeepVersions" editing="farm" />}
-        incrementLabel={t`One version more`}
-        decrementLabel={t`One version less`}
-        description={texts.backupKeepHelp}
-      />
-      <FieldGroup legend={texts.storageLegend} description={texts.storageBackendHelp}>
-        <SegmentedControl
-          label={texts.storageImageLabel}
-          layout="stacked"
-          value={draft.fileBackendImage}
-          onChange={(backend) => set('fileBackendImage', backend)}
-          options={storageOptions}
-          labelAside={<SettingLevels setting="fileBackendImage" editing="farm" />}
-        />
-        <SegmentedControl
-          label={texts.storageConfigLabel}
-          layout="stacked"
-          value={draft.fileBackendConfig}
-          onChange={(backend) => set('fileBackendConfig', backend)}
-          options={storageOptions}
-          labelAside={<SettingLevels setting="fileBackendConfig" editing="farm" />}
-        />
-        <NumberField
-          label={texts.storageReserveLabel}
-          value={draft.fileReserveMiB}
-          onChange={(value) => set('fileReserveMiB', value)}
-          {...bounds('fileReserveMiB')}
-          labelAside={<SettingLevels setting="fileReserveMiB" editing="farm" />}
-          incrementLabel={t`One MiB more`}
-          decrementLabel={t`One MiB less`}
-          description={texts.storageReserveHelp}
-        />
-      </FieldGroup>
     </SettingsForm>
   );
 }
@@ -449,7 +396,6 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
           <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
             <FarmSettingsForm farm={settings.data.farm} />
             <FarmFeaturesForm farm={settings.data.farm} />
-            <GitHubTokenForm />
           </TabPanel>
           <TabPanel id="maintenance" className={PAGE_TAB_PANEL_CLASS}>
             <FarmMaintenanceForm farm={settings.data.farm} />

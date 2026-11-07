@@ -112,6 +112,34 @@ const visits = (messages: unknown[]) =>
   messages.filter((m) => (m as { type: string }).type === 'visit') as VisitMessage[];
 
 describe('event stream', () => {
+  it('holds back repack progress and sends the end at once', async () => {
+    const cookie = await t.login('socks', 'meow-meow');
+    const { socket, messages } = await open({ cookie: `pb_session=${cookie}` });
+    const pending = { files: 0, bytes: 0, neededBytes: 0 };
+    const run = {
+      doneFiles: 1,
+      totalFiles: 3,
+      doneBytes: 1,
+      totalBytes: 3,
+      failedFiles: 0,
+      etaSeconds: 2,
+      stopped: null,
+    };
+    for (let i = 0; i < 3; i++) {
+      await t.hooks.fileRepackChanged.promise({ status: { state: 'running', pending, run } });
+    }
+    await t.hooks.fileRepackChanged.promise({
+      status: { state: 'idle', pending, run: { ...run, stopped: 'finished' } },
+    });
+    const reports = () =>
+      messages.filter((m) => (m as { type: string }).type === 'file_repack_changed') as Array<{
+        status: { state: string };
+      }>;
+    await waitFor(() => reports().at(-1)?.status.state === 'idle', 'the end of the repack');
+    expect(reports().filter((report) => report.status.state === 'running')).toHaveLength(1);
+    socket.close();
+  });
+
   it('refuses an unauthenticated connection', async () => {
     await expect(open({})).rejects.toThrow(/401/);
   });

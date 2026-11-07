@@ -30,6 +30,16 @@ msgstr "{0, plural, one {# конкретний філамент} few {# кон�
 msgid "{0, plural, one {# filament} other {# filaments}}"
 msgstr "{0, plural, one {# філамент} few {# філаменти} many {# філаментів} other {# філаменту}}"
 
+#. placeholder {0}: run.failedFiles
+#: src/features/settings/RepackPanel.tsx
+msgid "{0, plural, one {# file could not be repacked and stays as it was.} other {# files could not be repacked and stay as they were.}}"
+msgstr "{0, plural, one {# файл не вдалося перепакувати, він лишився як був.} few {# файли не вдалося перепакувати, вони лишились як були.} many {# файлів не вдалося перепакувати, вони лишились як були.} other {# файлу не вдалося перепакувати, вони лишились як були.}}"
+
+#. placeholder {0}: pending.files
+#: src/features/settings/RepackPanel.tsx
+msgid "{0, plural, one {# file, {bytes}, differs from these settings.} other {# files, {bytes}, differ from these settings.}}"
+msgstr "{0, plural, one {# файл, {bytes}, не відповідає цим налаштуванням.} few {# файли, {bytes}, не відповідають цим налаштуванням.} many {# файлів, {bytes}, не відповідають цим налаштуванням.} other {# файлу, {bytes}, не відповідають цим налаштуванням.}}"
+
 #. placeholder {0}: files.length
 #: src/features/printing/PlatePicker.tsx
 msgid "{0, plural, one {# file} other {# files}}"
@@ -49,6 +59,11 @@ msgstr "{0, plural, one {# котушка} few {# котушки} many {# кот
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgstr "{0, plural, one {І ще # філамент.} few {І ще # філаменти.} many {І ще # філаментів.} other {І ще # філаменту.}}"
+
+#. placeholder {0}: run.doneFiles
+#: src/features/settings/RepackPanel.tsx
+msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
+msgstr "{0, plural, one {Перепаковано # файл.} few {Перепаковано # файли.} many {Перепаковано # файлів.} other {Перепаковано # файлу.}}"
 
 #. placeholder {0}: ignored.length
 #: src/features/production/PlateDetail.tsx
@@ -369,6 +384,10 @@ msgstr "{done, plural, one {Версія {number} є на # принтері} fe
 msgid "{done} got it"
 msgstr "отримали: {done}"
 
+#: src/features/settings/RepackPanel.tsx
+msgid "{done} of {files} files, {doneMegabytes} of {total}"
+msgstr "Файлів: {done} із {files}, {doneMegabytes} із {total}"
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
 msgstr "{extraCount, plural, one {Що буде з # зайвою деталлю} few {Що буде з # зайвими деталями} many {Що буде з # зайвими деталями} other {Що буде з # зайвої деталі}}"
@@ -654,7 +673,7 @@ msgctxt "several people"
 msgid "{names} will be left without a role and will see nothing until someone gives them another."
 msgstr "{names} залишаться без ролі й нічого не бачитимуть, доки хтось не призначить іншу."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "Ім’я {next} надійшло від {by} {day} о {time} і не використовується, доки ви його не приймете."
 
@@ -872,6 +891,10 @@ msgstr "ще {rest}"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{retrying} tries again"
 msgstr "спробує ще раз: {retrying}"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "{seconds} s"
+msgstr "{seconds} с"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sending} sending"
@@ -1225,6 +1248,10 @@ msgstr "Зелена крапка. Можна йти до принтерів, а
 msgid "A hardware warning"
 msgstr "Попередження про обладнання"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "A higher level saves more disk and takes longer to store a file."
+msgstr "Вищий рівень заощаджує більше місця, але файл зберігається довше."
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A hundredth of a millimetre less"
 msgstr "На соту частку міліметра менше"
@@ -1232,6 +1259,14 @@ msgstr "На соту частку міліметра менше"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "A hundredth of a millimetre more"
 msgstr "На соту частку міліметра більше"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A level less"
+msgstr "На рівень нижче"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "A level more"
+msgstr "На рівень вище"
 
 #: src/features/settings/SettingLevels.tsx
 msgctxt "set for"
@@ -1670,6 +1705,10 @@ msgstr "З’являється попередження, коли комп’ю
 msgid "About {left} g left, the plate needs {needed} g: a spool change during the print."
 msgstr "Залишилось близько {left} г, плиті треба {needed} г: заміна котушки під час друку."
 
+#: src/features/settings/RepackPanel.tsx
+msgid "About {time} left"
+msgstr "Лишилось близько {time}"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Above the camera"
 msgstr "Над камерою"
@@ -1981,6 +2020,14 @@ msgstr "Усі котушки"
 msgid "All spools: the profile has no links yet"
 msgstr "Усі котушки: профіль ще не має привʼязок"
 
+#: src/app/api.ts
+msgid "All stored files already match the settings."
+msgstr "Усі збережені файли вже відповідають налаштуванням."
+
+#: src/features/settings/RepackPanel.tsx
+msgid "All stored files match these settings."
+msgstr "Усі збережені файли відповідають цим налаштуванням."
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Allow mixing colours during a print"
 msgstr "Дозволити змішування кольорів у друці"
@@ -2009,12 +2056,12 @@ msgstr "Заархівований виріб чи деталь не можна 
 msgid "An empty language uses the default name."
 msgstr "Якщо мову залишити порожньою, буде типова назва."
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "An hour less"
 msgstr "На годину менше"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "An hour more"
 msgstr "На годину більше"
@@ -2519,6 +2566,7 @@ msgstr "Можна йти"
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
+#: src/features/settings/RepackPanel.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 msgid "Cancel"
@@ -2554,6 +2602,10 @@ msgstr "Скасоване"
 #: src/features/printing/runText.ts
 msgid "cancelled by a person"
 msgstr "скасовано людиною"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Cancelled. {done}"
+msgstr "Скасовано. {done}"
 
 #: src/features/production/PartDetail.tsx
 msgid "Cannot be deleted: used by {usedBy}. Archive it instead: it stays in the history and cannot be put into new products or orders."
@@ -2797,7 +2849,7 @@ msgstr "Оберіть…"
 msgid "Choosing the plate"
 msgstr "Вибір плити"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Clear the bot"
 msgstr "Забути бота"
 
@@ -3011,6 +3063,18 @@ msgctxt "batch state"
 msgid "Complete"
 msgstr "Готова"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Compress sliced files"
+msgstr "Стискати нарізані файли"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Compression"
+msgstr "Стиснення"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Compression level, 1 to 19"
+msgstr "Рівень стиснення, від 1 до 19"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Computer (host) limit (°C)"
 msgstr "Межа комп’ютера (хоста), °C"
@@ -3020,6 +3084,7 @@ msgid "Configuration backup interval (hours)"
 msgstr "Інтервал резервного копіювання конфігурації (години)"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "Configuration backups"
 msgstr "Резервні копії конфігурації"
 
@@ -3405,6 +3470,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/settings/GitHubTokenForm.tsx
 #: src/features/settings/LightsTab.tsx
 #: src/features/settings/SettingsForm.tsx
+#: src/features/settings/TelegramBot.tsx
 #: src/features/spools/SpoolPicker.tsx
 #: src/ui/ConfirmDialog.tsx
 #: src/ui/PictureUpload.tsx
@@ -3443,6 +3509,10 @@ msgstr "Не вдалося надіслати файл."
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not set up the slicer address."
 msgstr "Не вдалося налаштувати адресу для слайсера."
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Could not start repacking."
+msgstr "Не вдалося почати перепаковування."
 
 #: src/features/notifications/kinds.tsx
 msgid "Could not switch the light off"
@@ -3822,6 +3892,10 @@ msgstr "Кожну деталь окремим виробом"
 msgctxt "set for"
 msgid "each person"
 msgstr "кожної людини"
+
+#: src/features/settings/TelegramBot.tsx
+msgid "Each person links their own chats on their account page, under Notifications."
+msgstr "Кожен прив’язує власні чати на сторінці свого акаунта, у розділі «Сповіщення»."
 
 #: src/app/api.ts
 msgid "Each person sets this for themselves; the farm has no value for it."
@@ -4331,6 +4405,10 @@ msgstr "файл: {text}"
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Files"
 msgstr "Файли"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Files already stored"
+msgstr "Уже збережені файли"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Files folder"
@@ -5304,7 +5382,7 @@ msgstr "Її котушка вважається невідомим філаме
 msgid "Its spools are known by filament."
 msgstr "Її котушки відомі за філаментом."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Keep {stored}"
 msgstr "Залишити {stored}"
 
@@ -5687,7 +5765,7 @@ msgstr "Привʼязані до {0}: {1}"
 msgid "Linked: {linkedName}"
 msgstr "Прив’язано: {linkedName}"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Links point to {stored}."
 msgstr "Посилання ведуть до {stored}."
 
@@ -6664,6 +6742,10 @@ msgstr "Немає щупа столу"
 msgid "No blocks. Printers start whenever the scheduler sends a plate."
 msgstr "Блокувань немає. Принтери стартують, щойно планувальник надсилає плиту."
 
+#: src/features/settings/TelegramBot.tsx
+msgid "No bot has connected to the server. It is not running or not set up."
+msgstr "Жоден бот не підключився до сервера. Він не запущений або не налаштований."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
@@ -7545,11 +7627,11 @@ msgstr "Одна лампа чи стрічка, яку використовує
 msgid "One less"
 msgstr "На один менше"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One MiB less"
 msgstr "На один МіБ менше"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One MiB more"
 msgstr "На один МіБ більше"
 
@@ -7608,11 +7690,11 @@ msgstr "В одній таблиці немає місць, які можна з
 msgid "One table per place, a row per printer"
 msgstr "Окрема таблиця на кожне місце, рядок на принтер"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One version less"
 msgstr "На одну версію менше"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FilesSettings.tsx
 msgid "One version more"
 msgstr "На одну версію більше"
 
@@ -8464,6 +8546,10 @@ msgstr "Принтери на одному джерелі гріють стол�
 msgid "Printers still draw from this power source. Point them elsewhere first."
 msgstr "Принтери ще живляться від цього джерела. Спершу призначте їм інше."
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Printers still get plain gcode. This applies to new files."
+msgstr "Принтери й далі отримують звичайний gcode. Діє на нові файли."
+
 #: src/features/settings/LightsTab.tsx
 msgid "Printers that use this light will no longer have it. Its mode and its own values go with it."
 msgstr "Принтери, що використовують це світло, його більше не матимуть. Його режим і власні значення видаляються разом із ним."
@@ -8640,10 +8726,6 @@ msgstr "Профіль"
 #: src/features/models/LightsBlock.tsx
 msgid "Profiles and printers use this name."
 msgstr "Профілі й принтери звертаються до світла за цією назвою."
-
-#: src/features/settings/ExternalServices.tsx
-msgid "Programs the farm talks to. Today that is Spoolman, the spool inventory."
-msgstr "Програми, з якими говорить ферма. Поки що це Spoolman, облік котушок."
 
 #: src/features/farm/display.ts
 #: src/features/farm/PrinterCards.tsx
@@ -8908,6 +8990,22 @@ msgstr "Перейменувати замовника"
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Rename the plate"
 msgstr "Перейменувати плиту"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Repack"
+msgstr "Перепакувати"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Repacking"
+msgstr "Перепаковування"
+
+#: src/app/api.ts
+msgid "Repacking is already running."
+msgstr "Перепаковування вже триває."
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Repacking runs in the background, one file at a time. Printing and uploads go on."
+msgstr "Перепаковування йде у фоні, по одному файлу. Друк і завантаження тривають як завжди."
 
 #: src/features/production/PartDetail.tsx
 msgid "Replace"
@@ -10020,6 +10118,15 @@ msgstr "Зупинити {0} зараз?"
 msgid "Stop now"
 msgstr "Зупинити зараз"
 
+#: src/features/settings/RepackPanel.tsx
+msgid "Stopped: the disk reached the free space to keep. {done}"
+msgstr "Зупинено: на диску лишився лише запас вільного місця. {done}"
+
+#: src/features/settings/RepackPanel.tsx
+msgid "Stopping after this file"
+msgstr "Зупиняється після цього файлу"
+
+#: src/features/settings/FilesSettings.tsx
 #: src/features/settings/texts.ts
 msgid "Storage"
 msgstr "Сховище"
@@ -10366,7 +10473,7 @@ msgstr "Температура столу під час контрольного
 msgid "The bed temperature when no plate is queued for the printer."
 msgstr "Температура столу, коли для принтера немає плити в черзі."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "The bot reported a new username."
 msgstr "Бот повідомив нове ім’я."
 
@@ -10472,6 +10579,10 @@ msgstr "На сторінці ферми групи йдуть у цьому п�
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm stops reading spools and filaments. Filament is then entered by hand on each printer, and colour rules cannot pick spools."
 msgstr "Ферма перестане читати котушки й філаменти. Тоді філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
+
+#: src/features/settings/TelegramBot.tsx
+msgid "The farm’s bot is <0>{mention}</0>."
+msgstr "Бот ферми: <0>{mention}</0>."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "The farm’s bot: <0>{handle}</0>"
@@ -11195,7 +11306,7 @@ msgstr "Сервер не відповів. Спробуйте ще раз за 
 msgid "The server did not archive the printer."
 msgstr "Сервер не архівував принтер."
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "The server did not change the bot."
 msgstr "Сервер не змінив бота."
 
@@ -11420,6 +11531,10 @@ msgstr "Найповільніше, як ви міняєте котушку."
 msgid "The source was not deleted."
 msgstr "Джерело не видалено."
 
+#: src/features/settings/ExternalServices.tsx
+msgid "The spool inventory the farm reads."
+msgstr "Облік котушок, який читає ферма."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "The spool was not taken."
 msgstr "Котушку не взято."
@@ -11448,6 +11563,14 @@ msgstr "Драйвер крокового двигуна {subject} перегр�
 msgid "The stepper driver of {subject} reports a short circuit"
 msgstr "Драйвер крокового двигуна {subject} повідомляє про коротке замикання"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "The stored file is damaged; upload it again"
+msgstr "Збережений файл пошкоджено; завантажте його знову"
+
+#: src/app/api.ts
+msgid "The stored file is damaged. Upload it again."
+msgstr "Збережений файл пошкоджено. Завантажте його знову."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The test failed."
 msgstr "Перевірка не вдалася."
@@ -11455,10 +11578,6 @@ msgstr "Перевірка не вдалася."
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "Токен для {createdName} показано лише один раз. Після закриття його ніхто більше не побачить."
-
-#: src/features/settings/texts.ts
-msgid "The two choices apply to new files only. Files already stored stay where they are."
-msgstr "Обидва вибори стосуються лише нових файлів. Файли, що вже збережені, залишаються там, де були."
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions are the same."
@@ -11517,6 +11636,10 @@ msgstr "За цією адресою нічого немає. <0>Назад до
 #: src/features/models/OrcaPicker.tsx
 msgid "These cannot be imported:"
 msgstr "Ці не вдасться імпортувати:"
+
+#: src/features/settings/texts.ts
+msgid "These choices apply to new files only. Files already stored stay where they are."
+msgstr "Ці вибори діють лише на нові файли. Уже збережені файли лишаються на місці."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "These were not imported:"
@@ -12011,6 +12134,10 @@ msgstr "Відв’язати"
 msgid "Unlink {name}"
 msgstr "Відв’язати {name}"
 
+#: src/features/settings/RepackPanel.tsx
+msgid "Unpacking takes {needed} more disk."
+msgstr "Розпаковування займе ще {needed} на диску."
+
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
 #: src/features/walk/WalkScreen.tsx
@@ -12098,7 +12225,7 @@ msgstr "Завантаження відхиляється, якщо після �
 msgid "Uptime"
 msgstr "Час роботи"
 
-#: src/features/account/TelegramPanel.tsx
+#: src/features/settings/TelegramBot.tsx
 msgid "Use {next}"
 msgstr "Використати {next}"
 

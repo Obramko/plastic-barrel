@@ -23,6 +23,8 @@ export interface StagedFile {
    * Committing bytes that are already stored is harmless.
    */
   commit(sha256: string, trx: Kysely<Database>): Promise<void>;
+  /** The received bytes, to check them before `commit`. */
+  read(): Readable;
   /** Throws the received bytes away. Safe to call after `commit` or more than once. */
   discard(): Promise<void>;
 }
@@ -30,6 +32,8 @@ export interface StagedFile {
 /** Where the bytes of stored files live. A backend knows nothing about what the bytes mean. */
 export interface StorageBackend {
   readonly name: BackendName;
+  /** The largest plain file it takes, so that any file it holds can also be held unpacked. */
+  readonly maxFileBytes?: number;
   /**
    * Receives the bytes from `source`, which is already metered (hashed, counted and checked), and
    * holds them until `commit`. If the source fails or the write fails, nothing stays behind and

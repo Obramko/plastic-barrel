@@ -104,7 +104,7 @@ export function useSettingTexts() {
     coolingLabel: t`Cooling before clearing (minutes)`,
     offlineLabel: t`Report a lost connection after (minutes)`,
     leftOnLabel: t`Report a printer left on after (minutes)`,
-    storageBackendHelp: t`The two choices apply to new files only. Files already stored stay where they are.`,
+    storageBackendHelp: t`These choices apply to new files only. Files already stored stay where they are.`,
     storageReserveHelp: t`Uploads are refused when the disk would have less free space than this, so the database and logs never run out of room.`,
     toleranceHelp: t`How long a visit may wait for more printers to finish, so one trip covers them.`,
     intervalHelp: t`Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit.`,

@@ -647,6 +647,8 @@ erDiagram
     text media_type
     timestamptz created_at
     timestamptz touched_at
+    bigint stored_bytes
+    smallint zstd_level
   }
   system_state {
     text key PK
@@ -2125,12 +2127,14 @@ One row per unique stored content, addressed by the SHA-256 of its bytes (file s
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
-| `sha256` | `text` | no |  | Primary key. SHA-256 of the bytes, 64 lowercase hex characters. |
+| `sha256` | `text` | no |  | Primary key. SHA-256 of the plain bytes, 64 lowercase hex characters. |
 | `backend` | `text` | no |  | Name of the storage backend that holds the bytes: `disk` (a volume) or `database` (`stored_file_bytes`). |
-| `size_bytes` | `bigint` | no |  | Size in bytes. |
+| `size_bytes` | `bigint` | no |  | Size of the plain file in bytes. |
 | `media_type` | `text` | no |  | Detected from the bytes, never taken from the client. |
 | `created_at` | `timestamp with time zone` | no |  | When the content was first stored. |
 | `touched_at` | `timestamp with time zone` | no |  | When the content was last stored or stored again. |
+| `stored_bytes` | `bigint` | no |  | Size of the bytes the backend holds; equal to `size_bytes` for a plain file. |
+| `zstd_level` | `smallint` | yes |  | The zstd level the bytes were compressed at; null for a plain file. |
 
 - Primary key: `sha256`
 - Check: `CHECK ((backend = ANY (ARRAY['disk'::text, 'database'::text])))`

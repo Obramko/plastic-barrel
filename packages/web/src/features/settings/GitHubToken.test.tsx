@@ -87,8 +87,9 @@ describe('the GitHub token in Farm settings', () => {
 
   it('says what it is for and how to create one, then saves it without showing it back', async () => {
     const fetch = serve();
-    renderAt('/settings', fetch);
+    renderAt('/settings?tab=external-services', fetch);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'GitHub' }));
     const form = await screen.findByRole('form', { name: 'GitHub token' });
     expect(screen.getByText(/60 times an hour/)).toBeInTheDocument();
     expect(screen.getByText(/A classic token with no scopes is enough/)).toBeInTheDocument();
@@ -112,8 +113,9 @@ describe('the GitHub token in Farm settings', () => {
 
   it('removes a token', async () => {
     const fetch = serve(true);
-    renderAt('/settings', fetch);
+    renderAt('/settings?tab=external-services', fetch);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'GitHub' }));
     await user.click(await screen.findByRole('button', { name: 'Remove the token' }));
     await waitFor(() =>
       expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({ token: null }),

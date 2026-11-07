@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdir, rm } from 'node:fs/promises';
+import { readdir, rm, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { FakeClock } from '@plastic-barrel/core';
 import {
@@ -403,7 +403,12 @@ describe('sendStored', () => {
         db: database.db,
         backends: [disk, new DatabaseBackend(database.db)],
         clock,
-        policy: { backendFor: async () => null, reserveBytes: async () => 0 },
+        policy: {
+          backendFor: async () => null,
+          reserveBytes: async () => 0,
+          compressionLevel: async () => null,
+          compressibleMediaTypes: [],
+        },
       }),
     );
     const response = await accel.inject({ method: 'GET', url: `/toys/${hash}` });
@@ -442,7 +447,12 @@ describe('sendStored', () => {
         db: database.db,
         backends: [disk, new DatabaseBackend(database.db)],
         clock,
-        policy: { backendFor: async () => null, reserveBytes: async () => 0 },
+        policy: {
+          backendFor: async () => null,
+          reserveBytes: async () => 0,
+          compressionLevel: async () => null,
+          compressibleMediaTypes: [],
+        },
       }),
     );
     const response = await accel.inject({ method: 'GET', url: `/toys/${hash}` });
@@ -450,6 +460,73 @@ describe('sendStored', () => {
     expect(response.json().code).toBe('file_missing');
     expect(response.headers['x-accel-redirect']).toBeUndefined();
     await accel.close();
+  });
+
+  describe('a compressed file', () => {
+    const plain = Buffer.concat([Buffer.from('MEOW'), Buffer.alloc(40, 'purr ')]);
+
+    async function compressed() {
+      const test = await createTestFiles(database.db, {
+        clock,
+        policy: { compressionLevel: async () => 3, compressibleMediaTypes: [TOY_TYPE] },
+      });
+      const file = await test.files.put(Readable.from([plain]), catToy);
+      const instance = await buildApp(test.files);
+      return { test, file, instance };
+    }
+
+    it('answers with the plain length and ETag', async () => {
+      const { test, file, instance } = await compressed();
+      const response = await instance.inject({ method: 'GET', url: `/toys/${file.sha256}` });
+      expect(response.statusCode).toBe(200);
+      expect(response.rawPayload.equals(plain)).toBe(true);
+      expect(response.headers['content-length']).toBe(String(plain.length));
+      expect(response.headers.etag).toBe(`"${sha(plain)}"`);
+      await instance.close();
+      await test.remove();
+    });
+
+    it('a Range request answers 206 with the plain bytes', async () => {
+      const { test, file, instance } = await compressed();
+      const response = await instance.inject({
+        method: 'GET',
+        url: `/toys/${file.sha256}`,
+        headers: { range: 'bytes=4-8' },
+      });
+      expect(response.statusCode).toBe(206);
+      expect(response.body).toBe('purr ');
+      expect(response.headers['content-range']).toBe(`bytes 4-8/${plain.length}`);
+      await instance.close();
+      await test.remove();
+    });
+  });
+
+  it('answers a file damaged from the start with 410 and no cache headers', async () => {
+    const plain = Buffer.concat([Buffer.from('MEOW'), Buffer.alloc(40, 'purr ')]);
+    const test = await createTestFiles(database.db, {
+      clock,
+      policy: { compressionLevel: async () => 3, compressibleMediaTypes: [TOY_TYPE] },
+    });
+    const file = await test.files.put(Readable.from([plain]), catToy);
+    await writeFile(test.disk.blobPath(file.sha256), Buffer.from('28b52ffd00', 'hex'));
+    const instance = await buildApp(test.files);
+    const response = await instance.inject({ method: 'GET', url: `/toys/${file.sha256}` });
+    expect(response.statusCode).toBe(410);
+    expect(response.json().code).toBe('file_damaged');
+    expect(response.headers['cache-control']).toBeUndefined();
+    await instance.close();
+    await test.remove();
+  });
+
+  it('answers file_damaged with 410', async () => {
+    const instance = Fastify();
+    instance.get('/toy', (_request, reply) =>
+      sendFileError(reply, new FileStorageError('file_damaged', 'The file is damaged')),
+    );
+    const response = await instance.inject({ method: 'GET', url: '/toy' });
+    expect(response.statusCode).toBe(410);
+    expect(response.json().code).toBe('file_damaged');
+    await instance.close();
   });
 
   it('streams a file from the database backend', async () => {

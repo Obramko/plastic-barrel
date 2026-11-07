@@ -1,5 +1,5 @@
 import { effectiveSettings } from '@plastic-barrel/core';
-import type { FilePolicy, SettingsRepository } from '@plastic-barrel/db';
+import { type FilePolicy, GCODE_MEDIA_TYPE, type SettingsRepository } from '@plastic-barrel/db';
 
 const BYTES_PER_MIB = 1024 * 1024;
 
@@ -27,5 +27,11 @@ export function filePolicy(settings: SettingsRepository): FilePolicy {
     async reserveBytes() {
       return (await current()).fileReserveMiB * BYTES_PER_MIB;
     },
+    async compressionLevel(kind) {
+      if (kind.name !== 'gcode') return null;
+      const farm = await current();
+      return farm.gcodeCompress === 'on' ? farm.gcodeCompressLevel : null;
+    },
+    compressibleMediaTypes: [GCODE_MEDIA_TYPE],
   };
 }

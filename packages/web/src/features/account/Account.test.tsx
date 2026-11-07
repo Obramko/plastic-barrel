@@ -44,8 +44,6 @@ interface Options {
   language?: 'en' | 'uk';
   /** The Telegram bot's username, once the bot has reported it; unknown by default. */
   bot?: string;
-  /** A different bot username waiting for an admin; none by default. */
-  pendingBot?: { username: string; reportedBy: string; reportedAt: string };
   /** Signs in as someone who may use the camera light (`lights.use`). */
   lights?: boolean;
   /** Signs in as someone who may change farm settings (`settings.manage`). */
@@ -68,12 +66,10 @@ function serve({
   refuseMine,
   language,
   bot: reported,
-  pendingBot,
   lights,
   admin,
 }: Options = {}) {
-  let bot = reported;
-  let pending = pendingBot ?? null;
+  const bot = reported;
   const signedIn = {
     ...whiskers,
     permissions: [
@@ -126,23 +122,6 @@ function serve({
       return bot === undefined
         ? { status: 200, body: { username: null, reportedAt: null } }
         : { status: 200, body: { username: bot, reportedAt: '2026-10-26T20:00:00.000Z' } };
-    }
-    if (path === '/api/channel-links/telegram/bot/pending' && method === 'GET') {
-      return { status: 200, body: pending };
-    }
-    if (path === '/api/channel-links/telegram/bot/accept' && method === 'POST') {
-      bot = pending?.username;
-      pending = null;
-      return { status: 204 };
-    }
-    if (path === '/api/channel-links/telegram/bot/pending' && method === 'DELETE') {
-      pending = null;
-      return { status: 204 };
-    }
-    if (path === '/api/channel-links/telegram/bot' && method === 'DELETE') {
-      bot = undefined;
-      pending = null;
-      return { status: 204 };
     }
     if (method === 'DELETE' && path === '/api/channel-links/mine/telegram/505') {
       links = [];
@@ -680,105 +659,14 @@ describe('account', () => {
     );
   });
 
-  describe('a different bot username reported later', () => {
-    const pendingBot = {
-      username: 'mittens_bot',
-      reportedBy: 'laser-mouse',
-      reportedAt: '2026-10-26T23:40:00.000Z',
-    };
-
-    it('is shown to an admin, who accepts it', async () => {
-      const fetch = serve({ bot: 'cat_bot', pendingBot, admin: true });
-      renderAccount(fetch, 'notifications');
-      const user = userEvent.setup();
-
-      const telegram = await screen.findByRole('region', { name: 'Telegram' });
-      const review = await within(telegram).findByRole('alert');
-      expect(review).toHaveTextContent(
-        'The bot reported a new username. Links point to @cat_bot. @mittens_bot was reported ' +
-          'by laser-mouse on Oct 26 at 23:40 and is not used until you accept it.',
-      );
-      // Until then the page links to the stored bot.
-      expect(within(telegram).getByRole('link', { name: '@cat_bot' })).toBeInTheDocument();
-
-      await user.click(within(review).getByRole('button', { name: 'Use @mittens_bot' }));
-      await waitFor(() =>
-        expect(fetch.calls).toContainEqual({
-          method: 'POST',
-          path: '/api/channel-links/telegram/bot/accept',
-          body: { username: 'mittens_bot' },
-        }),
-      );
-      expect(await within(telegram).findByRole('link', { name: '@mittens_bot' })).toHaveAttribute(
-        'href',
-        'https://t.me/mittens_bot',
-      );
-      expect(within(telegram).queryByRole('alert')).toBeNull();
-    });
-
-    it('can be dismissed, keeping the bot in use', async () => {
-      const fetch = serve({ bot: 'cat_bot', pendingBot, admin: true });
-      renderAccount(fetch, 'notifications');
-      const user = userEvent.setup();
-
-      const telegram = await screen.findByRole('region', { name: 'Telegram' });
-      const review = await within(telegram).findByRole('alert');
-      await user.click(within(review).getByRole('button', { name: 'Keep @cat_bot' }));
-      await waitFor(() => expect(within(telegram).queryByRole('alert')).toBeNull());
-      expect(fetch.calls).toContainEqual({
-        method: 'DELETE',
-        path: '/api/channel-links/telegram/bot/pending',
-        body: undefined,
-      });
-      expect(within(telegram).getByRole('link', { name: '@cat_bot' })).toBeInTheDocument();
-    });
-
-    it('lets an admin clear the bot', async () => {
-      const fetch = serve({ bot: 'cat_bot', pendingBot, admin: true });
-      renderAccount(fetch, 'notifications');
-      const user = userEvent.setup();
-
-      const telegram = await screen.findByRole('region', { name: 'Telegram' });
-      const review = await within(telegram).findByRole('alert');
-      await user.click(within(review).getByRole('button', { name: 'Clear the bot' }));
-      await waitFor(() =>
-        expect(fetch.calls).toContainEqual({
-          method: 'DELETE',
-          path: '/api/channel-links/telegram/bot',
-          body: undefined,
-        }),
-      );
-      await waitFor(() => expect(within(telegram).queryByRole('link')).toBeNull());
-    });
-
-    it('is explained to an admin in Ukrainian', async () => {
-      renderAccount(
-        serve({ bot: 'cat_bot', pendingBot, admin: true, language: 'uk' }),
-        'notifications',
-      );
-      const telegram = await screen.findByRole('region', { name: 'Telegram' });
-      const review = await within(telegram).findByRole('alert');
-      expect(review).toHaveTextContent(
-        'Бот повідомив нове ім’я. Посилання ведуть до @cat_bot. Ім’я @mittens_bot надійшло від ' +
-          'laser-mouse 26 жовт. о 23:40 і не використовується, доки ви його не приймете.',
-      );
-      expect(
-        within(review).getByRole('button', { name: 'Використати @mittens_bot' }),
-      ).toBeVisible();
-      expect(within(review).getByRole('button', { name: 'Залишити @cat_bot' })).toBeVisible();
-      expect(within(review).getByRole('button', { name: 'Забути бота' })).toBeVisible();
-    });
-
-    it('is neither asked for nor shown without settings.manage', async () => {
-      const fetch = serve({ bot: 'cat_bot', pendingBot });
-      renderAccount(fetch, 'notifications');
-      const telegram = await screen.findByRole('region', { name: 'Telegram' });
-      expect(await within(telegram).findByRole('link', { name: '@cat_bot' })).toBeInTheDocument();
-      expect(within(telegram).queryByRole('alert')).toBeNull();
-      expect(fetch.calls.map((call) => call.path)).not.toContain(
-        '/api/channel-links/telegram/bot/pending',
-      );
-    });
+  it('leaves a bot waiting for a decision to Farm settings', async () => {
+    const fetch = serve({ bot: 'cat_bot', admin: true });
+    renderAccount(fetch, 'notifications');
+    const telegram = await screen.findByRole('region', { name: 'Telegram' });
+    expect(await within(telegram).findByRole('link', { name: '@cat_bot' })).toBeInTheDocument();
+    expect(fetch.calls.map((call) => call.path)).not.toContain(
+      '/api/channel-links/telegram/bot/pending',
+    );
   });
 
   describe('unsaved changes', () => {

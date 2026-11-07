@@ -15,6 +15,7 @@ import {
 } from '../features/printing/queries.ts';
 import type { UploadReports } from '../features/printing/useOpenRuns.ts';
 import { ORDERS_KEY, PLATES_KEY, STOCK_KEY } from '../features/production/queries.ts';
+import { REPACK_KEY, type RepackStatus } from '../features/settings/repackQuery.ts';
 import type {
   ClearingHold,
   HoldBody,
@@ -79,6 +80,7 @@ export type EventMessage =
   | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
   | { type: 'import_changed' }
+  | { type: 'file_repack_changed'; status: RepackStatus }
   | {
       type: 'distribution_changed';
       plateId: string;
@@ -113,6 +115,7 @@ const TYPES = new Set<unknown>([
   'import_changed',
   'distribution_changed',
   'run_changed',
+  'file_repack_changed',
   'visits',
   'presence',
   'blocks',
@@ -296,6 +299,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
               withReport(receiving, printerId, upload, performance.now()),
             );
           }
+        } else if (message.type === 'file_repack_changed') {
+          queryClient.setQueryData(REPACK_KEY, message.status);
         } else if (message.type === 'run_changed') {
           const { upload, runId } = message;
           if (upload === undefined) {

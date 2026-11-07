@@ -19,7 +19,10 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { SectionList } from '../../ui/SectionList.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { GitHubTokenForm } from './GitHubTokenForm.tsx';
+import { TelegramBot } from './TelegramBot.tsx';
 
 type ServicesBody =
   paths['/api/external-services']['get']['responses'][200]['content']['application/json'];
@@ -59,11 +62,11 @@ function useReadAt(): (at: string) => string {
 }
 
 /**
- * Farm settings > External services (decision 19): the farm's one Spoolman, whether it answers and
- * when the farm last read it, and which Spoolman each printer reports. Filament and spool numbers of
- * two Spoolman instances overlap, so a second one is refused.
+ * The farm's one Spoolman, whether it answers and when the farm last read it, and which Spoolman each
+ * printer reports. Filament and spool numbers of two Spoolman instances overlap, so a second one is
+ * refused.
  */
-export function ExternalServices() {
+function SpoolmanSection() {
   const api = useApi();
   const services = useQuery(externalServicesQuery(api));
   const titleId = useId();
@@ -87,7 +90,7 @@ export function ExternalServices() {
       <section aria-labelledby={titleId} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 id={titleId} className="m-0 font-semibold text-heading">
-            <Trans>External services</Trans>
+            Spoolman
           </h2>
           <p className="m-0 max-w-prose text-muted">
             {service === undefined ? (
@@ -96,9 +99,7 @@ export function ExternalServices() {
                 and colour rules cannot pick spools.
               </Trans>
             ) : (
-              <Trans>
-                Programs the farm talks to. Today that is Spoolman, the spool inventory.
-              </Trans>
+              <Trans>The spool inventory the farm reads.</Trans>
             )}
           </p>
         </div>
@@ -672,5 +673,29 @@ function PrinterChecks({ printers }: { printers: ServicesBody['printers'] }) {
         </tbody>
       </table>
     </section>
+  );
+}
+
+type Section = 'spoolman' | 'github' | 'telegram';
+
+/** Farm settings > External services (decision 19): the programs the farm talks to. */
+export function ExternalServices() {
+  const { t } = useLingui();
+  const [section, setSection] = useState<Section>('spoolman');
+  return (
+    <SectionList
+      label={t`External services`}
+      current={section}
+      onChange={setSection}
+      sections={[
+        { id: 'spoolman', label: 'Spoolman' },
+        { id: 'github', label: 'GitHub' },
+        { id: 'telegram', label: 'Telegram' },
+      ]}
+    >
+      {section === 'spoolman' && <SpoolmanSection />}
+      {section === 'github' && <GitHubTokenForm />}
+      {section === 'telegram' && <TelegramBot />}
+    </SectionList>
   );
 }

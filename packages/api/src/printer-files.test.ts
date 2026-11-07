@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
@@ -6,7 +6,11 @@ import { type PrinterAdapter, PrinterUploadError, rectangleBed } from '@plastic-
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PrinterFileService, PrintWritesOffError } from './printer-files.ts';
+import {
+  PrinterFileService,
+  PrintWritesOffError,
+  VersionFileDamagedError,
+} from './printer-files.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
 
 let t: TestApp;
@@ -216,6 +220,20 @@ describe('PrinterFileService', () => {
       code: 'checksum',
     });
     expect(tries).toBe(2);
+  });
+
+  it('a damaged file stops the upload with file_damaged and is not retried', async () => {
+    const { versionId, sha256 } = await versionOf('Chewed wand', WAND);
+    const path = t.disk.blobPath(sha256);
+    const onDisk = readFileSync(path);
+    onDisk[onDisk.length >> 1] = (onDisk[onDisk.length >> 1] ?? 0) ^ 0xff;
+    writeFileSync(path, onDisk);
+    const count = sim.files.uploads.length;
+    await expect(service.ensure(luna, versionId, NEVER)).rejects.toBeInstanceOf(
+      VersionFileDamagedError,
+    );
+    expect(sim.files.uploads.length).toBe(count);
+    expect(sim.files.get('Chewed wand.gcode')).toBeNull();
   });
 
   it('a printer outside PB_PRINT_WRITE_HOSTS gets nothing', async () => {

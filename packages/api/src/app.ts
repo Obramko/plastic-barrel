@@ -5,6 +5,7 @@ import {
   type CatalogSource,
   type Clock,
   ConfigBackups,
+  callSafely,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
@@ -59,6 +60,8 @@ import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
+import { filePolicy } from './file-policy.ts';
+import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
 import { startLights } from './lights.ts';
 import { NotificationChanges } from './notification-changes.ts';
@@ -81,6 +84,7 @@ import { configBackupRoutes } from './routes/config-backups.ts';
 import { customerRoutes } from './routes/customers.ts';
 import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
+import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
@@ -521,6 +525,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   notificationRoutes(app, { ...deps, notificationChanges });
   channelRoutes(app, { ...deps, settings });
   settingsRoutes(app, { settings });
+  const repack = new RepackService({
+    files: deps.files,
+    target: () => repackTarget(filePolicy(deps.settings)),
+    clock: deps.clock,
+    changed: (status) =>
+      void callSafely(deps.hooks.fileRepackChanged, { status }, (error, tap) =>
+        app.log.warn({ err: error, tap }, 'fileRepackChanged listener failed'),
+      ),
+    onError: (error, sha256) => app.log.warn({ err: error, sha256 }, 'A file was not repacked'),
+  });
+  app.addHook('onClose', () => repack.stop());
+  fileRepackRoutes(app, { service: repack });
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, schedulerInputs });
   visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
