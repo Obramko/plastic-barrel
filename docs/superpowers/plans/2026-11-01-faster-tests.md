@@ -411,6 +411,164 @@ The owner confirmed every **[default]** in this file on 2026-11-01.
 The pull request adds its own rulings here, each with a link to the owner's comment when it records a
 decision.
 
+### What changed since the plan was checked
+
+- Main moved on to `d7541a1`: 61 migrations instead of 45, 322 test files and 4211 tests.
+- The machine's slowest step under load turned out to be `drop()`, not the migrations (see "Dropping").
+- Phase 2 (Tasks 5 to 7) is not part of this work.
+
+### Baseline at `d7541a1`
+
+16 cores, load average 1.92 before the run. Wall 227.10 s, CPU 923 %. Vitest:
+`Duration 225.70s (tests 75%, import 12%, environment 7%, transform 4%, setup 2%)`. All 322 files and
+4211 tests passed. Median of `createTestDatabase()` 285 ms, of `drop()` 73 ms, with a load average of 3.7.
+
+| # | File | Seconds | Tests |
+|---|---|---|---|
+| 1 | `packages/web/src/features/access/Access.test.tsx` | 96.2 | 40 |
+| 2 | `packages/db/src/roles.test.ts` | 81.4 | 30 |
+| 3 | `packages/api/src/emergency-stop.e2e.test.ts` | 60.4 | 18 |
+| 4 | `packages/web/src/features/settings/Settings.test.tsx` | 58.3 | 32 |
+| 5 | `packages/web/src/features/printer/PrinterSettings.test.tsx` | 55.4 | 35 |
+| 6 | `packages/web/src/features/models/PrinterModels.test.tsx` | 53.8 | 23 |
+| 7 | `packages/web/src/features/settings/Personalisation.test.tsx` | 49.8 | 23 |
+| 8 | `packages/web/src/features/production/Orders.test.tsx` | 47.9 | 18 |
+| 9 | `packages/ext-telegram/src/notifier.test.ts` | 42.0 | 25 |
+| 10 | `packages/db/src/migrations/image-files.test.ts` | 40.8 | 9 |
+| 11 | `packages/web/src/features/production/Catalog.test.tsx` | 38.3 | 27 |
+| 12 | `packages/web/src/features/account/Account.test.tsx` | 36.4 | 39 |
+| 13 | `packages/web/src/features/farm/FarmOverview.test.tsx` | 34.8 | 82 |
+| 14 | `packages/web/src/features/walk/Walk.test.tsx` | 30.3 | 65 |
+| 15 | `packages/web/src/features/settings/LightsTab.test.tsx` | 27.4 | 10 |
+
+| Project | Files | Tests | Sum, s |
+|---|---|---|---|
+| web | 98 | 1249 | 911.1 |
+| db | 50 | 429 | 238.4 |
+| api | 81 | 870 | 231.4 |
+| ext-telegram | 12 | 133 | 74.9 |
+| adapter-moonraker | 5 | 212 | 10.3 |
+| moonraker-sim | 3 | 62 | 4.0 |
+| tools | 6 | 40 | 3.7 |
+| core | 61 | 1145 | 3.6 |
+| adapter-wled | 1 | 32 | 3.2 |
+| catalog-orca | 4 | 37 | 0.7 |
+| sdk | 1 | 2 | 0.1 |
+
+### After Task 2
+
+Load average 3.91 before the run. Wall 172.09 s, CPU 1112 %. Vitest:
+`Duration 171.42s (tests 75%, import 14%, environment 7%, setup 2%, transform 2%)`. All 323 files and
+4229 tests passed. The counts grew by the new tests of this work.
+
+| Acceptance check | Baseline | After | Change | Target | Result |
+|---|---|---|---|---|---|
+| Median `createTestDatabase()` | 285 ms | 63 ms | 22 % of baseline | at most 25 % | met |
+| Wall time | 227.10 s | 172.09 s | 24 % lower | lower | met |
+| All tests pass | yes | yes | | yes | met |
+| `db` sum | 238.4 s | 209.3 s | 12 % lower | 40 % lower | missed |
+| `api` sum | 231.4 s | 187.2 s | 19.1 % lower | 20 % lower | missed |
+| `ext-telegram` sum | 74.9 s | 69.2 s | 7.6 % lower | 20 % lower | missed |
+
+The `db` sum includes the new `test-db.test.ts` (31.0 s); without it the sum is 178.3 s, 25 % lower. The
+three targets were set from a migration run of 670-840 ms on a loaded machine, and on a quiet one the whole
+step costs 285 ms, so a file that creates one database saves about 220 ms. The change stays: the suite
+is 24 % faster, and under the load the sessions make it lost no file to a hook timeout in one full run
+(next section). The owner decides whether the missed sums are acceptable.
+
+### Under load
+
+Two checks, because the full `pnpm check` lost 7 to 30 files to hook timeouts while other sessions ran.
+
+With several other sessions running tests (load average about 30), one full run through the queue:
+323 of 323 files passed, no hook timed out, `Duration 201.38s`. The peak was 89 connections on the
+shared server, whose limit is 100.
+
+With 24 busy loops beside the suite on an otherwise quiet machine (load average about 55), which is
+harsher than the sessions were:
+
+| | Before | After |
+|---|---|---|
+| Wall time | 538.02 s | 368.94 s |
+| Failed files | 90 | 63 |
+| `beforeAll` timeouts | 80 | 60 |
+| `afterAll` timeouts | 47 | 1 |
+
+The `beforeAll` timeouts that remain are not the database. In `createTestApp` under this load, the
+database took 328 ms (median), the built-in roles 129 ms and the rest 9416 ms, nearly all of it
+`app.ready()`, which takes 533 ms on a quiet machine. That is a separate piece of work.
+
+### Dropping
+
+`DROP DATABASE` waits for a checkpoint it forces itself. At a load average of 36 the median `drop()` was
+1427 ms and the slowest 11.5 s, past the 10 s hook limit of `packages/api`. Every test run on the machine
+shares those checkpoints.
+
+`drop()` now waits at most 5 s and then closes its connection. PostgreSQL finishes a statement after its
+client has gone, and a test proves that with a drop held up by a row lock. A drop left behind holds a
+connection until it ends, so the wait cannot be short: with 2 s, one run under load reached 29 drops in
+flight and failed two files with "too many clients". With 5 s one run at the same load passed. This
+changes the plan, which kept `drop()` as it was.
+
+An open database also holds no admin connection any more. `drop()` opens its own, so the connection a
+drop leaves behind replaces the one the file no longer keeps while its tests run.
+
+### Template design, as built
+
+- The key covers `migrations.ts` and every non-test `.ts` file in `migrations/`, not only `NNNN-*.ts`:
+  53 migrations import `comments.ts`.
+- Each template has its own advisory lock instead of one fixed key. One lock would queue 12 targets and
+  other worktrees behind each other, inside the 10 s hook of files that only need `latest`.
+- A template builds as `pb_bld_<key>_<target>`, with no random part, and gets its name in the last step,
+  after `is_template` and `allow_connections`. A plan-style `_build_<random>` name passes PostgreSQL's
+  63 characters on the longest migration names. Renaming last means a template under its own name is
+  always complete, so the existence check needs no lock. A crash leaves only the `pb_bld_` name, which the
+  next builder drops.
+- A worktree on other migrations gets another key, so it can never copy or build a template of another
+  worktree; worktrees on the same migrations share one. On a machine under load a cold build took 1.5 to
+  4 s, inside a 10 s hook.
+- The key also covers the code the run loaded (`LOADED_CODE`). Vitest keeps serving a module edited
+  during a run, and a build from it would otherwise stay under the name of the new text, where later
+  runs copy it. Plain Node and Vitest load different text, so each gets its own templates.
+- Tests 1 and 2 of Task 2 passed before the change, because plain JavaScript ignores an unknown option.
+  Two mutations proved them instead: copying `latest` for every target fails test 2, and losing a row
+  of `kysely_migration` from the template fails test 1.
+
+### Worker count
+
+All on the code of Task 2, all tests passed.
+
+| Value | Load before | Wall | CPU |
+|---|---|---|---|
+| default | 3.91 | 172.09 s | 1112 % |
+| 75 % | 3.45 | 172.91 s | 1032 % |
+| 50 % | 3.54 | 181.37 s | 814 % |
+| 25 % | 3.83 | 229.75 s | 433 % |
+
+No value is 10 % faster than the default, so the root config stays as it is.
+
+### Phase 1 result
+
+| | Baseline | Final |
+|---|---|---|
+| Wall time | 227.10 s | 172.09 s |
+| `web` sum | 911.1 s | 767.1 s |
+| `db` sum | 238.4 s | 209.3 s |
+| `api` sum | 231.4 s | 187.2 s |
+| `ext-telegram` sum | 74.9 s | 69.2 s |
+| `adapter-moonraker` sum | 10.3 s | 9.9 s |
+| `moonraker-sim` sum | 4.0 s | 4.5 s |
+| `tools` sum | 3.7 s | 3.4 s |
+| `core` sum | 3.6 s | 3.2 s |
+| `adapter-wled` sum | 3.2 s | 3.2 s |
+| `catalog-orca` sum | 0.7 s | 0.5 s |
+| `sdk` sum | 0.1 s | 0.1 s |
+
+Both columns are single runs on a quiet machine, at `d7541a1` and on Task 2. `web` uses no database, so
+its lower sum probably comes from the CPU the database tests no longer take. Two more quiet runs on Task
+2 took 172.91 s (75 % workers) and 177.58 s (`pnpm check`). After the review fixes `pnpm check` passed
+with 4232 tests.
+
 ## Open questions for the owner
 
 1. Where does the measurement go? **[default]** this file's "Rulings". The other option is a note in

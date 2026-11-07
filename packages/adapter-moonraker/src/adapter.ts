@@ -1042,11 +1042,21 @@ class MoonrakerAdapter implements PrinterAdapter {
       const info = record(await this.#call('server.info'));
       const components = Array.isArray(info.components) ? info.components.map(String) : [];
       this.#takeWarnings(info);
+      // The saved profiles are read here, before the subscription: a mesh it reports came later, so
+      // they cannot already hold it, as they would when read after a print start probed one.
       const config = record(
-        record(await this.#call('printer.objects.query', { objects: { configfile: ['settings'] } }))
-          .status,
+        record(
+          await this.#call('printer.objects.query', {
+            objects: {
+              configfile: ['settings'],
+              ...(objects.includes('bed_mesh') ? { bed_mesh: ['profiles'] } : {}),
+            },
+          }),
+        ).status,
       );
       const settings = record(record(config.configfile).settings);
+      const mesh = record(config.bed_mesh);
+      const savedProfiles = 'profiles' in mesh ? savedProfilesFrom(mesh.profiles) : null;
 
       this.#heaterMaxPower = {};
       for (const name of objects) {
@@ -1087,7 +1097,6 @@ class MoonrakerAdapter implements PrinterAdapter {
         // a subscribed field only then. The rest is asked for when that happens.
         if (name === 'bed_mesh') subscription[name] = ['probed_matrix'];
       }
-      this.#savedProfiles = null;
       this.#pendingUpdates = [];
       const subscribed = record(
         await this.#call('printer.objects.subscribe', { objects: subscription }),
@@ -1096,13 +1105,13 @@ class MoonrakerAdapter implements PrinterAdapter {
       this.#pendingUpdates = null;
       if (generation !== this.#generation || this.#stopped) return;
 
+      this.#savedProfiles = savedProfiles;
       // After a reconnect the state cached before it counts as the update before this one.
       this.#setStatus(pending.reduce(mergeStatus, record(subscribed.status) as ObjectState));
       this.#klippy = 'ready';
       this.#stateMessage = null;
       this.#emit({ type: 'capabilities', capabilities });
       this.#emitSnapshot();
-      if (objects.includes('bed_mesh')) this.#seedSavedProfiles();
       this.#scheduleLiveness();
       await this.#refreshMetadata();
       await this.#readPrinterInfo(false);
@@ -1124,34 +1133,6 @@ class MoonrakerAdapter implements PrinterAdapter {
     if (sameStrings(warnings, this.#softwareWarnings)) return false;
     this.#softwareWarnings = warnings;
     return true;
-  }
-
-  /**
-   * Reads the saved profiles once the subscription is in place, so the first mesh that changes has
-   * something to be judged against. It waits in the same queue as the events: one that follows is
-   * built after it.
-   */
-  #seedSavedProfiles(): void {
-    const generation = this.#generation;
-    this.#meshQueue = this.#meshQueue.then(async () => {
-      if (generation !== this.#generation || this.#stopped) return;
-      const profiles = await this.#readSavedProfiles();
-      if (generation !== this.#generation || this.#stopped) return;
-      if (profiles !== null) this.#savedProfiles = profiles;
-    });
-  }
-
-  /** Asks for the saved profiles only; null when the printer does not answer or has no `bed_mesh`. */
-  async #readSavedProfiles(): Promise<Record<string, number[][]> | null> {
-    try {
-      const answer = await this.#call('printer.objects.query', {
-        objects: { bed_mesh: ['profiles'] },
-      });
-      const mesh = record(record(record(answer).status).bed_mesh);
-      return 'profiles' in mesh ? savedProfilesFrom(mesh.profiles) : null;
-    } catch {
-      return null;
-    }
   }
 
   /**

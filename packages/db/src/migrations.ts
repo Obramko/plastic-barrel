@@ -76,7 +76,7 @@ export interface MigrateOptions {
 }
 
 /** Migrations in order. New ones are added here; names never change once released. */
-const MIGRATIONS: Record<string, Migration> = {
+export const MIGRATIONS: Record<string, Migration> = {
   '0001-printers': m0001,
   '0002-accounts': m0002,
   '0003-channel-links': m0003,

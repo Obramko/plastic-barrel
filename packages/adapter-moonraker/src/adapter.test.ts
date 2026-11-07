@@ -312,6 +312,23 @@ describe('Moonraker adapter', () => {
       ).toEqual({ record: false, reason: 'same_as_previous' });
     });
 
+    it('judges a mesh probed right after connecting against the profiles before it', async () => {
+      const A = [
+        [0.05, 0.06],
+        [0.06, 0.07],
+      ];
+      const { events } = await connect('cat-key', (s) => {
+        s.setSavedProfile('default', A);
+        s.probeOnPrintStart(MESH);
+        s.queueStatusAfterSubscribe({
+          print_stats: { state: 'printing', filename: 'cat-wand-handle.gcode' },
+        });
+      });
+      await until(() => meshEvents(events).length === 1, 'the probe event');
+      expect(meshEvents(events)[0]?.matrix).toEqual(MESH);
+      expect(meshEvents(events)[0]?.savedProfiles.default).toEqual(A);
+    });
+
     it('reads the saved profiles again after a reconnect', async () => {
       const A = [
         [0.05, 0.06],

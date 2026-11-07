@@ -394,6 +394,7 @@ export class MoonrakerSim {
   #delays = new Map<string, number>();
   #frozen = false;
   #onSubscribe: ObjectState | null = null;
+  #afterSubscribe: ObjectState | null = null;
   #lenientIdentify = false;
   /** What `server.temperature_store` answers; undefined builds it from the samples taken. */
   #temperatureStore: Record<string, Record<string, unknown[]>> | null | undefined;
@@ -868,6 +869,14 @@ export class MoonrakerSim {
     this.#onSubscribe = patch;
   }
 
+  /**
+   * Applies this status change when a subscribed client sends its next request, before that request
+   * is answered: what the printer does right after the client connected, such as a print start.
+   */
+  queueStatusAfterSubscribe(patch: ObjectState): void {
+    this.#afterSubscribe = patch;
+  }
+
   /** Closes every client connection, as a Moonraker restart would. */
   dropConnections(): void {
     for (const connection of this.#connections) connection.socket.terminate();
@@ -921,6 +930,11 @@ export class MoonrakerSim {
       const method = request.method ?? '';
       this.received.push({ method, params: request.params });
       if (this.#frozen || this.#ignored.has(method)) return;
+      if (this.#afterSubscribe !== null && connection.subscription !== null) {
+        const patch = this.#afterSubscribe;
+        this.#afterSubscribe = null;
+        this.setStatus(patch);
+      }
       if (method === 'printer.print.start') {
         const { filename } = (request.params ?? {}) as { filename?: unknown };
         this.printStarts.push(String(filename));

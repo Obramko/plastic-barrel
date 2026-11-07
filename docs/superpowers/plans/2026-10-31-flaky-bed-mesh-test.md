@@ -111,5 +111,30 @@ real bed level change.
 
 ## Rulings
 
-None yet. The pull request adds them here, each with a link to the owner's comment when it records a
-decision.
+Checked again at `d7541a1`: the test now starts at line 278 of `adapter.test.ts`; the rest of "What
+happens" still holds.
+
+**Task 1: confirmed.** `MoonrakerSim.queueStatusAfterSubscribe` applies a status change when a subscribed
+client sends its next request, before that request is answered. It is off unless a test sets it. The
+plan's example, holding the answer to the profiles query, would hang once a fix removes that query; this
+hook works with any adapter. The new test, "judges a mesh probed right after connecting against the
+profiles before it", failed 10 runs out of 10 against the old adapter, each with
+`savedProfiles.default` holding `MESH`.
+
+**Task 2: the fix is in the adapter.** A real printer can hit the race: a manager that restarts while a
+print is starting connects and sees the probe within the same second, and the mesh is then judged
+against itself and skipped as a saved profile (bed level design, 13.4).
+
+The adapter now reads `bed_mesh.profiles` in the `configfile` query that `#onReady` already sends before
+it subscribes. A mesh reported by the subscription always comes after that read, so the profiles cannot
+hold it. A probe that lands between the read and the subscription raises no event, and the profiles
+then stay one mesh behind until the next event; that mesh is compared with the older profiles, never
+with itself.
+
+- It adds no request and does not delay `online`: the seeding query is gone.
+- `#savedProfiles` is set after the `#generation` check, so a read from before a reconnect is dropped.
+- Subscribing to `profiles` would give the same result without a window, and was rejected: the design
+  keeps them out of the subscription (bed level design, 4.1 and D9), and a test pins that.
+- What the adapter reports changes only in the race, where it used to be wrong.
+
+The original test is unchanged. `--repeats 49` passed for both tests with a load average of 30.

@@ -53,6 +53,18 @@ describe('MoonrakerSim', () => {
     });
   });
 
+  it('applies a status change queued for after the subscribe at the next request', async () => {
+    const { sim, client } = await setup();
+    await client.call('server.connection.identify', { api_key: 'cat-key' });
+    sim.queueStatusAfterSubscribe({ print_stats: { state: 'printing' } });
+    const objects = { print_stats: ['state'] };
+    await client.call('printer.objects.query', { objects });
+    const subscribed = await client.call('printer.objects.subscribe', { objects });
+    expect(subscribed.result).toMatchObject({ status: { print_stats: { state: 'standby' } } });
+    const queried = await client.call('printer.objects.query', { objects });
+    expect(queried.result).toMatchObject({ status: { print_stats: { state: 'printing' } } });
+  });
+
   it('announces a shutdown, then sends the webhooks state with the reason', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });
