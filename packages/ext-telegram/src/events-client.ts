@@ -10,9 +10,9 @@ export interface BedNotice {
   limitMm: number;
 }
 
-/** The forecast of the farm's rounds, as `GET /api/rounds` and the `rounds` message carry it. */
-export type RoundForecast =
-  paths['/api/rounds']['get']['responses'][200]['content']['application/json'];
+/** The farm's planned visits, as `GET /api/visits/forecast` and the `visits` message carry them. */
+export type VisitForecast =
+  paths['/api/visits/forecast']['get']['responses'][200]['content']['application/json'];
 
 /** What a notification about an uploaded file says: the file, its plate and why it waits. */
 export interface UploadNotice {
@@ -81,10 +81,10 @@ export interface EventsClientOptions {
    */
   onOnMyWay?: () => void;
   /**
-   * The forecast of the rounds changed (`rounds`, scheduler spec 2.3). Also called once on every
+   * The forecast of the visits changed (`visits`, scheduler spec 2.3). Also called once on every
    * (re)connect with the current forecast. Needs `printers.view`.
    */
-  onRounds?: (forecast: RoundForecast) => void;
+  onVisits?: (forecast: VisitForecast) => void;
   onError?: (error: unknown) => void;
   backoffInitialMs?: number;
   backoffMaxMs?: number;
@@ -108,9 +108,9 @@ const BACKFILL_LIMIT = 100;
  */
 export class EventsClient {
   readonly #options: Required<
-    Omit<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds' | 'onClosed'>
+    Omit<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onVisits' | 'onClosed'>
   > &
-    Pick<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onRounds' | 'onClosed'>;
+    Pick<EventsClientOptions, 'onError' | 'onOnMyWay' | 'onVisits' | 'onClosed'>;
   readonly #seen = new Map<string, number>();
   /**
    * Notifications delivered whose closing has not been handed over, by when they were delivered.
@@ -181,7 +181,7 @@ export class EventsClient {
       let message: {
         type?: string;
         notification?: FarmEvent;
-        forecast?: RoundForecast;
+        forecast?: VisitForecast;
         id?: string;
         closedReason?: string;
       };
@@ -205,9 +205,9 @@ export class EventsClient {
         } catch (error) {
           this.#options.onError?.(error);
         }
-      } else if (message.type === 'rounds' && message.forecast !== undefined) {
+      } else if (message.type === 'visits' && message.forecast !== undefined) {
         try {
-          this.#options.onRounds?.(message.forecast);
+          this.#options.onVisits?.(message.forecast);
         } catch (error) {
           this.#options.onError?.(error);
         }

@@ -3,7 +3,7 @@ export {
   EventsClient,
   type EventsClientOptions,
   type FarmEvent,
-  type RoundForecast,
+  type VisitForecast,
 } from './events-client.ts';
 export { LinkCache, type TelegramLink } from './links.ts';
 export { Notifier, type NotifierOptions } from './notifier.ts';
@@ -15,4 +15,4 @@ export {
   BotReportRefused,
   reportBot,
 } from './report.ts';
-export { RoundAnnouncer, type RoundAnnouncerOptions } from './rounds.ts';
+export { VisitAnnouncer, type VisitAnnouncerOptions } from './visits.ts';

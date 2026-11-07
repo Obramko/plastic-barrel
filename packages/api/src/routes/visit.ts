@@ -6,12 +6,17 @@ import {
   type FarmRuntime,
   LANGUAGES,
   type Language,
+  nearMisses,
   nextVisits,
   type OnMyWay,
   onShift,
+  type ReadyAction,
+  readyEntriesOf,
   type Settings,
+  type Span,
   type Visit,
   type VisitPrinter,
+  type VisitValues,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -32,6 +37,9 @@ const VisitPrinterSchema = Type.Object({
       'When the printer needs a person: since when it waits, or when its print ends. With a ' +
       'cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends ' +
       '(`coolingUntil`), and a running print at its end plus the cooling time.',
+  }),
+  action: Type.Union([Type.Literal('clear'), Type.Literal('spool_change'), Type.Literal('check')], {
+    description: 'What the printer needs from the person.',
   }),
 });
 
@@ -96,14 +104,64 @@ export function onMyWayOut(way: OnMyWay | null): OnMyWayOut | null {
 
 const OnMyWayBody = Type.Object({ onMyWay: Type.Union([OnMyWaySchema, Type.Null()]) });
 
+const NearMissSchema = Type.Object({
+  id: Type.String(),
+  name: Type.String(),
+  readyAt: DateTime,
+  leavesAt: Type.Unsafe<Date>({
+    type: 'string',
+    format: 'date-time',
+    description: 'When the stretch of presence the printer misses ends: the farm empties.',
+  }),
+  clearedAt: Type.Union([DateTime, Type.Null()], {
+    description:
+      'When the next stretch of presence starts, so someone can clear it; `null` when none is ' +
+      'known within the next 48 hours.',
+  }),
+});
+
 export const VisitPlanSchema = Type.Object({
   next: Type.Union([VisitSchema, Type.Null()]),
   after: Type.Union([VisitSchema, Type.Null()]),
-  toleranceMin: Type.Integer(),
-  intervalMin: Type.Integer(),
-  idleAllowance: Type.Integer(),
+  toleranceMin: Type.Integer({ description: 'The caller’s own tolerance, in minutes.' }),
+  intervalMin: Type.Integer({ description: 'The caller’s own minimum interval, in minutes.' }),
+  idleAllowance: Type.Integer({ description: 'The caller’s own idle allowance.' }),
   clearMinS: Type.Integer({
-    description: 'The shortest clearing time per printer, in seconds, the plan was made with.',
+    description: 'The caller’s own shortest clearing time per printer, in seconds.',
+  }),
+  inForce: Type.Object(
+    {
+      toleranceMin: Type.Integer(),
+      intervalMin: Type.Integer(),
+      idleAllowance: Type.Integer(),
+      clearMinS: Type.Integer(),
+    },
+    {
+      description:
+        'The values `next` and `after` are planned with: those of the people on shift at the ' +
+        'location now, or the farm’s when nobody is.',
+    },
+  ),
+  yours: Type.Union(
+    [
+      Type.Object({
+        canGoAt: DateTime,
+        shouldGoAt: Type.Union([DateTime, Type.Null()]),
+      }),
+      Type.Null(),
+    ],
+    {
+      description:
+        'The times of `next` with the caller’s own values, when those values give other times; ' +
+        '`null` when they give the same ones. A note for the caller: it changes nothing in the ' +
+        'plan.',
+    },
+  ),
+  nearMisses: Type.Array(NearMissSchema, {
+    description:
+      'The printers that become ready after a stretch of presence ends, by no more than the ' +
+      'tolerance in force, with no one there. The visit neither drops them nor moves for them; ' +
+      'a client says what staying would save. Empty at a location without presence data.',
   }),
   coolingMin: Type.Integer({
     description:
@@ -150,6 +208,11 @@ export interface VisitBody {
   intervalMin: number;
   idleAllowance: number;
   clearMinS: number;
+  /** Whose values the plan uses: the people on shift, or the farm's when nobody is. */
+  inForce: { toleranceMin: number; intervalMin: number; idleAllowance: number; clearMinS: number };
+  /** The viewer's own can-go and should-go times when their values give other ones; null when the same. */
+  yours: { canGoAt: Date; shouldGoAt: Date | null } | null;
+  nearMisses: NearMissOut[];
   coolingMin: number;
   idleWithinAllowance: VisitPrinterOut[];
   blocked: VisitPrinterOut[];
@@ -185,6 +248,15 @@ interface VisitPrinterOut {
   id: string;
   name: string;
   readyAt: Date;
+  action: ReadyAction;
+}
+
+interface NearMissOut {
+  id: string;
+  name: string;
+  readyAt: Date;
+  leavesAt: Date;
+  clearedAt: Date | null;
 }
 
 interface VisitOut {
@@ -194,7 +266,12 @@ interface VisitOut {
 }
 
 function printersOut(printers: VisitPrinter[]): VisitPrinterOut[] {
-  return printers.map(({ printer, readyAt }) => ({ id: printer.id, name: printer.name, readyAt }));
+  return printers.map(({ printer, readyAt, action }) => ({
+    id: printer.id,
+    name: printer.name,
+    readyAt,
+    action,
+  }));
 }
 
 function visitOut(visit: Visit): VisitOut {
@@ -231,9 +308,37 @@ function planFor(
   });
 }
 
+/** What the next visit of a location knows of presence (`SchedulerInputs.presenceFor`). */
+export interface VisitPresence {
+  windows: Span[] | null;
+  inForce: VisitValues;
+}
+
+/** The printers that miss the end of a window by no more than the tolerance in force. */
+function nearMissesOut(
+  farm: PlannedFarm,
+  now: Date,
+  settings: VisitSettings,
+  locationId: string,
+  blocks: VisitBlocks,
+  { windows, inForce }: VisitPresence,
+): NearMissOut[] {
+  if (windows === null) return [];
+  const views = farm.views().filter((printer) => printer.location.id === locationId);
+  const { ready } = readyEntriesOf(views, now, {
+    blocks,
+    blockedPrintsCall: settings.blockedPrintsCall === 'on',
+  });
+  return nearMisses(ready, windows, inForce.toleranceS).map((miss) => ({
+    ...miss,
+    name: views.find((printer) => printer.id === miss.id)?.name ?? '',
+  }));
+}
+
 /**
- * A location's next two visits for one person's settings, as the API sends them, for
- * `GET /api/visit` and the event stream.
+ * A location's next two visits as the API sends them, for `GET /api/visit` and the event stream:
+ * planned with the values of the people on shift and blind to the windows (ADR 0017), with what
+ * one person's own settings would change as a note.
  */
 export function visitPlan(
   farm: PlannedFarm,
@@ -241,9 +346,28 @@ export function visitPlan(
   settings: VisitSettings,
   locationId: string,
   blocks: VisitBlocks,
+  presence: VisitPresence,
 ): VisitBody {
+  const now = clock.now();
   const lastVisitAt = farm.lastVisitAt(locationId);
-  const plan = planFor(farm, clock.now(), settings, locationId, blocks);
+  const { inForce } = presence;
+  const shift: VisitSettings = {
+    ...settings,
+    visitToleranceMin: inForce.toleranceS / 60,
+    visitIntervalMin: inForce.intervalS / 60,
+    visitIdleAllowance: inForce.idleAllowance,
+    clearMinS: inForce.clearMinS,
+  };
+  const plan = planFor(farm, now, shift, locationId, blocks);
+  const own =
+    visitSettingsKey(shift) === visitSettingsKey(settings)
+      ? null
+      : planFor(farm, now, settings, locationId, blocks).next;
+  const differs =
+    own !== null &&
+    plan.next !== null &&
+    (own.canGoAt.getTime() !== plan.next.canGoAt.getTime() ||
+      own.shouldGoAt?.getTime() !== plan.next.shouldGoAt?.getTime());
   return {
     next: plan.next === null ? null : visitOut(plan.next),
     after: plan.after === null ? null : visitOut(plan.after),
@@ -251,6 +375,14 @@ export function visitPlan(
     intervalMin: settings.visitIntervalMin,
     idleAllowance: settings.visitIdleAllowance,
     clearMinS: settings.clearMinS,
+    inForce: {
+      toleranceMin: shift.visitToleranceMin,
+      intervalMin: shift.visitIntervalMin,
+      idleAllowance: shift.visitIdleAllowance,
+      clearMinS: shift.clearMinS,
+    },
+    yours: differs ? { canGoAt: own.canGoAt, shouldGoAt: own.shouldGoAt } : null,
+    nearMisses: nearMissesOut(farm, now, settings, locationId, blocks, presence),
     coolingMin: settings.coolingMin,
     idleWithinAllowance: printersOut(plan.idleWithinAllowance),
     blocked: printersOut(plan.blocked),
@@ -261,18 +393,22 @@ export function visitPlan(
 }
 
 /** Every location's plan for one person's settings, in the order of the locations. */
-export function visitPlans(
+export async function visitPlans(
   farm: PlannedFarm,
   clock: Clock,
   settings: VisitSettings,
   blocks: VisitBlocks,
-): VisitPlans {
-  return {
-    locations: farm.locations().map((location) => ({
+  inputs: Pick<SchedulerInputs, 'presenceFor'>,
+): Promise<VisitPlans> {
+  const locations = [];
+  for (const location of farm.locations()) {
+    const presence = await inputs.presenceFor(location.id, clock.now());
+    locations.push({
       location: { id: location.id, name: location.name },
-      plan: visitPlan(farm, clock, settings, location.id, blocks),
-    })),
-  };
+      plan: visitPlan(farm, clock, settings, location.id, blocks, presence),
+    });
+  }
+  return { locations };
 }
 
 /**
@@ -281,7 +417,8 @@ export function visitPlans(
  */
 export function visitPlanKey(body: VisitBody): string {
   const minute = (at: Date) => Math.round(at.getTime() / 60_000);
-  const printers = (list: VisitPrinterOut[]) => list.map((p) => [p.id, p.name, minute(p.readyAt)]);
+  const printers = (list: VisitPrinterOut[]) =>
+    list.map((p) => [p.id, p.name, minute(p.readyAt), p.action]);
   const visit = (v: VisitOut | null) =>
     v === null
       ? null
@@ -299,6 +436,20 @@ export function visitPlanKey(body: VisitBody): string {
     body.intervalMin,
     body.idleAllowance,
     body.clearMinS,
+    body.inForce,
+    body.yours === null
+      ? null
+      : [
+          minute(body.yours.canGoAt),
+          body.yours.shouldGoAt === null ? null : minute(body.yours.shouldGoAt),
+        ],
+    body.nearMisses.map((miss) => [
+      miss.id,
+      miss.name,
+      minute(miss.readyAt),
+      minute(miss.leavesAt),
+      miss.clearedAt === null ? null : minute(miss.clearedAt),
+    ]),
     body.coolingMin,
     body.onHold,
     body.lastVisitAt?.getTime() ?? null,
@@ -356,7 +507,7 @@ export function visitRoutes(
     channels: ChannelRepository;
     accounts: AccountRepository;
     blocks: Pick<PrintBlocks, 'inForce'>;
-    rounds: SchedulerInputs;
+    schedulerInputs: SchedulerInputs;
   },
 ): void {
   app.withTypeProvider<TypeBoxTypeProvider>().get(
@@ -372,7 +523,7 @@ export function visitRoutes(
           'private chat is planned with its user’s effective settings, a group chat with the farm ' +
           'settings, as `GET /api/visit` would plan it. Every group chat is listed for a visit; a ' +
           'private chat only when its user is on shift at the visit’s `shouldGoAt`, or their shift ' +
-          'ended no more than their `visitToleranceMin` before (spec 4.9). A round that belongs to ' +
+          'ended no more than their `visitToleranceMin` before (spec 4.9). A visit that belongs to ' +
           'the staffed hours alone, and every visit at a location without presence data (H5), ' +
           'reach the group chats only. A chat is listed once the `shouldGoAt` of ' +
           'its next visit has come, with the printers that wait, unless that time is the last ' +
@@ -391,7 +542,7 @@ export function visitRoutes(
       const locations = deps.farm.locations();
       const farmSettings = effectiveSettings(await deps.settings.farm(), {});
       const blocks = deps.blocks.inForce();
-      const presence = await deps.rounds.recentPresence();
+      const presence = await deps.schedulerInputs.recentPresence();
       const due = [];
       for (const link of await deps.channels.listLinks(request.query.channel)) {
         const user = await deps.accounts.getUser(link.userId);
@@ -451,8 +602,12 @@ export function visitRoutes(
         description:
           'For each location (H4), when a person can and should next go to its printers and which ' +
           'printers need them then, followed by the visit after that (spec 2.1.8). Each location ' +
-          'is planned from its own printers, its own `lastVisitAt` and its own `onMyWay`; with one ' +
-          'location the list has one entry. Printers ready within the ' +
+          'is planned from its own printers, its own `lastVisitAt` and its own `onMyWay`, with the ' +
+          'values of the people on shift there now (`inForce`), the farm’s when nobody is; `yours` ' +
+          'says what the caller’s own values would change. The plan does not follow presence: it ' +
+          'neither drops a printer nor moves a time for a window, and `nearMisses` warns of a ' +
+          'printer ready just after the farm empties. With one location the list has one entry. ' +
+          'Printers ready within the ' +
           'tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of ' +
           'them is ready, earlier by `clearMinS` for each printer ready before the last one: the ' +
           'person clears those while the last print ends. The person is called ' +
@@ -461,9 +616,7 @@ export function visitRoutes(
           'service. A call needs more printers than the idle allowance: a smaller group counts ' +
           'the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting ' +
           'printers are listed in `idleWithinAllowance`. The interval and the allowance never move ' +
-          '`canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective ' +
-          '`visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` ' +
-          'settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is ' +
+          '`canGoAt`. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is ' +
           '`null`. `onMyWay` says who answered “I’m going”. With a cooling time (the printer’s ' +
           '`coolingS`) a printer is ready once its plate has cooled.',
         response: { 200: VisitPlansSchema },
@@ -471,7 +624,13 @@ export function visitRoutes(
     },
     async (request) => {
       const settings = await deps.settings.effective(request.principal?.userId ?? '');
-      return visitPlans(deps.farm, deps.clock, settings, deps.blocks.inForce());
+      return visitPlans(
+        deps.farm,
+        deps.clock,
+        settings,
+        deps.blocks.inForce(),
+        deps.schedulerInputs,
+      );
     },
   );
 

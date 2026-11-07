@@ -222,10 +222,6 @@ msgstr "{count, plural, one {# model} other {# models}}"
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# new} other {# new}}"
 
-#: src/features/rounds/NextRound.tsx
-msgid "{count, plural, one {# printer in the order you walk them} other {# printers in the order you walk them}}"
-msgstr "{count, plural, one {# printer in the order you walk them} other {# printers in the order you walk them}}"
-
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
 msgstr "{count, plural, one {# printer needs attention} other {# printers need attention}}"
@@ -411,6 +407,7 @@ msgstr "{hidden, plural, one {The material starts as the profile’s own. # spoo
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# h ago} other {# h ago}}"
 
+#: src/features/farm/time.ts
 #: src/features/settings/SwapTimeline.tsx
 msgid "{hours} h"
 msgstr "{hours} h"
@@ -548,6 +545,14 @@ msgstr "{name} is on the way since {since}"
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{name} is printing. Wait for the print to finish, then archive it."
 msgstr "{name} is printing. Wait for the print to finish, then archive it."
+
+#: src/features/farm/NextVisit.tsx
+msgid "{name} is ready at <0>{readyClock}</0>, {gap} after the farm empties. Nobody is scheduled for the next two days; staying until <1>{stayClock}</1> clears it."
+msgstr "{name} is ready at <0>{readyClock}</0>, {gap} after the farm empties. Nobody is scheduled for the next two days; staying until <1>{stayClock}</1> clears it."
+
+#: src/features/farm/NextVisit.tsx
+msgid "{name} is ready at <0>{readyClock}</0>, {gap} after the farm empties. Staying until <1>{stayClock}</1> saves {saved} of idling."
+msgstr "{name} is ready at <0>{readyClock}</0>, {gap} after the farm empties. Staying until <1>{stayClock}</1> saves {saved} of idling."
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
@@ -2542,10 +2547,6 @@ msgstr "Change filament"
 msgid "Change printer profile"
 msgstr "Change printer profile"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Change spool"
-msgstr "Change spool"
-
 #: src/features/settings/ExternalServices.tsx
 msgid "Change Spoolman"
 msgstr "Change Spoolman"
@@ -2574,9 +2575,9 @@ msgstr "Change the order"
 msgid "Change the printer profile?"
 msgstr "Change the printer profile?"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Change the spool now: it runs out at about {runout}."
-msgstr "Change the spool now: it runs out at about {runout}."
+#: src/features/farm/NextVisit.tsx
+msgid "Change the spool"
+msgstr "Change the spool"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Change the spool now."
@@ -2617,6 +2618,10 @@ msgstr "Cheapest saving"
 #: src/features/farm/groupLooks.ts
 msgid "Check"
 msgstr "Check"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Check the printer"
+msgstr "Check the printer"
 
 #: src/features/notifications/kinds.tsx
 msgid "checked"
@@ -2698,7 +2703,7 @@ msgid "Clear the bot"
 msgstr "Clear the bot"
 
 #: src/features/farm/groupLooks.ts
-#: src/features/rounds/NextRound.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Clear the plate"
 msgstr "Clear the plate"
 
@@ -4711,10 +4716,6 @@ msgstr "Here since {since}"
 msgid "Here: taken from this printer"
 msgstr "Here: taken from this printer"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Hide"
-msgstr "Hide"
-
 #: src/features/production/StockView.tsx
 msgid "Hide parts with no stock"
 msgstr "Hide parts with no stock"
@@ -5092,8 +5093,8 @@ msgid "It runs out around {at}; otherwise the printer idles about {idle}."
 msgstr "It runs out around {at}; otherwise the printer idles about {idle}."
 
 #: src/features/printer/SpoolCard.tsx
-msgid "It runs out around {at}; the printer waits about {idle} for the next round."
-msgstr "It runs out around {at}; the printer waits about {idle} for the next round."
+msgid "It runs out around {at}; the printer waits about {idle} for the next visit."
+msgstr "It runs out around {at}; the printer waits about {idle} for the next visit."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "It runs out around {at}."
@@ -6348,6 +6349,14 @@ msgstr "New token"
 msgid "newest"
 msgstr "newest"
 
+#: src/features/farm/NextVisit.tsx
+msgid "Next at the farm: <0/>"
+msgstr "Next at the farm: <0/>"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Next at the farm: <0/>, {names}"
+msgstr "Next at the farm: <0/>, {names}"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: next.plateName
 #. placeholder {2}: next.slot
@@ -6361,14 +6370,6 @@ msgstr "Next on {0}: {1}, slot {2} uses the profile <0>{3}</0> ({4})."
 #: src/features/walk/WalkButtons.tsx
 msgid "Next printer: {name}"
 msgstr "Next printer: {name}"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Next round"
-msgstr "Next round"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Next round · {name}"
-msgstr "Next round · {name}"
 
 #: src/features/files/describe.tsx
 msgid "Next version of “{plateName}”: the filament slots changed."
@@ -6676,10 +6677,6 @@ msgstr "No printer has this plate’s profile yet."
 msgid "No printer has this plate’s profile."
 msgstr "No printer has this plate’s profile."
 
-#: src/features/rounds/NextRound.tsx
-msgid "No printer is ready for it yet"
-msgstr "No printer is ready for it yet"
-
 #: src/features/models/PrinterModelsView.tsx
 msgid "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
 msgstr "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
@@ -6731,10 +6728,6 @@ msgstr "No QR code yet: the farm’s bot has not connected to the server. It is 
 #: src/features/settings/ExternalServices.tsx
 msgid "no reason given"
 msgstr "no reason given"
-
-#: src/features/rounds/NextRound.tsx
-msgid "No rounds planned"
-msgstr "No rounds planned"
 
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
@@ -6801,14 +6794,6 @@ msgstr "Nobody has visited yet"
 msgid "Nobody here"
 msgstr "Nobody here"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Nobody is called to the farm until {until}"
-msgstr "Nobody is called to the farm until {until}"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Nobody is called to the farm until the hold ends"
-msgstr "Nobody is called to the farm until the hold ends"
-
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called while clearing is on hold"
 msgstr "Nobody is called while clearing is on hold"
@@ -6816,10 +6801,6 @@ msgstr "Nobody is called while clearing is on hold"
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called, within the idle allowance"
 msgstr "Nobody is called, within the idle allowance"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Nobody is scheduled here, so the scheduler cannot tell when plates get cleared."
-msgstr "Nobody is scheduled here, so the scheduler cannot tell when plates get cleared."
 
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Nobody tomorrow"
@@ -6918,8 +6899,8 @@ msgid "Not set up"
 msgstr "Not set up"
 
 #: src/features/locations/LocationsPanel.tsx
-msgid "Not set. This location has no rounds."
-msgstr "Not set. This location has no rounds."
+msgid "Not set. This location has no visits."
+msgstr "Not set. This location has no visits."
 
 #: src/features/printer/panels.tsx
 msgid "Not started"
@@ -7215,6 +7196,10 @@ msgstr "On printers as"
 #: src/features/production/PlateDetail.tsx
 msgid "On printers:"
 msgstr "On printers:"
+
+#: src/features/farm/NextVisit.tsx
+msgid "On shift: <0>{names}</0>"
+msgstr "On shift: <0>{names}</0>"
 
 #: src/features/settings/texts.ts
 msgid "On the disk"
@@ -8412,9 +8397,9 @@ msgstr "Reads how flat each bed is, keeps the history and warns when a bed drift
 msgid "ready"
 msgstr "ready"
 
-#: src/features/rounds/NextRound.tsx
-msgid "ready {ready}"
-msgstr "ready {ready}"
+#: src/features/farm/NextVisit.tsx
+msgid "ready at <0>{clock}</0>"
+msgstr "ready at <0>{clock}</0>"
 
 #: src/features/production/StockHistory.tsx
 msgid "Reason"
@@ -8863,12 +8848,12 @@ msgid "Saved."
 msgstr "Saved."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "Say until when you stay; the rounds and reminders follow it."
-msgstr "Say until when you stay; the rounds and reminders follow it."
+msgid "Say until when you stay; the visits and reminders follow it."
+msgstr "Say until when you stay; the visits and reminders follow it."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "Say when you will be there. A visit you announce becomes a round of its own."
-msgstr "Say when you will be there. A visit you announce becomes a round of its own."
+msgid "Say when you will be there. A visit is planned for that time."
+msgstr "Say when you will be there. A visit is planned for that time."
 
 #: src/features/settings/LightFields.tsx
 msgid "Say which LED it is."
@@ -9093,10 +9078,6 @@ msgstr "Set here to {twice}."
 msgid "Set one here for a source that feeds only this place."
 msgstr "Set one here for a source that feeds only this place."
 
-#: src/features/rounds/NextRound.tsx
-msgid "Set staffed hours"
-msgstr "Set staffed hours"
-
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Set up a slicer address"
 msgstr "Set up a slicer address"
@@ -9157,7 +9138,6 @@ msgid "Shortest"
 msgstr "Shortest"
 
 #: src/features/printer/ConfigFiles.tsx
-#: src/features/rounds/NextRound.tsx
 msgid "Show"
 msgstr "Show"
 
@@ -9485,8 +9465,8 @@ msgid "Staffed hours"
 msgstr "Staffed hours"
 
 #: src/features/locations/LocationDialog.tsx
-msgid "Staffed hours, schedules and rounds of this location run on this clock."
-msgstr "Staffed hours, schedules and rounds of this location run on this clock."
+msgid "Staffed hours, schedules and visits of this location run on this clock."
+msgstr "Staffed hours, schedules and visits of this location run on this clock."
 
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Staffed hours: {name}"
@@ -10128,8 +10108,8 @@ msgid "The farm’s colour words. The default."
 msgstr "The farm’s colour words. The default."
 
 #: src/features/locations/LocationsPanel.tsx
-msgid "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and rounds run on the right clock."
-msgstr "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and rounds run on the right clock."
+msgid "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and visits run on the right clock."
+msgstr "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and visits run on the right clock."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "The farm’s usual drop-in is {defaultMin} minutes."
@@ -10741,21 +10721,6 @@ msgstr "The quickest a printer is cleared. A visit starts earlier by this for ea
 msgid "The quickest you change a spool."
 msgstr "The quickest you change a spool."
 
-#: src/features/farm/NextVisit.tsx
-msgid "The round after"
-msgstr "The round after"
-
-#. placeholder {0}: dates.time(new Date(after.at))
-#: src/features/rounds/NextRound.tsx
-msgid "The round after that: {0}"
-msgstr "The round after that: {0}"
-
-#. placeholder {0}: dates.time(new Date(after.at))
-#. placeholder {1}: names(after.userIds)
-#: src/features/rounds/NextRound.tsx
-msgid "The round after that: {0}, {1}"
-msgstr "The round after that: {0}, {1}"
-
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "The scheduler never reads it."
@@ -11115,6 +11080,10 @@ msgstr "The two versions differ too much to compare here."
 #: src/app/api.ts
 msgid "The version yields no part."
 msgstr "The version yields no part."
+
+#: src/features/farm/NextVisit.tsx
+msgid "The visit after"
+msgstr "The visit after"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The wait for a swap is idle time like any other."
@@ -11517,8 +11486,8 @@ msgid "Times are in the location’s zone: {zone}."
 msgstr "Times are in the location’s zone: {zone}."
 
 #: src/features/schedule/MySchedulePanel.tsx
-msgid "Times are in this location’s time zone: {zone}. Rounds and reminders follow your schedule here."
-msgstr "Times are in this location’s time zone: {zone}. Rounds and reminders follow your schedule here."
+msgid "Times are in this location’s time zone: {zone}. Visits and reminders follow your schedule here."
+msgstr "Times are in this location’s time zone: {zone}. Visits and reminders follow your schedule here."
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Times are shown in this zone to everyone who has not chosen their own."
@@ -11988,6 +11957,10 @@ msgstr "Waiting for {printerName} to report the print. From here the print is {p
 msgid "Waiting for power"
 msgstr "Waiting for power"
 
+#: src/features/farm/NextVisit.tsx
+msgid "waiting since <0>{clock}</0>"
+msgstr "waiting since <0>{clock}</0>"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "waits for your start after"
@@ -12111,10 +12084,6 @@ msgstr "When someone ends it"
 msgid "When someone says “I’ll drop by” and not for how long."
 msgstr "When someone says “I’ll drop by” and not for how long."
 
-#: src/features/rounds/NextRound.tsx
-msgid "When the scheduler expects the plates to be cleared. Your visit, on the left, may come a little earlier."
-msgstr "When the scheduler expects the plates to be cleared. Your visit, on the left, may come a little earlier."
-
 #: src/features/settings/SchedulerSettings.tsx
 msgid "When the top plate is not the cheapest"
 msgstr "When the top plate is not the cheapest"
@@ -12222,6 +12191,10 @@ msgstr "Width, mm"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."
 msgstr "With exact filaments the material is theirs."
+
+#: src/features/farm/NextVisit.tsx
+msgid "With your settings: <0>{yoursClock}</0>"
+msgstr "With your settings: <0>{yoursClock}</0>"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Within the limit"

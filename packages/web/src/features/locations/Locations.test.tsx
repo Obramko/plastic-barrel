@@ -84,7 +84,7 @@ describe('the locations tab', () => {
     const attic = screen.getByRole('region', { name: 'Attic' });
     expect(within(attic).getByText('Time zone Europe/London')).toBeInTheDocument();
     expect(
-      await within(attic).findByText('Not set. This location has no rounds.'),
+      await within(attic).findByText('Not set. This location has no visits.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });

@@ -9,9 +9,9 @@ import { useNow } from '../../app/clock.ts';
 import { zonedInstant } from '../../app/dates.ts';
 import { useDevice } from '../../app/device.ts';
 import { VISIT_KEY } from '../../app/printers.ts';
-import { ROUNDS_KEY } from '../../app/rounds.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
+import { VISIT_FORECAST_KEY } from '../../app/visits.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
@@ -89,7 +89,7 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
       }
       setSaid(done);
       await Promise.all(
-        [['presence', locationId], ROUNDS_KEY, VISIT_KEY].map((queryKey) =>
+        [['presence', locationId], VISIT_FORECAST_KEY, VISIT_KEY].map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),
         ),
       );
@@ -246,7 +246,7 @@ function StayDialog({
         }}
       >
         <p className="m-0 text-muted">
-          <Trans>Say until when you stay; the rounds and reminders follow it.</Trans>
+          <Trans>Say until when you stay; the visits and reminders follow it.</Trans>
         </p>
         <TextField
           label={t`Until`}
@@ -302,9 +302,7 @@ function DropInDialog({
         }}
       >
         <p className="m-0 text-muted">
-          <Trans>
-            Say when you will be there. A visit you announce becomes a round of its own.
-          </Trans>
+          <Trans>Say when you will be there. A visit is planned for that time.</Trans>
         </p>
         <div className="grid gap-4 desk:grid-cols-2">
           <TextField

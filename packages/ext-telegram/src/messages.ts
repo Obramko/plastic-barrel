@@ -434,36 +434,36 @@ export interface HoldMessage {
 
 const LOCALES: Record<Language, string> = { en: 'en-GB', uk: 'uk' };
 
-/** Printers by name for a round: the first few, then "and 2 more". */
-export interface RoundNames {
+/** Printers by name for a visit: the first few, then "and 2 more". */
+export interface VisitNames {
   names: string[];
   /** How many more printers there are than `names` lists. */
   more: number;
 }
 
-/** What a round message says, apart from the language. */
-export interface RoundParts {
-  /** The time the round begins, already written in the chat's time zone. */
-  time: string;
+/** What a visit message says, apart from the language. */
+export interface VisitParts {
+  /** The time the visit begins, already written in the chat's time zone; null when it is due now. */
+  time: string | null;
   /** The location's name when the farm has several, else null. */
   location: string | null;
-  clear: RoundNames;
-  spool: RoundNames;
+  clear: VisitNames;
+  spool: VisitNames;
 }
 
-const ROUND = {
+const VISIT = {
   en: {
-    head: (time: string, location: string | null) =>
-      `Round at ${time}${location === null ? '' : ` at ${location}`}`,
-    list: ({ names, more }: RoundNames) =>
+    head: (time: string | null, location: string | null) =>
+      `Visit ${time === null ? 'now' : `at ${time}`}${location === null ? '' : ` at ${location}`}`,
+    list: ({ names, more }: VisitNames) =>
       `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
     clear: (list: string, count: number) => `${list} (${printers('en', count)})`,
     spool: (list: string) => `change the spool on ${list}`,
   },
   uk: {
-    head: (time: string, location: string | null) =>
-      `Обхід о ${time}${location === null ? '' : ` на локації ${location}`}`,
-    list: ({ names, more }: RoundNames) => `${names.join(', ')}${more > 0 ? ` і ще ${more}` : ''}`,
+    head: (time: string | null, location: string | null) =>
+      `Обхід ${time === null ? 'зараз' : `о ${time}`}${location === null ? '' : ` на локації ${location}`}`,
+    list: ({ names, more }: VisitNames) => `${names.join(', ')}${more > 0 ? ` і ще ${more}` : ''}`,
     clear: (list: string, count: number) => `${list} (${printers('uk', count)})`,
     spool: (list: string, count: number) =>
       `${count === 1 ? 'змініть котушку' : 'змініть котушки'} на ${list}`,
@@ -471,11 +471,11 @@ const ROUND = {
 } as const;
 
 /**
- * The announcement of one round (spec 4.3.12): when and where, the printers to clear in walk order
+ * The announcement of one visit (spec 4.3.12): when and where, the printers to clear in walk order
  * with their count, and the printers that need a spool change, named apart.
  */
-export function roundText(language: Language, parts: RoundParts): string {
-  const texts = ROUND[language];
+export function visitText(language: Language, parts: VisitParts): string {
+  const texts = VISIT[language];
   const clearCount = parts.clear.names.length + parts.clear.more;
   const spoolCount = parts.spool.names.length + parts.spool.more;
   const what = [
@@ -485,14 +485,14 @@ export function roundText(language: Language, parts: RoundParts): string {
   return `${texts.head(parts.time, parts.location)}${what.length === 0 ? '' : `: ${what.join(', ')}`}`;
 }
 
-const ROUND_OFF = {
-  en: 'Round called off: clearing is on hold. Leave finished prints on the beds.',
+const VISIT_OFF = {
+  en: 'Visit called off: clearing is on hold. Leave finished prints on the beds.',
   uk: 'Обхід скасовано: діє заборона зняття. Готові друки залишайте на столах.',
 } as const;
 
-/** What an announced round says once a clearing hold calls it off (spec 4.2.15). */
-export function roundOffText(language: Language): string {
-  return ROUND_OFF[language];
+/** What an announced visit says once a clearing hold calls it off (spec 4.2.15). */
+export function visitOffText(language: Language): string {
+  return VISIT_OFF[language];
 }
 
 /** "17:00" on the day of `reference`, "27 Oct, 09:00" on another day, in `timeZone`. */

@@ -14,7 +14,7 @@ import {
   PRINTERS_KEY,
   VISIT_KEY,
 } from './printers.ts';
-import { ROUNDS_KEY } from './rounds.ts';
+import { VISIT_FORECAST_KEY } from './visits.ts';
 
 describe('mergePrinter', () => {
   const mittens = printer();
@@ -180,7 +180,7 @@ describe('useEvents', () => {
     next: {
       canGoAt: '2026-10-26T23:43:00.000Z',
       shouldGoAt: '2026-10-26T23:43:00.000Z',
-      printers: [{ id: 'a', name: 'Luna', readyAt: '2026-10-26T23:43:00.000Z' }],
+      printers: [{ id: 'a', name: 'Luna', action: 'clear', readyAt: '2026-10-26T23:43:00.000Z' }],
     },
   });
 
@@ -244,7 +244,7 @@ describe('useEvents', () => {
     expect(queryClient.getQueryData(HOLD_KEY)).toEqual({ hold: null });
   });
 
-  it('puts the forecast from a rounds message into the rounds query', () => {
+  it('a visits message replaces the forecast', () => {
     mountHook();
     act(() => sockets[0]?.open());
     const forecast = {
@@ -253,8 +253,35 @@ describe('useEvents', () => {
       onHold: false,
       computedAt: '2026-10-26T23:43:00.000Z',
     };
-    act(() => sockets[0]?.send({ type: 'rounds', forecast }));
-    expect(queryClient.getQueryData(ROUNDS_KEY)).toEqual(forecast);
+    act(() => sockets[0]?.send({ type: 'visits', forecast }));
+    expect(queryClient.getQueryData(VISIT_FORECAST_KEY)).toEqual(forecast);
+  });
+
+  it('makes the presence of one location stale on a presence message', () => {
+    const yard = ['presence', 'yard', 'ahead'];
+    const farm = ['presence', 'farm', 'ahead'];
+    queryClient.setQueryData(yard, []);
+    queryClient.setQueryData(farm, []);
+    mountHook();
+    act(() => sockets[0]?.open());
+    act(() => sockets[0]?.send({ type: 'presence', locationId: 'yard' }));
+    expect(queryClient.getQueryState(yard)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(farm)?.isInvalidated).toBe(false);
+  });
+
+  it('a visits message leaves presence alone', () => {
+    const key = ['presence', 'yard', 'ahead'];
+    queryClient.setQueryData(key, []);
+    mountHook();
+    act(() => sockets[0]?.open());
+    const forecast = {
+      locations: [],
+      advice: {},
+      onHold: false,
+      computedAt: '2026-10-26T23:43:00.000Z',
+    };
+    act(() => sockets[0]?.send({ type: 'visits', forecast }));
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
   });
 
   it('makes notifications stale on a notification message', () => {

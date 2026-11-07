@@ -222,10 +222,6 @@ msgstr "{count, plural, one {# модель} few {# моделі} many {# мод
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# нове} few {# нові} many {# нових} other {# нового}}"
 
-#: src/features/rounds/NextRound.tsx
-msgid "{count, plural, one {# printer in the order you walk them} other {# printers in the order you walk them}}"
-msgstr "{count, plural, one {# принтер у порядку обходу} few {# принтери в порядку обходу} many {# принтерів у порядку обходу} other {# принтера в порядку обходу}}"
-
 #: src/app/PrintersBadge.tsx
 msgid "{count, plural, one {# printer needs attention} other {# printers need attention}}"
 msgstr "{count, plural, one {# принтер потребує уваги} few {# принтери потребують уваги} many {# принтерів потребують уваги} other {# принтера потребують уваги}}"
@@ -411,6 +407,7 @@ msgstr "{hidden, plural, one {Матеріал спочатку такий, як
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# год тому} few {# год тому} many {# год тому} other {# год тому}}"
 
+#: src/features/farm/time.ts
 #: src/features/settings/SwapTimeline.tsx
 msgid "{hours} h"
 msgstr "{hours} год"
@@ -548,6 +545,14 @@ msgstr "{name} уже в дорозі з {since}"
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{name} is printing. Wait for the print to finish, then archive it."
 msgstr "{name} друкує. Дочекайтеся кінця друку, потім архівуйте принтер."
+
+#: src/features/farm/NextVisit.tsx
+msgid "{name} is ready at <0>{readyClock}</0>, {gap} after the farm empties. Nobody is scheduled for the next two days; staying until <1>{stayClock}</1> clears it."
+msgstr "Принтер {name} буде готовий о <0>{readyClock}</0>, через {gap} після того, як ферма спорожніє. Наступні дві доби нікого не заплановано; якщо лишитись до <1>{stayClock}</1>, ви встигнете зняти друк."
+
+#: src/features/farm/NextVisit.tsx
+msgid "{name} is ready at <0>{readyClock}</0>, {gap} after the farm empties. Staying until <1>{stayClock}</1> saves {saved} of idling."
+msgstr "Принтер {name} буде готовий о <0>{readyClock}</0>, через {gap} після того, як ферма спорожніє. Якщо лишитись до <1>{stayClock}</1>, він простоїть на {saved} менше."
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
@@ -2542,10 +2547,6 @@ msgstr "Змінити філамент"
 msgid "Change printer profile"
 msgstr "Змінити профіль принтера"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Change spool"
-msgstr "Змінити котушку"
-
 #: src/features/settings/ExternalServices.tsx
 msgid "Change Spoolman"
 msgstr "Змінити Spoolman"
@@ -2574,9 +2575,9 @@ msgstr "Зміна замовлення"
 msgid "Change the printer profile?"
 msgstr "Змінити профіль принтера?"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Change the spool now: it runs out at about {runout}."
-msgstr "Змініть котушку зараз: вона закінчиться приблизно о {runout}."
+#: src/features/farm/NextVisit.tsx
+msgid "Change the spool"
+msgstr "Змінити котушку"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Change the spool now."
@@ -2617,6 +2618,10 @@ msgstr "Найбільша економія"
 #: src/features/farm/groupLooks.ts
 msgid "Check"
 msgstr "Перевірити"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Check the printer"
+msgstr "Перевірити принтер"
 
 #: src/features/notifications/kinds.tsx
 msgid "checked"
@@ -2698,7 +2703,7 @@ msgid "Clear the bot"
 msgstr "Забути бота"
 
 #: src/features/farm/groupLooks.ts
-#: src/features/rounds/NextRound.tsx
+#: src/features/farm/NextVisit.tsx
 msgid "Clear the plate"
 msgstr "Зняти друк"
 
@@ -4711,10 +4716,6 @@ msgstr "Тут з {since}"
 msgid "Here: taken from this printer"
 msgstr "Тут: узято з цього принтера"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Hide"
-msgstr "Сховати"
-
 #: src/features/production/StockView.tsx
 msgid "Hide parts with no stock"
 msgstr "Сховати деталі без запасу"
@@ -5092,8 +5093,8 @@ msgid "It runs out around {at}; otherwise the printer idles about {idle}."
 msgstr "Вона закінчиться близько {at}; інакше принтер простоюватиме близько {idle}."
 
 #: src/features/printer/SpoolCard.tsx
-msgid "It runs out around {at}; the printer waits about {idle} for the next round."
-msgstr "Вона закінчиться близько {at}; до наступного раунду принтер чекатиме близько {idle}."
+msgid "It runs out around {at}; the printer waits about {idle} for the next visit."
+msgstr "Вона закінчиться близько {at}; до наступного обходу принтер чекатиме близько {idle}."
 
 #: src/features/printer/SpoolCard.tsx
 msgid "It runs out around {at}."
@@ -6348,6 +6349,14 @@ msgstr "Новий токен"
 msgid "newest"
 msgstr "найновіша"
 
+#: src/features/farm/NextVisit.tsx
+msgid "Next at the farm: <0/>"
+msgstr "Наступного разу на фермі: <0/>"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Next at the farm: <0/>, {names}"
+msgstr "Наступного разу на фермі: <0/>, {names}"
+
 #. placeholder {0}: printer.name
 #. placeholder {1}: next.plateName
 #. placeholder {2}: next.slot
@@ -6361,14 +6370,6 @@ msgstr "Далі на {0}: {1}, слот {2} використовує профі
 #: src/features/walk/WalkButtons.tsx
 msgid "Next printer: {name}"
 msgstr "Наступний принтер: {name}"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Next round"
-msgstr "Наступний раунд"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Next round · {name}"
-msgstr "Наступний раунд · {name}"
 
 #: src/features/files/describe.tsx
 msgid "Next version of “{plateName}”: the filament slots changed."
@@ -6676,10 +6677,6 @@ msgstr "Жоден принтер ще не має профілю цієї пл�
 msgid "No printer has this plate’s profile."
 msgstr "Жоден принтер не має профілю цієї плити."
 
-#: src/features/rounds/NextRound.tsx
-msgid "No printer is ready for it yet"
-msgstr "Жоден принтер до нього ще не готовий"
-
 #: src/features/models/PrinterModelsView.tsx
 msgid "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
 msgstr "Моделей принтерів ще немає. Імпортуйте їх із бази принтерів Orca Slicer або додайте вручну."
@@ -6731,10 +6728,6 @@ msgstr "QR-коду поки немає: бот ферми ще не підкл�
 #: src/features/settings/ExternalServices.tsx
 msgid "no reason given"
 msgstr "причину не вказано"
-
-#: src/features/rounds/NextRound.tsx
-msgid "No rounds planned"
-msgstr "Раундів не заплановано"
 
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
@@ -6801,14 +6794,6 @@ msgstr "Обходів ще не було"
 msgid "Nobody here"
 msgstr "Нікого немає"
 
-#: src/features/rounds/NextRound.tsx
-msgid "Nobody is called to the farm until {until}"
-msgstr "Нікого не кличуть на ферму до {until}"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Nobody is called to the farm until the hold ends"
-msgstr "Нікого не кличуть на ферму, доки діє заборона зняття"
-
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called while clearing is on hold"
 msgstr "Поки діє заборона зняття, нікого не кличуть"
@@ -6816,10 +6801,6 @@ msgstr "Поки діє заборона зняття, нікого не кли�
 #: src/features/farm/NextVisit.tsx
 msgid "Nobody is called, within the idle allowance"
 msgstr "Нікого не кличемо, у межах дозволеного простою"
-
-#: src/features/rounds/NextRound.tsx
-msgid "Nobody is scheduled here, so the scheduler cannot tell when plates get cleared."
-msgstr "Тут ніхто не запланований, тож планувальник не знає, коли знімуть плити."
 
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Nobody tomorrow"
@@ -6918,8 +6899,8 @@ msgid "Not set up"
 msgstr "Не налаштовано"
 
 #: src/features/locations/LocationsPanel.tsx
-msgid "Not set. This location has no rounds."
-msgstr "Не задано. У цій локації немає раундів."
+msgid "Not set. This location has no visits."
+msgstr "Не задано. У цій локації немає обходів."
 
 #: src/features/printer/panels.tsx
 msgid "Not started"
@@ -7215,6 +7196,10 @@ msgstr "На принтерах як"
 #: src/features/production/PlateDetail.tsx
 msgid "On printers:"
 msgstr "На принтерах:"
+
+#: src/features/farm/NextVisit.tsx
+msgid "On shift: <0>{names}</0>"
+msgstr "На зміні: <0>{names}</0>"
 
 #: src/features/settings/texts.ts
 msgid "On the disk"
@@ -8412,9 +8397,9 @@ msgstr "Читає, наскільки рівний кожен стіл, вед�
 msgid "ready"
 msgstr "готовий"
 
-#: src/features/rounds/NextRound.tsx
-msgid "ready {ready}"
-msgstr "готовий о {ready}"
+#: src/features/farm/NextVisit.tsx
+msgid "ready at <0>{clock}</0>"
+msgstr "готовий о <0>{clock}</0>"
 
 #: src/features/production/StockHistory.tsx
 msgid "Reason"
@@ -8863,12 +8848,12 @@ msgid "Saved."
 msgstr "Збережено."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "Say until when you stay; the rounds and reminders follow it."
-msgstr "Скажіть, до котрої лишаєтесь; раунди й нагадування підлаштуються."
+msgid "Say until when you stay; the visits and reminders follow it."
+msgstr "Скажіть, до котрої лишаєтесь; обходи й нагадування підлаштуються."
 
 #: src/features/schedule/QuickChange.tsx
-msgid "Say when you will be there. A visit you announce becomes a round of its own."
-msgstr "Скажіть, коли будете на місці. Оголошений обхід стає окремим раундом."
+msgid "Say when you will be there. A visit is planned for that time."
+msgstr "Скажіть, коли будете на місці. На цей час заплануємо обхід."
 
 #: src/features/settings/LightFields.tsx
 msgid "Say which LED it is."
@@ -9093,10 +9078,6 @@ msgstr "Тут задано {twice}."
 msgid "Set one here for a source that feeds only this place."
 msgstr "Задайте тут джерело, яке живить лише це місце."
 
-#: src/features/rounds/NextRound.tsx
-msgid "Set staffed hours"
-msgstr "Задати години з людьми"
-
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Set up a slicer address"
 msgstr "Налаштувати адресу для слайсера"
@@ -9157,7 +9138,6 @@ msgid "Shortest"
 msgstr "Найкоротша"
 
 #: src/features/printer/ConfigFiles.tsx
-#: src/features/rounds/NextRound.tsx
 msgid "Show"
 msgstr "Показати"
 
@@ -9485,8 +9465,8 @@ msgid "Staffed hours"
 msgstr "Години з людьми"
 
 #: src/features/locations/LocationDialog.tsx
-msgid "Staffed hours, schedules and rounds of this location run on this clock."
-msgstr "Години з людьми, розклади й раунди цієї локації йдуть за цим часом."
+msgid "Staffed hours, schedules and visits of this location run on this clock."
+msgstr "Години з людьми, розклади й обходи цієї локації йдуть за цим часом."
 
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Staffed hours: {name}"
@@ -10128,8 +10108,8 @@ msgid "The farm’s colour words. The default."
 msgstr "Колірні слова ферми. Типовий вибір."
 
 #: src/features/locations/LocationsPanel.tsx
-msgid "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and rounds run on the right clock."
-msgstr "Ферма досі на часовому поясі UTC. Задайте пояс ферми в розділі «Загальне» або дайте кожній локації власний пояс, щоб години з людьми, розклади й раунди йшли за правильним часом."
+msgid "The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each location its zone, so staffed hours, schedules and visits run on the right clock."
+msgstr "Ферма досі на часовому поясі UTC. Задайте пояс ферми в розділі «Загальне» або дайте кожній локації власний пояс, щоб години з людьми, розклади й обходи йшли за правильним часом."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "The farm’s usual drop-in is {defaultMin} minutes."
@@ -10741,21 +10721,6 @@ msgstr "Найшвидше, за скільки знімають друк з о�
 msgid "The quickest you change a spool."
 msgstr "Найшвидше, як ви міняєте котушку."
 
-#: src/features/farm/NextVisit.tsx
-msgid "The round after"
-msgstr "Обхід після нього"
-
-#. placeholder {0}: dates.time(new Date(after.at))
-#: src/features/rounds/NextRound.tsx
-msgid "The round after that: {0}"
-msgstr "Раунд після цього: {0}"
-
-#. placeholder {0}: dates.time(new Date(after.at))
-#. placeholder {1}: names(after.userIds)
-#: src/features/rounds/NextRound.tsx
-msgid "The round after that: {0}, {1}"
-msgstr "Раунд після цього: {0}, {1}"
-
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "Планувальник її не читає."
@@ -11115,6 +11080,10 @@ msgstr "Ці дві версії надто різні, щоб порівнят�
 #: src/app/api.ts
 msgid "The version yields no part."
 msgstr "Версія не дає жодної деталі."
+
+#: src/features/farm/NextVisit.tsx
+msgid "The visit after"
+msgstr "Обхід після нього"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The wait for a swap is idle time like any other."
@@ -11517,8 +11486,8 @@ msgid "Times are in the location’s zone: {zone}."
 msgstr "Час вказано за поясом локації: {zone}."
 
 #: src/features/schedule/MySchedulePanel.tsx
-msgid "Times are in this location’s time zone: {zone}. Rounds and reminders follow your schedule here."
-msgstr "Час вказано за часовим поясом цієї локації: {zone}. Раунди й нагадування тут ідуть за вашим розкладом."
+msgid "Times are in this location’s time zone: {zone}. Visits and reminders follow your schedule here."
+msgstr "Час вказано за часовим поясом цієї локації: {zone}. Обходи й нагадування тут ідуть за вашим розкладом."
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Times are shown in this zone to everyone who has not chosen their own."
@@ -11988,6 +11957,10 @@ msgstr "Чекаємо, поки {printerName} повідомить про др�
 msgid "Waiting for power"
 msgstr "Чекає на живлення"
 
+#: src/features/farm/NextVisit.tsx
+msgid "waiting since <0>{clock}</0>"
+msgstr "чекає з <0>{clock}</0>"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "waits for your start after"
 msgstr "після нього чекає вашого старту"
@@ -12111,10 +12084,6 @@ msgstr "Коли хтось її завершить"
 msgid "When someone says “I’ll drop by” and not for how long."
 msgstr "Коли хтось каже «зазирну», але не каже, на скільки."
 
-#: src/features/rounds/NextRound.tsx
-msgid "When the scheduler expects the plates to be cleared. Your visit, on the left, may come a little earlier."
-msgstr "Коли планувальник очікує зняття плит. Ваш обхід, ліворуч, може бути трохи раніше."
-
 #: src/features/settings/SchedulerSettings.tsx
 msgid "When the top plate is not the cheapest"
 msgstr "Коли верхня плита — не найдешевша"
@@ -12222,6 +12191,10 @@ msgstr "Ширина, мм"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."
 msgstr "У режимі конкретних філаментів матеріал — їхній."
+
+#: src/features/farm/NextVisit.tsx
+msgid "With your settings: <0>{yoursClock}</0>"
+msgstr "З вашими налаштуваннями: <0>{yoursClock}</0>"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Within the limit"

@@ -147,6 +147,46 @@ describe('visitForecast', () => {
   });
 });
 
+describe('a print block in the visit forecast (spec 5.12)', () => {
+  const now = exampleTime('20:30');
+  const planned = (input: SchedulerInput, options: Parameters<typeof visitForecast>[2]) =>
+    visitForecast(input, [], options).locations.flatMap(({ visits }) =>
+      visits.flatMap((visit) => visit.printers.map((printer) => printer.printerId)),
+    );
+  const blocks = { luna: { until: null } };
+  const waiting = withState(workedExample(now), 'luna', {
+    kind: 'unavailable',
+    reason: 'not_cleared',
+    readyAt: exampleTime('20:00'),
+  });
+
+  it('leaves out a blocked printer that waits for a person, as the next visit does', () => {
+    expect(planned(waiting, {})).toContain('luna');
+    expect(planned(waiting, { blocks })).not.toContain('luna');
+  });
+
+  it('leaves out a blocked printer that still prints', () => {
+    const printing = withState(workedExample(now), 'luna', busy(exampleTime('21:00')));
+    expect(planned(printing, {})).toContain('luna');
+    expect(planned(printing, { blocks })).not.toContain('luna');
+  });
+
+  it('keeps a paused print, which a block leaves alone', () => {
+    const paused = withState(workedExample(now), 'luna', busy(exampleTime('21:00'), true));
+    expect(planned(paused, { blocks })).toContain('luna');
+  });
+
+  it('keeps a blocked printer when blocked prints call people', () => {
+    expect(planned(waiting, { blocks, blockedPrintsCall: true })).toContain('luna');
+  });
+
+  it('keeps a printer whose block has ended', () => {
+    expect(planned(waiting, { blocks: { luna: { until: exampleTime('20:00') } } })).toContain(
+      'luna',
+    );
+  });
+});
+
 describe("the owner's afternoon on the engine (review 6.3)", () => {
   const afternoon = (leaves: string) => {
     const input = workedExample(exampleTime('16:00'));

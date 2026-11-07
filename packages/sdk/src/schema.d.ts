@@ -20403,7 +20403,7 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS: number;
@@ -20630,7 +20630,7 @@ export interface paths {
                                 visitIdleAllowance?: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS?: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS?: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS?: number;
@@ -20720,7 +20720,7 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS: number;
@@ -20993,7 +20993,7 @@ export interface paths {
                         visitIdleAllowance?: number | null;
                         /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                         clearMinS?: number | null;
-                        /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                        /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                         clearMaxS?: number | null;
                         /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                         spoolChangeMinS?: number | null;
@@ -21230,7 +21230,7 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS: number;
@@ -21457,7 +21457,7 @@ export interface paths {
                                 visitIdleAllowance?: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS?: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS?: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS?: number;
@@ -21547,7 +21547,7 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS: number;
@@ -21836,7 +21836,7 @@ export interface paths {
                         visitIdleAllowance?: number | null;
                         /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                         clearMinS?: number | null;
-                        /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                        /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                         clearMaxS?: number | null;
                         /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                         spoolChangeMinS?: number | null;
@@ -21936,7 +21936,7 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS: number;
@@ -22163,7 +22163,7 @@ export interface paths {
                                 visitIdleAllowance?: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS?: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS?: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS?: number;
@@ -22253,7 +22253,7 @@ export interface paths {
                                 visitIdleAllowance: number;
                                 /** @description The shortest time a person takes to clear one printer, in seconds. A visit can start this much earlier for each of its printers already waiting, so the last print ends while the person clears the others. At most `clearMaxS` (`clearing_range_inverted`). */
                                 clearMinS: number;
-                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet. */
+                                /** @description The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet. */
                                 clearMaxS: number;
                                 /** @description The shortest time a person takes to change a spool, in seconds. At most `spoolChangeMaxS` (`spool_change_range_inverted`). */
                                 spoolChangeMinS: number;
@@ -25699,7 +25699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The visits each linked chat of a channel should be reminded of now (spec 4.8.6), one per location with a visit due (H4): each location is planned with its own printers, last visit and person on the way. A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. Every group chat is listed for a visit; a private chat only when its user is on shift at the visit’s `shouldGoAt`, or their shift ended no more than their `visitToleranceMin` before (spec 4.9). A round that belongs to the staffed hours alone, and every visit at a location without presence data (H5), reach the group chats only. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the location, the should-go minute, the printers and `repeatedAt`. While someone is on the way to the location (`onMyWay`), the other chats are `quiet` for it (spec 4.8.6a). During a clearing hold nobody is called, so the list is empty. */
+        /** @description The visits each linked chat of a channel should be reminded of now (spec 4.8.6), one per location with a visit due (H4): each location is planned with its own printers, last visit and person on the way. A private chat is planned with its user’s effective settings, a group chat with the farm settings, as `GET /api/visit` would plan it. Every group chat is listed for a visit; a private chat only when its user is on shift at the visit’s `shouldGoAt`, or their shift ended no more than their `visitToleranceMin` before (spec 4.9). A visit that belongs to the staffed hours alone, and every visit at a location without presence data (H5), reach the group chats only. A chat is listed once the `shouldGoAt` of its next visit has come, with the printers that wait, unless that time is the last visit itself and every printer in it already waited then. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each reminder once, keyed by the chat, the location, the should-go minute, the printers and `repeatedAt`. While someone is on the way to the location (`onMyWay`), the other chats are `quiet` for it (spec 4.8.6a). During a clearing hold nobody is called, so the list is empty. */
         get: {
             parameters: {
                 query: {
@@ -25749,6 +25749,8 @@ export interface paths {
                                      * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                      */
                                     readyAt: string;
+                                    /** @description What the printer needs from the person. */
+                                    action: "clear" | "spool_change" | "check";
                                 }[];
                             };
                             onMyWay: {
@@ -25789,7 +25791,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description For each location (H4), when a person can and should next go to its printers and which printers need them then, followed by the visit after that (spec 2.1.8). Each location is planned from its own printers, its own `lastVisitAt` and its own `onMyWay`; with one location the list has one entry. Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. Tolerance, interval, allowance and clearing time are the caller’s effective `visitToleranceMin`, `visitIntervalMin`, `visitIdleAllowance` and `clearMinS` settings. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With a cooling time (the printer’s `coolingS`) a printer is ready once its plate has cooled. */
+        /** @description For each location (H4), when a person can and should next go to its printers and which printers need them then, followed by the visit after that (spec 2.1.8). Each location is planned from its own printers, its own `lastVisitAt` and its own `onMyWay`, with the values of the people on shift there now (`inForce`), the farm’s when nobody is; `yours` says what the caller’s own values would change. The plan does not follow presence: it neither drops a printer nor moves a time for a window, and `nearMisses` warns of a printer ready just after the farm empties. With one location the list has one entry. Printers ready within the tolerance of the first one share a visit; a person can go (`canGoAt`) when the last of them is ready, earlier by `clearMinS` for each printer ready before the last one: the person clears those while the last print ends. The person is called (`shouldGoAt`) no earlier than the minimum interval after the previous visit; the first counts from `lastVisitAt`, the last check confirmed or plate cleared on a printer in service. A call needs more printers than the idle allowance: a smaller group counts the ones after it, and when it never has enough, `shouldGoAt` is `null` and its waiting printers are listed in `idleWithinAllowance`. The interval and the allowance never move `canGoAt`. During a clearing hold (`onHold`) nobody is called: every `shouldGoAt` is `null`. `onMyWay` says who answered “I’m going”. With a cooling time (the printer’s `coolingS`) a printer is ready once its plate has cooled. */
         get: {
             parameters: {
                 query?: never;
@@ -25828,6 +25830,8 @@ export interface paths {
                                              * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                              */
                                             readyAt: string;
+                                            /** @description What the printer needs from the person. */
+                                            action: "clear" | "spool_change" | "check";
                                         }[];
                                     } | null;
                                     after: {
@@ -25846,13 +25850,45 @@ export interface paths {
                                              * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                              */
                                             readyAt: string;
+                                            /** @description What the printer needs from the person. */
+                                            action: "clear" | "spool_change" | "check";
                                         }[];
                                     } | null;
+                                    /** @description The caller’s own tolerance, in minutes. */
                                     toleranceMin: number;
+                                    /** @description The caller’s own minimum interval, in minutes. */
                                     intervalMin: number;
+                                    /** @description The caller’s own idle allowance. */
                                     idleAllowance: number;
-                                    /** @description The shortest clearing time per printer, in seconds, the plan was made with. */
+                                    /** @description The caller’s own shortest clearing time per printer, in seconds. */
                                     clearMinS: number;
+                                    /** @description The values `next` and `after` are planned with: those of the people on shift at the location now, or the farm’s when nobody is. */
+                                    inForce: {
+                                        toleranceMin: number;
+                                        intervalMin: number;
+                                        idleAllowance: number;
+                                        clearMinS: number;
+                                    };
+                                    /** @description The times of `next` with the caller’s own values, when those values give other times; `null` when they give the same ones. A note for the caller: it changes nothing in the plan. */
+                                    yours: {
+                                        /** Format: date-time */
+                                        canGoAt: string;
+                                        shouldGoAt: string | null;
+                                    } | null;
+                                    /** @description The printers that become ready after a stretch of presence ends, by no more than the tolerance in force, with no one there. The visit neither drops them nor moves for them; a client says what staying would save. Empty at a location without presence data. */
+                                    nearMisses: {
+                                        id: string;
+                                        name: string;
+                                        /** Format: date-time */
+                                        readyAt: string;
+                                        /**
+                                         * Format: date-time
+                                         * @description When the stretch of presence the printer misses ends: the farm empties.
+                                         */
+                                        leavesAt: string;
+                                        /** @description When the next stretch of presence starts, so someone can clear it; `null` when none is known within the next 48 hours. */
+                                        clearedAt: string | null;
+                                    }[];
                                     /** @description The farm’s cooling time after a print ends, in minutes; 0 for none. A printer’s own or its model’s value takes precedence, and the plan counts each printer with its own (`coolingS` on the printer). */
                                     coolingMin: number;
                                     idleWithinAllowance: {
@@ -25863,6 +25899,8 @@ export interface paths {
                                          * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                          */
                                         readyAt: string;
+                                        /** @description What the printer needs from the person. */
+                                        action: "clear" | "spool_change" | "check";
                                     }[];
                                     /** @description The printers that wait for a person but are left out of the visits because a print block is in force and the farm setting `blockedPrintsCall` is off; each `readyAt` says since when it waits. Empty without blocks. Once a block ends these printers are ordinary ready printers. */
                                     blocked: {
@@ -25873,6 +25911,8 @@ export interface paths {
                                          * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                          */
                                         readyAt: string;
+                                        /** @description What the printer needs from the person. */
+                                        action: "clear" | "spool_change" | "check";
                                     }[];
                                     /** @description A clearing hold is in force (`GET /api/hold`): nobody is called, so every `shouldGoAt` is `null`, while `canGoAt` still says when the printers are ready. */
                                     onHold: boolean;
@@ -26216,14 +26256,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rounds": {
+    "/api/visits/forecast": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The rounds ahead at every location with printers: when each begins, the latest time a print can end and still be cleared in it, who is present, and the printers a person finds there (the plates they clear or the spools they change) in walk order with when each is done. Built from the printers’ state and the presence of the next 48 hours; it holds no plates or orders yet. `onHold` says a clearing hold calls them off. The event stream sends a `rounds` message when it changes. */
+        /** @description The planned visits of every location with printers: when a person is called, who is present then, and the printers they find (the plates they clear or the spools they change) in walk order with when each is done. A visit exists only when something is ready; a ready time after the last known stretch of presence has none. Planned with the values of the people on shift, from the printers’ state and the presence of the next 48 hours; it holds no plates or orders yet. A location without presence data has an empty list. A printer a print block leaves out of `GET /api/visit` is left out here too. `onHold` says a clearing hold calls them off. The event stream sends a `visits` message when it changes. */
         get: {
             parameters: {
                 query?: never;
@@ -26242,15 +26282,24 @@ export interface paths {
                         "application/json": {
                             locations: {
                                 locationId: string;
-                                rounds: {
+                                /** @description The planned visits, soonest first. Empty at a location without presence data, and when nothing is ready inside a known stretch of presence. */
+                                visits: {
                                     locationId: string;
-                                    /** Format: date-time */
+                                    /**
+                                     * Format: date-time
+                                     * @description The first ready time the visit takes, or the start of the presence window when that lies before it.
+                                     */
+                                    opensAt: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When a person is called; every `doneAt` of the visit follows it.
+                                     */
                                     at: string;
-                                    /** Format: date-time */
-                                    latestAt: string;
-                                    /** @description The people present when the round begins; empty for a round of the staffed hours. */
+                                    /** @description When the stretch of presence the visit belongs to ends. */
+                                    windowEndsAt: string | null;
+                                    /** @description The people present at `at`; empty for a visit of the staffed hours. */
                                     userIds: string[];
-                                    /** @description What each printer needs in this round, in the order a person walks them. */
+                                    /** @description What each printer needs on this visit, in the order a person walks them. */
                                     printers: {
                                         printerId: string;
                                         /** Format: date-time */
@@ -26276,7 +26325,7 @@ export interface paths {
                                     runoutAt: string | null;
                                 };
                             };
-                            /** @description A clearing hold is in force: nobody is called to the farm, so the rounds are not walked until it ends (spec 4.2.15). */
+                            /** @description A clearing hold is in force: nobody is called to the farm, so the visits are not walked until it ends (spec 4.2.15). */
                             onHold: boolean;
                             /** Format: date-time */
                             computedAt: string;

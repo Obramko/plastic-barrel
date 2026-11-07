@@ -51,6 +51,8 @@ export interface VisitPrinter {
    * print that runs is ready at its end plus the cooling time.
    */
   readyAt: Date;
+  /** What the printer needs from the person. */
+  action: ReadyAction;
 }
 
 export interface Visit {
@@ -198,6 +200,23 @@ function actionOf(printer: Pick<PrinterView, 'needsCheck' | 'state'>): ReadyActi
 }
 
 /**
+ * Whether a print block keeps this printer out of the visits at `now` (spec 5.12): one is in force
+ * and `blockedPrintsCall` is off. A paused print stays in whatever this says (5.11).
+ */
+export function leftOutByBlock(
+  printerId: string,
+  now: Date,
+  options: Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'>,
+): boolean {
+  const block = options.blocks?.[printerId];
+  return (
+    block !== undefined &&
+    options.blockedPrintsCall !== true &&
+    (block.until === null || block.until.getTime() > now.getTime())
+  );
+}
+
+/**
  * The ready times of printer views, each list in the order they become ready: `waitingReadyAt` for
  * a printer that waits for a person, and with a cooling time (spec 4.1.8) its own `coolingS` after
  * its print ends for a printer still printing. Printing printers without an estimate and printers out of service are left out.
@@ -218,11 +237,7 @@ export function readyEntriesOf(
   for (const printer of views) {
     // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it counts again.
     if (printer.mode === 'out_of_service') continue;
-    const block = options.blocks?.[printer.id];
-    const leftOut =
-      block !== undefined &&
-      options.blockedPrintsCall !== true &&
-      (block.until === null || block.until.getTime() > now.getTime());
+    const leftOut = leftOutByBlock(printer.id, now, options);
     if (waitsForPerson(printer)) {
       const entry = {
         id: printer.id,
@@ -441,9 +456,10 @@ export function nextVisits(views: PrinterView[], now: Date, options: VisitOption
     windows: null,
   });
   const printers = new Map(views.map((printer) => [printer.id, printer]));
-  const toPrinter = ({ id, readyAt }: ReadyEntry): VisitPrinter => ({
+  const toPrinter = ({ id, readyAt, action }: ReadyEntry): VisitPrinter => ({
     printer: printers.get(id) as PrinterView,
     readyAt,
+    action,
   });
   const toVisit = (visit: PlannedVisit | undefined): Visit | null => {
     if (visit === undefined) return null;

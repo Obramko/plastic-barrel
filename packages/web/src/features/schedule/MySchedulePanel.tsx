@@ -193,7 +193,7 @@ function WeekForm({ locationId, stored }: { locationId: string; stored: WeeklySt
 
 /**
  * Account > Schedule (plan Task 2.6): your weekly hours at a location, as rows or as tracks, and
- * your exceptions. Only people who can operate printers make presence; rounds and reminders follow
+ * your exceptions. Only people who can operate printers make presence; visits and reminders follow
  * the schedule in the location's time zone.
  */
 export function MySchedulePanel() {
@@ -245,7 +245,7 @@ export function MySchedulePanel() {
         <span className="inline-flex items-start gap-2">
           <Time size={16} aria-hidden="true" className="sr-only" />
           <Trans>
-            Times are in this location’s time zone: {zone}. Rounds and reminders follow your
+            Times are in this location’s time zone: {zone}. Visits and reminders follow your
             schedule here.
           </Trans>
         </span>

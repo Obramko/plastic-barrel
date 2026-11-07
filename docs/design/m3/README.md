@@ -68,12 +68,26 @@ beside the clearing duration in Account > Visits (`account-visits`).
   hours), a hideable legend, week switch back and forward with "This week", a location switch, exceptions
   marked on the day, a people list with "Change", and "Nobody tomorrow…" (`sched-admin`, `sched-nobody`).
 
-**5. Next round (plan 3.3).** *Superseded*: the round card was removed in #122 and replaced by the one
-next-visit card of the planned-visits plan. A collapsible card beside "Next visit", the walk list inside; the open or
-folded state is kept in the browser per person (`round-A`, `round-A-collapsed`). A hint under the round
-time explains why it can differ from the visit time ("Your visit, on the left, may come a little earlier").
-With a clearing hold every location shows "Nobody is called to the farm until 12:40"; a location without
-hours or schedules shows "no rounds planned" and a link to set staffed hours (`round-hold`, `round-none`).
+**5. Next visit (planned-visits plan 4.1, decided 2026-11-07).** One card per location; the round card of
+plan 3.3 is gone (ADR 0017). The card opens with the big time and how long until it, and "On shift" with the
+names of the people there at that time. Beside it, the walk list: one row per printer in the order they
+become ready, with its name, what it needs (clear the plate, change the spool, check the printer) and either
+"ready at 16:19" or "waiting since 23:12". On a computer that is three columns; on a phone the name and the
+time share a line and the action sits under the name. Each row keeps an empty slot for "then likely …", hidden
+until Phase 7 fills it.
+
+Under the visit, in this order: the near-miss warning, "With your settings: 16:34" when the viewer's own
+values give another time, and "The visit after". The warning's icon takes the check colour, its text stays
+plain. It says when the printer is ready, how close that is to the farm emptying, and what staying saves
+("Luna is ready at 17:01, 1 min after the farm empties. Staying until 17:02 saves 15 h of idling."). It says
+"ready", as the walk list does, because with a cooling time a printer is ready after its print ends. The stay
+time comes from the plan's formula, the ready time plus the shortest clearing time, rounded up to the minute.
+
+With no visit planned the card says "Nothing to collect" and when someone is next at the farm ("Next at the
+farm: Monday 08:00, Tiger"). "I'm going" and the quick changes stay where they were.
+
+"The visit after" shows the time the plan gives, which ignores presence (ruling 2): a printer ready at 06:20
+with the first person arriving at 08:00 reads 06:20. The owner accepted this along with the card.
 
 **6. Print blocks (plan 4.6).** A page under Scheduler: In force now, Weekly, Coming up, and "Settings for
 all blocks" at the bottom (`blocks-list`). The create dialog starts from four presets (Night at home,
@@ -112,8 +126,7 @@ exception, spool states, the manual form. They are recorded as drawn.
 - **The live example in the Scheduler tab needs the engine's candidate list** for a chosen printer (Phase 7;
   until then the illustration).
 - **Tracks are buttons** (focusable, with the same hours shown on focus), not hover-only.
-- **The round block's folded state** is a per-person browser setting; the Tracks/Rows choice is remembered
-  per device.
+- **The Tracks/Rows choice** is remembered per device.
 - **Banner and feature switch:** when the print blocks feature is off, no strip, no menu item, no
   warnings, no "Settings for all blocks".
 - **Left-list rule** applies to the Scheduler tab; the Farm settings tab bar itself now has seven tabs

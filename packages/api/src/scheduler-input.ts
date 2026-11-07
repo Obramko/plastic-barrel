@@ -10,8 +10,12 @@ import {
   type SchedulerPrinter,
   type SchedulerPrinterState,
   type Settings,
+  type Span,
+  type VisitValues,
+  valuesInForce,
   waitingReadyAt,
   waitsForPerson,
+  windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
@@ -221,6 +225,23 @@ export class SchedulerInputs {
    */
   async recentPresence(): Promise<Presence[]> {
     return (await this.#read(this.#deps.clock.now())).recentPresence;
+  }
+
+  /**
+   * What the next visit of a location knows of presence (ADR 0017): the stretches from
+   * `now` on as windows, null without presence data, and the values of the people on shift at
+   * `now`, the farm's when nobody is.
+   */
+  async presenceFor(
+    locationId: string,
+    now: Date,
+  ): Promise<{ windows: Span[] | null; inForce: VisitValues }> {
+    const { presence: stored, people, farm } = await this.#read(now);
+    const presence = stored.filter((p) => p.locationId === locationId && p.to > now);
+    return {
+      windows: presence.length === 0 ? null : windowsOf(presence),
+      inForce: valuesInForce({ presence, farmValues: valuesOf(farm), people }, now),
+    };
   }
 
   /** The input as of now. */

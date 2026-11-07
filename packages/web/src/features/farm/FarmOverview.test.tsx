@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
-import type { Me, Place, PrinterView, VisitPlan, VisitResponse } from '../../app/api.ts';
+import type { Me, Place, PrinterView, Visit, VisitPlan, VisitResponse } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import {
   cell,
@@ -168,8 +168,8 @@ function serve(
     clearFails?: boolean;
     /** What applies to the user; the server answers no settings without it. */
     settings?: Record<string, unknown>;
-    /** The answer of `GET /api/rounds`; the server answers 404 without it. */
-    rounds?: unknown;
+    /** The answer of `GET /api/presence`; the server answers an empty list without it. */
+    presence?: unknown[];
   } = {},
 ) {
   return fakeFetch((method, path, body) => {
@@ -179,9 +179,7 @@ function serve(
       return { status: 200, body: { farm: DEFAULT_SETTINGS, mine: {}, effective } };
     }
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
-    if (path === '/api/rounds' && options.rounds !== undefined) {
-      return { status: 200, body: options.rounds };
-    }
+    if (path === '/api/presence') return { status: 200, body: options.presence ?? [] };
     if (path === '/api/visit')
       return { status: 200, body: options.visits ?? visitResponse(options.visit) };
     if (path === '/api/places') {
@@ -242,8 +240,8 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
             canGoAt: at(0),
             shouldGoAt: at(30),
             printers: [
-              { id: felix.id, name: 'Felix', readyAt: ago(30) },
-              { id: luna.id, name: 'Luna', readyAt: ago(12) },
+              { id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(30) },
+              { id: luna.id, name: 'Luna', action: 'clear', readyAt: ago(12) },
             ],
           },
         }),
@@ -269,7 +267,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: new Date(TEST_NOW.getTime() + 30_000).toISOString(),
             shouldGoAt: at(30),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(0) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(0) }],
           },
         }),
       }),
@@ -284,7 +282,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(25),
             shouldGoAt: at(25),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(25) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(25) }],
           },
         }),
       }),
@@ -294,7 +292,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     expect(header).toHaveTextContent('in 25 min');
     expect(header).not.toHaveTextContent('Go now');
     expect(header).not.toHaveTextContent('remind');
-    expect(within(header).getByText('00:08')).toHaveClass('mono', 'text-clock');
+    expect(within(header).getAllByText('00:08')[0]).toHaveClass('mono', 'text-clock');
     expect(within(header).getByRole('link', { name: 'Patches' })).toHaveAttribute(
       'href',
       `/printers/${patches.id}`,
@@ -315,7 +313,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(minutes),
             shouldGoAt: at(minutes),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(minutes) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(minutes) }],
           },
         }),
       }),
@@ -332,7 +330,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(0),
             shouldGoAt: at(30),
-            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(30) }],
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(30) }],
           },
         }),
       }),
@@ -348,14 +346,14 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(9),
             shouldGoAt: at(20),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(9) }],
           },
         }),
       }),
     );
     const header = await visitHeader();
     await waitFor(() => expect(header).toHaveTextContent('23:52'));
-    expect(within(header).getByText('23:52')).toHaveClass('text-clock');
+    expect(within(header).getAllByText('23:52')[0]).toHaveClass('text-clock');
     expect(within(header).getByText(/remind/)).toHaveTextContent('I’ll remind you at 00:03');
     expect(within(header).getByText(/remind/)).toHaveClass('text-meta');
   });
@@ -369,7 +367,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(9),
             shouldGoAt: at(20),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(9) }],
           },
         }),
       }),
@@ -385,8 +383,8 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
             canGoAt: at(0),
             shouldGoAt: ago(5),
             printers: [
-              { id: felix.id, name: 'Felix', readyAt: ago(30) },
-              { id: luna.id, name: 'Luna', readyAt: ago(12) },
+              { id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(30) },
+              { id: luna.id, name: 'Luna', action: 'clear', readyAt: ago(12) },
             ],
           },
         }),
@@ -408,7 +406,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(0),
             shouldGoAt: ago(35),
-            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(40) }],
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(40) }],
           },
         }),
       }),
@@ -425,7 +423,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(0),
             shouldGoAt: ago(0.5),
-            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(40) }],
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(40) }],
           },
         }),
       }),
@@ -444,7 +442,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(0),
             shouldGoAt: ago(35),
-            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(40) }],
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(40) }],
           },
         }),
       }),
@@ -461,7 +459,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(0),
             shouldGoAt: at(0),
-            printers: [{ id: felix.id, name: 'Felix', readyAt: ago(30) }],
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(30) }],
           },
         }),
       }),
@@ -476,26 +474,307 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(9),
             shouldGoAt: at(9),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(9) }],
           },
           after: {
             canGoAt: at(52),
             shouldGoAt: at(52),
             printers: [
-              { id: 'a', name: 'Socks', readyAt: at(40) },
-              { id: 'b', name: 'Tiger', readyAt: at(52) },
+              { id: 'a', name: 'Socks', action: 'clear', readyAt: at(40) },
+              { id: 'b', name: 'Tiger', action: 'clear', readyAt: at(52) },
             ],
           },
         }),
       }),
     );
     const header = await visitHeader();
-    const roundAfter = await within(header).findByText('The round after');
-    const line = roundAfter.parentElement;
-    expect(line).toHaveTextContent('The round after00:35Socks and Tiger');
-    expect(within(line as HTMLElement).getByText('00:35')).toHaveClass('mono', 'text-label');
-    // It stands right under the big clock and its printers, before any other line.
-    expect(line?.previousElementSibling?.querySelector('ul')).not.toBeNull();
+    const label = await within(header).findByText('The visit after');
+    const line = label.parentElement;
+    expect(line).toHaveTextContent('The visit after00:35Socks and Tiger');
+    expect(within(line as HTMLElement).getByText('00:35')).toHaveClass('mono');
+  });
+
+  it('shows the visit after with its day when it is most of a day away', async () => {
+    openFarm(
+      serve(operator, [patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(9),
+            shouldGoAt: at(9),
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(9) }],
+          },
+          // Wednesday 28 October, 08:00.
+          after: {
+            canGoAt: at(1937),
+            shouldGoAt: at(1937),
+            printers: [{ id: 'b', name: 'Tiger', action: 'clear', readyAt: at(1937) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    const line = (await within(header).findByText('The visit after')).parentElement;
+    expect(line).toHaveTextContent('The visit afterWednesday 08:00Tiger');
+  });
+
+  it('lists the printers of the visit in the order they become ready, with what each needs', async () => {
+    openFarm(
+      serve(operator, [luna, felix, patches], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [
+              { id: felix.id, name: 'Felix', action: 'check', readyAt: ago(31) },
+              { id: patches.id, name: 'Patches', action: 'spool_change', readyAt: at(12) },
+              { id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) },
+            ],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    const rows = await within(header).findAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'FelixCheck the printerwaiting since 23:12',
+      'PatchesChange the spoolready at 23:55',
+      'LunaClear the plateready at 00:23',
+    ]);
+  });
+
+  it('keeps a slot for the likely next plate', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    const row = await within(header).findByRole('listitem');
+    const slot = within(row).getByTestId('visit-likely');
+    expect(slot).toBeEmptyDOMElement();
+    expect(slot).not.toBeVisible();
+  });
+
+  it('names the people on shift at the visit', async () => {
+    const stretch = (name: string | null, from: string, to: string) => ({
+      userId: name,
+      username: name,
+      from,
+      to,
+    });
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+          },
+        }),
+        presence: [
+          stretch('Bagheera', ago(60), at(30)),
+          stretch('Tom', at(30), at(90)),
+          stretch('Duchess', at(40), at(90)),
+          stretch(null, ago(60), at(90)),
+        ],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('On shift: Tom and Duchess'));
+    expect(header).not.toHaveTextContent('Bagheera');
+  });
+
+  it('says nothing of the shift when nobody is there at the visit', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await within(header).findByRole('listitem');
+    expect(header).not.toHaveTextContent('On shift');
+  });
+
+  it('warns of a near miss with what staying saves', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(17),
+            shouldGoAt: at(17),
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: at(17) }],
+          },
+          nearMisses: [
+            {
+              id: luna.id,
+              name: 'Luna',
+              readyAt: at(78),
+              leavesAt: at(77),
+              clearedAt: at(78 + 15 * 60),
+            },
+          ],
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() =>
+      expect(header).toHaveTextContent(
+        'Luna is ready at 01:01, 1 min after the farm empties. Staying until 01:02 saves 15 h of idling.',
+      ),
+    );
+  });
+
+  it('gives a saving under an hour in minutes', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(17),
+            shouldGoAt: at(17),
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: at(17) }],
+          },
+          nearMisses: [
+            { id: luna.id, name: 'Luna', readyAt: at(78), leavesAt: at(77), clearedAt: at(123) },
+          ],
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('saves 45 min of idling.'));
+  });
+
+  it('says when a near miss has nobody to clear it for days', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(17),
+            shouldGoAt: at(17),
+            printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: at(17) }],
+          },
+          nearMisses: [
+            { id: luna.id, name: 'Luna', readyAt: at(78), leavesAt: at(68), clearedAt: null },
+          ],
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() =>
+      expect(header).toHaveTextContent(
+        'Luna is ready at 01:01, 10 min after the farm empties. Nobody is scheduled for the next two days; staying until 01:02 clears it.',
+      ),
+    );
+  });
+
+  it('notes the viewer’s own times when they differ', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(17),
+            shouldGoAt: at(27),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(17) }],
+          },
+          yours: { canGoAt: at(32), shouldGoAt: at(37) },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('With your settings: 00:15'));
+    // The reminder follows the person's own values, the plan the shift's.
+    expect(header).toHaveTextContent('I’ll remind you at 00:20');
+    expect(header).toHaveTextContent('00:00');
+  });
+
+  it('notes the viewer’s own call time when only that differs', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(17),
+            shouldGoAt: at(17),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(17) }],
+          },
+          yours: { canGoAt: at(17), shouldGoAt: at(37) },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('With your settings: 00:20'));
+  });
+
+  it('adds no note when the viewer’s values give the same times', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(17),
+            shouldGoAt: at(17),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(17) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    await within(header).findByRole('listitem');
+    expect(header).not.toHaveTextContent('With your settings');
+  });
+
+  it('shows the next scheduled presence when no visit is planned', async () => {
+    openFarm(
+      serve(operator, [printer()], {
+        visit: visitPlan(),
+        presence: [
+          // Past the default 48 hours of `GET /api/presence`, as after a weekend off.
+          { userId: 'tom', username: 'Tom', from: at(3377), to: at(3857) },
+          { userId: 'duchess', username: 'Duchess', from: at(3377), to: at(3500) },
+          { userId: null, username: null, from: at(3377), to: at(3857) },
+        ],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() =>
+      expect(header).toHaveTextContent('Next at the farm: Thursday 08:00, Tom and Duchess'),
+    );
+  });
+
+  it('names only the time of the next presence when it is the staffed hours', async () => {
+    openFarm(
+      serve(operator, [printer()], {
+        visit: visitPlan(),
+        presence: [{ userId: null, username: null, from: at(497), to: at(977) }],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Next at the farm: 08:00'));
+  });
+
+  it('does not say when someone comes next while someone is there', async () => {
+    openFarm(
+      serve(operator, [printer()], {
+        visit: visitPlan(),
+        presence: [
+          { userId: 'tom', username: 'Tom', from: ago(60), to: at(60) },
+          { userId: 'duchess', username: 'Duchess', from: at(497), to: at(977) },
+        ],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Nothing to collect'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(header).not.toHaveTextContent('Next at the farm');
   });
 
   it('says there is nothing to collect, with the earliest print end', async () => {
@@ -515,9 +794,9 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   });
 
   it('lets you go but calls nobody while the printers are within the idle allowance', async () => {
-    const idle = [
-      { id: felix.id, name: 'Felix', readyAt: ago(30) },
-      { id: luna.id, name: 'Luna', readyAt: ago(12) },
+    const idle: Visit['printers'] = [
+      { id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(30) },
+      { id: luna.id, name: 'Luna', action: 'clear', readyAt: ago(12) },
     ];
     openFarm(
       serve(operator, [felix, luna], {
@@ -539,7 +818,9 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
   it('names the printers left out of the visit by a print block', async () => {
     openFarm(
       serve(operator, [luna], {
-        visit: visitPlan({ blocked: [{ id: luna.id, name: 'Luna', readyAt: ago(30) }] }),
+        visit: visitPlan({
+          blocked: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: ago(30) }],
+        }),
       }),
     );
     const header = await visitHeader();
@@ -554,7 +835,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(9),
             shouldGoAt: null,
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(9) }],
           },
         }),
       }),
@@ -570,9 +851,10 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     [5, 'Нікого не кличемо: 5 принтерів простоюють, у межах дозволеного'],
   ])('counts %i idle printers with the Ukrainian plural', async (count, text) => {
     activateLocale('uk');
-    const idle = Array.from({ length: count }, (_, i) => ({
+    const idle: Visit['printers'] = Array.from({ length: count }, (_, i) => ({
       id: `kitten-${i}`,
       name: `Kitten ${i + 1}`,
+      action: 'clear',
       readyAt: ago(5),
     }));
     renderInApp(<FarmOverview />, {
@@ -613,7 +895,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
           next: {
             canGoAt: at(9),
             shouldGoAt: at(9),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(9) }],
           },
         }),
       }),
@@ -945,12 +1227,12 @@ describe('farm page: what needs you', () => {
           next: {
             canGoAt: at(0),
             shouldGoAt: at(5),
-            printers: [{ id: whiskers.id, name: 'Whiskers', readyAt: at(0) }],
+            printers: [{ id: whiskers.id, name: 'Whiskers', action: 'clear', readyAt: at(0) }],
           },
           after: {
             canGoAt: at(9),
             shouldGoAt: at(9),
-            printers: [{ id: patches.id, name: 'Patches', readyAt: at(9) }],
+            printers: [{ id: patches.id, name: 'Patches', action: 'clear', readyAt: at(9) }],
           },
         }),
       }),
@@ -1250,10 +1532,10 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
     activateLocale('en');
   });
 
-  const due = {
+  const due: Visit = {
     canGoAt: ago(5),
     shouldGoAt: ago(5),
-    printers: [{ id: felix.id, name: 'Felix', readyAt: ago(30) }],
+    printers: [{ id: felix.id, name: 'Felix', action: 'clear', readyAt: ago(30) }],
   };
   const socksOnTheWay = {
     locationId: FARM_LOCATION.id,
@@ -1368,10 +1650,10 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
       name: 'Ginger',
       location: yard,
     });
-    const yardDue = {
+    const yardDue: Visit = {
       canGoAt: ago(5),
       shouldGoAt: ago(5),
-      printers: [{ id: yardPrinter.id, name: 'Ginger', readyAt: ago(30) }],
+      printers: [{ id: yardPrinter.id, name: 'Ginger', action: 'clear', readyAt: ago(30) }],
     };
     const one = openFarm(serveGoing(operator, null));
     const alone = await visitHeader();
@@ -1398,10 +1680,10 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
   });
 
   it('answers for the location of the block where “I’m going” is pressed', async () => {
-    const yardDue = {
+    const yardDue: Visit = {
       canGoAt: ago(5),
       shouldGoAt: ago(5),
-      printers: [{ id: felix.id, name: 'Ginger', readyAt: ago(30) }],
+      printers: [{ id: felix.id, name: 'Ginger', action: 'clear', readyAt: ago(30) }],
     };
     const visits = {
       locations: [
@@ -1439,53 +1721,6 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
       expect(await visitHeader()).toHaveTextContent('socks уже в дорозі з 23:40'),
     );
     expect(screen.getByRole('button', { name: 'Я йду' })).toBeInTheDocument();
-  });
-});
-
-describe('farm page: no round card until the scheduler starts prints', () => {
-  beforeEach(() => {
-    vi.stubGlobal('WebSocket', SilentSocket);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('shows the next visit and no next round, even when the forecast has one', async () => {
-    renderInApp(<FarmOverview />, {
-      clock,
-      fetch: serve(operator, [luna], {
-        visit: visitPlan({
-          next: {
-            canGoAt: at(141),
-            shouldGoAt: at(141),
-            printers: [{ id: luna.id, name: 'Luna', readyAt: at(141) }],
-          },
-        }),
-        rounds: {
-          locations: [
-            {
-              locationId: FARM_LOCATION.id,
-              rounds: [
-                {
-                  locationId: FARM_LOCATION.id,
-                  at: at(5),
-                  latestAt: at(20),
-                  userIds: [],
-                  printers: [],
-                },
-              ],
-            },
-          ],
-          advice: {},
-          onHold: false,
-          computedAt: TEST_NOW.toISOString(),
-        },
-      }),
-    });
-    expect(await visitHeader()).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByRole('region', { name: /Next round|Наступний раунд/ })).toBeNull();
   });
 });
 

@@ -105,7 +105,6 @@ import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { roleRoutes } from './routes/roles.ts';
-import { roundRoutes } from './routes/rounds.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
@@ -119,6 +118,7 @@ import { tokenRoutes } from './routes/tokens.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
+import { visitForecastRoutes } from './routes/visits-forecast.ts';
 import { RunTracker } from './run-tracker.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
@@ -352,8 +352,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerErrorHandler(app);
   registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
-  const rounds = new SchedulerInputs({ ...deps, settings });
-  app.addHook('onClose', async () => rounds.close());
+  const schedulerInputs = new SchedulerInputs({ ...deps, settings });
+  app.addHook('onClose', async () => schedulerInputs.close());
   await followFarmSettings(app, deps.farm, settings);
   const backups = await startConfigBackups(app, deps, settings);
   registerUploadParsers(app, IMAGE_MEDIA_TYPES);
@@ -522,8 +522,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   channelRoutes(app, { ...deps, settings });
   settingsRoutes(app, { settings });
   settingOverrideRoutes(app, { ...deps, settings });
-  visitRoutes(app, { ...deps, settings, blocks, rounds });
-  roundRoutes(app, { rounds, farm: deps.farm });
+  visitRoutes(app, { ...deps, settings, blocks, schedulerInputs });
+  visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
   const tracker = new RunTracker({ ...deps, onHookError });
   await tracker.start();
   const dispatcher = new MoonrakerDispatcher({
@@ -563,7 +563,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await registerEvents(app, {
     ...deps,
     settings,
-    rounds,
+    schedulerInputs,
     notificationChanges,
     accountChanges,
     blocks,

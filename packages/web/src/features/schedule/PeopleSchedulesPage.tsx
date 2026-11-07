@@ -10,9 +10,9 @@ import { useNow } from '../../app/clock.ts';
 import { zonedInstant } from '../../app/dates.ts';
 import { locationsQuery, type WeeklyStretch } from '../../app/locations.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
-import { ROUNDS_KEY } from '../../app/rounds.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
+import { VISIT_FORECAST_KEY } from '../../app/visits.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
@@ -92,7 +92,7 @@ function PersonDialog({
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['schedules', 'week'] });
-      void queryClient.invalidateQueries({ queryKey: ROUNDS_KEY });
+      void queryClient.invalidateQueries({ queryKey: VISIT_FORECAST_KEY });
       setDraft(null);
       onClose();
     } catch {
@@ -167,7 +167,7 @@ function NobodyDialog({
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['schedules', 'week'] });
-      void queryClient.invalidateQueries({ queryKey: ROUNDS_KEY });
+      void queryClient.invalidateQueries({ queryKey: VISIT_FORECAST_KEY });
       onClose();
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);

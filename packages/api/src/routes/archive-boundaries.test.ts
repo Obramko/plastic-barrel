@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 // Archiving takes a printer out of everything the farm runs (printer archive spec): print blocks,
-// camera leases, lights and the scheduler's rounds. These tests walk those paths once it is archived.
+// camera leases, lights and the scheduler's planned visits. These tests walk those paths once it is archived.
 
 let t: TestApp;
 const sims: MoonrakerSim[] = [];
@@ -90,12 +90,12 @@ describe('an archived printer stays out of M3 and the lights', () => {
     expect(after.statusCode).toBe(404);
   });
 
-  it('the rounds forecast has no archived printer', async () => {
+  it('the visit forecast has no archived printer', async () => {
     const id = await addPrinter('Biscuit');
     await archive(id);
-    const rounds = await call('GET', '/api/rounds');
-    expect(rounds.statusCode).toBe(200);
-    expect(rounds.body).not.toContain(id);
+    const forecast = await call('GET', '/api/visits/forecast');
+    expect(forecast.statusCode).toBe(200);
+    expect(forecast.body).not.toContain(id);
   });
 
   it('a shared light no longer lists an archived printer and loses it as its driver', async () => {

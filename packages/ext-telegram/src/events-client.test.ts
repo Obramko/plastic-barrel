@@ -2,7 +2,7 @@ import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
 import type { FarmNotification } from '@plastic-barrel/core';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EventsClient, type FarmEvent, type RoundForecast } from './events-client.ts';
+import { EventsClient, type FarmEvent, type VisitForecast } from './events-client.ts';
 
 let t: TestApp;
 let baseUrl: string;
@@ -96,21 +96,21 @@ describe('EventsClient', () => {
     await events.stop();
   });
 
-  it('hands over the forecast of the rounds on connect', async () => {
+  it('hands over the forecast of the visits on connect', async () => {
     const created = await t.app.inject({
       method: 'POST',
       url: '/api/tokens',
       cookies: { pb_session: await t.login('whiskers', 'purr-purr') },
-      payload: { name: 'telegram-rounds', permissions: ['notifications.view', 'printers.view'] },
+      payload: { name: 'telegram-visits', permissions: ['notifications.view', 'printers.view'] },
     });
     const viewing = created.json().token as string;
-    const forecasts: RoundForecast[] = [];
+    const forecasts: VisitForecast[] = [];
     const events = new EventsClient({
       baseUrl,
       token: viewing,
       client: createPlasticBarrelClient(baseUrl, { token: viewing }),
       onNotification: () => {},
-      onRounds: (forecast) => forecasts.push(forecast),
+      onVisits: (forecast) => forecasts.push(forecast),
     });
     await events.start();
     await until(() => forecasts.length === 1);

@@ -15,16 +15,17 @@ import { fail } from './errors.ts';
 import type { NotificationChanges } from './notification-changes.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
-import { currentForecast, type ForecastOut, forecastKey } from './routes/rounds.ts';
 import {
   type OnMyWayOut,
   onMyWayOut,
   type VisitBody,
+  type VisitPresence,
   type VisitSettings,
   visitPlan,
   visitPlanKey,
   visitSettingsKey,
 } from './routes/visit.ts';
+import { currentForecast, type ForecastOut, forecastKey } from './routes/visits-forecast.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
 
@@ -38,7 +39,7 @@ type Message =
   | { type: 'block_warnings'; warnings: BlockWarning[] }
   | { type: 'visit'; locationId: string; visit: VisitBody }
   | { type: 'presence'; locationId: string }
-  | { type: 'rounds'; forecast: ForecastOut }
+  | { type: 'visits'; forecast: ForecastOut }
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
   | { type: 'stock_changed'; partId: string }
@@ -88,8 +89,8 @@ interface Client {
   pending: Map<string, { timer: ReturnType<typeof setTimeout> | null; latest: Message | null }>;
   /** The key of the last visit plan sent per location id, so an unchanged plan is not sent again. */
   visitKeys: Map<string, string>;
-  /** The key of the last round forecast sent, so an unchanged forecast is not sent again. */
-  roundsKey: string | null;
+  /** The key of the last visit forecast sent, so an unchanged forecast is not sent again. */
+  forecastKey: string | null;
   /** The key of the last list of block warnings sent, so an unchanged list is not sent again. */
   warningsKey: string | null;
   /** How many credential re-checks have started; only the latest one's answer is applied. */
@@ -162,7 +163,7 @@ function sendThrottled(client: Client, key: string, message: Message): void {
 /**
  * The bridge between core hooks and remote clients (spec 5.3.1): `GET /api/events` streams printer
  * views and removals, the clearing hold, who is on the way, the next visit, changes of presence,
- * the round forecast and notifications, each filtered by the client's permissions. Each client
+ * the visit forecast and notifications, each filtered by the client's permissions. Each client
  * gets the visit planned with its user's settings, as `GET /api/visit` would return it to them, and
  * again whenever a printer update or a settings change alters it. When someone reads notifications,
  * their own streams hear `notifications_changed`; when notifications are deleted, everyone does; when
@@ -180,7 +181,7 @@ export async function registerEvents(
     clock: Clock;
     eventsRecheckMs?: number;
     settings: SettingsService;
-    rounds: SchedulerInputs;
+    schedulerInputs: SchedulerInputs;
     notificationChanges: NotificationChanges;
     accountChanges: AccountChanges;
     blocks: PrintBlocks;
@@ -191,21 +192,30 @@ export async function registerEvents(
   const clients = new Set<Client>();
 
   /**
-   * Plans each location's visit with each client's settings and sends the plans that changed.
-   * Clients with the same visit settings share one plan.
+   * Plans each location's visit, with the note for each client's settings, and sends the plans
+   * that changed. Clients with the same visit settings share one plan.
    */
   async function offerVisits(targets: Iterable<Client>): Promise<void> {
+    const viewers = [...targets].filter((client) =>
+      client.principal.permissions.has('printers.view'),
+    );
+    if (viewers.length === 0) return;
     const plans = new Map<string, VisitBody>();
     const locations = deps.farm.locations();
     const blocks = deps.blocks.inForce();
-    for (const client of targets) {
-      if (!client.principal.permissions.has('printers.view')) continue;
+    const now = deps.clock.now();
+    const presence = new Map<string, VisitPresence>();
+    for (const location of locations) {
+      presence.set(location.id, await deps.schedulerInputs.presenceFor(location.id, now));
+    }
+    for (const client of viewers) {
       const settings: VisitSettings = await deps.settings.effective(client.principal.userId);
       for (const location of locations) {
         const cacheKey = `${location.id}/${visitSettingsKey(settings)}`;
         let visit = plans.get(cacheKey);
         if (visit === undefined) {
-          visit = visitPlan(deps.farm, deps.clock, settings, location.id, blocks);
+          const known = presence.get(location.id) as VisitPresence;
+          visit = visitPlan(deps.farm, deps.clock, settings, location.id, blocks, known);
           plans.set(cacheKey, visit);
         }
         const key = visitPlanKey(visit);
@@ -221,20 +231,20 @@ export async function registerEvents(
   }
 
   /**
-   * Sends the round forecast to the clients it changed for, throttled like the visit. A forecast
+   * Sends the visit forecast to the clients it changed for, throttled like the visit. A forecast
    * that says the same as the last one sent is not sent again, whatever time it was made.
    */
-  async function offerRounds(targets: Iterable<Client>): Promise<void> {
+  async function offerForecast(targets: Iterable<Client>): Promise<void> {
     const viewers = [...targets].filter((client) =>
       client.principal.permissions.has('printers.view'),
     );
     if (viewers.length === 0) return;
-    const forecast = await currentForecast(deps.rounds, deps.farm);
+    const forecast = await currentForecast(deps);
     const key = forecastKey(forecast);
     for (const client of viewers) {
-      if (key === client.roundsKey) continue;
-      client.roundsKey = key;
-      sendThrottled(client, 'rounds', { type: 'rounds', forecast });
+      if (key === client.forecastKey) continue;
+      client.forecastKey = key;
+      sendThrottled(client, 'visits', { type: 'visits', forecast });
     }
   }
 
@@ -260,7 +270,7 @@ export async function registerEvents(
     }
     offerWarnings(clients);
     await offerVisits(clients);
-    await offerRounds(clients);
+    await offerForecast(clients);
   });
   deps.hooks.printerRemoved.tapPromise(TAP, async ({ id }) => {
     for (const client of clients) {
@@ -269,7 +279,7 @@ export async function registerEvents(
       send(client, { type: 'printer_removed', printerId: id });
     }
     await offerVisits(clients);
-    await offerRounds(clients);
+    await offerForecast(clients);
   });
   /**
    * Checks a stream's credentials again. Revoked access closes it with 4401; changed rights apply at
@@ -294,14 +304,14 @@ export async function registerEvents(
       for (const key of client.pending.keys()) dropThrottled(client, key);
       // Should printers.view come back, the visits go out again even if they have not changed.
       client.visitKeys.clear();
-      client.roundsKey = null;
+      client.forecastKey = null;
       client.warningsKey = null;
     }
     send(client, { type: 'me_changed' });
     if (fresh.permissions.has('printers.view') && !before.permissions.has('printers.view')) {
       offerWarnings([client]);
       await offerVisits([client]);
-      await offerRounds([client]);
+      await offerForecast([client]);
     }
   }
 
@@ -319,7 +329,7 @@ export async function registerEvents(
       if (client.principal.permissions.has('printers.view')) send(client, message);
     }
     await offerVisits(clients);
-    await offerRounds(clients);
+    await offerForecast(clients);
   });
   // A print block was set, changed or lifted: clients fetch the blocks again, and every plan and
   // warning may have changed with it.
@@ -331,6 +341,7 @@ export async function registerEvents(
     }
     offerWarnings(clients);
     await offerVisits(clients);
+    await offerForecast(clients);
   });
   // Who is on the way is part of the location's plan.
   deps.hooks.onMyWayChanged.tapPromise(TAP, async ({ locationId }) => {
@@ -409,18 +420,13 @@ export async function registerEvents(
       });
     }
   });
-  const stopWatchingSettings = deps.settings.onChange((change) => {
-    const affected = [...clients].filter(
-      (client) => change.userId === null || client.principal.userId === change.userId,
+  // Presence and settings both move the visits; the inputs have dropped what they stored by now.
+  const stopWatchingInputs = deps.schedulerInputs.onChange(() => {
+    offerVisits(clients).catch((error: unknown) =>
+      app.log.warn({ error }, 'Could not send the visit after a change'),
     );
-    offerVisits(affected).catch((error: unknown) =>
-      app.log.warn({ error }, 'Could not send the visit after a settings change'),
-    );
-  });
-  // Presence and settings both move the rounds; the inputs have dropped what they stored by now.
-  const stopWatchingRounds = deps.rounds.onChange(() => {
-    offerRounds(clients).catch((error: unknown) =>
-      app.log.warn({ error }, 'Could not send the rounds after a change'),
+    offerForecast(clients).catch((error: unknown) =>
+      app.log.warn({ error }, 'Could not send the visits after a change'),
     );
   });
   const stopWatchingNotifications = deps.notificationChanges.onChange((change) => {
@@ -431,8 +437,7 @@ export async function registerEvents(
     }
   });
   app.addHook('onClose', async () => {
-    stopWatchingSettings();
-    stopWatchingRounds();
+    stopWatchingInputs();
     stopWatchingNotifications();
     stopWatchingAccounts();
   });
@@ -488,7 +493,7 @@ export async function registerEvents(
         principal,
         pending: new Map(),
         visitKeys: new Map(),
-        roundsKey: null,
+        forecastKey: null,
         warningsKey: null,
         rechecks: 0,
       };
@@ -514,8 +519,8 @@ export async function registerEvents(
         offerVisits([client]).catch((error: unknown) =>
           request.log.warn({ error }, 'Could not send the visit to a new event stream'),
         );
-        offerRounds([client]).catch((error: unknown) =>
-          request.log.warn({ error }, 'Could not send the rounds to a new event stream'),
+        offerForecast([client]).catch((error: unknown) =>
+          request.log.warn({ error }, 'Could not send the visits to a new event stream'),
         );
       }
     },

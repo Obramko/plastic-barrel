@@ -223,7 +223,6 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
       ) : (
         <LastKnown innerClassName="flex flex-col gap-6">
           <OverrunWarnings />
-          {/* The next round card comes back with the scheduler's decisions (M3 Task 7.7). */}
           <NextVisit printers={all} now={now} />
           <NeedsYou
             items={attention}

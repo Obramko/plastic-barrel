@@ -1,4 +1,4 @@
-import type { ReadyEntry } from '../visit.ts';
+import { leftOutByBlock, type ReadyEntry, type VisitOptions } from '../visit.ts';
 import { countsOf } from './candidates.ts';
 import { decide } from './decide.ts';
 import type {
@@ -41,9 +41,13 @@ export interface VisitForecast {
  * printers about to start are cleared once their plate ends and cools; a paused printer needs its
  * spool now (`endsAt` reads as the end if it resumed now, H13); a plate or a check that waits needs
  * a person since `readyAt`. Printers that measure or sit out are left, and so is a busy printer
- * whose end is unknown.
+ * whose end is unknown, and a printer a print block leaves out, as in the next visit (spec 5.12).
  */
-function readyOf(input: SchedulerInput, decisions: Decision[]): Map<string, ReadyEntry[]> {
+function readyOf(
+  input: SchedulerInput,
+  decisions: Decision[],
+  options: Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'>,
+): Map<string, ReadyEntry[]> {
   const byLocation = new Map<string, ReadyEntry[]>();
   const add = (locationId: string, entry: ReadyEntry) => {
     const list = byLocation.get(locationId) ?? [];
@@ -67,7 +71,10 @@ function readyOf(input: SchedulerInput, decisions: Decision[]): Map<string, Read
     const { state } = printer;
     if (state.kind === 'busy' && state.paused) {
       add(printer.locationId, { id: printer.id, action: 'spool_change', readyAt: input.now });
-    } else if (state.kind === 'busy') {
+      continue;
+    }
+    if (leftOutByBlock(printer.id, input.now, options)) continue;
+    if (state.kind === 'busy') {
       if (Number.isNaN(state.endsAt.getTime())) continue;
       add(printer.locationId, {
         id: printer.id,
@@ -122,9 +129,9 @@ export function visitForecast(
     running?: RunningPrint[];
     /** The longest idle time a runout may cause before the advice says to change the spool now. */
     runoutIdleMaxS?: number;
-  } = {},
+  } & Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'> = {},
 ): VisitForecast {
-  const ready = readyOf(input, decisions);
+  const ready = readyOf(input, decisions, options);
   const locationIds = [...new Set(input.printers.map((printer) => printer.locationId))];
   const locations = locationIds.map((locationId) => ({
     locationId,

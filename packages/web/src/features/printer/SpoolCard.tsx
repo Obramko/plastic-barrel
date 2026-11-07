@@ -7,8 +7,8 @@ import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
-import { type RunoutAdvice, roundsQuery } from '../../app/rounds.ts';
 import { useSettings } from '../../app/settings.ts';
+import { type RunoutAdvice, visitForecastQuery } from '../../app/visits.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -65,7 +65,7 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
     enabled: spool?.filamentId != null,
   });
   const named = useQuery(namedColoursQuery(api)).data ?? [];
-  const advice = useQuery(roundsQuery(api)).data?.advice[printer.id];
+  const advice = useQuery(visitForecastQuery(api)).data?.advice[printer.id];
 
   // Only a farm that has no Spoolman at all enters filament by hand; while Spoolman is down or
   // refuses the login, the picker says so and nothing offers to type the filament instead.
@@ -351,7 +351,7 @@ function Grams({ spool }: { spool: Spool }) {
   );
 }
 
-/** The runout advice of the rounds forecast for this printer (scheduler spec 8.3). */
+/** The runout advice of the visit forecast for this printer (scheduler spec 8.3). */
 function Advice({ advice }: { advice: RunoutAdvice }) {
   const { t } = useLingui();
   const now = useNow();
@@ -381,7 +381,7 @@ function Advice({ advice }: { advice: RunoutAdvice }) {
         <>
           {' '}
           {advice.idleS > 0
-            ? t`It runs out around ${at}; the printer waits about ${idle} for the next round.`
+            ? t`It runs out around ${at}; the printer waits about ${idle} for the next visit.`
             : t`It runs out around ${at}, while someone is there.`}
         </>
       )}

@@ -24,8 +24,8 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `blocks` | principals with `printers.view` | `blockId`: a print block was set, changed or lifted; the client fetches `GET /api/print-blocks` again |
 | `block_warnings` | principals with `printers.view` | `warnings`: the running prints that will not end before a print block's window plus its overrun, the same list as `warnings` in the answer of `POST /api/print-blocks` |
 | `on_my_way` | principals with `printers.view` | `locationId`, and `onMyWay`: who answered "I'm going" for that location or `null`, the same shape as `onMyWay` in a plan of `GET /api/visit` |
-| `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit` |
-| `rounds` | principals with `printers.view` | `forecast`: the rounds ahead per location, the same shape as `GET /api/rounds` |
+| `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit`; it follows a printer update, a presence change or a settings change that alters the plan, the client's note (`yours`) or the near misses |
+| `visits` | principals with `printers.view` | `forecast`: the planned visits per location, the same shape as `GET /api/visits/forecast` |
 | `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, or its health changed |
 | `order_changed` | every principal | `orderId`: the order was created, changed, paused, resumed or cancelled, a batch of it opened, completed, reopened or closed, or a batch of it took or released stock |
 | `stock_changed` | every principal | `partId`: a lot of the part was made, moved or corrected |
@@ -40,7 +40,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `me_changed` | every principal | none |
 
 On connect the server sends one `printer` message per printer, one `hold` message, one
-`block_warnings` message, one `on_my_way` message per location, then one `visit` message per location and one `rounds` message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
+`block_warnings` message, one `on_my_way` message per location, then one `visit` message per location and one `visits` message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
 client; when updates arrive faster, the client gets the latest state at the end of each window.
 
 A `hold` message follows every time a clearing hold is set, changed or ended, by hand or at its end
@@ -69,12 +69,12 @@ staffed hours, a date exception or an announced change (`POST /api/presence/chan
 the location; the client fetches `GET /api/presence` again. Messages for one location are throttled to
 at most one per 500 ms per client, so "nobody tomorrow" sends one, not one per person.
 
-A `rounds` message carries the whole forecast of `GET /api/rounds`: for every location with printers
-its rounds, each with the people present and the printers a person finds in walk order. It follows a
-printer update, a presence change or a settings change that alters what a client would see: a round
-moves to another minute, a printer joins or leaves one, someone joins or leaves it. A forecast that
-differs only by seconds, or in `computedAt`, is not sent. Messages are throttled to at most one per
-500 ms per client; the latest wins.
+A `visits` message carries the whole forecast of `GET /api/visits/forecast`: for every location the
+planned visits, each with the people present and the printers a person finds in walk order; a location
+without presence data has an empty list. It follows a printer update, a presence change or a settings
+change that alters what a client would see: a visit moves to another minute, a printer joins or leaves
+one, someone joins or leaves it. A forecast that differs only by seconds, or in `computedAt`, is not
+sent, and a visit that is due, whose time follows the clock, is sent once when it comes due. Messages are throttled to at most one per 500 ms per client; the latest wins.
 
 A `light.changed` message says that a light's mode, its known state (on, off or unknown) or its health
 (`ok`, `not_responding`, `stuck_on`) changed. It carries only the light's id and the ids of the printers
@@ -227,13 +227,13 @@ channels:
             type: { const: visit }
             locationId: { type: string }
             visit: { $ref: '/api/openapi.json#/paths/~1api~1visit/get/responses/200/content/application~1json/schema/properties/locations/items/properties/plan' }
-      rounds:
+      visits:
         payload:
           type: object
           required: [type, forecast]
           properties:
-            type: { const: rounds }
-            forecast: { $ref: '/api/openapi.json#/paths/~1api~1rounds/get/responses/200/content/application~1json/schema' }
+            type: { const: visits }
+            forecast: { $ref: '/api/openapi.json#/paths/~1api~1visits~1forecast/get/responses/200/content/application~1json/schema' }
       notification:
         payload:
           type: object

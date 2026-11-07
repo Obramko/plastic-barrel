@@ -72,6 +72,7 @@ function serve(
               printers: printers.map((p) => ({
                 id: p.id,
                 name: p.name,
+                action: 'clear' as const,
                 readyAt: p.waitingSince ?? TEST_NOW.toISOString(),
               })),
             },

@@ -1,3 +1,4 @@
+import { WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import {
   type VisitPlan,
   type VisitResponse,
 } from '../../app/api.ts';
+import { useDates } from '../../app/dates.ts';
 import { mergeVisit } from '../../app/events.ts';
 import { locationsQuery } from '../../app/locations.ts';
 import { VISIT_KEY, visitQuery } from '../../app/printers.ts';
@@ -22,21 +24,179 @@ import { Button } from '../../ui/Button.tsx';
 import { QuickChange } from '../schedule/QuickChange.tsx';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from './time.ts';
 
-function VisitPrinters({ visit }: { visit: Visit }) {
+type Stretch = { username: string | null; from: string; to: string };
+
+/** A day short of the 14 days `GET /api/presence` allows, so a clock running fast stays inside. */
+const PRESENCE_AHEAD_MS = 13 * 24 * 3_600_000;
+
+/**
+ * Who is at a location from now on, far enough ahead to see past a weekend off. The key starts like
+ * the one of the quick changes, so what refreshes those refreshes this.
+ */
+function usePresenceAhead(locationId: string, now: Date): Stretch[] {
+  const api = useApi();
+  const presence = useQuery({
+    queryKey: ['presence', locationId, 'ahead'],
+    queryFn: async () => {
+      const to = new Date(now.getTime() + PRESENCE_AHEAD_MS).toISOString();
+      const { data } = await api.GET('/api/presence', { params: { query: { locationId, to } } });
+      return data ?? [];
+    },
+  });
+  return presence.data ?? [];
+}
+
+function covers(stretch: Stretch, at: Date): boolean {
+  return Date.parse(stretch.from) <= at.getTime() && at.getTime() <= Date.parse(stretch.to);
+}
+
+/** The usernames of the people there at `at`; the staffed hours have none. */
+function peopleAt(stretches: Stretch[], at: Date): string[] {
+  const names = stretches.filter((stretch) => covers(stretch, at)).map((s) => s.username);
+  return [...new Set(names.filter((name) => name !== null))];
+}
+
+/** A clock time, after its day when it is most of a day away. */
+function Moment({ at, now, className = '' }: { at: Date; now: Date; className?: string }) {
+  const time = useTimeText();
+  const dates = useDates();
+  const day = time.weekday(at, now);
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
-      {visit.printers.map((printer) => (
-        <li key={printer.id}>
-          <Link
-            to="/printers/$printerId"
-            params={{ printerId: printer.id }}
-            className="inline-flex min-h-11 items-center font-semibold text-label text-text no-underline hover:underline"
+    <span className={className}>
+      {day !== null && `${day} `}
+      <time dateTime={at.toISOString()} className="mono">
+        {dates.time(at)}
+      </time>
+    </span>
+  );
+}
+
+function ActionLabel({ action }: { action: Visit['printers'][number]['action'] }) {
+  if (action === 'spool_change') return <Trans>Change the spool</Trans>;
+  if (action === 'check') return <Trans>Check the printer</Trans>;
+  return <Trans>Clear the plate</Trans>;
+}
+
+/** The printers of a visit in the order they become ready: what each needs and since when. */
+function WalkList({ visit, now }: { visit: Visit; now: Date }) {
+  const time = useTimeText();
+  return (
+    <ol className="m-0 flex min-w-0 list-none flex-col p-0">
+      {visit.printers.map((printer) => {
+        const ready = new Date(printer.readyAt);
+        const clock = time.clock(ready, now);
+        return (
+          <li
+            key={printer.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2 desk:grid-cols-[minmax(6rem,1fr)_minmax(8rem,1fr)_9rem]"
           >
-            {printer.name}
-          </Link>
-        </li>
-      ))}
-    </ul>
+            <Link
+              to="/printers/$printerId"
+              params={{ printerId: printer.id }}
+              className="inline-flex min-h-11 items-center font-semibold text-label text-text no-underline hover:underline desk:min-h-0"
+            >
+              {printer.name}
+            </Link>
+            <span className="pointer-events-none col-start-1 row-start-2 -mt-2.5 text-muted desk:pointer-events-auto desk:col-start-auto desk:row-start-auto desk:mt-0">
+              <ActionLabel action={printer.action} />
+            </span>
+            <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-muted desk:col-start-auto desk:row-start-auto">
+              {secondsUntil(ready, now) > 0 ? (
+                <Trans>
+                  ready at <span className="mono">{clock}</span>
+                </Trans>
+              ) : (
+                <Trans>
+                  waiting since <span className="mono">{clock}</span>
+                </Trans>
+              )}
+            </span>
+            {/* What the printer likely prints next: the scheduler's decisions fill it (Phase 7). */}
+            <span data-testid="visit-likely" hidden />
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Who is on shift at the visit, from the location's presence; nothing when nobody is. */
+function OnShift({ locationId, at, now }: { locationId: string; at: Date; now: Date }) {
+  const time = useTimeText();
+  const stretches = usePresenceAhead(locationId, now);
+  const names = time.names(peopleAt(stretches, at));
+  if (names === '') return null;
+  return (
+    <p className="m-0 text-meta text-muted">
+      <Trans>
+        On shift: <span className="text-text">{names}</span>
+      </Trans>
+    </p>
+  );
+}
+
+/** A printer ready just after the farm empties, and what staying for it would save. */
+function NearMissLine({
+  miss,
+  clearMinS,
+  now,
+}: {
+  miss: VisitPlan['nearMisses'][number];
+  clearMinS: number;
+  now: Date;
+}) {
+  const time = useTimeText();
+  const ready = new Date(miss.readyAt);
+  const stay = new Date(Math.ceil((ready.getTime() + clearMinS * 1000) / 60_000) * 60_000);
+  const { name } = miss;
+  const gap = time.duration(secondsUntil(ready, new Date(miss.leavesAt)));
+  const readyClock = time.clock(ready, now);
+  const stayClock = time.clock(stay, now);
+  const saved =
+    miss.clearedAt === null ? null : time.rough(secondsUntil(new Date(miss.clearedAt), ready));
+  return (
+    <p className="m-0 flex items-start gap-2">
+      <WarningAlt size={16} aria-hidden="true" className="mt-1 shrink-0 text-check" />
+      <span>
+        {saved === null ? (
+          <Trans>
+            {name} is ready at <span className="mono">{readyClock}</span>, {gap} after the farm
+            empties. Nobody is scheduled for the next two days; staying until{' '}
+            <span className="mono">{stayClock}</span> clears it.
+          </Trans>
+        ) : (
+          <Trans>
+            {name} is ready at <span className="mono">{readyClock}</span>, {gap} after the farm
+            empties. Staying until <span className="mono">{stayClock}</span> saves {saved} of
+            idling.
+          </Trans>
+        )}
+      </span>
+    </p>
+  );
+}
+
+/** When someone next comes to a location nobody is at; nothing while someone is there. */
+function NextPresence({ locationId, now }: { locationId: string; now: Date }) {
+  const time = useTimeText();
+  const stretches = usePresenceAhead(locationId, now);
+  const starts = stretches.map((stretch) => Date.parse(stretch.from));
+  const ahead = starts.filter((start) => start > now.getTime());
+  if (ahead.length === 0 || stretches.some((stretch) => covers(stretch, now))) return null;
+  const at = new Date(Math.min(...ahead));
+  const names = time.names(peopleAt(stretches, at));
+  return (
+    <p className="m-0 text-muted">
+      {names === '' ? (
+        <Trans>
+          Next at the farm: <Moment at={at} now={now} className="text-text" />
+        </Trans>
+      ) : (
+        <Trans>
+          Next at the farm: <Moment at={at} now={now} className="text-text" />, {names}
+        </Trans>
+      )}
+    </p>
   );
 }
 
@@ -145,11 +305,12 @@ export interface NextVisitProps {
 
 /**
  * One location's next visit, or the line that says it is loading or could not load (`entry` null,
- * so the block keeps its place when the plan arrives): when a person can go to its printers next and whom they find then, as
- * the server planned it (spec 2.1.8). A smaller line says when they will be called, or that nobody
- * is, and names the visit after it. Once the call time has passed, the header says it is time to go.
- * With more than one location the heading names the location. The browser only formats the plan; it
- * never works one out.
+ * so the block keeps its place when the plan arrives): when a person can go to its printers next,
+ * who is on shift then and what each printer needs, as the server planned it with the shift's values
+ * (spec 2.1.8, ADR 0017). Under it come the near misses, the viewer's own time when their values
+ * give another one, the visit after, and when they will be called or that nobody is. Once the call
+ * time has passed, the header says it is time to go. With more than one location the heading names
+ * the location. The browser only formats the plan; it never works one out.
  */
 function LocationBlock({
   entry,
@@ -197,11 +358,12 @@ function LocationBlock({
             </Trans>
           </p>
         )}
+        <NextPresence locationId={location.id} now={now} />
       </div>
     );
   } else {
     const { plan } = entry;
-    const { after } = plan;
+    const { after, yours } = plan;
     const canGoAt = new Date(next.canGoAt);
     const shouldGoAt = next.shouldGoAt === null ? null : new Date(next.shouldGoAt);
     const wait = secondsUntil(canGoAt, now);
@@ -209,52 +371,71 @@ function LocationBlock({
     // Seconds past the should-go time. Under a minute late is not worth saying.
     const late = shouldGoAt === null ? 0 : -secondsUntil(shouldGoAt, now);
     const idle = plan.idleWithinAllowance.length;
+    // The reminder goes by the person's own values, the plan by the shift's.
+    const ownCall = yours === null ? next.shouldGoAt : yours.shouldGoAt;
+    const ownCallAt = ownCall === null ? null : new Date(ownCall);
     const remindClock =
-      shouldGoAt === null || called || shouldGoAt.getTime() <= canGoAt.getTime()
+      ownCallAt === null ||
+      secondsUntil(ownCallAt, now) < NOW_WITHIN_S ||
+      ownCallAt.getTime() <= canGoAt.getTime()
         ? null
-        : time.clock(shouldGoAt, now);
-    const thenClock = after === null ? '' : time.clock(new Date(after.canGoAt), now);
+        : time.clock(ownCallAt, now);
+    const yoursAt = yours?.canGoAt === next.canGoAt ? yours.shouldGoAt : (yours?.canGoAt ?? null);
+    const yoursClock = yoursAt === null ? null : time.clock(new Date(yoursAt), now);
     const thenNames =
       after === null ? '' : time.names(after.printers.map((printer) => printer.name));
     body = (
       <>
-        <div className="flex flex-col gap-2 desk:flex-row desk:items-center desk:gap-8">
-          {called ? (
-            <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold text-brass text-clock tracking-[-0.02em]">
-              <Trans>Time to go</Trans>
-              {late >= NOW_WITHIN_S && (
-                <span className="mono text-label text-muted">{t`${time.duration(late)} ago`}</span>
-              )}
-            </p>
-          ) : wait < NOW_WITHIN_S ? (
-            <p className="m-0 font-semibold text-clock tracking-[-0.02em]">
-              <Trans>Go now</Trans>
-            </p>
-          ) : (
-            <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <time
-                dateTime={next.canGoAt}
-                className="mono font-semibold text-clock tracking-[-0.02em]"
-              >
-                {time.clock(canGoAt, now)}
-              </time>
-              <span className="mono text-label text-muted">{time.until(wait)}</span>
-            </p>
-          )}
-          <VisitPrinters visit={next} />
+        <div className="grid gap-x-12 gap-y-2 desk:grid-cols-[minmax(13rem,17rem)_minmax(0,38rem)] desk:items-start">
+          <div className="flex min-w-0 flex-col gap-1">
+            {called ? (
+              <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold text-brass text-clock tracking-[-0.02em]">
+                <Trans>Time to go</Trans>
+                {late >= NOW_WITHIN_S && (
+                  <span className="mono text-label text-muted">{t`${time.duration(late)} ago`}</span>
+                )}
+              </p>
+            ) : wait < NOW_WITHIN_S ? (
+              <p className="m-0 font-semibold text-clock tracking-[-0.02em]">
+                <Trans>Go now</Trans>
+              </p>
+            ) : (
+              <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <time
+                  dateTime={next.canGoAt}
+                  className="mono font-semibold text-clock tracking-[-0.02em]"
+                >
+                  {time.clock(canGoAt, now)}
+                </time>
+                <span className="mono text-label text-muted">{time.until(wait)}</span>
+              </p>
+            )}
+            <OnShift locationId={entry.location.id} at={wait > 0 ? canGoAt : now} now={now} />
+          </div>
+          <WalkList visit={next} now={now} />
         </div>
+        {plan.nearMisses.map((miss) => (
+          <NearMissLine key={miss.id} miss={miss} clearMinS={plan.inForce.clearMinS} now={now} />
+        ))}
+        {yoursClock !== null && (
+          <p className="m-0 text-meta text-muted">
+            <Trans>
+              With your settings: <span className="mono">{yoursClock}</span>
+            </Trans>
+          </p>
+        )}
         {after !== null && (
           <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-meta text-muted">
             <span>
-              <Trans>The round after</Trans>
+              <Trans>The visit after</Trans>
             </span>
-            <time dateTime={after.canGoAt} className="mono font-semibold text-label text-text">
-              {thenClock}
-            </time>
+            <span className="font-semibold text-text">
+              <Moment at={new Date(after.canGoAt)} now={now} className="text-label" />
+            </span>
             <span>{thenNames}</span>
           </p>
         )}
-        {remindClock !== null && (
+        {remindClock !== null && remindClock !== yoursClock && (
           <p className="m-0 text-meta text-muted">{t`I’ll remind you at ${remindClock}`}</p>
         )}
         {plan.onHold ? (

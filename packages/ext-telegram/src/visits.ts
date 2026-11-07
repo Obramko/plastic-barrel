@@ -1,14 +1,14 @@
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot } from 'grammy';
-import type { RoundForecast } from './events-client.ts';
+import type { VisitForecast } from './events-client.ts';
 import type { LinkCache, TelegramLink } from './links.ts';
-import { endTime, type Language, type RoundNames, roundOffText, roundText } from './messages.ts';
+import { endTime, type Language, type VisitNames, visitOffText, visitText } from './messages.ts';
 import { cannotEdit } from './reminders.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
-type Round = RoundForecast['locations'][number]['rounds'][number];
+type Visit = VisitForecast['locations'][number]['visits'][number];
 
-export interface RoundAnnouncerOptions {
+export interface VisitAnnouncerOptions {
   client: Client;
   links: LinkCache;
   /** Sends one message to a chat and returns its message id; throws a Bot API error on failure. */
@@ -19,7 +19,7 @@ export interface RoundAnnouncerOptions {
 }
 
 /** `send` and `edit` through a grammY bot. */
-export function plainOutbox(api: Bot['api']): Pick<RoundAnnouncerOptions, 'send' | 'edit'> {
+export function plainOutbox(api: Bot['api']): Pick<VisitAnnouncerOptions, 'send' | 'edit'> {
   return {
     send: async (address, message) => (await api.sendMessage(address, message)).message_id,
     edit: (address, messageId, message) => api.editMessageText(address, messageId, message),
@@ -31,9 +31,9 @@ const MAX_NAMES = 6;
 const NOTIFICATIONS_VIEW = 'notifications.view';
 const PRINTERS_VIEW = 'printers.view';
 
-/** The round message the bot sent to a chat for a location and may still edit. */
+/** The announcement the bot sent to a chat for a location and may still edit. */
 interface Sent {
-  /** When the round began or begins, in ms; a round whose time has passed is over. */
+  /** When the visit began or begins, in ms; a visit whose time has passed is over. */
   at: number;
   printerIds: Set<string>;
   messageId: number;
@@ -41,51 +41,51 @@ interface Sent {
   shown: string;
 }
 
-function namesOf(names: string[]): RoundNames {
+function namesOf(names: string[]): VisitNames {
   return { names: names.slice(0, MAX_NAMES), more: Math.max(0, names.length - MAX_NAMES) };
 }
 
 /**
- * The runout advice lines of a round (scheduler spec 4.8, Task 6.4). The advice is not built yet, so
- * this says nothing; when it is, each line is added under the round's text for the languages of the
- * chats, and a change in the advice edits the message like a change in the round.
+ * The runout advice lines of a visit (scheduler spec 4.8, Task 6.4). The advice is not built yet, so
+ * this says nothing; when it is, each line is added under the visit's text for the languages of the
+ * chats, and a change in the advice edits the message like a change in the visit.
  */
-function adviceLines(_forecast: RoundForecast, _round: Round, _language: Language): string[] {
+function adviceLines(_forecast: VisitForecast, _visit: Visit, _language: Language): string[] {
   return [];
 }
 
 /**
- * Announces upcoming rounds (spec 4.3.12, scheduler spec 4.9). Each forecast of the core's `rounds`
- * message gives, per location, the next round: the first whose time is not before the forecast was
+ * Announces planned visits (spec 4.3.12, scheduler spec 4.9). Each forecast of the core's `visits`
+ * message gives, per location, the next visit: the first whose time is not before the forecast was
  * made. The bot sends one message for it to the private chats of the people on shift and to the group
- * chats; a round of nobody (the staffed hours) goes to the group chats only. A chat gets a round
- * once. When the round's time or printers change, or the advice does, the message is edited in
- * place; when it cannot be edited any more a new one is sent. A round whose time has passed and
- * whose printers are no longer in the next round is over, and the next round is a message of its
+ * chats; a visit of nobody (the staffed hours) goes to the group chats only. A chat gets a visit
+ * once, as "Visit now" when it is due. When the visit's time or printers change, or the advice
+ * does, the message is edited in place; when it cannot be edited any more a new one is sent. A visit whose time has passed and
+ * whose printers are no longer in the next visit is over, and the next visit is a message of its
  * own. Times are written in each chat's time zone and language; the location is named only when
  * the farm has several. Only chats whose user may see notifications and printers get them.
  *
- * While a clearing hold is in force no round is announced, and the messages already sent say the
- * round is called off until the hold ends.
+ * While a clearing hold is in force no visit is announced, and the messages already sent say the
+ * visit is called off until the hold ends.
  *
  * Forecasts are collected for the farm's grouping window (the farm value of `notificationGroupS`, spec 4.8.5) and the
  * latest one is announced, so a burst of changes sends one message. Message ids are kept in memory
- * only: after a restart the current rounds are announced again as new messages.
+ * only: after a restart the current visits are announced again as new messages.
  */
-export class RoundAnnouncer {
-  readonly #options: RoundAnnouncerOptions;
+export class VisitAnnouncer {
+  readonly #options: VisitAnnouncerOptions;
   readonly #sent = new Map<string, Sent>();
-  #latest: RoundForecast | null = null;
+  #latest: VisitForecast | null = null;
   #collecting = false;
   #timer: ReturnType<typeof setTimeout> | null = null;
   #chain: Promise<void> = Promise.resolve();
 
-  constructor(options: RoundAnnouncerOptions) {
+  constructor(options: VisitAnnouncerOptions) {
     this.#options = options;
   }
 
   /** Takes a forecast; it is announced when the grouping window has passed, the latest winning. */
-  async push(forecast: RoundForecast): Promise<void> {
+  async push(forecast: VisitForecast): Promise<void> {
     this.#latest = forecast;
     if (this.#collecting) return;
     this.#collecting = true;
@@ -117,21 +117,21 @@ export class RoundAnnouncer {
   }
 
   /** Announces the forecast now, one at a time; rejects when the core cannot be read. */
-  announce(forecast: RoundForecast): Promise<void> {
+  announce(forecast: VisitForecast): Promise<void> {
     const run = this.#chain.then(() => this.#announce(forecast));
     this.#chain = run.catch(() => undefined);
     return run;
   }
 
-  async #announce(forecast: RoundForecast): Promise<void> {
+  async #announce(forecast: VisitForecast): Promise<void> {
     if (forecast.onHold) {
       await this.#callOff();
       return;
     }
     const reference = Date.parse(forecast.computedAt);
     const upcoming = forecast.locations
-      .map(({ rounds }) => rounds.find((round) => Date.parse(round.at) >= reference))
-      .filter((round): round is Round => round !== undefined && round.printers.length > 0);
+      .map(({ visits }) => visits.find((visit) => Date.parse(visit.at) >= reference))
+      .filter((visit): visit is Visit => visit !== undefined && visit.printers.length > 0);
     const touched = new Set<string>();
     if (upcoming.length > 0) {
       const [links, printers, locations] = await Promise.all([
@@ -140,38 +140,38 @@ export class RoundAnnouncer {
         this.#options.client.GET('/api/locations'),
       ]);
       if (printers.data === undefined || locations.data === undefined) {
-        throw new Error('Could not read printers and locations for the rounds');
+        throw new Error('Could not read printers and locations for the visits');
       }
       const printerNames = new Map(printers.data.map((printer) => [printer.id, printer.name]));
       const locationNames = new Map(locations.data.map((place) => [place.id, place.name]));
       const several = locations.data.length > 1;
-      for (const round of upcoming) {
-        const location = several ? (locationNames.get(round.locationId) ?? null) : null;
+      for (const visit of upcoming) {
+        const location = several ? (locationNames.get(visit.locationId) ?? null) : null;
         for (const link of links) {
-          if (!this.#addressed(round, link)) continue;
-          const key = `${link.address}|${round.locationId}`;
+          if (!this.#addressed(visit, link)) continue;
+          const key = `${link.address}|${visit.locationId}`;
           touched.add(key);
           try {
-            const message = this.#text(forecast, round, link, printerNames, location);
-            await this.#show(key, link, round, reference, message);
+            const message = this.#text(forecast, visit, link, printerNames, location);
+            await this.#show(key, link, visit, reference, message);
           } catch (error) {
             this.#options.onError?.(error);
           }
         }
       }
     }
-    // What is not announced now is forgotten: the next round at that place is a new message.
+    // What is not announced now is forgotten: the next visit at that place is a new message.
     for (const key of this.#sent.keys()) if (!touched.has(key)) this.#sent.delete(key);
   }
 
   /**
-   * A clearing hold calls nobody to the farm: the round messages sent say the round is off, and no
-   * new one goes out. They are kept, so when the hold ends the same messages show the round again.
+   * A clearing hold calls nobody to the farm: the visit messages sent say the visit is off, and no
+   * new one goes out. They are kept, so when the hold ends the same messages show the visit again.
    */
   async #callOff(): Promise<void> {
     if (this.#sent.size === 0) return;
     for (const link of await this.#options.links.all()) {
-      const message = roundOffText(link.language);
+      const message = visitOffText(link.language);
       for (const [key, sent] of this.#sent) {
         if (!key.startsWith(`${link.address}|`) || sent.shown === message) continue;
         try {
@@ -185,56 +185,60 @@ export class RoundAnnouncer {
   }
 
   /**
-   * Whether the round is for this chat: a group chat always; a private chat when its user is on
-   * shift, and never for a round of the staffed hours, which names nobody (H33).
+   * Whether the visit is for this chat: a group chat always; a private chat when its user is on
+   * shift, and never for a visit of the staffed hours, which names nobody (H33).
    */
-  #addressed(round: Round, link: TelegramLink): boolean {
+  #addressed(visit: Visit, link: TelegramLink): boolean {
     if (
       !link.permissions.includes(NOTIFICATIONS_VIEW) ||
       !link.permissions.includes(PRINTERS_VIEW)
     ) {
       return false;
     }
-    return link.chatKind === 'group' || round.userIds.includes(link.userId);
+    return link.chatKind === 'group' || visit.userIds.includes(link.userId);
   }
 
   #text(
-    forecast: RoundForecast,
-    round: Round,
+    forecast: VisitForecast,
+    visit: Visit,
     link: TelegramLink,
     printerNames: Map<string, string>,
     location: string | null,
   ): string {
     const named = (action: 'clear' | 'spool_change') =>
-      round.printers
+      visit.printers
         .filter((printer) => printer.action === action)
         .flatMap((printer) => printerNames.get(printer.printerId) ?? []);
     const lines = [
-      roundText(link.language, {
-        time: endTime(link.language, link.timeZone, round.at, forecast.computedAt),
+      visitText(link.language, {
+        // A visit that is due moves with the clock; a time would change the text every minute.
+        time:
+          Date.parse(visit.at) <= Date.parse(forecast.computedAt)
+            ? null
+            : endTime(link.language, link.timeZone, visit.at, forecast.computedAt),
         location,
         clear: namesOf(named('clear')),
         spool: namesOf(named('spool_change')),
       }),
-      ...adviceLines(forecast, round, link.language),
+      ...adviceLines(forecast, visit, link.language),
     ];
     return lines.join('\n');
   }
 
   /**
-   * Sends the round to the chat, or edits the message it got for this location before. The message
-   * stands for the same round, whose time and printers may have changed, while that round is still
-   * ahead at `reference` or some of its printers are still in the round; otherwise it is over.
+   * Sends the visit to the chat, or edits the message it got for this location before. The message
+   * stands for the same visit, whose time and printers may have changed, while that visit is still
+   * ahead at `reference` or some of its printers are still in the visit; otherwise it is over.
    */
   async #show(
     key: string,
     link: TelegramLink,
-    round: Round,
+    visit: Visit,
     reference: number,
     message: string,
   ): Promise<void> {
-    const at = Date.parse(round.at);
-    const printerIds = new Set(round.printers.map((printer) => printer.printerId));
+    const at = Date.parse(visit.at);
+    const printerIds = new Set(visit.printers.map((printer) => printer.printerId));
     const last = this.#sent.get(key);
     const same =
       last !== undefined &&

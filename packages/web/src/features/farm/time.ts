@@ -5,6 +5,10 @@ import { useDates } from '../../app/dates.ts';
 /** Further ahead than this, an end time also names the day, so "03:23" cannot mean tonight. */
 const NAME_DAY_AFTER_MS = 20 * 60 * 60 * 1000;
 
+function isFar(at: Date, now: Date): boolean {
+  return at.getTime() - now.getTime() >= NAME_DAY_AFTER_MS;
+}
+
 function parts(seconds: number): { hours: number; minutes: number; padded: string } {
   const total = Math.max(0, Math.round(seconds / 60));
   const minutes = total % 60;
@@ -18,13 +22,16 @@ export function useTimeText() {
   return {
     /** "23:52", or "Tue 03:23" when it is most of a day away. */
     clock(at: Date, now: Date): string {
-      const far = at.getTime() - now.getTime() >= NAME_DAY_AFTER_MS;
       return dates.format(at, {
-        ...(far ? { weekday: 'short' } : {}),
+        ...(isFar(at, now) ? { weekday: 'short' } : {}),
         hour: '2-digit',
         minute: '2-digit',
         hourCycle: 'h23',
       });
+    },
+    /** "Friday" when `at` is most of a day away; null when its time alone cannot mislead. */
+    weekday(at: Date, now: Date): string | null {
+      return isFar(at, now) ? dates.format(at, { weekday: 'long' }) : null;
     },
     /** "9 min left", "1 h 12 min left". */
     left(seconds: number): string {
@@ -35,6 +42,11 @@ export function useTimeText() {
     duration(seconds: number): string {
       const { hours, minutes, padded } = parts(seconds);
       return hours === 0 ? t`${minutes} min` : t`${hours} h ${padded} min`;
+    },
+    /** "45 min", "15 h": a length in whole hours from an hour up. */
+    rough(seconds: number): string {
+      const hours = Math.round(seconds / 3600);
+      return seconds < 3600 ? this.duration(seconds) : t`${hours} h`;
     },
     /** "in 9 min", "in 2 h 15 min". Minutes alone take the plural, which Ukrainian spells out. */
     until(seconds: number): string {

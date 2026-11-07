@@ -5,6 +5,7 @@ import { createTestApp, type TestApp } from '../test-app.ts';
 let t: TestApp;
 const sims: MoonrakerSim[] = [];
 let viewer: string;
+let admin: string;
 const ids: Record<string, string> = {};
 
 async function waitFor(check: () => boolean, what: string): Promise<void> {
@@ -46,8 +47,9 @@ beforeAll(async () => {
   await t.createUser('socks', 'meow-meow', ['viewer']);
   await t.createUser('stray', 'hiss-hiss', []);
   await t.createUser('pumpkin', 'mrrp-mrrp', ['viewer']);
-  await t.createUser('ginger', 'prrr-prrr', ['viewer']);
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
   viewer = await t.login('socks', 'meow-meow');
+  admin = await t.login('whiskers', 'purr-purr');
   await addPrinter('Mittens');
   await startPrint(await addPrinter('Socks'), 'Socks', 10 * 60);
   await startPrint(await addPrinter('Tiger'), 'Tiger', 60 * 60);
@@ -73,6 +75,9 @@ describe('GET /api/visit', () => {
       intervalMin: 0,
       idleAllowance: 0,
       clearMinS: 15,
+      inForce: { toleranceMin: 20, intervalMin: 0, idleAllowance: 0, clearMinS: 15 },
+      yours: null,
+      nearMisses: [],
       coolingMin: 0,
       idleWithinAllowance: [],
       blocked: [],
@@ -85,14 +90,21 @@ describe('GET /api/visit', () => {
         canGoAt: '2026-10-26T03:09:45.000Z',
         shouldGoAt: '2026-10-26T03:09:45.000Z',
         printers: [
-          { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
-          { id: ids.Socks, name: 'Socks', readyAt: '2026-10-26T03:10:00.000Z' },
+          {
+            id: ids.Mittens,
+            name: 'Mittens',
+            readyAt: '2026-10-26T03:00:00.000Z',
+            action: 'check',
+          },
+          { id: ids.Socks, name: 'Socks', readyAt: '2026-10-26T03:10:00.000Z', action: 'clear' },
         ],
       },
       after: {
         canGoAt: '2026-10-26T04:00:00.000Z',
         shouldGoAt: '2026-10-26T04:00:00.000Z',
-        printers: [{ id: ids.Tiger, name: 'Tiger', readyAt: '2026-10-26T04:00:00.000Z' }],
+        printers: [
+          { id: ids.Tiger, name: 'Tiger', readyAt: '2026-10-26T04:00:00.000Z', action: 'clear' },
+        ],
       },
     });
   });
@@ -108,6 +120,7 @@ describe('GET /api/visit', () => {
       id: ids.Mittens,
       name: 'Mittens',
       readyAt: '2026-10-26T03:00:00.000Z',
+      action: 'check',
     });
     const printer = await t.app.inject({
       method: 'GET',
@@ -127,7 +140,7 @@ describe('GET /api/visit', () => {
     expect(response.statusCode).toBe(403);
   });
 
-  it('plans with the caller’s tolerance setting', async () => {
+  it('notes what the caller’s tolerance would change and keeps the plan', async () => {
     await t.app.inject({
       method: 'PUT',
       url: '/api/settings/mine',
@@ -139,13 +152,17 @@ describe('GET /api/visit', () => {
       url: '/api/visit',
       cookies: { pb_session: viewer },
     });
-    expect(response.json().locations[0].plan.toleranceMin).toBe(0);
-    expect(
-      response.json().locations[0].plan.next.printers.map((p: { name: string }) => p.name),
-    ).toEqual(['Mittens']);
+    const { plan } = response.json().locations[0];
+    expect(plan.toleranceMin).toBe(0);
+    expect(plan.inForce.toleranceMin).toBe(20);
+    expect(plan.next.printers.map((p: { name: string }) => p.name)).toEqual(['Mittens', 'Socks']);
+    expect(plan.yours).toEqual({
+      canGoAt: '2026-10-26T03:05:00.000Z',
+      shouldGoAt: '2026-10-26T03:00:00.000Z',
+    });
   });
 
-  it('keeps each person’s minimum interval since the last visit for the should-go time', async () => {
+  it('notes what the caller’s minimum interval would change', async () => {
     const pumpkin = await t.login('pumpkin', 'mrrp-mrrp');
     await t.app.inject({
       method: 'PUT',
@@ -153,39 +170,33 @@ describe('GET /api/visit', () => {
       cookies: { pb_session: pumpkin },
       payload: { visitIntervalMin: 60 },
     });
-    const visit = (session: string) =>
-      t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: session } });
+    const response = await t.app.inject({
+      method: 'GET',
+      url: '/api/visit',
+      cookies: { pb_session: pumpkin },
+    });
+    const { plan } = response.json().locations[0];
 
     // 03:05 now; the last visit was at 03:00. Socks is ready at 03:15, Tiger at 04:05.
-    expect((await visit(viewer)).json().locations[0].plan.next.canGoAt).toBe(
-      '2026-10-26T03:05:00.000Z',
-    );
-    const plan = (await visit(pumpkin)).json().locations[0].plan;
     expect(plan.intervalMin).toBe(60);
-    expect(plan.next).toEqual({
+    expect(plan.next.shouldGoAt).toBe('2026-10-26T03:14:45.000Z');
+    expect(plan.yours).toEqual({
       canGoAt: '2026-10-26T03:14:45.000Z',
       shouldGoAt: '2026-10-26T04:00:00.000Z',
-      printers: [
-        { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
-        { id: ids.Socks, name: 'Socks', readyAt: '2026-10-26T03:15:00.000Z' },
-      ],
     });
-    expect(plan.after.canGoAt).toBe('2026-10-26T04:05:00.000Z');
-    expect(plan.after.shouldGoAt).toBe('2026-10-26T05:00:00.000Z');
   });
 
-  it('lets each person allow a few printers to stand idle before a visit', async () => {
-    const ginger = await t.login('ginger', 'prrr-prrr');
-    const allow = (count: number) =>
+  it('lets the farm allow a few printers to stand idle before a visit', async () => {
+    const allow = (visitIdleAllowance: number) =>
       t.app.inject({
         method: 'PUT',
-        url: '/api/settings/mine',
-        cookies: { pb_session: ginger },
-        payload: { visitIdleAllowance: count },
+        url: '/api/settings/farm',
+        cookies: { pb_session: admin },
+        payload: { visitIdleAllowance },
       });
     const visit = async () =>
       (
-        await t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: ginger } })
+        await t.app.inject({ method: 'GET', url: '/api/visit', cookies: { pb_session: admin } })
       ).json().locations[0].plan;
 
     // 03:05 now: Mittens waits since 03:00, Socks is ready at 03:15 and Tiger at 04:05.
@@ -193,7 +204,7 @@ describe('GET /api/visit', () => {
     // is called just before Tiger is ready too, with 15 seconds to clear each of the other two.
     await allow(2);
     const merged = await visit();
-    expect(merged.idleAllowance).toBe(2);
+    expect(merged.inForce.idleAllowance).toBe(2);
     expect(merged.next.canGoAt).toBe('2026-10-26T03:14:45.000Z');
     expect(merged.next.shouldGoAt).toBe('2026-10-26T04:04:30.000Z');
     expect(merged.next.printers.map((p: { name: string }) => p.name)).toEqual(['Mittens', 'Socks']);
@@ -207,14 +218,17 @@ describe('GET /api/visit', () => {
     expect(calm.after).toEqual({
       canGoAt: '2026-10-26T04:05:00.000Z',
       shouldGoAt: null,
-      printers: [{ id: ids.Tiger, name: 'Tiger', readyAt: '2026-10-26T04:05:00.000Z' }],
+      printers: [
+        { id: ids.Tiger, name: 'Tiger', readyAt: '2026-10-26T04:05:00.000Z', action: 'clear' },
+      ],
     });
     expect(calm.idleWithinAllowance).toEqual([
-      { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z' },
+      { id: ids.Mittens, name: 'Mittens', readyAt: '2026-10-26T03:00:00.000Z', action: 'check' },
     ]);
+    await allow(0);
   });
 
-  it('plans with the caller’s shortest clearing time', async () => {
+  it('notes what the caller’s shortest clearing time would change', async () => {
     await t.createUser('biscuit', 'mrow-purr', ['viewer']);
     const biscuit = await t.login('biscuit', 'mrow-purr');
     const plan = async (clearMinS: number) => {
@@ -234,8 +248,9 @@ describe('GET /api/visit', () => {
     // 03:05 now: Mittens waits since 03:00 and Socks is ready at 03:15.
     const slow = await plan(300);
     expect(slow.clearMinS).toBe(300);
-    expect(slow.next.canGoAt).toBe('2026-10-26T03:10:00.000Z');
-    expect((await plan(0)).next.canGoAt).toBe('2026-10-26T03:15:00.000Z');
+    expect(slow.next.canGoAt).toBe('2026-10-26T03:14:45.000Z');
+    expect(slow.yours.canGoAt).toBe('2026-10-26T03:10:00.000Z');
+    expect((await plan(0)).yours.canGoAt).toBe('2026-10-26T03:15:00.000Z');
   });
 
   it('calls nobody during a clearing hold, but still says when a person can go', async () => {
@@ -257,8 +272,6 @@ describe('GET /api/visit', () => {
   });
 
   it('counts a print as ready once it has cooled, by the farm’s cooling time', async () => {
-    await t.createUser('whiskers', 'purr-purr', ['admin']);
-    const admin = await t.login('whiskers', 'purr-purr');
     const cooling = (coolingMin: number) =>
       t.app.inject({
         method: 'PUT',

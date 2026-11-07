@@ -99,7 +99,7 @@ const USER_FIELDS = {
     type: 'integer',
     ...bounds('clearMaxS'),
     description:
-      'The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a round with it; nothing uses it yet.',
+      'The longest time a person takes to clear one printer, in seconds. Kept for the scheduler, which will plan starts within a visit with it; nothing uses it yet.',
   },
   notificationGroupS: {
     type: 'integer',

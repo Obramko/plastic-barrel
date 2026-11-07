@@ -48,7 +48,7 @@ export class LinkCache {
     return this.#links;
   }
 
-  /** The farm's grouping window, in seconds, for what the farm collects as a whole, such as rounds. */
+  /** The farm's grouping window, in seconds, for what the farm collects as a whole, such as visits. */
   async farmGroupS(): Promise<number> {
     await this.#refresh();
     return this.#farmGroupS;

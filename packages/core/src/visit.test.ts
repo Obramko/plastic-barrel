@@ -75,6 +75,11 @@ describe('nextVisits', () => {
     expect(names(plan.next)).toEqual(['Luna', 'Ginger', 'Nala']);
     expect(plan.next?.canGoAt).toEqual(now);
     expect(plan.next?.shouldGoAt).toEqual(now);
+    expect(plan.next?.printers.map((entry) => entry.action)).toEqual([
+      'check',
+      'clear',
+      'spool_change',
+    ]);
   });
 
   it('leaves out a printer that is out of service, whatever it waits for', () => {

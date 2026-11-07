@@ -33,8 +33,8 @@ import {
   PRINTERS_KEY,
   VISIT_KEY,
 } from './printers.ts';
-import { ROUNDS_KEY, type RoundForecast } from './rounds.ts';
 import { ME_KEY } from './session.ts';
+import { VISIT_FORECAST_KEY, type VisitForecast } from './visits.ts';
 
 /**
  * `connecting`: the first attempt has not opened yet. `live`: the stream is open. `reconnecting`: it
@@ -91,7 +91,8 @@ export type EventMessage =
       printerId: string | null;
       upload?: { sentBytes: number; totalBytes: number };
     }
-  | { type: 'rounds'; forecast: RoundForecast }
+  | { type: 'visits'; forecast: VisitForecast }
+  | { type: 'presence'; locationId: string }
   | { type: 'blocks'; blockId: string }
   | { type: 'block_warnings'; warnings: BlockWarning[] };
 
@@ -112,7 +113,8 @@ const TYPES = new Set<unknown>([
   'import_changed',
   'distribution_changed',
   'run_changed',
-  'rounds',
+  'visits',
+  'presence',
   'blocks',
   'block_warnings',
 ]);
@@ -187,8 +189,8 @@ export interface UseEventsOptions {
 /**
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
  * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
- * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, rounds
- * messages replace `['rounds']`, notification,
+ * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, visits
+ * messages replace the forecast, presence messages make a location's presence stale, notification,
  * notifications_changed and notification_closed messages (someone read or deleted notifications, or
  * the state one was about ended) make `['notifications']` stale, and me_changed (the
  * user's roles or permissions changed) makes everything stale, and light.changed makes the lights of
@@ -310,8 +312,10 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           }
         } else if (message.type === 'order_changed') {
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
-        } else if (message.type === 'rounds') {
-          queryClient.setQueryData(ROUNDS_KEY, message.forecast);
+        } else if (message.type === 'visits') {
+          queryClient.setQueryData(VISIT_FORECAST_KEY, message.forecast);
+        } else if (message.type === 'presence') {
+          void queryClient.invalidateQueries({ queryKey: ['presence', message.locationId] });
         } else if (message.type === 'blocks') {
           void queryClient.invalidateQueries({ queryKey: BLOCKS_KEY });
         } else if (message.type === 'block_warnings') {

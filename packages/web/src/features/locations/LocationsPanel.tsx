@@ -136,7 +136,7 @@ function LocationCard({
           <span className="text-muted">…</span>
         ) : hours.data.length === 0 ? (
           <span className="text-muted">
-            <Trans>Not set. This location has no rounds.</Trans>
+            <Trans>Not set. This location has no visits.</Trans>
           </span>
         ) : (
           summary(hours.data)
@@ -163,7 +163,7 @@ export interface LocationsPanelProps {
 
 /**
  * Farm settings > Locations (plan Task 0.4): every site with its time zone, staffed hours, places,
- * printers and last visit. A yellow strip warns while the farm’s zone is still UTC, as rounds and
+ * printers and last visit. A yellow strip warns while the farm’s zone is still UTC, as visits and
  * schedules would run on the wrong clock (M10).
  */
 export function LocationsPanel({ farmZone }: LocationsPanelProps) {
@@ -193,7 +193,7 @@ export function LocationsPanel({ farmZone }: LocationsPanelProps) {
         <Alert tone="warning">
           <Trans>
             The farm’s time zone still uses UTC. Set the farm’s own zone in General, or give each
-            location its zone, so staffed hours, schedules and rounds run on the right clock.
+            location its zone, so staffed hours, schedules and visits run on the right clock.
           </Trans>
         </Alert>
       )}

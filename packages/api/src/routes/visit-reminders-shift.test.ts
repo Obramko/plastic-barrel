@@ -101,7 +101,7 @@ describe('visit reminders and who is on shift', () => {
     expect(await addresses()).toEqual(['-6004', '-6005']);
   });
 
-  it('a round of the staffed hours alone reaches the group chats only', async () => {
+  it('a visit of the staffed hours alone reaches the group chats only', async () => {
     const hours = await t.app.inject({
       method: 'PUT',
       url: `/api/locations/${farmId}/hours`,

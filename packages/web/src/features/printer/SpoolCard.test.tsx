@@ -99,7 +99,7 @@ function serve({ user = operator, spoolman = 'available', rainbow, advice }: Ser
       };
     }
     if (path === '/api/named-colours') return { status: 200, body: NAMED };
-    if (path === '/api/rounds') {
+    if (path === '/api/visits/forecast') {
       return {
         status: 200,
         body: {
@@ -221,7 +221,7 @@ describe('spool card', () => {
     expect(disc.style.background).toMatch(/^radial-gradient\(.*rgb\(208, 48, 48\) 0%/);
   });
 
-  it('shows the runout advice for this printer', async () => {
+  it('shows the runout advice of the visit forecast', async () => {
     await renderCard(mustardSpool, {
       advice: { advice: 'change_now', idleS: 8.5 * 3600, runoutAt: '2026-10-27T01:30:00.000Z' },
     });
@@ -231,13 +231,13 @@ describe('spool card', () => {
     );
   });
 
-  it('says to leave the spool on when the next round changes it', async () => {
+  it('says to leave the spool on when the next visit changes it', async () => {
     await renderCard(mustardSpool, {
       advice: { advice: 'leave_it', idleS: 20 * 60, runoutAt: '2026-10-27T01:30:00.000Z' },
     });
     expect(await within(card()).findByText('Leave the spool on.')).toBeInTheDocument();
     expect(
-      within(card()).getByText(/the printer waits about 20 min for the next round/),
+      within(card()).getByText(/the printer waits about 20 min for the next visit/),
     ).toBeInTheDocument();
   });
 
