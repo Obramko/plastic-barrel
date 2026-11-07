@@ -146,6 +146,7 @@ export class PrinterStarts {
       return await running;
     } finally {
       this.#open.delete(printerId);
+      await this.#deps.farm.noteStart(printerId, null);
     }
   }
 
@@ -364,6 +365,7 @@ export class PrinterStarts {
     const { signal } = open.control;
     const overHeat = request.overHeat !== undefined;
     try {
+      await this.#noteEnd(request, plate);
       if (request.overHeat !== undefined) {
         const subject = request.overHeat.by;
         await printerLog.addEvent(
@@ -390,6 +392,18 @@ export class PrinterStarts {
     } catch (error) {
       await this.#stopped(request, run, open, error);
     }
+  }
+
+  /** Tells the farm when the print should end: after the bed's heating time and the print's own. */
+  async #noteEnd({ printerId }: StartRequest, plate: SchedulerPlate | null): Promise<void> {
+    const { farm, clock } = this.#deps;
+    if (plate === null || plate.durationS === 0) return;
+    const heatS =
+      plate.bedTempC > 0 ? (farm.printerSettings(printerId)?.preheatMin.value ?? 0) * 60 : 0;
+    await farm.noteStart(
+      printerId,
+      new Date(clock.now().getTime() + (heatS + plate.durationS) * 1000),
+    );
   }
 
   #fileBed(target: StartTarget): number | null {

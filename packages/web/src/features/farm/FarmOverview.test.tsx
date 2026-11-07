@@ -786,6 +786,13 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     expect(header).not.toHaveTextContent('Go now');
   });
 
+  it('counts a print still warming up in the earliest print end', async () => {
+    const tiger = printing({ id: 't', name: 'Tiger', place: cell(0, 1) }, 3600);
+    openFarm(serve(operator, [{ ...tiger, state: 'heating' }], { visit: visitPlan() }));
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('The first print ends at 00:43'));
+  });
+
   it('says only that there is nothing to collect when nothing prints', async () => {
     openFarm(serve(operator, [printer()], { visit: visitPlan() }));
     const header = await visitHeader();

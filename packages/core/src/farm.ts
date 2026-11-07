@@ -350,6 +350,8 @@ interface Entry {
   unreachableSince: Date | null;
   /** Since when the printer has been left on; in memory only, see `stepLeftOn`. */
   leftOnSince: Date | null;
+  /** When the print of a start under way should end, until the printer reports its own estimate. */
+  startEndsAt: Date | null;
   /**
    * Why and since when the manager has not seen the printer online with Klipper ready since it last
    * could; null while it can. A snapshot that `decidesSight` settles it (spec 4.1.4).
@@ -661,6 +663,19 @@ export class FarmRuntime {
 
   views(): PrinterView[] {
     return [...this.#entries.values()].map((entry) => this.#view(entry));
+  }
+
+  /**
+   * Records when the print of a start under way should end, null once the start is over. Before
+   * the printer reports a job this is all that says a print is on its way.
+   */
+  async noteStart(id: string, endsAt: Date | null): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined || entry.startEndsAt === endsAt) return;
+    await this.#enqueue(entry, async () => {
+      entry.startEndsAt = endsAt;
+      await this.#publish(entry);
+    });
   }
 
   view(id: string): PrinterView | null {
@@ -1662,6 +1677,7 @@ export class FarmRuntime {
       offlineNotified: false,
       unreachableSince: null,
       leftOnSince: null,
+      startEndsAt: null,
       sightLost,
       waitingSince,
       temperatures: new TemperatureHistory(),
@@ -2078,7 +2094,12 @@ export class FarmRuntime {
   }
 
   #view(entry: Entry): PrinterView {
-    const remainingS = estimateRemainingS(entry.snapshot.job);
+    const now = this.#deps.clock.now().getTime();
+    const startRemainingS =
+      entry.startEndsAt === null
+        ? null
+        : Math.max(0, Math.round((entry.startEndsAt.getTime() - now) / 1000));
+    const remainingS = estimateRemainingS(entry.snapshot.job) ?? startRemainingS;
     const state = technicalState(entry.snapshot, entry.runtime);
     const { finishedAt, needsCheck } = entry.runtime;
     const coolingS = this.#settings(entry).coolingMin.value * 60;
@@ -2106,8 +2127,7 @@ export class FarmRuntime {
       capabilities: entry.capabilities,
       cameras: entry.cameras,
       remainingS,
-      endsAt:
-        remainingS === null ? null : new Date(this.#deps.clock.now().getTime() + remainingS * 1000),
+      endsAt: remainingS === null ? null : new Date(now + remainingS * 1000),
       waitingSince: entry.waitingSince,
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,

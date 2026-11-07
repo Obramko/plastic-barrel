@@ -47,6 +47,7 @@ export {
   type PlannedVisit,
   type PlanOptions,
   planVisits,
+  printRuns,
   type ReadyAction,
   type ReadyEntry,
   readyEntriesOf,

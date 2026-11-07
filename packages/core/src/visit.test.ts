@@ -197,6 +197,13 @@ describe('nextVisits', () => {
     expect(names(plan.after)).toEqual(['Patches']);
   });
 
+  it('counts a print that warms up, and a start under way, by their end', () => {
+    const warming = view('Biscuit', 'heating', { remainingS: 30 * MIN });
+    const uploading = view('Oreo', 'idle', { remainingS: 40 * MIN });
+    const plan = nextVisits([warming, uploading], now, tolerance);
+    expect(names(plan.next)).toEqual(['Biscuit', 'Oreo']);
+  });
+
   it('ignores printers without an estimate', () => {
     const plan = nextVisits([view('Oreo', 'printing'), view('Biscuit', 'heating')], now, tolerance);
     expect(plan).toEqual({ next: null, after: null, idleWithinAllowance: [], blocked: [] });

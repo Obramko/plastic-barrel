@@ -90,6 +90,29 @@ describe('the start sequence', () => {
     });
   });
 
+  it('a start under way ends after the bed and the print, and says so until it prints', async () => {
+    const { id, sim } = await farm.addPrinter('Truffle');
+    expect(view(id).endsAt).toBeNull();
+    const startedAt = farm.t.clock.now().getTime();
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'preheating');
+    const { preheatMin } = farm.t.farm.printerSettings(id) ?? {};
+    const expected = startedAt + ((preheatMin?.value ?? 0) * 60 + plate.durationS) * 1000;
+    expect(view(id).endsAt?.getTime()).toBeGreaterThanOrEqual(expected);
+    expect(view(id).remainingS).toBeGreaterThan(plate.durationS);
+    await heatUp(sim, id);
+    await runState(runId, 'printing');
+    await until('the start to end', () => view(id).state === 'printing');
+  });
+
+  it('a start that fails leaves no end behind', async () => {
+    const { id } = await farm.addPrinter('Mochi');
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'preheating');
+    await farm.t.printStarts.cancel(runId, whiskers);
+    await until('the end to go', () => view(id).endsAt === null);
+  });
+
   it('a printer sharing a folder prints the file another printer sent', async () => {
     const shared = await farm.plateOf('Shared wand');
     const owner = await farm.addPrinter('Folder owner');

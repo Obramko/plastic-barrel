@@ -290,7 +290,7 @@ function OnMyWay({ locationId, plan, now }: { locationId: string; plan: VisitPla
 function firstEnd(printers: PrinterView[], locationId: string, now: Date): Date | null {
   const ends = printers
     .filter((printer) => printer.location.id === locationId)
-    .filter((printer) => printer.state === 'printing' && printer.endsAt !== null)
+    .filter((printer) => printer.state !== 'paused' && printer.endsAt !== null)
     .map((printer) => new Date(printer.endsAt as string))
     .filter((at) => at.getTime() > now.getTime())
     .sort((a, b) => a.getTime() - b.getTime());

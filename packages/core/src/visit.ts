@@ -174,6 +174,21 @@ export interface NearMiss {
   clearedAt: Date | null;
 }
 
+/**
+ * Whether a print runs or is on its way: it prints, it warms up inside its file, or a start of the
+ * manager's is under way, the one case where a printer with no job still has an end.
+ */
+export function printRuns(
+  printer: Pick<PrinterView, 'remainingS' | 'snapshot' | 'state'>,
+): boolean {
+  if (printer.state === 'printing') return true;
+  if (printer.state === 'paused') return false;
+  return (
+    printer.remainingS !== null ||
+    (printer.state === 'heating' && printer.snapshot.job.state === 'printing')
+  );
+}
+
 /** Whether the printer waits for a person now: a check, a plate to clear or a paused print. */
 export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'>): boolean {
   return (
@@ -246,7 +261,7 @@ export function readyEntriesOf(
       };
       // A paused print is a running one waiting for a spool, which a block leaves alone (5.11).
       (leftOut && printer.state !== 'paused' ? blocked : ready).push(entry);
-    } else if (printer.state === 'printing' && printer.remainingS !== null && !leftOut) {
+    } else if (printRuns(printer) && printer.remainingS !== null && !leftOut) {
       const end = now.getTime() + printer.remainingS * 1000;
       ready.push({
         id: printer.id,

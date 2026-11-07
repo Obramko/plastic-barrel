@@ -6,6 +6,7 @@ import {
   type FarmRuntime,
   type Presence,
   type PrinterView,
+  printRuns,
   type SchedulerInput,
   type SchedulerPrinter,
   type SchedulerPrinterState,
@@ -78,10 +79,7 @@ export function stateOf(view: PrinterView, now: Date): SchedulerPrinterState {
     reason,
     readyAt: waitingReadyAt(view, now),
   });
-  // `heating` also covers a print that has not moved yet while its heaters warm up: that one runs.
-  const printing =
-    view.state === 'printing' ||
-    (view.state === 'heating' && view.snapshot.job.state === 'printing');
+  const printing = printRuns(view);
   if (view.mode === 'manual') {
     if (printing) return busy(false);
     if (view.state === 'paused') return busy(true);

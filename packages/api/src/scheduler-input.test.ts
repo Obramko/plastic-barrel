@@ -9,11 +9,13 @@ function view(
   state: PrinterView['state'],
   job: 'printing' | 'standby',
   mode = 'auto',
+  remainingS: number | null = null,
 ): PrinterView {
   return {
     mode,
     state,
     needsCheck: null,
+    remainingS,
     endsAt: new Date('2026-10-31T12:00:00Z'),
     snapshot: { job: { state: job } },
   } as unknown as PrinterView;
@@ -31,6 +33,16 @@ describe('the scheduler state of a printer', () => {
       kind: 'unavailable',
       reason: 'heating_by_hand',
     });
+  });
+
+  it('a start under way is busy, whatever the printer does before the print', () => {
+    for (const state of ['heating', 'idle'] as const) {
+      expect(stateOf(view(state, 'standby', 'auto', 3600), now)).toMatchObject({
+        kind: 'busy',
+        endsAt: new Date('2026-10-31T12:00:00Z'),
+        paused: false,
+      });
+    }
   });
 
   it('says since when a plate or a check waits for a person', () => {
