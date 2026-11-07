@@ -1,4 +1,4 @@
-import type { PrinterView, SchedulerPlate } from '@plastic-barrel/core';
+import type { PrinterView, PrintRun, SchedulerPlate } from '@plastic-barrel/core';
 import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { StartRequest } from './print-start.ts';
@@ -350,6 +350,53 @@ describe('the start sequence', () => {
     });
     read.mockRestore();
     await runState(runId, 'printing');
+  });
+
+  describe('in the step to starting', () => {
+    /** Runs `act` once, inside the step: the run reads `starting` and the step is not over. */
+    function whileStepping(runId: string, act: (run: PrintRun) => void): void {
+      let done = false;
+      farm.t.hooks.runChanged.tapPromise(`step of ${runId}`, async (change) => {
+        if (change.runId !== runId || done) return;
+        const run = await farm.t.runs.get(runId);
+        if (run?.state !== 'starting') return;
+        done = true;
+        act(run);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+
+    it('a cancel that read the run a moment before is too late', async () => {
+      const { id, sim } = await farm.addPrinter('Nermal');
+      const runId = await farm.t.printStarts.start(request(id));
+      let cancelling: Promise<void> | undefined;
+      whileStepping(runId, (run) => {
+        const read = vi.spyOn(farm.t.runs, 'get');
+        read.mockResolvedValueOnce({ ...run, state: 'preheating' });
+        cancelling = farm.t.printStarts.cancel(runId, whiskers);
+        cancelling.catch(() => undefined);
+        read.mockRestore();
+      });
+      await heatUp(sim, id);
+      await until('the cancel', () => cancelling !== undefined);
+      await expect(cancelling).rejects.toMatchObject({ code: 'too_late' });
+      await runState(runId, 'printing');
+      expect(sim.printStarts).toEqual(['Wand handles x4.gcode']);
+    });
+
+    it('an emergency stop still holds the print back', async () => {
+      const { id, sim } = await farm.addPrinter('Arlene');
+      const runId = await farm.t.printStarts.start(request(id));
+      let stopping: Promise<void> | undefined;
+      whileStepping(runId, () => {
+        stopping = farm.t.printStarts.emergencyStop(id, whiskers);
+      });
+      await heatUp(sim, id);
+      await until('the stop', () => stopping !== undefined);
+      await stopping;
+      expect(sim.printStarts).toEqual([]);
+      expect(await farm.t.runs.get(runId)).toMatchObject({ outcome: 'cancelled' });
+    });
   });
 
   it('a one-off file on Luna starts without an upload and its run has no version', async () => {

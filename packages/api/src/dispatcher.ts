@@ -249,10 +249,12 @@ export class MoonrakerDispatcher implements Dispatcher {
     const adapter = await this.#writer(printerId);
     if (adapter.startPrint === undefined) throw new StartRefused('This printer takes no prints');
     const run = await this.#openRun(printerId);
+    const recorded = new Set([...(await printerFiles.paths(printerId)), ...also]);
+    // The last moment to cancel: a run that reads `starting` is the printer's (spec 5.7).
+    signal?.throwIfAborted();
     await runs.setState(run.id, 'starting', clock.now());
     await this.#raise(run.id, printerId);
-    const recorded = new Set([...(await printerFiles.paths(printerId)), ...also]);
-    signal?.throwIfAborted();
+    halted?.throwIfAborted();
     const prints = (view: PrinterView) =>
       view.snapshot.job.state === 'printing' && view.snapshot.job.filename === path;
     const klipperDown = `${path} did not start: Klipper shut down`;
