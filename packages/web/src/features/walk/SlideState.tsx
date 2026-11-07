@@ -9,6 +9,7 @@ import { TILE_HEIGHT, TileBody, useTilePadding } from '../farm/PrinterTile.tsx';
 import { OUT_OF_SERVICE_TILE, useCheckReason } from '../farm/states.tsx';
 import { EmergencyStop } from '../printer/EmergencyStop.tsx';
 import { KlipperRestart } from '../printer/KlipperRestart.tsx';
+import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { SlideActions } from './SlideActions.tsx';
 import { SlidePrint } from './SlidePrint.tsx';
 
@@ -46,6 +47,7 @@ export function SlideState({
         size="lg"
         onAsking={onAsking}
       />
+      <PrinterSays printer={printer} />
       {filename !== null && (
         <dl className="m-0 flex flex-col gap-0.5">
           <dt className="text-meta text-muted">

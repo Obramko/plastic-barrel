@@ -40,6 +40,8 @@ export interface RunSpoolChange {
 export interface RunOverrides {
   block: { id: string; note: string } | null;
   overBudget: boolean;
+  /** A person started over heat with nothing behind it; absent on runs from before it existed. */
+  strayHeat?: boolean;
 }
 
 /** One print on one printer (spec 4.1). A one-off print has a path, no version and no allocation. */
@@ -98,6 +100,9 @@ export function followJob(
   }
   if (job.state === 'printing' || job.state === 'paused') {
     return job.state === run.state ? null : { state: job.state };
+  }
+  if (job.state === 'error' && job.message !== null) {
+    return { state: 'ended', outcome: 'error', reason: job.message };
   }
   return { state: 'ended', outcome: job.state };
 }

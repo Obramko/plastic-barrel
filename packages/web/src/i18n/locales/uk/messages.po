@@ -493,6 +493,10 @@ msgstr "{models, plural, one {# модель} few {# моделі} many {# мо�
 msgid "{name} comes back without a place and needs a check before it prints on its own."
 msgstr "{name} повернеться без місця, і перед самостійним друком його треба перевірити."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "{name} has heaters on and no print: {heaters}."
+msgstr "На {name} увімкнені нагрівачі, але друку немає: {heaters}."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "{name} has no known filament"
 msgstr "Для {name} невідомий філамент"
@@ -517,6 +521,10 @@ msgstr "{name} друкує. Дочекайтеся кінця друку, по�
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 msgstr "{name} зникне з ферми. Його історія залишиться, а з архіву принтер можна відновити."
 
+#: src/features/printer/PrinterSays.tsx
+msgid "{name} says:"
+msgstr "{name} каже:"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "Налаштування {name}"
@@ -536,6 +544,10 @@ msgstr "{name} не встигне: закінчує о {ends}."
 #: src/features/printing/RunHistory.tsx
 msgid "{name}, no plate"
 msgstr "{name}, без плити"
+
+#: src/features/printing/StrayHeat.tsx
+msgid "{name}: {target} °C"
+msgstr "{name}: {target} °C"
 
 #: src/features/files/UploadButton.tsx
 msgid "{name}: {why}"
@@ -803,6 +815,10 @@ msgstr "{start} – {end}"
 #: src/features/blocks/BlocksPage.tsx
 msgid "{start} until lifted"
 msgstr "{start}, доки не знімуть"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "{subject} started a print over heaters left on"
+msgstr "Друк запущено попри ввімкнені нагрівачі: {subject}"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{takenAt} · removed"
@@ -1308,6 +1324,10 @@ msgstr "Друк може продовжитися на будь-якому фі
 #: src/features/blocks/BlockDialog.tsx
 msgid "A print may still run after it begins for, min"
 msgstr "Друк може тривати після початку ще, хв"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "A print started over heaters left on"
+msgstr "Друк запущено попри ввімкнені нагрівачі"
 
 #: src/features/printer/HealthPanel.tsx
 msgid "A print started over the power budget"
@@ -2124,10 +2144,14 @@ msgstr "стіл"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/models/ModelDialog.tsx
-#: src/features/printer/panels.tsx
+#: src/features/printer/heaterName.ts
 #: src/features/printer/TemperatureChart.tsx
 msgid "Bed"
 msgstr "Стіл"
+
+#: src/features/printer/heaterName.ts
+msgid "Bed {zone} zone"
+msgstr "Зона столу {zone}"
 
 #: src/features/notifications/kinds.tsx
 msgid "Bed deviation {deviation} mm, limit {limit} (controlled measurement)"
@@ -4500,6 +4524,19 @@ msgid "Heaters"
 msgstr "Нагрівачі"
 
 #: src/features/farm/states.tsx
+#: src/features/printing/StrayHeat.tsx
+msgid "Heaters on, no print"
+msgstr "Нагрівачі ввімкнені, друку немає"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Heaters turned off"
+msgstr "Нагрівачі вимкнено"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Heaters turned off by {subject}"
+msgstr "Нагрівачі вимкнено: {subject}"
+
+#: src/features/farm/states.tsx
 msgid "Heating"
 msgstr "Гріється"
 
@@ -4777,6 +4814,10 @@ msgstr "простій, заощаджений проти верхньої пл�
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "Якщо піти без збереження, зміни пропадуть."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Ignore and start"
+msgstr "Ігнорувати й запустити"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Import"
@@ -6291,6 +6332,10 @@ msgstr "Філаментів ще нема: привʼяжіть один, що�
 msgid "No file: cannot print yet"
 msgstr "Без файлу: друкувати ще не можна"
 
+#: src/app/api.ts
+msgid "No heater of this printer is on."
+msgstr "На цьому принтері не ввімкнено жодного нагрівача."
+
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
@@ -6787,7 +6832,11 @@ msgstr "Сповіщення, що надходять у межах цього �
 msgid "Now"
 msgstr "Зараз"
 
-#: src/features/printer/panels.tsx
+#: src/features/printing/StrayHeat.tsx
+msgid "Now on: {heaters}. Every heater of the printer goes off, whoever set it."
+msgstr "Зараз увімкнено: {heaters}. Вимкнуться всі нагрівачі принтера, хоч би хто їх увімкнув."
+
+#: src/features/printer/heaterName.ts
 #: src/features/printer/TemperatureChart.tsx
 msgid "Nozzle"
 msgstr "Сопло"
@@ -7095,6 +7144,10 @@ msgstr "Яскравість мають лише піни, які вміють �
 #: src/features/settings/LightFields.tsx
 msgid "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
 msgstr "Лише адреси в приватних мережах: 10.x, 172.16-31.x, 192.168.x."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Only an admin can start over them."
+msgstr "Лише адміністратор може запустити попри них."
 
 #: src/features/printing/StartOverrides.tsx
 msgid "Only an admin can start through a print block. Ask one, or start later."
@@ -10166,6 +10219,10 @@ msgid "The printer did not report its lights. Type the name."
 msgstr "Принтер не повідомив про своє світло. Введіть назву."
 
 #: src/app/api.ts
+msgid "The printer did not take the command. Its heaters may still be on."
+msgstr "Принтер не прийняв команду. Нагрівачі можуть бути ще ввімкнені."
+
+#: src/app/api.ts
 msgid "The printer did not take the file. Try again in a moment."
 msgstr "Принтер не прийняв файл. Спробуйте ще раз за хвилину."
 
@@ -10427,6 +10484,10 @@ msgstr "Сервер не прийняв запит. Перевірте поля
 #: src/app/api.ts
 msgid "The server did not accept this value. Check the field."
 msgstr "Сервер не прийняв це значення. Перевірте поле."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "The server did not answer."
+msgstr "Сервер не відповів."
 
 #: src/features/printer/EmergencyStop.tsx
 msgid "The server did not answer. Switch the printer off at the machine."
@@ -10957,6 +11018,10 @@ msgstr "Ця плита зараз не може друкуватися на {pr
 msgid "This plate has versions. Archive it instead."
 msgstr "Ця плита має версії. Натомість заархівуйте її."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "This print’s bed target, if it has one, replaces the one set. Recorded on the print and in {printerName}’s log."
+msgstr "Температура столу для цього друку, якщо вона є, замінить задану. Записується в друк і в журнал {printerName}."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
 msgstr "У цього принтера не налаштована сітка столу, тому стіл не можна виміряти."
@@ -11171,10 +11236,22 @@ msgstr "Спробувати ще раз"
 msgid "Try again later."
 msgstr "Спробуйте пізніше."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "Turn off"
+msgstr "Вимкнути"
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Turn off the heaters of {name}?"
+msgstr "Вимкнути нагрівачі на {name}?"
+
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/texts.ts
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Вимкніть те, чим ферма не користується. Вимкнена можливість зникає з меню й екранів."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Turn the heaters off"
+msgstr "Вимкнути нагрівачі"
 
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx

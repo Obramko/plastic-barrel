@@ -392,4 +392,27 @@ describe('the start sequence', () => {
     await runState(runId, 'printing');
     expect(sim.sentScripts).toEqual([]);
   });
+
+  it('over stray heat, a file without a bed temperature starts and the target stays', async () => {
+    const { id, sim } = await farm.addPrinter('Luna 5');
+    sim.setStatus({ heater_bed: { target: 70 } });
+    await until('the heat', () => view(id).state === 'heating');
+    sim.files.put('calibration-cube.gcode', new Uint8Array(8));
+    const [entry] = await (farm.t.farm.adapter(id)?.gcodeDirectory?.('') ?? Promise.resolve([]));
+    const runId = await farm.t.printStarts.start(
+      request(id, {
+        target: {
+          kind: 'file',
+          path: 'calibration-cube.gcode',
+          sizeBytes: 8,
+          modifiedAt: entry?.modifiedAt ?? new Date(0),
+          bedTempC: null,
+        },
+        overHeat: { by: 'whiskers' },
+      }),
+    );
+    await runState(runId, 'printing');
+    expect(sim.sentScripts).toEqual([]);
+    expect(view(id).snapshot.heaters[0]?.target).toBe(70);
+  });
 });

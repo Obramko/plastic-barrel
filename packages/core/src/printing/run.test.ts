@@ -43,10 +43,27 @@ function job(state: JobState, filename: string | null = PATH): JobSnapshot {
     printDurationS: null,
     estimatedTotalS: null,
     pauseCause: null,
+    message: null,
   };
 }
 
 describe('followJob', () => {
+  it('a job in error gives the run the printer’s own words as its reason', () => {
+    const failed = { ...job('error'), message: 'Probe samples exceed samples_tolerance' };
+    expect(followJob(run('printing'), failed, 'online')).toEqual({
+      state: 'ended',
+      outcome: 'error',
+      reason: 'Probe samples exceed samples_tolerance',
+    });
+  });
+
+  it('a job in error that says nothing ends the run without a reason', () => {
+    expect(followJob(run('printing'), job('error'), 'online')).toEqual({
+      state: 'ended',
+      outcome: 'error',
+    });
+  });
+
   it('a starting run prints once the printer reports its path', () => {
     expect(followJob(run('starting'), job('printing'), 'online')).toEqual({ state: 'printing' });
   });

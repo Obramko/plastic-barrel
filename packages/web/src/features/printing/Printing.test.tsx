@@ -66,6 +66,7 @@ function preview(change: Record<string, unknown> = {}) {
     power: { free: true, source: 'Cat room socket' },
     hurdles: [],
     refusals: [],
+    strayHeat: false,
     batches: [
       batch('Cat wands', 2, HANDLE),
       batch('Cat wands', 3, HANDLE),
@@ -137,6 +138,8 @@ function open(
     if (path === `/api/printers/${LUNA}/print`) {
       return { status: 202, body: { runId: 'run-1' } };
     }
+    if (path === `/api/printers/${LUNA}/heaters-off`) return { status: 204 };
+    if (path === '/api/print-runs') return { status: 200, body: [] };
     if (path === `/api/printers/${LUNA}/gcode-files`) {
       return {
         status: 200,
@@ -185,6 +188,124 @@ const printBody = (fetch: ReturnType<typeof open>['fetch']) =>
 
 beforeEach(() => {
   localStorage.clear();
+});
+
+const heater = (id: string, kind: 'bed' | 'extruder', target: number) => ({
+  id,
+  kind,
+  temperature: 68.4,
+  target,
+  power: 0.3,
+  maxPower: 1,
+});
+
+/** A printer whose job stopped in a bed mesh, its plate cleared, one bed zone still at 70 °C. */
+function leftHeating() {
+  const { snapshot } = printer();
+  return {
+    state: 'heating' as const,
+    snapshot: {
+      ...snapshot,
+      heaters: [
+        heater('heater_bed', 'bed', 0),
+        heater('heater_generic heater_bed_outer', 'bed', 70),
+        heater('extruder', 'extruder', 0),
+      ],
+      job: {
+        ...snapshot.job,
+        state: 'error',
+        message: 'Probe samples exceed samples_tolerance',
+      },
+    },
+  };
+}
+
+const refusedForHeat = { refusals: ['heating'], strayHeat: true };
+
+describe('a printer left heating after a failed job', () => {
+  const startOnLuna = { startWithVersion: WANDS };
+
+  it('the dialog says what the printer said and which heater holds a target', async () => {
+    open({ view: leftHeating(), preview: refusedForHeat, props: startOnLuna });
+    expect(await screen.findByText(/Bed outer zone: 70 °C/)).toBeInTheDocument();
+    expect(screen.getByText(/Probe samples exceed samples_tolerance/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start printing' })).toBeDisabled();
+  });
+
+  it('Turn the heaters off asks, then sends it', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ view: leftHeating(), preview: refusedForHeat, props: startOnLuna });
+    await user.click(await screen.findByRole('button', { name: 'Turn the heaters off' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Turn off the heaters of Luna?' });
+    expect(fetch.calls.some((call) => call.path.endsWith('/heaters-off'))).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Turn off' }));
+    await waitFor(() =>
+      expect(fetch.calls.some((call) => call.path.endsWith('/heaters-off'))).toBe(true),
+    );
+  });
+
+  it('someone who may not operate the printer gets no button', async () => {
+    open({
+      view: leftHeating(),
+      preview: refusedForHeat,
+      props: startOnLuna,
+      permissions: ['printers.view', 'prints.start'],
+    });
+    await screen.findByText(/Bed outer zone: 70 °C/);
+    expect(screen.queryByRole('button', { name: 'Turn the heaters off' })).toBeNull();
+  });
+
+  it('Ignore and start needs an admin and tells who else to ask', async () => {
+    open({ view: leftHeating(), preview: refusedForHeat, props: startOnLuna });
+    await screen.findByText(/Bed outer zone: 70 °C/);
+    expect(screen.queryByRole('checkbox', { name: /Ignore and start/ })).toBeNull();
+    expect(screen.getByText(/Only an admin can start over them/)).toBeInTheDocument();
+  });
+
+  it('an admin ignores it: the warning stays and the start goes out with overrideHeat', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({
+      view: leftHeating(),
+      preview: refusedForHeat,
+      props: startOnLuna,
+      permissions: [...STAFF, 'prints.override'],
+    });
+    await user.click(await screen.findByRole('checkbox', { name: /Ignore and start/ }));
+    expect(screen.getByText(/Bed outer zone: 70 °C/)).toBeInTheDocument();
+    expect(screen.getByText(/Probe samples exceed samples_tolerance/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Start printing' }));
+    await waitFor(() => expect(printBody(fetch)).toMatchObject({ overrideHeat: true }));
+  });
+
+  it('a start that does not ignore anything sends no overrideHeat', async () => {
+    const user = userEvent.setup();
+    const { fetch } = open({ props: startOnLuna });
+    await user.click(await screen.findByRole('button', { name: 'Start printing' }));
+    await waitFor(() => expect(printBody(fetch)).toBeDefined());
+    expect(printBody(fetch)).not.toHaveProperty('overrideHeat');
+  });
+
+  it('the check window says what the printer said and offers the way out too', async () => {
+    open({
+      view: { ...leftHeating(), state: 'awaiting_clear', needsCheck: { reason: 'print_failed' } },
+      props: startOnLuna,
+    });
+    await screen.findByRole('heading', { name: 'Before printing on Luna' });
+    expect(screen.getByText(/Probe samples exceed samples_tolerance/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Turn the heaters off' })).toBeInTheDocument();
+  });
+
+  it('a print that heats keeps its refusal with no way past it', async () => {
+    open({
+      view: { state: 'heating' },
+      preview: { refusals: ['heating'], strayHeat: false },
+      props: startOnLuna,
+      permissions: [...STAFF, 'prints.override'],
+    });
+    await screen.findByText('Luna is heating for something else.');
+    expect(screen.queryByRole('button', { name: 'Turn the heaters off' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Ignore and start/ })).toBeNull();
+  });
 });
 
 describe('printing from a printer’s page', () => {

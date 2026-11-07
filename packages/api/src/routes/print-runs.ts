@@ -73,6 +73,7 @@ const RunSchema = Type.Object({
   overrides: Type.Object({
     block: Nullable(Type.Object({ id: Type.String(), note: Type.String() })),
     overBudget: Type.Boolean(),
+    strayHeat: Type.Optional(Type.Boolean()),
   }),
   reachedAt: Type.Record(Type.String(), DateTime),
   settledAt: Nullable(DateTime),

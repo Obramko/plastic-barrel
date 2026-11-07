@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { printersQuery } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
@@ -82,6 +82,16 @@ export function PrintFlow({ printerId, onClose, startWithFile, startWithVersion 
   useEffect(() => {
     if (target !== null && waits) setSawWait(true);
   }, [target, waits]);
+
+  // What stands in the way of a start follows the printer, such as heaters turned off from here.
+  const state = printer?.state;
+  const stateSeen = useRef(state);
+  useEffect(() => {
+    const seen = stateSeen.current;
+    stateSeen.current = state;
+    if (seen === undefined || seen === state) return;
+    void client.invalidateQueries({ queryKey: PRINT_START_KEY });
+  }, [state, client]);
 
   useEffect(() => {
     if (!reading) return;

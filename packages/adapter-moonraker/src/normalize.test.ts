@@ -64,6 +64,7 @@ describe('toSnapshot', () => {
       printDurationS: 600,
       estimatedTotalS: 3600,
       pauseCause: null,
+      message: null,
     });
   });
 
@@ -159,6 +160,30 @@ describe('axis limits', () => {
     const gone = { ...meta, connection: 'unreachable' as const, klippy: null };
     expect(toSnapshot({ toolhead }, gone).axisLimits).toBeNull();
     expect(toSnapshot({ toolhead }, { ...meta, klippy: 'shutdown' }).axisLimits).toBeNull();
+  });
+});
+
+describe('what the printer says', () => {
+  it('keeps the words of print_stats and of M117 as the printer wrote them', () => {
+    const snapshot = toSnapshot(
+      {
+        print_stats: { state: 'error', message: 'Probe samples exceed samples_tolerance' },
+        display_status: { message: '  Purring: wait  ' },
+      },
+      meta,
+    );
+    expect(snapshot.job.message).toBe('Probe samples exceed samples_tolerance');
+    expect(snapshot.displayMessage).toBe('  Purring: wait  ');
+  });
+
+  it('reads an empty message, and none at all, as nothing said', () => {
+    const empty = toSnapshot(
+      { print_stats: { message: '' }, display_status: { message: null } },
+      meta,
+    );
+    expect(empty.job.message).toBeNull();
+    expect(empty.displayMessage).toBeNull();
+    expect(toSnapshot({}, meta).displayMessage).toBeNull();
   });
 });
 

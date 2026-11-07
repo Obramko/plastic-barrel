@@ -493,6 +493,10 @@ msgstr "{models, plural, one {# model} other {# models}}"
 msgid "{name} comes back without a place and needs a check before it prints on its own."
 msgstr "{name} comes back without a place and needs a check before it prints on its own."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "{name} has heaters on and no print: {heaters}."
+msgstr "{name} has heaters on and no print: {heaters}."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "{name} has no known filament"
 msgstr "{name} has no known filament"
@@ -517,6 +521,10 @@ msgstr "{name} is printing. Wait for the print to finish, then archive it."
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 msgstr "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 
+#: src/features/printer/PrinterSays.tsx
+msgid "{name} says:"
+msgstr "{name} says:"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "{name} settings"
@@ -536,6 +544,10 @@ msgstr "{name} will not end in time: it ends at {ends}."
 #: src/features/printing/RunHistory.tsx
 msgid "{name}, no plate"
 msgstr "{name}, no plate"
+
+#: src/features/printing/StrayHeat.tsx
+msgid "{name}: {target} °C"
+msgstr "{name}: {target} °C"
 
 #: src/features/files/UploadButton.tsx
 msgid "{name}: {why}"
@@ -803,6 +815,10 @@ msgstr "{start} – {end}"
 #: src/features/blocks/BlocksPage.tsx
 msgid "{start} until lifted"
 msgstr "{start} until lifted"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "{subject} started a print over heaters left on"
+msgstr "{subject} started a print over heaters left on"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "{takenAt} · removed"
@@ -1308,6 +1324,10 @@ msgstr "A print may continue on any filament when a spool runs out."
 #: src/features/blocks/BlockDialog.tsx
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "A print started over heaters left on"
+msgstr "A print started over heaters left on"
 
 #: src/features/printer/HealthPanel.tsx
 msgid "A print started over the power budget"
@@ -2124,10 +2144,14 @@ msgstr "bed"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/models/ModelDialog.tsx
-#: src/features/printer/panels.tsx
+#: src/features/printer/heaterName.ts
 #: src/features/printer/TemperatureChart.tsx
 msgid "Bed"
 msgstr "Bed"
+
+#: src/features/printer/heaterName.ts
+msgid "Bed {zone} zone"
+msgstr "Bed {zone} zone"
 
 #: src/features/notifications/kinds.tsx
 msgid "Bed deviation {deviation} mm, limit {limit} (controlled measurement)"
@@ -4500,6 +4524,19 @@ msgid "Heaters"
 msgstr "Heaters"
 
 #: src/features/farm/states.tsx
+#: src/features/printing/StrayHeat.tsx
+msgid "Heaters on, no print"
+msgstr "Heaters on, no print"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Heaters turned off"
+msgstr "Heaters turned off"
+
+#: src/features/printer/HealthPanel.tsx
+msgid "Heaters turned off by {subject}"
+msgstr "Heaters turned off by {subject}"
+
+#: src/features/farm/states.tsx
 msgid "Heating"
 msgstr "Heating"
 
@@ -4777,6 +4814,10 @@ msgstr "idle time saved against the top plate"
 #: src/ui/unsavedChanges.tsx
 msgid "If you leave without saving, the changes are lost."
 msgstr "If you leave without saving, the changes are lost."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Ignore and start"
+msgstr "Ignore and start"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Import"
@@ -6291,6 +6332,10 @@ msgstr "No filaments yet: link one so spools of it count as this colour."
 msgid "No file: cannot print yet"
 msgstr "No file: cannot print yet"
 
+#: src/app/api.ts
+msgid "No heater of this printer is on."
+msgstr "No heater of this printer is on."
+
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "No heaters reported yet."
@@ -6787,7 +6832,11 @@ msgstr "Notifications that arrive this close together go to a chat as one messag
 msgid "Now"
 msgstr "Now"
 
-#: src/features/printer/panels.tsx
+#: src/features/printing/StrayHeat.tsx
+msgid "Now on: {heaters}. Every heater of the printer goes off, whoever set it."
+msgstr "Now on: {heaters}. Every heater of the printer goes off, whoever set it."
+
+#: src/features/printer/heaterName.ts
 #: src/features/printer/TemperatureChart.tsx
 msgid "Nozzle"
 msgstr "Nozzle"
@@ -7095,6 +7144,10 @@ msgstr "Only a pin that can dim has brightness."
 #: src/features/settings/LightFields.tsx
 msgid "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
 msgstr "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Only an admin can start over them."
+msgstr "Only an admin can start over them."
 
 #: src/features/printing/StartOverrides.tsx
 msgid "Only an admin can start through a print block. Ask one, or start later."
@@ -10166,6 +10219,10 @@ msgid "The printer did not report its lights. Type the name."
 msgstr "The printer did not report its lights. Type the name."
 
 #: src/app/api.ts
+msgid "The printer did not take the command. Its heaters may still be on."
+msgstr "The printer did not take the command. Its heaters may still be on."
+
+#: src/app/api.ts
 msgid "The printer did not take the file. Try again in a moment."
 msgstr "The printer did not take the file. Try again in a moment."
 
@@ -10427,6 +10484,10 @@ msgstr "The server did not accept the request. Check the fields."
 #: src/app/api.ts
 msgid "The server did not accept this value. Check the field."
 msgstr "The server did not accept this value. Check the field."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "The server did not answer."
+msgstr "The server did not answer."
 
 #: src/features/printer/EmergencyStop.tsx
 msgid "The server did not answer. Switch the printer off at the machine."
@@ -10957,6 +11018,10 @@ msgstr "This plate cannot print on {printerName} now."
 msgid "This plate has versions. Archive it instead."
 msgstr "This plate has versions. Archive it instead."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "This print’s bed target, if it has one, replaces the one set. Recorded on the print and in {printerName}’s log."
+msgstr "This print’s bed target, if it has one, replaces the one set. Recorded on the print and in {printerName}’s log."
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
 msgstr "This printer has no bed mesh set up, so its bed cannot be measured."
@@ -11171,10 +11236,22 @@ msgstr "Try again"
 msgid "Try again later."
 msgstr "Try again later."
 
+#: src/features/printing/StrayHeat.tsx
+msgid "Turn off"
+msgstr "Turn off"
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Turn off the heaters of {name}?"
+msgstr "Turn off the heaters of {name}?"
+
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/texts.ts
 msgid "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
 msgstr "Turn off what this farm does not use. A switched-off feature leaves the menu and the screens."
+
+#: src/features/printing/StrayHeat.tsx
+msgid "Turn the heaters off"
+msgstr "Turn the heaters off"
 
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx

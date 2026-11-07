@@ -3,17 +3,20 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Input, Label, SearchField } from 'react-aria-components';
-import { useApi } from '../../app/api.ts';
+import { type PrinterView, useApi } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
+import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { type PlateChoice, printerPlatesQuery } from './queries.ts';
 import { useRefusalText } from './refusals.ts';
+import { useHeatingText } from './StrayHeat.tsx';
+import { useStrayHeat } from './useOpenRuns.ts';
 
 export interface PlatePickerProps {
-  printer: { id: string; name: string };
+  printer: PrinterView;
   onPick: (choice: PlateChoice) => void;
   onPickPlate: (plateId: string) => void;
   onPrintOnce: (file: { path: string; sizeBytes: number; modifiedAt: string }) => void;
@@ -87,6 +90,8 @@ export function PlatePicker({
   const api = useApi();
   const printerName = printer.name;
   const refusalText = useRefusalText(printerName);
+  const heatingText = useHeatingText(printer);
+  const stray = useStrayHeat()(printer);
   const plates = useQuery(printerPlatesQuery(api, printer.id));
   const [search, setSearch] = useState('');
   const [filesOpen, setFilesOpen] = useState(false);
@@ -105,9 +110,10 @@ export function PlatePicker({
       wide
     >
       <div className="flex min-w-0 flex-col gap-4">
+        <PrinterSays printer={printer} />
         {refusals.map((refusal) => (
           <Alert key={refusal} tone="warning">
-            {refusalText(refusal)}
+            {refusal === 'heating' ? heatingText(stray) : refusalText(refusal)}
             {refusal === 'print_writes_off' && (
               <>
                 {' '}

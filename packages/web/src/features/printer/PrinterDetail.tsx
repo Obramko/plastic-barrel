@@ -24,6 +24,7 @@ import { PrintFlow } from '../printing/PrintFlow.tsx';
 import { RunHistory } from '../printing/RunHistory.tsx';
 import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
+import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
@@ -34,6 +35,7 @@ import { HostPanel } from './HostPanel.tsx';
 import { KlipperRestart } from './KlipperRestart.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 import { OtherPrinters } from './OtherPrinters.tsx';
+import { PrinterSays } from './PrinterSays.tsx';
 import {
   HeatersPanel,
   NeedsCheckPanel,
@@ -247,10 +249,12 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
         </TabList>
         <LastKnown>
           <TabPanel id="overview" className={PAGE_TAB_PANEL_CLASS}>
+            <PrinterSays printer={printer} />
             <RunStatus printer={printer} />
             <ActiveWarnings printer={printer} />
             <NeedsCheckPanel printer={printer} canOperate={canOperate} />
             <PlateClearPanel printer={printer} canOperate={canOperate} />
+            <StrayHeatPanel printer={printer} />
             <PrintPanel printer={printer} now={now} />
             <Cameras printer={printer} />
             <div className="grid items-start gap-6 desk:grid-cols-2">

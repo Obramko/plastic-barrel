@@ -7,6 +7,7 @@ import {
   type FarmRuntime,
   fileProfileNote,
   fileStartRefusals,
+  heatersOffRefusal,
   type LotFilament,
   objectOutlines,
   orderAccepts,
@@ -25,6 +26,7 @@ import {
   spoolWarnings,
   startHurdles,
   startRefusals,
+  strayHeat,
 } from '@plastic-barrel/core';
 import type {
   ColourRepository,
@@ -151,6 +153,10 @@ const Preview = Type.Object({
   hurdles: Hurdles,
   refusals: Refusals,
   bedOverrun: Overrun,
+  strayHeat: Type.Boolean({
+    description:
+      'Whether a heater keeps a target with no job and no run behind it. Such a `heating` refusal gives way to `POST /api/printers/{id}/heaters-off`, or to `overrideHeat` on a start.',
+  }),
   batches: Type.Array(
     Type.Object({
       orderId: Type.String(),
@@ -185,6 +191,12 @@ const Common = {
   spool: Nullable(Type.Object({ save: Type.Boolean() })),
   overrideBlock: Type.Boolean(),
   power: Type.Union([Type.Literal('wait'), Type.Literal('over_budget')]),
+  overrideHeat: Type.Optional(
+    Type.Boolean({
+      description:
+        'Starts over stray heat as on an idle printer: the bed target of the start replaces the one set. Needs `prints.override`, and goes past no other refusal.',
+    }),
+  ),
 };
 const StartBody = Type.Union([
   Type.Object({
@@ -244,6 +256,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   async function versionRefusals(
     view: PrinterView,
     versionId: string,
+    ignoreStrayHeat = false,
   ): Promise<{ refusals: StartRefusal[]; bedOverrun: BedOverrun | null }> {
     const version = await deps.plates.version(versionId);
     const plate = version === null ? null : await deps.plates.get(version.plateId);
@@ -267,6 +280,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       },
       openRun: open !== null,
       writesAllowed,
+      ignoreStrayHeat,
     });
     const overrun =
       profile === null
@@ -281,12 +295,15 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
     return versionId === null ? noVersion('not_printable') : versionRefusals(view, versionId);
   }
 
-  async function printerRefusals(view: PrinterView): Promise<StartRefusal[]> {
+  async function printerRefusals(
+    view: PrinterView,
+    ignoreStrayHeat = false,
+  ): Promise<StartRefusal[]> {
     const [open, writesAllowed] = await Promise.all([
       deps.runs.open(view.id),
       deps.writesAllowed(view.id),
     ]);
-    return fileStartRefusals({ view, openRun: open !== null, writesAllowed });
+    return fileStartRefusals({ view, openRun: open !== null, writesAllowed, ignoreStrayHeat });
   }
 
   function blockOf(view: PrinterView) {
@@ -407,6 +424,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         block: blockOf(view),
         power: powerOf(view),
         hurdles: startHurdles(view) as StartHurdle[],
+        strayHeat: strayHeat(view, (await deps.runs.open(view.id)) !== null),
       };
       if (path !== undefined) {
         let file: Awaited<ReturnType<typeof listedFile>>;
@@ -596,13 +614,55 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   );
 
   api.post(
+    '/api/printers/:id/heaters-off',
+    {
+      config: { permission: 'printers.operate' },
+      schema: {
+        tags,
+        description:
+          'Switches off every heater of the printer, extra bed zones included, whoever set it. Only for heat with nothing behind it: a target left after a failed job, or one set by hand. Answers 204 once the printer took it, and the printer log names the person. 409 `printing`, `paused` or `start_in_progress` when a job or a run needs the heat, `not_heating` when no heater has a target, `offline` when Klipper cannot be reached, `print_writes_off` on a server that may not write to this printer; 502 `heaters_off_failed` when the printer did not take it.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody, 502: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const view = deps.farm.view(id);
+      if (view === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      if (!(await deps.writesAllowed(id))) {
+        return reply
+          .code(409)
+          .send(fail('print_writes_off', 'This server may not write to this printer'));
+      }
+      const refusal = heatersOffRefusal(view, (await deps.runs.open(id)) !== null);
+      if (refusal !== null) {
+        return reply.code(409).send(fail(refusal, `Refused: ${refusal}`));
+      }
+      try {
+        await deps.printStarts.heatersOff(id, request.principal?.username ?? null);
+      } catch (error) {
+        if (error instanceof StartConflict) {
+          return reply.code(409).send(fail(error.code, error.message));
+        }
+        request.log.error({ err: error, printerId: id }, 'Switching the heaters off failed');
+        return reply
+          .code(502)
+          .send(fail('heaters_off_failed', 'The printer did not take the command'));
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
     '/api/printers/:id/print',
     {
       config: { permission: 'prints.start' },
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version with its allocation, or a file on the printer once. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared` or `print_blocked`; 403 `override_needed` when `overrideBlock`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list.',
+          'Starts a print by hand (M2b spec 5): a version with its allocation, or a file on the printer once. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared` or `print_blocked`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list.',
         params: IdParams,
         body: StartBody,
         response: {
@@ -621,8 +681,9 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       }
       const { body, principal } = request;
       const allowed = (permission: string) => principal?.permissions.has(permission) === true;
-      const { overrideBlock, power, spool } = body;
-      if ((overrideBlock || power === 'over_budget') && !allowed('prints.override')) {
+      const { overrideBlock, power, spool, overrideHeat = false } = body;
+      const overrides = overrideBlock || overrideHeat || power === 'over_budget';
+      if (overrides && !allowed('prints.override')) {
         return reply.code(403).send(fail('override_needed', 'This needs prints.override'));
       }
       if (spool?.save === true && !allowed('filaments.map')) {
@@ -638,8 +699,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       }
       const refusals =
         version === null
-          ? await printerRefusals(view)
-          : (await versionRefusals(view, version.id)).refusals;
+          ? await printerRefusals(view, overrideHeat)
+          : (await versionRefusals(view, version.id, overrideHeat)).refusals;
       const refusal = refusals[0];
       if (refusal !== undefined) {
         return reply.code(409).send(fail(refusal as ErrorCode, `Refused: ${refusal}`));
@@ -677,6 +738,10 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           by: principal?.userId ?? '',
           overrideBlock,
           power,
+          // Heat that went away meanwhile needs no record of having been ignored.
+          ...(overrideHeat && view.state === 'heating'
+            ? { overHeat: { by: principal?.username ?? null } }
+            : {}),
         });
         return reply.code(202).send({ runId });
       } catch (error) {

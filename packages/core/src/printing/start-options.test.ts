@@ -227,6 +227,37 @@ describe('startRefusals', () => {
   });
 });
 
+describe('stray heat', () => {
+  const heater = { id: 'heater_bed', kind: 'bed', temperature: 70, target: 70 };
+  const hot = (job: string) =>
+    view({
+      state: 'heating',
+      snapshot: {
+        connection: 'online',
+        klippy: 'ready',
+        heaters: [heater],
+        job: { state: job },
+        axisLimits: null,
+      },
+    } as unknown as Partial<PrinterView>);
+  const refused = (printer: PrinterView, openRun = false, ignoreStrayHeat = true) =>
+    fileStartRefusals({ view: printer, openRun, writesAllowed: true, ignoreStrayHeat });
+
+  it('is refused until a person ignores it', () => {
+    expect(refused(hot('error'), false, false)).toEqual(['heating']);
+    expect(refused(hot('error'))).toEqual([]);
+    expect(refusals({}, { view: hot('error'), ignoreStrayHeat: true, openRun: false })).toEqual([]);
+  });
+
+  it('a print heating for its start stays refused', () => {
+    expect(refused(hot('printing'))).toEqual(['heating']);
+  });
+
+  it('a heating that belongs to a run stays refused', () => {
+    expect(refused(hot('standby'), true)).toEqual(['heating', 'start_in_progress']);
+  });
+});
+
 describe('startHurdles', () => {
   it('a printer that needs a check shows the check window, not a refusal', () => {
     const waiting = view({ needsCheck: { reason: 'restart' } });

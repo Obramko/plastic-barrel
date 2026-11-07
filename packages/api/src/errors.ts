@@ -176,6 +176,8 @@ export const ERROR_CODES = [
   'not_cleared',
   'print_blocked',
   'override_needed',
+  'not_heating',
+  'heaters_off_failed',
   'too_late',
   'not_unclear',
   'printer_has_run',

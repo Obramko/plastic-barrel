@@ -270,9 +270,11 @@ export const PrinterLogEntry = Type.Object({
       'archived',
       'restored',
       'start_over_budget',
+      'start_over_heat',
       'emergency_stop',
       'klipper_restart',
       'firmware_restart',
+      'heaters_off',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -450,6 +452,11 @@ export const PrinterView = Type.Object({
     connection: Type.String(),
     klippy: Nullable(Type.String()),
     stateMessage: Nullable(Type.String()),
+    displayMessage: Nullable(
+      Type.String({
+        description: 'What the printer shows on its display (`M117`), in its own words.',
+      }),
+    ),
     job: Type.Object({
       state: Type.String(),
       filename: Nullable(Type.String()),
@@ -463,6 +470,11 @@ export const PrinterView = Type.Object({
             'switch sensor that was switched on saw the filament end during this job and the print ' +
             'has not resumed since; `jam` when only a motion sensor did, so the filament stopped ' +
             'moving. Null while the job is not paused or the cause is unknown.',
+        }),
+      ),
+      message: Nullable(
+        Type.String({
+          description: 'What Klipper said about the job, such as why it stopped, in its own words.',
         }),
       ),
     }),

@@ -1,9 +1,9 @@
 import { FakeClock } from '@plastic-barrel/core';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { printer, printing, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, printer, printing, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterTile } from './PrinterTile.tsx';
 
@@ -154,6 +154,49 @@ describe('PrinterTile', () => {
     ['offline', 'Offline'],
   ])('names the %s state', async (state, label) => {
     expect(await tile(printer({ state }))).toHaveAccessibleDescription(label);
+  });
+
+  describe('heat', () => {
+    const hot = (job: string) => {
+      const view = printer({ state: 'heating' });
+      const heater = {
+        id: 'heater_generic heater_bed_outer',
+        kind: 'bed',
+        temperature: 70,
+        target: 70,
+        power: 0.3,
+        maxPower: 1,
+      };
+      const { snapshot } = view;
+      return {
+        ...view,
+        snapshot: { ...snapshot, heaters: [heater], job: { ...snapshot.job, state: job } },
+      };
+    };
+    const withRuns = (view: PrinterView, runs: unknown[]) => {
+      const fetch = fakeFetch((_method, path) => {
+        if (path === '/api/auth/me') return { status: 200, body: me() };
+        if (path === '/api/print-runs') return { status: 200, body: runs };
+        return { status: 404 };
+      });
+      renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock, fetch });
+      return screen.findByRole('link', { name: view.name });
+    };
+
+    it('heat a failed job left is no start under way', async () => {
+      const link = await withRuns(hot('error'), []);
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Heaters on, no print'));
+    });
+
+    it('a print warming up stays Heating', async () => {
+      const link = await withRuns(hot('printing'), []);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(link).toHaveAccessibleDescription('Heating');
+    });
+
+    it('stays Heating until the runs are known', async () => {
+      expect(await tile(hot('error'))).toHaveAccessibleDescription('Heating');
+    });
   });
 
   it('says when a cooling plate is ready to clear, and only until then', async () => {

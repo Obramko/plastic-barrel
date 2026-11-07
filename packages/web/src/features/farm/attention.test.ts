@@ -29,6 +29,7 @@ function overrun(overrides: Partial<PrinterView>, overMin: number): PrinterView 
         printDurationS: 3600 + overMin * 60,
         estimatedTotalS: 3600,
         pauseCause: null,
+        message: null,
       },
     },
     remainingS: 0,

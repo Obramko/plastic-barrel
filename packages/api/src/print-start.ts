@@ -40,6 +40,8 @@ export interface StartRequest {
   by: string;
   overrideBlock: boolean;
   power: 'wait' | 'over_budget';
+  /** The person who chose to start over stray heat (spec 5.6), by name for the printer log. */
+  overHeat?: { by: string | null };
 }
 
 export type StartConflictCode = 'start_in_progress' | 'too_late' | 'not_found' | 'not_unclear';
@@ -240,6 +242,17 @@ export class PrinterStarts {
     });
   }
 
+  /** Switches off every heater on a person's word; a start under way keeps its heat (spec 5.3). */
+  heatersOff(printerId: string, by: string | null): Promise<void> {
+    const { dispatcher, printerLog, clock, onHookError } = this.#deps;
+    return this.withLock(printerId, async () => {
+      await dispatcher.everyHeaterOff(printerId);
+      await printerLog
+        .addEvent(printerId, { condition: 'heaters_off', subject: by }, clock.now())
+        .catch((failure: unknown) => onHookError(failure, 'print-start'));
+    });
+  }
+
   /** A person's answer to an unclear start (M2b plan R11). */
   async resolveUnclear(runId: string, printing: boolean, _by: string): Promise<void> {
     const { runs, clock, dispatcher, hooks, onHookError } = this.#deps;
@@ -279,7 +292,11 @@ export class PrinterStarts {
 
   /** Records the block a person started through, as soon as it is known. */
   #overrides(request: StartRequest): RunOverrides {
-    return { block: this.#blockNow(request), overBudget: false };
+    return {
+      block: this.#blockNow(request),
+      overBudget: false,
+      ...(request.overHeat === undefined ? {} : { strayHeat: true }),
+    };
   }
 
   #blockNow(request: StartRequest): RunOverrides['block'] {
@@ -343,16 +360,25 @@ export class PrinterStarts {
     open: OpenStart,
   ): Promise<void> {
     const { printerId, target } = request;
-    const { dispatcher, runs } = this.#deps;
+    const { dispatcher, runs, printerLog, clock } = this.#deps;
     const { signal } = open.control;
+    const overHeat = request.overHeat !== undefined;
     try {
+      if (request.overHeat !== undefined) {
+        const subject = request.overHeat.by;
+        await printerLog.addEvent(
+          printerId,
+          { condition: 'start_over_heat', subject },
+          clock.now(),
+        );
+      }
       if (plate !== null) await dispatcher.uploadPlate(printerId, plate, signal);
       const path = target.kind === 'file' ? target.path : (await runs.get(run.id))?.path;
       if (path === null || path === undefined) throw new StartRefused('The run has no file');
       const bedTempC = plate === null ? this.#fileBed(target) : plate.bedTempC || null;
       await this.#claimPower(request, run, open);
       if (bedTempC !== null) {
-        await dispatcher.preheat(printerId, bedTempC, signal);
+        await dispatcher.preheat(printerId, bedTempC, signal, overHeat);
         await this.#waitForBed(printerId, bedTempC, signal);
       }
       await this.#lastChecks(request, path);
@@ -416,7 +442,8 @@ export class PrinterStarts {
     if (view === null) throw new StartRefused('The printer is gone');
     const verdict = await hooks.beforeStart.promise({ printer: view });
     if (verdict !== undefined) throw new StartRefused(verdict.reason);
-    if (!readyForCommand(view, dispatcher.ourBedTargets(printerId))) {
+    const ours = dispatcher.ourBedTargets(printerId);
+    if (!readyForCommand(view, ours, request.overHeat !== undefined)) {
       throw new StartRefused(`${view.name} is not ready`);
     }
     const block = this.#blockNow(request);

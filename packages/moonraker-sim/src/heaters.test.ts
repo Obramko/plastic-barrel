@@ -25,10 +25,21 @@ async function bed(c: TestClient): Promise<{ temperature: number; target: number
   return result.status.heater_bed;
 }
 
-async function printStats(c: TestClient): Promise<{ state: string; filename: string }> {
+interface PrintStats {
+  state: string;
+  filename: string;
+  message: string;
+}
+
+async function printStats(c: TestClient): Promise<PrintStats> {
   const answer = await c.call('printer.objects.query', { objects: { print_stats: null } });
-  return (answer.result as { status: { print_stats: { state: string; filename: string } } }).status
-    .print_stats;
+  return (answer.result as { status: { print_stats: PrintStats } }).status.print_stats;
+}
+
+async function displayMessage(c: TestClient): Promise<string | null> {
+  const answer = await c.call('printer.objects.query', { objects: { display_status: null } });
+  return (answer.result as { status: { display_status: { message: string | null } } }).status
+    .display_status.message;
 }
 
 afterEach(async () => {
@@ -183,5 +194,50 @@ describe('print jobs', () => {
     expect(answered).toBe(false);
     expect(sim.printStarts).toEqual(['a.gcode']);
     expect((await printStats(client)).state).toBe('standby');
+  });
+});
+
+describe('what a printer says', () => {
+  it('M117 sets the display message and an empty one clears it', async () => {
+    const { client } = await setup();
+    await client.call('printer.gcode.script', { script: 'M117 Purring: wait a moment' });
+    expect(await displayMessage(client)).toBe('Purring: wait a moment');
+    await client.call('printer.gcode.script', { script: 'M117' });
+    expect(await displayMessage(client)).toBeNull();
+  });
+
+  it('a job that fails says why and leaves its heaters on, also a second bed zone', async () => {
+    const { sim, client } = await setup();
+    sim.setStatus({ 'heater_generic heater_bed_outer': { temperature: 22, target: 0, power: 0 } });
+    sim.files.put('wand.gcode', new TextEncoder().encode('G28'));
+    await client.call('printer.print.start', { filename: 'wand.gcode' });
+    await client.call('printer.gcode.script', {
+      script:
+        'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=70\n' +
+        'SET_HEATER_TEMPERATURE HEATER=heater_bed_outer TARGET=70',
+    });
+    sim.failPrint('Probe samples exceed samples_tolerance');
+    expect(await printStats(client)).toMatchObject({
+      state: 'error',
+      message: 'Probe samples exceed samples_tolerance',
+    });
+    expect((await bed(client)).target).toBe(70);
+
+    await client.call('printer.gcode.script', { script: 'TURN_OFF_HEATERS' });
+    const answer = await client.call('printer.objects.query', {
+      objects: { 'heater_generic heater_bed_outer': null },
+    });
+    expect(answer.result).toMatchObject({
+      status: { 'heater_generic heater_bed_outer': { target: 0 } },
+    });
+  });
+
+  it('the next print clears what the last one said', async () => {
+    const { sim, client } = await setup();
+    sim.files.put('wand.gcode', new TextEncoder().encode('G28'));
+    await client.call('printer.print.start', { filename: 'wand.gcode' });
+    sim.failPrint('Probe samples exceed samples_tolerance');
+    await client.call('printer.print.start', { filename: 'wand.gcode' });
+    expect((await printStats(client)).message).toBe('');
   });
 });

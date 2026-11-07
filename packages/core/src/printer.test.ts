@@ -7,6 +7,7 @@ import {
   clearPlate,
   decidesSight,
   emergencyStopRefusal,
+  heatersOffRefusal,
   initialRuntime,
   type LostSight,
   type NeedsCheckReason,
@@ -17,6 +18,7 @@ import {
   restartRefusal,
   type SightRegained,
   setMode,
+  strayHeat,
   technicalState,
 } from './printer.ts';
 
@@ -25,6 +27,7 @@ function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
     connection: 'online',
     klippy: 'ready',
     stateMessage: null,
+    displayMessage: null,
     job: {
       state: 'standby',
       filename: null,
@@ -32,6 +35,7 @@ function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
       printDurationS: null,
       estimatedTotalS: null,
       pauseCause: null,
+      message: null,
     },
     heaters: [],
     sensors: [],
@@ -50,6 +54,7 @@ function job(state: PrinterSnapshot['job']['state'], progress = 0.5): PrinterSna
     printDurationS: 600,
     estimatedTotalS: 3600,
     pauseCause: null,
+    message: null,
   };
 }
 
@@ -560,6 +565,47 @@ describe('canDispatch', () => {
   });
 });
 
+describe('heatersOffRefusal', () => {
+  const zone = {
+    id: 'heater_generic heater_bed_outer',
+    kind: 'bed' as const,
+    temperature: 70,
+    target: 70,
+    power: 0.3,
+    maxPower: 1,
+  };
+  const hot = (change: Partial<PrinterSnapshot> = {}) => ({
+    snapshot: snapshot({ heaters: [zone], ...change }),
+  });
+
+  it('is nothing for a heater left on after a failed job', () => {
+    expect(heatersOffRefusal(hot({ job: job('error') }), false)).toBeNull();
+    expect(strayHeat(hot({ job: job('error') }), false)).toBe(true);
+  });
+
+  it('is nothing for a heater a person set on an idle printer', () => {
+    expect(heatersOffRefusal(hot(), false)).toBeNull();
+  });
+
+  it('a print, a paused job and a run keep their heat', () => {
+    expect(heatersOffRefusal(hot({ job: job('printing') }), false)).toBe('printing');
+    expect(heatersOffRefusal(hot({ job: job('paused') }), false)).toBe('paused');
+    expect(heatersOffRefusal(hot(), true)).toBe('start_in_progress');
+    expect(strayHeat(hot({ job: job('printing') }), false)).toBe(false);
+    expect(strayHeat(hot(), true)).toBe(false);
+  });
+
+  it('a printer out of reach cannot take it', () => {
+    expect(heatersOffRefusal(hot({ connection: 'unreachable' }), false)).toBe('offline');
+    expect(heatersOffRefusal(hot({ klippy: 'shutdown' }), false)).toBe('offline');
+  });
+
+  it('a cold printer has nothing to switch off', () => {
+    expect(heatersOffRefusal({ snapshot: snapshot() }, false)).toBe('not_heating');
+    expect(strayHeat({ snapshot: snapshot() }, false)).toBe(false);
+  });
+});
+
 describe('readyForCommand', () => {
   const bed = (target: number) => ({
     id: 'heater_bed',
@@ -617,9 +663,24 @@ describe('readyForCommand', () => {
       printDurationS: 0,
       estimatedTotalS: null,
       pauseCause: null,
+      message: null,
     };
     const printing = view({ state: 'heating' }, { heaters: [bed(60)], job });
     expect(readyForCommand(printing, ours)).toBe(false);
+  });
+
+  it('takes stray heat a person chose to ignore, whatever its targets', () => {
+    const heating = view({ state: 'heating' }, { heaters: [bed(70)] });
+    expect(readyForCommand(heating, null, true)).toBe(true);
+    expect(readyForCommand(heating, ours, true)).toBe(true);
+  });
+
+  it('never ignores a print that heats, or a printer waiting for a person', () => {
+    const job = { ...snapshot().job, state: 'printing' as const };
+    const printing = view({ state: 'heating' }, { heaters: [bed(60)], job });
+    expect(readyForCommand(printing, null, true)).toBe(false);
+    expect(readyForCommand(view({ state: 'awaiting_clear' }), null, true)).toBe(false);
+    expect(readyForCommand(view({ needsCheck: { reason: 'restart' } }), null, true)).toBe(false);
   });
 
   it('refuses a printer out of service, needing a check or waiting for its plate', () => {

@@ -353,3 +353,177 @@ describe('the bed a printer really has', () => {
     });
   });
 });
+
+describe('a printer left heating after a failed job', () => {
+  const OUTER = 'heater_generic heater_bed_outer';
+
+  /** A job that stopped in a bed mesh with both bed zones on, checked and cleared by a person. */
+  async function leftHeating(name: string) {
+    const printer = await farm.addPrinter(name, {}, undefined, (sim) => {
+      sim.setStatus({
+        [OUTER]: { temperature: 22, target: 0, power: 0 },
+        configfile: { settings: { heater_bed: { max_temp: 110 }, [OUTER]: { max_temp: 110 } } },
+      });
+    });
+    const { id, sim } = printer;
+    sim.setStatus({
+      print_stats: { state: 'printing', filename: 'wand.gcode' },
+      heater_bed: { target: 70 },
+      [OUTER]: { target: 70 },
+    });
+    await until('the job', () => farm.t.farm.view(id)?.snapshot.job.state === 'printing');
+    sim.failPrint('Probe samples exceed samples_tolerance');
+    await until('the failure', () => farm.t.farm.view(id)?.needsCheck !== null);
+    await farm.t.farm.clearNeedsCheck([id]);
+    await farm.t.farm.clearPlates([id]);
+    await until('the heat', () => farm.t.farm.view(id)?.state === 'heating');
+    return printer;
+  }
+
+  const heatersOff = (id: string, session: string) =>
+    send('POST', `/api/printers/${id}/heaters-off`, session);
+
+  it('the preview says the heat is stray and carries the printer’s words', async () => {
+    const { id } = await leftHeating('Tigger');
+    const preview = await send(
+      'GET',
+      `/api/printers/${id}/start-preview?versionId=${plate.versionId}`,
+      admin,
+    );
+    expect(preview.json()).toMatchObject({ refusals: ['heating'], strayHeat: true });
+    const printer = farm.t.farm.view(id);
+    expect(printer?.snapshot.job.message).toBe('Probe samples exceed samples_tolerance');
+  });
+
+  it('turning the heaters off switches every heater off, logs who and allows a start', async () => {
+    const { id, sim } = await leftHeating('Simba');
+    expect((await start(id, admin)).statusCode).toBe(409);
+    const answer = await heatersOff(id, operator);
+    expect(answer.statusCode).toBe(204);
+    expect(sim.sentScripts).toContain('TURN_OFF_HEATERS');
+    await until('the idle printer', () => farm.t.farm.view(id)?.state === 'idle');
+    const log = await farm.t.printerLog.list(id, { limit: 10 });
+    expect(log.find((entry) => entry.condition === 'heaters_off')?.subject).toBe('mittens');
+    expect((await start(id, admin)).statusCode).toBe(202);
+  });
+
+  it('needs printers.operate', async () => {
+    const { id } = await leftHeating('Salem');
+    await farm.t.createUser('patches', 'purr-purr-purr', ['viewer']);
+    const viewer = await farm.t.login('patches', 'purr-purr-purr');
+    expect((await heatersOff(id, viewer)).statusCode).toBe(403);
+  });
+
+  it('a server limited by PB_PRINT_WRITE_HOSTS refuses, and nothing goes out', {
+    timeout: 30_000,
+  }, async () => {
+    const limited = await printFarm({ printWriteHosts: ['192.0.2.1'] });
+    try {
+      await limited.t.createUser('whiskers', 'purr-purr', ['admin']);
+      const session = await limited.t.login('whiskers', 'purr-purr');
+      const { id, sim } = await limited.addPrinter('Garfield');
+      sim.setStatus({ heater_bed: { target: 70 } });
+      await until('the heat', () => limited.t.farm.view(id)?.state === 'heating');
+      const answer = await limited.t.app.inject({
+        method: 'POST',
+        url: `/api/printers/${id}/heaters-off`,
+        cookies: { pb_session: session },
+      });
+      expect(answer.statusCode).toBe(409);
+      expect(answer.json()).toMatchObject({ code: 'print_writes_off' });
+      expect(sim.sentScripts).toEqual([]);
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('a real print keeps its heat', async () => {
+    const { id, sim } = await farm.addPrinter('Felix');
+    sim.setStatus({
+      print_stats: { state: 'printing', filename: 'a.gcode' },
+      heater_bed: { temperature: 30, target: 60, power: 1 },
+    });
+    await until('the print', () => farm.t.farm.view(id)?.snapshot.job.state === 'printing');
+    const answer = await heatersOff(id, admin);
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json()).toMatchObject({ code: 'printing' });
+    expect(sim.sentScripts).not.toContain('TURN_OFF_HEATERS');
+    const ignored = await start(id, admin, { overrideHeat: true });
+    expect(ignored.statusCode).toBe(409);
+  });
+
+  it('a cold printer has nothing to turn off', async () => {
+    const { id } = await farm.addPrinter('Oliver');
+    const answer = await heatersOff(id, admin);
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json()).toMatchObject({ code: 'not_heating' });
+  });
+
+  it('ignoring it needs prints.override', async () => {
+    const { id } = await leftHeating('Tom');
+    const answer = await start(id, operator, { overrideHeat: true });
+    expect(answer.statusCode).toBe(403);
+    expect(answer.json()).toMatchObject({ code: 'override_needed' });
+  });
+
+  it('ignoring it starts as on an idle printer: the farm’s bed target replaces the one set', async () => {
+    const { id, sim } = await leftHeating('Duchess');
+    const answer = await start(id, admin, { overrideHeat: true });
+    expect(answer.statusCode).toBe(202);
+    const { runId } = answer.json() as { runId: string };
+    await until('the farm’s target', () =>
+      (farm.t.farm.view(id)?.snapshot.heaters ?? [])
+        .filter((heater) => heater.kind === 'bed')
+        .every((heater) => heater.target === 60),
+    );
+    sim.tick(1000);
+    await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+    expect((await farm.t.runs.get(runId))?.overrides.strayHeat).toBe(true);
+    const log = await farm.t.printerLog.list(id, { limit: 10 });
+    expect(log.find((entry) => entry.condition === 'start_over_heat')?.subject).toBe('whiskers');
+  });
+
+  it('a start under way keeps its heat, and ignoring goes past no paused job', async () => {
+    const { id, sim } = await leftHeating('Figaro');
+    const started = await start(id, admin, { overrideHeat: true });
+    const { runId } = started.json() as { runId: string };
+    await until('the run', async () => (await farm.t.runs.get(runId))?.state === 'preheating');
+    const answer = await heatersOff(id, admin);
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json()).toMatchObject({ code: 'start_in_progress' });
+    expect(sim.sentScripts).not.toContain('TURN_OFF_HEATERS');
+    sim.tick(1000);
+    await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+    sim.setStatus({ print_stats: { state: 'paused' } });
+    await until('the pause', () => farm.t.farm.view(id)?.state === 'paused');
+    expect((await start(id, admin, { overrideHeat: true })).statusCode).toBe(409);
+  });
+
+  it('a cancelled start over stray heat leaves no bed on', async () => {
+    const { id } = await leftHeating('Lucifer');
+    const started = await start(id, admin, { overrideHeat: true });
+    const { runId } = started.json() as { runId: string };
+    await until('the run', async () => (await farm.t.runs.get(runId))?.state === 'preheating');
+    const cancel = await send('POST', `/api/print-runs/${runId}/cancel`, admin);
+    expect(cancel.statusCode).toBeLessThan(300);
+    await until('the beds off', () =>
+      (farm.t.farm.view(id)?.snapshot.heaters ?? []).every((heater) => heater.target === 0),
+    );
+  });
+
+  it('ignoring it holds a nozzle left on too', async () => {
+    const { id, sim } = await leftHeating('Sylvester');
+    sim.setStatus({ extruder: { target: 200 } });
+    await until('the nozzle', () =>
+      (farm.t.farm.view(id)?.snapshot.heaters ?? []).some((heater) => heater.target === 200),
+    );
+    const answer = await start(id, admin, { overrideHeat: true });
+    expect(answer.statusCode).toBe(202);
+    const { runId } = answer.json() as { runId: string };
+    await until('the farm’s target', () =>
+      (farm.t.farm.view(id)?.snapshot.heaters ?? []).some((heater) => heater.target === 60),
+    );
+    sim.tick(1000);
+    await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+  });
+});

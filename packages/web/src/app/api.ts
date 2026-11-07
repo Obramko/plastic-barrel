@@ -204,6 +204,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   not_cleared: msg`The printer's plate is not cleared yet.`,
   print_blocked: msg`A print block is in force on this printer.`,
   override_needed: msg`Your account may not do this.`,
+  not_heating: msg`No heater of this printer is on.`,
+  heaters_off_failed: msg`The printer did not take the command. Its heaters may still be on.`,
   too_late: msg`The start has gone too far to cancel.`,
   not_unclear: msg`This start is no longer unclear. Reload the page.`,
   printer_has_run: msg`The printer has a print that has not ended.`,

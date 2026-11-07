@@ -11,6 +11,8 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { useCheckReason } from '../farm/states.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
+import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { StrayHeatPanel } from './StrayHeat.tsx';
 
 export interface CheckWindowProps {
   printer: PrinterView;
@@ -68,6 +70,8 @@ export function CheckWindow({ printer, onGoOn, onClose }: CheckWindowProps) {
               confirm both.
             </Trans>
           </p>
+          <PrinterSays printer={printer} />
+          <StrayHeatPanel printer={printer} />
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             <CheckItem
               text={reason === null ? t`Checked` : t`Needs a check: ${reason}`}

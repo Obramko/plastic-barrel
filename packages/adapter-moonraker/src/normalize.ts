@@ -65,6 +65,11 @@ const JOB_STATES: ReadonlySet<string> = new Set([
   'error',
 ]);
 
+/** A printer's own words as they came; Klipper says nothing with an empty string or null. */
+function said(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
 function jobFile(status: ObjectState): unknown {
   return status.print_stats?.filename;
 }
@@ -343,6 +348,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
     connection: meta.connection,
     klippy: meta.klippy,
     stateMessage: meta.stateMessage,
+    displayMessage: said(status.display_status?.message),
     job: {
       state: (JOB_STATES.has(rawState) ? rawState : 'standby') as JobState,
       filename,
@@ -350,6 +356,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       printDurationS: num(printStats.print_duration),
       estimatedTotalS: meta.estimatedTotalS,
       pauseCause: rawState === 'paused' ? pauseCauseOf(status, meta.ranOut) : null,
+      message: said(printStats.message),
     },
     heaters,
     sensors,

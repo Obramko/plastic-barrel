@@ -338,7 +338,13 @@ function bedMeshState(
 function defaultObjects(): ObjectState {
   return {
     webhooks: { state: 'ready', state_message: 'Printer is ready' },
-    print_stats: { state: 'standby', filename: '', print_duration: 0, total_duration: 0 },
+    print_stats: {
+      state: 'standby',
+      filename: '',
+      print_duration: 0,
+      total_duration: 0,
+      message: '',
+    },
     virtual_sdcard: { progress: 0, is_active: false, file_position: 0, file_size: 0 },
     display_status: { progress: 0, message: null },
     toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0] },
@@ -581,6 +587,21 @@ export class MoonrakerSim {
   }
 
   /**
+   * The running job stops with an error, as a failed probe in a start macro stops it. No end G-code
+   * runs, so its heaters stay on, as on a Klipper whose `on_error_gcode` leaves them.
+   */
+  failPrint(message: string): void {
+    const job = this.#job;
+    if (job !== null) job.status = HISTORY_STATUS.error;
+    this.#job = null;
+    this.files.inUse = null;
+    this.setStatus({
+      print_stats: { state: 'error', message },
+      virtual_sdcard: { is_active: false },
+    });
+  }
+
+  /**
    * The next `printer.print.start` fails: `refuse` answers with an error, `silent` never answers and
    * starts nothing, so the client times out and does not know what happened.
    */
@@ -646,7 +667,7 @@ export class MoonrakerSim {
     this.#history.push(this.#job);
     this.files.inUse = filename;
     this.setStatus({
-      print_stats: { state: 'printing', filename, print_duration: 0 },
+      print_stats: { state: 'printing', filename, print_duration: 0, message: '' },
       virtual_sdcard: { progress: 0, is_active: true },
     });
   }
@@ -1319,6 +1340,11 @@ export class MoonrakerSim {
     const lights = this.#lights;
     const words = line.trim().split(/\s+/);
     const command = (words[0] ?? '').toUpperCase();
+    if (command === 'M117') {
+      const message = line.trim().slice(command.length).trim();
+      this.#applyStatus({ display_status: { message: message === '' ? null : message } });
+      return;
+    }
     const args = Object.fromEntries(
       words.slice(1).map((word) => {
         const [key = '', value = ''] = word.split('=');

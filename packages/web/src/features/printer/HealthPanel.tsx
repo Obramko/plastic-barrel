@@ -25,9 +25,11 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'archived',
   'restored',
   'start_over_budget',
+  'start_over_heat',
   'emergency_stop',
   'klipper_restart',
   'firmware_restart',
+  'heaters_off',
 ]);
 
 /** How many log entries the printer page shows. */
@@ -101,6 +103,14 @@ export function useWarningText(): (warning: LogItem) => string {
         return t`Light: ${subject}`;
       case 'start_over_budget':
         return t`A print started over the power budget`;
+      case 'start_over_heat':
+        return warning.subject === null
+          ? t`A print started over heaters left on`
+          : t`${subject} started a print over heaters left on`;
+      case 'heaters_off':
+        return warning.subject === null
+          ? t`Heaters turned off`
+          : t`Heaters turned off by ${subject}`;
       case 'emergency_stop':
         return warning.subject === null ? t`Emergency stop` : t`Emergency stop by ${subject}`;
       case 'klipper_restart':

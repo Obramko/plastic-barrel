@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
+import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { AllocationLines } from './AllocationLines.tsx';
 import { PlatePicture } from './PlatePicker.tsx';
@@ -24,6 +25,7 @@ import {
 import { useRefusalText } from './refusals.ts';
 import { SpoolWarnings } from './SpoolWarnings.tsx';
 import { StartOverrides } from './StartOverrides.tsx';
+import { HeatingRefusal } from './StrayHeat.tsx';
 
 /** A file on the printer, as the person saw it when they chose it. */
 export interface OnceFile {
@@ -61,18 +63,30 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
   const [lines, setLines] = useState<AllocationLine[] | null>(null);
   const [saveLink, setSaveLink] = useState(false);
   const [throughBlock, setThroughBlock] = useState(false);
+  const [ignoringHeat, setIgnoringHeat] = useState(false);
   const [power, setPower] = useState<'wait' | 'over_budget'>('wait');
   const [choosingSpool, setChoosingSpool] = useState(false);
   const [pending, setPending] = useState(false);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<string | null>(null);
 
   useEffect(() => {
     if (preview.data !== undefined) setLines((was) => was ?? preview.data.allocation);
   }, [preview.data]);
 
   const data = preview.data;
+  const stray = data?.strayHeat === true;
+
+  // A word given about heat that went away says nothing about the next.
+  useEffect(() => {
+    if (stray) return;
+    setIgnoringHeat(false);
+    setAnswer((was) => (was === 'heating' ? null : was));
+  }, [stray]);
+
   const blocked = data?.block != null && !throughBlock;
   const refusals = data?.refusals ?? [];
+  const overHeat = ignoringHeat && stray && refusals.includes('heating');
+  const refused = refusals.filter((refusal) => !(refusal === 'heating' && overHeat));
   const isOnce = target.kind === 'file';
   const name = isOnce ? target.file.path.slice(target.file.path.lastIndexOf('/') + 1) : '';
   const plateName = isOnce ? '' : target.choice.plateName;
@@ -83,29 +97,30 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
 
   async function start() {
     setPending(true);
-    setRefused(null);
+    setAnswer(null);
     const shared = {
       spool: saveLink ? { save: true } : null,
       overrideBlock: throughBlock,
       power,
+      ...(overHeat ? { overrideHeat: true } : {}),
     };
     try {
-      const answer = await startPrint(
+      const started = await startPrint(
         api,
         printer.id,
         target.kind === 'plate'
           ? { versionId: target.choice.versionId, allocation: lines ?? [], ...shared }
           : { ...target.file, ...shared },
       );
-      if ('refused' in answer) {
-        setRefused(answer.refused);
+      if ('refused' in started) {
+        setAnswer(started.refused);
         return;
       }
       void client.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
       void client.invalidateQueries({ queryKey: PRINT_START_KEY });
       onClose();
     } catch {
-      setRefused('unknown');
+      setAnswer('unknown');
     } finally {
       setPending(false);
     }
@@ -133,11 +148,23 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
               <Trans>Could not read what this start needs.</Trans>
             </Alert>
           )}
-          {refusals.map((refusal) => (
-            <Alert key={refusal} tone="error">
-              {refusalText(refusal, data?.bedOverrun)}
-            </Alert>
-          ))}
+          <PrinterSays printer={printer} />
+          {refusals.map((refusal) =>
+            refusal === 'heating' ? (
+              <HeatingRefusal
+                key={refusal}
+                printer={printer}
+                stray={stray}
+                canOverride={canOverride}
+                ignoring={overHeat}
+                onIgnoring={setIgnoringHeat}
+              />
+            ) : (
+              <Alert key={refusal} tone="error">
+                {refusalText(refusal, data?.bedOverrun)}
+              </Alert>
+            ),
+          )}
           {data?.file !== undefined && <FileNote printerName={printerName} note={data.file.note} />}
           {data !== undefined && lines !== null && !isOnce && (
             <AllocationLines
@@ -188,14 +215,14 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
               />
             </>
           )}
-          {refused !== null && <Alert tone="error">{refusalText(refused, data?.bedOverrun)}</Alert>}
+          {answer !== null && <Alert tone="error">{refusalText(answer, data?.bedOverrun)}</Alert>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="quiet" onPress={onClose}>
               <Trans>Cancel</Trans>
             </Button>
             <Button
               variant="brass"
-              isDisabled={data === undefined || refusals.length > 0 || blocked || pending}
+              isDisabled={data === undefined || refused.length > 0 || blocked || pending}
               onPress={() => void start()}
             >
               <Play size={16} aria-hidden="true" />

@@ -12,6 +12,7 @@ import {
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
+import { useStrayHeat } from '../printing/useOpenRuns.ts';
 import { coolingEnd } from './attention.ts';
 import { useTimeText } from './time.ts';
 
@@ -74,13 +75,22 @@ export function useCoolingLook(): (until: Date, now: Date) => StateLook {
   };
 }
 
-/** How a printer's state looks now: its technical state, or cooling while its plate cools. */
+/**
+ * How a printer's state looks now: its technical state, or cooling while its plate cools. Heat with
+ * no job or run behind it needs a look: it may be a failed job's, and is no start under way.
+ */
 export function usePrinterLook(): (printer: PrinterView, now: Date) => StateLook {
+  const { t } = useLingui();
   const stateLook = useStateLook();
   const coolingLook = useCoolingLook();
+  const stray = useStrayHeat();
   return (printer, now) => {
     const until = coolingEnd(printer, now);
-    return until === null ? stateLook(printer.state) : coolingLook(until, now);
+    if (until !== null) return coolingLook(until, now);
+    if (printer.state === 'heating' && stray(printer)) {
+      return { label: t`Heaters on, no print`, icon: TemperatureHot, tone: 'text-check' };
+    }
+    return stateLook(printer.state);
   };
 }
 

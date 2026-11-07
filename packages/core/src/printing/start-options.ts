@@ -1,6 +1,6 @@
 import { type BedGeometry, type BedPoint, describeBed } from '../bed.ts';
 import type { PrinterView } from '../hooks.ts';
-import type { AxisLimits } from '../printer.ts';
+import { type AxisLimits, strayHeat } from '../printer.ts';
 import type { LotFilament } from '../production/colour-rules.ts';
 import type { FilamentProfile } from '../production/model.ts';
 import {
@@ -131,18 +131,24 @@ export function printerBed(bed: BedGeometry, limits: AxisLimits | null): BedGeom
   return { ...bed, polygon };
 }
 
-function printerRefusals(input: {
+interface PrinterRefusalInput {
   view: PrinterView;
   openRun: boolean;
   writesAllowed: boolean;
-}): StartRefusal[] {
-  const { view, openRun, writesAllowed } = input;
+  /** A person's word to start over stray heat (spec 5.6); other heating refuses all the same. */
+  ignoreStrayHeat?: boolean;
+}
+
+function printerRefusals(input: PrinterRefusalInput): StartRefusal[] {
+  const { view, openRun, writesAllowed, ignoreStrayHeat = false } = input;
   const refusals: StartRefusal[] = [];
   if (view.mode === 'out_of_service') refusals.push('out_of_service');
   if (view.state === 'offline' || view.state === 'error') refusals.push('offline');
   if (view.state === 'printing') refusals.push('printing');
   if (view.state === 'paused') refusals.push('paused');
-  if (view.state === 'heating') refusals.push('heating');
+  if (view.state === 'heating' && !(ignoreStrayHeat && strayHeat(view, openRun))) {
+    refusals.push('heating');
+  }
   if (openRun) refusals.push('start_in_progress');
   if (!writesAllowed) refusals.push('print_writes_off');
   return refusals;
@@ -154,20 +160,19 @@ export function objectOutlines(objects: Array<{ outline: BedPoint[] | null }>): 
 }
 
 /** What stops this version on this printer, with the reason shown (spec 5.3). */
-export function startRefusals(input: {
-  view: PrinterView;
-  profile: { id: string; extruders: number; bed: BedGeometry } | null;
-  version: {
-    plateProfileId: string;
-    hasFile: boolean;
-    waitingUpload?: boolean;
-    slots: Array<{ feed: SlotFeed }>;
-    objects: Array<{ outline: BedPoint[] | null }>;
-    idexMode: 'copy' | 'mirror' | null;
-  };
-  openRun: boolean;
-  writesAllowed: boolean;
-}): StartRefusal[] {
+export function startRefusals(
+  input: PrinterRefusalInput & {
+    profile: { id: string; extruders: number; bed: BedGeometry } | null;
+    version: {
+      plateProfileId: string;
+      hasFile: boolean;
+      waitingUpload?: boolean;
+      slots: Array<{ feed: SlotFeed }>;
+      objects: Array<{ outline: BedPoint[] | null }>;
+      idexMode: 'copy' | 'mirror' | null;
+    };
+  },
+): StartRefusal[] {
   const { view, profile, version } = input;
   const refusals: StartRefusal[] = [];
   if (profile?.id !== version.plateProfileId) refusals.push('other_profile');
@@ -259,11 +264,7 @@ export function spoolWarnings(input: {
 }
 
 /** A one-off print of a file on the printer (spec 5.1): only the printer's refusals apply. */
-export function fileStartRefusals(input: {
-  view: PrinterView;
-  openRun: boolean;
-  writesAllowed: boolean;
-}): StartRefusal[] {
+export function fileStartRefusals(input: PrinterRefusalInput): StartRefusal[] {
   return printerRefusals(input);
 }
 

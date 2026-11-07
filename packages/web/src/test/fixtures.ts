@@ -59,6 +59,7 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
       connection: 'online',
       klippy: 'ready',
       stateMessage: null,
+      displayMessage: null,
       job: {
         state: 'standby',
         filename: null,
@@ -66,6 +67,7 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
         printDurationS: null,
         estimatedTotalS: null,
         pauseCause: null,
+        message: null,
       },
       heaters: [],
       sensors: [],
@@ -107,6 +109,7 @@ export function printing(overrides: Partial<PrinterView> = {}, remainingS = 540)
         printDurationS: 3600,
         estimatedTotalS: 3600 + remainingS,
         pauseCause: null,
+        message: null,
       },
     },
     remainingS,

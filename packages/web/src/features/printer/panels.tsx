@@ -31,6 +31,7 @@ import { useCheckReason } from '../farm/states.tsx';
 import { secondsUntil, useTimeText } from '../farm/time.ts';
 import { useNotificationText } from '../notifications/kinds.tsx';
 import { recentNotificationsQuery } from '../notifications/notifications.ts';
+import { useHeaterName } from './heaterName.ts';
 
 /** A titled part of the printer page; the title names the region for assistive technology. */
 export function Panel({
@@ -368,8 +369,7 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
 export function HeatersPanel({ printer }: { printer: PrinterView }) {
   const { i18n, t } = useLingui();
   const heaters = printer.snapshot.heaters;
-  const name = (heater: PrinterView['snapshot']['heaters'][number]) =>
-    heater.kind === 'bed' ? t`Bed` : heater.kind === 'extruder' ? t`Nozzle` : heater.id;
+  const name = useHeaterName();
   const degrees = (value: number, digits: number) =>
     i18n.number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 

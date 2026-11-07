@@ -7,6 +7,7 @@ describe('emptySnapshot', () => {
       connection: 'connecting',
       klippy: null,
       stateMessage: null,
+      displayMessage: null,
       job: {
         state: 'standby',
         filename: null,
@@ -14,6 +15,7 @@ describe('emptySnapshot', () => {
         printDurationS: null,
         estimatedTotalS: null,
         pauseCause: null,
+        message: null,
       },
       heaters: [],
       sensors: [],

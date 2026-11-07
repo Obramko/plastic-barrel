@@ -485,6 +485,25 @@ of one profile may differ. The catalog's bed counts for a printer that is offlin
 and for a bed that is no rectangle, because limits only tell the box around it: a delta reports the
 square around its circle. The catalog's excluded area counts either way.
 
+A heater can keep a target with no job on the printer and no run of the manager's behind it: a job that
+failed in a start macro leaves its targets on a Klipper whose `on_error_gcode` does not switch them off,
+extra bed zones included, and a person can set a heater by hand. Klipper keeps `print_stats` in `error`
+until the next print, so once the plate is cleared this printer is `heating`. The state is right, since
+a heater has a target, and the refusal stands. It names the heaters ("Bed outer zone: 70 °C"), the
+printer shows as "Heaters on, no print", and two ways out are offered: "Turn the heaters off" here
+and "Ignore and start" (5.6). A real print, a paused job and a heating that belongs to a run keep the
+refusal with neither.
+
+"Turn the heaters off" is on the printer page and in the start dialog for as long as such heat stands,
+also while the plate still waits to be cleared. After one confirmation it sends `TURN_OFF_HEATERS`
+through the write guard, which switches off every heater of the printer whoever set it. It needs
+`printers.operate`, and the printer log names the person.
+
+The printer's own words stay on screen in both cases: `print_stats.message`, which says why a job
+stopped, and `display_status.message`, which `M117` sets. The printer page, the walk-through slide and
+the start dialog and its check window show them as the printer wrote them. A run that ends in `error` takes
+`print_stats.message` as its reason.
+
 ### 5.4 Plate not cleared, printer needs a check
 
 When the plate is not marked cleared or the printer needs a check ({4.1.4}), the start dialog does not
@@ -514,6 +533,11 @@ The dialog never refuses because of a spool (decision 12). For each slot it may 
   offers "start when power is free" (the run waits in `waiting_for_power` and starts on the next
   `power_freed`; it can be cancelled) or "start now", which heats over the budget after a warning and
   needs `prints.override`. A start over the budget is recorded on the run and in the printer's log.
+- A heater holds a target with nothing behind it (5.3): the dialog says which, and "Ignore and start"
+  starts as on an idle printer: the farm's bed target, when the file has one, replaces the one set, and
+  other heaters stay as they are until the print's own G-code sets them. A start that fails switches
+  off every bed it set. Needs `prints.override`. It is recorded on the run and
+  in the printer's log with the person's name.
 
 ### 5.7 The start sequence
 

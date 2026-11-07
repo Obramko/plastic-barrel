@@ -229,6 +229,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
     connection,
     klippy: null,
     stateMessage: null,
+    displayMessage: null,
     job: {
       state: 'standby',
       filename: null,
@@ -236,6 +237,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
       printDurationS: null,
       estimatedTotalS: null,
       pauseCause: null,
+      message: null,
     },
     heaters: [],
     sensors: [],

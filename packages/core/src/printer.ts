@@ -89,6 +89,8 @@ export interface JobSnapshot {
   estimatedTotalS: number | null;
   /** Null while the job is not paused or the readings do not show why. */
   pauseCause: PauseCause | null;
+  /** What Klipper said about the job, such as why it stopped, in its own words; null when nothing. */
+  message: string | null;
 }
 
 /** The rectangle a printer's toolhead may reach, in G-code coordinates and millimetres. */
@@ -104,6 +106,8 @@ export interface PrinterSnapshot {
   connection: ConnectionState;
   klippy: KlippyState | null;
   stateMessage: string | null;
+  /** What the printer shows on its display, as `M117` set it; null when nothing. */
+  displayMessage: string | null;
   job: JobSnapshot;
   heaters: HeaterReading[];
   sensors: SensorReading[];
@@ -309,7 +313,7 @@ const FINISHED_JOB_STATES: ReadonlySet<JobState> = new Set(['complete', 'cancell
  * something. Until such a snapshot arrives the regained sight waits; a Klipper found in shutdown or
  * error latches with its own reason meanwhile.
  */
-export function decidesSight(snapshot: PrinterSnapshot): boolean {
+export function decidesSight(snapshot: { connection: string; klippy: string | null }): boolean {
   return snapshot.connection === 'online' && snapshot.klippy === 'ready';
 }
 
@@ -442,20 +446,58 @@ export function plateInUse(snapshot: PrinterSnapshot): boolean {
   );
 }
 
+/** What heat on a printer is read from; clients hold the same view with looser types. */
+interface HeatView {
+  snapshot: {
+    connection: string;
+    klippy: string | null;
+    job: { state: string };
+    heaters: Array<{ target: number }>;
+  };
+}
+
+/**
+ * Why every heater of a printer cannot be switched off now, or null when it can (M2b spec 5.3): only
+ * heat with nothing behind it goes. `openRun` says whether a run of the manager's is under way.
+ */
+export function heatersOffRefusal(
+  view: HeatView,
+  openRun: boolean,
+): 'offline' | 'printing' | 'paused' | 'start_in_progress' | 'not_heating' | null {
+  const { snapshot } = view;
+  if (!decidesSight(snapshot)) return 'offline';
+  if (snapshot.job.state === 'printing') return 'printing';
+  if (snapshot.job.state === 'paused') return 'paused';
+  if (openRun) return 'start_in_progress';
+  return snapshot.heaters.some((heater) => heater.target > 0) ? null : 'not_heating';
+}
+
+/**
+ * Whether a heater keeps a target with nothing behind it: no job on the printer and no run of the
+ * manager's, as after a job that failed and left its heaters on, or a heater set by hand.
+ */
+export function strayHeat(view: HeatView, openRun: boolean): boolean {
+  return heatersOffRefusal(view, openRun) === null;
+}
+
 /**
  * Whether a print may start on this printer now, in any mode but `out_of_service`: it is idle, or it
  * heats only the beds the farm set, to exactly the farm's targets, during the farm's own pre-heat (M2b
  * plan R15). `ourBedTargets` are those targets by heater id; null when the farm set none.
+ * `ignoreStrayHeat` is a person's word to start over stray heat: any target will do then (spec 5.6).
  */
 export function readyForCommand(
   view: PrinterView,
   ourBedTargets: ReadonlyMap<string, number> | null,
+  ignoreStrayHeat = false,
 ): boolean {
   if (view.mode === 'out_of_service' || view.needsCheck !== null) return false;
   if (view.state === 'idle') return true;
   const { job, heaters } = view.snapshot;
-  if (view.state !== 'heating' || ourBedTargets === null) return false;
+  if (view.state !== 'heating') return false;
   if (job.state === 'printing' || job.state === 'paused') return false;
+  if (ignoreStrayHeat) return true;
+  if (ourBedTargets === null) return false;
   return heaters.every((heater) => heater.target === (ourBedTargets.get(heater.id) ?? 0));
 }
 

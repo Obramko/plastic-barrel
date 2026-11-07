@@ -63,6 +63,8 @@ export class MoonrakerDispatcher implements Dispatcher {
   readonly #deps: DispatcherDeps;
   /** The bed targets the farm set and has not taken back, by printer and heater. */
   readonly #targets = new Map<string, Map<string, number>>();
+  /** Printers whose start replaced a target left on: until a reading comes, the view shows that one. */
+  readonly #overStrayHeat = new Set<string>();
   /** Printers to switch off once they are back, if the farm's targets still stand. */
   readonly #offWhenBack = new Set<string>();
   readonly #watchers = new Map<string, Set<() => void>>();
@@ -153,13 +155,20 @@ export class MoonrakerDispatcher implements Dispatcher {
     await this.#raise(run.id, printerId);
   }
 
-  async preheat(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void> {
+  async preheat(
+    printerId: string,
+    bedTempC: number,
+    signal: AbortSignal,
+    ignoreStrayHeat = false,
+  ): Promise<void> {
     signal.throwIfAborted();
     const adapter = await this.#writer(printerId);
     const run = await this.#openRun(printerId);
     const view = this.#view(printerId);
     // Upload and power can take hours; the printer may have begun something of its own since.
-    if (!readyForCommand(view, null)) throw new StartRefused(`${view.name} is not ready`);
+    if (!readyForCommand(view, null, ignoreStrayHeat)) {
+      throw new StartRefused(`${view.name} is not ready`);
+    }
     const limits = adapter.heaterLimits?.() ?? [];
     const targets = view.snapshot.heaters
       .filter((heater) => heater.kind === 'bed')
@@ -173,6 +182,7 @@ export class MoonrakerDispatcher implements Dispatcher {
     await this.#deps.runs.setState(run.id, 'preheating', this.#deps.clock.now());
     await this.#raise(run.id, printerId);
     this.#targets.set(printerId, new Map(targets.map((t) => [t.heater, t.targetC])));
+    if (ignoreStrayHeat) this.#overStrayHeat.add(printerId);
     await adapter.setBedTargets(targets);
   }
 
@@ -260,6 +270,7 @@ export class MoonrakerDispatcher implements Dispatcher {
       }
     }
     this.#targets.delete(printerId);
+    this.#overStrayHeat.delete(printerId);
     const current = await runs.get(run.id);
     if (current?.state === 'starting') {
       await runs.setState(run.id, 'printing', clock.now());
@@ -276,9 +287,17 @@ export class MoonrakerDispatcher implements Dispatcher {
     await this.#switchOff(printerId, false);
   }
 
+  /** Switches off every heater of the printer, whoever set it, as a person asked. */
+  async everyHeaterOff(printerId: string): Promise<void> {
+    const adapter = await this.#writer(printerId);
+    if (adapter.heatersOff === undefined) throw new Error('This printer has no heaters to switch');
+    await adapter.heatersOff();
+  }
+
   /**
    * `back` asks for a target that still stands. Otherwise a bed the view shows at 0 counts too: right
-   * after `preheat` the view may be older than the command.
+   * after `preheat` the view may be older than the command. Over stray heat every bed of ours goes,
+   * since that older view shows the target the start replaced.
    */
   async #switchOff(printerId: string, back: boolean): Promise<void> {
     const ours = this.#targets.get(printerId);
@@ -290,11 +309,12 @@ export class MoonrakerDispatcher implements Dispatcher {
     }
     this.#offWhenBack.delete(printerId);
     this.#targets.delete(printerId);
+    const overStrayHeat = this.#overStrayHeat.delete(printerId);
     if (jobRuns(view)) return;
     const beds = view.snapshot.heaters.filter(
       (heater) =>
         ours.has(heater.id) &&
-        (heater.target === ours.get(heater.id) || (!back && heater.target === 0)),
+        (heater.target === ours.get(heater.id) || overStrayHeat || (!back && heater.target === 0)),
     );
     if (beds.length === 0) return;
     const adapter = await this.#writer(printerId);

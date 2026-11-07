@@ -1,5 +1,6 @@
 import { TemperatureHot, Time, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
+import { strayHeat } from '@plastic-barrel/core';
 import { useQuery } from '@tanstack/react-query';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useMe } from '../../app/session.ts';
@@ -28,6 +29,19 @@ export function useOpenRuns(): Map<string, PrintRun> {
   return new Map(
     runs.flatMap((run) => (run.printerId === null ? [] : [[run.printerId, run] as const])),
   );
+}
+
+/** Whether a printer's heat has no job or run behind it; not so until the runs are known. */
+export function useStrayHeat(): (printer: PrinterView) => boolean {
+  const api = useApi();
+  const signedIn = useMe().data != null;
+  const runs = useQuery({ ...openRunsQuery(api), enabled: signedIn }).data;
+  return (printer) =>
+    runs !== undefined &&
+    strayHeat(
+      printer,
+      runs.some((run) => run.printerId === printer.id),
+    );
 }
 
 /** The bed's temperature and the target of a start, in whole degrees; null without a bed. */

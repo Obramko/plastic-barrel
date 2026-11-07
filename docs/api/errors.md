@@ -163,6 +163,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `needs_check`, `not_cleared` | 409 | A person settles the printer's check or clears its plate first (M2b spec 5.4). |
 | `print_blocked` | 409 | A print block is in force and the start did not ask to go through it. |
 | `override_needed` | 403 | The start asks for something that needs `prints.override` or `filaments.map`. |
+| `not_heating` | 409 | No heater of the printer has a target, so there is nothing to switch off. |
+| `heaters_off_failed` | 502 | The printer did not take the command; its heaters may still be on. |
 | `too_late` | 409 | The start reached `starting`; the print is the printer's now. |
 | `not_unclear` | 409 | The run is not an unclear start. |
 | `printer_has_run` | 409 | The printer has a run that has not reached `ended` or `unclear`, so it cannot be archived. |
