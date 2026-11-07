@@ -22,6 +22,8 @@ class FakePrinters implements ConfigFileSource {
   reads: string[] = [];
   /** Files that time out: the printer stays connected but does not send them. */
   slow = new Set<string>();
+  /** The file the power goes at: from it on nothing answers, though the farm still sees it online. */
+  powerCutAt: string | null = null;
   /** Resolves a pending listing when set; lets a test hold a run open. */
   gate: Promise<void> | null = null;
 
@@ -43,7 +45,10 @@ class FakePrinters implements ConfigFileSource {
 
   async readConfigFile(printerId: string, path: string, maxBytes: number) {
     this.reads.push(path);
-    if (this.slow.has(path)) throw new PrinterFileError('unavailable', `Timed out on ${path}`);
+    if (path === this.powerCutAt) this.reachable = false;
+    if (this.slow.has(path) || !this.reachable) {
+      throw new PrinterFileError('unavailable', `Timed out on ${path}`);
+    }
     const content = this.files.get(printerId)?.get(path);
     if (content === undefined) throw new PrinterFileError('not_found', path);
     if (new TextEncoder().encode(content).length > maxBytes) {
@@ -277,6 +282,21 @@ describe('ConfigBackups', () => {
       await backups.whenIdle();
       expect(store.unread).toEqual([]);
     });
+
+    it.each(['macros.cfg', 'purr.cfg'])(
+      'stores nothing when the power goes at %s, before the farm sees the printer gone',
+      async (file) => {
+        const { printers, store, hooks, backups } = setup();
+        printers.set(MITTENS, { 'printer.cfg': 'a\n', 'macros.cfg': 'b\n', 'purr.cfg': 'c\n' });
+        await hooks.printerUpdated.promise(ONLINE);
+        await backups.whenIdle();
+        printers.set(MITTENS, { 'printer.cfg': 'a2\n', 'macros.cfg': 'b2\n', 'purr.cfg': 'c2\n' });
+        printers.powerCutAt = file;
+        await expect(backups.run(MITTENS)).rejects.toBeInstanceOf(PrinterFileError);
+        expect(store.saved).toHaveLength(1);
+        expect(store.unread).toEqual([]);
+      },
+    );
 
     it('fails the run when the printer went away, storing nothing', async () => {
       const { printers, store, hooks, backups } = setup();

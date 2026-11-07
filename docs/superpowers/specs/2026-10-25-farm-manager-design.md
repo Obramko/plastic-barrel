@@ -989,7 +989,10 @@ files over 1 MiB. It stores a new version of a file only when the file's SHA-256
 copy, and marks a file the printer no longer lists as removed. A file it could not copy this time,
 because it grew past the limit, changed during the read or did not arrive in time from a printer that
 stays connected, is skipped and never counts as removed; the others are stored as usual. A printer
-that cannot be asked, or that goes away during the backup, fails the backup, and nothing is stored.
+that cannot be asked, or that goes away during the backup, fails the backup, and nothing is stored. A
+printer that loses power still counts as connected for up to half a minute, so after a file that did
+not arrive the backup asks for the file list once more before it stores anything; a printer that does
+not answer has gone away. It backs up again when it reconnects.
 
 {4.15.3} Content is stored once per printer and hash. The farm keeps the newest
 `configBackupKeepVersions` versions of each file (farm setting, 1 to 1000, 50 by default) and deletes

@@ -243,6 +243,12 @@ export class ConfigBackups {
       run.changes.push({ path: file.path, change: previous == null ? 'added' : 'changed' });
     }
 
+    // A printer that lost power counts as connected for a while yet, and its files fail one by one.
+    // Only asking again tells that from a printer that was slow with them: this rejects if it is gone.
+    if (run.skipped.some((file) => file.reason === 'no_answer')) {
+      if ((await files.configFiles(printerId)) === null) return null;
+    }
+
     const listedPaths = new Set(listed.map((file) => file.path));
     for (const [path, sha256] of latest) {
       if (sha256 === null || listedPaths.has(path)) continue;
