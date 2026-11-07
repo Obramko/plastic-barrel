@@ -94,11 +94,12 @@ machine.
 ## Restart a stopped Klipper
 
 While Klipper is shut down or stopped with an error, the printer page and the printer's slide in the
-walk-through show two buttons, for anyone who may operate printers:
+walk-through show restart buttons, for anyone who may operate printers:
 
-- **Restart firmware** resets the printer's boards and starts Klipper again. A shutdown needs this one.
-- **Restart Klipper** reloads the configuration and leaves the boards as they are. Use it after you fix
-  a configuration error.
+- **Restart firmware** resets the printer's boards and starts Klipper again. It is the only button during
+  a shutdown, an emergency stop included: the boards are stopped, and Klipper cannot start on them.
+- **Restart Klipper** reloads the configuration and leaves the boards as they are. It shows only after an
+  error. Use it after you fix a configuration error.
 
 Each asks once, naming the printer. Klipper comes back by itself after that, and the printer log records
 who pressed the button. A restart does not settle the check: look the printer over and press **Checked**;

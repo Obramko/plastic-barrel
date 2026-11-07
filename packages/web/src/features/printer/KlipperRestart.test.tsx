@@ -37,15 +37,19 @@ const firmware = () => screen.findByRole('button', { name: 'Restart firmware' })
 const klipper = () => screen.findByRole('button', { name: 'Restart Klipper' });
 
 describe('KlipperRestart', () => {
-  it.each(['shutdown', 'error'] as const)(
-    'offers both restarts on Klipper in %s',
-    async (state) => {
-      show(klippy(state));
-      expect(await firmware()).toBeInTheDocument();
-      expect(await klipper()).toBeInTheDocument();
-      expect(screen.getByText(/also resets the printer’s boards/)).toBeInTheDocument();
-    },
-  );
+  it('offers only the firmware restart on a shutdown, which Klipper alone cannot leave', async () => {
+    show(klippy('shutdown'));
+    expect(await firmware()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Restart Klipper' })).not.toBeInTheDocument();
+    expect(screen.getByText(/only a firmware restart brings it back/)).toBeInTheDocument();
+  });
+
+  it('offers both restarts on an error', async () => {
+    show(klippy('error'));
+    expect(await firmware()).toBeInTheDocument();
+    expect(await klipper()).toBeInTheDocument();
+    expect(screen.getByText(/also resets the printer’s boards/)).toBeInTheDocument();
+  });
 
   it('asks once, naming the printer, then sends the firmware restart', async () => {
     const fetch = show(klippy('shutdown'));
@@ -100,7 +104,7 @@ describe('KlipperRestart', () => {
   it('tells the walk while the question is open', async () => {
     const onAsking = vi.fn();
     show(klippy('shutdown'), { status: 204 }, me(), onAsking);
-    await userEvent.setup().click(await klipper());
+    await userEvent.setup().click(await firmware());
     await waitFor(() => expect(onAsking).toHaveBeenLastCalledWith(true));
   });
 

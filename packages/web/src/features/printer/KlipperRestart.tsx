@@ -80,8 +80,10 @@ function RestartButton({
 }
 
 /**
- * What a stopped Klipper means and the two ways to bring it back. It stays for anyone who can see the
- * printer; the buttons only for who may operate it, while the printer can be reached.
+ * What a stopped Klipper means and the ways to bring it back: a firmware restart, and after an error
+ * also a Klipper restart, which cannot leave a shutdown because the boards stay stopped. It stays for
+ * anyone who can see the printer; the buttons only for who may operate it, while the printer can be
+ * reached.
  */
 export function KlipperRestart({ printer, size = 'md', onAsking }: RestartProps) {
   const me = useMe().data;
@@ -109,13 +111,21 @@ export function KlipperRestart({ printer, size = 'md', onAsking }: RestartProps)
         <>
           <div className={size === 'lg' ? 'flex flex-col gap-2' : 'flex flex-wrap gap-2'}>
             <RestartButton printer={printer} kind="firmware" size={size} onAsking={onAsking} />
-            <RestartButton printer={printer} kind="klipper" size={size} onAsking={onAsking} />
+            {klippy === 'error' && (
+              <RestartButton printer={printer} kind="klipper" size={size} onAsking={onAsking} />
+            )}
           </div>
           <p className="m-0 text-meta text-muted">
-            <Trans>
-              Restart Klipper reloads the configuration. Restart firmware also resets the printer’s
-              boards, which a shutdown needs.
-            </Trans>
+            {klippy === 'shutdown' ? (
+              <Trans>
+                The printer’s boards are stopped, so only a firmware restart brings it back.
+              </Trans>
+            ) : (
+              <Trans>
+                Restart Klipper reloads the configuration once it is fixed. Restart firmware also
+                resets the printer’s boards.
+              </Trans>
+            )}
           </p>
         </>
       )}

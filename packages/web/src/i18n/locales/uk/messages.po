@@ -8407,8 +8407,8 @@ msgid "Restart Klipper on {0}?"
 msgstr "Перезапустити Klipper на {0}?"
 
 #: src/features/printer/KlipperRestart.tsx
-msgid "Restart Klipper reloads the configuration. Restart firmware also resets the printer’s boards, which a shutdown needs."
-msgstr "«Перезапустити Klipper» перечитує конфігурацію. «Перезапустити прошивку» ще й перезавантажує плати керування принтера, що потрібно після вимкнення."
+msgid "Restart Klipper reloads the configuration once it is fixed. Restart firmware also resets the printer’s boards."
+msgstr "«Перезапустити Klipper» перечитує конфігурацію, коли її вже виправлено. «Перезапустити прошивку» ще й перезавантажує плати керування принтера."
 
 #: src/features/access/DeletedBuiltinRoles.tsx
 #: src/features/archive/RestoreDialog.tsx
@@ -10332,6 +10332,10 @@ msgstr "принтер в архіві"
 #: src/features/notifications/kinds.tsx
 msgid "the printer was removed"
 msgstr "принтер вилучено"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "The printer’s boards are stopped, so only a firmware restart brings it back."
+msgstr "Плати керування принтера зупинені, тож повернути його може лише «Перезапустити прошивку»."
 
 #: src/features/printer/KlipperRestart.tsx
 msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."

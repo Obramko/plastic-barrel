@@ -8407,8 +8407,8 @@ msgid "Restart Klipper on {0}?"
 msgstr "Restart Klipper on {0}?"
 
 #: src/features/printer/KlipperRestart.tsx
-msgid "Restart Klipper reloads the configuration. Restart firmware also resets the printer’s boards, which a shutdown needs."
-msgstr "Restart Klipper reloads the configuration. Restart firmware also resets the printer’s boards, which a shutdown needs."
+msgid "Restart Klipper reloads the configuration once it is fixed. Restart firmware also resets the printer’s boards."
+msgstr "Restart Klipper reloads the configuration once it is fixed. Restart firmware also resets the printer’s boards."
 
 #: src/features/access/DeletedBuiltinRoles.tsx
 #: src/features/archive/RestoreDialog.tsx
@@ -10332,6 +10332,10 @@ msgstr "the printer was archived"
 #: src/features/notifications/kinds.tsx
 msgid "the printer was removed"
 msgstr "the printer was removed"
+
+#: src/features/printer/KlipperRestart.tsx
+msgid "The printer’s boards are stopped, so only a firmware restart brings it back."
+msgstr "The printer’s boards are stopped, so only a firmware restart brings it back."
 
 #: src/features/printer/KlipperRestart.tsx
 msgid "The printer’s boards reset and Klipper starts again. This does not mark the printer as checked."
