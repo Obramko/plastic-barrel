@@ -1,6 +1,6 @@
 # 0010. Better Design as the design MCP
 
-Status: Accepted · Date: 2026-10-25 · Spec: 7.8, 10, C4
+Status: Superseded by 0019 · Date: 2026-10-25 · Spec: 7.8, 10, C4
 
 ## Context
 

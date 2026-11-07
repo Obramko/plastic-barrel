@@ -262,7 +262,7 @@ export function ColourChooser({
 }
 
 const THUMB =
-  'size-5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.6)] outline-brass-hi data-[dragging]:size-6 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2';
+  'size-5 rounded-full border-2 border-text shadow-thumb outline-brass-hi data-[dragging]:size-6 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2';
 
 /** One group of swatches: Tab reaches it, the arrow keys move inside, Enter or a click picks. */
 function SwatchGroup({

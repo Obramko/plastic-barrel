@@ -26,12 +26,13 @@ repository.
 
 | Command | What it does |
 |---|---|
-| `pnpm check` | lint, typecheck, tests and the catalog, schema and API checks; run it once before you hand a branch over |
+| `pnpm check` | lint, raw colours, typecheck, tests and the catalog, schema and API checks; run it once before you hand a branch over |
 | `pnpm check:changed` | the same checks for what changed against `origin/main`: typecheck of changed packages and their dependents, tests related to changed files; use it while you work |
 | `pnpm lint` | Biome lint and format check |
 | `pnpm format` | Biome with fixes applied |
 | `pnpm typecheck` | `tsc --noEmit` in every workspace package |
 | `pnpm test` | vitest, all projects |
+| `pnpm colours:check` | fail on a raw colour in the web app; colours come from `tokens.css`, exceptions sit in `tools/raw-colours/exceptions.ts` |
 | `pnpm db:up` / `pnpm db:down` | start or stop the development PostgreSQL (docker, port 54329); database tests need it |
 | `pnpm docs:schema` | regenerate `docs/schema.md` (entities, fields, relations) from the migrations; `--check` fails when it is stale |
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
@@ -50,7 +51,7 @@ repository.
 | Path | Contents |
 |---|---|
 | `packages/` | product packages (`@plastic-barrel/*`); `core` holds the domain |
-| `tools/` | repository tooling: Biome plugin, private terms checker |
+| `tools/` | repository tooling: Biome plugin, private terms and raw colour checkers |
 | `docs/superpowers/specs/` | design specs |
 | `docs/superpowers/plans/` | implementation plans |
 | `docs/adr/` | architecture decision records; do not reopen an accepted decision without a new ADR |
@@ -79,9 +80,8 @@ repository.
 - Design every public API and hook as if you did not know who will use it. Name work by capability ("API to
   report plate state from a camera"), never by consumer ("for the AI plugin").
 - Write the failing test first.
-- UI work (mockups, screens, components) goes through the `better-design` skill and its MCP (ADR 0010):
-  check the principles before building and its review rules after. Never commit its kits, component
-  code or token files; write our own tokens in the chosen direction on React Aria Components.
+- UI work (mockups, screens, components) follows `docs/design/style-guide.md` (ADR 0019): read it before
+  building and run its Review section on the rendered result before you hand over.
 - Every new table and column gets a description through `describeTable` in the migration that creates
   it. Run `pnpm docs:schema` after any migration change and commit `docs/schema.md` with it; `pnpm check`
   and CI fail on a stale file.

@@ -18,7 +18,7 @@ Context, Decision and Consequences. One page at most.
 | [0007](0007-single-instance-core.md) | One core instance per farm |
 | [0008](0008-agpl-licence.md) | AGPL-3.0 |
 | [0009](0009-commits-and-ai-disclosure.md) | Conventional Commits, squash merges, AI disclosure |
-| [0010](0010-better-design-as-design-mcp.md) | Better Design as the design MCP, used as a consultant only |
+| [0010](0010-better-design-as-design-mcp.md) | Better Design as the design MCP, used as a consultant only (superseded by 0019) |
 | [0011](0011-settings-and-places.md) | Settings in the database with per-person overrides; places for printers |
 | [0012](0012-printer-catalog-sources.md) | Printer models come from pluggable catalog sources; the server keeps the pictures |
 | [0013](0013-settings-cascade.md) | Settings resolve along named scales of levels, from the most specific one found |
@@ -27,3 +27,4 @@ Context, Decision and Consequences. One page at most.
 | [0016](0016-contributor-licence-agreement.md) | Contributors sign a licence grant that allows relicensing; the contributor keeps the copyright |
 | [0017](0017-planned-visits-replace-rounds.md) | Planned visits replace the scheduler's rounds: one model for the engine, the farm page and the bots |
 | [0018](0018-modules.md) | Optional features are modules, installed from a list in the environment (proposed) |
+| [0019](0019-own-style-guide.md) | Our own style guide replaces the design service; UI review runs without an outside service |
