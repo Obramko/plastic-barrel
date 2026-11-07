@@ -4,8 +4,8 @@ import type { FileStore, SettingsRepository, SlicerEndpointRepository } from '@p
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { readRestOfUpload } from '../files.ts';
 import { ErrorBody } from '../schemas.ts';
+import { readRestOfUpload } from '../upload-refusal.ts';
 import type { UploadService } from '../uploads.ts';
 import { receiveGcode, sendGcodeError } from './uploads.ts';
 

@@ -10,6 +10,7 @@ import {
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { fail } from './errors.ts';
+import { readRestOfUpload, UploadRejected } from './upload-refusal.ts';
 
 /** What the bytes of a stored file allow: they never change, so a browser keeps them for a year. */
 const CACHE_CONTROL = 'private, max-age=31536000, immutable';
@@ -35,15 +36,6 @@ export function registerUploadParsers(
   const types =
     options.multipart === false ? [...mediaTypes] : [...mediaTypes, 'multipart/form-data'];
   app.addContentTypeParser(types, (_request, payload, done) => done(null, payload));
-}
-
-/**
- * A request that is not an upload we can read. Shaped like a Fastify error (`FST_` code, status 400)
- * so the app's error handler answers it with `invalid_request`.
- */
-class UploadRejected extends Error {
-  readonly statusCode = 400;
-  readonly code = 'FST_UPLOAD_REJECTED';
 }
 
 /**
@@ -205,26 +197,6 @@ export function receiveNamedUpload(
     });
     body.pipe(busboy);
   });
-}
-
-/** How long the rest of a refused upload may take to arrive before the connection is dropped. */
-export const REFUSED_UPLOAD_READ_MS = 30_000;
-
-/**
- * Call before answering a refused upload whose body may still be arriving. Its bytes are read and
- * dropped, and the connection stays open for them. A proxy that passes the body on as it arrives
- * (`proxy_request_buffering off`) answers 502 when a write fails before it has read the refusal, so
- * the connection must not close under it, even though such a proxy asks for that with
- * `Connection: close`: only `keep-alive` in the answer stops Node closing after it.
- */
-export function readRestOfUpload(reply: FastifyReply): void {
-  const { raw } = reply.request;
-  if (raw.complete) return;
-  reply.header('Connection', 'keep-alive');
-  const giveUp = setTimeout(() => raw.socket.destroy(), REFUSED_UPLOAD_READ_MS);
-  giveUp.unref();
-  raw.once('close', () => clearTimeout(giveUp));
-  raw.resume();
 }
 
 /** Answers a failure of the file storage with its status and an error body. */

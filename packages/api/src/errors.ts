@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { readRestOfUpload, UploadRejected } from './upload-refusal.ts';
 
 /**
  * Every `code` an error body can carry (docs/api/errors.md). Clients act on and translate these; the
@@ -247,6 +248,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
       request.log.error({ err: error }, 'Request failed');
       return reply.code(status).send({ error: INTERNAL_ERROR });
     }
+    if (error instanceof UploadRejected) readRestOfUpload(reply);
     const refusedByFastify = error.validation !== undefined || error.code?.startsWith('FST_');
     if (refusedByFastify) return reply.code(status).send(fail('invalid_request', error.message));
     return reply.code(status).send({ error: error.message });

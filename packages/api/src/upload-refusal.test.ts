@@ -3,8 +3,8 @@ import { PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { FastifyReply } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { REFUSED_UPLOAD_READ_MS, readRestOfUpload } from './files.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
+import { REFUSED_UPLOAD_READ_MS, readRestOfUpload } from './upload-refusal.ts';
 
 /** A chunk that is clearly no gcode, sent again and again. */
 const CHUNK = Buffer.alloc(64 * 1024);
@@ -13,12 +13,15 @@ const SETTLE_MS = 100;
 
 let t: TestApp;
 let session: string;
+let viewerSession: string;
 let port: number;
 
 beforeAll(async () => {
   t = await createTestApp();
   await t.createUser('mittens', 'mew-mew-mew', ['operator']);
   session = await t.login('mittens', 'mew-mew-mew');
+  await t.createUser('socks', 'mew-mew-mew', ['viewer']);
+  viewerSession = await t.login('socks', 'mew-mew-mew');
   const address = await t.app.listen({ port: 0, host: '127.0.0.1' });
   port = Number(new URL(address).port);
 });
@@ -51,8 +54,8 @@ async function startUpload(request: string, body: Buffer): Promise<Upload> {
       closed = true;
     });
   }
-  socket.write(`${request}\r\nHost: cat.local\r\nConnection: close\r\n\r\n`);
-  socket.write(body);
+  const head = `${request}\r\nHost: cat.local\r\nConnection: close\r\n\r\n`;
+  socket.write(Buffer.concat([Buffer.from(head), body]));
   for (let i = 0; i < 500 && !answer.includes('\r\n\r\n') && !closed; i++) await delay(10);
   return { socket, answer: () => answer, closed: () => closed };
 }
@@ -132,8 +135,95 @@ describe('a refused upload', () => {
     await expectOpenUntilTheBodyIsIn(upload);
   });
 
+  it('answers 401 without a session and keeps reading', async () => {
+    const upload = await startUpload(
+      [
+        'POST /api/uploads?name=cat.gcode HTTP/1.1',
+        'Content-Type: application/octet-stream',
+        `Content-Length: ${length}`,
+      ].join('\r\n'),
+      CHUNK,
+    );
+    expect(upload.answer()).toMatch(/^HTTP\/1\.1 401 /);
+    await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  it('answers 403 without the permission and keeps reading', async () => {
+    const upload = await startUpload(
+      [
+        'POST /api/uploads?name=cat.gcode HTTP/1.1',
+        `Cookie: pb_session=${viewerSession}`,
+        'Content-Type: application/octet-stream',
+        `Content-Length: ${length}`,
+      ].join('\r\n'),
+      CHUNK,
+    );
+    expect(upload.answer()).toMatch(/^HTTP\/1\.1 403 /);
+    await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  it('answers 400 for a form with no boundary and keeps reading', async () => {
+    const upload = await startUpload(
+      [
+        'POST /api/uploads HTTP/1.1',
+        cookie(),
+        'Content-Type: multipart/form-data',
+        `Content-Length: ${length}`,
+      ].join('\r\n'),
+      CHUNK,
+    );
+    expect(upload.answer()).toMatch(/^HTTP\/1\.1 400 /);
+    await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  it('answers 400 for a form with too many parts and keeps reading', async () => {
+    const boundary = 'cat-wand-boundary';
+    const field = `--${boundary}\r\nContent-Disposition: form-data; name="toy"\r\n\r\nfeather\r\n`;
+    const parts = Buffer.from(field.repeat(25));
+    const upload = await startUpload(
+      [
+        'POST /api/uploads HTTP/1.1',
+        cookie(),
+        `Content-Type: multipart/form-data; boundary=${boundary}`,
+        `Content-Length: ${parts.length + length}`,
+      ].join('\r\n'),
+      parts,
+    );
+    expect(upload.answer()).toMatch(/^HTTP\/1\.1 400 /);
+    await expectOpenUntilTheBodyIsIn(upload);
+  });
+
+  describe('of a request that has arrived whole', () => {
+    async function expectClosedAsAsked(upload: Upload) {
+      expect(upload.answer()).toMatch(/\r\nconnection: close\r\n/i);
+      for (let i = 0; i < 100 && !upload.closed(); i++) await delay(10);
+      expect(upload.closed()).toBe(true);
+    }
+
+    it('closes the connection as asked when there is no body', async () => {
+      const upload = await startUpload('GET /api/printers HTTP/1.1', Buffer.alloc(0));
+      expect(upload.answer()).toMatch(/^HTTP\/1\.1 401 /);
+      await expectClosedAsAsked(upload);
+    });
+
+    it('closes the connection as asked when the body is in', async () => {
+      const body = Buffer.from('{}');
+      const upload = await startUpload(
+        [
+          'POST /api/uploads?name=cat.gcode HTTP/1.1',
+          `Cookie: pb_session=${viewerSession}`,
+          'Content-Type: application/octet-stream',
+          `Content-Length: ${body.length}`,
+        ].join('\r\n'),
+        body,
+      );
+      expect(upload.answer()).toMatch(/^HTTP\/1\.1 403 /);
+      await expectClosedAsAsked(upload);
+    });
+  });
+
   describe('reading the rest', () => {
-    function refused(complete: boolean) {
+    function refused(complete: boolean | undefined) {
       const socket = { destroy: vi.fn() };
       const raw = Object.assign(new PassThrough(), { complete, socket });
       const header = vi.fn();
@@ -168,6 +258,11 @@ describe('a refused upload', () => {
 
     it('changes nothing for a body that has arrived whole', () => {
       const { header } = refused(true);
+      expect(header).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing for an injected request, which has no socket to drop', () => {
+      const { header } = refused(undefined);
       expect(header).not.toHaveBeenCalled();
     });
   });

@@ -23,14 +23,9 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import {
-  type ReceivedFile,
-  readRestOfUpload,
-  receiveNamedUpload,
-  sendFileError,
-  sendStored,
-} from '../files.ts';
+import { type ReceivedFile, receiveNamedUpload, sendFileError, sendStored } from '../files.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
+import { readRestOfUpload } from '../upload-refusal.ts';
 import {
   type ReceiveResult,
   UploadInputError,
