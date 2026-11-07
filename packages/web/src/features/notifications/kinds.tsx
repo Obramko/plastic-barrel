@@ -70,6 +70,11 @@ export function useKindLook(): (kind: string) => KindLook {
       tone: 'text-done',
     },
     print_start_failed: { text: t`A print did not start`, icon: MisuseOutline, tone: 'text-err' },
+    distribution_failed: {
+      text: t`A version did not reach every printer`,
+      icon: MisuseOutline,
+      tone: 'text-err',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -151,6 +156,7 @@ function useBedText(): (bed: Notification['bed'] | undefined) => string | null {
 function useUploadText(): (notification: {
   kind: string;
   upload?: Notification['upload'] | undefined;
+  reason?: string | null;
 }) => string | null {
   const { t } = useLingui();
   const reasons: Record<string, string> = {
@@ -159,8 +165,14 @@ function useUploadText(): (notification: {
     changed_slots: t`the filaments changed`,
     unknown_slicer: t`a slicer the manager does not read`,
   };
-  return ({ kind, upload }) => {
+  return ({ kind, upload, reason }) => {
     if (upload == null) return null;
+    if (kind === 'distribution_failed' && upload.versionNumber !== null) {
+      const plate = upload.plateName ?? upload.fileName;
+      const version = upload.versionNumber;
+      const printers = reason ?? '';
+      return t`Version ${version} of ${plate} did not reach ${printers}.`;
+    }
     if (kind === 'plate_version_added' && upload.versionNumber !== null) {
       const plate = upload.plateName ?? upload.fileName;
       const version = upload.versionNumber;
@@ -229,7 +241,7 @@ export function useNotificationText(): (
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
   return ({ kind, reason, hold, bed, upload }) =>
-    uploadText({ kind, upload }) ??
+    uploadText({ kind, upload, reason }) ??
     (kind === 'printer_warning' ? bedText(bed) : undefined) ??
     (reason === null
       ? undefined
@@ -252,7 +264,9 @@ export function useSubject(): (notification: { kind: string; printerName: string
       ? printerName
       : kind === 'catalog_rate_limited'
         ? t`Printer database`
-        : kind === 'upload_waiting' || kind === 'plate_version_added'
+        : kind === 'upload_waiting' ||
+            kind === 'plate_version_added' ||
+            kind === 'distribution_failed'
           ? t`Files`
           : t`Farm`;
 }

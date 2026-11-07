@@ -24,6 +24,7 @@ export const FILES_TAB_KEYS = [
   'printerPathPrefix',
   'sharedFolderName',
   'plateAutoVersion',
+  'filesAutoDistribute',
   'printerUploadConcurrency',
   'gcodeMaxMiB',
   'fileBackendGcode',
@@ -192,15 +193,29 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
           </>
         )}
         {section === 'sending' && (
-          <NumberField
-            label={t`Files sent to printers at the same time`}
-            value={draft.printerUploadConcurrency}
-            onChange={(value) => value !== null && set('printerUploadConcurrency', value)}
-            {...bounds('printerUploadConcurrency')}
-            labelAside={<SettingLevels setting="printerUploadConcurrency" editing="farm" />}
-            incrementLabel={t`A file more`}
-            decrementLabel={t`A file less`}
-          />
+          <>
+            <Switch
+              isSelected={draft.filesAutoDistribute === 'on'}
+              onChange={(on) => set('filesAutoDistribute', on ? 'on' : 'off')}
+            >
+              <Trans>Send every new version to the printers by itself</Trans>
+            </Switch>
+            <p className="m-0 max-w-prose text-meta text-muted">
+              <Trans>
+                It goes to every working printer of the plate’s profile, as if someone pressed
+                “Distribute to printers”.
+              </Trans>
+            </p>
+            <NumberField
+              label={t`Files sent to printers at the same time`}
+              value={draft.printerUploadConcurrency}
+              onChange={(value) => value !== null && set('printerUploadConcurrency', value)}
+              {...bounds('printerUploadConcurrency')}
+              labelAside={<SettingLevels setting="printerUploadConcurrency" editing="farm" />}
+              incrementLabel={t`A file more`}
+              decrementLabel={t`A file less`}
+            />
+          </>
         )}
       </SettingsForm>
     </SectionList>

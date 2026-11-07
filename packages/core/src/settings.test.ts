@@ -101,6 +101,7 @@ describe('settings registry', () => {
       stockFeature: 'on',
       printBlocksFeature: 'on',
       plateAutoVersion: 'on',
+      filesAutoDistribute: 'off',
       printerPathTemplate: '{customer}/{plate} v{version}',
       printerFileNamesUtf8: 'on',
       printerPathPrefix: '',
@@ -180,6 +181,7 @@ describe('settings registry', () => {
     expect(SETTINGS.printerPathPrefix.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     for (const key of [
       'plateAutoVersion',
+      'filesAutoDistribute',
       'printerPathTemplate',
       'sharedFolderName',
       'printerUploadConcurrency',

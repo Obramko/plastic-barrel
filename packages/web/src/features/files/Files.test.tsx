@@ -143,16 +143,31 @@ interface Served {
   waiting?: ReturnType<typeof upload>[];
   /** What POST /api/uploads answers. */
   result?: unknown;
+  imports?: unknown[];
+  autoDistribute?: boolean;
 }
 
-function serve({ user = confirmer, waiting = [], result }: Served = {}) {
+function serve({
+  user = confirmer,
+  waiting = [],
+  result,
+  imports = [],
+  autoDistribute = false,
+}: Served = {}) {
   const details = new Map<string, ReturnType<typeof upload>>(waiting.map((u) => [u.id, u]));
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') {
-      const values = { language: 'en', timeZone: 'UTC', stockFeature: 'on' };
+      const values = {
+        language: 'en',
+        timeZone: 'UTC',
+        stockFeature: 'on',
+        filesAutoDistribute: autoDistribute ? 'on' : 'off',
+      };
       return { status: 200, body: { farm: values, mine: {}, effective: values } };
     }
+    if (path === '/api/imports') return { status: 200, body: imports };
+    if (path === '/api/imports/job-1/cancel') return { status: 200, body: { id: 'job-1' } };
     if (['/api/notifications', '/api/printers', '/api/places', '/api/orders'].includes(path)) {
       return { status: 200, body: [] };
     }
@@ -311,6 +326,70 @@ describe('files that need attention and linking a file', () => {
       await screen.findByText('Sliced for Kitten Mini 0.6, taken from Luna (Cat Tower 0.4).'),
     ).toBeVisible();
     expect(screen.getByText(/^Imported by whiskers/)).toBeVisible();
+  });
+
+  it('a file from a printer can be linked and sent on, or only linked', async () => {
+    const user = userEvent.setup();
+    const imported = upload(UPLOAD, 4, { source: 'printer' });
+    renderAt(
+      '/plates',
+      serve({
+        user: me({ ...confirmer, permissions: [...confirmer.permissions, 'files.distribute'] }),
+        waiting: [imported],
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Link…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(within(dialog).getByRole('button', { name: 'Link only' })).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Link and distribute…' })).toBeVisible();
+  });
+
+  it('with automatic distribution on the dialog has one button', async () => {
+    const user = userEvent.setup();
+    const imported = upload(UPLOAD, 4, { source: 'printer' });
+    renderAt(
+      '/plates',
+      serve({
+        user: me({ ...confirmer, permissions: [...confirmer.permissions, 'files.distribute'] }),
+        waiting: [imported],
+        autoDistribute: true,
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Link…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(within(dialog).getByRole('button', { name: 'Link' })).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: 'Link only' })).toBeNull();
+    expect(within(dialog).getByText(/goes to the other printers by itself/)).toBeVisible();
+  });
+
+  it('a file still on its way from a printer shows its bar and can be stopped', async () => {
+    const user = userEvent.setup();
+    const answers = serve({
+      imports: [
+        {
+          id: 'job-1',
+          printerId: 'p1',
+          printerName: 'Luna',
+          path: 'post-tower-final.gcode',
+          name: 'post-tower-final.gcode',
+          state: 'running',
+          sentBytes: 165_000_000,
+          totalBytes: 412_000_000,
+          startedAt: new Date(clock.now().getTime() - 120_000).toISOString(),
+          endedAt: null,
+          result: null,
+          error: null,
+        },
+      ],
+    });
+    renderAt('/plates', answers);
+    expect(await screen.findByText('post-tower-final.gcode')).toBeVisible();
+    expect(screen.getByText('Taking it from Luna')).toBeVisible();
+    expect(screen.getByText(/165 MB \/ 412 MB, 1\.4 MB\/s/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(answers.calls.some((call) => call.path === '/api/imports/job-1/cancel')).toBe(true),
+    );
   });
 
   it('the badge counts waiting uploads for a confirmer only', async () => {

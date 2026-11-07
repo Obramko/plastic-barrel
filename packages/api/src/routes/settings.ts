@@ -490,6 +490,12 @@ const FARM_FIELDS = {
     description:
       'Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.',
   },
+  filesAutoDistribute: {
+    type: 'string',
+    enum: choices('filesAutoDistribute'),
+    description:
+      'Whether a new plate version goes to every working printer of its profile by itself, as if someone pressed "Distribute to printers": `on` or `off`.',
+  },
   printerPathTemplate: {
     type: 'string',
     maxLength: maxLength('printerPathTemplate'),
@@ -665,6 +671,7 @@ const AllSettings = Type.Object({
   stockFeature: field('stockFeature'),
   printBlocksFeature: field('printBlocksFeature'),
   plateAutoVersion: field('plateAutoVersion'),
+  filesAutoDistribute: field('filesAutoDistribute'),
   printerPathTemplate: field('printerPathTemplate'),
   printerFileNamesUtf8: field('printerFileNamesUtf8'),
   printerPathPrefix: field('printerPathPrefix'),
@@ -724,6 +731,7 @@ const FARM_ONLY = [
   'stockFeature',
   'printBlocksFeature',
   'plateAutoVersion',
+  'filesAutoDistribute',
   'printerPathTemplate',
   'printerFileNamesUtf8',
   'printerPathPrefix',
@@ -822,6 +830,7 @@ const AllChanges = Type.Object({
   stockFeature: nullable('stockFeature'),
   printBlocksFeature: nullable('printBlocksFeature'),
   plateAutoVersion: nullable('plateAutoVersion'),
+  filesAutoDistribute: nullable('filesAutoDistribute'),
   printerPathTemplate: nullable('printerPathTemplate'),
   printerFileNamesUtf8: nullable('printerFileNamesUtf8'),
   printerPathPrefix: nullable('printerPathPrefix'),

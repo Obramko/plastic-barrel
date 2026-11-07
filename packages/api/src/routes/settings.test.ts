@@ -76,6 +76,7 @@ const DEFAULTS = {
   stockFeature: 'on',
   printBlocksFeature: 'on',
   plateAutoVersion: 'on',
+  filesAutoDistribute: 'off',
   printerPathTemplate: '{customer}/{plate} v{version}',
   printerPathPrefix: '',
   sharedFolderName: 'Shared',

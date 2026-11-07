@@ -114,6 +114,8 @@ export interface UploadDeps {
     versionId: string;
     sha256: string;
   }) => Promise<void>;
+  /** Told when a plate has a new version, once its files are attached (M2b spec 3.3). */
+  versionAdded?: (versionId: string) => Promise<void>;
   /** Told when an `uploadChanged` listener fails; the change itself stands. */
   onHookError?: (error: unknown, tap: string) => void;
 }
@@ -377,6 +379,7 @@ export class UploadService {
         })
         .catch((error: unknown) => this.#deps.onHookError?.(error, 'adoptFile'));
     }
+    await this.#tellVersionAdded(version.id);
     await this.#announceWaiting();
     return version;
   }
@@ -542,6 +545,12 @@ export class UploadService {
       mismatch: upload.proposal.mismatch,
       printRequested: upload.printRequested,
     };
+  }
+
+  async #tellVersionAdded(versionId: string): Promise<void> {
+    await this.#deps
+      .versionAdded?.(versionId)
+      .catch((error: unknown) => this.#deps.onHookError?.(error, 'versionAdded'));
   }
 
   /** Tells the people who confirm uploads, and the sender, about a file (M2b spec 9). */

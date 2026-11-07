@@ -413,6 +413,7 @@ export class MoonrakerSim {
   #temperatureStore: Record<string, Record<string, unknown[]>> | null | undefined;
   /** Samples taken by `sampleTemperatures`, oldest first; empty answers with the live state. */
   #samples: Record<string, Record<string, unknown[]>> = {};
+  #disk = { total: 31_000_000_000, used: 6_200_000_000, free: 24_800_000_000 };
   #host: SimHost = { cpuTemp: 45.2, cpuUsage: 12.5, throttledBits: 0, bootedAtS: 1_793_070_000 };
   #configFiles = new Map<string, string>([['printer.cfg', '[printer]\nkinematics: corexy\n']]);
   /** The files of the `gcodes` root. */
@@ -836,6 +837,11 @@ export class MoonrakerSim {
     }
   }
 
+  /** What `disk_usage` answers from now on. */
+  setDisk(disk: { total: number; used: number; free: number }): void {
+    this.#disk = disk;
+  }
+
   /** Replaces the configuration files: path relative to the config folder → content. */
   setConfigFiles(files: Record<string, string>): void {
     this.#configFiles = new Map(Object.entries(files));
@@ -1100,7 +1106,7 @@ export class MoonrakerSim {
         if (!this.files.hasDir(dir)) throw new RpcError(400, `Directory does not exist (${dir})`);
         return {
           ...this.files.list(dir, params.extended === true),
-          disk_usage: { total: 31_000_000_000, used: 6_200_000_000, free: 24_800_000_000 },
+          disk_usage: this.#disk,
           root_info: { name: 'gcodes', permissions: 'rw' },
         };
       }

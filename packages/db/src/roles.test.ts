@@ -12,6 +12,7 @@ const KNOWN = [
   'clearing.hold',
   'filaments.map',
   'files.confirm',
+  'files.distribute',
   'files.upload',
   'lights.control',
   'lights.manage',

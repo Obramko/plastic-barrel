@@ -720,7 +720,7 @@ export const Notification = Type.Object({
       },
       {
         description:
-          'The file, for `upload_waiting` and `plate_version_added`; null for other kinds.',
+          'The file, for `upload_waiting`, `plate_version_added` and `distribution_failed`; null for other kinds.',
       },
     ),
   ),

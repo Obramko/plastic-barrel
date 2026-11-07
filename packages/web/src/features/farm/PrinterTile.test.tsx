@@ -33,6 +33,27 @@ async function tile(view: PrinterView, now = TEST_NOW) {
 }
 
 describe('PrinterTile', () => {
+  it('stays idle while a file comes from a distribution, and shows the percent', async () => {
+    const view = printer();
+    const fetch = fakeFetch((_method, path) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      if (path === '/api/printers/receiving') {
+        const body = [{ printerId: view.id, sentBytes: 7_688_000, totalBytes: 12_400_000 }];
+        return { status: 200, body };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock, fetch });
+    const link = await screen.findByRole('link', { name: view.name });
+    expect(await within(link).findByText('Getting a file')).toBeVisible();
+    expect(within(link).getByText('62%')).toBeVisible();
+    expect(within(link).getAllByText('Idle')[0]).toBeVisible();
+  });
+
   it('shows a printer out of service as broken and nothing else, even mid-print', async () => {
     const link = await tile(printing({ mode: 'out_of_service' }, 72 * 60));
     expect(link).toHaveAttribute('href', '/printers/00000000-0000-4000-8000-000000000001');

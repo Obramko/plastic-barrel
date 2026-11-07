@@ -1,4 +1,4 @@
-import { Construction, Time, Tools, WarningAlt } from '@carbon/icons-react';
+import { Construction, Time, Tools, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
@@ -6,6 +6,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { useReceiving } from '../files/distribution.ts';
 import { useRunStep } from '../printing/useOpenRuns.ts';
 import { overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
@@ -17,6 +18,15 @@ import {
 } from './states.tsx';
 import { useTimeText } from './time.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
+
+/** "62%" of a file on its way here from a distribution; null for none. The state stays as it is. */
+export function receivingPercent(
+  receiving: { sentBytes: number; totalBytes: number } | undefined,
+): string | null {
+  if (receiving === undefined) return null;
+  const { sentBytes, totalBytes } = receiving;
+  return `${totalBytes === 0 ? 0 : Math.round((sentBytes / totalBytes) * 100)}%`;
+}
 
 /** The fixed height of a tile, 96 px; an empty cell beside one keeps it too. */
 export const TILE_HEIGHT = 'h-24';
@@ -73,6 +83,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
   const ModeIcon = printer.mode === 'manual' ? Tools : Construction;
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
+  const getting = receivingPercent(useReceiving()[printer.id]);
 
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = look.label;
@@ -144,6 +155,13 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
       >
         <span className="flex min-w-0 items-center justify-between gap-2">
           {first}
+          {getting !== null && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-meta text-muted">
+              <Upload size={14} aria-hidden="true" />
+              {t`Getting a file`}
+              <span className="mono">{getting}</span>
+            </span>
+          )}
           {mode !== null && !outOfService && (
             <span title={mode} className="inline-flex shrink-0 items-center text-muted">
               <ModeIcon size={16} aria-hidden="true" />

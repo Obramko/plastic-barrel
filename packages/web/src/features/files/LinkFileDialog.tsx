@@ -2,8 +2,10 @@ import { ArrowRight, Information, TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { can, useMe } from '../../app/session.ts';
+import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
@@ -19,6 +21,7 @@ import {
   partsQuery,
   platesQuery,
 } from '../production/queries.ts';
+import { DistributeChoice } from './DistributeDialog.tsx';
 import { groupObjects, type ObjectGroup, useDuration } from './describe.tsx';
 import { DiscardDialog } from './FilesNeedingAttention.tsx';
 import {
@@ -152,6 +155,17 @@ export function LinkFileDialog({ uploadId, onDone }: LinkFileDialogProps) {
   const { t } = useLingui();
   const api = useApi();
   const detail = useQuery(uploadQuery(api, uploadId));
+  const plates = useQuery(platesQuery(api)).data;
+  const [spreading, setSpreading] = useState<{ versionId: string; plateId: string } | null>(null);
+  if (spreading !== null) {
+    return (
+      <DistributeChoice
+        plateId={spreading.plateId}
+        plateName={plates?.find((plate) => plate.id === spreading.plateId)?.name ?? ''}
+        onClose={() => onDone(spreading)}
+      />
+    );
+  }
   return (
     <Modal title={t`Link the file`} isOpen wide onOpenChange={(open) => !open && onDone(null)}>
       {detail.data === undefined ? (
@@ -159,7 +173,7 @@ export function LinkFileDialog({ uploadId, onDone }: LinkFileDialogProps) {
           <Trans>Loading the file…</Trans>
         </LoadState>
       ) : (
-        <LinkForm detail={detail.data} onDone={onDone} />
+        <LinkForm detail={detail.data} onDone={onDone} onSpread={setSpreading} />
       )}
     </Modal>
   );
@@ -181,11 +195,20 @@ function Heading({ children }: { children: ReactNode }) {
 function LinkForm({
   detail,
   onDone,
+  onSpread,
 }: {
   detail: UploadDetail;
   onDone: LinkFileDialogProps['onDone'];
+  /** Linked, and the person goes on to choose printers. */
+  onSpread: (linked: { versionId: string; plateId: string }) => void;
 }) {
   const { t } = useLingui();
+  const me = useMe().data;
+  const autoDistribute = useSettings().data?.effective.filesAutoDistribute === 'on';
+  // A file taken from a printer is mostly taken to go to the others (M15).
+  const fromPrinter = detail.source === 'printer' && me != null && can(me, 'files.distribute');
+  const spreadChoice = fromPrinter && !autoDistribute;
+  const spread = useRef(false);
   const api = useApi();
   const queryClient = useQueryClient();
   const duration = useDuration();
@@ -336,7 +359,9 @@ function LinkForm({
           queryClient.invalidateQueries({ queryKey }),
         ),
       );
-      onDone({ versionId: data.id, plateId: data.plateId });
+      const linked = { versionId: data.id, plateId: data.plateId };
+      if (spread.current) onSpread(linked);
+      else onDone(linked);
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
     } finally {
@@ -684,6 +709,13 @@ function LinkForm({
         )}
 
         {error !== null && <Alert tone="error">{error}</Alert>}
+        {fromPrinter && (
+          <Alert tone="info">
+            {autoDistribute
+              ? t`The printer keeps its own file. The version goes to the other printers by itself.`
+              : t`The printer keeps its own file. “Link and distribute” opens the choice of printers.`}
+          </Alert>
+        )}
         <div className="flex flex-col-reverse gap-3 desk:flex-row desk:items-center desk:justify-between">
           <Button variant="quietDanger" onPress={() => setDiscarding(true)}>
             <TrashCan size={16} aria-hidden="true" />
@@ -693,9 +725,40 @@ function LinkForm({
             <Button variant="quiet" onPress={() => onDone(null)}>
               <Trans>Cancel</Trans>
             </Button>
-            <Button type="submit" variant="brass" isDisabled={blocked} isPending={pending}>
-              {draft.plateId === NEW ? t`Create the plate` : t`Create version ${nextNumber}`}
-            </Button>
+            {spreadChoice ? (
+              <>
+                <Button
+                  type="submit"
+                  variant="plain"
+                  isDisabled={blocked}
+                  isPending={pending}
+                  onPress={() => {
+                    spread.current = false;
+                  }}
+                >
+                  <Trans>Link only</Trans>
+                </Button>
+                <Button
+                  type="submit"
+                  variant="brass"
+                  isDisabled={blocked}
+                  isPending={pending}
+                  onPress={() => {
+                    spread.current = true;
+                  }}
+                >
+                  <Trans>Link and distribute…</Trans>
+                </Button>
+              </>
+            ) : (
+              <Button type="submit" variant="brass" isDisabled={blocked} isPending={pending}>
+                {fromPrinter
+                  ? t`Link`
+                  : draft.plateId === NEW
+                    ? t`Create the plate`
+                    : t`Create version ${nextNumber}`}
+              </Button>
+            )}
           </div>
         </div>
         {blocked && (

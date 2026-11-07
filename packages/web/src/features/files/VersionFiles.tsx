@@ -86,9 +86,15 @@ export function VersionFilesCell({
 export function NewestVersionCard({
   plateName,
   version,
+  isOn = null,
+  action = null,
 }: {
   plateName: string;
   version: { id: string; number: number };
+  /** How many printers hold the version, in words; null while it is not known. */
+  isOn?: string | null;
+  /** Beside the downloads: what can be done with the version. */
+  action?: React.ReactNode;
 }) {
   const { t } = useLingui();
   const dates = useDates();
@@ -158,9 +164,24 @@ export function NewestVersionCard({
               <Trans>On printers as</Trans>
             </dt>
             <dd className="mono m-0 break-all">{files.printerPath}</dd>
+            {isOn !== null && (
+              <>
+                <dt className="text-muted">
+                  <Trans>Is on</Trans>
+                </dt>
+                <dd className="m-0">
+                  <a href="#on-printers" className="text-brass-hi">
+                    {isOn}
+                  </a>
+                </dd>
+              </>
+            )}
           </dl>
         )}
-        {files !== undefined && <VersionDownloads files={files} />}
+        <div className="flex flex-wrap items-center gap-2">
+          {action}
+          {files !== undefined && <VersionDownloads files={files} />}
+        </div>
         <p className="m-0 text-meta text-muted">
           <Trans>
             “For printers” is the original with one line added that tells the printer which version

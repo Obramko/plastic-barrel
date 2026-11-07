@@ -159,6 +159,10 @@ export const ERROR_CODES = [
   'lot_not_found',
   'version_not_found',
   'print_writes_off',
+  'no_marked_file',
+  'wrong_profile',
+  'no_space',
+  'distribution_not_found',
   // A start by hand (M2b spec 5): its refusals, hurdles and follow-ups
   'other_profile',
   'bed_too_small',

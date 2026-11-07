@@ -14,6 +14,25 @@ const WAITING = {
 };
 
 describe('notificationLine', () => {
+  it('names the printers that did not get a version', () => {
+    const version = {
+      ...WAITING,
+      uploadId: null,
+      plateId: 'p1',
+      plateName: 'Wand handles x4',
+      versionNumber: 3,
+      slicer: null,
+      reasons: [],
+      mismatch: null,
+    };
+    expect(notificationLine('en', 'distribution_failed', '', 'Socks, Tiger', null, version)).toBe(
+      'Version 3 of Wand handles x4 did not reach Socks, Tiger.',
+    );
+    expect(notificationLine('uk', 'distribution_failed', '', 'Socks, Tiger', null, version)).toBe(
+      'Версія 3 плити Wand handles x4 не дійшла до Socks, Tiger.',
+    );
+  });
+
   it('says which file waits and why, and which version a re-slice became', () => {
     expect(notificationLine('en', 'upload_waiting', '', null, null, WAITING)).toBe(
       'Wand handles x4.gcode waits to be linked to a plate: a new plate, sliced for Kitten Mini 0.6, sent through Cat Tower 0.4',

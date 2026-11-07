@@ -356,10 +356,22 @@ own. Only an archived printer can be deleted, so a delete leaves nobody pointing
 ### 3.3 When a file goes to a printer
 
 - At a start, when the printer does not have it (2 above), before pre-heat begins ({4.2.1}).
-- When a person presses "Distribute to printers" on a plate: its newest version goes to every printer
-  of its profile that is online and not printing. A printer that is printing gets it after its print.
+- When a person presses "Distribute to printers" on a plate: its newest version goes to the printers
+  of its profile they tick. Every working printer is ticked. A printer that is idle gets it now, one
+  that is printing after its print, one that is offline when it is back. A printer out of service goes
+  only when ticked by hand, and one short of space not at all. A folder several printers share gets
+  the file once, through a printer of the folder that is online and not printing.
 - When `filesAutoDistribute` is on (section 7): a new version goes out as if someone pressed the
   button.
+
+A distribution is stored, so its waits outlast a restart. A new version of the plate drops the waits for
+the older one, because a start prints only the newest (5.2). Anything unfinished can be stopped, a file
+on its way included. A broken upload is tried once more a minute later; a printer that fell offline
+waits for its return instead. A second failure stays failed until a person tries again, and it blocks
+no print, since a start sends the file itself.
+
+A distribution sends at most `printerUploadConcurrency` files and hands over the next one only when one
+is done, so a start's upload never waits behind a distribution's line.
 
 Uploads to printers run at most `printerUploadConcurrency` at a time across the farm ({4.2.1}), 2 by
 default **[default]**, stream the stored bytes without holding them in memory, and send the SHA-256 as
@@ -640,6 +652,7 @@ needs a sign-in, like the rest of the farm. **[default]**
 | `plate_version_added` | a version was created automatically (2.4) | people with `files.confirm` |
 | `filament_change_needed` | a printer paused at a pause change (6.1) | as "print paused" today |
 | `print_start_failed` | a start was refused, timed out or is unclear | the person who started it, else as "print failed" |
+| `distribution_failed` | printers of a distribution did not get the file; one notification names all that failed together | the person who started it, else people with `files.distribute` |
 
 The person who uploaded a file gets the notification about it too, when there is one.
 

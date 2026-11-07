@@ -157,6 +157,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `lot_not_found` | 404 | No stock lot with that id. |
 | `version_not_found` | 404 | No plate version with that id. |
 | `print_writes_off` | 409 | This server may not write to that printer (`PB_PRINT_WRITE_HOSTS`). |
+| `no_marked_file` | 409 | The plate's newest version has no file for printers. |
+| `wrong_profile` | 409 | A named printer has another profile than the plate. |
+| `no_space` | 409 | A named printer has less free space than the file needs. |
+| `distribution_not_found` | 404 | No distribution has that id. |
 | `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode` | 409 | That version cannot start on that printer (M2b spec 5.3). `several_tools` goes when spools per tool arrive. |
 | `offline`, `paused`, `heating`, `out_of_service` | 409 | That printer takes no start now. A printing printer answers `printing`. An emergency stop and a restart of Klipper answer `offline` too, when they cannot reach Klipper. |
 | `start_in_progress` | 409 | The printer has a start under way or an open run. A restart of Klipper answers it too while a start or another restart holds the printer. |

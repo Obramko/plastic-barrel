@@ -177,6 +177,105 @@ describe("a printer's files", () => {
     expect(answer.statusCode).toBe(403);
   });
 
+  describe('in the background', () => {
+    async function importLater(path: string) {
+      const answer = await call('POST', operator, `/api/printers/${luna}/gcode-files/import`, {
+        paths: [path],
+        background: true,
+      });
+      expect(answer.statusCode).toBe(202);
+      return answer.json().jobs[0] as { id: string; path: string };
+    }
+    async function jobOf(id: string) {
+      const jobs = (await call('GET', operator, '/api/imports')).json();
+      return jobs.find((job: { id: string }) => job.id === id);
+    }
+    async function settled(id: string) {
+      for (let i = 0; i < 300; i++) {
+        const job = await jobOf(id);
+        if (job.state !== 'running') return job;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error('The import did not settle');
+    }
+
+    it('an import answers at once, reports its progress and ends as an upload', async () => {
+      const large = new Uint8Array(WAND.length + 4096);
+      large.set(WAND);
+      sim.files.put('large-wand.gcode', large);
+      const release = sim.files.holdDownloads();
+      const job = await importLater('large-wand.gcode');
+
+      for (let i = 0; i < 300 && (await jobOf(job.id)).sentBytes === 0; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(await jobOf(job.id)).toMatchObject({
+        state: 'running',
+        printerId: luna,
+        printerName: 'Luna',
+        name: 'large-wand.gcode',
+        totalBytes: large.length,
+      });
+      expect((await jobOf(job.id)).sentBytes).toBeGreaterThan(0);
+
+      release();
+      const done = await settled(job.id);
+      expect(done).toMatchObject({ state: 'done', result: { kind: 'waiting' } });
+    });
+
+    it('a cancelled import leaves no upload', async () => {
+      const bytes = new Uint8Array(WAND.length + 8192);
+      bytes.set(WAND);
+      sim.files.put('stopped-wand.gcode', bytes);
+      const release = sim.files.holdDownloads();
+      const job = await importLater('stopped-wand.gcode');
+
+      const stopped = await call('POST', operator, `/api/imports/${job.id}/cancel`);
+      release();
+
+      expect(stopped.statusCode).toBe(200);
+      expect(await settled(job.id)).toMatchObject({ state: 'cancelled' });
+      const waiting = await t.uploads.list({ state: 'waiting' });
+      expect(waiting.map((upload) => upload.sourcePath)).not.toContain('stopped-wand.gcode');
+    });
+
+    it('a cancel ends an import still in line at once', async () => {
+      const first = new Uint8Array(WAND.length + 12_288);
+      first.set(WAND);
+      sim.files.put('first-in-line.gcode', first);
+      sim.files.put('second-in-line.gcode', WAND);
+      const release = sim.files.holdDownloads();
+      await importLater('first-in-line.gcode');
+      const second = await importLater('second-in-line.gcode');
+
+      await call('POST', operator, `/api/imports/${second.id}/cancel`);
+
+      expect((await jobOf(second.id)).state).toBe('cancelled');
+      release();
+    });
+
+    it('a cancel ends an import whose printer went silent', async () => {
+      const bytes = new Uint8Array(WAND.length + 16_384);
+      bytes.set(WAND);
+      sim.files.put('silent-wand.gcode', bytes);
+      const release = sim.files.holdDownloads();
+      const job = await importLater('silent-wand.gcode');
+      for (let i = 0; i < 300 && (await jobOf(job.id)).sentBytes === 0; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+
+      await call('POST', operator, `/api/imports/${job.id}/cancel`);
+
+      expect(await settled(job.id)).toMatchObject({ state: 'cancelled' });
+      release();
+    });
+
+    it('a file that is gone ends as a failed import', async () => {
+      const job = await importLater('no-such-file.gcode');
+      expect(await settled(job.id)).toMatchObject({ state: 'failed', error: 'not_found' });
+    });
+  });
+
   it('importing two files makes two waiting uploads', async () => {
     const other = new Uint8Array([...WAND, ...new TextEncoder().encode('; other\n')]);
     sim.files.put('second.gcode', other);

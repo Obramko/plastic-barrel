@@ -3,7 +3,8 @@
 Decided with the owner on 2026-11-05, one question at a time (twelve questions and one the owner raised,
 screenshots for each). These are the screens of Part 1 of the M2b plan
 (`docs/superpowers/plans/2026-11-05-m2b-files-printing.md`, section "Mockups", screens M1 to M10 and M17).
-Part 2's screens (M11 to M16) are not here. No app code was written.
+Of Part 2's screens only M15 is here, in its own section below; M11 to M14 and M16 are not. No app code was
+written.
 
 Each screen state has an id, listed under "Frames". `<id>.1440.png` is its English screenshot at a computer
 width and `<id>.375.png` at a phone width; the layout is responsive, so both show the same page.
@@ -219,6 +220,88 @@ progress.
 | `settings-files-new` | Farm settings, Files: automatic versions, largest file, storage |
 | `settings-files-send` | Farm settings, Files: how many files go to printers at once |
 | `settings-printer-files` | Printer settings: file names and the prefix, with the printer's own path |
+
+## M15: distribute to printers
+
+Decided with the owner on 2026-11-07, one question at a time (seven questions, screenshots for each). A person
+puts a plate's newest version on printers
+ahead of time, so a start needs no upload. Files above a reverse proxy's upload limit take the same road: the
+slicer sends the file to one printer, the farm imports it and sends it on to the others. The example printers
+are the seven of Cat Tower 0.4.
+
+**1. "On printers" is a list on the plate page.** One row per printer of the profile, under the newest
+version's card: what it does now, whether it holds this version and since when, which older versions it
+holds. The card has "Distribute to printers…" and "1 of 7 printers", which links to the list, and the versions
+table gains a count. The owner preferred this to a count on the card with the list in a dialog. A long list
+folds after eight rows, which is not drawn. Frames `dist-plate`, `dist-empty`.
+
+**2. The dialog ticks every working printer.** An idle printer gets the file now, a printing one after its
+print, an offline one when it is back. A printer out of service is not ticked and can be ticked by hand. A
+printer short of space cannot be ticked. Spec 3.3 covers the printing printer; the wait for an offline one is
+new. A printer that waits drops the wait when a newer version appears, because a start prints only the newest.
+Frames `dist-dialog`, `dist-big-dialog`.
+
+**3. Progress shows on the plate page and on the farm (owner, against the recommendation).** The plate page
+has a strip above the list and a bar in each row, and the server does the work, so leaving the page stops
+nothing. The farm tile keeps its state, "Idle", because the printer can still take a print, which "Sending the
+file" of a start cannot. Beside the name it adds a muted "Getting a file 62%", without a bar, so that a wide
+distribution does not fill the farm with bars. The table puts the note in the Progress column. A printer in
+line, waiting or failed shows nothing on the farm. Frames `dist-sending`, `dist-later`, `dist-done`,
+`dist-farm`, `dist-farm-table`.
+
+**4. Anything unfinished can be stopped.** Each unfinished row has a cross, and "Cancel the rest" stops files on
+their way too. A large file takes minutes, and a wrong one should not have to arrive first. This holds if a
+stopped upload leaves nothing on the printer, which the build checks first. The cross is in the frames
+`dist-sending` and `dist-big-sending`.
+
+**5. The farm tries a broken upload once more by itself.** The rest carry on. A minute later the farm tries the
+printer again, and a printer that fell offline joins the wait for its return. Red and "Try Socks again" come
+only after a second failure on a printer that is online. A failure never blocks a print, because a start sends
+the file itself. One notification names the printers that failed together, since the server cannot know who has
+seen the page. Frames `dist-retry`, `dist-failed`, `dist-notice`.
+
+**6. A large file: import in the background, then link and distribute.** The import runs behind the page with a
+bar, because one HTTP request would outlast a proxy's read timeout. The link dialog of a file from a printer has
+"Link only" and "Link and distribute…"; the second opens the same choice of printers. The printer the file came
+from keeps it and is marked "Here: taken from this printer". Frames `dist-import`, `dist-link`,
+`dist-big-dialog`, `dist-big-sending`.
+
+**7. Automatic distribution is one farm setting, off by default.** It sits in Farm settings, Files, "Sending to
+printers", as spec section 7 says. With it on, "Link only" would be untrue, so the link dialog has one button,
+"Link", and a line saying the version goes out by itself. Frames `dist-settings`, `dist-link-auto`.
+
+Task 7.4 of the plan holds what the build needs, and spec 3.3, 7 and 9 change in its first step. A waiting
+printer has to survive a restart, so distributions are stored. A start's upload goes ahead of a distribution,
+which `Turns` does not do yet, and a start of a version a printer is receiving waits for that upload.
+
+Not looked at by the owner one by one: `dist-empty`, `dist-link-auto`, and the phone (375) shots. `dist-failed`
+and `dist-notice` were redrawn after the owner agreed to the change in words.
+
+Design checks. The better-design principles were loaded before drawing and the review rules read after.
+`check-comprehension` found 83 words in the dialog, cut to 78; that is above its limit of 60 because most of the
+words are the rows of six printers. On the failure strip it found 47 words and three actions, counting the
+button on the page. `inspect-spacing` was not run; a script checked every frame for overflow and hit areas
+under 44 px at 1440, 1728, 390 and 375, and spacing was checked by eye.
+
+| Frame | What it shows |
+|---|---|
+| `dist-plate` | The plate page: "Distribute to printers…" on the card, "On printers" under it |
+| `dist-empty` | A profile with no printers: nothing to send to |
+| `dist-dialog` | Choosing printers: what each one holds and when the file goes there |
+| `dist-sending` | Several uploads: two sending, one in line, two later, a cross on each |
+| `dist-later` | Sent where it could go; a printing and an offline printer get it later |
+| `dist-retry` | A broken upload: the farm tries once more, nothing is red yet |
+| `dist-failed` | A second failure on one printer: the rest carry on, it can be tried again |
+| `dist-done` | Done: the list says where the version is, the strip is gone |
+| `dist-farm` | The farm tiles during a distribution: the state stays, a muted note gives the percent |
+| `dist-farm-table` | The farm table during a distribution: the note in the Progress column |
+| `dist-import` | A large file comes from a printer: the import runs behind the page, with a bar |
+| `dist-link` | Link the file: a file from a printer offers "Link and distribute…" |
+| `dist-link-auto` | Link the file with automatic distribution on: one button |
+| `dist-big-dialog` | A file taken from Luna: Luna has it, a printer short of space cannot be ticked |
+| `dist-big-sending` | The large file goes from the farm to the rest; Luna is marked as the source |
+| `dist-notice` | One notification for the printers that failed together |
+| `dist-settings` | Farm settings, Files: a new version goes out by itself |
 
 ## Strings
 

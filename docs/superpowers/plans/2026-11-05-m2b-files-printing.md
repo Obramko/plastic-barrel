@@ -1450,17 +1450,127 @@ batch from an order`.
 the order and plate pages list their runs (screen M14). Tests: `a batch lists the runs that print for
 it`, `a version lists where it printed`. Commit `feat: runs on orders and plates`.
 
-### Task 7.4: Distribute to printers
+### Task 7.4: Distribute to printers [mockups]
 
-**Files:** `packages/core/src/settings.ts` (`filesAutoDistribute`), the permission `files.distribute`,
-`packages/api/src/printer-files.ts` (`distribute(plateId)`: the newest version to every printer of the
-profile that is online and not printing; printing ones after their print; on a new version when
-`filesAutoDistribute` is on), `GET /api/plates/:id/printers-with-files`, the plate page (screen M15),
-tests.
+Screen M15, reviewed with the owner on 7 November 2026: frames `dist-*` and the decisions in
+`docs/design/m2b/README.md`, section "M15". Three commits, one per step.
+
+A person puts a plate's newest version on printers ahead of time, so a start needs no upload. Files above
+a reverse proxy's upload limit take the same road: the slicer sends the file to one printer, the farm
+imports it and sends it on from its own store. Only the newest version goes out (spec 5.2).
+
+**Step 1, the distribution.**
+
+**Files:** spec 3.3, 7 and 9 first (the rules below); `packages/core/src/settings.ts`
+(`filesAutoDistribute`), the permission `files.distribute`, a migration with `distributions` and
+`distribution_targets`, `packages/api/src/printer-distributions.ts`, `packages/api/src/printer-files.ts`
+(`Turns`), routes, `packages/core/src/hooks.ts` (a notification kind), `packages/api/src/events.ts`, tests.
+
+- A distribution is a stored row: version, who started it (null for `auto`), when. Each folder is a target
+  with a state (`waiting`, `sending`, `retry`, `done`, `failed`, `cancelled`, `dropped`), its problem and the
+  time of its next try. What a `waiting` target waits for (a turn, the end of a print, the way back online)
+  is read from the printers, not stored. Bytes sent stay in memory. Waits outlast a restart, and a target
+  found `sending` after a restart goes back to `waiting`.
+- `POST /api/plates/:id/distribute` takes `printerIds` and refuses a version with no marked file, a printer
+  of another profile, a printer short of space (`no_space`, from host info `disk.freeBytes`) and a printer
+  the server may not write to (`print_writes_off`, `PB_PRINT_WRITE_HOSTS`).
+- Each target goes through `PrinterFileService.ensure(printerId, versionId, signal, onProgress)`.
+- The end of a print or a return wakes what waits. A printer out of service is sent to only when ticked
+  by hand.
+- A new version of the plate moves every unfinished target of the older version to `dropped` and stops
+  a file on its way. A target whose printers left the farm is cancelled.
+- `POST /api/distributions/:id/cancel` takes an optional `printerId`: without it every unfinished target
+  stops, files on their way included, through the `AbortSignal`. Before relying on this, check against the
+  simulator and a Moonraker that a stopped upload leaves no part of the file on the printer; if it does,
+  delete it.
+- A broken upload is tried once more a minute later, target state `retry`. A printer that fell offline
+  goes back to `waiting` instead. A second failure on a printer still online is `failed`, and so is
+  `checksum`, which `#put` has already tried twice. `POST /api/distributions/:id/retry` takes a `printerId`.
+- A failure never blocks a print: a start sends the file itself, as it does today.
+- `Turns` is first come first served, so the distribution hands over at most
+  `printerUploadConcurrency` files and the next one only when one is done. A start's upload then has no
+  line of them in front of it, and `Turns` stays as it is.
+- A start of the same version on a printer that is receiving it waits for that upload and sends nothing
+  of its own; the queue per path of a folder in `PrinterFileService` already does this.
+- A folder shared by printers (`filesFromPrinterId`) is one target, under the printer that owns it: the
+  file goes there once, through a printer of the folder that is online and not printing, and counts for
+  all of them. The dialog shows such printers as one row.
+- With `filesAutoDistribute` on, a new version starts a distribution as if someone pressed the button:
+  every working printer of the profile, `auto` as the starter.
+- `distribution_failed` is a new notification kind, to the person who sent last, else to people with
+  `files.distribute`. It waits until nothing of the distribution is under way or in line and names every
+  printer that failed, so printers failing together are one message. A printer that fails later, after its print, is
+  a message of its own: notifications have no way to change once sent.
+- `distribution_changed` on the event stream, throttled as `run_changed` is.
+- `GET /api/plates/:id/printers-with-files`: every printer of the profile with its state, the versions it
+  holds and when each arrived, and the distribution's target for it. The list reads `printer_files`; for an
+  online printer a folder check (`sameEntry`) decides, and a changed file does not count as the version.
 
 - [ ] Tests: `distributing puts the newest version on idle printers of the profile`, `a printing
-  printer gets it after its print`, `auto distribute sends a new version`, `a printer outside
-  PB_PRINT_WRITE_HOSTS is skipped`. Commit `feat: distribute a plate's newest version to printers`.
+  printer gets it after its print`, `an offline printer gets it when it is back`, `the waits survive a
+  restart`, `a newer version drops the waits for the older one`, `auto distribute sends a new version`,
+  `a printer outside PB_PRINT_WRITE_HOSTS is skipped`, `a printer short of space is refused`, `stopping
+  a printer stops its upload and leaves no file there`, `cancel stops the files on their way`, `a broken
+  upload is tried once more`, `a printer that fell offline waits for its return`, `a second failure
+  is failed and can be retried`, `a start goes ahead of a waiting distribution`, `a start waits for the
+  upload of the same version`, `a shared folder gets the file once`, `one notification for a
+  distribution`. Commit `feat: distribute a plate's newest version to printers`.
+
+**Step 2, the import in the background.** `POST /api/printers/:id/gcode-files/import` is one HTTP request
+for as long as the download takes: a 412 MB file outlasts a proxy's read timeout. Frames `dist-import`,
+`dist-link`, `dist-link-auto`.
+
+**Files:** `packages/api/src/routes/printer-gcode-files.ts`, `packages/api/src/printer-imports.ts`,
+`packages/web/src/features/files/queries.ts`, `FilesNeedingAttention.tsx`, tests.
+
+- With `background: true` the route answers `202` at once with a job per path; without it the route waits
+  as before. A job is kept in memory, for ten minutes after it ends: printer, path, who started it, bytes
+  read and the total, state, the upload it became, its error. An import a restart cuts off is gone, and a
+  person starts it again. `GET /api/imports` lists them, `POST /api/imports/:id/cancel` stops one.
+- The Plates screen shows a running job in "Files that need attention" with the bar, the speed, the time
+  left and "Cancel"; `import_changed` says when to read again. The file browser follows its jobs the same
+  way, so "Link…" still opens when the file has arrived.
+- "Link the file" on a file from a printer offers "Link only" and "Link and distribute…". The second links
+  the file and opens the choice of printers. With `filesAutoDistribute` on there is one button, "Link", and
+  a line saying the version goes out by itself.
+- The source printer keeps its file: `adopt` records it there, so it counts as holding the version.
+
+- [ ] Tests: `an import answers at once and runs behind the request`, `an import reports its progress`,
+  `a cancelled import leaves no upload`, `"Link and distribute" links and opens the choice`, `with auto distribute on the dialog has one button`. Commit
+  `feat: import a printer's file in the background`.
+
+**Step 3, the screens.** Frames `dist-plate`, `dist-empty`, `dist-dialog`, `dist-sending`, `dist-later`,
+`dist-retry`, `dist-failed`, `dist-done`, `dist-big-dialog`, `dist-big-sending`, `dist-farm`,
+`dist-farm-table`, `dist-notice`, `dist-settings`.
+
+**Files:** `packages/web/src/features/files/VersionFiles.tsx` (`NewestVersionCard`, `VersionFilesCell`),
+`PlateDetail.tsx`, a new `PrintersWithFiles.tsx` and `DistributeDialog.tsx`,
+`packages/web/src/features/farm/PrinterTile.tsx` and `PrinterTables.tsx`, the Files tab of Farm settings,
+the catalogs, tests.
+
+- The card has "Distribute to printers…" and "Is on: 1 of 7 printers", which links to the list. No button
+  for a version with no marked file, for a person without `files.distribute` (the list stays) or when
+  every printer of the profile has the version; then the card says "On all 7 printers".
+- The list "On printers" sits under the card: printer, now, this version, older versions, a cross on
+  each unfinished row. It folds after eight rows; a row with something going on stays out of the
+  fold. A profile with no printers says so, with "Add a printer".
+- The versions table gains the column "On printers", a count.
+- The dialog lists the printers without this version and says when the file goes to each. Working printers
+  are ticked; out of service is not; short of space cannot be ticked and says what the file needs; a
+  printer the server may not write to cannot be ticked and uses the wording of `print-off`. The button
+  counts the ticks and the line beside it says "3 now, 2 later".
+- The strip above the list follows the distribution: sending, waiting, a failure with "Try Socks again".
+  It goes away when nothing is left to do. With several failures the button is "Try again" for all of them.
+- The farm keeps a printer's state: a distribution leaves it "Idle", because it can still take a print.
+  The tile adds "Getting a file 62%" beside the name, muted and without a bar; the table puts it in the
+  Progress column. A printer in line, waiting or failed shows nothing on the farm.
+- Farm settings, Files, "Sending to printers": the toggle over "How many files go at once".
+- The picker's "on Luna already" needs no change.
+
+- [ ] Tests: `the list shows who holds which version`, `no button without files.distribute`, `no button
+  when every printer has it`, `the dialog ticks every working printer`, `a printer short of space cannot be
+  ticked`, `the strip follows the distribution`, `the tile stays idle and shows the percent`. Commit
+  `feat(web): distribute to printers from the plate page`.
 
 ### Task 7.5: Delete an old version's file
 
@@ -1513,8 +1623,9 @@ tests.
 ## Mockups
 
 The owner reviewed Part 1's screens (M1 to M10 and M17) on 5 November 2026. The frames and the
-decisions are in `docs/design/m2b/`, and each Part 1 screen task names its frames. Part 2's screens (M11 to
-M16) are not drawn yet; every Part 2 task marked **[mockups]** waits for their review. The screens, in the
+decisions are in `docs/design/m2b/`, and each Part 1 screen task names its frames. The owner reviewed M15 on 7
+November 2026, in the same folder. The rest of Part 2's screens (M11 to M14 and M16) are not drawn yet; every
+other Part 2 task marked **[mockups]** waits for their review. The screens, in the
 order of the build:
 
 | # | Screen | Part | Task |
@@ -1601,6 +1712,8 @@ Times assume subagent-driven execution at the pace of the M2a build.
 | 1 | 25 (1.1, 2.1 to 2.3, 3.1 to 3.5, 4.1 to 4.6, 5.1 to 5.9, 5.13) | 6 (3.6, 3.7, 4.7, 5.10, 5.11, 5.12) | ≈ 5.5 % + 4.5 % + 0.5 % for the larger 4.5, 4.7, 5.7 and 5.10 + review ≈ 12 % | ≈ 10 to 11 hours |
 | 2 | 8 (6.1, 6.3, 7.1, 7.4, 7.5, 7.6, 8.1, 8.2) | 4 (6.2, 6.4, 7.2, 7.3 with the plate-page bits of 7.4 and 7.5) | ≈ 1.8 % + 3 % + review ≈ 5.5 % | ≈ 4 hours |
 
-Part 1's mockups are done. Part 2's six screens (M11 to M16) come before its screen tasks and are not in
-these numbers. The screen review of 5 November added no task to Part 1: the one-off print and the shared
+Part 1's mockups are done, and so is M15. Part 2's other five screens (M11 to M14 and M16) come before
+their screen tasks and are not in these numbers. Nor is the growth of Task 7.4 after the review of M15: it
+is now three commits, with a stored distribution, a background import and its screens, so count it as three
+tasks. The screen review of 5 November added no task to Part 1: the one-off print and the shared
 file browser grew Tasks 4.5, 4.7, 5.2, 5.3, 5.7 to 5.11 instead.

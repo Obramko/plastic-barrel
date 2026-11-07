@@ -291,6 +291,10 @@ msgstr "{count, plural, one {Позначити всі # принтер як п�
 msgid "{count, plural, one {Not deleted: # printer uses this source. Give it another source first, on its place or on the printer.} other {Not deleted: # printers use this source. Give them another source first, on their place or on the printers.}}"
 msgstr "{count, plural, one {Не видалено: цим джерелом користується # принтер. Спершу задайте йому інше джерело, у місці або в самому принтері.} few {Не видалено: цим джерелом користуються # принтери. Спершу задайте їм інше джерело, у місці або в самих принтерів.} many {Не видалено: цим джерелом користуються # принтерів. Спершу задайте їм інше джерело, у місці або в самих принтерів.} other {Не видалено: цим джерелом користуються # принтера. Спершу задайте їм інше джерело, у місці або в самих принтерів.}}"
 
+#: src/features/files/DistributeDialog.tsx
+msgid "{count, plural, one {Send to # printer} other {Send to # printers}}"
+msgstr "{count, plural, one {Надіслати на # принтер} few {Надіслати на # принтери} many {Надіслати на # принтерів} other {Надіслати на # принтера}}"
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
 msgstr "{count, plural, one {Використовує # принтер} few {Використовують # принтери} many {Використовують # принтерів} other {Використовують # принтера}}"
@@ -327,9 +331,25 @@ msgstr "{dayName}, проміжок {number}, до"
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation}, межа {limit}"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{done, plural, one {Version {number} is on # printer} other {Version {number} is on # printers}}"
+msgstr "{done, plural, one {Версія {number} є на # принтері} few {Версія {number} є на # принтерах} many {Версія {number} є на # принтерах} other {Версія {number} є на # принтера}}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{done} got it"
+msgstr "отримали: {done}"
+
 #: src/features/production/CloseBatchDialog.tsx
 msgid "{extraCount, plural, one {What happens to the # extra part} other {What happens to the # extra parts}}"
 msgstr "{extraCount, plural, one {Що буде з # зайвою деталлю} few {Що буде з # зайвими деталями} many {Що буде з # зайвими деталями} other {Що буде з # зайвої деталі}}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{failedCount, plural, one {# printer did not get version {number}} other {# printers did not get version {number}}}"
+msgstr "{failedCount, plural, one {# принтер не отримав версію {number}} few {# принтери не отримали версію {number}} many {# принтерів не отримали версію {number}} other {# принтера не отримали версію {number}}}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{failedName} did not get version {number}"
+msgstr "{failedName} не отримав версію {number}"
 
 #: src/features/settings/Personalisation.tsx
 msgid "{farmInterval} s"
@@ -379,6 +399,10 @@ msgstr "{held} закріплено за партіями"
 msgid "{hidden, plural, one {# pellet printer is hidden.} other {# pellet printers are hidden.}}"
 msgstr "{hidden, plural, one {# гранульний принтер приховано.} few {# гранульні принтери приховано.} many {# гранульних принтерів приховано.} other {# гранульного принтера приховано.}}"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{hidden, plural, one {Show # more printer} other {Show # more printers}}"
+msgstr "{hidden, plural, one {Показати ще # принтер} few {Показати ще # принтери} many {Показати ще # принтерів} other {Показати ще # принтера}}"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "{hidden, plural, one {The material starts as the profile’s own. # spool of other materials is hidden by it.} other {The material starts as the profile’s own. # spools of other materials are hidden by it.}}"
 msgstr "{hidden, plural, one {Матеріал спочатку такий, як у профілю. # котушку інших матеріалів він ховає.} few {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.} many {Матеріал спочатку такий, як у профілю. # котушок інших матеріалів він ховає.} other {Матеріал спочатку такий, як у профілю. # котушки інших матеріалів він ховає.}}"
@@ -424,6 +448,10 @@ msgstr "{idle, plural, one {Нікого не кличемо: # принтер �
 msgid "{index} of {count}"
 msgstr "{index} з {count}"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{inLine} in line"
+msgstr "у черзі: {inLine}"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{kilobytes} KB"
 msgstr "{kilobytes} КБ"
@@ -439,6 +467,10 @@ msgstr "{kioskCount, plural, one {# кіоск} few {# кіоски} many {# к�
 #: src/features/account/TelegramPanel.tsx
 msgid "{language}, linked on {date}"
 msgstr "{language}, прив’язано {date}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{later} get it later"
+msgstr "отримають пізніше: {later}"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "{left} g"
@@ -586,6 +618,10 @@ msgstr "{notOpened, plural, one {Останній # комплект ще не �
 #: src/features/production/OrderDetail.tsx
 msgid "{notOpened, plural, one {The last # part is not opened yet.} other {The last # parts are not opened yet.}}"
 msgstr "{notOpened, plural, one {Остання # деталь ще не відкрита.} few {Останні # деталі ще не відкрито.} many {Останні # деталей ще не відкрито.} other {Останні # деталі ще не відкрито.}}"
+
+#: src/features/files/DistributeDialog.tsx
+msgid "{nowCount} now, {laterCount} later"
+msgstr "{nowCount} зараз, {laterCount} пізніше"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{number, plural, =1 {every day} other {every # days}}"
@@ -778,6 +814,22 @@ msgstr "{rest} хв"
 msgid "{rest} more"
 msgstr "ще {rest}"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{retrying} tries again"
+msgstr "спробує ще раз: {retrying}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{sending} sending"
+msgstr "Надсилається: {sending}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{sent} / {total}"
+msgstr "{sent} / {total}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
+msgstr "{sent} / {total}, {speed} МБ/с, ще близько {left} с"
+
 #: src/features/files/VersionFiles.tsx
 msgid "{size} MB"
 msgstr "{size} МБ"
@@ -842,6 +894,10 @@ msgstr "{title} · {printersText}"
 msgid "{title} · {printersText}, {needsText}"
 msgstr "{title} · {printersText}, {needsText}"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{total, plural, one {{have} of # printer} other {{have} of # printers}}"
+msgstr "{total, plural, one {{have} із # принтера} few {{have} із # принтерів} many {{have} із # принтерів} other {{have} із # принтера}}"
+
 #: src/features/archive/ArchiveList.tsx
 msgid "{total, plural, one {# printer off the farm. Its history is kept.} other {# printers off the farm. Their history is kept.}}"
 msgstr "{total, plural, one {# принтер поза фермою. Його історію збережено.} few {# принтери поза фермою. Їхню історію збережено.} many {# принтерів поза фермою. Їхню історію збережено.} other {# принтера поза фермою. Їхню історію збережено.}}"
@@ -857,6 +913,14 @@ msgstr "{total, plural, one {Додати # деталь} few {Додати # д
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "{total, plural, one {All # entry} other {All # entries}}"
 msgstr "{total, plural, one {Усі # запис} few {Усі # записи} many {Усі # записів} other {Усі # запису}}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{total, plural, one {On # printer} other {On all # printers}}"
+msgstr "{total, plural, one {На # принтері} few {На всіх # принтерах} many {На всіх # принтерах} other {На всіх # принтера}}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "{total, plural, one {Sending version {number} to # printer} other {Sending version {number} to # printers}}"
+msgstr "{total, plural, one {Надсилаємо версію {number} на # принтер} few {Надсилаємо версію {number} на # принтери} many {Надсилаємо версію {number} на # принтерів} other {Надсилаємо версію {number} на # принтера}}"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "{total, plural, one {Show all # measurement} other {Show all # measurements}}"
@@ -999,6 +1063,14 @@ msgstr "Блокування зупиняє запуск нових друків
 #: src/features/settings/FilesSettings.tsx
 msgid "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
 msgstr "Зміна діє для файлів, надісланих відтепер. Файли, що вже на принтерах, лишаються на своїх шляхах, і менеджер досі їх знає."
+
+#: src/app/api.ts
+msgid "A chosen printer has another profile than this plate."
+msgstr "Вибраний принтер має інший профіль, ніж ця плита."
+
+#: src/app/api.ts
+msgid "A chosen printer has too little free space for this file."
+msgstr "На вибраному принтері замало вільного місця для цього файлу."
 
 #: src/app/api.ts
 msgid "A colour of a part has no slot in this version."
@@ -1510,6 +1582,10 @@ msgstr "На одиницю менше"
 msgid "A unit more"
 msgstr "На одиницю більше"
 
+#: src/features/notifications/kinds.tsx
+msgid "A version did not reach every printer"
+msgstr "Версія дійшла не до всіх принтерів"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "A version is kept each time the file changes. Config files may hold secrets such as API keys."
 msgstr "Версія зберігається щоразу, коли файл змінюється. Файли конфігурації можуть містити секрети, як-от ключі API."
@@ -1597,6 +1673,10 @@ msgstr "Спершу додайте названий колір."
 #: src/features/production/ProductDetail.tsx
 msgid "Add a part"
 msgstr "Додати деталь"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Add a printer"
+msgstr "Додати принтер"
 
 #: src/features/models/ModelDialog.tsx
 msgid "Add a printer model"
@@ -1776,6 +1856,16 @@ msgstr "Лише для адміністраторів; записується �
 msgid "After a restart, look the printer over and mark it as checked."
 msgstr "Після перезапуску огляньте принтер і позначте його перевіреним."
 
+#: src/features/files/DistributeDialog.tsx
+#: src/features/files/PrintersWithFiles.tsx
+msgid "After its print"
+msgstr "Після друку"
+
+#: src/features/files/DistributeDialog.tsx
+#: src/features/files/PrintersWithFiles.tsx
+msgid "After its print, about {end}"
+msgstr "Після друку, приблизно о {end}"
+
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolFilters.tsx
@@ -1809,6 +1899,10 @@ msgstr "Усі котушки: профіль ще не має привʼязо�
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Allow mixing colours during a print"
 msgstr "Дозволити змішування кольорів у друці"
+
+#: src/features/files/DistributeDialog.tsx
+msgid "Already on {names}."
+msgstr "Уже є на {names}."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Also post in the farm’s group chat"
@@ -2245,6 +2339,10 @@ msgstr "Яскравість"
 msgid "Brightness, %"
 msgstr "Яскравість, %"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Broke off, trying again at {at}"
+msgstr "Обірвалося, ще раз о {at}"
+
 #: src/ui/ColourChooser.tsx
 msgid "brown"
 msgstr "коричневий"
@@ -2283,6 +2381,8 @@ msgstr "Можна йти"
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/MoveDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/files/DistributeDialog.tsx
+#: src/features/files/FilesNeedingAttention.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/locations/LocationDialog.tsx
@@ -2320,6 +2420,10 @@ msgstr "Скасувати"
 #: src/features/production/OrderDetail.tsx
 msgid "Cancel order"
 msgstr "Скасувати замовлення"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Cancel the rest"
+msgstr "Скасувати решту"
 
 #: src/features/printing/RunStatus.tsx
 msgid "Cancel the start"
@@ -2936,6 +3040,10 @@ msgstr "Не вдалося видалити профіль."
 msgid "Could not discard the file."
 msgstr "Не вдалося відкинути файл."
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Could not do that."
+msgstr "Не вдалося це зробити."
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Could not import from {printerName}."
 msgstr "Не вдалося імпортувати з {printerName}."
@@ -3211,6 +3319,10 @@ msgstr "Не вдалося прочитати, що потрібно для ц�
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not replace the key."
 msgstr "Не вдалося замінити ключ."
+
+#: src/features/files/DistributeDialog.tsx
+msgid "Could not send the file."
+msgstr "Не вдалося надіслати файл."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not set up the slicer address."
@@ -3503,6 +3615,18 @@ msgstr "Відкинути файл"
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
 msgstr "Диск"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Distribute to printers…"
+msgstr "Розіслати на принтери…"
+
+#: src/features/files/DistributeDialog.tsx
+msgid "Distribute version {number} to printers"
+msgstr "Розіслати версію {number} на принтери"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Do not send to {name}"
+msgstr "Не надсилати на {name}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "does not answer"
@@ -4366,6 +4490,11 @@ msgstr "Отримайте одноразовий код і надішліть �
 msgid "gets printed"
 msgstr "друкуватиметься"
 
+#: src/features/farm/PrinterTables.tsx
+#: src/features/farm/PrinterTile.tsx
+msgid "Getting a file"
+msgstr "Отримує файл"
+
 #: src/features/models/CatalogStopMessage.tsx
 msgid "GitHub has stopped answering this server for now."
 msgstr "GitHub тимчасово перестав відповідати цьому серверу."
@@ -4502,6 +4631,10 @@ msgstr "Без місця"
 msgid "Hardened steel"
 msgstr "Загартована сталь"
 
+#: src/features/files/DistributeDialog.tsx
+msgid "Has version {older}"
+msgstr "Має версію {older}"
+
 #: src/features/production/CloseBatchDialog.tsx
 #: src/features/production/OrderDetail.tsx
 msgid "Have"
@@ -4565,6 +4698,14 @@ msgstr "За ким закріплено"
 #: src/features/production/PartsView.tsx
 msgid "Held by batches"
 msgstr "Закріплено за партіями"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Here since {since}"
+msgstr "Тут з {since}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Here: taken from this printer"
+msgstr "Тут: узято з цього принтера"
 
 #: src/features/rounds/NextRound.tsx
 msgid "Hide"
@@ -4868,6 +5009,10 @@ msgstr "за {hours} год {padded} хв"
 msgid "In force now"
 msgstr "Діють зараз"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "In line"
+msgstr "У черзі"
+
 #: src/features/production/PartDetail.tsx
 msgid "In stock"
 msgstr "На складі"
@@ -4906,6 +5051,10 @@ msgctxt "bed measurement run"
 msgid "Interrupted"
 msgstr "Перервано"
 
+#: src/features/files/VersionFiles.tsx
+msgid "Is on"
+msgstr "Є на"
+
 #: src/features/printing/runText.ts
 msgid "it did not start"
 msgstr "друк не почався"
@@ -4917,6 +5066,10 @@ msgstr "Друк не почався"
 #: src/features/blocks/BlockBanner.tsx
 msgid "It ends at {ends}; it must end by {limit}."
 msgstr "Закінчує о {ends}, а має до {limit}."
+
+#: src/features/settings/FilesSettings.tsx
+msgid "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
+msgstr "Вона йде на кожен робочий принтер профілю плити, ніби хтось натиснув «Розіслати на принтери»."
 
 #: src/features/printing/RunStatus.tsx
 msgid "It is printing"
@@ -5256,9 +5409,17 @@ msgstr "Рядок {line}: ферма ніколи не надсилає цю к
 msgid "Line styles"
 msgstr "Стилі ліній"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Link"
+msgstr "Прив’язати"
+
 #: src/features/production/FilamentsView.tsx
 msgid "Link a filament"
 msgstr "Привʼязати філамент"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Link and distribute…"
+msgstr "Прив’язати й розіслати…"
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Link and print…"
@@ -5285,6 +5446,10 @@ msgstr "прив’язувати філаменти до профілів і н
 #: src/features/access/permissions.ts
 msgid "Link files to plates"
 msgstr "Прив’язувати файли до плит"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Link only"
+msgstr "Лише прив’язати"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Link the file"
@@ -6328,6 +6493,10 @@ msgstr "Профілів філаменту ще нема. Нарізаний ф
 msgid "No filaments yet: link one so spools of it count as this colour."
 msgstr "Філаментів ще нема: привʼяжіть один, щоб його котушки вважалися цим кольором."
 
+#: src/features/files/DistributeDialog.tsx
+msgid "No file of this plate"
+msgstr "Файлу цієї плити нема"
+
 #: src/features/production/PlateDetail.tsx
 msgid "No file: cannot print yet"
 msgstr "Без файлу: друкувати ще не можна"
@@ -6489,6 +6658,10 @@ msgstr "без нагріву всередині"
 #: src/features/printer/panels.tsx
 msgid "No print since the printer connected."
 msgstr "Відколи принтер під’єднано, друку не було."
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "No printer has this plate’s profile yet."
+msgstr "Жоден принтер ще не має профілю цієї плити."
 
 #: src/features/printing/PrintOnPrinter.tsx
 msgid "No printer has this plate’s profile."
@@ -6698,6 +6871,10 @@ msgstr "не на місці"
 msgid "Not here"
 msgstr "Не на місці"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Not here yet"
+msgstr "Ще нема"
+
 #: src/features/production/AddKitsDialog.tsx
 msgid "Not known"
 msgstr "Невідомий"
@@ -6828,6 +7005,8 @@ msgstr "Сповіщення про {name} залишаться. Цю дію н�
 msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
 msgstr "Сповіщення, що надходять у межах цього часу, приходять у чат одним повідомленням. 0 — надсилати кожне одразу."
 
+#: src/features/files/DistributeDialog.tsx
+#: src/features/files/PrintersWithFiles.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Now"
 msgstr "Зараз"
@@ -6835,6 +7014,10 @@ msgstr "Зараз"
 #: src/features/printing/StrayHeat.tsx
 msgid "Now on: {heaters}. Every heater of the printer goes off, whoever set it."
 msgstr "Зараз увімкнено: {heaters}. Вимкнуться всі нагрівачі принтера, хоч би хто їх увімкнув."
+
+#: src/features/files/DistributeDialog.tsx
+msgid "Now, if ticked"
+msgstr "Зараз, якщо позначити"
 
 #: src/features/printer/heaterName.ts
 #: src/features/printer/TemperatureChart.tsx
@@ -6964,8 +7147,13 @@ msgid "offline"
 msgstr "офлайн"
 
 #: src/features/farm/states.tsx
+#: src/features/files/DistributeDialog.tsx
 msgid "Offline"
 msgstr "Не на зв’язку"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Older versions"
+msgstr "Старші версії"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -7002,9 +7190,18 @@ msgstr "На телефоні"
 msgid "on another printer"
 msgstr "на іншому принтері"
 
+#: src/features/files/PrintersWithFiles.tsx
+#: src/features/production/PlateDetail.tsx
+msgid "On printers"
+msgstr "На принтерах"
+
 #: src/features/files/VersionFiles.tsx
 msgid "On printers as"
 msgstr "На принтерах як"
+
+#: src/features/production/PlateDetail.tsx
+msgid "On printers:"
+msgstr "На принтерах:"
 
 #: src/features/settings/texts.ts
 msgid "On the disk"
@@ -7037,6 +7234,10 @@ msgstr "На градус більше"
 #: src/features/files/LinkFileDialog.tsx
 msgid "One fewer"
 msgstr "На одну менше"
+
+#: src/features/files/DistributeDialog.tsx
+msgid "One folder: the file goes once"
+msgstr "Одна тека: файл піде один раз"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/SpoolCard.tsx
@@ -7136,6 +7337,14 @@ msgstr "Окремі дні, що відрізняються від вашого
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "на зв’язку"
+
+#: src/features/files/DistributeDialog.tsx
+msgid "Only {freeSpace} free"
+msgstr "Вільно лише {freeSpace}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Only {left} free"
+msgstr "Вільно лише {left}"
 
 #: src/features/settings/LightFields.tsx
 msgid "Only a pin that can dim has brightness."
@@ -7321,6 +7530,7 @@ msgstr "Інші котушки: {0}"
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
+#: src/features/files/DistributeDialog.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Не працює"
@@ -7819,6 +8029,7 @@ msgstr "Надруковані деталі, що чекають на замов
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/display.ts
 #: src/features/files/ImportFromPrinter.tsx
+#: src/features/files/PrintersWithFiles.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
@@ -7942,6 +8153,14 @@ msgstr "Друк із менеджера для цього принтера ви
 #: src/features/printing/runText.ts
 msgid "printing from the manager is off on this server"
 msgstr "друк із менеджера вимкнено на цьому сервері"
+
+#: src/features/files/DistributeDialog.tsx
+msgid "Printing, has version {older}"
+msgstr "Друкує, має версію {older}"
+
+#: src/features/files/DistributeDialog.tsx
+msgid "Printing, no file of this plate"
+msgstr "Друкує, файлу цієї плити нема"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Prints avoid running out this day"
@@ -8730,6 +8949,18 @@ msgstr "До моделей принтерів"
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Надішліть <0>{command}</0> боту ферми до <1>{until}</1>."
 
+#: src/features/access/permissions.ts
+msgid "send a plate's newest version to printers ahead of a start"
+msgstr "надсилати найновішу версію плити на принтери до старту"
+
+#: src/features/settings/FilesSettings.tsx
+msgid "Send every new version to the printers by itself"
+msgstr "Надсилати кожну нову версію на принтери саму"
+
+#: src/features/access/permissions.ts
+msgid "Send files to printers"
+msgstr "Надсилати файли на принтери"
+
 #: src/features/printing/RunStatus.tsx
 msgid "Send the file"
 msgstr "Надіслати файл"
@@ -8745,6 +8976,10 @@ msgstr "Надсилає файл {percent}%"
 #: src/features/printing/RunStatus.tsx
 msgid "Sending the file to {printerName}"
 msgstr "Надсилаємо файл на {printerName}"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Sending to {name}"
+msgstr "Надсилання на {name}"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "Sending to printers"
@@ -9298,6 +9533,10 @@ msgstr "почата"
 msgid "Started"
 msgstr "Початі"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Started by {startedBy} at {startedAt}."
+msgstr "Запустив(ла) {startedBy} о {startedAt}."
+
 #: src/features/printing/RunStatus.tsx
 msgid "started by {who}, {startedAt}"
 msgstr "запустив(ла) {who}, {startedAt}"
@@ -9375,6 +9614,10 @@ msgstr "Цей колір використовує склад, замовлен�
 #: src/features/production/PartColoursEditor.tsx
 msgid "Stock, orders and plate versions of this part keep working: the existing colour keeps everything it had."
 msgstr "Склад, замовлення й версії плит цієї деталі працюють як раніше: наявний колір зберігає все, що мав."
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Stop"
+msgstr "Зупинити"
 
 #. placeholder {0}: printer.name
 #: src/features/printer/EmergencyStop.tsx
@@ -9475,6 +9718,14 @@ msgstr "Взяти найдешевшу плиту, що заощаджує що
 #: src/features/production/OrderForm.tsx
 msgid "Taken from the product."
 msgstr "Взято з виробу."
+
+#: src/features/files/FilesNeedingAttention.tsx
+msgid "Taking {name} from {printerName}"
+msgstr "Беремо {name} з {printerName}"
+
+#: src/features/files/FilesNeedingAttention.tsx
+msgid "Taking it from {printerName}"
+msgstr "Беремо з {printerName}"
 
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/production/OrderForm.tsx
@@ -9818,6 +10069,10 @@ msgstr "Ферма працює з останнім списком, отрима
 msgid "The farm needs no visit right now."
 msgstr "Зараз на ферму йти не потрібно."
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "The farm no longer has this file"
+msgstr "На фермі більше немає цього файлу"
+
 #: src/features/settings/Personalisation.tsx
 msgid "The farm page lists the groups in this order. Drag a group by its handle, or move it with the arrows."
 msgstr "На сторінці ферми групи йдуть у цьому порядку. Перетягніть групу за ручку або пересуньте стрілками."
@@ -9855,6 +10110,10 @@ msgstr "Значення ферми: {value}"
 #: src/features/notifications/kinds.tsx
 msgid "the filaments changed"
 msgstr "змінилися філаменти"
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "The file arrived damaged, twice"
+msgstr "Файл двічі дійшов пошкодженим"
 
 #: src/features/printing/runText.ts
 msgid "the file changed on the printer"
@@ -9899,6 +10158,10 @@ msgstr "Файл зникне зі списку, і ферма видалить 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file moves on {others} too, as they share this folder."
 msgstr "Файл переміститься і на принтерах: {others}. Тека в них спільна."
+
+#: src/features/files/DistributeDialog.tsx
+msgid "The file needs {needed}"
+msgstr "Файлу треба {needed}"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not copied."
@@ -10068,6 +10331,10 @@ msgstr "Модель і її профілі буде видалено. Цьог�
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The model’s value: {value}"
 msgstr "Значення моделі: {value}"
+
+#: src/app/api.ts
+msgid "The newest version has no file for printers."
+msgstr "Найновіша версія не має файлу для принтерів."
 
 #: src/features/notifications/kinds.tsx
 msgid "the objects changed"
@@ -10250,6 +10517,10 @@ msgstr "Для цього принтера ще не вказано філаме
 msgid "The printer has stopped already."
 msgstr "Принтер уже зупинився."
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "The printer has this file in use"
+msgstr "Принтер зараз використовує цей файл"
+
 #: src/app/api.ts
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "Принтер тримає цей файл завантаженим, тому він лишається як є."
@@ -10273,6 +10544,14 @@ msgstr "Принтер на паузі."
 #: src/app/api.ts
 msgid "The printer is printing. Archive it when the print is over."
 msgstr "Принтер друкує. Архівуйте його, коли друк закінчиться."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "The printer keeps its own file. “Link and distribute” opens the choice of printers."
+msgstr "Принтер лишає свій файл. «Прив’язати й розіслати» відкриє вибір принтерів."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "The printer keeps its own file. The version goes to the other printers by itself."
+msgstr "Принтер лишає свій файл. Версія піде на інші принтери сама."
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer leaves the farm. Its history stays, and you can restore it from the archive."
@@ -10311,6 +10590,10 @@ msgstr "Програма принтера про щось попереджає"
 #: src/features/printer/KlipperRestart.tsx
 msgid "The printer stays stopped until someone restarts it."
 msgstr "Принтер залишиться зупиненим, доки хтось його не перезапустить."
+
+#: src/features/files/PrintersWithFiles.tsx
+msgid "The printer stopped answering, twice"
+msgstr "Принтер двічі перестав відповідати"
 
 #: src/features/printing/runText.ts
 msgid "the printer stopped printing"
@@ -10876,6 +11159,10 @@ msgstr "Це видалить усі сповіщення для всіх."
 msgid "This device is locked while printing. Moonraker refuses to switch it during a print."
 msgstr "Цей пристрій заблоковано під час друку. Moonraker відмовляється вмикати його під час друку."
 
+#: src/app/api.ts
+msgid "This distribution is gone."
+msgstr "Цієї розсилки вже немає."
+
 #: src/features/printer/SpoolCard.tsx
 msgid "This farm has no Spoolman, so tell us what is loaded."
 msgstr "На цій фермі немає Spoolman, тож скажіть, що заряджено."
@@ -11074,6 +11361,11 @@ msgstr "Буде видалено:"
 msgid "This rule accepts"
 msgstr "Це правило приймає"
 
+#: src/features/files/DistributeDialog.tsx
+#: src/features/files/PrintersWithFiles.tsx
+msgid "This server may not write to it"
+msgstr "Цей сервер не може на нього писати"
+
 #: src/features/printer/EmergencyStop.tsx
 msgid "This server may not write to this printer. Switch it off at the machine."
 msgstr "Цьому серверу не дозволено надсилати команди на цей принтер. Вимкніть його вручну."
@@ -11230,8 +11522,13 @@ msgctxt "tab badge"
 msgid "Trouble"
 msgstr "Біда"
 
+#: src/features/files/PrintersWithFiles.tsx
+msgid "Try {failedName} again"
+msgstr "Спробувати {failedName} ще раз"
+
 #: src/app/Root.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/files/PrintersWithFiles.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Try again"
 msgstr "Спробувати ще раз"
@@ -11559,7 +11856,14 @@ msgstr "Виробники"
 msgid "Version"
 msgstr "Версія"
 
+#. placeholder {0}: held.number
+#: src/features/files/PrintersWithFiles.tsx
+msgid "version {0}"
+msgstr "версія {0}"
+
+#. placeholder {0}: newest.number
 #. placeholder {0}: version.number
+#: src/features/files/PrintersWithFiles.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "Version {0}"
 msgstr "Версія {0}"
@@ -11572,6 +11876,10 @@ msgstr "Версія {number}"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Version {version} had {0} of them. This file has {count}."
 msgstr "У версії {version} їх було {0}. У цьому файлі {count}."
+
+#: src/features/notifications/kinds.tsx
+msgid "Version {version} of {plate} did not reach {printers}."
+msgstr "Версія {version} плити {plate} не дійшла до {printers}."
 
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/StartDialog.tsx
@@ -11739,6 +12047,11 @@ msgstr "Коли й куди"
 #: src/features/blocks/BlockDialog.tsx
 msgid "When it ends"
 msgstr "Коли воно закінчується"
+
+#: src/features/files/DistributeDialog.tsx
+#: src/features/files/PrintersWithFiles.tsx
+msgid "When it is back online"
+msgstr "Коли знову буде на зв’язку"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "When someone ends it"

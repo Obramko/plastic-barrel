@@ -3,13 +3,24 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { useClock } from '../../app/clock.ts';
 import { profilesQuery } from '../../app/models.ts';
+import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { LoadState } from '../production/bits.tsx';
 import { platesQuery } from '../production/queries.ts';
 import { ReasonChips, useOrigin, useSummary } from './describe.tsx';
-import { UPLOADS_KEY, type Upload, waitingUploadsQuery } from './queries.ts';
+import { useProgressLine } from './PrintersWithFiles.tsx';
+import {
+  IMPORTS_KEY,
+  type ImportJob,
+  importsQuery,
+  UPLOADS_KEY,
+  type Upload,
+  waitingUploadsQuery,
+} from './queries.ts';
 
 /** A file's thumbnail at the size of a list row, or a document icon when it has none. */
 export function FileThumb({ url, size = 44 }: { url: string | null; size?: number }) {
@@ -48,6 +59,12 @@ export function FilesNeedingAttention({
   const origin = useOrigin();
   const summary = useSummary();
   const [discarding, setDiscarding] = useState<Upload | null>(null);
+  const me = useMe().data;
+  const imports = useQuery({
+    ...importsQuery(api),
+    enabled: me != null && can(me, 'files.upload'),
+  }).data;
+  const running = (imports ?? []).filter((job) => job.state === 'running');
 
   const profileName = (id: string | null) => profiles?.find((p) => p.id === id)?.name ?? null;
   const plateName = (upload: Upload) =>
@@ -60,14 +77,14 @@ export function FilesNeedingAttention({
       </LoadState>
     );
   }
-  if (uploads.data.length === 0) return null;
+  if (uploads.data.length === 0 && running.length === 0) return null;
   return (
     <section aria-labelledby="files-attention" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h2 id="files-attention" className="m-0 flex items-center gap-3 font-semibold text-label">
           <Trans>Files that need attention</Trans>
           <span className="mono inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-check/20 px-1.5 text-check text-meta">
-            {uploads.data.length}
+            {uploads.data.length + running.length}
           </span>
         </h2>
         <p className="m-0 max-w-prose text-muted">
@@ -77,6 +94,9 @@ export function FilesNeedingAttention({
         </p>
       </div>
       <ul className="m-0 flex list-none flex-col p-0">
+        {running.map((job) => (
+          <ImportRow key={job.id} job={job} />
+        ))}
         {uploads.data.map((upload) => (
           <li
             key={upload.id}
@@ -117,6 +137,49 @@ export function FilesNeedingAttention({
         }}
       />
     </section>
+  );
+}
+
+/** A file on its way from a printer (frame `dist-import`): the manager has not read it yet. */
+function ImportRow({ job }: { job: ImportJob }) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const clock = useClock();
+  const line = useProgressLine();
+  const { name, printerName, sentBytes, totalBytes } = job;
+  const elapsedS = (clock.now().getTime() - new Date(job.startedAt).getTime()) / 1000;
+  return (
+    <li className="flex flex-col gap-3 border-rule border-t py-4 desk:flex-row desk:items-center desk:justify-between">
+      <div className="flex min-w-0 flex-1 gap-3">
+        <FileThumb url={null} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="mono break-all">{name}</span>
+          <span className="text-meta text-muted">{t`Taking it from ${printerName}`}</span>
+          {totalBytes > 0 && (
+            <>
+              <ProgressBar
+                label={t`Taking ${name} from ${printerName}`}
+                value={sentBytes / totalBytes}
+              />
+              <span className="text-meta">
+                {line(sentBytes, totalBytes, elapsedS > 0 ? sentBytes / elapsedS : null)}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+      <Button
+        variant="quiet"
+        className="self-end desk:self-center"
+        onPress={async () => {
+          await api.POST('/api/imports/{id}/cancel', { params: { path: { id: job.id } } });
+          await queryClient.invalidateQueries({ queryKey: IMPORTS_KEY });
+        }}
+      >
+        <Trans>Cancel</Trans>
+      </Button>
+    </li>
   );
 }
 

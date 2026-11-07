@@ -45,7 +45,30 @@ export function printerFolderQuery(api: Api, printerId: string, dir: string) {
   });
 }
 
-/** Imports files from a printer and answers what became of each. */
+/** How often the page asks after files it waits for. */
+const IMPORT_POLL_MS = 500;
+
+export const IMPORTS_KEY = ['printer-imports'] as const;
+
+export type ImportJob =
+  paths['/api/imports']['get']['responses'][200]['content']['application/json'][number];
+
+async function readImports(api: Api): Promise<ImportJob[]> {
+  const { data, response } = await api.GET('/api/imports');
+  if (data === undefined) throw new ApiError('GET /api/imports', response.status);
+  // The client widens the outline pairs to arrays; the schema's own type keeps them pairs.
+  return data as ImportJob[];
+}
+
+/** The imports running or just ended; `import_changed` makes it read again. */
+export function importsQuery(api: Api) {
+  return queryOptions({ queryKey: IMPORTS_KEY, queryFn: () => readImports(api) });
+}
+
+/**
+ * Imports files from a printer and answers what became of each. The server takes them in the
+ * background, since a large file outlasts a reverse proxy's read timeout, and this follows them.
+ */
 export async function importPrinterFiles(
   api: Api,
   printerId: string,
@@ -53,12 +76,21 @@ export async function importPrinterFiles(
 ): Promise<ImportResults> {
   const { data, response } = await api.POST('/api/printers/{id}/gcode-files/import', {
     params: { path: { id: printerId } },
-    body: { paths },
+    body: { paths, background: true },
   });
-  if (data === undefined) {
+  if (data === undefined || !('jobs' in data)) {
     throw new ApiError('POST /api/printers/{id}/gcode-files/import', response.status);
   }
-  return data.results as ImportResults;
+  const ids = new Set(data.jobs.map((job) => job.id));
+  for (;;) {
+    const mine = (await readImports(api)).filter((job) => ids.has(job.id));
+    if (mine.every((job) => job.state !== 'running')) {
+      return mine.map(({ path, state, result, error }) =>
+        state === 'done' ? { path, result } : { path, error: error ?? state },
+      ) as ImportResults;
+    }
+    await new Promise((resolve) => setTimeout(resolve, IMPORT_POLL_MS));
+  }
 }
 
 /** The uploads that wait for a person; `upload_changed` makes it read again. */

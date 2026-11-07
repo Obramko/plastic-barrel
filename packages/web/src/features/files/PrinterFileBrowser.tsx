@@ -111,8 +111,9 @@ function useFileImport(props: PrinterFileBrowserProps) {
     try {
       const answer = await importPrinterFiles(api, printerId, paths);
       for (const entry of answer) {
-        if ('error' in entry) notes.push(problemOf(entry.path, entry.error));
-        else if (entry.result.kind === 'waiting') waiting.push(entry.result.upload.id);
+        if ('error' in entry) {
+          if (entry.error !== 'cancelled') notes.push(problemOf(entry.path, entry.error));
+        } else if (entry.result.kind === 'waiting') waiting.push(entry.result.upload.id);
         else if (entry.result.kind === 'already') {
           const { plateName, versionNumber } = entry.result;
           notes.push(t`This file is version ${versionNumber} of “${plateName}” already.`);

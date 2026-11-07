@@ -263,6 +263,8 @@ export interface Settings {
    * version without a person (M2b spec 2.4).
    */
   plateAutoVersion: OnOff;
+  /** Whether a new version goes to the printers of its profile by itself (M2b spec 3.3). */
+  filesAutoDistribute: OnOff;
   /**
    * Where a version's file goes under the printer's `gcodes` root, with the tokens of M2b spec 3.1;
    * the manager adds `.gcode`.
@@ -736,6 +738,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   },
   // Files and printing (M2b spec, section 7).
   plateAutoVersion: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: ['farm'] },
+  filesAutoDistribute: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['farm'],
+  },
   printerPathTemplate: {
     type: { kind: 'text', maxLength: 200, check: checkPathTemplate },
     default: '{customer}/{plate} v{version}',

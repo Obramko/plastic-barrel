@@ -1,7 +1,13 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { UPLOADS_KEY } from '../features/files/queries.ts';
+import {
+  DISTRIBUTION_KEY,
+  RECEIVING_KEY,
+  type Receiving,
+  withReport,
+} from '../features/files/distribution.ts';
+import { IMPORTS_KEY, UPLOADS_KEY } from '../features/files/queries.ts';
 import {
   PRINT_RUNS_KEY,
   PRINT_START_KEY,
@@ -72,6 +78,13 @@ export type EventMessage =
   | { type: 'order_changed'; orderId: string }
   | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
+  | { type: 'import_changed' }
+  | {
+      type: 'distribution_changed';
+      plateId: string;
+      printerId?: string;
+      upload?: { sentBytes: number; totalBytes: number };
+    }
   | {
       type: 'run_changed';
       runId: string;
@@ -96,6 +109,8 @@ const TYPES = new Set<unknown>([
   'order_changed',
   'stock_changed',
   'upload_changed',
+  'import_changed',
+  'distribution_changed',
   'run_changed',
   'rounds',
   'blocks',
@@ -267,6 +282,18 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           // A file came in, was linked or discarded: the list and the badge read again.
           void queryClient.invalidateQueries({ queryKey: UPLOADS_KEY });
           void queryClient.invalidateQueries({ queryKey: PLATES_KEY });
+        } else if (message.type === 'import_changed') {
+          void queryClient.invalidateQueries({ queryKey: IMPORTS_KEY });
+        } else if (message.type === 'distribution_changed') {
+          const { printerId, upload } = message;
+          if (upload === undefined || printerId === undefined) {
+            void queryClient.invalidateQueries({ queryKey: DISTRIBUTION_KEY });
+            void queryClient.invalidateQueries({ queryKey: RECEIVING_KEY });
+          } else {
+            queryClient.setQueryData<Record<string, Receiving>>(RECEIVING_KEY, (receiving) =>
+              withReport(receiving, printerId, upload, performance.now()),
+            );
+          }
         } else if (message.type === 'run_changed') {
           const { upload, runId } = message;
           if (upload === undefined) {

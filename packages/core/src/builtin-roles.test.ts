@@ -29,6 +29,7 @@ describe('built-in roles', () => {
       'batches.close',
       'filaments.map',
       'files.confirm',
+      'files.distribute',
       'files.upload',
       'lights.control',
       'lights.use',

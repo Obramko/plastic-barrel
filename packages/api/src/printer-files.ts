@@ -263,6 +263,36 @@ export class PrinterFileService {
     });
   }
 
+  /**
+   * The recorded files of these versions that are still what the manager put there. While the
+   * printer answers its folder decides, and a changed file no longer counts as the version; while
+   * it does not, the records are all there is.
+   */
+  async holdings(
+    printerId: string,
+    versionIds: ReadonlySet<string>,
+  ): Promise<Array<{ versionId: string; path: string; adopted: boolean; since: Date }>> {
+    const records = (await this.#deps.printerFiles.forPrinter(printerId)).filter(
+      (record) => record.versionId !== null && versionIds.has(record.versionId),
+    );
+    if (records.length === 0) return [];
+    const recordedAt = await this.#deps.printerFiles.recordedAt(printerId);
+    let listing: GcodeEntry[] | null = null;
+    try {
+      const paths = records.map((record) => record.path);
+      listing = await this.#listing(await this.#reader(printerId), paths);
+    } catch (error) {
+      if (!(error instanceof PrinterUploadError || error instanceof PrinterFileError)) throw error;
+    }
+    return records.flatMap(({ versionId, path, ...record }) => {
+      const entry = listing?.find((candidate) => candidate.path === path);
+      if (versionId === null) return [];
+      if (listing !== null && !sameEntry({ versionId, path, ...record }, entry)) return [];
+      const since = recordedAt.get(path) ?? record.modifiedAt;
+      return [{ versionId, path, adopted: record.origin === 'adopted', since }];
+    });
+  }
+
   /** Adopted files away from the template's path, unless an uploaded copy of the version is there. */
   async misplaced(
     printerId: string,
@@ -498,6 +528,12 @@ export class PrinterFileService {
       throw new PrinterFileError('unavailable', 'This printer keeps no files');
     }
     return adapter.downloadGcode(path);
+  }
+
+  /** The size of a file on the printer; null while it does not say. */
+  async sizeOf(printerId: string, path: string): Promise<number | null> {
+    const listing = await this.#listing(await this.#reader(printerId), [path]);
+    return listing.find((entry) => entry.path === path)?.sizeBytes ?? null;
   }
 
   /** Who shares the printer's folder; null for a printer with a folder of its own. */

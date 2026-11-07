@@ -70,6 +70,16 @@ export class PrinterFileRepository {
     }));
   }
 
+  /** When the manager recorded each file of the printer's folder, by path. */
+  async recordedAt(printerId: string): Promise<Map<string, Date>> {
+    const rows = await this.#db
+      .selectFrom('printer_files')
+      .select(['path', 'uploaded_at'])
+      .where('printer_id', '=', folderOwner(printerId))
+      .execute();
+    return new Map(rows.map((row) => [row.path, row.uploaded_at]));
+  }
+
   /** Records a file, replacing any row at that path. */
   async record(printerId: string, record: PrinterFileRecord, uploadedAt: Date): Promise<void> {
     const values = {

@@ -1,4 +1,12 @@
-import { ArrowDown, ArrowUp, Construction, Time, Tools, WarningAlt } from '@carbon/icons-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Construction,
+  Time,
+  Tools,
+  Upload,
+  WarningAlt,
+} from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { TableSort, TableSortColumn } from '@plastic-barrel/core';
 import { Link } from '@tanstack/react-router';
@@ -8,8 +16,10 @@ import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { useReceiving } from '../files/distribution.ts';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
+import { receivingPercent } from './PrinterTile.tsx';
 import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type PrinterStatus, usePrinterStatus } from './status.ts';
 import { parseSort } from './tableSort.ts';
@@ -73,6 +83,20 @@ function Bar({ status }: { status: PrinterStatus }) {
       paused={status.bar === 'paused'}
       {...(status.bar === 'overrun' ? { valueText: status.text } : {})}
     />
+  );
+}
+
+/** A file on its way here from a distribution; the printer's state stays as it is (M15). */
+function Getting({ printerId }: { printerId: string }) {
+  const { t } = useLingui();
+  const percent = receivingPercent(useReceiving()[printerId]);
+  if (percent === null) return null;
+  return (
+    <span className="inline-flex items-center gap-1 text-meta text-muted">
+      <Upload size={14} aria-hidden="true" />
+      {t`Getting a file`}
+      <span className="mono">{percent}</span>
+    </span>
   );
 }
 
@@ -229,6 +253,7 @@ export function PrinterTable({
                   </span>
                 </td>
                 <td className="pr-3">
+                  <Getting printerId={printer.id} />
                   {state.bar !== null && (
                     <span className="flex items-center gap-2">
                       <span className="min-w-0 flex-1">
@@ -329,6 +354,7 @@ function PrinterRow({
             </span>
           )}
         </span>
+        <Getting printerId={printer.id} />
         <Bar status={status} />
         <Reason status={status} />
         {warnings !== null && <WarningMark summary={warnings} />}

@@ -1,6 +1,11 @@
 import { Readable } from 'node:stream';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { PrinterFileError, PrinterUploadError } from '@plastic-barrel/core';
+import {
+  type Clock,
+  type FarmHooks,
+  PrinterFileError,
+  PrinterUploadError,
+} from '@plastic-barrel/core';
 import type {
   AccountRepository,
   FileStore,
@@ -18,6 +23,7 @@ import {
   PrintWritesOffError,
   VersionFileMissingError,
 } from '../printer-files.ts';
+import { type ImportJob, type ImportOutcome, PrinterImports } from '../printer-imports.ts';
 import type { UploadService } from '../uploads.ts';
 import { ReceiveResultSchema, resultOut, storeGcode, usernames } from './uploads.ts';
 
@@ -28,6 +34,8 @@ interface PrinterGcodeFileDeps {
   files: FileStore;
   settings: SettingsRepository;
   accounts: AccountRepository;
+  hooks: FarmHooks;
+  clock: Clock;
 }
 
 const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
@@ -95,6 +103,53 @@ const FolderSchema = Type.Object({
   files: Type.Array(GcodeFileSchema),
 });
 
+const ImportJobSchema = Type.Object({
+  id: Type.String(),
+  printerId: Type.String(),
+  printerName: Type.String(),
+  path: Type.String(),
+  name: Type.String(),
+  state: Type.Union([
+    Type.Literal('running'),
+    Type.Literal('done'),
+    Type.Literal('failed'),
+    Type.Literal('cancelled'),
+  ]),
+  sentBytes: Type.Number(),
+  totalBytes: Type.Number({ description: 'Zero while the size is not known.' }),
+  startedAt: Type.String({ format: 'date-time' }),
+  endedAt: Nullable(Type.String({ format: 'date-time' })),
+  result: Nullable(ReceiveResultSchema),
+  error: Nullable(Type.String()),
+});
+
+/** The bytes as they pass, told to `onBytes`; a stop breaks the stream, even a silent one. */
+async function* counted(
+  bytes: AsyncIterable<Uint8Array>,
+  signal: AbortSignal,
+  onBytes: (sentBytes: number) => void,
+): AsyncIterable<Uint8Array> {
+  signal.throwIfAborted();
+  const reader = bytes[Symbol.asyncIterator]();
+  const stopped = new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+  stopped.catch(() => {});
+  let sent = 0;
+  try {
+    for (;;) {
+      const next = await Promise.race([reader.next(), stopped]);
+      if (next.done === true) return;
+      sent += next.value.byteLength;
+      onBytes(sent);
+      yield next.value;
+    }
+  } finally {
+    // Not awaited: a reader that hangs must not hold up the stop.
+    void reader.return?.().catch(() => {});
+  }
+}
+
 /** Whether a path a client sent stays under `gcodes`. */
 function insideGcodes(path: string): boolean {
   return (
@@ -108,6 +163,50 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['printers'];
   const service = deps.printerFileService;
+
+  /** One file off the printer and into the uploads; a stop or a broken link ends it as an error. */
+  async function importOne(
+    job: ImportJob,
+    signal: AbortSignal,
+    onBytes: (sentBytes: number, totalBytes?: number) => void,
+  ): Promise<ImportOutcome> {
+    const { path, printerId } = job;
+    if (!insideGcodes(path)) return { error: 'not_found' };
+    const printer = await deps.printers.get(printerId);
+    if (printer === null) return { error: 'not_found' };
+    try {
+      const size = await service.sizeOf(printerId, path).catch(() => null);
+      if (size !== null) onBytes(0, size);
+      const bytes = await service.download(printerId, path);
+      const stored = await storeGcode(deps, Readable.from(counted(bytes, signal, onBytes))).catch(
+        (error: unknown) => {
+          // The headers came, so what fails here is the printer breaking off mid-file.
+          app.log.warn({ err: error, path }, 'A file from a printer broke off');
+          return { refused: 'unavailable' };
+        },
+      );
+      if ('refused' in stored) return { error: stored.refused };
+      const result = await deps.uploadService.receive(stored.file, {
+        name: job.name,
+        source: 'printer',
+        by: job.by,
+        endpoint: printer.profileId === null ? null : { id: null, profileId: printer.profileId },
+        printer: { id: printer.id, name: printer.name, path },
+      });
+      return { result: resultOut(result, await usernames(deps.accounts)) };
+    } catch (error) {
+      if (!(error instanceof PrinterFileError)) throw error;
+      return { error: error.problem };
+    }
+  }
+
+  const imports = new PrinterImports({
+    hooks: deps.hooks,
+    clock: deps.clock,
+    onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'importChanged listener failed'),
+    run: importOne,
+  });
+  app.addHook('onClose', async () => imports.stop());
 
   function sendFileProblem(reply: FastifyReply, error: unknown): FastifyReply {
     if (error instanceof PrinterFileLookupError) {
@@ -266,9 +365,12 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
         tags,
         summary: 'Import sliced files from a printer',
         description:
-          'Downloads each file and receives it as an upload from source `printer`, taken for the printer’s profile. The printer is only read. Each path answers on its own: `result` as for an upload, or `error`, a code such as `not_found` or `not_gcode`.',
+          'Downloads each file and receives it as an upload from source `printer`, taken for the printer’s profile. The printer is only read. Each path answers on its own: `result` as for an upload, or `error`, a code such as `not_found` or `not_gcode`. With `background` it answers 202 at once with a job per path, and `GET /api/imports` follows them; a large file outlasts the read timeout of a reverse proxy.',
         params: IdParams,
-        body: Type.Object({ paths: Type.Array(Type.String(), { minItems: 1, maxItems: 100 }) }),
+        body: Type.Object({
+          paths: Type.Array(Type.String(), { minItems: 1, maxItems: 100 }),
+          background: Type.Optional(Type.Boolean()),
+        }),
         response: {
           200: Type.Object({
             results: Type.Array(
@@ -277,6 +379,9 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
                 Type.Object({ path: Type.String(), error: Type.String() }),
               ]),
             ),
+          }),
+          202: Type.Object({
+            jobs: Type.Array(Type.Object({ id: Type.String(), path: Type.String() })),
           }),
           404: ErrorBody,
         },
@@ -287,40 +392,58 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
       if (printer === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
       }
-      const names = await usernames(deps.accounts);
-      const results = [];
-      // One at a time: each file is streamed through the store, and a printer's link is narrow.
-      for (const path of request.body.paths) {
-        if (!insideGcodes(path)) {
-          results.push({ path, error: 'not_found' });
-          continue;
-        }
-        try {
-          const bytes = await service.download(printer.id, path);
-          const stored = await storeGcode(deps, Readable.from(bytes)).catch((error: unknown) => {
-            // The headers came, so what fails here is the printer breaking off mid-file.
-            request.log.warn({ err: error, path }, 'A file from a printer broke off');
-            return { refused: 'unavailable' };
-          });
-          if ('refused' in stored) {
-            results.push({ path, error: stored.refused });
-            continue;
-          }
-          const result = await deps.uploadService.receive(stored.file, {
-            name: path.slice(path.lastIndexOf('/') + 1),
-            source: 'printer',
-            by: request.principal?.userId ?? null,
-            endpoint:
-              printer.profileId === null ? null : { id: null, profileId: printer.profileId },
-            printer: { id: printer.id, name: printer.name, path },
-          });
-          results.push({ path, result: resultOut(result, names) as never });
-        } catch (error) {
-          if (!(error instanceof PrinterFileError)) throw error;
-          results.push({ path, error: error.problem });
-        }
+      const by = request.principal?.userId ?? null;
+      const started = imports.start(printer, request.body.paths, by);
+      if (request.body.background === true) {
+        return reply
+          .code(202)
+          .send({ jobs: started.map(({ job }) => ({ id: job.id, path: job.path })) });
       }
-      return { results };
+      const results = [];
+      for (const { job, ended } of started) {
+        results.push({ path: job.path, ...(await ended) });
+      }
+      return { results: results as never };
+    },
+  );
+
+  api.get(
+    '/api/imports',
+    {
+      config: { permission: 'files.upload' },
+      schema: {
+        tags,
+        summary: 'Imports running or just ended',
+        description:
+          'Each file of `POST /api/printers/:id/gcode-files/import`, while it is on its way and for ten minutes after. `import_changed` says when to read again. An import a restart cuts off is gone.',
+        response: { 200: Type.Array(ImportJobSchema) },
+      },
+    },
+    async () =>
+      imports.list().map(({ by: _by, startedAt, endedAt, result, ...job }) => ({
+        ...job,
+        startedAt: startedAt.toISOString(),
+        endedAt: endedAt?.toISOString() ?? null,
+        result: result as never,
+      })),
+  );
+
+  api.post(
+    '/api/imports/:id/cancel',
+    {
+      config: { permission: 'files.upload' },
+      schema: {
+        tags,
+        summary: 'Stop an import',
+        params: IdParams,
+        response: { 200: Type.Object({ id: Type.String() }), 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if (!imports.cancel(request.params.id)) {
+        return reply.code(404).send(fail('not_found', 'No such import running'));
+      }
+      return { id: request.params.id };
     },
   );
 }

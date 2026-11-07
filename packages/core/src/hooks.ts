@@ -183,7 +183,9 @@ export type NotificationKind =
   /** A plate version was made from a re-sliced file without a person (M2b spec 2.4). */
   | 'plate_version_added'
   /** A print started by hand was refused, timed out or is unclear (M2b spec 9). */
-  | 'print_start_failed';
+  | 'print_start_failed'
+  /** Printers of a distribution did not get the file (M2b spec 9); about the farm, not a printer. */
+  | 'distribution_failed';
 
 /** What a notification about the clearing hold says (spec 4.2.15). */
 export interface HoldNotice {
@@ -249,7 +251,10 @@ export interface FarmNotification {
   hold: HoldNotice | null;
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: BedNotice | null;
-  /** The file, for `upload_waiting` and `plate_version_added`; missing or null for every other kind. */
+  /**
+   * The file, for `upload_waiting`, `plate_version_added` and `distribution_failed`; missing or null
+   * for every other kind.
+   */
   upload?: UploadNotice | null;
   /**
    * The people it is for (H10): the centre, its badge, the event stream and the bots show it only to
@@ -340,6 +345,15 @@ export interface FarmHooks {
   >;
   /** The number of uploads that wait for a person changed (M2b spec 10). */
   uploadChanged: AsyncParallelHook<[{ waiting: number }]>;
+  /** An import from a printer got further or ended; clients read the list again. */
+  importChanged: AsyncParallelHook<[{ importId: string }]>;
+  /**
+   * A distribution of a plate moved on. With `upload` it only reports how far a file got on its way
+   * through that printer, as often as the bytes go.
+   */
+  distributionChanged: AsyncParallelHook<
+    [{ plateId: string; printerId?: string; upload?: UploadProgress }]
+  >;
 }
 
 /** What the farm's Spoolman is after a change: `configured` is false once it was removed. */
@@ -374,6 +388,8 @@ export function createFarmHooks(): FarmHooks {
     plateCleared: new AsyncParallelHook(['change']),
     runChanged: new AsyncParallelHook(['change']),
     uploadChanged: new AsyncParallelHook(['change']),
+    distributionChanged: new AsyncParallelHook(['change']),
+    importChanged: new AsyncParallelHook(['change']),
   };
 }
 

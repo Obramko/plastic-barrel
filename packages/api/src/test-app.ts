@@ -19,6 +19,7 @@ import {
   ConfigBackupRepository,
   CustomerRepository,
   type DiskBackend,
+  DistributionRepository,
   ExternalServiceRepository,
   FarmSecretRepository,
   type FileStore,
@@ -61,6 +62,8 @@ import { hashPassword } from './auth/passwords.ts';
 import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import type { PrinterStarts } from './print-start.ts';
+import type { PrinterDistributions } from './printer-distributions.ts';
+import type { PrinterFileService } from './printer-files.ts';
 import { createFarmStore } from './store.ts';
 
 /** A WLED controller that is always off and takes every command, so a test calls no address. */
@@ -87,6 +90,7 @@ export interface TestApp {
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
   printerFiles: PrinterFileRepository;
+  distributions: DistributionRepository;
   runs: PrintRunRepository;
   slicerEndpoints: SlicerEndpointRepository;
   bookStore: OrderBookStore;
@@ -101,6 +105,9 @@ export interface TestApp {
   readonly lightService: LightService;
   /** The running print starts, to start a print without going through a route. */
   readonly printStarts: PrinterStarts;
+  /** The app's own distributions and file service. */
+  readonly distributionService: PrinterDistributions;
+  readonly printerFileService: PrinterFileService;
   printBlocks: PrintBlockRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
@@ -168,6 +175,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const uploads = new PlateUploadRepository(database.db, storage.files);
   const plateFiles = new PlateFileRepository(database.db, storage.files);
   const printerFiles = new PrinterFileRepository(database.db);
+  const distributions = new DistributionRepository(database.db);
   const runs = new PrintRunRepository(database.db);
   const slicerEndpoints = new SlicerEndpointRepository(database.db);
   const bookStore = new OrderBookStore(database.db, { clock, running: runs.toRunningWork() });
@@ -179,6 +187,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
   let printStarts: PrinterStarts | null = null;
+  let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
@@ -233,6 +242,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     uploads,
     plateFiles,
     printerFiles,
+    distributions,
     runs,
     slicerEndpoints,
     bookStore,
@@ -242,6 +252,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     colours,
     lights,
     lightSchedule,
+    onDistributions: (distributions, files) => {
+      running = { distributions, files };
+    },
     onPrintStarts: (service) => {
       printStarts = service;
     },
@@ -286,6 +299,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     uploads,
     plateFiles,
     printerFiles,
+    distributions,
     runs,
     slicerEndpoints,
     bookStore,
@@ -295,6 +309,14 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     colours,
     lights,
     lightSchedule,
+    get distributionService(): PrinterDistributions {
+      if (running === null) throw new Error('The distributions have not started');
+      return running.distributions;
+    },
+    get printerFileService(): PrinterFileService {
+      if (running === null) throw new Error('The distributions have not started');
+      return running.files;
+    },
     get printStarts(): PrinterStarts {
       if (printStarts === null) throw new Error('The print starts have not started');
       return printStarts;

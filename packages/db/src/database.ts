@@ -301,6 +301,25 @@ export interface PrinterFilesTable {
   origin: Generated<string>;
 }
 
+export interface DistributionsTable {
+  id: Generated<string>;
+  plate_id: string;
+  version_id: string;
+  started_by: string | null;
+  created_at: Date;
+}
+
+export interface DistributionTargetsTable {
+  distribution_id: string;
+  printer_id: string;
+  state: string;
+  attempts: Generated<number>;
+  retry_at: Date | null;
+  problem: string | null;
+  told: Generated<boolean>;
+  updated_at: Date;
+}
+
 export interface PlateVersionFilesTable {
   version_id: string;
   role: string;
@@ -735,6 +754,8 @@ export interface Database {
   plate_version_objects: PlateVersionObjectsTable;
   slicer_endpoints: SlicerEndpointsTable;
   printer_files: PrinterFilesTable;
+  distributions: DistributionsTable;
+  distribution_targets: DistributionTargetsTable;
   print_runs: PrintRunsTable;
   print_run_allocations: PrintRunAllocationsTable;
   print_run_slots: PrintRunSlotsTable;

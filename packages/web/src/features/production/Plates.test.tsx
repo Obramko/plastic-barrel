@@ -234,7 +234,7 @@ describe('plate screens', () => {
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent);
-    expect(headers).toEqual(['Version', 'Yields', 'Filament slots', 'Time', 'File']);
+    expect(headers).toEqual(['Version', 'Yields', 'Filament slots', 'Time', 'On printers', 'File']);
     const rows = within(table).getAllByRole('row').slice(1);
     // Newest first.
     expect(rows[0]).toHaveTextContent('Version 3');

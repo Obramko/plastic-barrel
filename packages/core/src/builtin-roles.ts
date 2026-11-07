@@ -40,6 +40,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'batches.close',
       'filaments.map',
       'files.confirm',
+      'files.distribute',
       'files.upload',
       'lights.control',
       'lights.use',

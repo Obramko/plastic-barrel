@@ -118,6 +118,23 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
   }
+  distribution_targets {
+    uuid distribution_id PK,FK
+    uuid printer_id PK,FK
+    text state
+    integer attempts
+    timestamptz retry_at
+    text problem
+    boolean told
+    timestamptz updated_at
+  }
+  distributions {
+    uuid id PK
+    uuid plate_id FK
+    uuid version_id FK
+    uuid started_by FK
+    timestamptz created_at
+  }
   external_services {
     uuid id PK
     text type
@@ -662,6 +679,11 @@ erDiagram
   printers ||--o{ config_blobs : "printer_id"
   printers ||--o{ config_versions : "printer_id"
   stored_files |o--o{ config_versions : "sha256"
+  distributions ||--o{ distribution_targets : "distribution_id"
+  printers ||--o{ distribution_targets : "printer_id"
+  plates ||--o{ distributions : "plate_id"
+  users |o--o{ distributions : "started_by"
+  plate_versions ||--o{ distributions : "version_id"
   filament_profiles ||--o{ filament_profile_filaments : "profile_id"
   printer_profiles ||--o{ filament_profiles : "printer_profile_id"
   stored_files ||--o{ file_usage : "sha256"
@@ -985,6 +1007,44 @@ Someone the farm makes products for (M2a spec 2.3). Products and orders may name
 
 - Primary key: `id`
 - Referenced by: [`orders`](#orders)`.customer_id`, [`products`](#products)`.customer_id`
+
+## distribution_targets
+
+One folder a distribution sends to, named by the printer that owns it.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `distribution_id` | `uuid` | no |  | The distribution. |
+| `printer_id` | `uuid` | no |  | The printer whose folder gets the file: the folder’s owner. |
+| `state` | `text` | no |  | waiting until a printer of the folder can take it and a turn is free; sending; retry until the second try; done; failed; cancelled by a person; dropped for a newer version. |
+| `attempts` | `integer` | no | `0` | How many tries broke; the second one that breaks leaves it failed. |
+| `retry_at` | `timestamp with time zone` | yes |  | When a broken upload is tried again; null otherwise. |
+| `problem` | `text` | yes |  | Why it failed, as a code; null otherwise. |
+| `told` | `boolean` | no | `false` | Whether a notification named this failure. |
+| `updated_at` | `timestamp with time zone` | no |  | When the state last changed. |
+
+- Primary key: `distribution_id`, `printer_id`
+- `distribution_id` → [`distributions`](#distributions)`.id` (on delete cascade)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((state = ANY (ARRAY['waiting'::text, 'sending'::text, 'retry'::text, 'done'::text, 'failed'::text, 'cancelled'::text, 'dropped'::text])))`
+
+## distributions
+
+A plate version sent to printers ahead of a start (M2b spec 3.3).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The distribution. |
+| `plate_id` | `uuid` | no |  | The plate of the version. |
+| `version_id` | `uuid` | no |  | The version that goes out, the newest when it started. |
+| `started_by` | `uuid` | yes |  | The person who started it; null for one that went out by itself. |
+| `created_at` | `timestamp with time zone` | no |  | When it started. |
+
+- Primary key: `id`
+- `plate_id` → [`plates`](#plates)`.id` (on delete cascade)
+- `started_by` → [`users`](#users)`.id` (on delete set null)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+- Referenced by: [`distribution_targets`](#distribution_targets)`.distribution_id`
 
 ## external_services
 
@@ -1521,7 +1581,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
+- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
 
 ## plates
 
@@ -1538,7 +1598,7 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 
 - Primary key: `id`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
-- Referenced by: [`plate_versions`](#plate_versions)`.plate_id`
+- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`
 
 ## power_sources
 
@@ -1842,7 +1902,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -2119,4 +2179,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

@@ -43,6 +43,13 @@ type Message =
   | { type: 'order_changed'; orderId: string }
   | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
+  | { type: 'import_changed' }
+  | {
+      type: 'distribution_changed';
+      plateId: string;
+      printerId?: string;
+      upload?: { sentBytes: number; totalBytes: number };
+    }
   | {
       type: 'run_changed';
       runId: string;
@@ -363,6 +370,32 @@ export async function registerEvents(
     for (const client of clients) {
       if (!client.principal.permissions.has('files.confirm')) continue;
       send(client, { type: 'upload_changed', waiting });
+    }
+  });
+  // A file from a printer got further or ended: the people who import read the list again.
+  deps.hooks.importChanged.tapPromise(TAP, async () => {
+    for (const client of clients) {
+      if (!client.principal.permissions.has('files.upload')) continue;
+      sendThrottled(client, 'import', { type: 'import_changed' });
+    }
+  });
+  // A distribution moved on, or a file got further: the plate page and the farm follow (M2b 3.3).
+  deps.hooks.distributionChanged.tapPromise(TAP, async ({ plateId, printerId, upload }) => {
+    const message: Message = {
+      type: 'distribution_changed',
+      plateId,
+      ...(printerId === undefined ? {} : { printerId }),
+      ...(upload === undefined ? {} : { upload }),
+    };
+    for (const client of clients) {
+      const key = `distribution:${printerId}`;
+      if (upload === undefined) {
+        // A report held back would arrive after this and show a file that is no longer coming.
+        dropThrottled(client, key);
+        send(client, message);
+      } else if (client.principal.permissions.has('printers.view')) {
+        sendThrottled(client, key, message);
+      }
     }
   });
   // A run moved on or changed its spools: the printer page, the tile and the table read it again.

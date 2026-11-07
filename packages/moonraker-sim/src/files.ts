@@ -27,7 +27,8 @@ export class SimFiles {
   readonly uploads: SimUpload[] = [];
   #files = new Map<string, SimFile>();
   #nextModifiedS = FIRST_MODIFIED_S;
-  #failChecksum = false;
+  #failChecksum = 0;
+  #failUpload = false;
   /** Set while uploads wait unread; see `holdUploads`. */
   #held: Promise<void> | null = null;
   /** Set while downloads stop after their start; see `holdDownloads`. */
@@ -109,9 +110,19 @@ export class SimFiles {
       .sort((a, b) => a.path.localeCompare(b.path));
   }
 
-  /** The next upload answers 422 whatever its checksum. */
+  /** The next upload answers 422 whatever its checksum; each call adds one. */
   failChecksumOnce(): void {
-    this.#failChecksum = true;
+    this.#failChecksum += 1;
+  }
+
+  /** Removes a file, as a person at the printer would. */
+  delete(path: string): void {
+    this.#files.delete(path);
+  }
+
+  /** The next upload answers 500, as a printer that broke off in the middle would. */
+  failUploadOnce(): void {
+    this.#failUpload = true;
   }
 
   /** Uploads wait unread until the returned function is called, as on a stalled network. */
@@ -237,8 +248,13 @@ export class SimFiles {
       res.writeHead(403).end('File is loaded, upload not permitted');
       return;
     }
-    const failed = this.#failChecksum;
-    this.#failChecksum = false;
+    if (this.#failUpload) {
+      this.#failUpload = false;
+      res.writeHead(500).end('The upload broke off');
+      return;
+    }
+    const failed = this.#failChecksum > 0;
+    this.#failChecksum = Math.max(0, this.#failChecksum - 1);
     const wrong =
       checksum !== null && createHash('sha256').update(bytes).digest('hex') !== checksum;
     if (failed || wrong) {

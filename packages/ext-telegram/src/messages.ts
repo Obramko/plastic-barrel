@@ -353,6 +353,8 @@ const UPLOADS = {
       `sliced for ${m.slicedFor}, sent through ${m.sentThrough}`,
     added: (plate: string, version: number, slicer: string | null) =>
       `${plate}: version ${version}${slicer === null ? '' : ` from ${slicer}`}, maps copied`,
+    failed: (plate: string, version: number, printers: string) =>
+      `Version ${version} of ${plate} did not reach ${printers}.`,
   },
   uk: {
     waiting: (file: string, why: string) =>
@@ -363,11 +365,21 @@ const UPLOADS = {
       `нарізано для ${m.slicedFor}, надіслано через ${m.sentThrough}`,
     added: (plate: string, version: number, slicer: string | null) =>
       `${plate}: версія ${version}${slicer === null ? '' : ` з ${slicer}`}, зіставлення скопійовано`,
+    failed: (plate: string, version: number, printers: string) =>
+      `Версія ${version} плити ${plate} не дійшла до ${printers}.`,
   },
 };
 
-function uploadLine(language: Language, kind: string, upload: UploadNotice): string {
+function uploadLine(
+  language: Language,
+  kind: string,
+  upload: UploadNotice,
+  reason: string | null,
+): string {
   const words = UPLOADS[language];
+  if (kind === 'distribution_failed' && upload.versionNumber !== null) {
+    return words.failed(upload.plateName ?? upload.fileName, upload.versionNumber, reason ?? '');
+  }
   if (kind === 'plate_version_added' && upload.versionNumber !== null) {
     return words.added(upload.plateName ?? upload.fileName, upload.versionNumber, upload.slicer);
   }
@@ -388,7 +400,7 @@ export function notificationLine(
   bed: BedNotice | null = null,
   upload: UploadNotice | null = null,
 ): string {
-  if (upload !== null) return uploadLine(language, kind, upload);
+  if (upload !== null) return uploadLine(language, kind, upload, reason);
   if (kind === 'printer_warning') {
     if (bed !== null) return `${printer}: ${bedText(language, bed)}`;
     const what =

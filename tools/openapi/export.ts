@@ -56,6 +56,12 @@ const app = await buildApp({
   uploads: unused,
   plateFiles: unused,
   printerFiles: unused,
+  distributions: {
+    interrupted: async () => {},
+    nextRetry: async () => null,
+    withUntold: async () => [],
+    waiting: async () => [],
+  } as never,
   runs: { toRunningWork: () => NO_RUNNING_WORK, openRuns: async () => [] } as never,
   slicerEndpoints: unused,
   bookStore: { useFilaments: () => {} } as never,

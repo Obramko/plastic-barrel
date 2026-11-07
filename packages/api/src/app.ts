@@ -22,6 +22,7 @@ import {
   type ColourRepository,
   type ConfigBackupRepository,
   type CustomerRepository,
+  type DistributionRepository,
   type ExternalServiceRepository,
   type FarmSecretRepository,
   type FileStore,
@@ -66,6 +67,7 @@ import type { PermissionRegistry } from './permissions.ts';
 import { createFarmPower } from './power.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
+import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { holdAudience } from './recipients.ts';
 import { archiveRoutes } from './routes/archive.ts';
@@ -77,6 +79,7 @@ import { channelRoutes } from './routes/channels.ts';
 import { colourRoutes } from './routes/colours.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
 import { customerRoutes } from './routes/customers.ts';
+import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
@@ -153,6 +156,7 @@ export interface AppDeps {
   /** The files and objects of plate versions (M2b spec 2.5). */
   plateFiles: PlateFileRepository;
   printerFiles: PrinterFileRepository;
+  distributions: DistributionRepository;
   /** Print runs with their allocations and filaments (M2b spec 4). */
   runs: PrintRunRepository;
   /** The printer hosts that may receive a file or a print command; null or left out means all (R1). */
@@ -191,6 +195,8 @@ export interface AppDeps {
   /** Lights on models, profiles and printers, shared lights and manual modes (camera light spec). */
   lights: LightRepository;
   /** The timers lights and print starts run on; the real ones by default, a fake one in tests. */
+  /** Told the running services, for tests that reach them. */
+  onDistributions?: (service: PrinterDistributions, files: PrinterFileService) => void;
   lightSchedule?: Scheduler;
   /** Called with the print starts once they run, for tests that start prints directly. */
   onPrintStarts?: (starts: PrinterStarts) => void;
@@ -356,9 +362,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     adapters: (id) => deps.farm.adapter(id),
     writesAllowed,
   });
+  const printSchedule = deps.lightSchedule ?? timerScheduler;
+  const distributions = new PrinterDistributions({
+    ...deps,
+    printerFiles: printerFileService,
+    schedule: printSchedule,
+    writesAllowed,
+    onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'distribution step failed'),
+  });
   const uploadService = new UploadService({
     ...deps,
     adoptFile: (input) => printerFileService.adopt(input),
+    versionAdded: (versionId) => distributions.versionAdded(versionId),
     onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'uploadChanged listener failed'),
   });
   const blocks = new PrintBlocks({
@@ -504,7 +519,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   roundRoutes(app, { rounds, farm: deps.farm });
   const tracker = new RunTracker({ ...deps, onHookError });
   await tracker.start();
-  const printSchedule = deps.lightSchedule ?? timerScheduler;
   const dispatcher = new MoonrakerDispatcher({
     ...deps,
     files: printerFileService,
@@ -531,7 +545,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     writesAllowed,
   });
   printRunRoutes(app, { ...deps, dispatcher, printStarts });
+  await distributions.start();
+  distributionRoutes(app, { service: distributions });
+  deps.onDistributions?.(distributions, printerFileService);
   app.addHook('onClose', async () => {
+    await distributions.stop();
     await printStarts.stop();
     await tracker.stop();
   });

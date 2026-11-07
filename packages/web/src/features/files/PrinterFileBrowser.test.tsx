@@ -79,6 +79,7 @@ function open(
     uploads?: object[];
   } = {},
 ) {
+  let jobs: unknown[] = [];
   const fetch = fakeFetch((_method, path, body, query) => {
     if (path === '/api/auth/me') {
       return { status: 200, body: me({ permissions: options.permissions ?? STAFF }) };
@@ -88,16 +89,16 @@ function open(
     }
     if (path === `/api/printers/${LUNA}/gcode-files/import`) {
       const { paths } = body as { paths: string[] };
-      return {
-        status: 200,
-        body: {
-          results: paths.map((filePath, i) => ({
-            path: filePath,
-            result: { kind: 'waiting', upload: { id: `upload-${i}` } },
-          })),
-        },
-      };
+      jobs = paths.map((filePath, i) => ({
+        id: `job-${i}`,
+        path: filePath,
+        state: 'done',
+        result: { kind: 'waiting', upload: { id: `upload-${i}` } },
+        error: null,
+      }));
+      return { status: 202, body: { jobs } };
     }
+    if (path === '/api/imports') return { status: 200, body: jobs };
     if (path === `/api/printers/${LUNA}/gcode-files/move`) {
       return { status: 200, body: { path: 'farm/Cat Café/Wand handles x4 v1.gcode' } };
     }
@@ -198,7 +199,7 @@ describe('PrinterFileBrowser', () => {
       expect(fetch.calls).toContainEqual({
         method: 'POST',
         path: `/api/printers/${LUNA}/gcode-files/import`,
-        body: { paths: ['cat-bell-x6.gcode', 'calibration-cube.gcode'] },
+        body: { paths: ['cat-bell-x6.gcode', 'calibration-cube.gcode'], background: true },
       }),
     );
     await waitFor(() =>
@@ -225,6 +226,7 @@ describe('PrinterFileBrowser', () => {
     /** Answers the import only when told to, as a printer takes its time over a file. */
     function slowImport(props: Partial<PrinterFileBrowserProps> = {}) {
       const release = Promise.withResolvers<void>();
+      let jobs: unknown[] = [];
       const answers = fakeFetch((_method, path, body, query) => {
         if (path === '/api/auth/me') return { status: 200, body: me({ permissions: STAFF }) };
         if (path === `/api/printers/${LUNA}/gcode-files`) {
@@ -232,11 +234,16 @@ describe('PrinterFileBrowser', () => {
         }
         if (path === `/api/printers/${LUNA}/gcode-files/import`) {
           const { paths } = body as { paths: string[] };
-          return {
-            status: 200,
-            body: { results: paths.map((p) => ({ path: p, error: 'not_found' })) },
-          };
+          jobs = paths.map((p, i) => ({
+            id: `job-${i}`,
+            path: p,
+            state: 'failed',
+            result: null,
+            error: 'not_found',
+          }));
+          return { status: 202, body: { jobs } };
         }
+        if (path === '/api/imports') return { status: 200, body: jobs };
         if (path === '/api/uploads') return { status: 200, body: [] };
         return { status: 404 };
       });

@@ -12,6 +12,7 @@ const FARM = {
   printerPathPrefix: '',
   sharedFolderName: 'Shared',
   plateAutoVersion: 'on',
+  filesAutoDistribute: 'off',
   printerUploadConcurrency: 2,
   gcodeMaxMiB: 512,
   fileBackendGcode: 'disk',

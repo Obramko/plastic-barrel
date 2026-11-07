@@ -42,6 +42,13 @@ export {
 export { CustomerRepository } from './customers.ts';
 export { createDatabase, type Database } from './database.ts';
 export {
+  DistributionRepository,
+  type DistributionTarget,
+  type DistributionTargetState,
+  type SendableTarget,
+  type StoredDistribution,
+} from './distributions.ts';
+export {
   type ExternalService,
   ExternalServiceError,
   ExternalServiceRepository,

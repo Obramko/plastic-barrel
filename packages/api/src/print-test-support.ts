@@ -40,6 +40,8 @@ export interface PrintFarm {
   ): Promise<{ id: string; sim: MoonrakerSim }>;
   /** A plate with one version whose marked file holds `bytes`. */
   plateOf(name: string, bytes?: Buffer, bedTempC?: number): Promise<SchedulerPlate>;
+  /** A next version of the plate with a marked file, told to the distributions as an upload would. */
+  versionAdded(plateId: string, bytes?: Buffer): Promise<string>;
   services(writesAllowed?: (printerId: string) => Promise<boolean>): {
     files: PrinterFileService;
     dispatcher: MoonrakerDispatcher;
@@ -120,6 +122,20 @@ export async function printFarm(options: TestAppOptions = {}): Promise<PrintFarm
         slots: [{ slot: 0, compatibleFilamentIds: null, material: 'PLA', filamentG: 41.3 }],
         roles: [],
       };
+    },
+    async versionAdded(plateId, bytes = Buffer.from('G1 X3\n')) {
+      const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);
+      const version = await t.plates.addVersion(plateId, {
+        yields: { [handle]: 4 },
+        slots: [{ slot: 0, filamentProfileId: pla, grams: 41.3 }],
+        bedTempC: 60,
+        durationS: 3600,
+      });
+      await t.bookStore.database.transaction().execute(async (trx) => {
+        await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
+      });
+      await t.distributionService.versionAdded(version.id);
+      return version.id;
     },
     services(writesAllowed = async () => true) {
       const files = new PrinterFileService({

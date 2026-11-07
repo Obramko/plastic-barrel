@@ -11,7 +11,9 @@ import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
-import { NewestVersionCard, VersionFilesCell } from '../files/VersionFiles.tsx';
+import { printersWithFilesQuery } from '../files/distribution.ts';
+import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
+import { VersionFilesCell } from '../files/VersionFiles.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
 import { NameDialog } from './NameDialog.tsx';
@@ -143,7 +145,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
           <PlateTags tags={plate.requiredTags} manage={manage} onChange={patch} />
         </div>
         <UnmappedWarning plate={plate} parts={parts.data} />
-        {newest !== undefined && <NewestVersionCard plateName={plate.name} version={newest} />}
+        {newest !== undefined && <PlateOnPrinters plate={plate} newest={newest} />}
         <VersionTable plate={plate} parts={parts.data} />
       </div>
       <ChangePrinterProfileDialog
@@ -316,6 +318,9 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
   const filamentProfiles = useQuery(filamentProfilesQuery(api));
   const captionId = useId();
   const newestFirst = [...plate.versions].reverse();
+  const printers = useQuery(printersWithFilesQuery(api, plate.id)).data?.printers ?? [];
+  const onPrinters = (versionId: string) =>
+    printers.filter((printer) => printer.holds.some((held) => held.versionId === versionId)).length;
   const profileName = (id: string) =>
     filamentProfiles.data?.find((entry) => entry.id === id)?.name ?? '…';
   // On a phone each row stacks into a card, and each cell names itself.
@@ -352,6 +357,9 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
               </th>
               <th className={`${TH} text-right`}>
                 <Trans>Time</Trans>
+              </th>
+              <th className={`${TH} text-right`}>
+                <Trans>On printers</Trans>
               </th>
               <th className={TH}>
                 <Trans>File</Trans>
@@ -397,6 +405,12 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                   <span className="mono whitespace-nowrap">
                     <Duration seconds={version.durationS} />
                   </span>
+                </td>
+                <td className={`${CELL} desk:text-right`}>
+                  <span className={INLINE}>
+                    <Trans>On printers:</Trans>
+                  </span>
+                  <span className="mono">{onPrinters(version.id)}</span>
                 </td>
                 <td className={CELL}>
                   <span className={INLINE}>
