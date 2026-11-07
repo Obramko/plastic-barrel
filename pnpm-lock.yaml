@@ -298,6 +298,9 @@ importers:
 
   packages/ext-telegram:
     dependencies:
+      '@plastic-barrel/core':
+        specifier: workspace:*
+        version: link:../core
       '@plastic-barrel/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -311,9 +314,6 @@ importers:
       '@plastic-barrel/api':
         specifier: workspace:*
         version: link:../api
-      '@plastic-barrel/core':
-        specifier: workspace:*
-        version: link:../core
       '@types/ws':
         specifier: 8.18.2
         version: 8.18.2

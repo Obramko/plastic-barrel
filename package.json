@@ -16,6 +16,7 @@
     "prepare": "lefthook install",
     "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
     "db:down": "docker compose -f docker-compose.dev.yml down",
+    "docker:check": "node tools/docker-check/check.ts",
     "dev:watch": "node tools/printer-watch/watch.ts",
     "dev:sim": "node tools/dev-sim/sim.ts",
     "dev:seed": "node --env-file=.local-data/server.env tools/dev-seed/seed.ts",

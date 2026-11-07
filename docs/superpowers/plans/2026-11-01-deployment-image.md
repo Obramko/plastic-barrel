@@ -529,3 +529,27 @@ The owner confirmed every **[default]** in this file on 2026-11-01.
 
 The pull request adds its own rulings here, each with a link to the owner's comment when it records a
 decision.
+
+Rulings made while building, on main at `d7541a1`:
+
+1. `packages/ext-telegram/package.json` lists `@plastic-barrel/core` under `dependencies`, against the
+   "no change under `packages/`" constraint. The bot imports it at run time, and a production install left
+   it out, so the bot stopped with `ERR_MODULE_NOT_FOUND`. No code changed and no package was added.
+2. `docker-compose.yml` sets `name: plastic-barrel-farm`. `docker-compose.dev.yml` runs in the same folder
+   with a `db` service, so a shared project name would make `docker compose up` replace the development
+   database's container. The volumes are `plastic-barrel-farm_db` and `plastic-barrel-farm_files`.
+3. nginx finds `app` through Docker's DNS (`resolver 127.0.0.11`, `proxy_pass $app`) instead of a fixed
+   `proxy_pass http://app:8080`, which answered 502 once `app` came back at another address.
+4. `location /` has `proxy_read_timeout 15m`. `POST /api/uploads` answers only after the server has read
+   the whole gcode file, which takes a small machine more than nginx's 60 seconds.
+5. `PB_PRINT_WRITE_HOSTS`, added to main after this plan, is passed through compose and `.env.example`. The
+   check stack sets it to `127.0.0.1`.
+6. `.dockerignore` lists what enters the build context instead of what stays out.
+7. The check has two more steps: a 16 MiB gcode upload through nginx, and nginx following `app` to a new
+   address. It names `-f docker-compose.yml` and drops `COMPOSE_`, `POSTGRES_`, `PB_` and `TELEGRAM_`
+   variables from its environment, so a person's override file and shell stay out of it.
+8. The image tag is `plastic-barrel:${PB_IMAGE_TAG:-local}`, and the check builds `plastic-barrel:check`. A
+   shared tag would make the next `up -d` of a farm on the same machine run what the check built.
+9. Every service limits its logs to three files of 10 MB, and the `db` healthcheck asks over TCP: the
+   socket also answers from the temporary server of the first start.
+10. The guide has a restore section and pulls `db` and `nginx` on an upgrade. Both were rehearsed.

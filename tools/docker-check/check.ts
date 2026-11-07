@@ -1,0 +1,381 @@
+/**
+ * Builds the image, starts the compose stack and checks it end to end: `pnpm docker:check`.
+ * It runs under its own project name, port (18480, or `PB_CHECK_PORT`), image tag and env file, so it
+ * never reads a person's `.env` and never touches their stack. `--keep` leaves the stack running
+ * and prints how to log in. It connects to no printer, real or simulated.
+ */
+import { spawnSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const PROJECT = 'plastic-barrel-check';
+const ROOT = resolve(import.meta.dirname, '../..');
+const PORT = Number(process.env.PB_CHECK_PORT ?? 18480);
+const BASE = `http://127.0.0.1:${PORT}`;
+const KEEP = process.argv.includes('--keep');
+const ADMIN = 'whiskers';
+const PASSWORD = randomBytes(12).toString('hex');
+const WAIT = ['--wait', '--wait-timeout', '300'];
+
+/** A 1x1 PNG. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
+const PNG_SHA256 = createHash('sha256').update(PNG).digest('hex');
+const PNG_PATH = `/api/images/${PNG_SHA256}`;
+const INTERNAL_PATH = `/_files/${PNG_SHA256.slice(0, 2)}/${PNG_SHA256.slice(2, 4)}/${PNG_SHA256}`;
+
+/** Well over the 1 MiB nginx takes by default. */
+const GCODE = Buffer.alloc(16 * 1024 * 1024, 'G1 X1 Y1\n');
+
+const folder = mkdtempSync(join(tmpdir(), `${PROJECT}-`));
+const envFile = join(folder, 'check.env');
+let cookie = '';
+let stackCanExist = false;
+
+class CheckFailed extends Error {
+  readonly expected: string;
+  readonly got: string;
+  constructor(expected: string, got: string) {
+    super('check failed');
+    this.expected = expected;
+    this.got = got;
+  }
+}
+
+function expect(condition: boolean, expected: string, got: unknown): void {
+  if (!condition) throw new CheckFailed(expected, String(got));
+}
+
+/**
+ * A shell's own values win over an env file in compose, so what a person exported for their stack
+ * stays out of this one.
+ */
+function cleanEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => !/^(COMPOSE_|POSTGRES_|PB_|TELEGRAM_)/.test(name),
+    ),
+  );
+}
+
+function compose(args: string[], extra: string[] = []) {
+  // Named with -f, so that a person's docker-compose.override.yml stays out of the check.
+  const base = ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '--env-file', envFile];
+  const result = spawnSync('docker', [...base, ...extra, ...args], {
+    cwd: ROOT,
+    env: cleanEnv(),
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  return {
+    status: result.status,
+    stdout: result.stdout ?? '',
+    output: `${result.stdout ?? ''}${result.stderr ?? ''}${result.error?.message ?? ''}`,
+  };
+}
+
+function composeOk(args: string[]): string {
+  const { status, output } = compose(args);
+  expect(status === 0, `docker compose ${args.join(' ')} to succeed`, output);
+  return output;
+}
+
+async function logIn(): Promise<void> {
+  const response = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: ADMIN, password: PASSWORD }),
+  });
+  expect(response.status === 200, 'login to answer 200', response.status);
+  const session = response.headers.getSetCookie().find((line) => line.startsWith('pb_session='));
+  expect(session !== undefined, 'a pb_session cookie', response.headers.getSetCookie());
+  cookie = (session as string).split(';')[0] as string;
+}
+
+async function pictureThroughNginx(): Promise<Response> {
+  const response = await fetch(`${BASE}${PNG_PATH}`, { headers: { cookie } });
+  expect(response.status === 200, 'the picture to answer 200', response.status);
+  const body = Buffer.from(await response.arrayBuffer());
+  expect(body.equals(PNG), `the ${PNG.length} bytes of the picture`, `${body.length} bytes`);
+  return response;
+}
+
+async function dockerIsThere(): Promise<void> {
+  const { status } = compose(['version']);
+  if (status !== 0) throw new CheckFailed('Docker with Compose v2 is needed', 'no docker compose');
+  stackCanExist = existsSync(join(ROOT, 'docker-compose.yml'));
+}
+
+async function writeEnvFile(): Promise<void> {
+  const lines = [
+    `POSTGRES_PASSWORD=${randomBytes(24).toString('hex')}`,
+    `PB_SECRET_KEY=${randomBytes(32).toString('base64')}`,
+    `PB_BOOTSTRAP_ADMIN=${ADMIN}`,
+    `PB_BOOTSTRAP_PASSWORD=${PASSWORD}`,
+    `PB_HTTP_PORT=${PORT}`,
+    'PB_PRINT_WRITE_HOSTS=127.0.0.1',
+    'PB_IMAGE_TAG=check',
+  ];
+  writeFileSync(envFile, `${lines.join('\n')}\n`, { mode: 0o600 });
+}
+
+async function imageIsItsOwn(): Promise<void> {
+  const { stdout } = compose(['config', '--images']);
+  expect(!stdout.includes('plastic-barrel:local'), 'an image tag no farm runs', stdout);
+}
+
+async function logsHaveALimit(): Promise<void> {
+  const { stdout } = compose(['config', '--format', 'json'], ['--profile', 'telegram']);
+  const { services } = JSON.parse(stdout) as {
+    services: Record<string, { logging?: { options?: Record<string, string> } }>;
+  };
+  for (const [name, { logging }] of Object.entries(services)) {
+    const limit = logging?.options?.['max-size'];
+    expect(limit !== undefined, `a log size limit on ${name}`, JSON.stringify(logging));
+  }
+}
+
+async function stackStarts(): Promise<void> {
+  composeOk(['up', '-d', '--build', ...WAIT]);
+}
+
+async function healthAnswers(): Promise<void> {
+  const response = await fetch(`${BASE}/api/health`);
+  const body = await response.text();
+  expect(response.status === 200, 'health to answer 200', response.status);
+  expect(body === '{"ok":true}', '{"ok":true}', body);
+}
+
+async function webAppIsServed(): Promise<void> {
+  const response = await fetch(`${BASE}/`);
+  const type = response.headers.get('content-type') ?? '';
+  expect(response.status === 200, '/ to answer 200', response.status);
+  expect(type.startsWith('text/html'), 'an HTML page', type);
+}
+
+let modelId = '';
+
+async function modelIsCreated(): Promise<void> {
+  const response = await fetch(`${BASE}/api/printer-models`, {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      vendor: 'Whisker Works',
+      name: 'Laser Mouse One',
+      bed: {
+        polygon: [
+          [0, 0],
+          [220, 0],
+          [220, 220],
+          [0, 220],
+        ],
+        maxHeight: 250,
+      },
+    }),
+  });
+  const body = await response.text();
+  expect(response.status === 201, 'the model to answer 201', `${response.status} ${body}`);
+  modelId = (JSON.parse(body) as { id: string }).id;
+}
+
+async function pictureIsStored(): Promise<void> {
+  const response = await fetch(`${BASE}/api/printer-models/${modelId}/image`, {
+    method: 'PUT',
+    headers: { cookie, 'content-type': 'image/png' },
+    body: PNG,
+  });
+  const body = await response.text();
+  expect(response.status === 200, 'the picture to answer 200', `${response.status} ${body}`);
+}
+
+async function nginxKeepsTheHeaders(): Promise<void> {
+  const response = await pictureThroughNginx();
+  const type = response.headers.get('content-type');
+  const sniff = response.headers.get('x-content-type-options');
+  expect(type === 'image/png', 'Content-Type: image/png', type);
+  expect(sniff === 'nosniff', 'X-Content-Type-Options: nosniff', sniff);
+}
+
+async function nginxSendsTheBytes(): Promise<void> {
+  const script = `
+    const response = await fetch('http://127.0.0.1:8080${PNG_PATH}', {
+      headers: { cookie: process.env.PB_CHECK_COOKIE },
+    });
+    const body = await response.arrayBuffer();
+    console.log(JSON.stringify({
+      accel: response.headers.get('x-accel-redirect'),
+      length: body.byteLength,
+    }));`;
+  const { status, output } = compose([
+    'exec',
+    '-T',
+    '-e',
+    `PB_CHECK_COOKIE=${cookie}`,
+    'app',
+    'node',
+    '--input-type=module',
+    '-e',
+    script,
+  ]);
+  expect(status === 0, 'the request from inside app to run', output);
+  const { accel, length } = JSON.parse(output) as { accel: string | null; length: number };
+  expect(accel === INTERNAL_PATH, `X-Accel-Redirect: ${INTERNAL_PATH}`, accel);
+  expect(length === 0, 'an empty body from the server', `${length} bytes`);
+}
+
+async function internalLocationIsClosed(): Promise<void> {
+  const response = await fetch(`${BASE}${INTERNAL_PATH}`, { headers: { cookie } });
+  expect(response.status === 404, `${INTERNAL_PATH} to answer 404`, response.status);
+}
+
+async function largeUploadPasses(): Promise<void> {
+  const response = await fetch(`${BASE}/api/uploads?name=laser-mouse.gcode`, {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'text/x-gcode' },
+    body: GCODE,
+  });
+  const body = await response.text();
+  expect(response.status === 201, 'the 16 MiB gcode to answer 201', `${response.status} ${body}`);
+}
+
+function eventStreamUpgrades(): Promise<void> {
+  return new Promise((done, failed) => {
+    const upgrade = request(`${BASE}/api/events`, {
+      headers: {
+        connection: 'Upgrade',
+        upgrade: 'websocket',
+        'sec-websocket-key': randomBytes(16).toString('base64'),
+        'sec-websocket-version': '13',
+        cookie,
+        origin: BASE,
+      },
+    });
+    upgrade.on('upgrade', (response, socket) => {
+      socket.destroy();
+      if (response.statusCode === 101) done();
+      else failed(new CheckFailed('status 101', String(response.statusCode)));
+    });
+    upgrade.on('response', (response) => {
+      response.resume();
+      failed(new CheckFailed('status 101', String(response.statusCode)));
+    });
+    upgrade.on('error', failed);
+    upgrade.end();
+  });
+}
+
+/** `fetch` still holds connections to the old nginx, and each one fails once when it is reused. */
+async function dropDeadConnections(): Promise<void> {
+  for (let tries = 0; tries < 5; tries += 1) {
+    const healthy = await fetch(`${BASE}/api/health`).then(
+      (response) => response.ok,
+      () => false,
+    );
+    if (healthy) return;
+  }
+}
+
+async function dataSurvivesARestart(): Promise<void> {
+  composeOk(['down']);
+  composeOk(['up', '-d', ...WAIT]);
+  await dropDeadConnections();
+  await logIn();
+  await pictureThroughNginx();
+}
+
+/**
+ * After a reboot or an upgrade `app` can come back at another address while nginx keeps running.
+ * A one-off container takes the old address here.
+ */
+async function nginxFollowsTheApp(): Promise<void> {
+  const name = `${PROJECT}-address-taken`;
+  composeOk(['stop', 'app']);
+  const taken = compose(
+    ['run', '-d', '--name', name, '--no-deps', 'telegram', 'sleep', '300'],
+    ['--profile', 'telegram'],
+  );
+  expect(taken.status === 0, 'a container to take the address of app', taken.output);
+  try {
+    composeOk(['up', '-d', '--no-deps', ...WAIT, 'app']);
+    await healthAnswers();
+  } finally {
+    spawnSync('docker', ['rm', '-f', name]);
+  }
+}
+
+async function sameImageRunsTheBot(): Promise<void> {
+  const { status, output } = compose(
+    ['run', '--rm', '--no-deps', 'telegram'],
+    ['--profile', 'telegram'],
+  );
+  expect(status === 1, 'the bot to exit with code 1', `${status}: ${output}`);
+  expect(output.includes('TELEGRAM_BOT_TOKEN is not set'), 'the missing token named', output);
+}
+
+const steps: Array<[string, () => Promise<void>]> = [
+  ['docker compose is there', dockerIsThere],
+  ['env file written', writeEnvFile],
+  ["the image tag is not a farm's", imageIsItsOwn],
+  ['every service limits its logs', logsHaveALimit],
+  ['stack builds and starts', stackStarts],
+  ['health answers through nginx', healthAnswers],
+  ['web app is served', webAppIsServed],
+  ['login gives a session', logIn],
+  ['printer model created', modelIsCreated],
+  ['picture stored', pictureIsStored],
+  ['picture comes through nginx with its headers', nginxKeepsTheHeaders],
+  ['nginx sends the bytes, not the server', nginxSendsTheBytes],
+  ['internal location is closed to browsers', internalLocationIsClosed],
+  ['large gcode upload passes through nginx', largeUploadPasses],
+  ['event stream upgrades through nginx', eventStreamUpgrades],
+  ['account and picture survive a restart', dataSurvivesARestart],
+  ['nginx follows app to a new address', nginxFollowsTheApp],
+  ['same image starts the telegram bot', sameImageRunsTheBot],
+];
+
+function report(step: string, error: unknown): void {
+  console.error(`FAILED ${step}`);
+  if (error instanceof CheckFailed) {
+    console.error(`expected: ${error.expected}`);
+    console.error(`got: ${error.got}`);
+  } else {
+    console.error(error);
+  }
+  if (stackCanExist) console.error(compose(['logs', '--tail', '100']).output);
+}
+
+function cleanUp(): void {
+  if (KEEP) {
+    console.log(`left running at ${BASE}, log in as ${ADMIN} with ${PASSWORD}`);
+    console.log(`stop it with: docker compose -p ${PROJECT} --env-file ${envFile} down -v`);
+    return;
+  }
+  if (stackCanExist) {
+    const { status, output } = compose(['down', '-v', '--remove-orphans']);
+    if (status !== 0) {
+      console.error(`cleanup failed: ${output}`);
+      process.exitCode = 1;
+    }
+  }
+  rmSync(folder, { recursive: true, force: true });
+}
+
+let current = '';
+try {
+  for (const [name, run] of steps) {
+    current = name;
+    await run();
+    console.log(`ok ${name}`);
+  }
+  console.log('docker check passed');
+} catch (error) {
+  report(current, error);
+  process.exitCode = 1;
+} finally {
+  cleanUp();
+}

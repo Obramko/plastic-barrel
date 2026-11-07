@@ -35,6 +35,7 @@ repository.
 | `pnpm db:up` / `pnpm db:down` | start or stop the development PostgreSQL (docker, port 54329); database tests need it |
 | `pnpm docs:schema` | regenerate `docs/schema.md` (entities, fields, relations) from the migrations; `--check` fails when it is stale |
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
+| `pnpm docker:check` | build the image, start the compose stack under its own name and port and check it end to end; needs Docker, takes minutes, not part of `pnpm check` |
 | `pnpm dev:sim` | four simulated Moonraker printers on ports 17101-17104 (API key `dev-key`); the fourth runs into hardware trouble |
 | `pnpm dev:seed` | fill the development database with the cat wand and laser mouse catalog (parts, products, colours, plates); refuses a database that has plates |
 | `pnpm dev:server` | the server with `.local-data/server.env` (see `CONTRIBUTING.md`); a server an agent runs for itself sets `PB_PRINT_WRITE_HOSTS=127.0.0.1`, so it can write only to the simulator |

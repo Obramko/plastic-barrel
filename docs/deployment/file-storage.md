@@ -6,9 +6,6 @@ files, and how to back them up. The design is in
 [ADR 0014](../adr/0014-file-storage-layer.md) and the
 [file storage spec](../superpowers/specs/2026-10-30-file-storage-design.md).
 
-The repository does not ship a deployment `docker-compose.yml` or a Docker image yet. The compose
-snippet below is an example to adapt, not a file you can download.
-
 ## Environment variables
 
 | Variable | Required | Meaning |
@@ -68,77 +65,31 @@ still missing answers `file_missing` (410) until someone uploads it again.
 
 ## nginx
 
-This configuration puts nginx in front of the server. The server listens on port 8080 in the example.
-
-```nginx
-# Needed for the Connection header below; goes in the http block.
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-server {
-  listen 80;
-
-  # The server enforces the size limit of each kind of file, so nginx does not.
-  client_max_body_size 0;
-
-  # Files are sent by nginx after the server has checked the permission.
-  location /_files/ {
-    internal;
-    alias /data/files/blobs/;
-    sendfile on;
-  }
-
-  location / {
-    proxy_pass http://app:8080;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $connection_upgrade;
-    # Do not collect a 500 MB upload on the disk before passing it on.
-    proxy_request_buffering off;
-  }
-}
-```
-
-Set `PB_FILES_ACCEL_PREFIX=/_files/` on the server. The prefix is the `location` path, and the `alias`
-points that path at `blobs/`. The server answers a request with a header such as
+The repository ships the configuration for nginx in front of the server:
+[`deploy/nginx/plastic-barrel.conf`](../../deploy/nginx/plastic-barrel.conf). `docker-compose.yml` mounts it
+and sets `PB_FILES_ACCEL_PREFIX=/_files/`. The prefix is the `location` path, and the `alias` points that
+path at `blobs/`. The server answers a request with a header such as
 `X-Accel-Redirect: /_files/ab/cd/<sha256>`, which nginx maps to `/data/files/blobs/ab/cd/<sha256>`.
 
-Two details matter:
+If you write your own configuration, these details matter:
 
 - `internal` is what stops a browser from asking nginx for `/_files/...` directly. Without it, anyone who
   knew a hash could download that file without a permission check. Never leave it out.
 - `proxy_request_buffering off` and `client_max_body_size 0` let uploads pass through nginx without being
   written to its own temporary files or refused early. The server still enforces the limit of each kind.
+- `proxy_read_timeout` must outlast the reading of an upload. The server answers only after it has read the
+  whole gcode file.
+- `proxy_set_header Host $http_host` keeps the port. The event stream compares the browser's `Origin` with
+  `Host`, and `$host` drops the port, so the server would refuse the connection on any port but 80 or 443.
+- The `/_files/` location sets the security headers again. On `X-Accel-Redirect`, nginx keeps only a few of
+  the server's headers, such as `Content-Type`, and drops `X-Content-Type-Options` and the
+  `Content-Security-Policy`.
 
-## Compose example
+## Compose
 
-An example for a setup you assemble yourself. Adjust names, images and ports.
-
-```yaml
-services:
-  app:
-    # your build or image of the server
-    environment:
-      PB_FILES_DIR: /data/files
-      PB_FILES_ACCEL_PREFIX: /_files/
-    volumes:
-      - files:/data/files
-  nginx:
-    image: nginx:stable
-    ports:
-      - "80:80"
-    volumes:
-      - files:/data/files:ro
-      # mount your nginx configuration here
-volumes:
-  files:
-```
-
-nginx mounts the volume read-only (`:ro`). It only reads files, so a mistake in its configuration cannot
-change or delete them. Only the server writes to the volume.
+`docker-compose.yml` mounts the files volume into `app` at `/data/files` and into nginx read-only (`:ro`).
+nginx only reads files, so a mistake in its configuration cannot change or delete them. Only the server
+writes to the volume. [Running a farm with Docker Compose](docker-compose.md) covers the rest.
 
 ## Checking that it works
 
