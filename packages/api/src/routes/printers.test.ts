@@ -729,3 +729,112 @@ describe('printer routes', () => {
     expect(photo.statusCode).toBe(403);
   });
 });
+
+describe('a files folder shared between printers', () => {
+  let owner: string;
+  let sharer: string;
+
+  const patch = (session: string, id: string, payload: object) =>
+    t.app.inject({
+      method: 'PATCH',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: session },
+      payload,
+    });
+
+  const add = async (name: string) => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/printers',
+      cookies: { pb_session: admin },
+      payload: { name, baseUrl: sim.url, apiKey: 'cat-key' },
+    });
+    return created.json().id as string;
+  };
+
+  beforeAll(async () => {
+    owner = await add('Folder Whiskers');
+    sharer = await add('Folder Tom');
+    await waitForOnline(owner);
+    await waitForOnline(sharer);
+  });
+
+  it('a printer takes its files from another for someone who manages printers', async () => {
+    expect((await patch(operator, sharer, { filesFromPrinterId: owner })).statusCode).toBe(403);
+    const set = await patch(admin, sharer, { filesFromPrinterId: owner });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().filesFromPrinterId).toBe(owner);
+    expect(t.farm.view(sharer)?.filesFromPrinterId).toBe(owner);
+  });
+
+  it('a printer with an open run keeps its folder', async () => {
+    const busy = await add('Folder Pumpkin');
+    const run = await t.runs.create({
+      printerId: busy,
+      printerName: 'Folder Pumpkin',
+      versionId: null,
+      source: 'printer',
+      startedBy: null,
+      path: 'wand.gcode',
+      state: 'printing',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+    const refused = await patch(admin, busy, { filesFromPrinterId: owner });
+    expect([refused.statusCode, refused.json().code]).toEqual([409, 'printer_has_run']);
+    expect((await patch(admin, busy, { name: 'Folder Pumpkin II' })).statusCode).toBe(200);
+    await t.runs.setState(run.id, 'ended', t.clock.now(), { outcome: 'complete' });
+    expect((await patch(admin, busy, { filesFromPrinterId: owner })).statusCode).toBe(200);
+    await patch(admin, busy, { filesFromPrinterId: null });
+  });
+
+  it('says why a printer cannot take that folder', async () => {
+    const third = await add('Folder Felix');
+    const answers = await Promise.all([
+      patch(admin, third, { filesFromPrinterId: third }),
+      patch(admin, third, { filesFromPrinterId: sharer }),
+      patch(admin, owner, { filesFromPrinterId: third }),
+      patch(admin, third, { filesFromPrinterId: '00000000-0000-4000-8000-000000000000' }),
+    ]);
+    expect(answers.map((answer) => [answer.statusCode, answer.json().code])).toEqual([
+      [409, 'printer_folder_self'],
+      [409, 'printer_folder_not_own'],
+      [409, 'printer_folder_in_use'],
+      [409, 'printer_folder_gone'],
+    ]);
+  });
+
+  it('the listing of a printer says that the folder is shared', async () => {
+    const shared = {
+      owner: { id: owner, name: 'Folder Whiskers' },
+      sharers: [{ id: sharer, name: 'Folder Tom' }],
+    };
+    const listed = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${sharer}/gcode-files`,
+      cookies: { pb_session: viewer },
+    });
+    expect(listed.json().sharedFolder).toEqual(shared);
+  });
+
+  it('archiving the owner hands the folder to the oldest sharer', async () => {
+    const check = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${owner}/archive-check`,
+      cookies: { pb_session: admin },
+    });
+    expect(check.json().folderHeir).toBe('Folder Tom');
+    expect((await archivePrinter(admin, owner)).statusCode).toBe(200);
+    expect(t.farm.view(sharer)?.filesFromPrinterId).toBeNull();
+  });
+
+  it('a printer goes back to a folder of its own', async () => {
+    const other = await add('Folder Oscar');
+    await patch(admin, other, { filesFromPrinterId: sharer });
+    const cleared = await patch(admin, other, { filesFromPrinterId: null });
+    expect(cleared.json().filesFromPrinterId).toBeNull();
+  });
+});

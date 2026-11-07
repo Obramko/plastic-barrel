@@ -31,6 +31,7 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     photo: null,
     hiddenTemperatureSeries: [],
     hiddenCameras: [],
+    filesFromPrinterId: null,
     mode: 'auto',
     needsCheck: null,
     state,

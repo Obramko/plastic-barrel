@@ -11,9 +11,10 @@ import { NotificationRepository } from './notifications.ts';
 import { PlaceRepository } from './places.ts';
 import { PowerSourceRepository } from './power-sources.ts';
 import { PrintBlockRepository } from './print-blocks.ts';
+import { PrinterFileRepository } from './printer-files.ts';
 import { PrinterLogRepository } from './printer-log.ts';
 import { PrinterModelRepository } from './printer-models.ts';
-import { NameTakenError, PrinterRepository } from './printers.ts';
+import { NameTakenError, PrinterRepository, PrinterRuleError } from './printers.ts';
 import {
   createTestDatabase,
   createTestFiles,
@@ -550,6 +551,7 @@ describe('archiving printers', () => {
   it('archive returns null for an archived or unknown printer', async () => {
     const cat = await newPrinter('Twice Cat');
     expect(await printers.archive(cat.id, { at: archiveAt })).toEqual({
+      folderChanged: [],
       liftedBlocks: [],
       sharedLightsStopped: [],
     });
@@ -883,5 +885,99 @@ describe('archiving printers', () => {
     // Another printer still shows the shared picture.
     expect(await storage.files.stat(shared)).not.toBeNull();
     expect(await storage.files.isUsed(shared, { consumers: ['printer'] })).toBe(true);
+  });
+});
+
+describe('a files folder shared between printers', () => {
+  const at = new Date('2026-11-06T08:00:00Z');
+  const add = (name: string) =>
+    printers.create({
+      name,
+      adapter: 'moonraker',
+      baseUrl: 'http://127.0.0.1:7125',
+      apiKey: null,
+    });
+  const refusal = (work: Promise<unknown>) =>
+    work.then(
+      () => null,
+      (error: unknown) => (error instanceof PrinterRuleError ? error.code : error),
+    );
+
+  it('a printer takes its files from another, and the owner comes first in the folder', async () => {
+    const owner = await add('Folder Zara');
+    const sharer = await add('Folder Abby');
+    await printers.update(sharer.id, { filesFromPrinterId: owner.id });
+    expect((await printers.get(sharer.id))?.filesFromPrinterId).toBe(owner.id);
+    const folder = [
+      { id: owner.id, name: 'Folder Zara' },
+      { id: sharer.id, name: 'Folder Abby' },
+    ];
+    expect(await printers.folderPrinters(sharer.id)).toEqual(folder);
+    expect(await printers.folderPrinters(owner.id)).toEqual(folder);
+    await printers.update(sharer.id, { filesFromPrinterId: null });
+    expect(await printers.folderPrinters(sharer.id)).toEqual([
+      { id: sharer.id, name: 'Folder Abby' },
+    ]);
+  });
+
+  it('refuses the printer itself, a chain, an owner pointing away and an archived printer', async () => {
+    const owner = await add('Folder Owner');
+    const sharer = await add('Folder Sharer');
+    const third = await add('Folder Third');
+    const gone = await add('Folder Gone');
+    await printers.archive(gone.id, { at });
+    await printers.update(sharer.id, { filesFromPrinterId: owner.id });
+    expect(await refusal(printers.update(third.id, { filesFromPrinterId: third.id }))).toBe(
+      'folder_self',
+    );
+    expect(await refusal(printers.update(third.id, { filesFromPrinterId: sharer.id }))).toBe(
+      'folder_not_own',
+    );
+    expect(await refusal(printers.update(owner.id, { filesFromPrinterId: third.id }))).toBe(
+      'folder_in_use',
+    );
+    expect(await refusal(printers.update(third.id, { filesFromPrinterId: gone.id }))).toBe(
+      'folder_gone',
+    );
+    expect((await printers.get(third.id))?.filesFromPrinterId).toBeNull();
+  });
+
+  it('the oldest sharer takes over the folder and its records when the owner is archived', async () => {
+    const records = new PrinterFileRepository(test.db);
+    const owner = await add('Heir Owner');
+    const first = await add('Heir First');
+    const second = await add('Heir Second');
+    await printers.update(first.id, { filesFromPrinterId: owner.id });
+    await printers.update(second.id, { filesFromPrinterId: owner.id });
+    await records.record(
+      owner.id,
+      {
+        path: 'wand.gcode',
+        versionId: null,
+        plateId: null,
+        sha256: 'a'.repeat(64),
+        sizeBytes: 1,
+        modifiedAt: at,
+        origin: 'uploaded',
+      },
+      at,
+    );
+    expect(await printers.folderHeir(owner.id)).toBe('Heir First');
+    const result = await printers.archive(owner.id, { at });
+    expect(result?.folderChanged.toSorted()).toEqual([first.id, second.id].toSorted());
+    expect((await printers.get(first.id))?.filesFromPrinterId).toBeNull();
+    expect((await printers.get(second.id))?.filesFromPrinterId).toBe(first.id);
+    expect(await records.paths(second.id)).toEqual(new Set(['wand.gcode']));
+    await printers.deleteArchived(owner.id, at, { liftBlocks: true });
+    expect(await records.paths(first.id)).toEqual(new Set(['wand.gcode']));
+  });
+
+  it('an archived sharer leaves the folder and comes back with its own', async () => {
+    const owner = await add('Back Owner');
+    const sharer = await add('Back Sharer');
+    await printers.update(sharer.id, { filesFromPrinterId: owner.id });
+    expect((await printers.archive(sharer.id, { at }))?.folderChanged).toEqual([]);
+    expect(await printers.folderPrinters(owner.id)).toEqual([{ id: owner.id, name: 'Back Owner' }]);
+    expect((await printers.restore(sharer.id, {}))?.filesFromPrinterId).toBeNull();
   });
 });

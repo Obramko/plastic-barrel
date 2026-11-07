@@ -70,7 +70,7 @@ describe('printer path routes', () => {
       `/api/printers/${luna}/printer-path?versionId=${versionId}`,
     );
     expect(answer.statusCode).toBe(200);
-    expect(answer.json()).toEqual({ path: 'Shared/Wand handles x4 v1.gcode' });
+    expect(answer.json()).toEqual({ path: 'Shared/Wand handles x4 v1.gcode', sharedFolder: null });
   });
 
   it('an unknown version or printer answers 404', async () => {

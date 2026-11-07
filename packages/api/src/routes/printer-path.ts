@@ -12,6 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { ErrorBody, fail } from '../errors.ts';
 import { PrinterFileLookupError, type PrinterFileService, samplePath } from '../printer-files.ts';
+import { SharedFolderSchema } from './printer-gcode-files.ts';
 
 interface PrinterPathDeps {
   printerFileService: PrinterFileService;
@@ -39,14 +40,18 @@ export function printerPathRoutes(app: FastifyInstance, deps: PrinterPathDeps): 
         summary: 'The path of a version’s file on a printer',
         params: Type.Object({ id: Type.String({ format: 'uuid' }) }),
         querystring: Type.Object({ versionId: Type.String({ format: 'uuid' }) }),
-        response: { 200: PathAnswer, 404: ErrorBody },
+        response: {
+          200: Type.Object({ ...PathAnswer.properties, sharedFolder: SharedFolderSchema }),
+          404: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
       try {
         const { id } = request.params;
-        const path = await deps.printerFileService.previewPath(id, request.query.versionId);
-        return { path };
+        const service = deps.printerFileService;
+        const path = await service.previewPath(id, request.query.versionId);
+        return { path, sharedFolder: await service.sharedFolder(id) };
       } catch (error) {
         if (!(error instanceof PrinterFileLookupError)) throw error;
         return reply

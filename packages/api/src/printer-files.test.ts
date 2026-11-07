@@ -179,6 +179,7 @@ describe('PrinterFileService', () => {
       service.ensure(luna, a.versionId, NEVER),
       service.ensure(luna, b.versionId, NEVER),
     ]);
+    await until('the first upload', () => sim.httpRequests.length > before);
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(sim.httpRequests.slice(before)).toEqual(['POST /server/files/upload']);
     release();

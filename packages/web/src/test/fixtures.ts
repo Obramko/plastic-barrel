@@ -51,6 +51,7 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     photo: null,
     hiddenTemperatureSeries: [],
     hiddenCameras: [],
+    filesFromPrinterId: null,
     mode: 'auto',
     needsCheck: null,
     state: 'idle',

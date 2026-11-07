@@ -123,7 +123,7 @@ describe('an archived printer stays out of M3 and the lights', () => {
     expect(t.lightService.light(strip.id)?.printerIds.sort()).toEqual([pumpkin, ginger].sort());
 
     const check = await call('GET', `/api/printers/${pumpkin}/archive-check`);
-    expect(check.json()).toEqual({ sharedLights: ['Table lamp'] });
+    expect(check.json()).toEqual({ sharedLights: ['Table lamp'], folderHeir: null });
     const archived = await call('POST', `/api/printers/${pumpkin}/archive`);
     expect(archived.json().sharedLightsStopped).toEqual(['Table lamp']);
     await t.lightService.reload();

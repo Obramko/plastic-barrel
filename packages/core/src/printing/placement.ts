@@ -50,7 +50,7 @@ function withSuffix(path: string, suffix: string): string {
 
 /**
  * Decides where a version's file goes on a printer (M2b spec 3.2, R7). `listing` holds the target
- * folder and the folders of this version's records; `busyPath` is the file printing or paused.
+ * folder and the folders of this version's records; `busyPaths` are the files in use.
  */
 export function placeFile(input: {
   /** `printerPath(...)` with `.gcode`. */
@@ -60,9 +60,10 @@ export function placeFile(input: {
   listing: GcodeEntry[];
   /** Every record on this printer. */
   records: PrinterFileRecord[];
-  busyPath: string | null;
+  /** What the printers of this folder print or hold paused, and what they are about to print. */
+  busyPaths: ReadonlySet<string>;
 }): Placement {
-  const { wanted, version, listing, records, busyPath } = input;
+  const { wanted, version, listing, records, busyPaths } = input;
   const entries = new Map(listing.map((entry) => [entry.path, entry]));
   // The version first, at any path, so a changed template never uploads a file the printer has.
   const ownCopies = records.filter(
@@ -81,7 +82,7 @@ export function placeFile(input: {
   const record = records.find((candidate) => candidate.path === wanted);
   const own = record !== undefined && sameEntry(record, entry);
   const samePlate = own && record.plateId === version.plateId;
-  if (samePlate && wanted !== busyPath) return checked(wanted, wanted);
+  if (samePlate && !busyPaths.has(wanted)) return checked(wanted, wanted);
 
   // Rule 4 needs the version only when the template gave none; rule 5 always tries it.
   const versioned = ` v${version.number}`;

@@ -437,6 +437,12 @@ export const PrinterView = Type.Object({
       'Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves ' +
       'out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`.',
   }),
+  filesFromPrinterId: Nullable(
+    Type.String({
+      description:
+        'The printer whose `gcodes` folder this one shares (M2b spec 3.2); null for a folder of its own.',
+    }),
+  ),
   mode: Type.Union([Type.Literal('auto'), Type.Literal('manual'), Type.Literal('out_of_service')]),
   needsCheck: Nullable(Type.Object({ reason: Type.String() })),
   state: Type.String(),

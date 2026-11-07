@@ -115,6 +115,8 @@ export interface PrinterView {
    * later is shown until someone hides it.
    */
   hiddenCameras: string[];
+  /** The printer whose `gcodes` folder this one shares; null for a folder of its own. */
+  filesFromPrinterId: string | null;
   mode: PrinterMode;
   needsCheck: { reason: NeedsCheckReason } | null;
   state: TechnicalState;

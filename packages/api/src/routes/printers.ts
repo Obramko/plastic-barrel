@@ -17,6 +17,7 @@ import {
   type PrinterLogRepository,
   type PrinterRepository,
   PrinterRuleError,
+  type PrintRunRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -61,6 +62,16 @@ const PowerSourceId = Type.Union([Type.Null(), Type.String({ format: 'uuid' })],
     '`startCost` (`/api/printers/:id/settings`).',
 });
 
+// `null` first, as for `PowerSourceId`.
+const FilesFromPrinterId = Type.Union([Type.Null(), Type.String({ format: 'uuid' })], {
+  description:
+    'The printer that owns the `gcodes` folder this one shares (M2b spec 3.2); null for a folder ' +
+    'of its own. The printers then use one set of file records, and the owner’s path prefix and ' +
+    'file names. 409 `printer_folder_self`, `printer_folder_gone`, `printer_folder_not_own` for ' +
+    'a printer that takes its files from another, `printer_folder_in_use` for a printer others ' +
+    'take their files from, or `printer_has_run` while the printer has a run that has not ended.',
+});
+
 const FILE_PROBLEM_STATUS = { not_found: 404, too_large: 413, unavailable: 503 } as const;
 const FILE_PROBLEM_TEXT = {
   not_found: 'The printer has no such config file',
@@ -75,6 +86,7 @@ export function printerRoutes(
     farm: FarmRuntime;
     printers: PrinterRepository;
     printerLog: PrinterLogRepository;
+    runs: PrintRunRepository;
     files: FileStore;
     blocks: Pick<PrintBlocks, 'featureOn' | 'load'>;
   },
@@ -328,6 +340,7 @@ export function printerRoutes(
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
           profileId: Type.Optional(ProfileId),
           powerSourceId: Type.Optional(PowerSourceId),
+          filesFromPrinterId: Type.Optional(FilesFromPrinterId),
         }),
         response: { 200: PrinterView, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
       },
@@ -335,6 +348,17 @@ export function printerRoutes(
     async (request, reply) => {
       const existing = await deps.printers.get(request.params.id);
       if (existing === null) return reply.code(404).send(NotFound);
+      const { filesFromPrinterId } = request.body;
+      // A run keeps the folder its file lies in: the busy check and its last check look there.
+      if (
+        filesFromPrinterId !== undefined &&
+        filesFromPrinterId !== existing.filesFromPrinterId &&
+        (await deps.runs.open(request.params.id)) !== null
+      ) {
+        return reply
+          .code(409)
+          .send(fail('printer_has_run', 'The printer has a run that has not ended'));
+      }
       try {
         await deps.printers.update(request.params.id, request.body);
       } catch (error) {
@@ -346,6 +370,8 @@ export function printerRoutes(
           return reply.code(powerSourceRuleStatus(error)).send(powerSourceRuleBody(error));
         if (error instanceof NameTakenError)
           return reply.code(409).send(fail('name_taken', error.message));
+        if (error instanceof PrinterRuleError)
+          return reply.code(409).send(fail(`printer_${error.code}`, error.message));
         throw error;
       }
       // Only a new address or key needs a new connection; a move or a rename keeps it online.

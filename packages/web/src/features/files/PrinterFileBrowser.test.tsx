@@ -7,6 +7,7 @@ import { renderInApp } from '../../test/render.tsx';
 import { PrinterFileBrowser, type PrinterFileBrowserProps } from './PrinterFileBrowser.tsx';
 
 const LUNA = '00000000-0000-4000-8000-00000000aaaa';
+const TIGER = '00000000-0000-4000-8000-00000000eeee';
 const PLATE = '00000000-0000-4000-8000-00000000bbbb';
 const VERSION = '00000000-0000-4000-8000-00000000cccc';
 const STAFF = ['files.upload', 'files.confirm', 'prints.start'];
@@ -31,6 +32,7 @@ function file(path: string, overrides: Record<string, unknown> = {}) {
 
 const ROOT = {
   dir: '',
+  sharedFolder: null,
   folders: [
     { name: 'farm', managed: true },
     { name: 'Cat Café', managed: false },
@@ -50,6 +52,7 @@ const RECORDED = {
 };
 const CAFE = {
   dir: 'Cat Café',
+  sharedFolder: null,
   folders: [],
   files: [
     file('Cat Café/wand-handles.gcode', {
@@ -60,13 +63,28 @@ const CAFE = {
   ],
 };
 
-function open(options: { permissions?: string[]; props?: Partial<PrinterFileBrowserProps> } = {}) {
+const SHARED = {
+  owner: { id: TIGER, name: 'Tiger' },
+  sharers: [
+    { id: LUNA, name: 'Luna' },
+    { id: '00000000-0000-4000-8000-00000000dddd', name: 'Socks' },
+  ],
+};
+
+function open(
+  options: {
+    permissions?: string[];
+    props?: Partial<PrinterFileBrowserProps>;
+    root?: typeof ROOT | (Omit<typeof ROOT, 'sharedFolder'> & { sharedFolder: typeof SHARED });
+    uploads?: object[];
+  } = {},
+) {
   const fetch = fakeFetch((_method, path, body, query) => {
     if (path === '/api/auth/me') {
       return { status: 200, body: me({ permissions: options.permissions ?? STAFF }) };
     }
     if (path === `/api/printers/${LUNA}/gcode-files`) {
-      return { status: 200, body: query.get('dir') === 'Cat Café' ? CAFE : ROOT };
+      return { status: 200, body: query.get('dir') === 'Cat Café' ? CAFE : (options.root ?? ROOT) };
     }
     if (path === `/api/printers/${LUNA}/gcode-files/import`) {
       const { paths } = body as { paths: string[] };
@@ -83,7 +101,7 @@ function open(options: { permissions?: string[]; props?: Partial<PrinterFileBrow
     if (path === `/api/printers/${LUNA}/gcode-files/move`) {
       return { status: 200, body: { path: 'farm/Cat Café/Wand handles x4 v1.gcode' } };
     }
-    if (path === '/api/uploads') return { status: 200, body: [] };
+    if (path === '/api/uploads') return { status: 200, body: options.uploads ?? [] };
     return { status: 404 };
   });
   const clock = new FakeClock(TEST_NOW);
@@ -101,6 +119,30 @@ beforeEach(() => {
 });
 
 describe('PrinterFileBrowser', () => {
+  it('says that the folder is shared and which other printers have the same files', async () => {
+    open({ root: { ...ROOT, sharedFolder: SHARED } });
+    expect(
+      await screen.findByText('Shared folder: the same files are on Tiger and Socks.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Read from Luna/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Read at /)).toBeInTheDocument();
+  });
+
+  it('a folder of its own says nothing about sharing', async () => {
+    open();
+    await screen.findByText('cat-bell-x6.gcode');
+    expect(screen.queryByText(/Shared folder/)).not.toBeInTheDocument();
+  });
+
+  it('a file imported through another printer of the folder waits here too', async () => {
+    open({
+      root: { ...ROOT, sharedFolder: SHARED },
+      uploads: [{ sourcePrinterId: TIGER, sourcePath: 'calibration-cube.gcode' }],
+    });
+    const cube = await row('calibration-cube.gcode');
+    expect(await within(cube).findByText('waits in Files that need attention')).toBeInTheDocument();
+  });
+
   it('the breadcrumb leads back to gcodes', async () => {
     const user = userEvent.setup();
     open();

@@ -526,6 +526,7 @@ erDiagram
     text spoolman_spool_id
     timestamptz archived_at
     jsonb archived_from
+    uuid files_from_printer_id FK
   }
   products {
     uuid id PK
@@ -729,6 +730,7 @@ erDiagram
   printers ||--o{ printer_log : "printer_id"
   stored_files |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
+  printers |o--o{ printers : "files_from_printer_id"
   stored_files |o--o{ printers : "image_id"
   places |o--o{ printers : "place_id"
   power_sources |o--o{ printers : "power_source_id"
@@ -1825,19 +1827,22 @@ A printer the farm manages, reached through one adapter.
 | `spoolman_spool_id` | `text` | yes |  | The Spoolman spool last active on the printer, as the manager bound it ("spool replaced", spec 4.5.5) or Spoolman reported it; kept so no other printer is given that spool while this one is away. Null for none. |
 | `archived_at` | `timestamp with time zone` | yes |  | When the printer was archived; null while it is active. |
 | `archived_from` | `jsonb` | yes |  | Where the printer stood when it was archived, as {"placeName", "row", "column", "locationName"} copied at that moment (row and column 0-based, as place_row and place_column); null when it stood nowhere. For display only: deleting the place later changes nothing. |
+| `files_from_printer_id` | `uuid` | yes |  | The printer that owns the gcodes folder this printer shares; its printer_files rows count for both. Null for a printer with a folder of its own. The owner itself never has one, so there are no chains. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
+- `files_from_printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - `place_id` → [`places`](#places)`.id` (on delete set null)
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
+- Check: `CHECK ((files_from_printer_id <> id))`
 - Check: `CHECK ((mode = ANY (ARRAY['auto'::text, 'manual'::text, 'out_of_service'::text])))`
 - Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text]))))`
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 

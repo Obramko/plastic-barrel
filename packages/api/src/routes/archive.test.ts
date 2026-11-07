@@ -307,9 +307,10 @@ describe('archive routes', () => {
     });
     const check = await call('GET', admin, `/api/printers/${id}/archive-check`);
     expect(check.statusCode).toBe(200);
-    expect(check.json()).toEqual({ sharedLights: ['Shelf lamp'] });
+    expect(check.json()).toEqual({ sharedLights: ['Shelf lamp'], folderHeir: null });
     expect((await call('GET', admin, `/api/printers/${friend}/archive-check`)).json()).toEqual({
       sharedLights: [],
+      folderHeir: null,
     });
     const archived = await archive(admin, id);
     expect(archived.json().sharedLightsStopped).toEqual(['Shelf lamp']);

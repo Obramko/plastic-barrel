@@ -26,6 +26,7 @@ function view(
     photo: null,
     hiddenTemperatureSeries: [],
     hiddenCameras: [],
+    filesFromPrinterId: null,
     mode,
     needsCheck: null,
     state,

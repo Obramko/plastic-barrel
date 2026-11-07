@@ -6,6 +6,7 @@ import {
   FolderDetails,
   FolderMoveTo,
   FolderParent,
+  FolderShared,
   Grid,
   Link as LinkIcon,
   ListBulleted,
@@ -395,7 +396,7 @@ function FileStatus({
  */
 export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
   const { printerId, printerName, mode, onClose } = props;
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const api = useApi();
   const client = useQueryClient();
   const dates = useDates();
@@ -425,9 +426,19 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
   const canMove = me != null && can(me, 'files.confirm');
   const canPrint = me != null && can(me, 'prints.start');
   const canTick = canImport && mode !== 'pick';
+  const shared = folder.data?.sharedFolder ?? null;
+  const folderPrinters = shared === null ? [] : [shared.owner, ...shared.sharers];
+  const others = new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(
+    folderPrinters.filter(({ id }) => id !== printerId).map(({ name }) => name),
+  );
+  const folderIds = new Set([printerId, ...folderPrinters.map(({ id }) => id)]);
   const waitingPaths = new Set(
     (waiting.data ?? []).flatMap((upload) =>
-      upload.sourcePrinterId === printerId && upload.sourcePath !== null ? [upload.sourcePath] : [],
+      upload.sourcePrinterId !== null &&
+      folderIds.has(upload.sourcePrinterId) &&
+      upload.sourcePath !== null
+        ? [upload.sourcePath]
+        : [],
     ),
   );
   const parts = dir === '' ? [] : dir.split('/');
@@ -563,7 +574,10 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
           <div className="min-w-0">
             <h2 className="m-0 font-semibold text-label">{t`Files on ${printerName}`}</h2>
             {folder.isSuccess && (
-              <p className="m-0 text-meta text-muted">{t`Read from ${printerName} at ${readAt}`}</p>
+              <p className="m-0 text-meta text-muted">
+                {/* A shared folder may have been read through another of its printers. */}
+                {shared === null ? t`Read from ${printerName} at ${readAt}` : t`Read at ${readAt}`}
+              </p>
             )}
           </div>
           {(count > 0 || importingTicked) && importButton}
@@ -579,6 +593,12 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
         </Alert>
       )}
       {copy.isError && <Alert tone="error">{copy.error.message}</Alert>}
+      {shared !== null && (
+        <p className="m-0 flex items-start gap-1.5 text-meta text-muted">
+          <FolderShared size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          {t`Shared folder: the same files are on ${others}.`}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={t`Folder`} className="flex min-w-0 flex-wrap items-center gap-1.5">
           {parts.length === 0 ? (
@@ -722,6 +742,9 @@ export function PrinterFileBrowser(props: PrinterFileBrowserProps) {
           <p className="m-0">
             {t`${printerName} renames the file. Prints started from ${printerName}’s screen with the old name will not find it. “Copy there” keeps the old file and puts a copy at the new path instead.`}
           </p>
+          {shared !== null && (
+            <p className="m-0 mt-3">{t`The file moves on ${others} too, as they share this folder.`}</p>
+          )}
         </ConfirmDialog>
       )}
       {importer.dialog}

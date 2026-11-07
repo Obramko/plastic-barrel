@@ -16,6 +16,7 @@ import type { FileStore } from './files/index.ts';
 import { checkPlacement, type Placement } from './places.ts';
 import { checkPowerSource } from './power-sources.ts';
 import { hasOpenBlock, liftOpenBlocks, liftPrinterBlocks } from './print-blocks.ts';
+import { copyFileRecords } from './printer-files.ts';
 import { lockProfile } from './printer-models.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
 
@@ -64,6 +65,8 @@ export interface PrinterRecord {
   manualFilament: ManualFilament | null;
   /** The Spoolman spool last active on the printer; null for none. */
   spoolmanSpoolId: string | null;
+  /** The printer whose `gcodes` folder this one shares; null for a folder of its own. */
+  filesFromPrinterId: string | null;
   createdAt: Date;
 }
 
@@ -78,6 +81,8 @@ export interface PrinterChanges {
   profileId?: string | null;
   /** A new power source, or null for none. It must be in the printer's location. */
   powerSourceId?: string | null;
+  /** The printer whose `gcodes` folder this one shares, or null for a folder of its own. */
+  filesFromPrinterId?: string | null;
 }
 
 /** Everything the printer reducer needs to resume after a restart. */
@@ -144,6 +149,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
     spoolmanSpoolId: row.spoolman_spool_id,
+    filesFromPrinterId: row.files_from_printer_id,
     createdAt: row.created_at,
   };
 }
@@ -167,7 +173,12 @@ function toArchived(row: {
   };
 }
 
-export type PrinterRuleCode = 'has_blocks';
+export type PrinterRuleCode =
+  | 'has_blocks'
+  | 'folder_self'
+  | 'folder_gone'
+  | 'folder_not_own'
+  | 'folder_in_use';
 
 /** A change the printer's records forbid. The message says why, for people. */
 export class PrinterRuleError extends Error {
@@ -205,12 +216,48 @@ async function namingOrThrow<T>(name: string, work: () => Promise<T>): Promise<T
   }
 }
 
+/**
+ * Checks that a printer may take its files from `ownerId`, which holds the folder as its own, then
+ * gives the owner the printer's records. The rows are locked in one order, so that two changes at
+ * once cannot make a chain.
+ */
+async function joinFolder(trx: Kysely<Database>, id: string, ownerId: string): Promise<void> {
+  if (ownerId === id) {
+    throw new PrinterRuleError('folder_self', 'A printer cannot take its files from itself');
+  }
+  const rows = await trx
+    .selectFrom('printers')
+    .select(['id', 'archived_at', 'files_from_printer_id'])
+    .where('id', 'in', [id, ownerId])
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+  const owner = rows.find((row) => row.id === ownerId);
+  if (owner === undefined || owner.archived_at !== null) {
+    throw new PrinterRuleError('folder_gone', 'That printer is not on the farm');
+  }
+  if (owner.files_from_printer_id !== null) {
+    throw new PrinterRuleError('folder_not_own', 'That printer takes its files from another one');
+  }
+  const sharer = await trx
+    .selectFrom('printers')
+    .select('id')
+    .where('files_from_printer_id', '=', id)
+    .executeTakeFirst();
+  if (sharer !== undefined) {
+    throw new PrinterRuleError('folder_in_use', 'Other printers take their files from this one');
+  }
+  await copyFileRecords(trx, id, ownerId);
+}
+
 /** What archiving a printer undid around it. */
 export interface ArchiveResult {
   /** Ids of the print blocks that were lifted because they were set on the printer. */
   liftedBlocks: string[];
   /** Names of the shared lights that lost the printer as their driver. */
   sharedLightsStopped: string[];
+  /** Ids of the printers whose shared folder got a new owner. */
+  folderChanged: string[];
 }
 
 /** Where a printer stood when it was archived, copied then; the place may be gone since. */
@@ -364,10 +411,59 @@ export class PrinterRepository {
     return rows.map((row) => row.name);
   }
 
+  /** The active printers of the folder this printer uses, the folder's owner first. */
+  async folderPrinters(id: string): Promise<Array<{ id: string; name: string }>> {
+    const owner = sql<string>`(select coalesce(files_from_printer_id, id) from printers where id = ${id})`;
+    return this.#db
+      .selectFrom('printers')
+      .select(['id', 'name'])
+      .where('archived_at', 'is', null)
+      .where((eb) => eb.or([eb('id', '=', owner), eb('files_from_printer_id', '=', owner)]))
+      .orderBy(sql`id = ${owner}`, 'desc')
+      .orderBy('name')
+      .execute();
+  }
+
+  /** The name of the printer that gets this printer's folder if it is archived; null for none. */
+  async folderHeir(id: string): Promise<string | null> {
+    const heir = await this.#sharers(this.#db, id).select('name').executeTakeFirst();
+    return heir?.name ?? null;
+  }
+
+  /** The printers that take their files from this one, the oldest first. */
+  #sharers(db: Kysely<Database>, id: string) {
+    return db
+      .selectFrom('printers')
+      .select('id')
+      .where('files_from_printer_id', '=', id)
+      .orderBy('created_at')
+      .orderBy('id');
+  }
+
+  /** The folder outlives its owner: the oldest sharer owns it from now on, with its records. */
+  async #passFolderOn(trx: Kysely<Database>, id: string): Promise<string[]> {
+    const sharers = await this.#sharers(trx, id).forUpdate().execute();
+    const heir = sharers[0]?.id;
+    if (heir === undefined) return [];
+    await trx
+      .updateTable('printers')
+      .set({ files_from_printer_id: null })
+      .where('id', '=', heir)
+      .execute();
+    await trx
+      .updateTable('printers')
+      .set({ files_from_printer_id: heir })
+      .where('files_from_printer_id', '=', id)
+      .execute();
+    await copyFileRecords(trx, id, heir);
+    return sharers.map((sharer) => sharer.id);
+  }
+
   /**
-   * Archives an active printer in one transaction: it leaves its cell, place and power source, its
-   * open warnings close, the print blocks set on it are lifted, and it leaves the shared lights it
-   * was on, which lose it as their driver. Its records, key and own light descriptors stay. Where it
+   * Archives an active printer in one transaction: it leaves its cell, place, power source and shared
+   * folder, its open warnings close, the print blocks set on it are lifted, and it leaves the shared
+   * lights it was on, which lose it as their driver. Its records, key and own light descriptors stay.
+   * The oldest printer sharing its folder takes the folder over. Where it
    * stood is kept for people, read from the row locked here, so a move that races the archive cannot
    * leave a stale spot. Null when there is no such active printer.
    */
@@ -410,9 +506,11 @@ export class PrinterRepository {
           place_row: null,
           place_column: null,
           power_source_id: null,
+          files_from_printer_id: null,
         })
         .where('id', '=', id)
         .execute();
+      const folderChanged = await this.#passFolderOn(trx, id);
       await trx
         .updateTable('printer_log')
         .set({ cleared_at: at })
@@ -427,7 +525,11 @@ export class PrinterRepository {
         .where('driving_printer_id', '=', id)
         .returning('name')
         .execute();
-      return { liftedBlocks, sharedLightsStopped: stopped.map((row) => row.name).sort() };
+      return {
+        liftedBlocks,
+        sharedLightsStopped: stopped.map((row) => row.name).sort(),
+        folderChanged,
+      };
     });
   }
 
@@ -550,8 +652,9 @@ export class PrinterRepository {
   }
 
   /**
-   * Refuses a cell that is taken or outside its place with a `PlaceRuleError`, and a name another
-   * active printer has with a `NameTakenError`. An archived printer is left as it is.
+   * Refuses a cell that is taken or outside its place with a `PlaceRuleError`, a name another active
+   * printer has with a `NameTakenError`, and a folder it may not share with a `PrinterRuleError`. An
+   * archived printer is left as it is.
    */
   async update(id: string, changes: PrinterChanges): Promise<void> {
     const apply = () => this.#update(id, changes);
@@ -573,9 +676,15 @@ export class PrinterRepository {
     }
     if (changes.profileId !== undefined) values.profile_id = changes.profileId;
     if (changes.powerSourceId !== undefined) values.power_source_id = changes.powerSourceId;
+    if (changes.filesFromPrinterId !== undefined) {
+      values.files_from_printer_id = changes.filesFromPrinterId;
+    }
     if (Object.keys(values).length === 0) return;
     await this.#db.transaction().execute(async (trx) => {
       if (changes.placement != null) await checkPlacement(trx, id, changes.placement);
+      if (changes.filesFromPrinterId != null) {
+        await joinFolder(trx, id, changes.filesFromPrinterId);
+      }
       if (changes.profileId != null) await lockProfile(trx, changes.profileId);
       if (changes.powerSourceId !== undefined || changes.placement !== undefined) {
         const current = await trx

@@ -64,6 +64,7 @@ import * as m0058 from './migrations/0058-notification-upload.ts';
 import * as m0059 from './migrations/0059-slicer-endpoints.ts';
 import * as m0060 from './migrations/0060-printer-files.ts';
 import * as m0061 from './migrations/0061-print-runs.ts';
+import * as m0062 from './migrations/0062-shared-files-folder.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -138,6 +139,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0059-slicer-endpoints': m0059,
   '0060-printer-files': m0060,
   '0061-print-runs': m0061,
+  '0062-shared-files-folder': m0062,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

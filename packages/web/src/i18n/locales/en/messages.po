@@ -363,6 +363,10 @@ msgstr "{free} free"
 msgid "{heating} of {capacity}"
 msgstr "{heating} of {capacity}"
 
+#: src/features/archive/ArchiveDialog.tsx
+msgid "{heir} takes over the files folder {name} shares."
+msgstr "{heir} takes over the files folder {name} shares."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "{held, plural, one {Leave the print on the bed: # printer waits until the hold ends.} other {Leave the prints on the beds: # printers wait until the hold ends.}}"
 msgstr "{held, plural, one {Leave the print on the bed: # printer waits until the hold ends.} other {Leave the prints on the beds: # printers wait until the hold ends.}}"
@@ -1319,8 +1323,16 @@ msgid "A printer"
 msgstr "A printer"
 
 #: src/app/api.ts
+msgid "A printer cannot take its files from itself."
+msgstr "A printer cannot take its files from itself."
+
+#: src/app/api.ts
 msgid "A printer elsewhere still uses a power source of this location. Give it another one first."
 msgstr "A printer elsewhere still uses a power source of this location. Give it another one first."
+
+#: src/app/api.ts
+msgid "A printer is printing this file. Try again after the print."
+msgstr "A printer is printing this file. Try again after the print."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -4013,6 +4025,10 @@ msgstr "File:"
 msgid "Files"
 msgstr "Files"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Files folder"
+msgstr "Files folder"
+
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printing/PlatePicker.tsx
 msgid "Files on {printerName}"
@@ -4078,6 +4094,10 @@ msgstr "Floor"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Folder"
 msgstr "Folder"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Folder of {name}"
+msgstr "Folder of {name}"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Folders in front of every path; empty inherits."
@@ -4884,6 +4904,10 @@ msgstr "It runs out around {at}."
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
 msgstr "Its Moonraker switches the light."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Its own folder"
+msgstr "Its own folder"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "its own tool"
@@ -7225,6 +7249,10 @@ msgstr "other printer profile"
 msgid "Other printers"
 msgstr "Other printers"
 
+#: src/app/api.ts
+msgid "Other printers take their files from this one, so it keeps its own folder."
+msgstr "Other printers take their files from this one, so it keeps its own folder."
+
 #: src/features/printing/StartDialog.tsx
 msgid "Other spool"
 msgstr "Other spool"
@@ -7816,6 +7844,10 @@ msgstr "Printers can only move to another profile of the same model."
 msgid "Printers it serves"
 msgstr "Printers it serves"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Printers on one computer can share a gcodes folder: a file then goes there once and counts for all of them."
+msgstr "Printers on one computer can share a gcodes folder: a file then goes there once and counts for all of them."
+
 #: src/features/power/PrinterPower.tsx
 msgid "Printers on one source heat their beds one after another so the source is never overloaded."
 msgstr "Printers on one source heat their beds one after another so the source is never overloaded."
@@ -8037,6 +8069,10 @@ msgstr "Reachable"
 #: src/features/settings/ExternalServices.tsx
 msgid "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
 msgstr "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Read at {readAt}"
+msgstr "Read at {readAt}"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Read from {printerName} at {readAt}"
@@ -8772,6 +8808,10 @@ msgstr "Share of the plate’s duration, %"
 #: src/features/settings/FilesSettings.tsx
 msgid "Shared folder"
 msgstr "Shared folder"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Shared folder: the same files are on {others}."
+msgstr "Shared folder: the same files are on {others}."
 
 #: src/features/settings/LightsTab.tsx
 msgid "Shared lights"
@@ -9558,6 +9598,10 @@ msgstr "That printer profile no longer exists."
 msgid "That printer profile no longer exists. Pick another one."
 msgstr "That printer profile no longer exists. Pick another one."
 
+#: src/app/api.ts
+msgid "That printer takes its files from another one. Choose that one."
+msgstr "That printer takes its files from another one. Choose that one."
+
 #: src/features/production/ProductDetail.tsx
 msgid "That product no longer exists."
 msgstr "That product no longer exists."
@@ -9800,6 +9844,10 @@ msgid "The file leaves the list and the farm deletes its copy. No plate or versi
 msgstr "The file leaves the list and the farm deletes its copy. No plate or version changes."
 
 #: src/features/files/PrinterFileBrowser.tsx
+msgid "The file moves on {others} too, as they share this folder."
+msgstr "The file moves on {others} too, as they share this folder."
+
+#: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not copied."
 msgstr "The file was not copied."
 
@@ -9814,6 +9862,10 @@ msgstr "The file’s thumbnail"
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
 msgstr "The first print ends at <0>{clock}</0>"
+
+#: src/features/printer/PrinterPathLine.tsx
+msgid "The folder is shared with {sharers}: this printer’s path prefix and file names apply there too."
+msgstr "The folder is shared with {sharers}: this printer’s path prefix and file names apply there too."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
@@ -10160,10 +10212,6 @@ msgstr "The printer is out of service."
 #: src/app/api.ts
 msgid "The printer is paused."
 msgstr "The printer is paused."
-
-#: src/app/api.ts
-msgid "The printer is printing this file. Try again after the print."
-msgstr "The printer is printing this file. Try again after the print."
 
 #: src/app/api.ts
 msgid "The printer is printing. Archive it when the print is over."
@@ -10932,6 +10980,14 @@ msgstr "This printer profile already has a filament profile with that name for a
 #: src/app/api.ts
 msgid "This printer profile has a slicer endpoint already. Replace its key instead."
 msgstr "This printer profile has a slicer endpoint already. Replace its key instead."
+
+#: src/features/printer/PrinterPathLine.tsx
+msgid "This printer uses the folder of {ownerName}, so that printer’s path prefix and file names apply."
+msgstr "This printer uses the folder of {ownerName}, so that printer’s path prefix and file names apply."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "This printer’s folder is shared: the same files are on {names}. Give them folders of their own before you change it here."
+msgstr "This printer’s folder is shared: the same files are on {names}. Give them folders of their own before you change it here."
 
 #: src/features/models/LightsBlock.tsx
 msgid "This printer’s own lights, besides those of its model and its profile."

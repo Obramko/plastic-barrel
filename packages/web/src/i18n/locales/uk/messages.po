@@ -363,6 +363,10 @@ msgstr "{free} вільних"
 msgid "{heating} of {capacity}"
 msgstr "{heating} з {capacity}"
 
+#: src/features/archive/ArchiveDialog.tsx
+msgid "{heir} takes over the files folder {name} shares."
+msgstr "Спільна тека файлів принтера {name} переходить до {heir}."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "{held, plural, one {Leave the print on the bed: # printer waits until the hold ends.} other {Leave the prints on the beds: # printers wait until the hold ends.}}"
 msgstr "{held, plural, one {Залиште друк на столі: # принтер чекає до кінця заборони зняття.} few {Залиште друки на столах: # принтери чекають до кінця заборони зняття.} many {Залиште друки на столах: # принтерів чекають до кінця заборони зняття.} other {Залиште друки на столах: # принтера чекають до кінця заборони зняття.}}"
@@ -1319,8 +1323,16 @@ msgid "A printer"
 msgstr "Принтер"
 
 #: src/app/api.ts
+msgid "A printer cannot take its files from itself."
+msgstr "Принтер не може брати файли сам із себе."
+
+#: src/app/api.ts
 msgid "A printer elsewhere still uses a power source of this location. Give it another one first."
 msgstr "Принтер на іншій локації досі живиться від джерела цієї локації. Спершу призначте йому інше."
+
+#: src/app/api.ts
+msgid "A printer is printing this file. Try again after the print."
+msgstr "Один із принтерів друкує цей файл. Спробуйте ще раз після друку."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
@@ -4013,6 +4025,10 @@ msgstr "Файл:"
 msgid "Files"
 msgstr "Файли"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Files folder"
+msgstr "Тека файлів"
+
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printing/PlatePicker.tsx
 msgid "Files on {printerName}"
@@ -4078,6 +4094,10 @@ msgstr "Підлога"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Folder"
 msgstr "Тека"
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Folder of {name}"
+msgstr "Тека принтера {name}"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Folders in front of every path; empty inherits."
@@ -4884,6 +4904,10 @@ msgstr "Вона закінчиться близько {at}."
 #: src/features/settings/LightsTab.tsx
 msgid "Its Moonraker switches the light."
 msgstr "Світло вмикає Moonraker цього принтера."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "Its own folder"
+msgstr "Власна тека"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "its own tool"
@@ -7225,6 +7249,10 @@ msgstr "інший профіль принтера"
 msgid "Other printers"
 msgstr "Інші принтери"
 
+#: src/app/api.ts
+msgid "Other printers take their files from this one, so it keeps its own folder."
+msgstr "Інші принтери беруть файли з цього, тож він лишається з власною текою."
+
 #: src/features/printing/StartDialog.tsx
 msgid "Other spool"
 msgstr "Інша котушка"
@@ -7816,6 +7844,10 @@ msgstr "Принтери можна перевести лише на інший 
 msgid "Printers it serves"
 msgstr "Принтери, яким воно світить"
 
+#: src/features/printer/PrinterSettings.tsx
+msgid "Printers on one computer can share a gcodes folder: a file then goes there once and counts for all of them."
+msgstr "Принтери на одному комп’ютері можуть мати спільну теку gcodes: файл потрапляє туди один раз і вважається наявним на всіх."
+
 #: src/features/power/PrinterPower.tsx
 msgid "Printers on one source heat their beds one after another so the source is never overloaded."
 msgstr "Принтери на одному джерелі гріють столи по черзі, щоб джерело не перевантажувалось."
@@ -8037,6 +8069,10 @@ msgstr "Доступний"
 #: src/features/settings/ExternalServices.tsx
 msgid "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
 msgstr "Прочитано о {at}: {filamentCount} і {spoolCount}. Ферма читає його напряму; нічого в нього не пишеться."
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Read at {readAt}"
+msgstr "Прочитано о {readAt}"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Read from {printerName} at {readAt}"
@@ -8772,6 +8808,10 @@ msgstr "Частка тривалості плити, %"
 #: src/features/settings/FilesSettings.tsx
 msgid "Shared folder"
 msgstr "Спільна тека"
+
+#: src/features/files/PrinterFileBrowser.tsx
+msgid "Shared folder: the same files are on {others}."
+msgstr "Спільна тека. Ті самі файли на принтерах: {others}."
 
 #: src/features/settings/LightsTab.tsx
 msgid "Shared lights"
@@ -9558,6 +9598,10 @@ msgstr "Цього профілю принтера вже немає."
 msgid "That printer profile no longer exists. Pick another one."
 msgstr "Цього профілю принтера вже немає. Виберіть інший."
 
+#: src/app/api.ts
+msgid "That printer takes its files from another one. Choose that one."
+msgstr "Той принтер сам бере файли з іншого. Виберіть власника теки."
+
 #: src/features/production/ProductDetail.tsx
 msgid "That product no longer exists."
 msgstr "Цього виробу вже нема."
@@ -9800,6 +9844,10 @@ msgid "The file leaves the list and the farm deletes its copy. No plate or versi
 msgstr "Файл зникне зі списку, і ферма видалить свою копію. Жодна плита чи версія не зміниться."
 
 #: src/features/files/PrinterFileBrowser.tsx
+msgid "The file moves on {others} too, as they share this folder."
+msgstr "Файл переміститься і на принтерах: {others}. Тека в них спільна."
+
+#: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not copied."
 msgstr "Файл не скопійовано."
 
@@ -9814,6 +9862,10 @@ msgstr "Мініатюра файлу"
 #: src/features/farm/NextVisit.tsx
 msgid "The first print ends at <0>{clock}</0>"
 msgstr "Найближчий друк закінчиться о <0>{clock}</0>"
+
+#: src/features/printer/PrinterPathLine.tsx
+msgid "The folder is shared with {sharers}: this printer’s path prefix and file names apply there too."
+msgstr "Тека спільна, принтери: {sharers}. Префікс шляху й назви файлів цього принтера діють і там."
 
 #: src/features/printing/RunStatus.tsx
 msgid "The heaters are off and the power slot is free again. No parts count for the batch. Print again once {printerName} is ready."
@@ -10160,10 +10212,6 @@ msgstr "Принтер виведено з роботи."
 #: src/app/api.ts
 msgid "The printer is paused."
 msgstr "Принтер на паузі."
-
-#: src/app/api.ts
-msgid "The printer is printing this file. Try again after the print."
-msgstr "Принтер друкує цей файл. Спробуйте ще раз після друку."
 
 #: src/app/api.ts
 msgid "The printer is printing. Archive it when the print is over."
@@ -10932,6 +10980,14 @@ msgstr "Цей профіль принтера вже має профіль фі
 #: src/app/api.ts
 msgid "This printer profile has a slicer endpoint already. Replace its key instead."
 msgstr "У цього профілю принтера вже є ендпоінт слайсера. Замініть його ключ."
+
+#: src/features/printer/PrinterPathLine.tsx
+msgid "This printer uses the folder of {ownerName}, so that printer’s path prefix and file names apply."
+msgstr "Цей принтер використовує теку принтера {ownerName}, тому діють префікс шляху й назви файлів того принтера."
+
+#: src/features/printer/PrinterSettings.tsx
+msgid "This printer’s folder is shared: the same files are on {names}. Give them folders of their own before you change it here."
+msgstr "Тека цього принтера спільна. Ті самі файли на принтерах: {names}. Щоб змінити її тут, спершу дайте цим принтерам власні теки."
 
 #: src/features/models/LightsBlock.tsx
 msgid "This printer’s own lights, besides those of its model and its profile."

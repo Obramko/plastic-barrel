@@ -26,6 +26,7 @@ import type {
   PrinterFileRepository,
   PrinterModelRepository,
   PrinterRepository,
+  PrintRunRepository,
   ProductRepository,
   SettingsRepository,
   StoredFile,
@@ -136,14 +137,42 @@ class Turns {
   }
 }
 
+/** Work under one key runs one at a time, in the order it came. */
+class Queues {
+  readonly #tails = new Map<string, Promise<void>>();
+
+  async run<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const turn = (this.#tails.get(key) ?? Promise.resolve()).then(work);
+    const tail = turn.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.#tails.set(key, tail);
+    try {
+      return await turn;
+    } finally {
+      if (this.#tails.get(key) === tail) this.#tails.delete(key);
+    }
+  }
+}
+
 function folderOf(path: string): string {
   const slash = path.lastIndexOf('/');
   return slash === -1 ? '' : path.slice(0, slash);
 }
 
+/** The printers of a `gcodes` folder that several of them use (M2b spec 3.2). */
+export interface SharedFolder {
+  owner: { id: string; name: string };
+  /** The printers that take their files from the owner. */
+  sharers: Array<{ id: string; name: string }>;
+}
+
 /** One folder of a printer as the API shows it. */
 export interface PrinterFolder {
   dir: string;
+  /** Who else uses this folder; null for a printer with a folder of its own. */
+  sharedFolder: SharedFolder | null;
   folders: Array<{ name: string; managed: boolean }>;
   files: Array<
     Omit<GcodeFolderFile, 'thumbnailPath' | 'modifiedAt'> & {
@@ -169,6 +198,7 @@ export interface PrinterFileDeps extends PathDeps {
   adapters: (printerId: string) => PrinterAdapter | null;
   printers: PrinterRepository;
   printerFiles: PrinterFileRepository;
+  runs: PrintRunRepository;
   plates: PlateRepository;
   files: FileStore;
   plateFiles: PlateFileRepository;
@@ -181,6 +211,8 @@ export interface PrinterFileDeps extends PathDeps {
 export class PrinterFileService {
   readonly #deps: PrinterFileDeps;
   readonly #turns: Turns;
+  /** One at a time per path of a folder, or two printers of it would send the same file. */
+  readonly #paths = new Queues();
 
   constructor(deps: PrinterFileDeps) {
     this.#deps = deps;
@@ -208,12 +240,11 @@ export class PrinterFileService {
     sha256: string;
   }): Promise<void> {
     const { printerId, path, versionId, sha256 } = input;
-    const adapter = this.#deps.adapters(printerId);
     const original = await this.#deps.files.stat(sha256);
-    if (adapter === null || original === null) return;
+    if (this.#deps.adapters(printerId) === null || original === null) return;
     let entry: GcodeEntry | undefined;
     try {
-      const listing = await this.#listing(adapter, [path]);
+      const listing = await this.#listing(await this.#reader(printerId), [path]);
       entry = listing.find((candidate) => candidate.path === path);
     } catch (error) {
       // A printer away now only means a start there uploads the marked file.
@@ -252,48 +283,53 @@ export class PrinterFileService {
   /** Renames a recorded file on the printer to the template's path, checked as an upload is. */
   async move(printerId: string, path: string): Promise<{ path: string }> {
     await this.#checkWrites(printerId);
-    const adapter = this.#adapter(printerId);
+    const adapter = await this.#writer(printerId);
     const record = await this.#movable(printerId, adapter, path);
     const { version, plate } = await this.#version(record.versionId);
     const wanted = await this.previewPath(printerId, record.versionId);
     if (wanted === path) return { path };
-    const records = await this.#deps.printerFiles.forPrinter(printerId);
-    const placement = placeFile({
-      wanted,
-      version: {
-        id: record.versionId,
-        plateId: plate.id,
-        number: version.number,
-        sha256: record.sha256,
-      },
-      templateHasVersion: templateHasVersion(await this.#template()),
-      listing: await this.#listing(adapter, [wanted, path]),
-      records: records.filter((candidate) => candidate.path !== path),
-      busyPath: this.#busyPath(printerId),
+    return this.#oneAtATime(printerId, wanted, async () => {
+      const records = await this.#deps.printerFiles.forPrinter(printerId);
+      // The turn may have taken a while, and a printer of the folder may have begun this file.
+      const busyPaths = await this.#busyPaths(printerId);
+      if (busyPaths.has(path)) throw new FilePrintingError(`${path} is printing`);
+      const placement = placeFile({
+        wanted,
+        version: {
+          id: record.versionId,
+          plateId: plate.id,
+          number: version.number,
+          sha256: record.sha256,
+        },
+        templateHasVersion: templateHasVersion(await this.#template()),
+        listing: await this.#listing(adapter, [wanted, path]),
+        records: records.filter((candidate) => candidate.path !== path),
+        busyPaths,
+      });
+      if (placement.kind === 'present') return { path: placement.path };
+      if (adapter.moveGcode === undefined) {
+        throw new PrinterUploadError('unavailable', 'This printer does not move files');
+      }
+      const entry = await adapter.moveGcode(
+        path,
+        placement.path,
+        await this.#deps.printerFiles.paths(printerId),
+      );
+      await this.#record(printerId, {
+        ...record,
+        path: entry.path,
+        sizeBytes: entry.sizeBytes,
+        modifiedAt: entry.modifiedAt,
+      });
+      await this.#deps.printerFiles.forget(printerId, path);
+      return { path: entry.path };
     });
-    if (placement.kind === 'present') return { path: placement.path };
-    if (adapter.moveGcode === undefined) {
-      throw new PrinterUploadError('unavailable', 'This printer does not move files');
-    }
-    const entry = await adapter.moveGcode(
-      path,
-      placement.path,
-      await this.#deps.printerFiles.paths(printerId),
-    );
-    await this.#record(printerId, {
-      ...record,
-      path: entry.path,
-      sizeBytes: entry.sizeBytes,
-      modifiedAt: entry.modifiedAt,
-    });
-    await this.#deps.printerFiles.forget(printerId, path);
-    return { path: entry.path };
   }
 
   /** Uploads the marked file to the template's path and leaves the file at `path` where it is. */
   async copy(printerId: string, path: string, signal: AbortSignal): Promise<{ path: string }> {
     await this.#checkWrites(printerId);
-    const record = await this.#movable(printerId, this.#adapter(printerId), path);
+    const record = await this.#movable(printerId, await this.#writer(printerId), path);
     const wanted = await this.previewPath(printerId, record.versionId);
     if (wanted === path) return { path };
     const placed = await this.#put(
@@ -311,6 +347,12 @@ export class PrinterFileService {
     }
   }
 
+  /** `work` on a path of the printer's folder, after any other work on that path there. */
+  async #oneAtATime<T>(printerId: string, path: string, work: () => Promise<T>): Promise<T> {
+    const [owner] = await this.#deps.printers.folderPrinters(printerId);
+    return this.#paths.run(`${owner?.id ?? printerId}/${path}`, work);
+  }
+
   /** The record of a file a person may move or copy now: known, unchanged and not printing. */
   async #movable(
     printerId: string,
@@ -324,7 +366,9 @@ export class PrinterFileService {
     if (record === undefined || record.versionId === null || !sameEntry(record, entry)) {
       throw new FileNotRecordedError(`The manager does not know ${path}`);
     }
-    if (path === this.#busyPath(printerId)) throw new FilePrintingError(`${path} is printing`);
+    if ((await this.#busyPaths(printerId)).has(path)) {
+      throw new FilePrintingError(`${path} is printing`);
+    }
     return { ...record, versionId: record.versionId };
   }
 
@@ -340,8 +384,8 @@ export class PrinterFileService {
     if (marked === null)
       throw new VersionFileMissingError(`Version ${versionId} has no marked file`);
     const wanted = await this.previewPath(printerId, versionId);
-    const adapter = this.#adapter(printerId);
-    return this.#turns.run(signal, async () => {
+    const adapter = await this.#writer(printerId);
+    const upload = async () => {
       const records = (await this.#deps.printerFiles.forPrinter(printerId)).filter(counts);
       const own = records.filter((record) => record.versionId === versionId);
       const placement = placeFile({
@@ -350,7 +394,7 @@ export class PrinterFileService {
         templateHasVersion: templateHasVersion(await this.#template()),
         listing: await this.#listing(adapter, [wanted, ...own.map((record) => record.path)]),
         records,
-        busyPath: this.#busyPath(printerId),
+        busyPaths: await this.#busyPaths(printerId),
       });
       if (placement.kind === 'present') return { path: placement.path, uploaded: false };
       const stored = await this.#deps.files.stat(marked);
@@ -381,20 +425,22 @@ export class PrinterFileService {
         origin: 'uploaded',
       });
       return { path: entry.path, uploaded: true };
-    });
+    };
+    return this.#oneAtATime(printerId, wanted, () => this.#turns.run(signal, upload));
   }
 
   /** One folder of the printer's files, with the plate version the manager knows each as. */
   async folder(printerId: string, dir: string): Promise<PrinterFolder> {
-    const adapter = this.#adapter(printerId);
+    const adapter = await this.#reader(printerId);
     if (adapter.gcodeFolder === undefined) {
       throw new PrinterFileError('unavailable', 'This printer keeps no files');
     }
-    const [listed, records, prefix, misplaced] = await Promise.all([
+    const [listed, records, prefix, misplaced, sharedFolder] = await Promise.all([
       adapter.gcodeFolder(dir),
       this.#deps.printerFiles.forPrinter(printerId),
       this.#managedPrefix(printerId),
       this.misplaced(printerId),
+      this.sharedFolder(printerId),
     ]);
     const wanted = new Map(misplaced.map((file) => [file.path, file.wanted]));
     const byPath = new Map(records.map((record) => [record.path, record]));
@@ -421,6 +467,7 @@ export class PrinterFileService {
     );
     return {
       dir,
+      sharedFolder,
       folders: listed.folders.map((name) => ({
         name,
         managed: managed(dir === '' ? name : `${dir}/${name}`),
@@ -434,7 +481,7 @@ export class PrinterFileService {
     printerId: string,
     path: string,
   ): Promise<{ bytes: AsyncIterable<Uint8Array>; mediaType: string } | null> {
-    const adapter = this.#adapter(printerId);
+    const adapter = await this.#reader(printerId);
     const listed = await adapter.gcodeFolder?.(folderOf(path));
     const file = listed?.files.find((candidate) => candidate.path === path);
     if (file?.thumbnailPath == null) return null;
@@ -445,27 +492,34 @@ export class PrinterFileService {
   }
 
   /** Streams a file off the printer; a read, so `writesAllowed` does not apply. */
-  download(printerId: string, path: string): Promise<AsyncIterable<Uint8Array>> {
-    const adapter = this.#adapter(printerId);
+  async download(printerId: string, path: string): Promise<AsyncIterable<Uint8Array>> {
+    const adapter = await this.#reader(printerId);
     if (adapter.downloadGcode === undefined) {
-      return Promise.reject(new PrinterFileError('unavailable', 'This printer keeps no files'));
+      throw new PrinterFileError('unavailable', 'This printer keeps no files');
     }
     return adapter.downloadGcode(path);
   }
 
-  /** The path the template and the printer's prefix and names give a version, with `.gcode`. */
+  /** Who shares the printer's folder; null for a printer with a folder of its own. */
+  async sharedFolder(printerId: string): Promise<SharedFolder | null> {
+    const [owner, ...sharers] = await this.#deps.printers.folderPrinters(printerId);
+    return owner === undefined || sharers.length === 0 ? null : { owner, sharers };
+  }
+
+  /** The path the template and the folder owner's prefix and names give a version, with `.gcode`. */
   async previewPath(printerId: string, versionId: string): Promise<string> {
     const { version, plate } = await this.#version(versionId);
     return versionPath(this.#deps, plate, version, await this.#pathSettings(printerId));
   }
 
   async #pathSettings(printerId: string): Promise<{ prefix: string; utf8: boolean }> {
-    const printer = await this.#deps.printers.get(printerId);
+    const [owner] = await this.#deps.printers.folderPrinters(printerId);
+    const printer = owner === undefined ? null : await this.#deps.printers.get(owner.id);
     if (printer === null) throw new PrinterFileLookupError('printer');
     const overrides = await this.#deps.settings.printerOverrides([printer]);
     const resolved = resolvePrinterSettings(
       await this.#deps.settings.farm(),
-      overrides.get(printerId) ?? NO_OVERRIDES,
+      overrides.get(printer.id) ?? NO_OVERRIDES,
     );
     return {
       prefix: resolved.printerPathPrefix.value,
@@ -510,6 +564,31 @@ export class PrinterFileService {
     return adapter;
   }
 
+  /**
+   * The printer's own way to its folder; while it does not answer, that of another printer of the
+   * folder that does and that `allowed` lets through.
+   */
+  async #through(
+    printerId: string,
+    allowed: (printerId: string) => Promise<boolean>,
+  ): Promise<PrinterAdapter> {
+    const answers = (id: string) => this.#deps.farm.view(id)?.snapshot.connection === 'online';
+    if (answers(printerId)) return this.#adapter(printerId);
+    for (const { id } of await this.#deps.printers.folderPrinters(printerId)) {
+      const adapter = this.#deps.adapters(id);
+      if (adapter !== null && answers(id) && (await allowed(id))) return adapter;
+    }
+    return this.#adapter(printerId);
+  }
+
+  #reader(printerId: string): Promise<PrinterAdapter> {
+    return this.#through(printerId, async () => true);
+  }
+
+  #writer(printerId: string): Promise<PrinterAdapter> {
+    return this.#through(printerId, this.#deps.writesAllowed);
+  }
+
   /** The folders of these paths, each read once. */
   async #listing(adapter: PrinterAdapter, paths: string[]): Promise<GcodeEntry[]> {
     const folders = [...new Set(paths.map(folderOf))];
@@ -519,11 +598,18 @@ export class PrinterFileService {
     return listed.flat();
   }
 
-  /** The file the printer prints or holds paused now. */
-  #busyPath(printerId: string): string | null {
-    const job = this.#deps.farm.view(printerId)?.snapshot.job;
-    if (job === undefined) return null;
-    return job.state === 'printing' || job.state === 'paused' ? job.filename : null;
+  /** What the printers of this printer's folder print or hold paused, or are starting to print. */
+  async #busyPaths(printerId: string): Promise<Set<string>> {
+    const busy = new Set<string>();
+    for (const { id } of await this.#deps.printers.folderPrinters(printerId)) {
+      const job = this.#deps.farm.view(id)?.snapshot.job;
+      if ((job?.state === 'printing' || job?.state === 'paused') && job.filename !== null) {
+        busy.add(job.filename);
+      }
+      const run = await this.#deps.runs.open(id);
+      if (run?.path != null) busy.add(run.path);
+    }
+    return busy;
   }
 
   async *#read(file: StoredFile): AsyncIterable<Uint8Array> {

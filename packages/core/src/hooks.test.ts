@@ -14,6 +14,7 @@ const printer: PrinterView = {
   photo: null,
   hiddenTemperatureSeries: [],
   hiddenCameras: [],
+  filesFromPrinterId: null,
   mode: 'auto',
   needsCheck: null,
   state: 'idle',

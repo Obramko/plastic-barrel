@@ -32,6 +32,20 @@ To print a file that is already on the printer and belongs to no plate, such as 
 **Files on Luna** in the picker or the **Files** tab and press **Print once**. It goes through the same
 start, without a plate and without parts.
 
+## Printers that share a folder
+
+Printers on one computer can use one `gcodes` folder. The manager does not find that out by itself. On
+the settings page of each printer that uses another printer's folder, set **Files folder** to **Folder
+of Luna** and press **Save**; this needs `printers.manage`. Leave the printer that owns the folder on
+**Its own folder**. The setting only tells the manager; it does not link the folders on the computer.
+
+A file then goes to the folder once and counts for all of these printers. The **Files** tab, **Import
+from a printer** and the path on the settings page show the same folder on each of them and say that it
+is shared. The owner's **Path prefix** and **File names** apply to the whole folder.
+
+The manager does not replace or move a file that any of these printers is printing. If you archive the
+owner, the oldest printer that shares its folder takes it over.
+
 ## What the dialog warns about
 
 No spool warning stops a start.

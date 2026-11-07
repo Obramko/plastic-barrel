@@ -410,7 +410,7 @@ export class MoonrakerSim {
   #host: SimHost = { cpuTemp: 45.2, cpuUsage: 12.5, throttledBits: 0, bootedAtS: 1_793_070_000 };
   #configFiles = new Map<string, string>([['printer.cfg', '[printer]\nkinematics: corexy\n']]);
   /** The files of the `gcodes` root. */
-  readonly files = new SimFiles();
+  readonly files: SimFiles;
   /** Every HTTP request, as `METHOD /path`. */
   readonly httpRequests: string[] = [];
   #warnings: string[] = [];
@@ -444,10 +444,16 @@ export class MoonrakerSim {
   readonly #wss: WebSocketServer;
   readonly #apiKey: string | null;
 
-  private constructor(server: Server, wss: WebSocketServer, apiKey: string | null) {
+  private constructor(
+    server: Server,
+    wss: WebSocketServer,
+    apiKey: string | null,
+    files: SimFiles,
+  ) {
     this.#server = server;
     this.#wss = wss;
     this.#apiKey = apiKey;
+    this.files = files;
   }
 
   static async start(
@@ -459,11 +465,18 @@ export class MoonrakerSim {
       spoolman?: SimSpoolman;
       /** Gives the printer lights; see `SimLights`. */
       lights?: SimLights;
+      /** The `gcodes` root of another printer, for printers that share one folder. */
+      files?: SimFiles;
     } = {},
   ): Promise<MoonrakerSim> {
     const server = createServer((req, res) => sim.#serveHttp(req, res));
     const wss = new WebSocketServer({ noServer: true });
-    const sim = new MoonrakerSim(server, wss, options.apiKey ?? null);
+    const sim = new MoonrakerSim(
+      server,
+      wss,
+      options.apiKey ?? null,
+      options.files ?? new SimFiles(),
+    );
     sim.#lenientIdentify = options.lenientIdentify ?? false;
     if (options.spoolman !== undefined) {
       sim.#spoolman = {

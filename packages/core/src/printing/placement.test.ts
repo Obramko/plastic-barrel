@@ -32,7 +32,7 @@ function record(path: string, overrides: Partial<PrinterFileRecord> = {}): Print
 function place(input: {
   listing?: GcodeEntry[];
   records?: PrinterFileRecord[];
-  busyPath?: string | null;
+  busyPaths?: string[];
   templateHasVersion?: boolean;
 }): Placement {
   return placeFile({
@@ -41,7 +41,7 @@ function place(input: {
     templateHasVersion: input.templateHasVersion ?? false,
     listing: input.listing ?? [],
     records: input.records ?? [],
-    busyPath: input.busyPath ?? null,
+    busyPaths: new Set(input.busyPaths),
   });
 }
 
@@ -81,7 +81,7 @@ describe('placeFile', () => {
 
   it('an own file that is printing gets " v3" beside it', () => {
     expect(
-      place({ listing: [entry(WANTED)], records: [record(WANTED)], busyPath: WANTED }),
+      place({ listing: [entry(WANTED)], records: [record(WANTED)], busyPaths: [WANTED] }),
     ).toEqual({ kind: 'upload', path: 'Cat Café/Wand handles x4 v3.gcode', replaces: null });
   });
 
@@ -90,7 +90,7 @@ describe('placeFile', () => {
       place({
         listing: [entry(WANTED)],
         records: [record(WANTED)],
-        busyPath: WANTED,
+        busyPaths: [WANTED],
         templateHasVersion: true,
       }),
     ).toMatchObject({ path: 'Cat Café/Wand handles x4-1a2b3c4d.gcode' });

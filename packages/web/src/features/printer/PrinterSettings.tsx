@@ -43,12 +43,14 @@ import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { ArchiveDialog } from '../archive/ArchiveDialog.tsx';
 import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
+import { PRINTER_FILES_KEY } from '../files/queries.ts';
 import { PrinterPower } from '../power/PrinterPower.tsx';
 import { PrinterOwnSettings } from './PrinterOwnSettings.tsx';
 import { PrinterPhotoSection } from './PrinterPhotoSection.tsx';
 import type { SettingsOrigin } from './settingsOrigin.ts';
 
 const NO_PROFILE = 'none';
+const OWN_FOLDER = 'own';
 
 /** The farm's profiles as choices, by model and then by name, after "No profile". */
 function useProfileOptions(
@@ -179,17 +181,67 @@ function ConnectionFacts({ printer }: { printer: PrinterView }) {
   );
 }
 
+/** Which printer's `gcodes` folder this one uses; one that others use keeps its own. */
+function FilesFolderField({
+  printer,
+  printers,
+  value,
+  onChange,
+}: {
+  printer: PrinterView;
+  printers: PrinterView[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t, i18n } = useLingui();
+  const sharers = printers.filter((other) => other.filesFromPrinterId === printer.id);
+  if (sharers.length > 0) {
+    const names = new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(
+      sharers.map((sharer) => sharer.name),
+    );
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span className="font-semibold text-heading text-text">
+          <Trans>Files folder</Trans>
+        </span>
+        <p className="m-0 max-w-prose">
+          {t`This printer’s folder is shared: the same files are on ${names}. Give them folders of their own before you change it here.`}
+        </p>
+      </div>
+    );
+  }
+  const owners = printers.filter(
+    (other) => other.id !== printer.id && other.filesFromPrinterId === null,
+  );
+  return (
+    <Select
+      label={t`Files folder`}
+      options={[
+        { id: OWN_FOLDER, label: t`Its own folder` },
+        ...owners.map(({ id, name }) => ({ id, label: t`Folder of ${name}` })),
+      ]}
+      value={value}
+      onChange={onChange}
+      className="flex-wrap"
+      description={t`Printers on one computer can share a gcodes folder: a file then goes there once and counts for all of them.`}
+    />
+  );
+}
+
 /**
- * Name, tags, profile, Moonraker address and API key. Only what changed about the profile and the
- * connection is sent.
+ * Name, tags, profile, files folder, Moonraker address and API key. Only what changed about the
+ * profile, the folder and the connection is sent.
  */
 function DetailsForm({
   printer,
+  printers,
   connection,
   models,
   profiles,
 }: {
   printer: PrinterView;
+  /** The farm's printers, to choose whose folder this one uses. */
+  printers: PrinterView[];
   /** Null when the connection could not be loaded: then only the name and tags change. */
   connection: PrinterConnection | null;
   models: PrinterModel[];
@@ -206,6 +258,10 @@ function DetailsForm({
   const [removeKey, setRemoveKey] = useState(false);
   const profileOptions = useProfileOptions(models, profiles);
   const [profileId, setProfileId] = useState(printer.profileId ?? NO_PROFILE);
+  const storedFolder = printer.filesFromPrinterId ?? OWN_FOLDER;
+  // A choice lasts while the stored folder stays: archiving the owner elsewhere changes it.
+  const [folderChoice, setFolderChoice] = useState({ from: storedFolder, to: storedFolder });
+  const filesFrom = folderChoice.from === storedFolder ? folderChoice.to : storedFolder;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -217,6 +273,7 @@ function DetailsForm({
       name.trim() !== printer.name ||
       tagsChanged ||
       profileId !== (printer.profileId ?? NO_PROFILE) ||
+      filesFrom !== storedFolder ||
       (connection !== null && baseUrl.trim() !== connection.baseUrl) ||
       apiKey !== '' ||
       removeKey,
@@ -238,6 +295,9 @@ function DetailsForm({
           ...(profileId !== (printer.profileId ?? NO_PROFILE)
             ? { profileId: profileId === NO_PROFILE ? null : profileId }
             : {}),
+          ...(filesFrom !== storedFolder
+            ? { filesFromPrinterId: filesFrom === OWN_FOLDER ? null : filesFrom }
+            : {}),
           ...(connection !== null && baseUrl.trim() !== connection.baseUrl
             ? { baseUrl: baseUrl.trim() }
             : {}),
@@ -255,6 +315,9 @@ function DetailsForm({
       void queryClient.invalidateQueries({ queryKey: connectionKey(printer.id) });
       // A new profile may bring another model's settings.
       void queryClient.invalidateQueries({ queryKey: printerSettingsKey(printer.id) });
+      // Another folder means other files and another path.
+      void queryClient.invalidateQueries({ queryKey: PRINTER_FILES_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['printer-path', printer.id] });
       setApiKey('');
       setRemoveKey(false);
       setSaved(true);
@@ -299,6 +362,12 @@ function DetailsForm({
           value={profileId}
           onChange={setProfileId}
           className="flex-wrap"
+        />
+        <FilesFolderField
+          printer={printer}
+          printers={printers}
+          value={filesFrom}
+          onChange={(to) => setFolderChoice({ from: storedFolder, to })}
         />
         {connection !== null && (
           <>
@@ -547,6 +616,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
           )}
           <DetailsForm
             printer={printer}
+            printers={printers.data ?? []}
             connection={connection.data ?? null}
             models={models.data ?? []}
             profiles={profiles.data ?? []}

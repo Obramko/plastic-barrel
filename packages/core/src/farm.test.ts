@@ -316,6 +316,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     photo: null,
     hiddenTemperatureSeries: [],
     hiddenCameras: [],
+    filesFromPrinterId: null,
     mode: 'auto',
     needsCheck: null,
     everConnected: false,

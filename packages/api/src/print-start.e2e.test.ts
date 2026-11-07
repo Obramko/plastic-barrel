@@ -90,6 +90,22 @@ describe('the start sequence', () => {
     });
   });
 
+  it('a printer sharing a folder prints the file another printer sent', async () => {
+    const shared = await farm.plateOf('Shared wand');
+    const owner = await farm.addPrinter('Folder owner');
+    const sharer = await farm.addPrinter('Folder sharer', {}, owner.sim.files);
+    await farm.t.printers.update(sharer.id, { filesFromPrinterId: owner.id });
+    await farm.services().files.ensure(owner.id, shared.versionId, new AbortController().signal);
+    const runId = await farm.t.printStarts.start(
+      request(sharer.id, { target: { kind: 'version', versionId: shared.versionId, lines: [] } }),
+    );
+    await runState(runId, 'preheating');
+    await heatUp(sharer.sim, sharer.id);
+    await runState(runId, 'printing');
+    expect(sharer.sim.printStarts).toEqual(['Shared wand.gcode']);
+    expect(owner.sim.files.uploads).toHaveLength(1);
+  });
+
   it('a full power source makes the run wait and it starts on the next power_freed', async () => {
     const location = await farm.t.locations.default();
     const source = await farm.t.powerSources.create({

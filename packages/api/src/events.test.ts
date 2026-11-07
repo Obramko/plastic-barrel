@@ -34,6 +34,7 @@ function view(name: string): PrinterView {
     photo: null,
     hiddenTemperatureSeries: [],
     hiddenCameras: [],
+    filesFromPrinterId: null,
     mode: 'auto',
     needsCheck: null,
     state: 'idle',

@@ -50,6 +50,10 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `printer_unreachable` | 503 | The printer could not be asked for its lights (`GET /api/printers/{id}/light-candidates`): it is offline, or it cannot report lights. Nothing changed. |
 | `plate_in_use` | 409 | A plate cannot be cleared while a print is on it; nothing was cleared. |
 | `printer_has_blocks` | 409 | An archived printer cannot be deleted while an open print block is set on it. Lift the block first. |
+| `printer_folder_self` | 409 | A printer cannot take its files from its own folder. |
+| `printer_folder_gone` | 409 | The printer named for `filesFromPrinterId` is not on the farm. |
+| `printer_folder_not_own` | 409 | The printer named for `filesFromPrinterId` takes its files from another one. Name that one instead. |
+| `printer_folder_in_use` | 409 | Other printers take their files from this one, so it cannot take its files from another. |
 | `printing` | 409 | A printer cannot be archived while it is printing or paused (a print that is still heating counts as printing). `error` names the state, and the body adds `state`. Nothing was archived. |
 | `not_archived` | 409 | The request needs a printer that is in the archive, such as deleting it, and this one is on the farm. |
 | `config_version_not_found` | 404 | The printer has no backed-up configuration version with that number. |

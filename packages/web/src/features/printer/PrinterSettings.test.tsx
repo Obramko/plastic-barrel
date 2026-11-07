@@ -64,6 +64,10 @@ function serve(
     farm?: Partial<Record<BedKey, unknown>>;
     /** The shared lights the archive check says the printer drives. */
     sharedLights?: string[];
+    /** The printer that takes over this one's shared folder, as the archive check says. */
+    folderHeir?: string;
+    /** The farm's other printers. */
+    others?: PrinterView[];
     /** What archiving answers instead of the archive entry. */
     archiveAnswer?: { status: number; body: unknown };
   } = {},
@@ -110,7 +114,9 @@ function serve(
       return { status: 200, body: levels() };
     }
     if (path === '/api/auth/me') return { status: 200, body: user };
-    if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
+    if (path === '/api/printers' && method === 'GET') {
+      return { status: 200, body: [current, ...(options.others ?? [])] };
+    }
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [] };
     if (path === `/api/printers/${current.id}/connection`) {
@@ -127,8 +133,13 @@ function serve(
       if (options.patchStatus !== undefined) {
         return { status: options.patchStatus, body: { error: 'Refused' } };
       }
-      const { name, tags } = body as Partial<PrinterView>;
-      current = { ...current, ...(name === undefined ? {} : { name }), ...(tags ? { tags } : {}) };
+      const { name, tags, filesFromPrinterId } = body as Partial<PrinterView>;
+      current = {
+        ...current,
+        ...(name === undefined ? {} : { name }),
+        ...(tags ? { tags } : {}),
+        ...(filesFromPrinterId === undefined ? {} : { filesFromPrinterId }),
+      };
       return { status: 200, body: current };
     }
     if (method === 'PUT' && path === `/api/printers/${current.id}/hidden-cameras`) {
@@ -136,7 +147,10 @@ function serve(
       return { status: 200, body: current };
     }
     if (method === 'GET' && path === `/api/printers/${current.id}/archive-check`) {
-      return { status: 200, body: { sharedLights: options.sharedLights ?? [] } };
+      return {
+        status: 200,
+        body: { sharedLights: options.sharedLights ?? [], folderHeir: options.folderHeir ?? null },
+      };
     }
     if (method === 'POST' && path === `/api/printers/${current.id}/archive`) {
       return (
@@ -456,6 +470,55 @@ describe('printer settings', () => {
     expect(screen.queryByRole('checkbox', { name: 'Remove the API key' })).toBeNull();
   });
 
+  it('takes the printer’s files from the folder of another printer', async () => {
+    const tiger = printer({ id: '00000000-0000-4000-8000-000000000022', name: 'Tiger' });
+    const fetch = serve(manager, luna, { others: [tiger] });
+    renderSettings(fetch);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Files folder/ }));
+    await user.click(await screen.findByRole('option', { name: 'Folder of Tiger' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(lastPatch(fetch)).toMatchObject({ filesFromPrinterId: tiger.id }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  });
+
+  it('goes back to a folder of its own', async () => {
+    const tiger = printer({ id: '00000000-0000-4000-8000-000000000022', name: 'Tiger' });
+    const fetch = serve(manager, { ...luna, filesFromPrinterId: tiger.id }, { others: [tiger] });
+    renderSettings(fetch);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Files folder/ }));
+    await user.click(await screen.findByRole('option', { name: 'Its own folder' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(lastPatch(fetch)).toMatchObject({ filesFromPrinterId: null }));
+  });
+
+  it('offers no printer that takes its files from another one', async () => {
+    const tiger = printer({ id: '00000000-0000-4000-8000-000000000022', name: 'Tiger' });
+    const socks = printer({
+      id: '00000000-0000-4000-8000-000000000023',
+      name: 'Socks',
+      filesFromPrinterId: tiger.id,
+    });
+    renderSettings(serve(manager, luna, { others: [tiger, socks] }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Files folder/ }));
+    expect(await screen.findByRole('option', { name: 'Folder of Tiger' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Folder of Socks' })).not.toBeInTheDocument();
+  });
+
+  it('a printer others take their files from says so and offers no choice', async () => {
+    const socks = printer({
+      id: '00000000-0000-4000-8000-000000000023',
+      name: 'Socks',
+      filesFromPrinterId: luna.id,
+    });
+    renderSettings(serve(manager, luna, { others: [socks] }));
+    expect(
+      await screen.findByText(/This printer’s folder is shared: the same files are on Socks\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Files folder/ })).not.toBeInTheDocument();
+  });
+
   it('shows the refusal of the server', async () => {
     renderSettings(serve(manager, luna, { patchStatus: 400 }));
     const user = userEvent.setup();
@@ -557,6 +620,15 @@ describe('printer settings', () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText('Shelf lamp goes dark until you pick another printer to switch it.'),
+    ).toBeInTheDocument();
+  });
+
+  it('names the printer that takes over a shared folder', async () => {
+    renderSettings(serve(manager, luna, { folderHeir: 'Socks' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive printer…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Luna?' });
+    expect(
+      await within(dialog).findByText('Socks takes over the files folder Luna shares.'),
     ).toBeInTheDocument();
   });
 

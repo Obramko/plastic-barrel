@@ -1,8 +1,41 @@
 import type { PrinterFileRecord } from '@plastic-barrel/core';
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
-/** The files the manager knows on each printer (M2b spec 3.2). */
+/** The printer whose records a printer uses: the one it takes its files from, else itself. */
+const folderOwner = (printerId: string) =>
+  sql<string>`(select coalesce(files_from_printer_id, id) from printers where id = ${printerId})`;
+
+/**
+ * Gives one printer the records of another whose folder it now stands for. One file lies at a path,
+ * so where both know the path, the later file counts. The rows of `from` stay.
+ */
+export async function copyFileRecords(
+  trx: Kysely<Database>,
+  from: string,
+  to: string,
+): Promise<void> {
+  await sql`
+    insert into printer_files
+      (printer_id, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin)
+    select ${to}::uuid, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin
+    from printer_files
+    where printer_id = ${from}
+    on conflict (printer_id, path) do update set
+      version_id = excluded.version_id,
+      sha256 = excluded.sha256,
+      size_bytes = excluded.size_bytes,
+      modified_at = excluded.modified_at,
+      uploaded_at = excluded.uploaded_at,
+      origin = excluded.origin
+    where excluded.modified_at > printer_files.modified_at
+  `.execute(trx);
+}
+
+/**
+ * The files the manager knows on each printer (M2b spec 3.2). A printer sharing a folder has the
+ * records of the folder's owner.
+ */
 export class PrinterFileRepository {
   readonly #db: Kysely<Database>;
 
@@ -23,7 +56,7 @@ export class PrinterFileRepository {
         'file.modified_at',
         'file.origin',
       ])
-      .where('file.printer_id', '=', printerId)
+      .where('file.printer_id', '=', folderOwner(printerId))
       .orderBy('file.path')
       .execute();
     return rows.map((row) => ({
@@ -49,7 +82,7 @@ export class PrinterFileRepository {
     };
     await this.#db
       .insertInto('printer_files')
-      .values({ printer_id: printerId, path: record.path, ...values })
+      .values({ printer_id: folderOwner(printerId), path: record.path, ...values })
       .onConflict((oc) => oc.columns(['printer_id', 'path']).doUpdateSet(values))
       .execute();
   }
@@ -58,7 +91,7 @@ export class PrinterFileRepository {
   async forget(printerId: string, path: string): Promise<void> {
     await this.#db
       .deleteFrom('printer_files')
-      .where('printer_id', '=', printerId)
+      .where('printer_id', '=', folderOwner(printerId))
       .where('path', '=', path)
       .execute();
   }
@@ -68,7 +101,7 @@ export class PrinterFileRepository {
     const rows = await this.#db
       .selectFrom('printer_files')
       .select('path')
-      .where('printer_id', '=', printerId)
+      .where('printer_id', '=', folderOwner(printerId))
       .execute();
     return new Set(rows.map((row) => row.path));
   }

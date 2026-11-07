@@ -66,8 +66,24 @@ const GcodeFileSchema = Type.Object({
   thumbnailUrl: Nullable(Type.String()),
 });
 
+const PrinterName = Type.Object({ id: Type.String({ format: 'uuid' }), name: Type.String() });
+
+/** Who uses a folder that several printers share. */
+export const SharedFolderSchema = Nullable(
+  Type.Object(
+    {
+      owner: PrinterName,
+      sharers: Type.Array(PrinterName, {
+        description: 'The printers that take their files from the owner.',
+      }),
+    },
+    { description: 'The printers of a shared `gcodes` folder; null for a folder of its own.' },
+  ),
+);
+
 const FolderSchema = Type.Object({
   dir: Type.String({ description: 'The folder under `gcodes`; empty is the root.' }),
+  sharedFolder: SharedFolderSchema,
   folders: Type.Array(
     Type.Object({
       name: Type.String(),
@@ -168,7 +184,7 @@ export function printerGcodeFileRoutes(app: FastifyInstance, deps: PrinterGcodeF
       return reply.code(404).send(fail('not_found', 'The manager has no record of this file'));
     }
     if (error instanceof FilePrintingError) {
-      return reply.code(409).send(fail('file_printing', 'The printer prints this file now'));
+      return reply.code(409).send(fail('file_printing', 'A printer prints this file now'));
     }
     if (error instanceof PrintWritesOffError) {
       return reply

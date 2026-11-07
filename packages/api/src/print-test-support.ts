@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { rectangleBed, type SchedulerPlate } from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
-import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { MoonrakerSim, type SimFiles } from '@plastic-barrel/moonraker-sim';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { createTestApp, type TestApp, type TestAppOptions } from './test-app.ts';
@@ -30,10 +30,11 @@ export interface PrintFarm {
   handle: string;
   pla: string;
   sims: MoonrakerSim[];
-  /** Adds a printer on a simulator of its own; resolves once Klipper is ready. */
+  /** Adds a printer on a simulator of its own, with `files` as its folder; resolves once Klipper is ready. */
   addPrinter(
     name: string,
     change?: Record<string, unknown>,
+    files?: SimFiles,
   ): Promise<{ id: string; sim: MoonrakerSim }>;
   /** A plate with one version whose marked file holds `bytes`. */
   plateOf(name: string, bytes?: Buffer, bedTempC?: number): Promise<SchedulerPlate>;
@@ -68,8 +69,11 @@ export async function printFarm(options: TestAppOptions = {}): Promise<PrintFarm
     handle,
     pla,
     sims,
-    async addPrinter(name, change = {}) {
-      const sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+    async addPrinter(name, change = {}, files = undefined) {
+      const sim = await MoonrakerSim.start({
+        apiKey: 'cat-key',
+        ...(files === undefined ? {} : { files }),
+      });
       sims.push(sim);
       const { id } = await t.printers.create({
         name,

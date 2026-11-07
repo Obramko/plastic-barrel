@@ -329,6 +329,30 @@ The write guard (`createWriteGuard`) loses its `plastic-barrel/` prefix: an uplo
 under `gcodes`, but only to a path the caller has just checked this way. The guard keeps refusing
 other roots, `..`, empty segments and backslashes.
 
+#### Printers that share a folder
+
+Several printers can use one `gcodes` folder, such as three printers on one computer with one Moonraker
+data folder. A setting on the printer (`filesFromPrinterId`, `printers.manage`) says "takes its files
+from the folder of printer X". One printer owns the folder and the others point at it. A printer that
+others point at cannot point at another one, and a printer cannot point at one that points elsewhere.
+
+The printers of a folder use the owner's records, path prefix and file names, so a file goes there once
+and counts as there for all of them. When a printer starts sharing, the owner gets the records it held;
+where both know a path, the later file counts. A printer that stops sharing has its earlier records
+again, and the owner keeps what it learned. A printer with a run that has not ended keeps its folder.
+
+Uploads, moves and reads go through the printer that was asked. While it does not answer they go through
+another printer of the folder that does. A write needs `PB_PRINT_WRITE_HOSTS` to allow the printer that
+was asked and the printer it goes through. Uploads to one path of a folder run one at a time.
+
+Rules 3 and 4, "Move" and "Copy there" treat a file as busy when any printer of the folder prints it,
+holds it paused or has an open run with that path. Moonraker refuses to overwrite only the file its own
+printer prints, so that refusal does not protect the other printers.
+
+Archiving the owner passes the folder to the oldest printer that shares it: that printer gets the
+records and the others point at it. An archived printer leaves the folder and comes back with one of its
+own. Only an archived printer can be deleted, so a delete leaves nobody pointing at it.
+
 ### 3.3 When a file goes to a printer
 
 - At a start, when the printer does not have it (2 above), before pre-heat begins ({4.2.1}).

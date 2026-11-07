@@ -143,6 +143,8 @@ export interface StoredPrinter {
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
   hiddenCameras: string[];
+  /** The printer whose `gcodes` folder this one shares; null for a folder of its own. */
+  filesFromPrinterId: string | null;
   /** The setting values of the printer, its profile and the profile's model; see `PrinterOverrides`. */
   overrides: PrinterOverrides;
   /** A filament a person entered by hand for a printer without Spoolman (I18); null for none. */
@@ -460,6 +462,7 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
     a.photo?.inherited === b.photo?.inherited &&
     a.hiddenTemperatureSeries.join('\n') === b.hiddenTemperatureSeries.join('\n') &&
     a.hiddenCameras.join('\n') === b.hiddenCameras.join('\n') &&
+    a.filesFromPrinterId === b.filesFromPrinterId &&
     JSON.stringify(a.manualFilament) === JSON.stringify(b.manualFilament) &&
     sameOverrides(a.overrides, b.overrides)
   );
@@ -890,6 +893,7 @@ export class FarmRuntime {
           photo: stored.photo,
           hiddenTemperatureSeries: stored.hiddenTemperatureSeries,
           hiddenCameras: stored.hiddenCameras,
+          filesFromPrinterId: stored.filesFromPrinterId,
           overrides: stored.overrides,
           manualFilament: stored.manualFilament,
         };
@@ -1997,6 +2001,7 @@ export class FarmRuntime {
       photo: entry.printer.photo,
       hiddenTemperatureSeries: entry.printer.hiddenTemperatureSeries,
       hiddenCameras: entry.printer.hiddenCameras,
+      filesFromPrinterId: entry.printer.filesFromPrinterId,
       mode: entry.runtime.mode,
       needsCheck: entry.runtime.needsCheck,
       state,

@@ -57,8 +57,9 @@ export function archiveRoutes(
       schema: {
         tags,
         description:
-          'Moves a printer from the farm to the archive. It leaves its place, power source and ' +
-          'shared lights, its open warnings close and the print blocks set on it are lifted; ' +
+          'Moves a printer from the farm to the archive. It leaves its place, power source, ' +
+          'shared files folder and shared lights, its open warnings close and the print blocks ' +
+          'set on it are lifted; the oldest printer sharing its folder takes the folder over; ' +
           'its history, measurements, configuration backups and settings stay, and the farm ' +
           'stops talking to it. The answer is the archive entry, plus the names of the shared ' +
           'lights that lost the printer as their driver (`GET /api/printers/{id}/archive-check` ' +
@@ -90,6 +91,7 @@ export function archiveRoutes(
         throw error;
       }
       if (result === null) return reply.code(404).send(NotFound);
+      for (const sharer of result.folderChanged) await deps.farm.refresh(sharer);
       // The blocks kept in memory are read again, as after a block route.
       for (const blockId of result.liftedBlocks) await deps.blocks.changed(blockId);
       await deps.printerLog.addEvent(
@@ -112,10 +114,14 @@ export function archiveRoutes(
         description:
           'What archiving the printer would change beyond the printer itself: the names of the ' +
           'shared lights it drives, which stop working until someone chooses another printer ' +
-          'for them. Changes nothing. 404 for a printer that is not on the farm.',
+          'for them, and the printer that takes over the files folder it shares with others. ' +
+          'Changes nothing. 404 for a printer that is not on the farm.',
         params: IdParams,
         response: {
-          200: Type.Object({ sharedLights: Type.Array(Type.String()) }),
+          200: Type.Object({
+            sharedLights: Type.Array(Type.String()),
+            folderHeir: Type.Union([Type.String(), Type.Null()]),
+          }),
           404: ErrorBody,
         },
       },
@@ -123,7 +129,10 @@ export function archiveRoutes(
     async (request, reply) => {
       const { id } = request.params;
       if ((await deps.printers.status(id)) !== 'active') return reply.code(404).send(NotFound);
-      return { sharedLights: await deps.printers.sharedLightsDrivenBy(id) };
+      return {
+        sharedLights: await deps.printers.sharedLightsDrivenBy(id),
+        folderHeir: await deps.printers.folderHeir(id),
+      };
     },
   );
 

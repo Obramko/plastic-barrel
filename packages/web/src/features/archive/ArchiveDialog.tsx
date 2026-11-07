@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { connectionKey, PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { PRINTER_FILES_KEY } from '../files/queries.ts';
 import type { SettingsOrigin } from '../printer/settingsOrigin.ts';
 import { ARCHIVE_PRINTERS_KEY, archiveCheckKey } from './queries.ts';
 
@@ -33,9 +34,11 @@ export function ArchiveDialog({ printer, from, isOpen, onClose }: ArchiveDialogP
       const { data } = await api.GET('/api/printers/{id}/archive-check', {
         params: { path: { id: printer.id } },
       });
-      return data === undefined ? { sharedLights: [] } : { sharedLights: data.sharedLights };
+      return data ?? { sharedLights: [], folderHeir: null };
     },
   });
+
+  const heir = check.data?.folderHeir;
 
   async function archive(): Promise<string | null> {
     const { response, error: failure } = await api.POST('/api/printers/{id}/archive', {
@@ -55,6 +58,9 @@ export function ArchiveDialog({ printer, from, isOpen, onClose }: ArchiveDialogP
     void queryClient.invalidateQueries({ queryKey: ARCHIVE_PRINTERS_KEY });
     // Archiving a printer does not send a new visit on the event stream.
     void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
+    // A shared folder has a new owner now, with its own path prefix.
+    void queryClient.invalidateQueries({ queryKey: PRINTER_FILES_KEY });
+    void queryClient.invalidateQueries({ queryKey: ['printer-path'] });
     // The printer page is gone with the printer from the farm, so only the edit mode is a place to
     // return to. Changes left in the form are moot, so nothing is left to ask about.
     await navigate({ to: from === 'farm-edit' ? '/farm/edit' : '/', ignoreBlocker: true });
@@ -77,6 +83,13 @@ export function ArchiveDialog({ printer, from, isOpen, onClose }: ArchiveDialogP
             {name} leaves the farm. Its history stays, and you can restore it from the archive.
           </Trans>
         </p>
+        {heir != null && (
+          <p className="m-0">
+            <Trans>
+              {heir} takes over the files folder {name} shares.
+            </Trans>
+          </p>
+        )}
         {check.data?.sharedLights.map((light) => (
           <div key={light} className="flex gap-2 text-text">
             <span className="mt-0.5 shrink-0 text-check">
