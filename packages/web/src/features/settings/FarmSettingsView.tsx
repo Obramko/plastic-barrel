@@ -9,31 +9,34 @@ import { LIGHT_SETTING_KEYS } from '../../app/ownSettings.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { type FarmSettingsChanges, useSaveSettings, useSettings } from '../../app/settings.ts';
-import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { LocationsPanel } from '../locations/LocationsPanel.tsx';
-import { PowerSourcesPanel } from '../power/PowerSourcesPanel.tsx';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { ExternalServices } from './ExternalServices.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import { FILES_TAB_KEYS, FilesSettings } from './FilesSettings.tsx';
 import { LightsTab } from './LightsTab.tsx';
 import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
+import { POWER_TAB_KEYS, PowerSettings } from './PowerSettings.tsx';
 import { SCHEDULER_TAB_KEYS, SchedulerSettings } from './SchedulerSettings.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
-import { FARM_SETTINGS_TABS, type FarmSettingsTab } from './settingsTabs.ts';
-import { bounds, SCHEDULER_HELP, useSettingTexts } from './texts.ts';
+import {
+  type ExternalServiceSection,
+  FARM_SETTINGS_TABS,
+  type FarmSettingsTab,
+} from './settingsTabs.ts';
+import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
 
 /** The settings of the Print blocks page; the General form leaves them alone too. */
 const BLOCK_SETTING_KEYS = ['blockMarginPct', 'blockMarginMin', 'blockedPrintsCall'] as const;
 
-/** The settings on the Personalisation, Maintenance and Lights tabs; the General form leaves them alone. */
+/** The settings on the other tabs and pages; the General form leaves them alone. */
 const ELSEWHERE: ReadonlySet<string> = new Set([
   ...FEATURE_KEYS,
   ...SCHEDULER_TAB_KEYS,
@@ -42,6 +45,7 @@ const ELSEWHERE: ReadonlySet<string> = new Set([
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
   ...FILES_TAB_KEYS,
+  ...POWER_TAB_KEYS,
 ]);
 const BED_KEYS: ReadonlySet<string> = new Set(BED_SETTING_KEYS);
 
@@ -59,7 +63,7 @@ function changed(
 }
 
 function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const texts = useSettingTexts();
   const save = useSaveSettings();
   const now = useNow(60 * 60 * 1000);
@@ -108,100 +112,6 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         labelAside={<SettingLevels setting="timeZone" editing="farm" />}
       />
       <NumberField
-        label={texts.toleranceLabel}
-        value={draft.visitToleranceMin}
-        onChange={(value) => set('visitToleranceMin', value)}
-        {...bounds('visitToleranceMin')}
-        labelAside={<SettingLevels setting="visitToleranceMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.toleranceHelp}
-      />
-      <NumberField
-        label={texts.intervalLabel}
-        value={draft.visitIntervalMin}
-        onChange={(value) => set('visitIntervalMin', value)}
-        {...bounds('visitIntervalMin')}
-        labelAside={<SettingLevels setting="visitIntervalMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.intervalHelp}
-      />
-      <NumberField
-        label={texts.idleLabel}
-        value={draft.visitIdleAllowance}
-        onChange={(value) => set('visitIdleAllowance', value)}
-        {...bounds('visitIdleAllowance')}
-        labelAside={<SettingLevels setting="visitIdleAllowance" editing="farm" />}
-        incrementLabel={t`A printer more`}
-        decrementLabel={t`A printer less`}
-        description={texts.idleHelp}
-      />
-      <FieldGroup
-        legend={texts.clearingLabel}
-        description={texts.clearingHelp}
-        legendAside={<SettingLevels setting="clearMinS" editing="farm" />}
-      >
-        <NumberField
-          label={texts.clearMinLabel}
-          value={draft.clearMinS}
-          onChange={(value) => set('clearMinS', value)}
-          {...bounds('clearMinS')}
-          incrementLabel={t`A second more`}
-          decrementLabel={t`A second less`}
-          description={texts.clearMinHelp}
-        />
-        <NumberField
-          label={texts.clearMaxLabel}
-          value={draft.clearMaxS}
-          onChange={(value) => set('clearMaxS', value)}
-          {...bounds('clearMaxS')}
-          incrementLabel={t`A second more`}
-          decrementLabel={t`A second less`}
-          description={texts.clearMaxHelp}
-        />
-      </FieldGroup>
-      <NumberField
-        label={texts.coolingLabel}
-        value={draft.coolingMin}
-        onChange={(value) => set('coolingMin', value)}
-        {...bounds('coolingMin')}
-        labelAside={<SettingLevels setting="coolingMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.coolingHelp}
-      />
-      <NumberField
-        label={t`Bed pre-heat time (minutes)`}
-        value={draft.preheatMin}
-        onChange={(value) => set('preheatMin', value)}
-        {...bounds('preheatMin')}
-        labelAside={<SettingLevels setting="preheatMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={i18n._(SCHEDULER_HELP.preheatMin)}
-      />
-      <NumberField
-        label={t`Start mesh time (minutes)`}
-        value={draft.startMeshMin}
-        onChange={(value) => set('startMeshMin', value)}
-        {...bounds('startMeshMin')}
-        labelAside={<SettingLevels setting="startMeshMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={i18n._(SCHEDULER_HELP.startMeshMin)}
-      />
-      <NumberField
-        label={t`Start cost`}
-        value={draft.startCost}
-        onChange={(value) => set('startCost', value)}
-        {...bounds('startCost')}
-        labelAside={<SettingLevels setting="startCost" editing="farm" />}
-        incrementLabel={t`A unit more`}
-        decrementLabel={t`A unit less`}
-        description={t`How much of its power source a printer takes while its bed heats; a big printer may take 2.`}
-      />
-      <NumberField
         label={texts.offlineLabel}
         value={draft.offlineNotifyMin}
         onChange={(value) => set('offlineNotifyMin', value)}
@@ -239,16 +149,6 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         options={closedOptions}
         description={texts.closedHelp}
         labelAside={<SettingLevels setting="closedMessages" editing="farm" />}
-      />
-      <NumberField
-        label={texts.onMyWayLabel}
-        value={draft.onMyWayTimeoutMin}
-        onChange={(value) => set('onMyWayTimeoutMin', value)}
-        {...bounds('onMyWayTimeoutMin')}
-        labelAside={<SettingLevels setting="onMyWayTimeoutMin" editing="farm" />}
-        incrementLabel={t`A minute more`}
-        decrementLabel={t`A minute less`}
-        description={texts.onMyWayHelp}
       />
       <NumberField
         label={texts.hostLimitLabel}
@@ -317,6 +217,8 @@ export interface FarmSettingsViewProps {
   /** The tab shown; the page keeps it in its address. Without it the view keeps its own. */
   tab?: FarmSettingsTab;
   onTabChange?: (tab: FarmSettingsTab) => void;
+  /** The section the External services tab opens on, when the address names one. */
+  externalSection?: ExternalServiceSection | undefined;
 }
 
 /**
@@ -326,7 +228,7 @@ export interface FarmSettingsViewProps {
  * some on their account page. Maintenance sits between the other two: it changes what the farm
  * does, so it comes before the look of the app.
  */
-export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
+export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSettingsViewProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const allowed = me != null && can(me, 'settings.manage');
@@ -415,10 +317,10 @@ export function FarmSettingsView({ tab, onTabChange }: FarmSettingsViewProps) {
             <SchedulerSettings farm={settings.data.farm} />
           </TabPanel>
           <TabPanel id="power" className={PAGE_TAB_PANEL_CLASS}>
-            <PowerSourcesPanel />
+            <PowerSettings farm={settings.data.farm} />
           </TabPanel>
           <TabPanel id="external-services" className={PAGE_TAB_PANEL_CLASS}>
-            <ExternalServices />
+            <ExternalServices initialSection={externalSection} />
           </TabPanel>
           <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
             <FilesSettings farm={settings.data.farm} />

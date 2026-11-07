@@ -85,6 +85,22 @@ describe('the GitHub token in Farm settings', () => {
     await activateLocale('en');
   });
 
+  it('opens on the GitHub section when the address names it', async () => {
+    renderAt('/settings?tab=external-services&section=github', serve());
+    expect(await screen.findByRole('button', { name: 'GitHub' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('ignores a section the page does not have', async () => {
+    renderAt('/settings?tab=external-services&section=cats', serve());
+    expect(await screen.findByRole('button', { name: 'Spoolman' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
   it('says what it is for and how to create one, then saves it without showing it back', async () => {
     const fetch = serve();
     renderAt('/settings?tab=external-services', fetch);

@@ -64,6 +64,8 @@ interface Options {
   effective?: Record<string, unknown>;
   /** Answers every settings change with this error. */
   refuse?: { status: number; error: string };
+  /** Farm values someone else changed by the time a save is answered. */
+  changedElsewhere?: Record<string, unknown>;
 }
 
 function serve({
@@ -72,6 +74,7 @@ function serve({
   mine: initialMine = {},
   effective: adjusted = {},
   refuse,
+  changedElsewhere = {},
 }: Options = {}) {
   let farm: Record<string, unknown> = { ...FARM, ...farmChanges };
   let mine: Record<string, unknown> = { ...initialMine };
@@ -82,7 +85,7 @@ function serve({
     if (method === 'PUT' && path.startsWith('/api/settings/')) {
       if (refuse !== undefined) return { status: refuse.status, body: { error: refuse.error } };
       const changes = body as Record<string, unknown>;
-      if (path === '/api/settings/farm') farm = { ...farm, ...changes };
+      if (path === '/api/settings/farm') farm = { ...farm, ...changes, ...changedElsewhere };
       else {
         mine = { ...mine, ...changes };
         for (const [key, value] of Object.entries(changes)) if (value === null) delete mine[key];
@@ -165,19 +168,6 @@ describe('settings', () => {
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Farm settings' });
-    expect(
-      within(form).getByText(/how long a visit may wait for more printers/i),
-    ).toBeInTheDocument();
-    expect(within(form).getByText(/never call people more often than this/i)).toBeInTheDocument();
-
-    const tolerance = within(form).getByRole('textbox', { name: 'Visit tolerance (minutes)' });
-    await user.clear(tolerance);
-    await user.type(tolerance, '35');
-    const interval = within(form).getByRole('textbox', {
-      name: 'Minimum time between visits (minutes)',
-    });
-    await user.clear(interval);
-    await user.type(interval, '60');
     const zone = within(form).getByRole('combobox', { name: 'Time zone' });
     await user.clear(zone);
     await user.type(zone, 'kolk');
@@ -192,35 +182,11 @@ describe('settings', () => {
         body: {
           language: 'uk',
           timeZone: 'Asia/Kolkata',
-          visitToleranceMin: 35,
-          visitIntervalMin: 60,
         },
       }),
     );
     expect(await within(form).findByRole('status')).toHaveTextContent('Збережено');
   }, 15_000);
-
-  it('sets how many printers may stand idle for the farm', async () => {
-    const fetch = serve();
-    renderAt('/settings', fetch);
-    const user = userEvent.setup();
-
-    const form = await screen.findByRole('form', { name: 'Farm settings' });
-    expect(form).toHaveTextContent(
-      'How many printers may stand idle before anyone is called. Anyone can still go for them.',
-    );
-    const idle = within(form).getByRole('textbox', { name: 'Printers allowed to stand idle' });
-    await user.clear(idle);
-    await user.type(idle, '2');
-    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: { visitIdleAllowance: 2 },
-      }),
-    );
-  });
 
   it('sets what channels do with messages already sent, for the farm', async () => {
     const fetch = serve();
@@ -281,82 +247,6 @@ describe('settings', () => {
         method: 'PUT',
         path: '/api/settings/farm',
         body: { hostTemperatureLimitC: 75, mcuTemperatureLimitC: 90 },
-      }),
-    );
-  }, 15_000);
-
-  it('sets the shortest and longest time to clear a printer for the farm', async () => {
-    const fetch = serve();
-    renderAt('/settings', fetch);
-    const user = userEvent.setup();
-
-    const form = await screen.findByRole('form', { name: 'Farm settings' });
-    expect(form).toHaveTextContent(
-      'with 9 printers waiting and 60 seconds each, 9 minutes before the last print ends',
-    );
-    expect(form).toHaveTextContent('so it never promises a start too early');
-    // Both ends are one setting (ADR 0013), grouped under one name and one description.
-    const range = within(form).getByRole('group', { name: 'Clearing time per printer (seconds)' });
-    expect(range).toHaveAccessibleDescription(
-      'How long a person takes to clear one printer. Some people are faster, so it is a range.',
-    );
-    const shortest = within(range).getByRole('textbox', { name: 'Shortest' });
-    const longest = within(range).getByRole('textbox', { name: 'Longest' });
-    expect(shortest).toHaveValue('15');
-    expect(longest).toHaveValue('90');
-    await user.clear(shortest);
-    await user.type(shortest, '20');
-    await user.clear(longest);
-    await user.type(longest, '120');
-    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: { clearMinS: 20, clearMaxS: 120 },
-      }),
-    );
-  }, 15_000);
-
-  it('sets how long someone on their way has before everyone is reminded again', async () => {
-    const fetch = serve();
-    renderAt('/settings', fetch);
-    const user = userEvent.setup();
-
-    const form = await screen.findByRole('form', { name: 'Farm settings' });
-    const timeout = within(form).getByRole('textbox', {
-      name: 'Time to arrive after “I’m going” (minutes)',
-    });
-    await user.clear(timeout);
-    await user.type(timeout, '45');
-    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: { onMyWayTimeoutMin: 45 },
-      }),
-    );
-  }, 15_000);
-
-  it('sets how long a plate cools before it is ready to clear', async () => {
-    const fetch = serve();
-    renderAt('/settings', fetch);
-    const user = userEvent.setup();
-
-    const form = await screen.findByRole('form', { name: 'Farm settings' });
-    const cooling = within(form).getByRole('textbox', {
-      name: 'Cooling before clearing (minutes)',
-    });
-    await waitFor(() => expect(cooling).toHaveValue('0'));
-    await user.clear(cooling);
-    await user.type(cooling, '15');
-    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
-    await waitFor(() =>
-      expect(fetch.calls).toContainEqual({
-        method: 'PUT',
-        path: '/api/settings/farm',
-        body: { coolingMin: 15 },
       }),
     );
   }, 15_000);
@@ -555,6 +445,104 @@ describe('settings', () => {
         await screen.findByRole('button', { name: 'Зберегти налаштування обслуговування' }),
       ).toBeVisible();
     }, 15_000);
+  });
+
+  describe('what left the General tab', () => {
+    const farmPuts = (fetch: ReturnType<typeof serve>) =>
+      fetch.calls.filter((call) => call.method === 'PUT' && call.path === '/api/settings/farm');
+
+    it('keeps visits, clearing, print start and start cost off the General form', async () => {
+      renderAt('/settings', serve());
+      const form = await screen.findByRole('form', { name: 'Farm settings' });
+      for (const name of [
+        'Visit tolerance (minutes)',
+        'Minimum time between visits (minutes)',
+        'Printers allowed to stand idle',
+        'Time to arrive after “I’m going” (minutes)',
+        'Cooling before clearing (minutes)',
+        'Bed pre-heat time (minutes)',
+        'Start mesh time (minutes)',
+        'Start cost',
+      ]) {
+        expect(within(form).queryByRole('textbox', { name })).toBeNull();
+      }
+      expect(
+        within(form).queryByRole('group', { name: 'Clearing time per printer (seconds)' }),
+      ).toBeNull();
+    });
+
+    it('the General form does not write back values another tab owns', async () => {
+      const fetch = serve({
+        farm: { spoolChangeMaxS: 300 },
+        changedElsewhere: {
+          visitToleranceMin: 45,
+          clearMaxS: 200,
+          coolingMin: 12,
+          preheatMin: 7,
+          onMyWayTimeoutMin: 50,
+          spoolChangeMaxS: 500,
+          startCost: 3,
+        },
+      });
+      renderAt('/settings', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Farm settings' });
+      const save = within(form).getByRole('button', { name: 'Save farm settings' });
+      const offline = within(form).getByRole('textbox', {
+        name: 'Report a lost connection after (minutes)',
+      });
+      await user.clear(offline);
+      await user.type(offline, '7');
+      await user.click(save);
+      await waitFor(() => expect(farmPuts(fetch)).toHaveLength(1));
+      // The answer brought the other tabs' new values; this form's copy of them is now old.
+      await within(form).findByRole('status');
+      await user.clear(offline);
+      await user.type(offline, '8');
+      await user.click(save);
+      await waitFor(() => expect(farmPuts(fetch)).toHaveLength(2));
+      expect(farmPuts(fetch)[1]?.body).toEqual({ offlineNotifyMin: 8 });
+    }, 15_000);
+
+    it('saves the start cost in its own section of the Power tab', async () => {
+      const fetch = serve();
+      renderAt('/settings?tab=power', fetch);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Start cost' }));
+      const form = await screen.findByRole('form', { name: 'Power settings' });
+      const cost = within(form).getByRole('textbox', { name: 'Start cost' });
+      expect(cost).toHaveAccessibleDescription(/a big printer may take 2/);
+      await user.clear(cost);
+      await user.type(cost, '2');
+      await user.click(within(form).getByRole('button', { name: 'Save' }));
+      await waitFor(() =>
+        expect(farmPuts(fetch)).toEqual([
+          { method: 'PUT', path: '/api/settings/farm', body: { startCost: 2 } },
+        ]),
+      );
+    }, 15_000);
+
+    it('keeps an unsaved start cost while the power sources are shown', async () => {
+      renderAt('/settings?tab=power', serve());
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Start cost' }));
+      const cost = await screen.findByRole('textbox', { name: 'Start cost' });
+      await user.clear(cost);
+      await user.type(cost, '2');
+      await user.click(screen.getByRole('button', { name: 'Power sources' }));
+      expect(screen.queryByRole('textbox', { name: 'Start cost' })).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Start cost' }));
+      expect(await screen.findByRole('textbox', { name: 'Start cost' })).toHaveValue('2');
+    }, 15_000);
+
+    it('opens the Power tab on its power sources', async () => {
+      renderAt('/settings?tab=power', serve());
+      expect(await screen.findByRole('button', { name: 'Power sources' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      expect(screen.queryByRole('textbox', { name: 'Start cost' })).toBeNull();
+    });
   });
 
   it('the General form leaves storage and backups to the Files tab', async () => {

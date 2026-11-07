@@ -247,7 +247,7 @@ describe('the Orca Slicer picker', () => {
     const alert = screen.getByRole('alert');
     expect(within(alert).getByRole('link', { name: 'Farm settings' })).toHaveAttribute(
       'href',
-      '/settings',
+      '/settings?tab=external-services&section=github',
     );
     expect(screen.getByRole('link', { name: 'How to create a GitHub token' })).toHaveAttribute(
       'href',

@@ -1529,8 +1529,8 @@ msgstr "Принтер на іншій локації досі живиться 
 msgid "A printer is printing this file. Try again after the print."
 msgstr "Один із принтерів друкує цей файл. Спробуйте ще раз після друку."
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A printer less"
 msgstr "На один принтер менше"
 
@@ -1543,8 +1543,8 @@ msgstr "моделі принтера"
 msgid "A printer model or a printer cannot have its own value for this setting."
 msgstr "Модель принтера чи принтер не можуть мати власного значення цього налаштування."
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A printer more"
 msgstr "На один принтер більше"
 
@@ -1602,6 +1602,7 @@ msgstr "Відновлена роль повертається з типовим
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A second less"
 msgstr "На секунду менше"
 
@@ -1609,6 +1610,7 @@ msgstr "На секунду менше"
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A second more"
 msgstr "На секунду більше"
 
@@ -1678,14 +1680,14 @@ msgid "A token is set."
 msgstr "Токен задано."
 
 #: src/features/power/PowerSourcesPanel.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "A unit less"
 msgstr "На одиницю менше"
 
 #: src/features/power/PowerSourcesPanel.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "A unit more"
 msgstr "На одиницю більше"
 
@@ -2417,8 +2419,8 @@ msgstr "Перевірка рівня столу"
 msgid "Bed measurements may run inside it"
 msgstr "Виміри стола можуть іти всередині"
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Bed pre-heat time (minutes)"
 msgstr "Час нагріву стола (хвилини)"
 
@@ -2868,6 +2870,10 @@ msgstr "Очистити пошук"
 #: src/features/walk/SlideActions.tsx
 msgid "Cleared"
 msgstr "Знято"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Clearing"
+msgstr "Зняття"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold changed"
@@ -5058,6 +5064,10 @@ msgstr "Скільки вимірювання лишається актуаль�
 msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
 msgstr "Скільки часу людині потрібно, щоб зняти друк з одного принтера. Хтось справляється швидше, тому це діапазон."
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "How long a person takes to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
+msgstr "Скільки часу людина витрачає на заміну котушки, від найшвидшої до найповільнішої; планувальник будує навколо цього заміну під час закінчення філаменту."
+
 #: src/features/settings/texts.ts
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 msgstr "Скільки друк остигає на столі після завершення, перш ніж його можна знімати. Наступний обхід і нагадування про нього чекають на це. 0 вимикає остигання."
@@ -5142,7 +5152,7 @@ msgstr "Скільки одиниць вартості запуску можут
 msgid "How much is left is not known. The scheduler assumes there is enough."
 msgstr "Невідомо, скільки лишилось. Планувальник вважає, що вистачить."
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "How much of its power source a printer takes while its bed heats; a big printer may take 2."
 msgstr "Скільки від свого джерела живлення займає принтер, поки гріється стіл; великий принтер може брати 2."
 
@@ -7986,6 +7996,10 @@ msgstr "Деталі в одному комплекті"
 msgid "Parts of the file settings"
 msgstr "Частини налаштувань файлів"
 
+#: src/features/settings/PowerSettings.tsx
+msgid "Parts of the power settings"
+msgstr "Частини налаштувань живлення"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
 msgstr "лише деталі"
@@ -8284,11 +8298,19 @@ msgstr "Пристрій живлення"
 msgid "Power outage"
 msgstr "Немає світла"
 
+#: src/features/settings/PowerSettings.tsx
+msgid "Power settings"
+msgstr "Налаштування живлення"
+
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/power/PrinterPower.tsx
 msgid "Power source"
 msgstr "Джерело живлення"
+
+#: src/features/settings/PowerSettings.tsx
+msgid "Power sources"
+msgstr "Джерела живлення"
 
 #: src/features/printing/StartOverrides.tsx
 msgid "Power: the {source} source has a free slot."
@@ -8417,6 +8439,10 @@ msgstr "Друк на паузі: філамент застряг"
 #: src/features/notifications/kinds.tsx
 msgid "Print paused: out of filament"
 msgstr "Друк на паузі: закінчився філамент"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Print start"
+msgstr "Початок друку"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
@@ -8781,6 +8807,7 @@ msgid "quickest"
 msgstr "найшвидші"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Quickest (seconds)"
 msgstr "Найшвидше (секунди)"
 
@@ -9239,6 +9266,7 @@ msgstr "Той самий"
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PowerSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
@@ -9764,6 +9792,7 @@ msgid "Slots:"
 msgstr "Слоти:"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Slowest (seconds)"
 msgstr "Найповільніше (секунди)"
 
@@ -9960,8 +9989,8 @@ msgstr "запускати друк із менеджера, з партіями
 msgid "Start anyway, during the block"
 msgstr "Все одно запустити під час блокування"
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "Start cost"
 msgstr "Вартість запуску"
 
@@ -9969,8 +9998,8 @@ msgstr "Вартість запуску"
 msgid "Start from"
 msgstr "Почати з"
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Start mesh time (minutes)"
 msgstr "Час сітки на старті (хвилини)"
 
@@ -10724,8 +10753,8 @@ msgid "The host board is throttling"
 msgstr "Плата хоста знижує частоту (тротлінг)"
 
 #: src/features/settings/SchedulerSettings.tsx
-msgid "The icons beside a name show where the setting can be changed: the farm, a location, a place or a printer. A lower level overrides a higher one."
-msgstr "Значки біля назви показують, де можна змінити налаштування: ферма, локація, місце чи принтер. Нижчий рівень має перевагу над вищим."
+msgid "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
+msgstr "Значки біля назви показують, де можна змінити налаштування: від усієї ферми до окремого принтера чи людини. Нижчий рівень має перевагу над вищим."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key is shown only now. If you lose it, replace it; the address stays the same."
@@ -11974,6 +12003,7 @@ msgid "Time to arrive after “I’m going” (minutes)"
 msgstr "Час дістатися після «Я йду» (хвилини)"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Time to change a spool"
 msgstr "Час на заміну котушки"
 
@@ -12475,6 +12505,7 @@ msgid "Visit tolerance (minutes)"
 msgstr "Допуск обходу (хвилини)"
 
 #: src/features/account/AccountView.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Visits"
 msgstr "Обходи"
 

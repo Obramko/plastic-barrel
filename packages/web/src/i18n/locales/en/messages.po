@@ -1529,8 +1529,8 @@ msgstr "A printer elsewhere still uses a power source of this location. Give it 
 msgid "A printer is printing this file. Try again after the print."
 msgstr "A printer is printing this file. Try again after the print."
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A printer less"
 msgstr "A printer less"
 
@@ -1543,8 +1543,8 @@ msgstr "a printer model"
 msgid "A printer model or a printer cannot have its own value for this setting."
 msgstr "A printer model or a printer cannot have its own value for this setting."
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A printer more"
 msgstr "A printer more"
 
@@ -1602,6 +1602,7 @@ msgstr "A restored role starts with its default permissions and no holders."
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A second less"
 msgstr "A second less"
 
@@ -1609,6 +1610,7 @@ msgstr "A second less"
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "A second more"
 msgstr "A second more"
 
@@ -1678,14 +1680,14 @@ msgid "A token is set."
 msgstr "A token is set."
 
 #: src/features/power/PowerSourcesPanel.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "A unit less"
 msgstr "A unit less"
 
 #: src/features/power/PowerSourcesPanel.tsx
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "A unit more"
 msgstr "A unit more"
 
@@ -2417,8 +2419,8 @@ msgstr "Bed level check"
 msgid "Bed measurements may run inside it"
 msgstr "Bed measurements may run inside it"
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Bed pre-heat time (minutes)"
 msgstr "Bed pre-heat time (minutes)"
 
@@ -2868,6 +2870,10 @@ msgstr "Clear the search"
 #: src/features/walk/SlideActions.tsx
 msgid "Cleared"
 msgstr "Cleared"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Clearing"
+msgstr "Clearing"
 
 #: src/features/notifications/kinds.tsx
 msgid "Clearing hold changed"
@@ -5058,6 +5064,10 @@ msgstr "How long a measurement stays current before the next controlled one is d
 msgid "How long a person takes to clear one printer. Some people are faster, so it is a range."
 msgstr "How long a person takes to clear one printer. Some people are faster, so it is a range."
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "How long a person takes to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
+msgstr "How long a person takes to swap a spool, from the quickest to the slowest; the scheduler plans a runout around it."
+
 #: src/features/settings/texts.ts
 msgid "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
 msgstr "How long a print cools on the bed after it ends before it is ready to clear. The next visit and its reminders wait for it. 0 turns cooling off."
@@ -5142,7 +5152,7 @@ msgstr "How many units of start cost may heat at once. Most printers take 1."
 msgid "How much is left is not known. The scheduler assumes there is enough."
 msgstr "How much is left is not known. The scheduler assumes there is enough."
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "How much of its power source a printer takes while its bed heats; a big printer may take 2."
 msgstr "How much of its power source a printer takes while its bed heats; a big printer may take 2."
 
@@ -7986,6 +7996,10 @@ msgstr "Parts in one kit"
 msgid "Parts of the file settings"
 msgstr "Parts of the file settings"
 
+#: src/features/settings/PowerSettings.tsx
+msgid "Parts of the power settings"
+msgstr "Parts of the power settings"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
 msgstr "parts only"
@@ -8284,11 +8298,19 @@ msgstr "Power device"
 msgid "Power outage"
 msgstr "Power outage"
 
+#: src/features/settings/PowerSettings.tsx
+msgid "Power settings"
+msgstr "Power settings"
+
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/power/PrinterPower.tsx
 msgid "Power source"
 msgstr "Power source"
+
+#: src/features/settings/PowerSettings.tsx
+msgid "Power sources"
+msgstr "Power sources"
 
 #: src/features/printing/StartOverrides.tsx
 msgid "Power: the {source} source has a free slot."
@@ -8417,6 +8439,10 @@ msgstr "Print paused: filament stuck"
 #: src/features/notifications/kinds.tsx
 msgid "Print paused: out of filament"
 msgstr "Print paused: out of filament"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Print start"
+msgstr "Print start"
 
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
@@ -8781,6 +8807,7 @@ msgid "quickest"
 msgstr "quickest"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Quickest (seconds)"
 msgstr "Quickest (seconds)"
 
@@ -9239,6 +9266,7 @@ msgstr "Same"
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PowerSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
@@ -9764,6 +9792,7 @@ msgid "Slots:"
 msgstr "Slots:"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Slowest (seconds)"
 msgstr "Slowest (seconds)"
 
@@ -9960,8 +9989,8 @@ msgstr "start a print from the manager, with its batches and spool"
 msgid "Start anyway, during the block"
 msgstr "Start anyway, during the block"
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PowerSettings.tsx
 msgid "Start cost"
 msgstr "Start cost"
 
@@ -9969,8 +9998,8 @@ msgstr "Start cost"
 msgid "Start from"
 msgstr "Start from"
 
-#: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Start mesh time (minutes)"
 msgstr "Start mesh time (minutes)"
 
@@ -10724,8 +10753,8 @@ msgid "The host board is throttling"
 msgstr "The host board is throttling"
 
 #: src/features/settings/SchedulerSettings.tsx
-msgid "The icons beside a name show where the setting can be changed: the farm, a location, a place or a printer. A lower level overrides a higher one."
-msgstr "The icons beside a name show where the setting can be changed: the farm, a location, a place or a printer. A lower level overrides a higher one."
+msgid "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
+msgstr "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key is shown only now. If you lose it, replace it; the address stays the same."
@@ -11974,6 +12003,7 @@ msgid "Time to arrive after “I’m going” (minutes)"
 msgstr "Time to arrive after “I’m going” (minutes)"
 
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Time to change a spool"
 msgstr "Time to change a spool"
 
@@ -12475,6 +12505,7 @@ msgid "Visit tolerance (minutes)"
 msgstr "Visit tolerance (minutes)"
 
 #: src/features/account/AccountView.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Visits"
 msgstr "Visits"
 

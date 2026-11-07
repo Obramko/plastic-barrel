@@ -22,6 +22,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
+import type { ExternalServiceSection } from './settingsTabs.ts';
 import { TelegramBot } from './TelegramBot.tsx';
 
 type ServicesBody =
@@ -676,12 +677,14 @@ function PrinterChecks({ printers }: { printers: ServicesBody['printers'] }) {
   );
 }
 
-type Section = 'spoolman' | 'github' | 'telegram';
-
 /** Farm settings > External services (decision 19): the programs the farm talks to. */
-export function ExternalServices() {
+export function ExternalServices({
+  initialSection = 'spoolman',
+}: {
+  initialSection?: ExternalServiceSection | undefined;
+}) {
   const { t } = useLingui();
-  const [section, setSection] = useState<Section>('spoolman');
+  const [section, setSection] = useState<ExternalServiceSection>(initialSection);
   return (
     <SectionList
       label={t`External services`}

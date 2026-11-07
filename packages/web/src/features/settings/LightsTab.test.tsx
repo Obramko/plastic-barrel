@@ -229,15 +229,17 @@ describe('the Lights tab of the farm settings', () => {
     renderAt('/settings', fetch);
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Farm settings' });
-    const tolerance = within(form).getByRole('textbox', { name: 'Visit tolerance (minutes)' });
-    await user.clear(tolerance);
-    await user.type(tolerance, '35');
+    const offline = within(form).getByRole('textbox', {
+      name: 'Report a lost connection after (minutes)',
+    });
+    await user.clear(offline);
+    await user.type(offline, '7');
     await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: '/api/settings/farm',
-        body: { visitToleranceMin: 35 },
+        body: { offlineNotifyMin: 7 },
       }),
     );
   });

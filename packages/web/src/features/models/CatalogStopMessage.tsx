@@ -21,6 +21,12 @@ export function TokenHelpLink() {
   );
 }
 
+/** Where the farm's GitHub token is set. */
+const TOKEN_SETTINGS = {
+  to: '/settings',
+  search: { tab: 'external-services', section: 'github' },
+} as const;
+
 /**
  * What happened when the printer database stopped answering, and what to do: wait until the limit
  * resets, add a GitHub token in Farm settings, or fix the token (spec 4.12.5).
@@ -36,7 +42,7 @@ export function CatalogStopMessage({ stop }: { stop: CatalogStop }) {
           <Trans>GitHub refused the farm’s GitHub token, so nothing could be read.</Trans>{' '}
           {mayChangeSettings ? (
             <Trans>
-              Replace or remove it in <Link to="/settings">Farm settings</Link>.
+              Replace or remove it in <Link {...TOKEN_SETTINGS}>Farm settings</Link>.
             </Trans>
           ) : (
             <Trans>Ask someone who manages the farm settings to replace or remove it.</Trans>
@@ -82,7 +88,7 @@ export function CatalogStopMessage({ stop }: { stop: CatalogStop }) {
             {mayChangeSettings ? (
               <Trans>
                 A GitHub token raises the limit to 5,000 an hour. Add one in{' '}
-                <Link to="/settings">Farm settings</Link>.
+                <Link {...TOKEN_SETTINGS}>Farm settings</Link>.
               </Trans>
             ) : (
               <Trans>
