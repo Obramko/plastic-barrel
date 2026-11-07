@@ -6,6 +6,7 @@
 
 import type { RunOverrides, RunSlot } from '../printing/run.ts';
 import type { AllocationLine } from '../production/order-book.ts';
+import type { VisitValues } from '../visit.ts';
 
 /** How the idle-versus-priority rule walks the options (scheduler spec 6.3, 12.1). */
 export type SwapStrategy = 'step_by_step' | 'cheapest_saving' | 'priority_only';
@@ -119,7 +120,7 @@ export interface SchedulerQueue {
   printerIds: string[];
 }
 
-/** What a busy printer prints, for rounds and same-part rounds (spec 4.2.4). From M2b. */
+/** What a busy printer prints, for visits and same-part visits (spec 4.2.4). From M2b. */
 export interface RunningPrint {
   printerId: string;
   plateId: string | null;
@@ -187,7 +188,7 @@ export interface WeeklyStretch {
 
 /**
  * A span during which someone is at a location and can clear plates (scheduler spec 4.1). `userId`
- * null is the location's staffed hours: "someone", with the farm's round values (H3).
+ * null is the location's staffed hours: "someone", with the farm's visit values (H3).
  */
 export interface Presence {
   locationId: string;
@@ -209,28 +210,32 @@ export type PresenceChange =
   | { kind: 'not_coming'; userId: string | null; locationId: string; from: Date; to: Date }
   | { kind: 'coming'; userId: string; locationId: string; from: Date; to: Date };
 
-/** How rounds are spaced and how long a round's actions take (scheduler spec 4.3, H13). */
-export interface RoundValues {
-  /** The shortest time between two rounds inside a stretch of presence. */
-  intervalS: number;
-  /** How long a round may wait for a print that ends just after it. */
-  toleranceS: number;
-  /** The longest time a person needs to clear one printer; start planning uses the longest. */
-  clearMaxS: number;
+export type { VisitValues };
+
+/** The values of the planner, and how long a spool change takes (scheduler spec 4.3, H13). */
+export type EngineValues = VisitValues & {
   /** The longest time a person needs to change a spool. */
   spoolChangeMaxS: number;
-}
+};
 
-/**
- * A planned visit at one location (spec 3.12, scheduler spec 4.3). A print that ends by `latestAt`
- * is cleared at this round, at `at` or when it ends, whichever is later.
- */
-export interface Round {
+/** A planned visit at one location (spec 3.12, scheduler spec 4.3). */
+export interface SchedulerVisit {
   locationId: string;
+  opensAt: Date;
+  /** When the person is called: the visit's time; every clear time of the visit follows it. */
   at: Date;
+  windowEndsAt: Date | null;
+  /** The last ready time the visit can take (`PlannedVisit.latestAt`). */
   latestAt: Date;
-  /** The people present when the round begins; empty for a round of the staffed hours (H33). */
+  /** The people present at `at`; empty for the staffed hours (H33). */
   userIds: string[];
+  /** What the person does, in walk order. */
+  printers: Array<{
+    printerId: string;
+    action: 'clear' | 'spool_change';
+    readyAt: Date;
+    doneAt: Date;
+  }>;
 }
 
 /** How a print block behaves (scheduler spec 5.3). New prints never start inside a block. */
@@ -363,7 +368,7 @@ export type SchedulerPrinterState =
   | { kind: 'ready' }
   /** Printing, or paused for a spool swap (H13). `parts` are what the plate on it yields. */
   | { kind: 'busy'; endsAt: Date; plateId: string | null; parts: string[]; paused: boolean }
-  /** A bed measurement runs (bed level): busy for the rounds, never ready. */
+  /** A bed measurement runs (bed level): busy for the visits, never ready. */
   | { kind: 'measuring'; endsAt: Date }
   /**
    * A start decided earlier (scheduler spec 3.5). Until pre-heat begins a later run may change it;
@@ -398,6 +403,8 @@ export type SchedulerPrinterState =
         | 'cooling'
         | 'heating_by_hand'
         | 'error';
+      /** When a plate to clear or a check needs a person: a visit takes it, a print does not. */
+      readyAt?: Date;
     };
 
 /** A printer as the engine sees it. */
@@ -445,9 +452,9 @@ export interface SchedulerInput {
   powerHolds: PowerHold[];
   /** Expanded to the replay horizon (I11); people without printers.operate are left out (I13). */
   presence: Presence[];
-  /** Each person's own round values and name, by user id; values they leave out come from the farm. */
-  people: Record<string, Partial<RoundValues> & { name: string }>;
-  farmValues: RoundValues;
+  /** Each person's own visit values and name, by user id; values they leave out come from the farm. */
+  people: Record<string, Partial<EngineValues> & { name: string }>;
+  farmValues: EngineValues;
   /** The last visit per location id. */
   lastVisitAt: Record<string, Date | null>;
   /** Each location's time zone, by location id. */
@@ -472,8 +479,8 @@ export interface FollowUp {
   heatAt: Date;
   endsAt: Date;
   clearAt: Date | null;
-  /** When the round that clears it begins, or null after the last known round. */
-  roundAt: Date | null;
+  /** When the visit that clears it is called, or null after the last known window. */
+  visitAt: Date | null;
   idleS: number;
 }
 
@@ -497,17 +504,19 @@ export interface Option {
   /** When the spool is expected to run out mid-print, or null. */
   runoutAt: Date | null;
   endsAt: Date;
-  /** The round that clears it, or null when it ends after the last known round. */
+  /** When it is cleared, its place in the walk included; null after the last known window. */
   clearAt: Date | null;
-  /** When the round that clears it begins, or null after the last known round. */
-  roundAt: Date | null;
+  /** When the visit that clears it is called, or null after the last known window. */
+  visitAt: Date | null;
   /** Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
   idleS: number;
   followUp: FollowUp | null;
   /** What the choice compares: `idleS` plus the follow-up's idle time. */
   costS: number;
-  /** Another printer finishes the same part in the same round (spec 4.3.16). */
-  samePartInRound: boolean;
+  /** The last ready time that visit can take: anything ready by then belongs to it. */
+  visitLatestAt: Date | null;
+  /** Another printer finishes the same part in the same visit (spec 4.3.16). */
+  samePartInVisit: boolean;
   /** Parts the allocation gives to no order (spec 4.3.6, scheduler spec 9.2). */
   surplus: number;
   /** Why a person must confirm a start of this plate, apart from blocks (M2a plan R24). */
@@ -522,7 +531,7 @@ export type Rule =
   | 'priority'
   /** A lower-priority option saved at least the printer's threshold of idle time. */
   | 'idle_swap'
-  /** A lower-priority option went first for free: the plate it passed over still clears at the same round. */
+  /** A lower-priority option went first for free: the plate it passed over is still taken by the same visit. */
   | 'free_swap'
   /** An order whose forecast misses its deadline went first. */
   | 'deadline'

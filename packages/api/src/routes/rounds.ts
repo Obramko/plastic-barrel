@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type FarmRuntime, type RoundForecast, roundForecast } from '@plastic-barrel/core';
+import { type FarmRuntime, type ForecastVisit, visitForecast } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import type { SchedulerInputs } from '../scheduler-input.ts';
@@ -57,15 +57,25 @@ export const RoundForecastSchema = Type.Object({
   computedAt: DateTime,
 });
 
-/** The forecast of the rounds and whether a clearing hold calls them off. */
-export type ForecastOut = RoundForecast & { onHold: boolean };
+/** The planned visits under their old name, and whether a clearing hold calls them off. */
+export interface ForecastOut {
+  locations: Array<{ locationId: string; rounds: ForecastVisit[] }>;
+  advice: ReturnType<typeof visitForecast>['advice'];
+  onHold: boolean;
+  computedAt: Date;
+}
 
-/** The forecast of the farm's rounds as of now, with the queue not yet part of it. */
+/** The forecast of the farm's visits as of now, with the queue not yet part of it. */
 export async function currentForecast(
   inputs: SchedulerInputs,
   farm: Pick<FarmRuntime, 'hold'>,
 ): Promise<ForecastOut> {
-  return { ...roundForecast(await inputs.build(), []), onHold: farm.hold() !== null };
+  const { locations, ...forecast } = visitForecast(await inputs.build(), []);
+  return {
+    ...forecast,
+    locations: locations.map(({ locationId, visits }) => ({ locationId, rounds: visits })),
+    onHold: farm.hold() !== null,
+  };
 }
 
 /**

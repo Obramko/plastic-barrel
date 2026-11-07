@@ -63,6 +63,15 @@ const plate = (
 
 export const HANDLES = plate('handles', 'Wand handles x4', 195 * MIN, 'handle', 4, []);
 export const MICE = plate('mice', 'Laser mouse shells x8', 90 * MIN, 'mouse-shell', 8, []);
+/** Not on the example's list: a shorter plate of the same part, for tests of ending together. */
+export const MICE_SHORT = plate(
+  'mice-short',
+  'Laser mouse shells, fast',
+  60 * MIN,
+  'mouse-shell',
+  8,
+  [],
+);
 export const POST = plate('post', 'Scratching post base', 600 * MIN, 'post-base', 1, ['large']);
 
 const order = (
@@ -158,7 +167,14 @@ export function workedExample(now: Date = WORKED_EXAMPLE_NOW): SchedulerInput {
       present(exampleTime('08:00', 1), exampleTime('20:00', 1)),
     ],
     people: { whiskers: { name: 'Whiskers' } },
-    farmValues: { intervalS: 90 * MIN, toleranceS: 20 * MIN, clearMaxS: 0, spoolChangeMaxS: 300 },
+    farmValues: {
+      intervalS: 90 * MIN,
+      toleranceS: 20 * MIN,
+      idleAllowance: 0,
+      clearMinS: 0,
+      clearMaxS: 0,
+      spoolChangeMaxS: 300,
+    },
     lastVisitAt: { farm: null },
     zones: { farm: WORKED_EXAMPLE_ZONE },
     farmZone: WORKED_EXAMPLE_ZONE,

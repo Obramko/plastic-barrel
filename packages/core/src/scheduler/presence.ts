@@ -200,7 +200,7 @@ export function onShift(
 
 /**
  * Whether the location has any schedule to go on (H5): staffed hours, a person's weekly schedule,
- * an exception or an announced change. Without any, its schedule is unknown: no rounds.
+ * an exception or an announced change. Without any, its schedule is unknown: no visits.
  */
 export function hasPresenceData(input: ScheduleInput): boolean {
   return (

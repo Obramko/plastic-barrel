@@ -6,6 +6,7 @@ import type {
   DecideOptions,
   Decision,
   Dispatcher,
+  EngineValues,
   MeasureDecision,
   MeasurementNeed,
   Option,
@@ -16,8 +17,6 @@ import type {
   PresenceChange,
   PrintBlock,
   PrintBlockPolicy,
-  Round,
-  RoundValues,
   RunningPrint,
   RunoutAdvice,
   SchedulerInput,
@@ -25,6 +24,7 @@ import type {
   SchedulerPlate,
   SchedulerPrinter,
   SchedulerQueue,
+  SchedulerVisit,
   SkippedPlate,
   Spool,
   StartDecision,
@@ -67,9 +67,11 @@ const queue = {
 const values = {
   intervalS: 5400,
   toleranceS: 1200,
+  idleAllowance: 0,
+  clearMinS: 15,
   clearMaxS: 90,
   spoolChangeMaxS: 300,
-} satisfies RoundValues;
+} satisfies EngineValues;
 
 const policy = {
   overrunMin: 30,
@@ -144,11 +146,12 @@ const option = {
   runoutAt: null,
   endsAt: at('2026-10-31T03:10:00Z'),
   clearAt: at('2026-10-31T07:00:00Z'),
-  roundAt: at('2026-10-31T07:00:00Z'),
+  visitAt: at('2026-10-31T07:00:00Z'),
+  visitLatestAt: at('2026-10-31T07:20:00Z'),
   idleS: 13_800,
   followUp: null,
   costS: 13_800,
-  samePartInRound: false,
+  samePartInVisit: false,
   surplus: 0,
   confirmationReasons: [],
 } satisfies Option;
@@ -168,12 +171,15 @@ describe('the scheduler model', () => {
       from: at('2026-10-31T00:00:00Z'),
       to: at('2026-11-01T00:00:00Z'),
     } satisfies PresenceChange;
-    const round = {
+    const visit = {
       locationId: 'farm',
+      opensAt: at('2026-10-30T19:00:00Z'),
       at: at('2026-10-30T19:00:00Z'),
+      windowEndsAt: at('2026-10-30T19:20:00Z'),
       latestAt: at('2026-10-30T19:20:00Z'),
       userIds: [],
-    } satisfies Round;
+      printers: [],
+    } satisfies SchedulerVisit;
     const stretch = {
       from: at('2026-10-30T21:00:00Z'),
       to: null,
@@ -266,7 +272,7 @@ describe('the scheduler model', () => {
 
     expect(decisions.map((decision) => decision.kind)).toEqual(['start', 'wait', 'measure']);
     expect(input.printers[1]?.state.kind).toBe('measuring');
-    expect([round.userIds, advice.advice, running.plateId, options.lookahead]).toEqual([
+    expect([visit.userIds, advice.advice, running.plateId, options.lookahead]).toEqual([
       [],
       'none',
       null,

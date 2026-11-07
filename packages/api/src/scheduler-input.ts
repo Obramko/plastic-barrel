@@ -1,15 +1,17 @@
 import {
   type Clock,
+  type EngineValues,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
   type Presence,
   type PrinterView,
-  type RoundValues,
   type SchedulerInput,
   type SchedulerPrinter,
   type SchedulerPrinterState,
   type Settings,
+  waitingReadyAt,
+  waitsForPerson,
   zoneOf,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
@@ -40,11 +42,13 @@ interface Stored {
   farm: Settings;
 }
 
-/** Round values in seconds, from a person's or the farm's settings. */
-function roundValuesOf(settings: Settings): RoundValues {
+/** Visit values in seconds, from a person's or the farm's settings. */
+function valuesOf(settings: Settings): EngineValues {
   return {
     intervalS: settings.visitIntervalMin * 60,
     toleranceS: settings.visitToleranceMin * 60,
+    idleAllowance: settings.visitIdleAllowance,
+    clearMinS: settings.clearMinS,
     clearMaxS: settings.clearMaxS,
     spoolChangeMaxS: settings.spoolChangeMaxS,
   };
@@ -55,7 +59,7 @@ function roundValuesOf(settings: Settings): RoundValues {
  * has paused still ends and needs a person, so it counts as busy; the queue leaves it alone either
  * way. A running bed measurement (`measuring`) has no field in the printer view yet.
  */
-export function stateOf(view: PrinterView): SchedulerPrinterState {
+export function stateOf(view: PrinterView, now: Date): SchedulerPrinterState {
   if (view.mode === 'out_of_service') return { kind: 'unavailable', reason: 'out_of_service' };
   const busy = (paused: boolean): SchedulerPrinterState => ({
     kind: 'busy',
@@ -64,6 +68,12 @@ export function stateOf(view: PrinterView): SchedulerPrinterState {
     parts: [],
     paused,
   });
+  /** The printer sits out, and a plate to clear or a check needs a person since then. */
+  const waits = (reason: 'manual' | 'needs_check' | 'not_cleared'): SchedulerPrinterState => ({
+    kind: 'unavailable',
+    reason,
+    readyAt: waitingReadyAt(view, now),
+  });
   // `heating` also covers a print that has not moved yet while its heaters warm up: that one runs.
   const printing =
     view.state === 'printing' ||
@@ -71,16 +81,16 @@ export function stateOf(view: PrinterView): SchedulerPrinterState {
   if (view.mode === 'manual') {
     if (printing) return busy(false);
     if (view.state === 'paused') return busy(true);
-    return { kind: 'unavailable', reason: 'manual' };
+    return waitsForPerson(view) ? waits('manual') : { kind: 'unavailable', reason: 'manual' };
   }
   if (view.state === 'offline') return { kind: 'unavailable', reason: 'offline' };
-  if (view.needsCheck !== null) return { kind: 'unavailable', reason: 'needs_check' };
+  if (view.needsCheck !== null) return waits('needs_check');
   if (printing) return busy(false);
   switch (view.state) {
     case 'paused':
       return busy(true);
     case 'awaiting_clear':
-      return { kind: 'unavailable', reason: 'not_cleared' };
+      return waits('not_cleared');
     case 'heating':
       return { kind: 'unavailable', reason: 'heating_by_hand' };
     case 'error':
@@ -199,7 +209,7 @@ export class SchedulerInputs {
     }
     const people: SchedulerInput['people'] = {};
     for (const [userId, name] of names) {
-      people[userId] = { name, ...roundValuesOf(await settings.effective(userId)) };
+      people[userId] = { name, ...valuesOf(await settings.effective(userId)) };
     }
     return { builtAt: now, locationIds, presence, recentPresence, people, farm };
   }
@@ -238,7 +248,7 @@ export class SchedulerInputs {
       startMeshS: farm.startMeshMin * 60,
       coolingS: view.coolingS,
       spool: null,
-      state: stateOf(view),
+      state: stateOf(view, now),
       settings: {
         swapThresholdS: farm.swapThresholdMin * 60,
         swapStrategy: farm.swapStrategy,
@@ -257,7 +267,7 @@ export class SchedulerInputs {
       powerHolds: [],
       presence: stored.presence,
       people: stored.people,
-      farmValues: roundValuesOf(farm),
+      farmValues: valuesOf(farm),
       lastVisitAt,
       zones,
       farmZone: farm.timeZone,

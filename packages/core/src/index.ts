@@ -38,9 +38,23 @@ export * from './settings.ts';
 export * from './temperatures.ts';
 export {
   dueReminder,
+  type NearMiss,
+  nearMisses,
   nextVisits,
+  type PlannedPrinter,
+  type PlannedVisit,
+  type PlanOptions,
+  planVisits,
+  type ReadyAction,
+  type ReadyEntry,
+  readyEntriesOf,
+  type Span,
   type Visit,
   type VisitOptions,
   type VisitPlan,
   type VisitPrinter,
+  type VisitsPlan,
+  type VisitValues,
+  waitingReadyAt,
+  waitsForPerson,
 } from './visit.ts';

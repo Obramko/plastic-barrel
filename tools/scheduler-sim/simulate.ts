@@ -9,13 +9,13 @@ import {
   nextAtRisk,
   type Presence,
   type PresenceChange,
-  type Round,
-  roundsFor,
+  type ReadyEntry,
   type SchedulerInput,
   type SchedulerOrder,
   type SchedulerPlate,
   type SchedulerPrinter,
   type SwapStrategy,
+  visitsFor,
 } from '@plastic-barrel/core';
 import type { Scenario } from './scenario.ts';
 
@@ -62,10 +62,10 @@ export interface Metrics {
   /** Printer-hours spent cleared with nothing it could print. */
   noWorkHours: number;
   prints: number;
-  /** Rounds at which someone cleared at least one printer. */
-  rounds: number;
-  /** Those rounds per person present at them; a shared round counts for each. */
-  roundsByOperator: Record<string, number>;
+  /** Visits at which someone cleared at least one printer. */
+  visits: number;
+  /** Those visits per person present at them; a shared visit counts for each. */
+  visitsByOperator: Record<string, number>;
   /** Reserved plates the scheduler changed before their pre-heat began. */
   changedReservations: number;
   /** Printer-hours printing inside a block past its overrun: prints that ran longer than expected. */
@@ -95,7 +95,7 @@ interface Job {
   spoolAfterG: number;
   /** Reserved after a block that does not start by itself: it waits for a start confirmation. */
   awaitsConfirmation: boolean;
-  /** When the printer began to need someone to confirm it, which calls a round. */
+  /** When the printer began to need someone to confirm it, which calls a visit. */
   calledAt: number | null;
   confirmedAt: number | null;
 }
@@ -127,11 +127,11 @@ function random(seed: number): () => number {
 
 /**
  * Replays a scenario minute by minute. Printers finish, whoever is present clears them at the
- * rounds, and whenever a printer becomes ready or someone announces a presence change, the engine
+ * visits, and whenever a printer becomes ready or someone announces a presence change, the engine
  * decides again for every ready printer and every reservation not yet heating, after the deadline
  * forecast has said which orders are at risk. Print times scatter around the estimate, so the plan
  * drifts the way a real one does. A plate that waits for a start confirmation after a block gets
- * it from the person at the first round after the block ends; until then the printer counts as
+ * it from the person at the first visit after the block ends; until then the printer counts as
  * idle.
  */
 export function simulate(
@@ -147,10 +147,6 @@ export function simulate(
   // What really happens, and what the scheduler believes.
   let actual: Presence[] = scenario.presence;
   let planned: Presence[] = scenario.presence;
-  // Real rounds follow the real finishes: prints that ended and spools that ran out.
-  const finishes: number[] = [];
-  let actualRounds: Round[] = [];
-  let roundsStale = true;
   let lastVisit: number | null = null;
   const pendingChanges = [...(scenario.presenceChanges ?? [])].sort(
     (a, b) => a.at.getTime() - b.at.getTime(),
@@ -175,7 +171,7 @@ export function simulate(
     spoolG: printer.spool?.remainingG ?? farm.fullSpoolG,
   }));
   const peaks = new Map(farm.powerSources.map((s) => [s.id, 0]));
-  const clearedRounds = new Map<number, string[]>();
+  const clearedVisits = new Map<number, string[]>();
   const firstAtRisk: Record<string, Date> = {};
   let atRisk = new Set<string>();
   let idleMin = 0;
@@ -236,6 +232,17 @@ export function simulate(
     }
   };
 
+  /** When the printer needs a person, as a person on the farm can tell. */
+  const readyOf = ({ printer, status, job }: Live): ReadyEntry[] => {
+    if (job === null) return [];
+    const need = (at: number, action: ReadyEntry['action']): ReadyEntry[] => [
+      { id: printer.id, readyAt: date(at), action },
+    ];
+    if (job.calledAt !== null && job.confirmedAt === null) return need(job.calledAt, 'check');
+    if (status === 'awaiting_clear' || status === 'printing') return need(job.endsAt, 'clear');
+    return status === 'paused' && job.runoutAt !== null ? need(job.runoutAt, 'spool_change') : [];
+  };
+
   const inputAt = (t: number): SchedulerInput => ({
     ...farm,
     now: date(t),
@@ -289,7 +296,6 @@ export function simulate(
     while (pendingChanges.length > 0 && (pendingChanges[0]?.at.getTime() ?? Infinity) <= t) {
       const { change } = pendingChanges.shift() as { at: Date; change: PresenceChange };
       actual = applyPresenceChange(actual, change, date(t), DROP_IN_S);
-      roundsStale = true;
       if (strategy.hearsChanges ?? true) {
         planned = applyPresenceChange(planned, change, date(t), DROP_IN_S);
         changed = true;
@@ -311,38 +317,28 @@ export function simulate(
       ) {
         // The block is over and the plate needs someone to confirm its start.
         job.calledAt = t;
-        finishes.push(t);
-        roundsStale = true;
       }
       if (entry.status === 'heating' && t >= job.printAt) startPrint(entry, job, t);
       if (entry.status === 'printing' && job.runoutAt !== null && t >= job.runoutAt) {
         entry.status = 'paused';
         runouts += 1;
-        finishes.push(t);
-        roundsStale = true;
       }
       if (entry.status === 'printing' && t >= job.endsAt) {
         finish(entry, job, t);
-        finishes.push(t);
-        roundsStale = true;
       }
     }
-    if (roundsStale) {
-      actualRounds = roundsFor({
-        presence: actual,
-        farmValues: farm.farmValues,
-        people: farm.people,
-        finishes: finishes.map(date),
-        lastVisitAt: null,
-        now: scenario.start,
-      });
-      roundsStale = false;
-    }
-
-    const round = actualRounds.find((r) => r.at.getTime() <= t && t <= r.latestAt.getTime());
-    if (round !== undefined) {
+    // Real visits follow the plan of what really waits and of the prints about to end.
+    const visit = visitsFor({
+      presence: actual,
+      farmValues: farm.farmValues,
+      people: farm.people,
+      ready: live.flatMap(readyOf),
+      lastVisitAt: lastVisit === null ? null : date(lastVisit),
+      now: date(t),
+    })?.[0];
+    if (visit !== undefined && visit.at.getTime() <= t) {
       const served = (): void => {
-        clearedRounds.set(round.at.getTime(), round.userIds);
+        clearedVisits.set(t, visit.userIds);
         lastVisit = t;
       };
       for (const entry of live) {
@@ -461,9 +457,9 @@ export function simulate(
     }
   }
 
-  const roundsByOperator: Record<string, number> = {};
-  for (const ids of clearedRounds.values()) {
-    for (const id of ids) roundsByOperator[id] = (roundsByOperator[id] ?? 0) + 1;
+  const visitsByOperator: Record<string, number> = {};
+  for (const ids of clearedVisits.values()) {
+    for (const id of ids) visitsByOperator[id] = (visitsByOperator[id] ?? 0) + 1;
   }
   return {
     strategy: strategy.name,
@@ -471,8 +467,8 @@ export function simulate(
     startWaitHours: startWaitMin / 60,
     noWorkHours: noWorkMin / 60,
     prints,
-    rounds: clearedRounds.size,
-    roundsByOperator,
+    visits: clearedVisits.size,
+    visitsByOperator,
     changedReservations,
     pastOverrunHours: pastOverrunMin / 60,
     blockedHours: blockedMin / 60,

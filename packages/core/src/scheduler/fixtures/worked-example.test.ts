@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countsOf } from '../candidates.ts';
-import { roundsFor } from '../rounds.ts';
+import { visitsFor } from '../visits.ts';
 import {
   exampleTime,
   HANDLES,
@@ -65,24 +65,26 @@ describe('the worked example', () => {
     expect(fitting(['small'])).toEqual([HANDLES, MICE]);
     expect(fitting(['large'])).toEqual([HANDLES, MICE, POST]);
 
-    // 10.2: the rounds that matter are at 20:00, 22:00 (lasting to 23:00) and 08:00.
+    // 10.2: the visits that matter are at 22:00 and 08:00, and the window of 22:00 lasts to 23:00.
     expect(input.farmValues).toMatchObject({
       intervalS: 90 * MIN,
       toleranceS: 20 * MIN,
       clearMaxS: 0,
     });
-    const rounds = roundsFor({
+    const visits = visitsFor({
       presence: input.presence,
       farmValues: input.farmValues,
       people: {},
-      finishes: [],
+      ready: [
+        { id: 'ginger', readyAt: exampleTime('21:40'), action: 'clear' },
+        { id: 'luna', readyAt: exampleTime('06:20', 1), action: 'clear' },
+      ],
       lastVisitAt: null,
       now: WORKED_EXAMPLE_NOW,
     });
-    expect(rounds.slice(0, 3).map((round) => [round.at, round.latestAt])).toEqual([
-      [exampleTime('20:00'), exampleTime('20:20')],
+    expect(visits?.map((visit) => [visit.at, visit.windowEndsAt])).toEqual([
       [exampleTime('22:00'), exampleTime('23:00')],
-      [exampleTime('08:00', 1), exampleTime('08:20', 1)],
+      [exampleTime('08:00', 1), exampleTime('20:00', 1)],
     ]);
   });
 

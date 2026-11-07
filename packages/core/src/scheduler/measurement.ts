@@ -13,15 +13,15 @@ export interface MeasurementPlacement {
   /** The chosen plate belongs to an order whose forecast misses its deadline. */
   deadlineAtRisk: boolean;
   /**
-   * Whether the plate played after the measurement is still cleared at the round that would clear
+   * Whether the plate played after the measurement is still cleared at the visit that would clear
    * it anyway; null when nothing follows (a printer with nothing to print).
    */
-  sameRound: boolean | null;
+  sameVisit: boolean | null;
 }
 
 /**
  * Whether a due measurement goes first (scheduler spec 3.4 step 5, bed level 6.2 to 6.7). It fills
- * free time only: it is placed when the plate after it still reaches the same round. It never goes
+ * free time only: it is placed when the plate after it still reaches the same visit. It never goes
  * in front of an order at risk, never into a block that forbids measurements, and never waits for
  * power. A forced measurement (bed level 6.5) may add idle time, go in front of an order at risk and
  * wait for its power slot; a block that forbids it still stops it.
@@ -40,6 +40,6 @@ export function placeMeasurement(
   );
   if (forbidden) return { skipped: 'block' };
   if (at.getTime() > now.getTime() && !need.forced) return { skipped: 'waiting_for_power' };
-  if (placement.sameRound === false && !need.forced) return { skipped: 'would_add_idle' };
+  if (placement.sameVisit === false && !need.forced) return { skipped: 'would_add_idle' };
   return { placed: { at, endsAt } };
 }

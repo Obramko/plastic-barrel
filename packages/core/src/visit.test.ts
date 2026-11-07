@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from './adapter.ts';
 import type { PrinterView } from './hooks.ts';
 import type { TechnicalState } from './printer.ts';
-import { dueReminder, nextVisits, type VisitOptions } from './visit.ts';
+import {
+  dueReminder,
+  nearMisses,
+  nextVisits,
+  type PlanOptions,
+  planVisits,
+  type ReadyEntry,
+  readyEntriesOf,
+  type Span,
+  type VisitOptions,
+} from './visit.ts';
 
 const now = new Date('2026-10-26T23:43:00Z');
 const MIN = 60;
@@ -711,5 +721,291 @@ describe('dueReminder', () => {
 
   it('has nothing to remind of on a quiet farm', () => {
     expect(remind([], '15:00')).toBeNull();
+  });
+});
+
+describe('readyEntriesOf', () => {
+  it('names what each printer needs, in the order they become ready', () => {
+    const { ready } = readyEntriesOf(
+      [
+        printing('Luna', 10),
+        view('Ginger', 'awaiting_clear'),
+        view('Nala', 'paused'),
+        view('Smokey', 'idle', { needsCheck: { reason: 'print_cancelled' } }),
+      ],
+      now,
+      {},
+    );
+    expect(ready.map((entry) => [entry.id, entry.action])).toEqual([
+      ['Ginger', 'clear'],
+      ['Nala', 'spool_change'],
+      ['Smokey', 'check'],
+      ['Luna', 'clear'],
+    ]);
+  });
+
+  it('keeps a printer under a print block apart', () => {
+    const { ready, blocked } = readyEntriesOf([view('Ginger', 'awaiting_clear')], now, {
+      blocks: { Ginger: { until: null } },
+    });
+    expect(ready).toEqual([]);
+    expect(blocked.map((entry) => entry.id)).toEqual(['Ginger']);
+  });
+});
+
+/** 26 October 2026 at `time`, `days` later; the helpers below read like the plan's examples. */
+const at = (time: string, days = 0) =>
+  new Date(
+    Date.parse(`2026-10-26T${time.length === 5 ? `${time}:00` : time}Z`) + days * 86_400_000,
+  );
+const window = (from: string, to: string, days = 0): Span => ({
+  from: at(from, days),
+  to: at(to, days),
+});
+const entries = (...times: string[]): ReadyEntry[] =>
+  times.map((time, index) => ({ id: `p${index}`, readyAt: at(time), action: 'clear' }));
+const options = (extra: Partial<PlanOptions> = {}): PlanOptions => ({
+  toleranceS: 20 * MIN,
+  intervalS: 0,
+  idleAllowance: 0,
+  clearMinS: 0,
+  clearMaxS: 0,
+  lastVisitAt: null,
+  now: at('00:00'),
+  ...extra,
+});
+const ids = (visit: { printers: { id: string }[] } | undefined) =>
+  visit?.printers.map((printer) => printer.id);
+
+describe('planVisits', () => {
+  it('plans two visits from four ready times with the tolerance and the interval, as nextVisits does', () => {
+    const { visits } = planVisits(
+      entries('20:00', '20:10', '21:30', '21:35'),
+      options({ intervalS: 90 * MIN, lastVisitAt: at('19:00') }),
+    );
+    expect(visits.map((visit) => visit.canGoAt)).toEqual([at('20:10'), at('21:35')]);
+    expect(visits.map((visit) => visit.shouldGoAt)).toEqual([at('20:30'), at('22:00')]);
+  });
+
+  it('a ready time outside every window waits for the next window start', () => {
+    const { visits } = planVisits(
+      entries('06:20'),
+      options({ windows: [window('08:00', '17:00')] }),
+    );
+    expect(visits).toHaveLength(1);
+    expect(visits[0]?.opensAt).toEqual(at('08:00'));
+    expect(visits[0]?.canGoAt).toEqual(at('08:00'));
+    expect(visits[0]?.printers[0]?.effectiveReadyAt).toEqual(at('08:00'));
+    expect(visits[0]?.printers[0]?.doneAt).toEqual(at('08:00'));
+  });
+
+  it('the window end cuts the group (scheduler spec 4.4)', () => {
+    const { visits } = planVisits(
+      entries('22:50', '23:15'),
+      options({ windows: [window('20:00', '23:00'), window('08:00', '17:00', 1)] }),
+    );
+    expect(visits.map((visit) => visit.canGoAt)).toEqual([at('22:50'), at('08:00', 1)]);
+    expect(visits.map(ids)).toEqual([['p0'], ['p1']]);
+  });
+
+  const afternoon = {
+    toleranceS: 45 * MIN,
+    intervalS: 30 * MIN,
+    clearMinS: 15,
+    lastVisitAt: at('14:15'),
+    now: at('16:00'),
+  };
+
+  it("the owner's afternoon: 16:19 and 17:01 make one visit called at 17:00:45", () => {
+    const { visits } = planVisits(
+      entries('16:19', '17:01'),
+      options({ ...afternoon, windows: [window('08:00', '20:00')] }),
+    );
+    expect(visits).toHaveLength(1);
+    expect(visits[0]?.opensAt).toEqual(at('16:19'));
+    expect(visits[0]?.canGoAt).toEqual(at('17:00:45'));
+    expect(visits[0]?.shouldGoAt).toEqual(at('17:00:45'));
+    expect(ids(visits[0])).toEqual(['p0', 'p1']);
+  });
+
+  it('with the window ending at 17:00 the 17:01 printer goes to the next window', () => {
+    const { visits } = planVisits(
+      entries('16:19', '17:01'),
+      options({ ...afternoon, windows: [window('08:00', '17:00'), window('08:00', '17:00', 1)] }),
+    );
+    expect(visits.map((visit) => visit.canGoAt)).toEqual([at('16:19'), at('08:00', 1)]);
+  });
+
+  it('a ready time at the window end is inside it', () => {
+    const { visits } = planVisits(
+      entries('17:00'),
+      options({ windows: [window('08:00', '17:00'), window('08:00', '17:00', 1)] }),
+    );
+    expect(visits[0]?.canGoAt).toEqual(at('17:00'));
+    expect(visits[0]?.windowEndsAt).toEqual(at('17:00'));
+  });
+
+  it('now outside every window: the engine waits, the personal plan does not', () => {
+    const waiting = entries('02:00');
+    const night = { now: at('03:00') };
+    const engine = planVisits(waiting, options({ ...night, windows: [window('08:00', '17:00')] }));
+    expect(engine.visits[0]?.canGoAt).toEqual(at('08:00'));
+    const personal = planVisits(waiting, options(night));
+    expect(personal.visits[0]?.canGoAt).toEqual(at('03:00'));
+  });
+
+  it('a print left waiting past a window goes to the window after it', () => {
+    const { visits } = planVisits(
+      entries('16:00'),
+      options({
+        now: at('09:00', 1),
+        windows: [window('08:00', '17:00'), window('08:00', '17:00', 1)],
+      }),
+    );
+    expect(visits[0]?.canGoAt).toEqual(at('09:00', 1));
+    expect(visits[0]?.windowEndsAt).toEqual(at('17:00', 1));
+  });
+
+  it('the interval never pushes a visit past its window', () => {
+    const { visits } = planVisits(
+      entries('16:55'),
+      options({
+        now: at('16:51'),
+        intervalS: 30 * MIN,
+        lastVisitAt: at('16:50'),
+        windows: [window('08:00', '17:00')],
+      }),
+    );
+    expect(visits[0]?.shouldGoAt).toEqual(at('17:00'));
+  });
+
+  it('the interval counts only inside a window (scheduler spec 4.5, SQ15)', () => {
+    const windows = [window('08:00', '21:30'), window('22:00', '22:20')];
+    const { visits } = planVisits(
+      entries('21:20', '21:50'),
+      options({ intervalS: 90 * MIN, lastVisitAt: at('21:00'), windows }),
+    );
+    expect(visits.map((visit) => visit.shouldGoAt)).toEqual([at('21:30'), at('22:00')]);
+  });
+
+  it('a visit can take ready times up to the tolerance, the window end or its call time', () => {
+    const windows = [window('08:00', '17:00')];
+    const plan = (ready: string, extra: Partial<PlanOptions> = {}) =>
+      planVisits(entries(ready), options({ windows, ...extra })).visits[0]?.latestAt;
+    expect(plan('10:00')).toEqual(at('10:20'));
+    expect(plan('16:50')).toEqual(at('17:00'));
+    expect(plan('10:00', { intervalS: 60 * MIN, lastVisitAt: at('10:00') })).toEqual(at('11:00'));
+  });
+
+  it('the engine counts the interval from the call it expects, not from a time that passed', () => {
+    const ready = entries('10:00', '11:40');
+    const late = { now: at('11:00'), intervalS: 90 * MIN };
+    const engine = planVisits(ready, options({ ...late, windows: [window('08:00', '17:00')] }));
+    expect(engine.visits[1]?.shouldGoAt).toEqual(at('12:30'));
+    expect(planVisits(ready, options(late)).visits[1]?.shouldGoAt).toEqual(at('11:40'));
+  });
+
+  it('a visit also takes a printer ready by its call time', () => {
+    const { visits } = planVisits(
+      entries('10:00', '10:35'),
+      options({ intervalS: 60 * MIN, lastVisitAt: at('10:00') }),
+    );
+    expect(visits).toHaveLength(1);
+    expect(visits[0]?.shouldGoAt).toEqual(at('11:00'));
+    expect(ids(visits[0])).toEqual(['p0', 'p1']);
+  });
+
+  it('the first printer of a group is done at the call time plus the walk', () => {
+    const { visits } = planVisits(
+      entries('16:19', '17:01'),
+      options({ ...afternoon, clearMaxS: 90, windows: [window('08:00', '20:00')] }),
+    );
+    expect(visits[0]?.printers.map((printer) => printer.doneAt)).toEqual([
+      at('17:02:15'),
+      at('17:03:45'),
+    ]);
+  });
+
+  it('a walk starts from now when the call time has passed', () => {
+    const { visits } = planVisits(entries('10:00'), options({ now: at('12:00'), clearMaxS: 90 }));
+    expect(visits[0]?.shouldGoAt).toEqual(at('10:00'));
+    expect(visits[0]?.printers[0]?.doneAt).toEqual(at('12:01:30'));
+  });
+
+  it('valuesAt gives each visit the values in force at its time', () => {
+    const values = options();
+    const { visits } = planVisits(
+      entries('13:00', '13:30', '15:00', '15:50'),
+      options({
+        valuesAt: (time) => ({
+          ...values,
+          toleranceS: (time.getTime() < at('14:00').getTime() ? 20 : 60) * MIN,
+        }),
+      }),
+    );
+    expect(visits.map((visit) => visit.opensAt)).toEqual([at('13:00'), at('13:30'), at('15:00')]);
+    expect(visits.map((visit) => visit.printers.length)).toEqual([1, 1, 2]);
+  });
+
+  it('windows null plans as without windows; an empty list reaches nothing', () => {
+    const ready = entries('10:00');
+    expect(planVisits(ready, options({ windows: null })).visits).toHaveLength(1);
+    const nobody = planVisits(ready, options({ windows: [] }));
+    expect(nobody.visits).toEqual([]);
+    expect(nobody.unreached).toEqual(ready);
+  });
+
+  it('a ready time after the last window is unreached', () => {
+    const { visits, unreached } = planVisits(
+      entries('10:00', '18:00'),
+      options({ windows: [window('08:00', '17:00')] }),
+    );
+    expect(visits.map(ids)).toEqual([['p0']]);
+    expect(unreached.map((entry) => entry.id)).toEqual(['p1']);
+  });
+
+  it("a clearing hold calls nobody and clears nothing in the engine's eyes", () => {
+    const { visits, idleWithinAllowance } = planVisits(
+      entries('10:00', '12:00'),
+      options({ onHold: true, clearMaxS: 90 }),
+    );
+    expect(visits.map((visit) => visit.shouldGoAt)).toEqual([null, null]);
+    expect(visits[0]?.printers[0]?.doneAt).toEqual(at('10:01:30'));
+    expect(idleWithinAllowance).toEqual([]);
+  });
+
+  it('the idle allowance counts no further than the window', () => {
+    const { visits } = planVisits(
+      entries('16:00', '16:00'),
+      options({ idleAllowance: 2, windows: [window('08:00', '17:00')] }),
+    );
+    expect(visits[0]?.shouldGoAt).toBeNull();
+    const across = planVisits(
+      [...entries('16:50'), { id: 'late', readyAt: at('09:00', 1), action: 'clear' }],
+      options({
+        idleAllowance: 1,
+        windows: [window('08:00', '17:00'), window('08:00', '17:00', 1)],
+      }),
+    );
+    expect(across.visits[0]?.shouldGoAt).toBeNull();
+  });
+});
+
+describe('nearMisses', () => {
+  const windows = [window('08:00', '17:00'), window('08:00', '17:00', 1)];
+
+  it("names a printer ready within the tolerance after a window's end", () => {
+    expect(nearMisses(entries('17:01'), windows, 45 * MIN)).toEqual([
+      { id: 'p0', readyAt: at('17:01'), leavesAt: at('17:00'), clearedAt: at('08:00', 1) },
+    ]);
+  });
+
+  it('ignores a printer ready inside a window or long after one', () => {
+    expect(nearMisses(entries('16:30', '19:00'), windows, 45 * MIN)).toEqual([]);
+  });
+
+  it('clearedAt is null past the last window', () => {
+    const [miss] = nearMisses(entries('17:01'), [window('08:00', '17:00')], 45 * MIN);
+    expect(miss?.clearedAt).toBeNull();
   });
 });

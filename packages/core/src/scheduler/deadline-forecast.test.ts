@@ -216,7 +216,7 @@ describe('the deadline forecast with plates for several orders', () => {
         }).format(at);
 
   it('a combined plate brings both orders closer to done in the replay', () => {
-    // Tiger is busy until 21:00 and chooses again at the 22:00 round; by then Luna's "Handle + post
+    // Tiger is busy until 21:00 and chooses again at the 22:00 visit; by then Luna's "Handle + post
     // base" from 20:00 has given the scratching posts their base.
     const input = kitPlates();
     const forecast = forecastDeadlines({

@@ -9,6 +9,6 @@ export * from './measurement.ts';
 export * from './model.ts';
 export * from './power.ts';
 export * from './presence.ts';
-export * from './rounds.ts';
 export * from './spools.ts';
 export * from './time.ts';
+export * from './visits.ts';

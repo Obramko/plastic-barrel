@@ -19,8 +19,8 @@ Automatic bed measurements are designed in the bed level check (`2026-10-27-bed-
 ## 1. Intent
 
 {1.1} A printer that has finished stands idle until someone clears its plate. Operators do other work
-and come in rounds, so a print that ends just after they leave waits for the next round, which at night
-means the next morning.
+and visit the printers from time to time, so a print that ends just after they leave waits for the next
+visit, which at night means the next morning.
 
 {1.2} Today people plan around this by hand: identical parts so that printers finish together, long
 prints to cover the night. The scheduler takes over that planning.
@@ -40,11 +40,11 @@ scheduler never stops a running print.
 | Input | Where it comes from | Used for |
 |---|---|---|
 | Printers: state, mode, tags, queues served, loaded spool, power source and start cost, pre-heat time | adapter, printer settings, Spoolman | who can print what, and when |
-| Busy printers: predicted end and the parts on the plate | ETA (spec 4.2.4) | rounds, same-part rounds |
+| Busy printers: predicted end and the parts on the plate | ETA (spec 4.2.4) | visits, same-part visits |
 | Plates: required tags, material, colour, duration, filament, parts yielded | slicer metadata (spec 4.6.3) | candidates and their cost |
 | Queues and orders: priority, deadline, remaining parts of the open batch | spec 3.9, 3.10, 4.3.13 | priority, demand |
-| Presence: when each person is at the farm | weekly schedules, date exceptions, announced changes (section 4) | rounds, and who each round belongs to |
-| Each person's settings: minimum interval, tolerance, clearing duration per printer | settings cascade, person scale (ADR 0013) | rounds |
+| Presence: when each person is at the farm | weekly schedules, date exceptions, announced changes (section 4) | visits, and who each visit belongs to |
+| Each person's settings: minimum interval, tolerance, clearing duration per printer | settings cascade, person scale (ADR 0013) | visits |
 | Power sources: capacity, and power already held | spec 4.4 | pre-heat slots |
 | Print blocks | farm, location, place and printer (section 5) | what may start, and when |
 | Bed measurements due: the last controlled measurement, its interval and the forced interval, the expected duration | bed level 6.1, 6.5, 8.3 | a measurement in front of a plate (3.4) |
@@ -54,15 +54,16 @@ scheduler never stops a running print.
 
 - `start`: the plate and its allocation, the orders it serves and the parts each gets (9.5), when
   pre-heat begins, when the print is sent, the
-  expected end, the round that clears it, the expected idle time, the plate likely to follow it, and
+  expected end, the visit that clears it, the expected idle time, the plate likely to follow it, and
   the reasons (section 11);
 - `wait`: one reason, such as "no plate matches its tags, loaded filament and queues" or "print block
   until 07:00 (neighbours sleep)";
 - `measure`: a bed measurement (bed level 6.2) on a printer with nothing to print, or a forced one;
   a `start` may also carry a measurement in front of its plate.
 
-{2.3} A second output is the round forecast. It groups the predicted finishes of all printers into
-rounds ("round at 22:00: Luna, Mittens, Socks, Tiger") for the overview and the bots (spec 4.3.12).
+{2.3} A second output is the visit forecast: the planned visits of every location with the printers each
+one clears, in walk order ("visit at 22:00: Luna, Mittens, Socks, Tiger"), for the overview and the bots
+(spec 4.3.12).
 Busy printers show the plate likely to follow, marked as likely and never locked (SQ17).
 
 ## 3. The decision loop
@@ -87,11 +88,11 @@ interface (spec 4.3.9) if the simulation on real history shows it matters.
    order comes from a queue the printer serves, that match its tags and loaded filament (spec 4.3.1),
    each with its allocation (9.5);
 2. finds the earliest power slot for its pre-heat (section 7);
-3. plays every candidate forward: pre-heat, print, a spool swap if the spool runs out, the round that
+3. plays every candidate forward: pre-heat, print, a spool swap if the spool runs out, the visit that
    clears it, then the plate likely to follow (6.6);
 4. ranks the candidates and applies the rule of section 6;
 5. when a bed measurement is due, plays the chosen plate forward again with the measurement in front,
-   and puts the measurement first when the plate still ends in the round that would clear it anyway,
+   and puts the measurement first when the plate still ends in the visit that would clear it anyway,
    so it adds no idle time. A printer with nothing to print measures whenever it is ready. A
    measurement never goes in front of an order whose forecast misses its deadline, and only a forced
    measurement may add idle time (bed level 6.2, 6.3, 6.5);
@@ -115,7 +116,7 @@ finished print (anti-goal 2.3.3).
 {3.7} The selection sits behind one function, `decide(farm, options) → decisions` (spec 4.3.9).
 Ranking plugins (spec 4.5.9) tap a waterfall hook between steps 3 and 4 of 3.4.
 
-## 4. Presence and rounds
+## 4. Presence and visits
 
 {4.1} Presence is a list of stretches when a person is at a location. Each person's weekly schedule and
 date exceptions produce them, and announced changes edit them. Everyone who has presence at a location
@@ -124,11 +125,11 @@ location; the server builds presence only from such people. Covering only some p
 not in M3 (SQ13).
 
 {4.1a} A location also has staffed hours: weekly stretches, with date exceptions, during which someone
-is there without saying who. They count as the presence of "someone" with the farm's round values, and
+is there without saying who. They count as the presence of "someone" with the farm's visit values, and
 people's schedules add to them by union; a person's schedule never narrows them, only a date exception
 on the hours does. A person without a schedule is not on shift and inherits nothing from the hours. A
 location with no staffed hours, no schedules and no announced changes has an unknown schedule: it has
-no rounds, and its reminders go to the group chats only (4.9).
+no visits, and its reminders go to the group chats only (4.9).
 
 {4.2} A change is about one person's presence:
 
@@ -145,38 +146,50 @@ lets a person change anyone's. "Nobody tomorrow" for a whole location is `not_co
 works there and for the location's staffed hours (4.1a), and needs that permission (SQ18). Every way of
 saying "I'll drop by" should ask for how long. Parsing such phrases from free text stays as in spec 4.3.11.
 
-{4.3} Rounds come from the union of everyone's presence. Stretches that overlap or touch merge first,
-so two people on site at 14:00 make one round. The first round of a merged stretch is at its start and
-the last at its end. Between them, rounds follow the predicted finishes and are never closer than the
-minimum interval. There is no fixed grid: a print that is done gets cleared at the next round the
-interval allows (SQ12). A stretch shorter than the interval is one round that lasts the whole stretch:
-someone there from 22:00 to 23:00 clears whatever ends in that hour.
+{4.3} Visits come from the union of everyone's presence. Stretches that overlap or touch merge first into
+windows, so two people on site at 14:00 share one window. A visit exists only when something is ready: a
+plate that cooled, a print paused for a spool, a predicted finish. No visit is made for a window's start,
+for its end or for the minimum interval, and there is no fixed grid. A visit opens at the first ready time
+no visit has taken yet, or at the window's start when that time lies before the window: that is the
+arrival that clears the overnight prints. It takes every ready time within the tolerance after its
+opening and every ready time up to its call time, inside the same window (SQ12).
 
-{4.4} A print is cleared at the first round it can reach. A round waits up to the tolerance for a print
-that ends just after it, but never past the end of its stretch: with someone leaving at 23:00, a print
-ending at 23:15 waits for the morning even with a tolerance of 20 minutes. With a cooling time (spec
-4.1.8), a print counts as ended when it has cooled.
+{4.4} The window's end is a boundary. It cuts the tolerance: with someone leaving at 23:00, a print ending
+at 23:15 waits for the morning even with a tolerance of 20 minutes. A ready time at the end, to the
+second, is still inside the window. A ready time after the last visit a window can hold waits for the
+first visit of the next window, and this is where the near-miss warning of spec 2.1.8 looks. With a
+cooling time (spec 4.1.8), a print counts as ended when it has cooled.
 
-{4.5} The minimum interval applies only inside a merged stretch. Separate visits of different people
-are each a round, however close together (SQ15).
+{4.5} A visit's time is when the person is called, as spec 2.1.8 computes it: the last ready time of the
+group, earlier by the shortest clearing time for each printer ready before it. It is never before the
+opening, never before the last visit or the visit before plus the minimum interval, and never after the
+window's end: where the interval would call someone later than that, they clear on the way out. The
+interval moves visits later and makes none of its own, so a print ready at 14:20 after a visit at 14:15
+with an interval of 30 minutes is cleared at 14:45. The k-th printer of a visit is cleared its place in
+the walk after the visit's time (4.13). The first printer of a group waits for the group, and that wait
+is idle time (section 6). The interval applies only inside a window: separate visits of different people
+need none between them, however close together (SQ15).
 
-{4.6} Each round uses the values of the people on shift. A person who has set no minimum interval or
+{4.6} Each visit uses the values of the people on shift. A person who has set no minimum interval or
 tolerance of their own inherits the farm's through the person scale of the settings cascade (ADR 0013).
-There is no switch between farm and personal values (SQ4). When two people are on site, the round
+There is no switch between farm and personal values (SQ4). When two people are on site, the visit
 follows the smallest minimum interval among them, so the one who comes more often wins (SQ4a). The
 tolerance comes from that same person; when they tie on the interval, the larger tolerance applies
-(D3). Outside an overlap each round uses the values of whoever is there.
+(D3). Outside an overlap each visit uses the values of whoever is there.
 
 Example: the day shift works 13:00 to 21:30, after a morning shift that leaves at 14:00. The farm's
-minimum interval is 90 minutes. If the day-shift operator sets nothing, the rounds after 14:00 come at
-least 90 minutes apart; if they set 60 minutes, rounds may come every hour. Either way the last round
-is at 21:30. An operator who says "call me at most once an hour" changes what the farm prints while
-they are on shift.
+minimum interval is 90 minutes. If the day-shift operator sets nothing, the visits after 14:00 come at
+least 90 minutes apart; if they set 60 minutes, visits may come every hour. An operator who says "call
+me at most once an hour" changes what the farm prints while they are on shift.
 
-{4.7} The scheduler knows rounds at least 48 hours ahead, built from the weekly schedules and date
-exceptions. A print that ends after the last known round idles until the next time someone is
-scheduled, never zero: idle until Monday counts as idle until Monday (SQ6). When nobody is scheduled
-at all, every candidate costs the same and priority decides.
+The scheduler plans with an idle allowance of 0, so a lone finish still gets a visit of its own. The
+allowance stays a rule about calling people (spec 2.1.8). Planning around it is backlog, to be tried on
+the farm's history through the simulation first.
+
+{4.7} The scheduler knows presence at least 48 hours ahead, built from the weekly schedules and date
+exceptions. A print that ends after the last known window idles until the next time someone is
+scheduled, never zero: idle until Monday counts as idle until Monday (SQ6). When nobody is scheduled at
+all, every candidate costs the same and priority decides.
 
 {4.8} Example with three people. The morning shift works 08:00 to 14:00, the day shift 13:00 to 21:30,
 and an evening drop-in comes at 20:00 and 22:00 for 20 minutes each. Everyone uses the farm's 90
@@ -191,32 +204,29 @@ minutes and 20 minutes.
 | 20:20 to 21:30 | Day shift |
 | 22:00 to 22:20 | Evening drop-in |
 
-The first two people make one merged stretch from 08:00 to 21:30, with rounds at 08:00 and 21:30 and
-at most every 90 minutes between, as finishes call for them. The 22:00 visit comes 30 minutes after the
-21:30 round. Someone announced it, so it is a round of its own.
+The first two people make one window from 08:00 to 21:30, and the 22:00 drop-in is a window of its own,
+since someone announced it. With prints ready at 10:00, 13:30 and 21:50 the visits are at 10:00 (the
+morning shift), 13:30 (both) and 22:00 (the drop-in, which takes the 21:50 print). Nothing is ready at
+08:00 or at 21:30, so no visit falls there.
 
-{4.9} Each round lists the people present when it begins. That list says whom the round belongs to and
-who is reminded. The round reminder is the visit reminder of spec 4.8.6. From M3 it goes to the private
+{4.9} Each visit lists the people present at its time. That list says whom the visit belongs to and
+who is reminded. The reminder is the visit reminder of spec 4.8.6. From M3 it goes to the private
 chats of the people present and once to the farm's group chat, and the "I'm going" answer of spec
 4.8.6a works as built. The first visit recorded ends the reminder for the rest (SQ14). A person who is
-not on shift gets no reminder (D4). A round that belongs to the staffed hours alone (4.1a) is announced
+not on shift gets no reminder (D4). A visit that belongs to the staffed hours alone (4.1a) is announced
 in the group chats only, and so is every reminder of a location without presence data. "The group
 chat" means every group chat whose binding covers the printers concerned; until chats are bound to
 locations or printers (backlog), every group chat is bound to the farm.
 
 {4.10} A plate cleared by someone outside their presence is only an event. The printer is ready, the
-loop decides for it as usual, and the clear creates no presence and no extra round (SQ16). Check-in and
+loop decides for it as usual, and the clear creates no presence and no extra visit (SQ16). Check-in and
 check-out stay out of M3 (spec 4.3.11).
 
-{4.11} A presence change is an event (3.1). The rounds are rebuilt and the loop runs at once. Ready
+{4.11} A presence change is an event (3.1). The visits are rebuilt and the loop runs at once. Ready
 printers and reservations whose pre-heat has not begun are decided again. A reservation first gives its
 parts back to demand, so it competes on equal terms with everything else, and it changes only as 3.5
 allows. A printer whose bed already heats keeps its plate. A decision that changes a reservation records
 the plate it replaced and the change that caused it, and the explanation says so (section 11).
-
-{4.12} Rounds and the next visit (spec 2.1.8) answer different questions. Rounds are the scheduler's
-forecast of when plates get cleared. The next visit tells one person when they can go and when they
-should go, with their own tolerance, interval and idle allowance.
 
 {4.13} Clearing duration per printer (spec 4.3.4, uk: тривалість зняття одного принтера) is how long a
 person takes to clear one printer, a range from a shortest to a longest time per person (15 seconds and
@@ -224,15 +234,15 @@ person takes to clear one printer, a range from a shortest to a longest time per
 
 - the next visit uses the shortest time and moves the time to go earlier for every printer already
   ready, so the last print ends while the person clears the others (spec 2.1.8, built);
-- start planning uses the longest time. The k-th printer of a round in the walk order is free at its
-  clear time plus k times the longest time, and its next plate starts from then, so the scheduler
+- start planning uses the longest time. The k-th printer in the walk of a visit is free at the
+  visit's time plus k times the longest time, and its next plate starts from then, so the scheduler
   never promises a start too early. A faster person starts it earlier, and the next run replans.
 
-The walk order is the order in which the printers of a round become ready. The overview shows it for
-the next round. A printer paused for a spool swap (4.5.7) is an action of the walk like a clear, with
+The walk order is the order in which the printers of a visit become ready. The overview shows it for
+the next visit. A printer paused for a spool swap (4.5.7) is an action of the walk like a clear, with
 its own duration: the spool change time per person, a range like the clearing duration
 (`spoolChangeMinS` and `spoolChangeMaxS`, 2 and 5 minutes by default). The paused print resumes at its
-place in the walk, not at the round's start.
+place in the walk, not at the visit's time.
 
 ## 5. Print blocks
 
@@ -262,7 +272,7 @@ block's policy, set when it is created:
 | `measurementsAllowed` | an automatic bed measurement may run inside the window (bed level 6.7) | no measurement inside the window |
 
 {5.4} A start confirmation is an explicit action that releases a reserved print: a button in the web
-app or the bots, or a G-code file or macro on the printer. It needs `printers.operate` (D5). A round
+app or the bots, or a G-code file or macro on the printer. It needs `printers.operate` (D5). A visit
 never starts a print, and neither does a person merely being there: a reservation that does not start
 by itself waits for the confirmation, whenever it comes (SQ29). The wait counts as idle time from the
 window's end. A confirmation freezes the reserved plate: the person checked that start, so a later run
@@ -325,7 +335,7 @@ taken apart still goes `out_of_service`.
 "plate cleared" asks first and nobody is called. A print block keeps clearing working and only stops new
 prints. Both leave running prints alone, and a farm may have both at once.
 
-{5.12} Blocks and the next visit. Blocks change no presence, so rounds stay as they are, but they change
+{5.12} Blocks and the next visit. Blocks change no presence, so visits stay as they are, but they change
 what a visit is worth:
 
 - For a printer that cannot start until a block ends at T, the next-visit planner predicts the idle
@@ -384,8 +394,9 @@ reservation waits for a start confirmation.
 
 {6.1} The cost of a candidate is the idle time it leads to:
 
-- the wait from the end of the print until the round that clears it;
-- plus, when the spool runs out mid-print, the wait from the runout until the round that swaps it
+- the wait from the end of the print until it is cleared, at its place in the walk of the visit that
+  clears it;
+- plus, when the spool runs out mid-print, the wait from the runout until the visit that swaps it
   (the sensor pauses the print, spec 4.5.7), as section 8 allows;
 - plus the idle time of the plate likely to follow (6.6).
 
@@ -399,7 +410,7 @@ Blocked time is not part of it either (5.5).
 2. queue priority, then order priority (1 is highest), of the highest-priority order the plate serves
    from the printer's queues (9.6);
 3. cost;
-4. a part that another printer finishes in the same round (spec 4.3.16), as a tie-break only (SQ11);
+4. a part that another printer finishes in the same visit (spec 4.3.16), as a tie-break only (SQ11);
 5. the smallest surplus over the remaining demand of every order the plate serves (spec 4.3.6, 9.2);
 6. the plate id, so the result is stable.
 
@@ -407,10 +418,10 @@ Blocked time is not part of it either (5.5).
 time against it (spec 4.3.3; N is `swapThresholdMin`, 2 hours by default). Within one priority the
 cheaper candidate already ranks first.
 
-{6.4} Delay is measured at the round that clears the higher-priority parts, not at the end of the
+{6.4} Delay is measured at the visit that clears the higher-priority parts, not at the end of the
 print (SQ1). A lower-priority plate may go first for free when the higher-priority plate, printed
-after it, still reaches the same round as it would have if it started now. N applies only when the
-higher-priority parts would move to a later round. Section 10 shows this on Ginger.
+after it, is still taken by the same visit as it would be if it started now. N applies only when the
+higher-priority parts would move to a later visit. Section 10 shows this on Ginger.
 
 {6.5} How the walk down the list goes is the setting `swapStrategy` (SQ2):
 
@@ -436,13 +447,13 @@ for the largest gain once any gain clears N. The settings screen shows both with
 as a timeline.
 
 {6.6} One-step lookahead (spec 4.3.5). For each candidate the scheduler asks what the printer would
-most likely print after the round that clears it, with the same rule but without further lookahead,
+most likely print after the visit that clears it, with the same rule but without further lookahead,
 and adds that plate's idle time to the cost. The plate that follows waits for power behind the plates
 expected to follow on printers that chose earlier in the same run; these expected holds never delay a
 real start. Only one plate is looked at
 (SQ7); it is shown as "likely" and never promised. The lookahead earns its keep in two cases:
 
-- A short plate that ends before the last round lets a long plate start before closing. A slightly
+- A short plate that ends before the last visit lets a long plate start before closing. A slightly
   longer plate that ends with nobody waiting looks better alone (no wait), but loses once the ten-hour
   plate after the first is counted.
 - A swap that looks like a big saving can turn out small once the next plate is counted. In section 10
@@ -454,7 +465,7 @@ saving N, as a step down in priority does. N set to
 infinity turns the rule off and leaves pure priority; N set to 0 makes the scheduler minimise idle time
 and use priority only to break ties.
 
-{6.8} Deadline forecast. The scheduler plays the queue forward with the same rule and the known rounds,
+{6.8} Deadline forecast. The scheduler plays the queue forward with the same rule and the known visits,
 and flags an order when its last part lands after the deadline less a margin (SQ8). The margin is
 `deadlineMarginPct` of the work still left on the order, 20% by default, which the farm sets and an
 order can override; it absorbs a printer failing along the way. It warns the owner ahead, by
@@ -477,7 +488,7 @@ the same way while it heats (bed level 6.4).
 source's capacity for the whole pre-heat, counting holds of printers heating outside the scheduler
 (spec 4.4.3) and the slots handed out earlier in the same run.
 
-{7.3} A staggered start moves the print's end, and with it the round and the idle time. The scheduler
+{7.3} A staggered start moves the print's end, and with it the visit and the idle time. The scheduler
 plays every candidate forward from the printer's slot, not from now (spec 4.3.12). In section 10 the
 large printers pre-heat ten minutes after the small ones, which is why their plates end at 21:50 and
 not 21:40.
@@ -510,13 +521,13 @@ waiting is less than N, and the printer waits an hour for a spool. Spool timing 
 and the handles wait for a spool that lasts. Had the handles run out at 23:47, both would print the
 mice: eight hours of waiting is more than N.
 
-{8.4} Runout advice at each round ("change it now", "leave it", spec 4.5.7) uses the same idle model and
-is a separate output of the round forecast.
+{8.4} Runout advice ("change it now", "leave it", spec 4.5.7) comes from the visit that would swap the
+spool, uses the same idle model and is a separate output of the visit forecast.
 
 ## 9. Parts and demand
 
-{9.1} Same-part rounds (spec 4.3.16) are a tie-break: among candidates with equal priority and equal
-cost, the plate whose parts another printer finishes in the same round wins. In the daytime, when
+{9.1} Same-part visits (spec 4.3.16) are a tie-break: among candidates with equal priority and equal
+cost, the plate whose parts another printer finishes in the same visit wins. In the daytime, when
 someone clears every finish within the tolerance, most costs are zero, and this tie-break decides often.
 
 {9.2} Surplus (spec 4.3.6) is the next tie-break: a plate of two mouse shells beats a plate of eight
@@ -553,7 +564,7 @@ running print again.
 {9.6} A plate that serves several orders ranks by the highest priority among the orders of the
 printer's queues it serves (owner, 2 November 2026). Example: "handle + post base" serves the cat wands
 (priority 1.1) and the scratching posts (2.1), so it ranks as 1.1, level with "Wand handles x4". Cost,
-same-part rounds and surplus then decide between them as for any two plates of one priority. When an
+same-part visits and surplus then decide between them as for any two plates of one priority. When an
 order the plate serves is at risk, that order ranks it, as the allocation order of 9.5 already puts it
 first; explanations call the order that ranks a plate its lead order.
 
@@ -566,7 +577,7 @@ above every plate that serves no order at risk, and the lower one replaces the h
 saving N (6.7).
 
 Example: the cat wands are at risk. On Luna, "Wand handles x4" ends at 23:15 and idles until 08:00
-(8 h 45 min); "handle + post base" ends at 22:40 and is cleared in the 23:00 round. Handles x4 ranks
+(8 h 45 min); "handle + post base" ends at 22:40 and is cleared in the 23:00 visit. Handles x4 ranks
 first. The combined plate saves 8 h 25 min, more than N of 2 hours, so it goes first. With N at 10
 hours, handles x4 prints.
 
@@ -587,8 +598,8 @@ printer serves both queues and has orange PLA loaded.
 
 {10.2} The operator clears all eight printers at 20:00 and stays 20 minutes, comes back from 22:00 to
 23:00, and is there from 08:00 the next day. Minimum interval 90 minutes, tolerance 20 minutes, N = 2
-hours, step by step. The rounds that matter are at 20:00, 22:00 (lasting to 23:00) and 08:00. To keep
-the times round, clearing takes no time here; with the default clearing duration (4.13) the plates that
+hours, step by step. The visits that matter are at 22:00 and 08:00, and the window of 22:00 lasts to
+23:00. To keep the times round, clearing takes no time here; with the default clearing duration (4.13) the plates that
 follow at 22:00 start up to a few minutes later.
 
 {10.3} The small printers have two candidates each and the large ones three, so the small ones choose
@@ -602,7 +613,7 @@ first and take the four power units at 20:00. The large ones pre-heat at 20:10.
 | Mouse shells (2.1) | 21:40 | 22:00 | 20 min | handles at 22:00, ends 01:25 | 6 h 35 min | 6 h 55 min |
 
 Mouse shells first save 1 h 40 min, less than N, yet the swap is free: the handles that follow them end
-at 01:25 and are still cleared at 08:00, the same round as before, so the higher-priority parts lose no
+at 01:25 and are still cleared at 08:00, the same visit as before, so the higher-priority parts lose no
 time (6.4). Ginger prints the mouse shells and the handles follow at 22:00.
 
 {10.5} Luna, a large printer:
@@ -649,7 +660,7 @@ starts by itself.
 ## 11. Explanations
 
 {11.1} Every start decision carries structured reasons: the rule that decided (only option, priority,
-idle swap, free swap at the same round, deadline), the chosen plate with its forecast, the plate likely
+idle swap, free swap at the same visit, deadline), the chosen plate with its forecast, the plate likely
 to follow, the power wait, the block that limited the choice, the reservation it replaced and why, and
 every candidate passed over with why and by how much. The web app and the bots build translated text
 from this structure (spec 4.3.8).
@@ -724,7 +735,8 @@ and Tiger in another location takes 120. Decided by the owner on 3 November 2026
 `docs/superpowers/plans/2026-11-03-scheduler-settings-per-printer.md`.
 
 {12.2} Settings the scheduler reads that exist already: the minimum interval, tolerance and idle
-allowance of the next visit, which are also the round values (person scale, spec 9.4a, D2); the
+allowance of the next visit, which are also the visit values (person scale, spec 9.4a, D2); the planner
+takes the idle allowance as a visit value, and the scheduler sets it to 0 (4.6); the
 clearing duration per printer (person scale, spec 4.3.4); the cooling time (spec 4.1.8; catalog scale
 once model and printer settings exist); `onMyWayTimeoutMin` (spec 4.8.6a); and the maximum idle time
 after a runout for runout advice (spec 4.5.8).
@@ -751,14 +763,14 @@ does not grow by one per button.
 
 ## 14. Failure modes
 
-{14.1} ETA drift. Prints end late and miss their round. The loop replans on every event and on the slow
-tick, and the round forecast tells the bots. A reserved plate can change until its pre-heat begins.
+{14.1} ETA drift. Prints end late and miss their visit. The loop replans on every event and on the slow
+tick, and the visit forecast tells the bots. A reserved plate can change until its pre-heat begins.
 
 {14.2} The operator does not come, or comes late. Nothing unsafe follows: plates stay on the beds and
 nothing starts. Only the quality of the choices suffers, and the next run uses the actual clear time.
 
 {14.3} Unannounced changes. Someone stays late or leaves early without saying so. Plates still get
-cleared by whoever is there, but the plan aims at rounds that do not exist. The scheduler does not guess
+cleared by whoever is there, but the plan aims at visits that do not exist. The scheduler does not guess
 (4.10). In the draft's simulation, hearing announced changes saved about a tenth of the idle time
 against a plan that ignored them.
 
@@ -791,8 +803,8 @@ review of this design.
 {D1} The scheduler gets this document of its own, and the spec's sections 4.3, 4.4 and 4.5.7 keep the
 rules short and point here, so the main spec stays readable.
 
-{D2} Rounds use the same minimum interval and tolerance settings as the next visit (spec 9.4a), not a
-second pair.
+{D2} Planned visits and the next visit use the same minimum interval and tolerance settings (spec 9.4a),
+not a second pair.
 
 {D3} In an overlap the tolerance comes from the person whose minimum interval is in force; on a tie,
 the larger tolerance applies (4.6).
@@ -816,15 +828,17 @@ confirmation (5.4), the deadline margin (6.8), the settings of 12.1 added that d
 calls of the designer: orders outside the printer's queues take parts but never set a rank (9.5); a
 plate counts as one for the late order when every part type goes to orders at risk, surplus counts
 allowed (9.7); a lower-ranked plate at risk replaces a higher one only by saving N (6.7); and no new
-ranking key: cost, same-part rounds and surplus decide between plates of one priority (9.6).
+ranking key: cost, same-part visits and surplus decide between plates of one priority (9.6).
+
+{D10} On 5 November 2026 the owner replaced rounds with planned visits (ADR 0017, the rounds review).
 
 ## 16. Left to the builder
 
-{16.1} The exact grouping of finishes into rounds, within 4.3 to 4.7, along the lines of `nextVisits`
-in `packages/core/src/visit.ts`.
+{16.1} The grouping of ready times into visits, within 4.3 to 4.7, is `planVisits` in
+`packages/core/src/visit.ts`.
 
 {16.2} How the deadline forecast replays the queue (6.8), as long as it uses the rule of section 6 and
-the known rounds.
+the known visits.
 
 {16.3} Where the start confirmation lives in the web app and the bots, and the name of the G-code macro.
 

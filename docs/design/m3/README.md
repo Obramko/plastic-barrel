@@ -17,8 +17,8 @@ docs.
    phone the list becomes a row of buttons above the content.
 2. **Examples in settings run on live data** (the real queue). A labelled illustration is only the empty
    fallback.
-3. **Ukrainian words:** the scheduler's *round* is «раунд»; a person's *visit* stays «обхід». The UI uses
-   formal «ви».
+3. **Ukrainian words:** the scheduler's *planned visit* and a person's *visit* are both «обхід»; «раунд» is
+   gone (ADR 0017). The UI uses formal «ви».
 4. **Menu:** the sidebar has a collapsible group "Scheduler" (Print blocks, Schedules) under Setup. On a
    phone the bottom bar is Farm, Notifications, More, Account; "More" opens a Menu page with the same tree.
    The whole menu will be reviewed later when it fills up (owner). A later idea: sub-items under "Farm",
@@ -68,7 +68,8 @@ beside the clearing duration in Account > Visits (`account-visits`).
   hours), a hideable legend, week switch back and forward with "This week", a location switch, exceptions
   marked on the day, a people list with "Change", and "Nobody tomorrow…" (`sched-admin`, `sched-nobody`).
 
-**5. Next round (plan 3.3).** A collapsible card beside "Next visit", the walk list inside; the open or
+**5. Next round (plan 3.3).** *Superseded*: the round card was removed in #122 and replaced by the one
+next-visit card of the planned-visits plan. A collapsible card beside "Next visit", the walk list inside; the open or
 folded state is kept in the browser per person (`round-A`, `round-A-collapsed`). A hint under the round
 time explains why it can differ from the visit time ("Your visit, on the left, may come a little earlier").
 With a clearing hold every location shows "Nobody is called to the farm until 12:40"; a location without

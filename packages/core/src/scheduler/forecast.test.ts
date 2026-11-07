@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exampleTime, workedExample } from './fixtures/worked-example.ts';
-import { roundForecast } from './forecast.ts';
+import { visitForecast } from './forecast.ts';
 import type {
   Decision,
   SchedulerInput,
@@ -34,21 +34,21 @@ const busy = (endsAt: Date, paused = false): SchedulerPrinterState => ({
   paused,
 });
 
-describe('roundForecast', () => {
-  it("groups the worked example's finishes into 20:00, 22:00 and 08:00", () => {
+describe('visitForecast', () => {
+  it("groups the worked example's finishes into 22:00 and 08:00, with no visit at 20:00", () => {
     const decisions = [
       ...['luna', 'mittens', 'socks', 'tiger'].map((id) => startEnding(id, exampleTime('21:40'))),
       ...['ginger', 'nala'].map((id) => startEnding(id, exampleTime('21:50'))),
       ...['pumpkin', 'smokey'].map((id) => startEnding(id, exampleTime('06:20', 1))),
     ];
-    const forecast = roundForecast(workedExample(), decisions);
+    const forecast = visitForecast(workedExample(), decisions);
 
     expect(forecast.computedAt).toEqual(workedExample().now);
     expect(forecast.advice).toEqual({});
     expect(forecast.locations.map((l) => l.locationId)).toEqual(['farm']);
-    const [evening, night, morning] = forecast.locations[0]?.rounds ?? [];
-    expect(evening?.at).toEqual(exampleTime('20:00'));
-    expect(evening?.printers).toEqual([]);
+    const visits = forecast.locations[0]?.visits ?? [];
+    expect(visits).toHaveLength(2);
+    const [night, morning] = visits;
     expect(night?.at).toEqual(exampleTime('22:00'));
     expect(night?.printers.map((p) => p.printerId).sort()).toEqual([
       'ginger',
@@ -73,33 +73,63 @@ describe('roundForecast', () => {
       ...input,
       printers: input.printers.map((p) => (p.id === 'luna' ? { ...p, coolingS: 30 * 60 } : p)),
     };
-    const forecast = roundForecast(cooled, [startEnding('luna', exampleTime('21:40'))]);
-    const [luna] = forecast.locations[0]?.rounds.flatMap((r) => r.printers) ?? [];
+    const forecast = visitForecast(cooled, [startEnding('luna', exampleTime('21:40'))]);
+    const [luna] = forecast.locations[0]?.visits.flatMap((v) => v.printers) ?? [];
     expect(luna?.readyAt).toEqual(exampleTime('22:10'));
     expect(luna?.action).toBe('clear');
   });
 
   it('a paused printer is a spool change in the walk', () => {
-    const input = withState(workedExample(), 'luna', busy(exampleTime('21:45'), true));
-    const forecast = roundForecast(input, []);
-    const night = forecast.locations[0]?.rounds.find(
-      (r) => r.at.getTime() === exampleTime('22:00').getTime(),
+    // Paused at some time before: `endsAt` reads as the end if it resumed now, three hours off.
+    const now = exampleTime('20:30');
+    const input = withState(workedExample(now), 'luna', busy(exampleTime('23:30'), true));
+    const forecast = visitForecast(input, []);
+    const night = forecast.locations[0]?.visits.find(
+      (v) => v.at.getTime() === exampleTime('22:00').getTime(),
     );
     const [luna] = night?.printers ?? [];
     expect(luna).toMatchObject({
       printerId: 'luna',
       action: 'spool_change',
-      readyAt: exampleTime('21:45'),
+      readyAt: now,
     });
-    // The round starts at 22:00 and a spool change takes the farm's 300 s at most.
+    // The visit is called at 22:00 and a spool change takes the farm's 300 s at most.
     expect(luna?.doneAt).toEqual(new Date(exampleTime('22:00').getTime() + 300_000));
+  });
+
+  it('a paused printer without an estimate still needs its spool', () => {
+    const input = withState(workedExample(), 'luna', busy(new Date(Number.NaN), true));
+    const [luna] = visitForecast(input, []).locations[0]?.visits.flatMap((v) => v.printers) ?? [];
+    expect(luna?.action).toBe('spool_change');
+  });
+
+  it('a plate that waits to be cleared goes in the walk, and a check with it', () => {
+    const input = withState(
+      withState(workedExample(exampleTime('20:05')), 'luna', {
+        kind: 'unavailable',
+        reason: 'not_cleared',
+        readyAt: exampleTime('19:50'),
+      }),
+      'tiger',
+      { kind: 'unavailable', reason: 'needs_check', readyAt: exampleTime('19:55') },
+    );
+    const [visit] = visitForecast(input, []).locations[0]?.visits ?? [];
+    expect(visit?.at).toEqual(exampleTime('20:05'));
+    expect(visit?.printers.map((p) => [p.printerId, p.readyAt])).toEqual([
+      ['luna', exampleTime('19:50')],
+      ['tiger', exampleTime('19:55')],
+    ]);
+  });
+
+  it('a printer that sits out for another reason is left out', () => {
+    const input = withState(workedExample(), 'luna', { kind: 'unavailable', reason: 'offline' });
+    expect(visitForecast(input, []).locations[0]?.visits).toEqual([]);
   });
 
   it('a busy printer without an estimate is left out', () => {
     const input = withState(workedExample(), 'luna', busy(new Date(Number.NaN)));
-    const forecast = roundForecast(input, []);
-    expect(forecast.locations[0]?.rounds.flatMap((r) => r.printers)).toEqual([]);
-    expect(forecast.locations[0]?.rounds.length).toBeGreaterThan(0);
+    const forecast = visitForecast(input, []);
+    expect(forecast.locations[0]?.visits).toEqual([]);
   });
 
   it('two locations give two lists', () => {
@@ -109,15 +139,65 @@ describe('roundForecast', () => {
       printers: input.printers.map((p) => (p.id === 'smokey' ? { ...p, locationId: 'shed' } : p)),
       lastVisitAt: { ...input.lastVisitAt, shed: null },
     };
-    const forecast = roundForecast(moved, [startEnding('smokey', exampleTime('21:40'))]);
+    const forecast = visitForecast(moved, [startEnding('smokey', exampleTime('21:40'))]);
     expect(forecast.locations.map((l) => l.locationId)).toEqual(['farm', 'shed']);
-    // Nobody is present at the shed: no rounds, and nothing to clear.
-    expect(forecast.locations[1]?.rounds).toEqual([]);
-    expect(forecast.locations[0]?.rounds.flatMap((r) => r.printers)).toEqual([]);
+    // Nobody is present at the shed: no visits, and nothing to clear.
+    expect(forecast.locations[1]?.visits).toEqual([]);
+    expect(forecast.locations[0]?.visits).toEqual([]);
   });
 });
 
-describe('runout advice in the round forecast', () => {
+describe("the owner's afternoon on the engine (review 6.3)", () => {
+  const afternoon = (leaves: string) => {
+    const input = workedExample(exampleTime('16:00'));
+    const busyUntil = { mittens: '16:19', luna: '17:01' } as Record<string, string>;
+    return visitForecast(
+      {
+        ...input,
+        printers: input.printers
+          .filter((printer) => printer.id in busyUntil)
+          .map((printer) => ({
+            ...printer,
+            state: busy(exampleTime(busyUntil[printer.id] as string)),
+          })),
+        presence: [0, 1].map((days) => ({
+          locationId: 'farm',
+          userId: null,
+          from: exampleTime('08:00', days),
+          to: exampleTime(leaves, days),
+        })),
+        lastVisitAt: { farm: exampleTime('14:15') },
+        farmValues: {
+          ...input.farmValues,
+          toleranceS: 45 * 60,
+          intervalS: 30 * 60,
+          clearMinS: 15,
+          clearMaxS: 90,
+        },
+      },
+      [],
+    ).locations[0]?.visits;
+  };
+
+  it('with someone there until 20:00 one visit is called at 17:00:45', () => {
+    const visits = afternoon('20:00');
+    expect(visits).toHaveLength(1);
+    expect(visits?.[0]?.at).toEqual(new Date(exampleTime('17:01').getTime() - 15_000));
+    expect(visits?.[0]?.printers.map((p) => [p.printerId, p.doneAt])).toEqual([
+      ['mittens', new Date(exampleTime('17:02').getTime() + 15_000)],
+      ['luna', new Date(exampleTime('17:03').getTime() + 45_000)],
+    ]);
+  });
+
+  it('with the farm empty from 17:00 the second printer waits for the morning', () => {
+    expect(afternoon('17:00')?.map((visit) => visit.at)).toEqual([
+      exampleTime('16:19'),
+      exampleTime('08:00', 1),
+    ]);
+  });
+});
+
+describe('runout advice in the visit forecast', () => {
   it('the forecast says change it now for a runout at 23:30 with the person leaving at 23:00', () => {
     const input = workedExample(exampleTime('21:30'));
     const tiger = input.printers.find((printer) => printer.id === 'tiger') as SchedulerPrinter;
@@ -138,7 +218,7 @@ describe('runout advice in the round forecast', () => {
       ],
     };
     // 100 g left over four hours on a 50 g spool: it runs out at 23:30; nobody comes before 08:00.
-    const forecast = roundForecast(farm, [], {
+    const forecast = visitForecast(farm, [], {
       running: [
         {
           printerId: 'tiger',
@@ -152,7 +232,8 @@ describe('runout advice in the round forecast', () => {
     });
     expect(forecast.advice.tiger).toEqual({
       advice: 'change_now',
-      idleS: 8.5 * 3600,
+      // Until the visit is done with the spool: 08:00 and the 300 s of the change.
+      idleS: 8.5 * 3600 + 300,
       runoutAt: exampleTime('23:30'),
     });
   });

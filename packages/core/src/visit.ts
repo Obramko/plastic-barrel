@@ -94,6 +94,84 @@ export interface VisitPlan {
   blocked: VisitPrinter[];
 }
 
+/** A stretch when someone is at a location; both ends belong to it. */
+export interface Span {
+  from: Date;
+  to: Date;
+}
+
+/** What a person does at a printer on a visit. */
+export type ReadyAction = 'clear' | 'spool_change' | 'check';
+
+/** One time a printer needs a person. */
+export interface ReadyEntry {
+  id: string;
+  readyAt: Date;
+  action: ReadyAction;
+}
+
+/** The numbers a visit is planned with, in seconds (spec 2.1.8, scheduler design 4.6). */
+export interface VisitValues {
+  toleranceS: number;
+  intervalS: number;
+  idleAllowance: number;
+  clearMinS: number;
+  clearMaxS: number;
+}
+
+export interface PlanOptions extends VisitValues {
+  lastVisitAt: Date | null;
+  now: Date;
+  onHold?: boolean;
+  /**
+   * Presence windows, merged and in order: null when unknown (plan as if someone were always
+   * there); [] when nobody comes.
+   */
+  windows?: Span[] | null;
+  /** The values in force at a time; the scalar fields are the default. */
+  valuesAt?: (at: Date) => VisitValues;
+}
+
+export interface PlannedPrinter extends ReadyEntry {
+  /** Inside a window: `readyAt`; outside: the start of the next window. */
+  effectiveReadyAt: Date;
+  /** Cleared, swapped or checked: the call time or its ready time, plus its place in the walk. */
+  doneAt: Date;
+}
+
+export interface PlannedVisit {
+  /** The first ready time it takes, or the window's start when that lies before the window. */
+  opensAt: Date;
+  /** As `Visit.canGoAt`. */
+  canGoAt: Date;
+  /** As `Visit.shouldGoAt`, and never after `windowEndsAt`. */
+  shouldGoAt: Date | null;
+  /** The end of the visit's window, or null without windows. */
+  windowEndsAt: Date | null;
+  /** The last ready time it can take: the tolerance after its opening, or its call time if later. */
+  latestAt: Date;
+  /** Every printer the visit takes, in the order they become ready. */
+  printers: PlannedPrinter[];
+}
+
+export interface VisitsPlan {
+  visits: PlannedVisit[];
+  /** The waiting printers of the first visit when it calls nobody (`VisitPlan.idleWithinAllowance`). */
+  idleWithinAllowance: ReadyEntry[];
+  /** Ready times no window ever reaches (windows given and none after them). */
+  unreached: ReadyEntry[];
+}
+
+/** A printer ready just after the farm empties (scheduler spec 4.4, main spec 2.1.8). */
+export interface NearMiss {
+  id: string;
+  readyAt: Date;
+  /** The end of the window it missed. */
+  leavesAt: Date;
+  /** The start of the next window, or null when none is known. */
+  clearedAt: Date | null;
+}
+
 /** Whether the printer waits for a person now: a check, a plate to clear or a paused print. */
 export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'>): boolean {
   return (
@@ -102,18 +180,81 @@ export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'
 }
 
 /**
- * Plans the next two visits (spec 2.1.8) with two times each: when a person can go and when they
- * should go.
+ * Since when a printer that waits for a person is ready: since it began to wait (now when that is
+ * unknown), or when its plate has cooled if that is later (`coolingUntil`, spec 4.1.8).
+ */
+export function waitingReadyAt(
+  printer: Pick<PrinterView, 'waitingSince' | 'coolingUntil'>,
+  now: Date,
+): Date {
+  const since = (printer.waitingSince ?? now).getTime();
+  return new Date(Math.max(since, printer.coolingUntil?.getTime() ?? since));
+}
+
+/** What the printer needs from a person now that it waits for one. */
+function actionOf(printer: Pick<PrinterView, 'needsCheck' | 'state'>): ReadyAction {
+  if (printer.needsCheck !== null) return 'check';
+  return printer.state === 'paused' ? 'spool_change' : 'clear';
+}
+
+/**
+ * The ready times of printer views, each list in the order they become ready: `waitingReadyAt` for
+ * a printer that waits for a person, and with a cooling time (spec 4.1.8) its own `coolingS` after
+ * its print ends for a printer still printing. Printing printers without an estimate and printers out of service are left out.
+ *
+ * A printer under a print block (`blocks`, spec 5.12) does not count while the block is in force
+ * unless `blockedPrintsCall` is set: a plate to clear or a check, which could not start a print
+ * before the block ends anyway, is listed in `blocked` instead, and a printing one only comes back
+ * once its block has ended. A paused print still counts: it is a running print waiting for a spool,
+ * which a block leaves alone (5.11). A block that has ended changes nothing.
+ */
+export function readyEntriesOf(
+  views: PrinterView[],
+  now: Date,
+  options: Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'>,
+): { ready: ReadyEntry[]; blocked: ReadyEntry[] } {
+  const ready: ReadyEntry[] = [];
+  const blocked: ReadyEntry[] = [];
+  for (const printer of views) {
+    // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it counts again.
+    if (printer.mode === 'out_of_service') continue;
+    const block = options.blocks?.[printer.id];
+    const leftOut =
+      block !== undefined &&
+      options.blockedPrintsCall !== true &&
+      (block.until === null || block.until.getTime() > now.getTime());
+    if (waitsForPerson(printer)) {
+      const entry = {
+        id: printer.id,
+        readyAt: waitingReadyAt(printer, now),
+        action: actionOf(printer),
+      };
+      // A paused print is a running one waiting for a spool, which a block leaves alone (5.11).
+      (leftOut && printer.state !== 'paused' ? blocked : ready).push(entry);
+    } else if (printer.state === 'printing' && printer.remainingS !== null && !leftOut) {
+      const end = now.getTime() + printer.remainingS * 1000;
+      ready.push({
+        id: printer.id,
+        readyAt: new Date(end + printer.coolingS * 1000),
+        action: 'clear',
+      });
+    }
+  }
+  const byReadyAt = (a: ReadyEntry, b: ReadyEntry) => a.readyAt.getTime() - b.readyAt.getTime();
+  return { ready: ready.sort(byReadyAt), blocked: blocked.sort(byReadyAt) };
+}
+
+/**
+ * Plans the visits to the given ready times (spec 2.1.8, scheduler spec 4.3 to 4.6) with two times
+ * each: when a person can go and when they should go. The next visit, the farm page, the bots and
+ * the scheduler all read this one plan.
  *
  * Can go depends on the tolerance and the shortest clearing time. A visit covers the first printer to
  * need a person and every printer that becomes ready within `toleranceS` after it, and a person can go
  * when the last of them is ready. The window is measured from the first printer, from when it began to wait rather than
  * from `now`, so it does not slide while it waits and no printer waits longer than the tolerance
  * for a can-go time. When everyone in the group already waits, a person can go now, and every
- * printer waiting by then comes along. Printing printers without an estimate and printers out of
- * service are left out. With a cooling time (spec 4.1.8) a plate that cools is ready when cooling
- * ends (`coolingUntil`, or since it began to wait when that is later), and a printer still
- * printing is ready its own `coolingS` after its print ends. From M3 the scheduler's rounds (spec 4.3.4) build on the same grouping.
+ * printer waiting by then comes along.
  *
  * With a shortest clearing time c (`clearMinS`) a person need not wait for the last printer: they
  * clear the others while it finishes. For the visit's printers ready at r1 <= r2 <= ... <= rk, a
@@ -124,111 +265,203 @@ export function waitsForPerson(printer: Pick<PrinterView, 'needsCheck' | 'state'
  *
  * Should go adds the person's limits to the same time over the printers counted for the call. It is
  * never earlier than `intervalS` after the previous visit
- * (`lastVisitAt` for the first, the should-go time of the first for the one after). A call needs
+ * (`lastVisitAt` for the first, the should-go time of the one before for the others). A call needs
  * more than `idleAllowance` printers: a smaller group counts the groups after it until it has
  * enough, and the call waits until their last printer is ready. Printers that never make enough
  * call nobody (`shouldGoAt` null), and those of them already waiting are `idleWithinAllowance`.
  * During a clearing hold (`onHold`) nobody is called at all: every `shouldGoAt` is null and
- * `idleWithinAllowance` is empty.
+ * `idleWithinAllowance` is empty. A visit takes every printer ready by its should-go time, so the
+ * visit after it opens later.
  *
- * A printer under a print block (`blocks`, spec 5.12) does not count while the block is in force
- * unless `blockedPrintsCall` is set: a plate to clear or a check, which could not start a print
- * before the block ends anyway, is listed in `blocked` instead, and a printing one only comes back
- * once its block has ended. A paused print still counts: it is a running print waiting for a spool,
- * which a block leaves alone (5.11). A block that has ended changes nothing.
+ * With `windows` a ready time outside every window counts from the next window's start, or is
+ * `unreached` when no window follows; a print left waiting past a window counts the same way. A
+ * window's end, to the second, is inside it. It cuts the tolerance and the printers counted for a
+ * call, and the should-go time stops there, so a person clears on the way out. The interval counts
+ * only inside a window (SQ15): a previous visit before the window's start delays nothing, and it
+ * runs from the call a visit expects rather than from a should-go time that has passed.
+ *
+ * `doneAt` walks the printers from the call time in ready order, `clearMaxS` each, and never starts
+ * before now. `valuesAt` is read once per visit, at its opening or now if that is later.
  */
-export function nextVisits(views: PrinterView[], now: Date, options: VisitOptions): VisitPlan {
-  const ready: VisitPrinter[] = [];
-  const blocked: VisitPrinter[] = [];
-  for (const printer of views) {
-    // Out of service calls nobody; leaving it latches a check (spec 4.1), and then it counts again.
-    if (printer.mode === 'out_of_service') continue;
-    const block = options.blocks?.[printer.id];
-    const leftOut =
-      block !== undefined &&
-      options.blockedPrintsCall !== true &&
-      (block.until === null || block.until.getTime() > now.getTime());
-    if (waitsForPerson(printer)) {
-      const since = (printer.waitingSince ?? now).getTime();
-      const cooled = printer.coolingUntil?.getTime() ?? since;
-      const entry = { printer, readyAt: new Date(Math.max(since, cooled)) };
-      // A paused print is a running one waiting for a spool, which a block leaves alone (5.11).
-      (leftOut && printer.state !== 'paused' ? blocked : ready).push(entry);
-    } else if (printer.state === 'printing' && printer.remainingS !== null && !leftOut) {
-      const end = now.getTime() + printer.remainingS * 1000;
-      ready.push({ printer, readyAt: new Date(end + printer.coolingS * 1000) });
-    }
-  }
-  blocked.sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());
-  ready.sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime());
-
-  const toleranceMs = options.toleranceS * 1000;
-  const clearMs = (options.clearMinS ?? 0) * 1000;
-  const intervalMs = options.intervalS * 1000;
-  // A hold calls nobody, as if no number of printers were ever enough.
+export function planVisits(ready: ReadyEntry[], options: PlanOptions): VisitsPlan {
+  const now = options.now.getTime();
   const onHold = options.onHold === true;
-  const allowance = onHold ? Number.POSITIVE_INFINITY : (options.idleAllowance ?? 0);
-  const readyAt = (index: number) => (ready[index] as VisitPrinter).readyAt.getTime();
-  /** Where the tolerance window that opens with printer `start` ends (exclusive). */
-  const windowEnd = (start: number) => {
-    const limit = readyAt(start) + toleranceMs;
-    let end = start;
-    while (end < ready.length && readyAt(end) <= limit) end += 1;
-    return end;
-  };
-  /**
-   * The earliest a person can arrive for printers `from` to `to` (exclusive) and, clearing them in
-   * turn in the shortest time, never wait for one.
-   */
-  const arrival = (from: number, to: number) => {
-    let at = Number.NEGATIVE_INFINITY;
-    for (let i = from; i < to; i += 1) at = Math.max(at, readyAt(i) - (i - from) * clearMs);
-    return at;
-  };
+  const windows = options.windows ?? null;
+  const unreached: ReadyEntry[] = [];
+  const planned: Array<{ entry: ReadyEntry; at: number; window: Span | null }> = [];
+  // A print with no estimate has no end to plan around, and a NaN would disorder the sort.
+  const known = ready.filter((entry) => Number.isFinite(entry.readyAt.getTime()));
+  for (const entry of known.sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime())) {
+    const readyAt = entry.readyAt.getTime();
+    const window = windows?.find((span) => span.to.getTime() >= Math.max(readyAt, now)) ?? null;
+    if (windows !== null && window === null) unreached.push(entry);
+    else
+      planned.push({
+        entry,
+        at: Math.max(readyAt, window?.from.getTime() ?? readyAt),
+        window,
+      });
+  }
+  const readyAt = (index: number) => (planned[index] as (typeof planned)[number]).at;
+
   /** The visit that opens with printer `start`, and where the one after it opens. */
-  const visitFrom = (start: number, earliest: number): { visit: Visit; following: number } => {
-    const end = windowEnd(start);
-    const canGoAt = Math.max(arrival(start, end), now.getTime());
+  const visitFrom = (
+    start: number,
+    previous: number | null,
+  ): { visit: PlannedVisit; following: number } => {
+    const opensAt = readyAt(start);
+    const { window } = planned[start] as (typeof planned)[number];
+    const values = options.valuesAt?.(new Date(Math.max(opensAt, now))) ?? options;
+    const toleranceMs = values.toleranceS * 1000;
+    const clearMs = values.clearMinS * 1000;
+    // A hold calls nobody, as if no number of printers were ever enough.
+    const allowance = onHold ? Number.POSITIVE_INFINITY : values.idleAllowance;
+    const closesAt = window?.to.getTime() ?? Number.POSITIVE_INFINITY;
+    /** Where the tolerance window that opens with printer `from` ends (exclusive). */
+    const groupEnd = (from: number) => {
+      const limit = Math.min(readyAt(from) + toleranceMs, closesAt);
+      let end = from;
+      while (end < planned.length && readyAt(end) <= limit) end += 1;
+      return end;
+    };
+    /**
+     * The earliest a person can arrive for printers `start` to `to` (exclusive) and, clearing them
+     * in turn in the shortest time, never wait for one.
+     */
+    const arrival = (to: number) => {
+      let at = Number.NEGATIVE_INFINITY;
+      for (let i = start; i < to; i += 1) at = Math.max(at, readyAt(i) - (i - start) * clearMs);
+      return at;
+    };
+    const earliest =
+      previous !== null && (window === null || previous >= window.from.getTime())
+        ? previous + values.intervalS * 1000
+        : Number.NEGATIVE_INFINITY;
+
+    const end = groupEnd(start);
+    const canGoAt = Math.max(arrival(end), now);
     let reached = end;
-    while (reached < ready.length && readyAt(reached) <= canGoAt) reached += 1;
+    while (reached < planned.length && readyAt(reached) <= canGoAt) reached += 1;
     let counted = end;
-    while (counted - start <= allowance && counted < ready.length) counted = windowEnd(counted);
+    while (
+      counted - start <= allowance &&
+      counted < planned.length &&
+      readyAt(counted) <= closesAt
+    ) {
+      counted = groupEnd(counted);
+    }
     const shouldGoAt =
-      counted - start > allowance ? Math.max(arrival(start, counted), earliest) : null;
+      counted - start > allowance ? Math.min(Math.max(arrival(counted), earliest), closesAt) : null;
     let following = reached;
     if (shouldGoAt !== null) {
       following = Math.max(reached, counted);
-      while (following < ready.length && readyAt(following) <= shouldGoAt) following += 1;
+      while (following < planned.length && readyAt(following) <= shouldGoAt) following += 1;
     }
+    const callAt = Math.max(canGoAt, shouldGoAt ?? canGoAt);
+    let walked = callAt;
     return {
       visit: {
+        opensAt: new Date(opensAt),
         canGoAt: new Date(canGoAt),
         shouldGoAt: shouldGoAt === null ? null : new Date(shouldGoAt),
-        printers: ready.slice(start, reached),
+        windowEndsAt: window?.to ?? null,
+        latestAt: new Date(Math.max(Math.min(opensAt + toleranceMs, closesAt), callAt)),
+        printers: planned.slice(start, following).map(({ entry, at }) => {
+          walked = Math.max(walked, at) + values.clearMaxS * 1000;
+          return { ...entry, effectiveReadyAt: new Date(at), doneAt: new Date(walked) };
+        }),
       },
       following,
     };
   };
 
-  if (ready.length === 0) return { next: null, after: null, idleWithinAllowance: [], blocked };
-  const earliest =
-    options.lastVisitAt === null
-      ? Number.NEGATIVE_INFINITY
-      : options.lastVisitAt.getTime() + intervalMs;
-  const first = visitFrom(0, earliest);
-  const called = first.visit.shouldGoAt;
-  const after =
-    first.following < ready.length
-      ? visitFrom(first.following, called === null ? earliest : called.getTime() + intervalMs).visit
-      : null;
+  const visits: PlannedVisit[] = [];
+  let previous = options.lastVisitAt?.getTime() ?? null;
+  for (let start = 0; start < planned.length; ) {
+    const { visit, following } = visitFrom(start, previous);
+    visits.push(visit);
+    const called = visit.shouldGoAt?.getTime() ?? null;
+    if (called !== null) {
+      previous = windows === null ? called : Math.max(called, visit.canGoAt.getTime());
+    }
+    start = following;
+  }
+  const first = visits[0];
   return {
-    next: first.visit,
-    after,
+    visits,
     idleWithinAllowance:
-      called === null && !onHold
-        ? first.visit.printers.filter((entry) => entry.readyAt.getTime() <= now.getTime())
+      first !== undefined && first.shouldGoAt === null && !onHold
+        ? first.printers.filter((printer) => printer.readyAt.getTime() <= now)
         : [],
-    blocked,
+    unreached,
+  };
+}
+
+/**
+ * The printers ready shortly after a window's end, with no window around them: within `toleranceS`
+ * of the end they missed (scheduler spec 4.4). `windows` as in `PlanOptions`.
+ */
+export function nearMisses(ready: ReadyEntry[], windows: Span[], toleranceS: number): NearMiss[] {
+  return ready.flatMap((entry) => {
+    const at = entry.readyAt.getTime();
+    const next = windows.findIndex((window) => at <= window.to.getTime());
+    const following = windows[next];
+    if (following !== undefined && following.from.getTime() <= at) return [];
+    const missed = windows[(next === -1 ? windows.length : next) - 1];
+    if (missed === undefined || at - missed.to.getTime() > toleranceS * 1000) return [];
+    return [
+      {
+        id: entry.id,
+        readyAt: entry.readyAt,
+        leavesAt: missed.to,
+        clearedAt: following?.from ?? null,
+      },
+    ];
+  });
+}
+
+/**
+ * Plans the next two visits of one person (spec 2.1.8): `planVisits` over the printers' ready times
+ * with no windows, so the person is called whoever is scheduled to be there (the rounds review, Q4).
+ * Its printers are those the person finds at the can-go time and those that finish while they clear
+ * them; a printer ready later, up to the should-go time, belongs to the visit too and so is not
+ * listed in `after`.
+ */
+export function nextVisits(views: PrinterView[], now: Date, options: VisitOptions): VisitPlan {
+  const { ready, blocked } = readyEntriesOf(views, now, options);
+  const plan = planVisits(ready, {
+    toleranceS: options.toleranceS,
+    intervalS: options.intervalS,
+    idleAllowance: options.idleAllowance ?? 0,
+    clearMinS: options.clearMinS ?? 0,
+    clearMaxS: 0,
+    lastVisitAt: options.lastVisitAt,
+    now,
+    onHold: options.onHold === true,
+    windows: null,
+  });
+  const printers = new Map(views.map((printer) => [printer.id, printer]));
+  const toPrinter = ({ id, readyAt }: ReadyEntry): VisitPrinter => ({
+    printer: printers.get(id) as PrinterView,
+    readyAt,
+  });
+  const toVisit = (visit: PlannedVisit | undefined): Visit | null => {
+    if (visit === undefined) return null;
+    const found = Math.max(
+      visit.opensAt.getTime() + options.toleranceS * 1000,
+      visit.canGoAt.getTime(),
+    );
+    return {
+      canGoAt: visit.canGoAt,
+      shouldGoAt: visit.shouldGoAt,
+      printers: visit.printers.filter((entry) => entry.readyAt.getTime() <= found).map(toPrinter),
+    };
+  };
+  return {
+    next: toVisit(plan.visits[0]),
+    after: toVisit(plan.visits[1]),
+    idleWithinAllowance: plan.idleWithinAllowance.map(toPrinter),
+    blocked: blocked.map(toPrinter),
   };
 }
 

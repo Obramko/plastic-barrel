@@ -8,7 +8,7 @@ import {
   SCRATCHING_POSTS,
   WAND_HANDLES,
 } from './fixtures/kit-plates.ts';
-import { exampleTime, workedExample } from './fixtures/worked-example.ts';
+import { exampleTime, MICE, MICE_SHORT, workedExample } from './fixtures/worked-example.ts';
 import type {
   Allocation,
   Decision,
@@ -197,6 +197,97 @@ describe('decide on the worked example', () => {
   });
 });
 
+describe('decide on planned visits', () => {
+  it('a plate that ends with the group costs less than one that opens it', () => {
+    const base = only(workedExample(), ['ginger', 'nala']);
+    const input: SchedulerInput = {
+      ...withPrinter(base, 'nala', {
+        state: {
+          kind: 'busy',
+          endsAt: exampleTime('21:40'),
+          plateId: null,
+          parts: [],
+          paused: false,
+        },
+      }),
+      plates: [MICE_SHORT, MICE],
+      presence: [
+        {
+          locationId: 'farm',
+          userId: 'whiskers',
+          from: exampleTime('20:00'),
+          to: exampleTime('23:00'),
+        },
+      ],
+      farmValues: { ...base.farmValues, toleranceS: 45 * MIN },
+    };
+    const ginger = start(byPrinter(decide(input, { lookahead: false })).get('ginger'));
+    expect(ginger.chosen.plateId).toBe('mice');
+    expect(time(ginger.chosen.endsAt)).toBe('21:40');
+    expect(ginger.chosen.idleS).toBe(0);
+    const [other] = ginger.passedOver;
+    expect(time(other?.option.endsAt)).toBe('21:10');
+    expect(other?.option.idleS).toBe(30 * MIN);
+  });
+
+  it('a plate that waits to be cleared takes its place in the walk before a new one', () => {
+    const base = only(workedExample(), ['ginger', 'nala']);
+    const input: SchedulerInput = {
+      ...withPrinter(base, 'nala', {
+        state: { kind: 'unavailable', reason: 'not_cleared', readyAt: exampleTime('19:50') },
+      }),
+      plates: [MICE],
+      presence: [
+        {
+          locationId: 'farm',
+          userId: 'whiskers',
+          from: exampleTime('20:00'),
+          to: exampleTime('23:00'),
+        },
+      ],
+      farmValues: { ...base.farmValues, toleranceS: 120 * MIN, clearMaxS: 90 },
+    };
+    const ginger = start(byPrinter(decide(input, { lookahead: false })).get('ginger'));
+    expect(time(ginger.chosen.endsAt)).toBe('21:40');
+    expect(ginger.chosen.clearAt).toEqual(new Date(exampleTime('21:43').getTime()));
+  });
+
+  describe('the presence changes of 10.7', () => {
+    const someone = (userId: string, from: Date, to: Date) => ({
+      locationId: 'farm',
+      userId,
+      from,
+      to,
+    });
+    const tigerUntil = (leaves: Date) => {
+      const input: SchedulerInput = {
+        ...only(workedExample(exampleTime('20:10')), ['tiger']),
+        lastVisitAt: { farm: exampleTime('20:00') },
+        presence: [
+          someone('day', exampleTime('13:00'), leaves),
+          someone('morning', exampleTime('08:00', 1), exampleTime('14:00', 1)),
+          someone('day', exampleTime('13:00', 1), exampleTime('21:00', 1)),
+        ],
+      };
+      return start(byPrinter(decide(input)).get('tiger')).chosen;
+    };
+
+    it('"I\'ll stay until 23:45": the wand handles, cleared as they end', () => {
+      const chosen = tigerUntil(exampleTime('23:45'));
+      expect(chosen.plateId).toBe('handles');
+      expect(time(chosen.endsAt)).toBe('23:35');
+      expect(time(chosen.clearAt)).toBe('23:35');
+      expect(chosen.idleS).toBe(0);
+    });
+
+    it('"I\'m leaving at 21:00": the post base, since the shells would wait until 08:00', () => {
+      const chosen = tigerUntil(exampleTime('21:00'));
+      expect(chosen.plateId).toBe('post');
+      expect(time(chosen.clearAt)).toBe('08:00');
+    });
+  });
+});
+
 describe('decide under print blocks', () => {
   /** Spec 10.8 reads its numbers with nobody at 22:00 and someone from 07:00, when the block ends. */
   const nightInput = (now: Date) => {
@@ -292,7 +383,7 @@ describe('decide with cooling, pauses, locations and presence', () => {
     to,
   });
 
-  it('cooling moves the clearing round', () => {
+  it('cooling moves the clearing visit', () => {
     // Luna alone: mouse shells from 20:10 end 21:50; someone drops in 22:00 to 22:05, then 08:00.
     const input = {
       ...only(workedExample(exampleTime('20:10')), ['luna']),
@@ -322,7 +413,7 @@ describe('decide with cooling, pauses, locations and presence', () => {
   });
 
   it('a paused printer ends after its spool change in the walk', () => {
-    // At 20:30 Tiger is paused for a spool with an hour left; the 22:00 round swaps it in 5 minutes.
+    // At 20:30 Tiger is paused for a spool with an hour left; the 22:00 visit swaps it in 5 minutes.
     const input = withPrinter(only(workedExample(exampleTime('20:30')), ['tiger']), 'tiger', {
       state: {
         kind: 'busy',
@@ -335,7 +426,7 @@ describe('decide with cooling, pauses, locations and presence', () => {
     expect(time(busyEnd(input.printers[0] as SchedulerPrinter, input))).toBe('23:05');
   });
 
-  it('two locations keep their own rounds', () => {
+  it('two locations keep their own visits', () => {
     const input = workedExample();
     const lid = {
       ...input.plates[1],
@@ -683,7 +774,7 @@ describe('bed measurements in free time', () => {
     });
   const run = (input: SchedulerInput, options = {}) => start(decide(input, options)[0]);
 
-  it('a 35-minute measurement before mouse shells keeps the 22:00 round', () => {
+  it('a 35-minute measurement before mouse shells keeps the 22:00 visit', () => {
     const decision = run(mittens(35));
     expect(decision.measurementFirst).toEqual({
       at: exampleTime('20:00'),
@@ -837,7 +928,7 @@ describe('plates for several orders', () => {
     const swapped = luna(withThreshold(handlesOnly(2), 120 * MIN), { atRisk });
     expect(swapped.chosen.plateId).toBe('handle-and-base');
     expect(time(swapped.chosen.endsAt)).toBe('22:40');
-    // Its end opens a round of its own while someone is there, so it idles for nothing.
+    // Its end opens a visit of its own while someone is there, so it idles for nothing.
     expect(time(swapped.chosen.clearAt)).toBe('22:40');
     expect(swapped.rule).toBe('idle_swap');
     const handles = swapped.passedOver.find((e) => e.option.plateId === 'wand-handles');

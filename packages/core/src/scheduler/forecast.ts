@@ -1,58 +1,53 @@
+import type { ReadyEntry } from '../visit.ts';
 import { countsOf } from './candidates.ts';
 import { decide } from './decide.ts';
 import type {
   Decision,
-  Round,
   RunningPrint,
   RunoutAdvice,
   SchedulerInput,
   SchedulerOrder,
+  SchedulerVisit,
 } from './model.ts';
-import {
-  clearAt,
-  roundIndexFor,
-  roundsFor,
-  valuesInForce,
-  type WalkAction,
-  walk,
-} from './rounds.ts';
 import { runoutAdvice, runoutAt } from './spools.ts';
 import { localDate } from './time.ts';
+import { clearedAt, visitsFor } from './visits.ts';
 
-/** What a person does at one printer in a round, and when it is done (scheduler spec 4.13). */
+/** What a person does at one printer on a visit, and when it is done (scheduler spec 4.13). */
 export interface ForecastPrinter {
   printerId: string;
   readyAt: Date;
   action: 'clear' | 'spool_change';
-  /** When the person finishes this action in the round's walk. */
+  /** When the person finishes this action in the visit's walk. */
   doneAt: Date;
   /** The plate the printer would take next; the loop fills it in, so the forecast leaves it null. */
   likelyNext: { plateId: string; orderId: string; endsAt: Date } | null;
 }
 
-export interface ForecastRound extends Round {
+export interface ForecastVisit extends Omit<SchedulerVisit, 'printers'> {
   printers: ForecastPrinter[];
 }
 
-/** The rounds of every location with what each one will find, as of `computedAt` (spec 2.3). */
-export interface RoundForecast {
-  locations: Array<{ locationId: string; rounds: ForecastRound[] }>;
+/** The planned visits of every location with what each one finds, as of `computedAt` (spec 2.3). */
+export interface VisitForecast {
+  locations: Array<{ locationId: string; visits: ForecastVisit[] }>;
   /** Runout advice by printer id. */
   advice: Record<string, RunoutAdvice>;
   computedAt: Date;
 }
 
 /**
- * The finishes of every printer as walk actions (scheduler spec 4.13): printing and reserved
- * printers and printers about to start are cleared once their plate ends and cools; a paused
- * printer waits for a spool change from the moment it paused. Printers that measure or sit out are
- * left, and so is a busy printer whose end is unknown.
+ * The ready times of every printer (scheduler spec 4.3, 4.13): printing and reserved printers and
+ * printers about to start are cleared once their plate ends and cools; a paused printer needs its
+ * spool now (`endsAt` reads as the end if it resumed now, H13); a plate or a check that waits needs
+ * a person since `readyAt`. Printers that measure or sit out are left, and so is a busy printer
+ * whose end is unknown.
  */
-function actionsOf(input: SchedulerInput, decisions: Decision[]): Map<string, WalkAction[]> {
-  const byLocation = new Map<string, WalkAction[]>();
-  const add = (locationId: string, action: WalkAction) => {
+function readyOf(input: SchedulerInput, decisions: Decision[]): Map<string, ReadyEntry[]> {
+  const byLocation = new Map<string, ReadyEntry[]>();
+  const add = (locationId: string, entry: ReadyEntry) => {
     const list = byLocation.get(locationId) ?? [];
-    list.push(action);
+    list.push(entry);
     byLocation.set(locationId, list);
   };
   const starting = new Set<string>();
@@ -62,30 +57,34 @@ function actionsOf(input: SchedulerInput, decisions: Decision[]): Map<string, Wa
     if (printer === undefined) continue;
     starting.add(printer.id);
     add(printer.locationId, {
-      printerId: printer.id,
-      kind: 'clear',
+      id: printer.id,
+      action: 'clear',
       readyAt: new Date(decision.chosen.endsAt.getTime() + printer.coolingS * 1000),
     });
   }
   for (const printer of input.printers) {
     if (starting.has(printer.id)) continue;
     const { state } = printer;
-    if (state.kind === 'busy') {
+    if (state.kind === 'busy' && state.paused) {
+      add(printer.locationId, { id: printer.id, action: 'spool_change', readyAt: input.now });
+    } else if (state.kind === 'busy') {
       if (Number.isNaN(state.endsAt.getTime())) continue;
-      add(
-        printer.locationId,
-        state.paused
-          ? { printerId: printer.id, kind: 'spool_change', readyAt: state.endsAt }
-          : {
-              printerId: printer.id,
-              kind: 'clear',
-              readyAt: new Date(state.endsAt.getTime() + printer.coolingS * 1000),
-            },
-      );
+      add(printer.locationId, {
+        id: printer.id,
+        action: 'clear',
+        readyAt: new Date(state.endsAt.getTime() + printer.coolingS * 1000),
+      });
+    } else if (state.kind === 'unavailable') {
+      if (state.readyAt === undefined) continue;
+      add(printer.locationId, {
+        id: printer.id,
+        action: state.reason === 'needs_check' ? 'check' : 'clear',
+        readyAt: state.readyAt,
+      });
     } else if (state.kind === 'reserved') {
       add(printer.locationId, {
-        printerId: printer.id,
-        kind: 'clear',
+        id: printer.id,
+        action: 'clear',
         readyAt: new Date(state.endsAt.getTime() + printer.coolingS * 1000),
       });
     }
@@ -93,12 +92,29 @@ function actionsOf(input: SchedulerInput, decisions: Decision[]): Map<string, Wa
   return byLocation;
 }
 
+/** The visits of one location for the given ready times. */
+function visitsAt(
+  input: SchedulerInput,
+  locationId: string,
+  ready: ReadyEntry[],
+): SchedulerVisit[] | null {
+  return visitsFor({
+    presence: input.presence.filter((stretch) => stretch.locationId === locationId),
+    farmValues: input.farmValues,
+    people: input.people,
+    ready,
+    lastVisitAt: input.lastVisitAt[locationId] ?? null,
+    now: input.now,
+  });
+}
+
 /**
- * The rounds ahead per location, each with the printers it will clear or change a spool on and
- * when the walk is done with them (scheduler spec 2.3, 4.13, 10.6). A round nobody needs is still
- * listed, since rounds are when people come. Finishes after the last known round are not listed.
+ * The planned visits per location, each with the printers it will clear or change a spool on and
+ * when the walk is done with them (scheduler spec 2.3, 4.13, 10.6). A visit exists only when
+ * something is ready, and a location without presence has none. Finishes after the last known
+ * window are not listed.
  */
-export function roundForecast(
+export function visitForecast(
   input: SchedulerInput,
   decisions: Decision[],
   options: {
@@ -107,42 +123,16 @@ export function roundForecast(
     /** The longest idle time a runout may cause before the advice says to change the spool now. */
     runoutIdleMaxS?: number;
   } = {},
-): RoundForecast {
-  const actions = actionsOf(input, decisions);
+): VisitForecast {
+  const ready = readyOf(input, decisions);
   const locationIds = [...new Set(input.printers.map((printer) => printer.locationId))];
-  const roundsByLocation = new Map<string, Round[]>();
-  const locations = locationIds.map((locationId) => {
-    const here = actions.get(locationId) ?? [];
-    const presence = input.presence.filter((stretch) => stretch.locationId === locationId);
-    const rounds = roundsFor({
-      presence,
-      farmValues: input.farmValues,
-      people: input.people,
-      finishes: here.map((action) => action.readyAt),
-      lastVisitAt: input.lastVisitAt[locationId] ?? null,
-      now: input.now,
-    });
-    roundsByLocation.set(locationId, rounds);
-    const perRound = rounds.map((): WalkAction[] => []);
-    for (const action of here) perRound[roundIndexFor(action.readyAt, rounds)]?.push(action);
-    return {
-      locationId,
-      rounds: rounds.map((round, index) => ({
-        ...round,
-        printers: walk(
-          round,
-          perRound[index] ?? [],
-          valuesInForce({ presence, farmValues: input.farmValues, people: input.people }, round.at),
-        ).map(({ printerId, kind, readyAt, doneAt }) => ({
-          printerId,
-          readyAt,
-          action: kind,
-          doneAt,
-          likelyNext: null,
-        })),
-      })),
-    };
-  });
+  const locations = locationIds.map((locationId) => ({
+    locationId,
+    visits: (visitsAt(input, locationId, ready.get(locationId) ?? []) ?? []).map((visit) => ({
+      ...visit,
+      printers: visit.printers.map((printer) => ({ ...printer, likelyNext: null })),
+    })),
+  }));
   const advice: Record<string, RunoutAdvice> = {};
   for (const print of options.running ?? []) {
     const printer = input.printers.find((candidate) => candidate.id === print.printerId);
@@ -153,18 +143,28 @@ export function roundForecast(
       { durationS: leftS, filamentG: print.filamentRemainingG },
       printer.spool?.remainingG ?? null,
     );
-    const rounds = roundsByLocation.get(printer.locationId) ?? [];
+    const swap =
+      runout === null
+        ? null
+        : clearedAt(
+            printer.id,
+            visitsAt(input, printer.locationId, [
+              ...(ready.get(printer.locationId) ?? []).filter((entry) => entry.id !== printer.id),
+              { id: printer.id, action: 'spool_change', readyAt: runout },
+            ]),
+            'spool_change',
+          );
     const zone = input.zones[printer.locationId] ?? input.farmZone;
     const given = runoutAdvice({
       runoutAt: runout,
-      rounds,
+      swapAt: swap?.doneAt ?? null,
       now: input.now,
       maxIdleS: options.runoutIdleMaxS ?? 0,
       avoidRunouts: (input.avoidRunoutsOn[printer.locationId] ?? []).includes(
         localDate(input.now, zone),
       ),
     });
-    // With no round after the runout the idle has no end the forecast sees: count it to the horizon.
+    // With no visit after the runout the idle has no end the forecast sees: count it to the horizon.
     const idleS = Number.isFinite(given.idleS)
       ? given.idleS
       : runout === null
@@ -175,7 +175,7 @@ export function roundForecast(
   return { locations, advice, computedAt: input.now };
 }
 
-/** How far the runout advice counts idle time when no round follows a runout (R20). */
+/** How far the runout advice counts idle time when no visit follows a runout (R20). */
 const ADVICE_HORIZON_MS = 48 * 3_600_000;
 
 /** An order's verdict in the deadline forecast (scheduler spec 6.8, H16). */
@@ -212,7 +212,7 @@ function done(remaining: Record<string, number>): boolean {
 
 /**
  * Plays the queue forward with `decide` and no lookahead (H16): every ready printer chooses, its
- * plate runs to the round that clears it, and the printer chooses again then. Busy printers join
+ * plate runs to the visit that clears it, and the printer chooses again then. Busy printers join
  * once their print is cleared; unavailable and measuring ones sit out. Returns when each order's
  * last part lands, for the orders that finish before `horizon`.
  */
@@ -223,23 +223,17 @@ function replay(input: SchedulerInput, atRisk: Set<string>, horizon: number): Ma
   const tracked = input.orders.filter((order) => order.deadline !== null);
   /** When each printer is ready to choose again; null when not within the replay. */
   const freeAt = new Map<string, number | null>();
-  const roundsAt = (locationId: string, finishes: Date[]) =>
-    roundsFor({
-      presence: input.presence.filter((stretch) => stretch.locationId === locationId),
-      farmValues: input.farmValues,
-      people: input.people,
-      finishes,
-      lastVisitAt: input.lastVisitAt[locationId] ?? null,
-      now: input.now,
-    });
   for (const printer of input.printers) {
     const { state } = printer;
     if (state.kind === 'ready' || (state.kind === 'reserved' && state.preheatSentAt === null)) {
       freeAt.set(printer.id, input.now.getTime());
     } else if (state.kind === 'busy' || state.kind === 'reserved') {
-      const ready = new Date(state.endsAt.getTime() + printer.coolingS * 1000);
-      const cleared = clearAt(ready, roundsAt(printer.locationId, [ready]));
-      freeAt.set(printer.id, cleared === null ? null : cleared.getTime());
+      const readyAt = new Date(state.endsAt.getTime() + printer.coolingS * 1000);
+      const visits = visitsAt(input, printer.locationId, [
+        { id: printer.id, readyAt, action: 'clear' },
+      ]);
+      const cleared = clearedAt(printer.id, visits);
+      freeAt.set(printer.id, cleared === null ? null : cleared.doneAt.getTime());
     } else if (state.kind === 'measuring') {
       freeAt.set(printer.id, state.endsAt.getTime());
     } else {

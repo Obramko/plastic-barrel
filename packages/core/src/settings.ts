@@ -88,7 +88,7 @@ export interface Settings {
   clearMinS: number;
   /**
    * The longest time a person takes to clear one printer, in seconds. The scheduler will use it to
-   * plan starts within a round (spec 4.3.4); nothing reads it yet.
+   * plan starts within a visit (spec 4.3.4); nothing reads it yet.
    */
   clearMaxS: number;
   /**

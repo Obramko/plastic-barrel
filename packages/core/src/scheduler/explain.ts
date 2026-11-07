@@ -123,7 +123,7 @@ export function explain(
     ].join('; ')})`;
   const fate = (o: Option) =>
     o.clearAt === null
-      ? `would end at ${formatTime(o.endsAt)}, after the last planned round`
+      ? `would end at ${formatTime(o.endsAt)}, after the last planned visit`
       : `would end at ${formatTime(o.endsAt)} and idle ${formatDuration(o.idleS)}`;
 
   const { chosen } = decision;
@@ -167,7 +167,7 @@ export function explain(
   if (chosen.runoutAt !== null) ending += `, spool runs out ~${formatTime(chosen.runoutAt)}`;
   ending +=
     chosen.clearAt === null
-      ? ', after the last planned round'
+      ? ', after the last planned visit'
       : `, cleared ${formatTime(chosen.clearAt)} (idle ${formatDuration(chosen.idleS)})`;
   lines.push(ending);
   if (chosen.followUp !== null) {

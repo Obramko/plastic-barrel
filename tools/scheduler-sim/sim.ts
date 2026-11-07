@@ -1,6 +1,6 @@
 /**
  * Replays synthetic farms through the scheduler engine in `@plastic-barrel/core` and prints the
- * metrics the design names (spec 8.5): idle printer-hours, rounds, missed deadlines and power
+ * metrics the design names (spec 8.5): idle printer-hours, visits, missed deadlines and power
  * peaks. The farms are made up; replaying real print history (spec 8.6) comes later.
  *
  *   node tools/scheduler-sim/sim.ts             metrics for every scenario and strategy
@@ -51,8 +51,8 @@ function table(scenario: Scenario, results: Metrics[]): void {
     'idle h',
     'start wait h',
     'prints',
-    'rounds',
-    'rounds by operator',
+    'visits',
+    'visits by operator',
     'changed',
     'blocked h',
     'past overrun h',
@@ -66,8 +66,8 @@ function table(scenario: Scenario, results: Metrics[]): void {
     m.idleHours.toFixed(1),
     m.startWaitHours.toFixed(1),
     String(m.prints),
-    String(m.rounds),
-    Object.entries(m.roundsByOperator)
+    String(m.visits),
+    Object.entries(m.visitsByOperator)
       .map(([id, count]) => `${name(id)} ${count}`)
       .join(', ') || '-',
     String(m.changedReservations),

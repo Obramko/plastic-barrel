@@ -158,10 +158,10 @@ reserved plate. A later run that finds a better plate shows "a better plate is a
 again" on the printer and changes nothing by itself.
 
 **H13. A spool runs out for real.** **[owner]** The sensor pauses the print; the printer is busy, its
-expected end is `the round at its location that swaps the spool + the swap's place in the walk +
-remaining`. Spool swaps join the round's walk next to clears, with their own duration: new settings
+expected end is `the visit at its location that swaps the spool + the swap's place in the walk +
+remaining`. Spool swaps join the visit's walk next to clears, with their own duration: new settings
 `spoolChangeMinS` and `spoolChangeMaxS` (120 and 300, farm and person, one field with two ends like
-the clearing duration). The k-th action of a round ends at the round's start plus the longest times
+the clearing duration). The k-th action of a visit ends at the visit's start plus the longest times
 of the actions before it; the visit uses the shortest times. A `spool_replaced` event replans.
 
 **H14. Daylight saving and clock jumps.** **[owner]** A wall time that does not exist on a changeover
@@ -224,7 +224,7 @@ print's end before looking for the clearing round (spec 4.1.8).
 **H24. The first round of a stretch under way.** **[owner]** When the last visit at the location lies
 inside the same merged stretch, the stretch's first round is at `max(now, lastVisitAt + interval in
 force)`, clamped to the stretch's end. A separate stretch (the 22:00 drop-in of spec 4.8) always has
-its round at its start.
+its round at its start. *Superseded by ADR 0017*: the interval moves the first visit, no round is made for it.
 
 **H25. Two margins shown as one control.** **[owner]** `blockMarginPct` and `blockMarginMin` are two
 settings and one field.
@@ -259,8 +259,8 @@ on the schedule screen.
 print is sent, never inside `decide`. A veto makes the printer `wait` with reason `guard_vetoed` and
 the guard's text; the next event tries again. A guard that waits for a person is backlog.
 
-**H33. The group chats and rounds.** **[owner]** The group chats get one reminder per round, whoever
-is on shift; a round that belongs to "someone" (H3) reaches only the group chats.
+**H33. The group chats and visits.** **[owner]** The group chats get one reminder per visit, whoever
+is on shift; a visit that belongs to "someone" (H3) reaches only the group chats.
 
 **H34. Permissions.** **[owner]** Four new permissions, admin only by default: `locations.manage`,
 `power.manage`, `blocks.manage`, `presence.manage`. Permissions are cheap: a thing of its own gets
@@ -1043,6 +1043,8 @@ their `settings.ts`.
 
 ## Phase 3: Rounds and the round forecast
 
+*Amended on 5 November 2026.* Built as written, then replaced by `docs/superpowers/plans/2026-11-05-planned-visits.md`: rounds became planned visits (ADR 0017).
+
 ### Task 3.1: Rounds from presence
 
 **Files:** Create `packages/core/src/scheduler/rounds.ts`, `rounds.test.ts`.
@@ -1115,6 +1117,8 @@ their `settings.ts`.
 - [ ] Steps 2 to 5; commit `feat(api): visit reminders go to the people on shift`.
 
 ### Task 3.5: Round announcements in the bot
+
+*Amended:* the announcer follows the `visits` message and announces planned visits.
 
 **Files:** Create `packages/ext-telegram/src/rounds.ts`, tests; modify `main.ts`, `messages.ts`, `events-client.ts` (listens to `rounds`).
 
@@ -1549,7 +1553,7 @@ A reservation has an order and no batch; the run gets its batch when the job ope
     start(): Promise<void>; stop(): Promise<void>;
     poke(event: SchedulerEvent): Promise<void>;   // coalesces events within 500 ms, runs decision runs serially, resolves when the run that saw the event is done (H22)
     decisions(): ReadonlyMap<string, Decision>;
-    forecast(): RoundForecast;
+    forecast(): VisitForecast;
     confirmStart(printerId: string, by: HoldActor): Promise<void>;   // 409 when nothing awaits; freezes the plate
     cancelNext(printerId: string, by: HoldActor): Promise<void>;     // the printer waits with cancelled_by_person until the next plate clear or mode change (M8)
     switchNext(printerId: string, plateId: string, by: HoldActor): Promise<void>;
@@ -1656,7 +1660,7 @@ filament for this print only`, `the bot saves the compatibility only for a user 
 
 **Delegate:** sonnet. Mockups first; the texts are translations of the `explain` structure, built in the web app (spec 11.1).
 
-*Amended on 5 November 2026.* The farm page no longer shows the next round card of Task 3.3: until the scheduler starts prints, its rounds named times with nothing to clear beside the next visit, and the owner found them noise. This task puts `NextRounds` (`packages/web/src/features/rounds/NextRound.tsx`) back beside `NextVisit` in `FarmOverview.tsx`, with the "then likely" lines, and reverses the test `shows the next visit and no next round, even when the forecast has one`. Whether a round with no printer is shown at all is a question for its mockup.
+*Amended again on 5 November 2026.* The round card does not come back. The "then likely" lines go on the `NextVisit` card of the planned-visits plan, Task 4.2, which leaves a slot for them.
 
 - [ ] Steps: mockup, owner review; failing tests (`Luna's decision of spec 11.2 renders in Ukrainian with the same numbers`, `a wait shows its one reason`, `the confirm button needs printers.operate`, `a frozen reservation shows the better-plate hint`); implement; `pnpm i18n:extract`; `pnpm check`; design review; commit `feat(web): why the scheduler chose what it chose`.
 

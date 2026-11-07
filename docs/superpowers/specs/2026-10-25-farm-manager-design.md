@@ -22,7 +22,7 @@ Mainsail and Fluidd manage one printer at a time, Bambuddy and BamDude support o
 SimplyPrint and Printago are cloud services.
 
 {1.3} The owner runs a mixed Klipper farm on inverter power with a small team. Operators do other work and
-visit the printers in rounds. They plan by hand today: they print identical parts or files of similar
+visit the printers from time to time. They plan by hand today: they print identical parts or files of similar
 length so that several printers finish together, and they make sure long prints cover the night.
 
 {1.4} The product takes over that planning. Operators should come less often and clear everything in one
@@ -38,7 +38,7 @@ start one. Automation should remove that back-and-forth.
 
 {2.1.1} One view of the farm: what every printer is doing, when it finishes, and what it does next.
 
-{2.1.2} Queues and scheduling that account for operator availability, rounds and power limits.
+{2.1.2} Queues and scheduling that account for operator availability, visits and power limits.
 
 {2.1.3} "Plate cleared" can be sent from the web UI, a phone, a bot or the printer's own screen, and it
 starts the next plate automatically.
@@ -52,7 +52,7 @@ sources.
 
 {2.1.7} English and Ukrainian have equal status from the first release.
 
-{2.1.8} The overview shows the next visit to the printers (the next round, 4.3.4) with two times. A
+{2.1.8} The overview shows the next visit to the printers (4.3.4) with two times. A
 person *can go* once the visit's printers are ready: the first printer to need a person and every
 printer ready within the tolerance after it make a visit, and the can-go time is when the last of them
 is ready, or now when all of them already wait. A person need not wait for the last print, though:
@@ -66,12 +66,16 @@ A person *should go* when they are called and reminded (4.8.6): never before the
 earlier than the minimum interval after the last visit. An idle allowance says how many printers may
 stand idle before anyone is called: a visit with that many or fewer counts the visits after it until
 it has more, and when it never does, nobody is called. The interval and the idle allowance only move
-the should-go time; they never stop anyone from going earlier. Each person sees the visit with their
-own tolerance, interval, allowance and shortest clearing duration. The last visit is the last time a
-person confirmed a check or cleared a plate on a printer in service; work on an out-of-service
+the should-go time; they never stop anyone from going earlier. A person's reminder plans the visit with
+their own tolerance, interval, allowance and shortest clearing duration. The last visit is the last time
+a person confirmed a check or cleared a plate on a printer in service; work on an out-of-service
 printer is no visit. With a cooling time (4.1.8) a finished plate is ready when cooling ends, and a
 running print at its end plus the cooling time. From M3, print blocks also change which printers count
-toward a visit; the scheduler design (`2026-10-28-scheduler-design.md`) says how in 5.12. (ADR 0011)
+toward a visit; the scheduler design (`2026-10-28-scheduler-design.md`) says how in 5.12. The visit knows
+when people are at the location (scheduler design section 4) and warns when a printer becomes ready
+shortly after the farm empties, with what staying would save; it never drops the printer or moves the
+time for that. The overview's card shows the plan of the people on shift and notes when the viewer's
+own values would call them at another time. (ADR 0011, ADR 0017)
 
 ### 2.2 Non-goals
 
@@ -178,12 +182,12 @@ to print.
 an ETA, a good/rejected count per part and an allocation: how many of each part go to which batch, of
 one order or several. Parts it allocates to no batch go to stock (4.3.18).
 
-{3.12} **Round.** A planned operator visit at which several printers are expected to be ready. The
-scheduler forms rounds as it goes (4.3.4).
+{3.12} **Planned visit.** A trip to the printers that the planner expects: when a person is called and
+which printers they find. The scheduler plans with the same visits (4.3.4).
 
 {3.13} **Operator schedule.** When each person is at a location: a weekly schedule, date exceptions and
 announced changes ("leaving now", "nobody tomorrow"). Together they give each person's stretches of
-presence, from which rounds follow. A day can be flagged "avoid runouts".
+presence, from which visits follow. A day can be flagged "avoid runouts".
 
 ## 4. Behaviour
 
@@ -272,7 +276,7 @@ ends before it is ready to clear. While it cools, the printer reads "Cooling, re
   starts cooling again nor drops it. A print that ended while the manager was down counts from when
   the manager saw it, so it cools a little longer than needed. A plate whose end was never recorded
   counts as cooled.
-- The next visit, its reminders (4.8.6) and, from M3, rounds and the scheduler's idle cost (4.3)
+- The next visit, its reminders (4.8.6) and, from M3, visits and the scheduler's idle cost (4.3)
   count a printer as ready when cooling ends: a waiting plate at the end of cooling, a running print
   at its end plus the cooling time.
 - A latched check does not wait for cooling: the printer needs a person now. Once the check is
@@ -383,7 +387,7 @@ marker (4.6.5), then by hash or metadata. If nothing matches, the run is recorde
 without part accounting. An external print in history can later be bound to a plate, a part or a
 product, and its parts are then counted.
 
-{4.2.13} Bulk clear. One screen lists every printer that is ready in the current round. "All good"
+{4.2.13} Bulk clear. One screen lists every printer that is ready in the current visit. "All good"
 takes one tap, and rejects can be marked per printer.
 
 {4.2.14} Automatic bed checks (camera, AI) will come later as guard plugins. A guard can block a start
@@ -429,38 +433,37 @@ serves, that match the printer's tags, nozzle and loaded filament, and pass ever
 4.3.15.
 
 {4.3.2} Idle cost. For each candidate the scheduler computes the expected idle time: from the plate's
-predicted end until the round at which someone can clear it, plus the wait for a spool swap when the
+predicted end until the visit at which someone can clear it, plus the wait for a spool swap when the
 spool runs out mid-print, plus the idle time of the plate likely to follow (4.3.5). Waiting for power
-and time inside a print block do not count. A print that ends after the known rounds idles until the
+and time inside a print block do not count. A print that ends after the known visits idles until the
 next time someone is scheduled, never zero.
 
 {4.3.3} Priority against idle time. Priority decides by default: queue priority first, then order
 priority. A lower-priority candidate may go first only if it saves at least N hours of idle time. N is
 a setting on the equipment scale (farm, location, place, printer; ADR 0013), with a default of 2 hours.
-Delay is measured at the round that clears the higher-priority parts: a lower-priority plate may go
-first for free when they still reach the same round. A second setting chooses whether each step down
+Delay is measured at the visit that clears the higher-priority parts: a lower-priority plate may go
+first for free when they still reach the same visit. A second setting chooses whether each step down
 the list pays N on its own or the cheapest candidate that saves N against the top one wins. An order
 whose forecast misses its deadline moves above all priorities, and only another such order can replace
 it; otherwise a low-priority queue with an urgent deadline would never run. A plate that serves several
 orders ranks as 4.3.18 says.
 
-{4.3.4} Rounds. The scheduler groups predicted finishes into rounds, inside the stretches when people
-are at the farm. Rounds are at least a minimum interval apart (for example 90 minutes), and a round
-waits up to a tolerance (for example 20 minutes) for a finish just after it. Both are each person's
-next-visit settings (9.4a), so a round uses the values of the people on shift; in an overlap the one
+{4.3.4} Planned visits. The scheduler plans with the grouping of the next visit (2.1.8), inside the
+stretches when people are at the farm, with the values of the people on shift. Visits are at least a
+minimum interval apart (for example 90 minutes), and a visit waits up to a tolerance (for example 20
+minutes) for a finish just after its first printer. Both are each person's next-visit settings (9.4a); in an overlap the one
 who comes more often wins. The clearing duration per printer is how long a person takes
 to clear one printer. It is a range from a shortest to a longest value, by default 15 seconds and
 1.5 minutes, set for the farm with a personal override (9.4a), since some people are faster. Both ends
 are one setting shown together, with a description next to it (ADR 0013). The next visit uses the
 shortest value, so a person comes
 earlier and clears the waiting printers while the last print ends (2.1.8). The scheduler uses the
-longest value when it plans the start of the next printer in a round, so it never promises a start
+longest value when it plans the start of the next printer in a visit, so it never promises a start
 too early; a faster person only starts it earlier, and the next run replans. The UI shows the total
-for a round. Built so far: the range in settings and its use by the next visit; nothing reads the
-longest value until the scheduler exists. The start and end of each stretch of presence anchor the
-first and last round. There are no fixed round times.
+for a visit. Built so far: the range in settings and its use by the next visit; nothing reads the
+longest value until the scheduler exists. There are no fixed visit times.
 
-{4.3.5} One-step lookahead. A short plate now wins when it lets a long plate start before the last round
+{4.3.5} One-step lookahead. A short plate now wins when it lets a long plate start before the last visit
 of the day. With closing at 23:00 and opening at 08:00, a 2-hour plate at 20:00 followed by a 10-hour
 plate at 22:00 beats a 3¼-hour plate that ends at 23:15 and then idles all night.
 
@@ -488,7 +491,7 @@ date exceptions, and quick overrides from the UI and bots ("leaving now", "stayi
 else's needs a permission of its own. Parsing such phrases from free text is welcome, and it does not
 need an LLM. There is no check-in or check-out in MVP.
 
-{4.3.12} Bots announce upcoming rounds ("round at 14:30: 5 printers") and update them when ETAs drift.
+{4.3.12} Bots announce planned visits ("visit at 14:30: 5 printers") and update them when ETAs drift.
 The planner accounts for finish times shifted by staggered starts (4.4).
 
 {4.3.13} Batches are not strictly sequential. When prints in progress already cover the rest of batch k,
@@ -500,7 +503,7 @@ margin is planned surplus: it gets printed, but the batch does not wait for it t
 {4.3.15} Stock is one pool per part, shared by all orders and queues. A batch reserves stock when it
 opens.
 
-{4.3.16} Printers that finish in the same round should, where possible, print the same part, so the
+{4.3.16} Printers that finish in the same visit should, where possible, print the same part, so the
 operator can drop everything into one box instead of sorting.
 
 {4.3.17} Print blocks. A print block is a window, one-off or weekly, in which no new print starts, set
@@ -550,7 +553,7 @@ own starts. (C3)
 {4.4.5} Watts measured by smart plugs are a later, optional capability. Units stay the default.
 
 {4.4.6} The scheduler plans every candidate from the printer's earliest power slot, so a staggered start
-moves the print's end, its round and its idle time (scheduler design, section 7).
+moves the print's end, its visit and its idle time (scheduler design, section 7).
 
 ### 4.5 Filament and spools
 
@@ -576,7 +579,7 @@ spool it has already handed to another printer.
 {4.5.6} "Filament changed" binds a different spool or material.
 
 {4.5.7} Runout advice. On a runout the filament sensor pauses the print; the operator swaps the spool and
-resumes, so there is no stub, but the printer idles until someone arrives. At each round the manager
+resumes, so there is no stub, but the printer idles until someone arrives. At each visit the manager
 gives advice per printer using the idle model from 4.3.2. Examples: "runs out ~23:30, you leave at 23:00,
 about 8.5 h idle: change it now" (this leaves a stub), and "runs out ~04:00, someone arrives at 08:00:
 leave it".
@@ -706,7 +709,7 @@ one (`POST /api/channel-links/{channel}/bot/accept` with the pending username), 
 (`DELETE /api/channel-links/{channel}/bot`), after which the next report is stored again.
 
 {4.8.5} Notifications are grouped. Events that arrive within a short window go out as one message, and
-printers finishing in the same round produce one "round ready" message instead of one per printer. A
+printers finishing in the same visit produce one "visit ready" message instead of one per printer. A
 phone should not buzz every minute because eight printers finished one after another.
 
 {4.8.6} Visit reminders. When the should-go time of the next visit comes (2.1.8) and its printers
@@ -718,7 +721,8 @@ A reminder with the same should-go minute and any of the same printers counts as
 Reminders do not go into the notification centre. Printers a person has just left waiting bring no
 reminder until the minimum interval has passed. A plate that cools (4.1.8) is named only once it
 has cooled. During a clearing hold (4.2.15) no reminder goes out. From M3 a reminder goes only to the
-people on shift and once to the group chat (scheduler design 4.9).
+people on shift and once to the group chat (scheduler design 4.9). The announcement of planned visits
+and the reminder at the should-go time describe one plan.
 
 {4.8.6a} "On my way". A person who gets a reminder can answer "I'm going". The farm then knows who is
 on the way, since when, and until when: the farm setting `onMyWayTimeoutMin` (30 minutes by default,
@@ -1028,7 +1032,7 @@ farm.
 capability ("API to report plate state from a camera"), never a consumer ("for the AI plugin"). An API
 grows only when an implementation shows something is missing.
 
-{5.1.7} Time zones: one global setting with an optional override per location. Schedules, rounds and
+{5.1.7} Time zones: one global setting with an optional override per location. Schedules, visits and
 notifications use the location's zone. Separately, each person can set the zone in which the UI shows
 times to them; it does not change when schedules apply.
 
@@ -1198,7 +1202,7 @@ printers"). It also powers the README demo, so nobody needs a printer to try the
 committed: names become cats and keys are removed.
 
 {8.5} A scheduler quality simulation replays a typical week and measures idle hours, the number of
-rounds and the number of spool stubs. CI fails when these numbers get worse than the recorded
+visits and the number of spool stubs. CI fails when these numbers get worse than the recorded
 thresholds.
 
 {8.6} The same simulation can replay the owner's real print history. That data stays in a gitignored
@@ -1307,7 +1311,7 @@ their consequences; the catalog is designed in `2026-10-31-m2a-catalog-design.md
 printing in `2026-10-31-m2b-files-printing-design.md` (12.4av).
 
 {11.4} M3, "smart scheduler", as the scheduler design (`2026-10-28-scheduler-design.md`) describes:
-schedules and presence with announced changes; rounds and the round forecast for the overview and the
+schedules and presence with announced changes; visits and the visit forecast for the overview and the
 bots; the idle-versus-priority rule with lookahead, deadline forecast and explanations; the order of
 parts within a batch, balanced kits or part by part (4.3.7); print blocks with start confirmation and
 their warnings; the power budget; spools through Spoolman ("spool replaced", runout advice and the
@@ -1355,7 +1359,7 @@ power, for example) is the farm's business; the setting only names the hours.
 
 {12.4g} Cooling before clearing: moved into the design as 4.1.8, 2.1.8 and 4.8.6
 (`docs/superpowers/plans/2026-10-27-cooling.md`). The farm setting and its model and printer
-overrides (9.4b) are built; rounds and the scheduler use them from M3.
+overrides (9.4b) are built; visits and the scheduler use them from M3.
 
 {12.4h} "On my way" on visit reminders: implemented, see 4.8.6a
 (`docs/superpowers/plans/2026-10-27-on-my-way.md`).
@@ -1491,8 +1495,8 @@ stops with both tables in place if one is not.
 design counts only printer idle hours, so it happily picks a shorter plate that lands before a shift
 ends. In the simulation's two-shift farm, averaged over ten seeds, that costs one extra trip to the
 printers in two days and 10 to 15% more clears than plain priority, for about the same printing hours.
-A setting would give a trip its price in idle hours: a candidate that adds a round must save more
-than that. The simulation would then hold that the idle rule needs no more rounds than priority alone.
+A setting would give a trip its price in idle hours: a candidate that adds a visit must save more
+than that. The simulation would then hold that the idle rule needs no more visits than priority alone.
 
 {12.4aq} Resolving several settings at once. `resolveSetting` takes one key; a caller that needs
 several walks the levels once per key. It could take a list of keys and walk the levels once. Look

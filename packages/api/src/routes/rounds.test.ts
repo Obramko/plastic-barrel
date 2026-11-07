@@ -4,6 +4,9 @@ import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
 const sims: MoonrakerSim[] = [];
+let lunaSim: MoonrakerSim;
+let lunaId: string;
+let smokeyId: string;
 let farmId: string;
 let homeId: string;
 let tigerId: string;
@@ -19,7 +22,10 @@ async function waitFor(check: () => boolean, what: string): Promise<void> {
 }
 
 /** Adds a printer behind its own simulator, in a place when one is given. */
-async function addPrinter(name: string, placeId: string | null): Promise<void> {
+async function addPrinter(
+  name: string,
+  placeId: string | null,
+): Promise<{ sim: MoonrakerSim; id: string }> {
   const sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
   sims.push(sim);
   const created = await t.printers.create({
@@ -31,6 +37,7 @@ async function addPrinter(name: string, placeId: string | null): Promise<void> {
   });
   await t.farm.reload(created.id);
   await waitFor(() => t.farm.view(created.id)?.needsCheck !== null, `${name} online`);
+  return { sim, id: created.id };
 }
 
 beforeAll(async () => {
@@ -49,8 +56,8 @@ beforeAll(async () => {
     locationId: homeId,
   });
   await t.farm.refreshAll();
-  await addPrinter('Luna', null);
-  await addPrinter('Smokey', sofa.id);
+  ({ sim: lunaSim, id: lunaId } = await addPrinter('Luna', null));
+  ({ id: smokeyId } = await addPrinter('Smokey', sofa.id));
 });
 
 afterAll(async () => {
@@ -61,7 +68,7 @@ afterAll(async () => {
 type Rounds = {
   locations: Array<{
     locationId: string;
-    rounds: Array<{ at: string; userIds: string[]; printers: unknown[] }>;
+    rounds: Array<{ at: string; latestAt: string; userIds: string[]; printers: unknown[] }>;
   }>;
   advice: Record<string, unknown>;
   onHold: boolean;
@@ -69,7 +76,7 @@ type Rounds = {
 };
 
 describe('GET /api/rounds', () => {
-  it('returns the rounds of two locations, each from its own presence', async () => {
+  it('returns the visits of two locations under the old name, none where nothing is ready', async () => {
     // The clock stands at Monday 2026-10-26T03:00:00Z; both locations use the farm's zone, UTC.
     await t.schedules.setPersonSchedule(
       tigerId,
@@ -83,6 +90,14 @@ describe('GET /api/rounds', () => {
       [{ day: 1, from: '18:00', to: '22:00' }],
       t.clock.now(),
     );
+    // Luna ends at 04:00, before the shift: the shift's start clears it. Smokey needs nobody.
+    await t.farm.clearNeedsCheck([lunaId, smokeyId]);
+    lunaSim.setFileMetadata('laser-mouse.gcode', { estimated_time: 3660 });
+    lunaSim.setStatus({
+      print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },
+      virtual_sdcard: { progress: 0.01 },
+    });
+    await waitFor(() => t.farm.view(lunaId)?.remainingS === 3600, 'Luna ETA');
     const response = await t.app.inject({
       method: 'GET',
       url: '/api/rounds',
@@ -95,10 +110,15 @@ describe('GET /api/rounds', () => {
     expect(body.locations.map((location) => location.locationId).sort()).toEqual(
       [farmId, homeId].sort(),
     );
-    const at = (id: string) =>
-      body.locations.find((location) => location.locationId === id)?.rounds[0];
-    expect(at(farmId)).toMatchObject({ at: '2026-10-26T08:00:00.000Z', userIds: [tigerId] });
-    expect(at(homeId)).toMatchObject({ at: '2026-10-26T18:00:00.000Z', userIds: [tigerId] });
+    const rounds = (id: string) =>
+      body.locations.find((location) => location.locationId === id)?.rounds;
+    expect(rounds(farmId)).toHaveLength(1);
+    expect(rounds(farmId)?.[0]).toMatchObject({
+      at: '2026-10-26T08:00:00.000Z',
+      latestAt: '2026-10-26T08:20:00.000Z',
+      userIds: [tigerId],
+    });
+    expect(rounds(homeId)).toEqual([]);
   });
 
   it('says when a clearing hold calls nobody to the rounds', async () => {

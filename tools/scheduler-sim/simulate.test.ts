@@ -44,15 +44,15 @@ describe('scheduler simulation with two operators and changing plans', () => {
     expect(hears.prints).toBeGreaterThanOrEqual(deaf.prints);
   });
 
-  it('credits a round to everyone present at it', () => {
-    expect(Object.keys(hears.roundsByOperator).sort()).toEqual(['day', 'morning']);
-    const credited = Object.values(hears.roundsByOperator).reduce((a, b) => a + b, 0);
-    expect(credited).toBeGreaterThanOrEqual(hears.rounds);
+  it('credits a visit to everyone present at it', () => {
+    expect(Object.keys(hears.visitsByOperator).sort()).toEqual(['day', 'morning']);
+    const credited = Object.values(hears.visitsByOperator).reduce((a, b) => a + b, 0);
+    expect(credited).toBeGreaterThanOrEqual(hears.visits);
   });
 
-  // The prototype's draft held that this plan also idles less than priority alone. On the core
-  // engine it does not: measured 181.4 idle hours against 180.3 for priority alone, with 66 prints
-  // against 55. The test keeps what holds; the idle numbers are the engine's to improve.
+  // The prototype's draft held that this plan also idles less than priority alone. On planned
+  // visits it does, by little: measured 185.5 idle hours against 186.8 for priority alone, with 59
+  // prints against 57. The test keeps the prints; the idle gap is too small to hold it to.
   it('prints more than priority alone', () => {
     const alone = simulate(twoOperatorsWithChanges(), priorityOnly);
     expect(hears.prints).toBeGreaterThan(alone.prints);

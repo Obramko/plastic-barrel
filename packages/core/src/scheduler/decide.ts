@@ -1,3 +1,4 @@
+import type { ReadyEntry } from '../visit.ts';
 import { blockedMs, blockedStretches, firstFree, nextStretch, stretchAt } from './blocks.ts';
 import {
   type Candidate,
@@ -19,22 +20,22 @@ import type {
   PassedOver,
   PowerHold,
   Presence,
-  Round,
   Rule,
   SchedulerInput,
   SchedulerPlate,
   SchedulerPrinter,
+  SchedulerVisit,
   SkippedPlate,
   StartDecision,
 } from './model.ts';
 import { earliestSlot } from './power.ts';
-import { clearAt, roundIndexFor, roundsFor, valuesInForce } from './rounds.ts';
 import { localDate } from './time.ts';
+import { clearedAt, visitsFor } from './visits.ts';
 
 const MS = 1000;
 const MINUTE_MS = 60_000;
-/** Rounds are known at least this far ahead; a print after the last one idles until here (SQ6). */
-const ROUND_HORIZON_MS = 48 * 3_600_000;
+/** Presence is known at least this far ahead; a print after the last window idles until here (SQ6). */
+const VISIT_HORIZON_MS = 48 * 3_600_000;
 /** How far ahead the step expands print blocks. */
 const BLOCK_HORIZON_MS = 8 * 86_400_000;
 
@@ -57,14 +58,15 @@ interface Run {
   runoutAt: number | null;
   endsAt: number;
   clearAt: number | null;
-  roundAt: number | null;
+  visitAt: number | null;
+  visitLatestAt: number | null;
   idleS: number;
   spoolAfterG: number | null;
-  /** The rounds this plate's finishes make, with those already known. */
-  rounds: Round[];
+  /** The visits this plate's finishes make, with those already known. */
+  visits: SchedulerVisit[] | null;
 }
 
-/** A print the step expects to end, with the parts it yields, for rounds and same-part rounds. */
+/** A print the step expects to end, with the parts it yields, for visits and same-part visits. */
 interface Finish {
   /** When it is ready to clear: its end plus the printer's cooling time. */
   at: number;
@@ -99,17 +101,28 @@ function presenceAt(input: SchedulerInput, locationId: string): Presence[] {
   return input.presence.filter((stretch) => stretch.locationId === locationId);
 }
 
-/** The rounds of a location from its presence and the known finishes, plus `extra` ready times. */
-function roundsWith(context: StepContext, locationId: string, extra: number[]): Round[] {
+/** The id a finish goes by in a visit; a printer's own entries use the printer's id. */
+const finishId = (index: number) => `finish:${index}`;
+
+/** The visits of a location from its presence and the known finishes, plus `extra` ready times. */
+function visitsWith(
+  context: StepContext,
+  locationId: string,
+  extra: ReadyEntry[],
+): SchedulerVisit[] | null {
   const { input } = context;
-  return roundsFor({
+  return visitsFor({
     presence: presenceAt(input, locationId),
     farmValues: input.farmValues,
     people: input.people,
-    finishes: [
-      ...context.finishes.filter((finish) => finish.locationId === locationId).map((f) => f.at),
+    ready: [
+      ...context.finishes.flatMap((finish, index): ReadyEntry[] =>
+        finish.locationId === locationId
+          ? [{ id: finishId(index), readyAt: date(finish.at), action: 'clear' }]
+          : [],
+      ),
       ...extra,
-    ].map(date),
+    ],
     lastVisitAt: input.lastVisitAt[locationId] ?? null,
     now: input.now,
   });
@@ -160,9 +173,14 @@ function startAt(
   return { heatAt: heat.at, printFrom: ms(free), awaitsConfirmation: heat.awaitsConfirmation };
 }
 
+/** The spool change a runout at `at` asks of a person. */
+function swapOf(printer: SchedulerPrinter, at: number): ReadyEntry {
+  return { id: printer.id, readyAt: date(at), action: 'spool_change' };
+}
+
 /**
  * Plays one plate forward: pre-heat, print with the printer's own start mesh, a spool swap if it
- * runs out, cooling, and the round that clears it. Blocked time is never idle.
+ * runs out, cooling, and the visit that clears it. Blocked time is never idle.
  */
 function run(
   printer: SchedulerPrinter,
@@ -173,8 +191,8 @@ function run(
 ): Run {
   const { input } = context;
   const stretches = context.stretches.get(printer.id) ?? [];
-  const horizonEnd = context.now + ROUND_HORIZON_MS;
-  const rounds = (extra: number[]) => roundsWith(context, printer.locationId, extra);
+  const horizonEnd = context.now + VISIT_HORIZON_MS;
+  const visits = (extra: ReadyEntry[]) => visitsWith(context, printer.locationId, extra);
   const blocked = (from: number, to: number) => blockedMs(stretches, date(from), date(to));
   const { heatAt } = start;
   const printAt = Math.max(heatAt + printer.preheatS * MS, start.printFrom);
@@ -183,33 +201,34 @@ function run(
   let endsAt = printAt + (plate.durationS + printer.startMeshS) * MS;
   let spoolAfterG = spoolG === null ? null : spoolG - plate.filamentG;
   if (spoolG !== null && spoolG < plate.filamentG) {
-    // The sensor pauses the print; it waits for the next round to get a new spool (spec 4.5.7).
+    // The sensor pauses the print; it waits for the next visit to get a new spool (spec 4.5.7).
     runoutAt = printAt + Math.floor((plate.durationS * Math.max(0, spoolG)) / plate.filamentG) * MS;
-    const swap = clearAt(date(runoutAt), rounds([runoutAt]));
-    const swapAt = swap === null ? Math.max(horizonEnd, runoutAt) : ms(swap);
+    const swap = clearedAt(printer.id, visits([swapOf(printer, runoutAt)]), 'spool_change');
+    const swapAt = swap === null ? Math.max(horizonEnd, runoutAt) : ms(swap.doneAt);
     swapIdleS = (swapAt - runoutAt - blocked(runoutAt, swapAt)) / MS;
     endsAt += swapAt - runoutAt;
     spoolAfterG =
       (printer.spool?.initialG ?? input.fullSpoolG) - (plate.filamentG - Math.max(0, spoolG));
   }
   const readyAt = endsAt + printer.coolingS * MS;
-  const played = rounds(runoutAt === null ? [readyAt] : [runoutAt, readyAt]);
-  const cleared = clearAt(date(readyAt), played);
-  const round = played[roundIndexFor(date(readyAt), played)];
-  // After the last known round nobody is known to come, so it idles until the horizon ends, never
-  // for free (SQ6).
-  const until = cleared === null ? Math.max(horizonEnd, readyAt) : ms(cleared);
+  const clear: ReadyEntry = { id: printer.id, readyAt: date(readyAt), action: 'clear' };
+  const played = visits(runoutAt === null ? [clear] : [swapOf(printer, runoutAt), clear]);
+  const cleared = clearedAt(printer.id, played);
+  // After the last known window nobody is known to come, so it idles until the horizon ends, never
+  // for free (SQ6). The wait is the walk's too: the first printer of a group waits for the group.
+  const until = cleared === null ? Math.max(horizonEnd, readyAt) : ms(cleared.doneAt);
   const clearIdleS = (until - readyAt - blocked(readyAt, until)) / MS;
   return {
     heatAt,
     printAt,
     runoutAt,
     endsAt,
-    clearAt: cleared === null ? null : ms(cleared),
-    roundAt: round === undefined ? null : ms(round.at),
+    clearAt: cleared === null ? null : ms(cleared.doneAt),
+    visitAt: cleared === null ? null : ms(cleared.visitAt),
+    visitLatestAt: cleared === null ? null : ms(cleared.latestAt),
     idleS: clearIdleS + swapIdleS,
     spoolAfterG,
-    rounds: played,
+    visits: played,
   };
 }
 
@@ -230,7 +249,7 @@ function compareOptions(a: Option, b: Option): number {
     a.queuePriority - b.queuePriority ||
     a.orderPriority - b.orderPriority ||
     a.costS - b.costS ||
-    Number(b.samePartInRound) - Number(a.samePartInRound) ||
+    Number(b.samePartInVisit) - Number(a.samePartInVisit) ||
     a.surplus - b.surplus ||
     a.plateId.localeCompare(b.plateId) ||
     a.orderId.localeCompare(b.orderId)
@@ -238,8 +257,18 @@ function compareOptions(a: Option, b: Option): number {
 }
 
 /**
+ * Whether a plate called at `laterAt` is still taken by the visit of `option`: across a night the
+ * same morning visit, inside a window a delay of at most the tolerance.
+ */
+function sameVisit(option: Option, laterAt: Date | null): boolean {
+  return (
+    option.visitLatestAt !== null && laterAt !== null && ms(laterAt) <= ms(option.visitLatestAt)
+  );
+}
+
+/**
  * Whether `next` going first costs `pick` nothing: the plate likely to follow `next` is `pick`'s
- * own, and it is still cleared at the round that would clear it if it started now (SQ1).
+ * own, and it is still taken by the visit that would clear it if it started now (SQ1).
  */
 function free(pick: Option, next: Option): boolean {
   const after = next.followUp;
@@ -247,9 +276,7 @@ function free(pick: Option, next: Option): boolean {
     after !== null &&
     after.plateId === pick.plateId &&
     after.orderId === pick.orderId &&
-    pick.roundAt !== null &&
-    after.roundAt !== null &&
-    ms(after.roundAt) === ms(pick.roundAt)
+    sameVisit(pick, after.visitAt)
   );
 }
 
@@ -257,7 +284,7 @@ function free(pick: Option, next: Option): boolean {
  * The idle-versus-priority rule (scheduler spec 6.3) over options sorted by `compareOptions`. From
  * the highest-ranked option down: an option replaces the current pick when it saves at least
  * `thresholdS` of idle time against it, or saves any while the pick still follows it and reaches
- * the same round (SQ1). Nothing replaces an order whose deadline is at risk except another one.
+ * the same visit (SQ1). Nothing replaces an order whose deadline is at risk except another one.
  */
 function stepByStep(ranked: Option[], thresholdS: number): { index: number; free: boolean } {
   let current = 0;
@@ -281,7 +308,7 @@ function stepByStep(ranked: Option[], thresholdS: number): { index: number; free
 
 /**
  * The other walk (SQ2): the cheapest option that saves at least `thresholdS` against the top-ranked
- * one, or any idle time while the top one follows it and reaches the same round.
+ * one, or any idle time while the top one follows it and reaches the same visit.
  */
 function cheapestSaving(ranked: Option[], thresholdS: number): { index: number; free: boolean } {
   const top = ranked[0] as Option;
@@ -335,34 +362,6 @@ function bySpoolTiming(
   return { ranked: kept, left: ranked.filter((o) => !attended(o)) };
 }
 
-/**
- * How long after its round a printer that becomes ready at `readyAt` is cleared: the longest time
- * to clear one printer, of the person the round's values come from, times the printer's place in
- * the round's walk, the order in which its printers become ready (scheduler spec 4.13).
- */
-function walkDelayMs(
-  context: StepContext,
-  locationId: string,
-  rounds: Round[],
-  index: number,
-  readyAt: number,
-): number {
-  const round = rounds[index];
-  if (round === undefined) return 0;
-  const { input } = context;
-  const values = valuesInForce(
-    { presence: presenceAt(input, locationId), farmValues: input.farmValues, people: input.people },
-    round.at,
-  );
-  const place = context.finishes.filter(
-    (finish) =>
-      finish.locationId === locationId &&
-      finish.at <= readyAt &&
-      roundIndexFor(date(finish.at), rounds) === index,
-  ).length;
-  return place * values.clearMaxS * MS;
-}
-
 function option(
   printer: SchedulerPrinter,
   candidate: Candidate,
@@ -374,12 +373,14 @@ function option(
   const parts = Object.keys(candidate.plate.yields);
   const played = run(printer, candidate.plate, start, spoolG, context);
   const readyAt = played.endsAt + printer.coolingS * MS;
-  const round = roundIndexFor(date(readyAt), played.rounds);
+  const ownVisit = played.visits?.find((visit) =>
+    visit.printers.some((entry) => entry.printerId === printer.id && entry.action === 'clear'),
+  );
   const followUp =
     context.lookahead && played.clearAt !== null
       ? nextPlateAt(
           printer,
-          played.clearAt + walkDelayMs(context, printer.locationId, played.rounds, round, readyAt),
+          played.clearAt,
           played.spoolAfterG,
           consume(demand, candidate.allocation),
           {
@@ -401,15 +402,15 @@ function option(
     runoutAt: played.runoutAt === null ? null : date(played.runoutAt),
     endsAt: date(played.endsAt),
     clearAt: played.clearAt === null ? null : date(played.clearAt),
-    roundAt: played.roundAt === null ? null : date(played.roundAt),
+    visitAt: played.visitAt === null ? null : date(played.visitAt),
+    visitLatestAt: played.visitLatestAt === null ? null : date(played.visitLatestAt),
     idleS: played.idleS,
     followUp,
     costS: played.idleS + (followUp?.idleS ?? 0),
-    samePartInRound: context.finishes.some(
-      (finish) =>
-        finish.locationId === printer.locationId &&
-        roundIndexFor(date(finish.at), played.rounds) === round &&
-        finish.parts.some((part) => parts.includes(part)),
+    samePartInVisit: context.finishes.some(
+      (finish, index) =>
+        finish.parts.some((part) => parts.includes(part)) &&
+        ownVisit?.printers.some((entry) => entry.printerId === finishId(index)) === true,
     ),
     surplus: surplus(candidate.plate, candidate.allocation),
     confirmationReasons: candidate.confirmationReasons,
@@ -546,7 +547,7 @@ function powerSlot(
 }
 
 /**
- * What the printer would most likely print after the round that clears it at `at`: the same rule
+ * What the printer would most likely print after the visit that clears it at `at`: the same rule
  * without further lookahead, pre-heating as soon as it is cleared, the blocks allow and the power
  * slots already forecast leave room.
  */
@@ -580,7 +581,7 @@ function nextPlateAt(
     heatAt: pick.heatAt,
     endsAt: pick.endsAt,
     clearAt: pick.clearAt,
-    roundAt: pick.roundAt,
+    visitAt: pick.visitAt,
     idleS: pick.idleS,
   };
 }
@@ -662,9 +663,9 @@ function measurementSlot(
 }
 
 /**
- * When a busy printer's print is expected to end. A paused print waits for the round that swaps
- * its spool and for its place in that round's walk, then runs what is left (H13): its `endsAt` is
- * read as the end if it resumed now. Without a round to swap it, it ends after the horizon.
+ * When a busy printer's print is expected to end. A paused print waits for the visit that swaps
+ * its spool, then runs what is left (H13): its `endsAt` is read as the end if it resumed now.
+ * Without a visit to swap it, it ends after the horizon.
  */
 export function busyEnd(printer: SchedulerPrinter, input: SchedulerInput): Date {
   const { state } = printer;
@@ -674,27 +675,20 @@ export function busyEnd(printer: SchedulerPrinter, input: SchedulerInput): Date 
       : input.now;
   }
   const now = ms(input.now);
-  const rounds = roundsFor({
-    presence: presenceAt(input, printer.locationId),
-    farmValues: input.farmValues,
-    people: input.people,
-    finishes: [input.now],
-    lastVisitAt: input.lastVisitAt[printer.locationId] ?? null,
-    now: input.now,
-  });
-  const index = roundIndexFor(input.now, rounds);
-  const round = rounds[index];
-  if (round === undefined) return date(Math.max(ms(state.endsAt), now) + ROUND_HORIZON_MS);
-  const values = valuesInForce(
-    {
+  const swap = clearedAt(
+    printer.id,
+    visitsFor({
       presence: presenceAt(input, printer.locationId),
       farmValues: input.farmValues,
       people: input.people,
-    },
-    round.at,
+      ready: [swapOf(printer, now)],
+      lastVisitAt: input.lastVisitAt[printer.locationId] ?? null,
+      now: input.now,
+    }),
+    'spool_change',
   );
-  const swapped = Math.max(ms(round.at), now) + values.spoolChangeMaxS * MS;
-  return date(swapped + Math.max(0, ms(state.endsAt) - now));
+  if (swap === null) return date(Math.max(ms(state.endsAt), now) + VISIT_HORIZON_MS);
+  return date(ms(swap.doneAt) + Math.max(0, ms(state.endsAt) - now));
 }
 
 /** The context of one decision run: blocks expanded, demand from the orders. */
@@ -749,6 +743,14 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
   for (const printer of input.printers) {
     const { state } = printer;
     if (state.kind === 'busy') addFinish(printer, ms(busyEnd(printer, input)), state.parts);
+    // A plate or a check that waits takes its place in the walk of the first visit.
+    if (state.kind === 'unavailable' && state.readyAt !== undefined) {
+      context.finishes.push({
+        at: ms(state.readyAt),
+        parts: [],
+        locationId: printer.locationId,
+      });
+    }
     if (state.kind !== 'reserved') continue;
     const plate = plateById(state.plateId);
     if (plate === undefined) continue;
@@ -798,7 +800,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
               now: input.now,
               stretches,
               deadlineAtRisk: false,
-              sameRound: null,
+              sameVisit: null,
             });
       if (need !== null && at !== null && placed !== null && 'placed' in placed) {
         if (printer.power !== null) {
@@ -879,7 +881,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
     let chosen = planned;
     const plate = plateById(chosen.plateId) as SchedulerPlate;
 
-    // A due measurement goes first when the plate after it still reaches the same round (3.4.5).
+    // A due measurement goes first when the plate after it still reaches the same visit (3.4.5).
     let measurementFirst: StartDecision['measurementFirst'] = null;
     let measurementSkipped: StartDecision['measurementSkipped'] = null;
     if (need !== null && (need.due || need.forced)) {
@@ -900,17 +902,14 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
           demand,
           context,
         );
-        const sameRound =
-          chosen.roundAt === null
-            ? second.roundAt === null
-            : second.roundAt !== null && ms(second.roundAt) === ms(chosen.roundAt);
         const result = placeMeasurement({
           need,
           at: date(at),
           now: input.now,
           stretches,
           deadlineAtRisk: chosen.deadlineAtRisk,
-          sameRound,
+          sameVisit:
+            chosen.visitAt === null ? second.visitAt === null : sameVisit(chosen, second.visitAt),
         });
         if ('placed' in result) {
           measurementFirst = result.placed;
@@ -986,7 +985,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
 
 /**
  * The plate a printer would likely print next from `at`, with `spoolG` grams left and `demand`
- * to serve, without lookahead: what the round forecast shows for busy printers (H17) and what the
+ * to serve, without lookahead: what the visit forecast shows for busy printers (H17) and what the
  * deadline forecast replays.
  */
 export function nextPlate(
