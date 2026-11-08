@@ -11,6 +11,7 @@ Compose v2.
 | `db` | PostgreSQL 18. |
 | `nginx` | The only service with a published port, `PB_HTTP_PORT` (8080 by default). It proxies to `app` and sends stored files. |
 | `telegram` | The Telegram bot, from the same image. It runs only with the `telegram` profile. |
+| `cloudflared` | A Cloudflare tunnel to nginx, for HTTPS without a published port. It runs only with the `cloudflared` profile. |
 
 The compose project is `plastic-barrel-farm`. Two named volumes hold the data:
 `plastic-barrel-farm_db` for the database and `plastic-barrel-farm_files` for stored files. `docker volume ls`
@@ -20,6 +21,14 @@ Compose builds the image on the machine that runs it and tags it `plastic-barrel
 names no architecture, and every base image exists for `linux/amd64` and `linux/arm64` (a Raspberry Pi with
 a 64-bit system). Runtime dependencies have no native code. So far the image has been built and checked
 on `linux/amd64` only. [Running a farm on a Raspberry Pi](raspberry-pi.md) has the advice for one.
+
+To run an image built on another machine, push it to a registry and set `PB_IMAGE` to its repository and
+`PB_IMAGE_TAG` to its tag, for example `ghcr.io/cat-farm/plastic-barrel` and `2026-11-09`. Compose then
+pulls the image and builds it only when the registry has no such tag. A private registry needs
+`docker login` on the machine that pulls.
+
+The optional services wait for their profiles. Turn them on in `.env` with a comma-separated list, such as
+`COMPOSE_PROFILES=telegram,cloudflared`.
 
 ## First start
 
@@ -66,12 +75,31 @@ through: the event stream refuses a browser whose `Origin` does not match `Host`
 as large as the farm's largest gcode. nginx itself sets no limit; the server enforces `gcodeMaxMiB`, 512 MiB
 by default, and the limit of each other kind of file.
 
+### Cloudflare tunnel
+
+The `cloudflared` service connects to Cloudflare from inside the stack, so the farm needs no published port
+and no certificate of its own.
+
+1. In the Cloudflare dashboard, create a tunnel and give it a public hostname, such as
+   `farm.example.cat`, with the service `http://nginx:80`.
+2. In `.env`, set `TUNNEL_TOKEN` to the tunnel's token, add `cloudflared` to `COMPOSE_PROFILES`, and set
+   `PB_COOKIE_SECURE=true` and `PB_HTTP_PORT=127.0.0.1:8080`. The last one keeps plain HTTP off the network;
+   Docker publishes ports past the host's firewall.
+3. Apply it:
+
+   ```sh
+   docker compose up -d --wait
+   ```
+
+Cloudflare's free plan takes request bodies up to 100 MB, so a larger gcode does not upload through the
+tunnel. Upload it from the local network, or put it on the printer and import it from there.
+
 ## Telegram
 
 1. Create an API token on an admin's account page, with the permissions `channels.link`,
    `notifications.view` and `printers.view`.
-2. In `.env`, set `PB_API_TOKEN` to that token, `TELEGRAM_BOT_TOKEN` to the token from @BotFather, and
-   `COMPOSE_PROFILES=telegram`.
+2. In `.env`, set `PB_API_TOKEN` to that token and `TELEGRAM_BOT_TOKEN` to the token from @BotFather, and
+   add `telegram` to `COMPOSE_PROFILES`.
 3. Start the bot:
 
    ```sh
@@ -175,6 +203,20 @@ docker compose up -d --force-recreate --wait nginx
 
 Migrations run when the server starts. The last command is what makes nginx read a changed
 `deploy/nginx/plastic-barrel.conf`: a running container keeps the file it started with.
+
+With an image from a registry, set `PB_IMAGE_TAG` to the new tag, then run `docker compose pull` and
+`docker compose up -d --wait` in place of the build.
+
+## Portainer
+
+Portainer runs the file as a stack on a standalone Docker host. Swarm is not supported: `docker stack deploy`
+knows no profiles and no `depends_on` conditions.
+
+- Create the stack from the Git repository, not from the web editor. nginx mounts
+  `deploy/nginx/plastic-barrel.conf` from the repository, and a stack pasted into the editor has no such file.
+  A private repository needs a token with read access.
+- Put the variables of `.env` in the stack's environment variables, `COMPOSE_PROFILES` among them.
+- For an image from a registry, add the registry under Registries.
 
 ## Logs and stopping
 

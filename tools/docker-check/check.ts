@@ -63,12 +63,12 @@ function cleanEnv(): NodeJS.ProcessEnv {
   );
 }
 
-function compose(args: string[], extra: string[] = []) {
+function compose(args: string[], extra: string[] = [], env: NodeJS.ProcessEnv = {}) {
   // Named with -f, so that a person's docker-compose.override.yml stays out of the check.
   const base = ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '--env-file', envFile];
   const result = spawnSync('docker', [...base, ...extra, ...args], {
     cwd: ROOT,
-    env: cleanEnv(),
+    env: { ...cleanEnv(), ...env },
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
   });
@@ -129,8 +129,41 @@ async function imageIsItsOwn(): Promise<void> {
   expect(!stdout.includes('plastic-barrel:local'), 'an image tag no farm runs', stdout);
 }
 
+/** The bot and the tunnel are optional: each runs only when its profile is on. */
+async function optionalServicesWaitForAProfile(): Promise<void> {
+  const services = (extra: string[] = []) =>
+    compose(['config', '--services'], extra).stdout.trim().split('\n').sort().join(' ');
+  expect(services() === 'app db nginx', 'app, db and nginx without a profile', services());
+  const all = services(['--profile', 'telegram', '--profile', 'cloudflared']);
+  expect(
+    all === 'app cloudflared db nginx telegram',
+    'the bot and the tunnel with their profiles',
+    all,
+  );
+}
+
+/** A farm that pulls a built image names its repository; the tag stays PB_IMAGE_TAG. */
+async function imageCanComeFromARegistry(): Promise<void> {
+  const { stdout } = compose(['config', '--images'], ['--profile', 'telegram'], {
+    PB_IMAGE: 'registry.example.cat/cat-farm/plastic-barrel',
+  });
+  const ours = stdout
+    .trim()
+    .split('\n')
+    .filter((image) => image.includes('plastic-barrel'));
+  expect(
+    ours.length === 2 &&
+      ours.every((image) => image === 'registry.example.cat/cat-farm/plastic-barrel:check'),
+    'app and telegram from registry.example.cat/cat-farm/plastic-barrel:check',
+    stdout,
+  );
+}
+
 async function logsHaveALimit(): Promise<void> {
-  const { stdout } = compose(['config', '--format', 'json'], ['--profile', 'telegram']);
+  const { stdout } = compose(
+    ['config', '--format', 'json'],
+    ['--profile', 'telegram', '--profile', 'cloudflared'],
+  );
   const { services } = JSON.parse(stdout) as {
     services: Record<string, { logging?: { options?: Record<string, string> } }>;
   };
@@ -345,6 +378,8 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['docker compose is there', dockerIsThere],
   ['env file written', writeEnvFile],
   ["the image tag is not a farm's", imageIsItsOwn],
+  ['optional services wait for a profile', optionalServicesWaitForAProfile],
+  ['the image can come from a registry', imageCanComeFromARegistry],
   ['every service limits its logs', logsHaveALimit],
   ['stack builds and starts', stackStarts],
   ['health answers through nginx', healthAnswers],

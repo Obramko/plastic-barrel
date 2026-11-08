@@ -1,4 +1,5 @@
-# A farm: the server, PostgreSQL and nginx in front. See docs/deployment/docker-compose.md.
+# A farm: the server, PostgreSQL and nginx in front. The Telegram bot and a Cloudflare tunnel are
+# optional and run only with their profiles. See docs/deployment/docker-compose.md.
 
 # Not the folder's name: docker-compose.dev.yml runs in the same folder, and a shared project name
 # would make this file replace the development database's container.
@@ -14,7 +15,7 @@ x-logging: &logging
 services:
   app:
     build: .
-    image: plastic-barrel:${PB_IMAGE_TAG:-local}
+    image: ${PB_IMAGE:-plastic-barrel}:${PB_IMAGE_TAG:-local}
     init: true
     restart: unless-stopped
     logging: *logging
@@ -82,8 +83,21 @@ services:
       timeout: 5s
       retries: 6
 
+  # A Cloudflare tunnel to nginx, for HTTPS without a published port. Runs with the cloudflared profile.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.7
+    profiles: [cloudflared]
+    restart: unless-stopped
+    logging: *logging
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      # Not required here: compose reads it even with the profile off. cloudflared names a missing one.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      nginx: { condition: service_healthy }
+
   telegram:
-    image: plastic-barrel:${PB_IMAGE_TAG:-local}
+    image: ${PB_IMAGE:-plastic-barrel}:${PB_IMAGE_TAG:-local}
     profiles: [telegram]
     init: true
     restart: unless-stopped
