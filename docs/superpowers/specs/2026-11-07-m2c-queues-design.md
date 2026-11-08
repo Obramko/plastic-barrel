@@ -190,8 +190,8 @@ the batch lacks one clip, and Whiskers, who is idle, can print it now instead of
 
 - The farm page groups the printers waiting to be cleared. The group has "All cleared", which clears each with its
   own token and the rejects already known, after one confirmation; each row of the group and the printer page carry
-  the split button, and a printer tile stays a link to its printer. This is the screen of {4.2.13}. **[default,
-  owner to confirm]** (`docs/design/m2c/README.md`, question 2)
+  the split button, and a printer tile stays a link to its printer. This is the screen of {4.2.13}. **[owner]**
+  (`docs/design/m2c/README.md`, question 2)
 - The printer view carries the token of the run waiting for a clear. A clear request names the printer and the
   token; a token that is not the current one gets 409 and changes nothing. **[default]**
 - A plate waiting for a clear with no run, from before M2b, clears without a token as today. **[default]**
@@ -430,9 +430,11 @@ They are {12.4bn} to {12.4bp} in the main design.
 ## 14. Open
 
 The screens were drawn on 8 November 2026 while the owner was away; `docs/design/m2c/README.md` lists five
-questions, and the build follows the recommended answer of each, marked **[default, owner to confirm]**.
+questions. The owner answered them the same day and kept the recommended answer of each: every queue in the add
+dialog, the split button on the rows and the printer page only, the recount preview under the rows, the mark of
+"Cleared, repeat" as a tick inside a loop arrow, and a list of plates with the nearest name first when binding.
+The owner also confirmed that the outcome routes live under `/api/print-runs`. **[owner]**
 
-- The mark of "Cleared, repeat" is to be drawn with the screens.
 - The screens are drawn and reviewed one at a time before the build, following `docs/design/style-guide.md`: the
   queues page, the split button and the rejects dialog, "Needs details" with the recount, the run card with binding,
   the "Service files" settings section.

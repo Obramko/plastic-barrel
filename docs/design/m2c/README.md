@@ -2,8 +2,9 @@
 
 Frames for the five screen groups of `docs/superpowers/plans/2026-11-07-m2c-queues.md`, drawn on 8 November 2026
 to `docs/design/style-guide.md`. Each frame is `<id>.1440.png` and `<id>.375.png`, in Ukrainian. The owner was
-away when they were drawn, so the build follows the recommended option of each question below; every such choice
-is **[default, owner to confirm]**. `service-icons.png` and `service-icons-logo.png` are the thumbnails the owner
+away when they were drawn, so the build followed the recommended option of each question below. The owner answered
+the five questions on 8 November and chose option A in each, so those answers are **[owner]**; the choices still
+marked **[default, owner to confirm]** were not asked. `service-icons.png` and `service-icons-logo.png` are the thumbnails the owner
 approved on 7 November.
 
 ## Q1. Queues (task 2.3)
@@ -15,7 +16,7 @@ approved on 7 November.
   the printers with ticks. Deleting asks which queue takes the orders. An operator sees the list only. Printer
   settings gain a "Queues" section after Connection.
 - Question 1: "Add printer" lists every queue with the top one ticked (A, built) or one tick for the top queue
-  (B). **[default, owner to confirm]**
+  (B). A. **[owner]**
 - A queue's name is data and is shown as stored: the migration keeps the name "Main", and the frames' «Основна»
   is only what a farm sees after renaming it. **[default, owner to confirm]**
 
@@ -28,7 +29,7 @@ approved on 7 November.
   with excluded clips filled in, and has "Enter later". "All cleared" asks once, as "Mark all as checked" does.
   A repeat that cannot start opens the start dialog with the reason and the version that just printed.
 - Question 2: the split button only on the rows of the waiting group (A, built) or also on every printer tile (B,
-  as spec 4.5 first said). A tile stays one link to its printer. **[default, owner to confirm]**
+  as spec 4.5 first said). A tile stays one link to its printer. A. **[owner]**
 
 ## O2. Needs details (task 3.7)
 
@@ -37,7 +38,7 @@ approved on 7 November.
 - Production > Needs details, with a badge in the menu: the runs, ticked; the recount rows per part and filament
   with "Rejected | Good"; what each run gets. A run in history shows its rejects and changes them.
 - Question 3: the preview of what each run gets stays under the rows and follows the typing (A, built) or comes
-  in a dialog before saving (B). **[default, owner to confirm]**
+  in a dialog before saving (B). A. **[owner]**
 
 ## S1. Service files (task 5.5, Part 2)
 
@@ -47,7 +48,7 @@ approved on 7 November.
   levels; thumbnail sizes and style; the macros with "Copy". The profile shows the same settings with examples at
   its own sizes.
 - Question 4: the mark of "Cleared, repeat": a tick inside a loop arrow (A, recommended), a tick with a small loop
-  (B), a tick and a play triangle (C). **[default, owner to confirm]**
+  (B), a tick and a play triangle (C). A. **[owner]**
 - File names: `Знято.gcode`, `Усе в брак.gcode`, `Частковий брак.gcode`, `Знято, повтор.gcode`,
   `Котушку замінено.gcode`. **[default, owner to confirm]**
 
@@ -56,6 +57,6 @@ approved on 7 November.
 `o3-card`, `o3-bind-a`, `o3-bind-b`, `o3-recovered`.
 
 - Question 5: pick the plate from the profile's plates with the nearest name first (A, recommended) or from a
-  search field (B). **[default, owner to confirm]**
+  search field (B). A. **[owner]**
 
 Not drawn: loading, empty and failed states, 40-character names, the widths 1728 and 390, the Telegram buttons.
