@@ -4,7 +4,7 @@ import { rectangleBed } from '@plastic-barrel/core';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrinterFileService } from '../printer-files.ts';
-import { createTestApp, type TestApp } from '../test-app.ts';
+import { createTestApp, SERVICE_FILES_OFF, type TestApp } from '../test-app.ts';
 
 /** Counts how often Luna's folders are read. */
 function readsOfFolders() {
@@ -46,8 +46,8 @@ const list = (dir = '') =>
 
 beforeAll(async () => {
   t = await createTestApp();
-  // The Repair service file is on by default; these tests count what lies on the printer.
-  await t.settings.setFarm({ serviceFileRepair: 'off' }, t.clock.now());
+  // Every service file is on by default; these tests count what lies on the printer.
+  await t.settings.setFarm(SERVICE_FILES_OFF, t.clock.now());
   sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
   await t.createUser('whiskers', 'purr-purr', ['admin']);
   await t.createUser('mittens', 'mew-mew-mew', ['operator']);

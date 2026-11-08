@@ -384,11 +384,11 @@ export function lightLevels(
 
 /** The service file settings as the server defaults them (M2c spec 5.1 to 5.4). */
 export const SERVICE_DEFAULTS = {
-  serviceFileCleared: 'off',
-  serviceFileAllRejected: 'off',
-  serviceFileSomeRejected: 'off',
-  serviceFileRepeat: 'off',
-  serviceFileSpoolReplaced: 'off',
+  serviceFileCleared: 'on',
+  serviceFileAllRejected: 'on',
+  serviceFileSomeRejected: 'on',
+  serviceFileRepeat: 'on',
+  serviceFileSpoolReplaced: 'on',
   serviceFileRepair: 'on',
   serviceThumbnails: '32x32/PNG,300x300/PNG',
   serviceThumbnailStyle: 'coloured',

@@ -5,7 +5,7 @@ import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim, type SimFiles } from '@plastic-barrel/moonraker-sim';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { PrinterFileService } from './printer-files.ts';
-import { createTestApp, type TestApp, type TestAppOptions } from './test-app.ts';
+import { createTestApp, SERVICE_FILES_OFF, type TestApp, type TestAppOptions } from './test-app.ts';
 
 export async function until(
   what: string,
@@ -52,13 +52,13 @@ export interface PrintFarm {
 }
 
 /**
- * A test server with simulated printers. The Repair service file is on in a real farm until it is
- * switched off; here it is off unless `repairFile` says otherwise, so a printer's folder holds only
- * what a test puts there.
+ * A test server with simulated printers. Every service file is on in a real farm until it is
+ * switched off; here they are off unless `serviceFiles` says otherwise, so a printer's folder holds
+ * only what a test puts there.
  */
 export async function printFarm(
   options: TestAppOptions = {},
-  extra: { repairFile?: 'default' } = {},
+  extra: { serviceFiles?: 'default' } = {},
 ): Promise<PrintFarm> {
   const t = await createTestApp(options);
   const sims: MoonrakerSim[] = [];
@@ -79,7 +79,7 @@ export async function printFarm(
   await t.settings.setFarm(
     {
       printerPathTemplate: '{plate}',
-      ...(extra.repairFile === 'default' ? {} : { serviceFileRepair: 'off' as const }),
+      ...(extra.serviceFiles === 'default' ? {} : SERVICE_FILES_OFF),
     },
     t.clock.now(),
   );

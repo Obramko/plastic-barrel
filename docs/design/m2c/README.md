@@ -52,8 +52,7 @@ approved on 7 November.
 - File names: `Знято.gcode`, `Усе в брак.gcode`, `Частковий брак.gcode`, `Знято, повтор.gcode`,
   `Котушку замінено.gcode`. **[default, owner to confirm]**
 - The sixth file, Repair (`Ремонт.gcode`), was added on 8 November after the frames were drawn, so the frames
-  show five. Its picture is a wrench on a grey ground; it puts the printer out of service and is on by default.
-  **[owner]**
+  show five. Its picture is a wrench on a grey ground; it puts the printer out of service. Every service file is on by default. **[owner]**
 
 ## O3. External and recovered runs (task 8.2, Part 2)
 

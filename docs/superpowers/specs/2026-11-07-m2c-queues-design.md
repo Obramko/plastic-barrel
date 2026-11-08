@@ -215,11 +215,11 @@ There are six files, each with its own thumbnail and its own switch. **[owner]**
   way the plate is cleared, nothing starts, and a notification gives the reason, since the printer's
   screen shows nothing. **[owner]**
 - "Repair" does what the "Out of service" button does: it sets the printer's mode to `out_of_service`, with nobody
-  behind it. It is the only file that is on by default. Coming back is for the app alone (Auto or Manual, which
+  behind it. Coming back is for the app alone (Auto or Manual, which
   leaves the printer needing a check as the button does); there is no "repaired" file. The plate is not touched: a
   plate waiting for a clear keeps waiting. **[owner]**
-- Each file's switch is a setting on the `catalog` scale of ADR 0013 (farm, model, profile, printer), off by
-  default, except "Repair", which is on (`serviceFileRepair`). Turned on, the manager puts the file on the printer whenever it is online. Turned off, it removes its own
+- Each file's switch is a setting on the `catalog` scale of ADR 0013 (farm, model, profile, printer), and every
+  file is on by default; the owner changed this on 8 November 2026, after "Repair" alone was on. Turned on, the manager puts the file on the printer whenever it is online. Turned off, it removes its own
   file and never touches anyone else's. **[owner]**
 - File names are in the farm's language, such as `Cleared.gcode` or `Знято.gcode`. **[default]**
 - Moonraker runs a service file as a print. The manager knows it by its path in `printer_files`: it raises the

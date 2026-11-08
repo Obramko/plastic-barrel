@@ -1,6 +1,6 @@
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestApp, type TestApp } from '../test-app.ts';
+import { createTestApp, SERVICE_FILES_OFF, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
 let sim: MoonrakerSim;
@@ -18,8 +18,8 @@ async function until(what: string, condition: () => boolean): Promise<void> {
 
 beforeAll(async () => {
   t = await createTestApp();
-  // The Repair service file is on by default; these tests count what lies on the printer.
-  await t.settings.setFarm({ serviceFileRepair: 'off' }, t.clock.now());
+  // Every service file is on by default; these tests count what lies on the printer.
+  await t.settings.setFarm(SERVICE_FILES_OFF, t.clock.now());
   sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
   sim.setConfigFiles({
     'printer.cfg': '[printer]\nkinematics: corexy\n',

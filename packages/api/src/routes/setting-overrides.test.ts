@@ -107,11 +107,11 @@ const profileUrl = () => `/api/printer-profiles/${profileId}/settings`;
 
 /** The service file settings, which every level answers with the farm's defaults until set. */
 const SERVICE_FARM_VALUES = {
-  serviceFileCleared: 'off',
-  serviceFileAllRejected: 'off',
-  serviceFileSomeRejected: 'off',
-  serviceFileRepeat: 'off',
-  serviceFileSpoolReplaced: 'off',
+  serviceFileCleared: 'on',
+  serviceFileAllRejected: 'on',
+  serviceFileSomeRejected: 'on',
+  serviceFileRepeat: 'on',
+  serviceFileSpoolReplaced: 'on',
   serviceFileRepair: 'on',
   serviceThumbnails: '32x32/PNG,300x300/PNG',
   serviceThumbnailStyle: 'coloured',

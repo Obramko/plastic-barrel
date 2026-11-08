@@ -210,7 +210,7 @@ beforeEach(async () => {
 describe('the service files settings', () => {
   it('each file has its switch, thumbnail and description', async () => {
     const user = userEvent.setup();
-    openFarm(farmSettings({ serviceFileCleared: 'on' }));
+    openFarm(farmSettings({ serviceFileCleared: 'on', serviceFileRepeat: 'off' }));
     await openServiceFiles(user);
 
     const names: Array<[string, string, string]> = [
@@ -266,7 +266,7 @@ describe('the service files settings', () => {
     const user = userEvent.setup();
     const { fetch } = openFarm();
     await openServiceFiles(user);
-    await user.click(screen.getByRole('switch', { name: 'Cleared, repeat Off' }));
+    await user.click(screen.getByRole('switch', { name: 'Cleared, repeat On' }));
     const sizes = screen.getByRole('textbox', { name: SIZES_LABEL });
     await user.clear(sizes);
     await user.type(sizes, '48x48/PNG');
@@ -274,7 +274,7 @@ describe('the service files settings', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
-        serviceFileRepeat: 'on',
+        serviceFileRepeat: 'off',
         serviceThumbnails: '48x48/PNG',
         serviceThumbnailStyle: 'dark',
       }),
@@ -331,7 +331,7 @@ describe('the service files settings', () => {
 
   it('an inherited value says where it comes from', async () => {
     openProfile({
-      farm: { serviceFileCleared: 'on', serviceFileAllRejected: 'on' },
+      farm: { serviceFileCleared: 'on', serviceFileAllRejected: 'on', serviceFileRepeat: 'off' },
       model: { serviceFileAllRejected: 'off', serviceThumbnailStyle: 'dark' },
     });
     const group = await screen.findByRole('group', { name: 'Service files' });

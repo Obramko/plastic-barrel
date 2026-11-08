@@ -76,6 +76,19 @@ const offlineWled: LightDriver = {
   set: async () => {},
 };
 
+/**
+ * Every service file switched off, for a farm's settings in a test that counts the files on a
+ * printer: in a real farm each one is on until switched off (M2c spec 5.1).
+ */
+export const SERVICE_FILES_OFF = {
+  serviceFileCleared: 'off',
+  serviceFileAllRejected: 'off',
+  serviceFileSomeRejected: 'off',
+  serviceFileRepeat: 'off',
+  serviceFileSpoolReplaced: 'off',
+  serviceFileRepair: 'off',
+} as const;
+
 export interface TestApp {
   app: FastifyInstance;
   /** The farm's permission registry; a test may declare permissions on it. */

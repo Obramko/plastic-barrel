@@ -583,31 +583,31 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('serviceFileCleared'),
     description:
-      'Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.',
+      'Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
   },
   serviceFileAllRejected: {
     type: 'string',
     enum: choices('serviceFileAllRejected'),
     description:
-      'Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.',
+      'Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
   },
   serviceFileSomeRejected: {
     type: 'string',
     enum: choices('serviceFileSomeRejected'),
     description:
-      'Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.',
+      'Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
   },
   serviceFileRepeat: {
     type: 'string',
     enum: choices('serviceFileRepeat'),
     description:
-      'Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.',
+      'Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
   },
   serviceFileSpoolReplaced: {
     type: 'string',
     enum: choices('serviceFileSpoolReplaced'),
     description:
-      'Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.',
+      'Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
   },
   serviceFileRepair: {
     type: 'string',

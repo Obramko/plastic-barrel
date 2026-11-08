@@ -107375,7 +107375,7 @@
                         },
                         "serviceFileCleared": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -107383,7 +107383,7 @@
                         },
                         "serviceFileAllRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -107391,7 +107391,7 @@
                         },
                         "serviceFileSomeRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -107399,7 +107399,7 @@
                         },
                         "serviceFileRepeat": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -107407,7 +107407,7 @@
                         },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -108392,7 +108392,7 @@
                         },
                         "serviceFileCleared": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -108400,7 +108400,7 @@
                         },
                         "serviceFileAllRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -108408,7 +108408,7 @@
                         },
                         "serviceFileSomeRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -108416,7 +108416,7 @@
                         },
                         "serviceFileRepeat": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -108424,7 +108424,7 @@
                         },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -109346,7 +109346,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.",
+                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                     "enum": [
                       "on",
                       "off",
@@ -109358,7 +109358,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                     "enum": [
                       "on",
                       "off",
@@ -109370,7 +109370,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                     "enum": [
                       "on",
                       "off",
@@ -109382,7 +109382,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.",
+                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                     "enum": [
                       "on",
                       "off",
@@ -109394,7 +109394,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                     "enum": [
                       "on",
                       "off",
@@ -110133,7 +110133,7 @@
                         },
                         "serviceFileCleared": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -110141,7 +110141,7 @@
                         },
                         "serviceFileAllRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -110149,7 +110149,7 @@
                         },
                         "serviceFileSomeRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -110157,7 +110157,7 @@
                         },
                         "serviceFileRepeat": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -110165,7 +110165,7 @@
                         },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -111150,7 +111150,7 @@
                         },
                         "serviceFileCleared": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -111158,7 +111158,7 @@
                         },
                         "serviceFileAllRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -111166,7 +111166,7 @@
                         },
                         "serviceFileSomeRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -111174,7 +111174,7 @@
                         },
                         "serviceFileRepeat": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -111182,7 +111182,7 @@
                         },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -112477,7 +112477,7 @@
                         },
                         "serviceFileCleared": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -112485,7 +112485,7 @@
                         },
                         "serviceFileAllRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -112493,7 +112493,7 @@
                         },
                         "serviceFileSomeRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -112501,7 +112501,7 @@
                         },
                         "serviceFileRepeat": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -112509,7 +112509,7 @@
                         },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -113494,7 +113494,7 @@
                         },
                         "serviceFileCleared": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -113502,7 +113502,7 @@
                         },
                         "serviceFileAllRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -113510,7 +113510,7 @@
                         },
                         "serviceFileSomeRejected": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -113518,7 +113518,7 @@
                         },
                         "serviceFileRepeat": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -113526,7 +113526,7 @@
                         },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
-                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value.",
+                          "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -117550,7 +117550,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileAllRejected": {
                       "type": "object",
@@ -117654,7 +117654,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSomeRejected": {
                       "type": "object",
@@ -117758,7 +117758,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepeat": {
                       "type": "object",
@@ -117862,7 +117862,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -117966,7 +117966,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepair": {
                       "type": "object",
@@ -118818,7 +118818,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -118830,7 +118830,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -118842,7 +118842,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -118854,7 +118854,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -118866,7 +118866,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -121891,7 +121891,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileAllRejected": {
                       "type": "object",
@@ -121995,7 +121995,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSomeRejected": {
                       "type": "object",
@@ -122099,7 +122099,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepeat": {
                       "type": "object",
@@ -122203,7 +122203,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -122307,7 +122307,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepair": {
                       "type": "object",
@@ -124650,7 +124650,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileAllRejected": {
                       "type": "object",
@@ -124710,7 +124710,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSomeRejected": {
                       "type": "object",
@@ -124770,7 +124770,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepeat": {
                       "type": "object",
@@ -124830,7 +124830,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -124890,7 +124890,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepair": {
                       "type": "object",
@@ -125587,7 +125587,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -125599,7 +125599,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -125611,7 +125611,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -125623,7 +125623,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -125635,7 +125635,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -127250,7 +127250,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileAllRejected": {
                       "type": "object",
@@ -127310,7 +127310,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSomeRejected": {
                       "type": "object",
@@ -127370,7 +127370,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepeat": {
                       "type": "object",
@@ -127430,7 +127430,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -127490,7 +127490,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepair": {
                       "type": "object",
@@ -130274,7 +130274,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileAllRejected": {
                       "type": "object",
@@ -130356,7 +130356,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSomeRejected": {
                       "type": "object",
@@ -130438,7 +130438,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepeat": {
                       "type": "object",
@@ -130520,7 +130520,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -130602,7 +130602,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepair": {
                       "type": "object",
@@ -131361,7 +131361,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -131373,7 +131373,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -131385,7 +131385,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -131397,7 +131397,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -131409,7 +131409,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -133589,7 +133589,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared\", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileAllRejected": {
                       "type": "object",
@@ -133671,7 +133671,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, all rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSomeRejected": {
                       "type": "object",
@@ -133753,7 +133753,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, some rejected\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepeat": {
                       "type": "object",
@@ -133835,7 +133835,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -133917,7 +133917,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. A model, a profile or a printer may have its own value."
+                      "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileRepair": {
                       "type": "object",

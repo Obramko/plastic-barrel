@@ -18181,27 +18181,27 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileCleared: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileAllRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSomeRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSpoolReplaced: "on" | "off";
@@ -18582,27 +18582,27 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileCleared: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileAllRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSomeRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSpoolReplaced: "on" | "off";
@@ -18909,27 +18909,27 @@ export interface paths {
                         /** @description The zstd level of new gcode files, from 1 to 19. */
                         gcodeCompressLevel?: number | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.
+                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
                         serviceFileCleared?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
                         serviceFileAllRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
                         serviceFileSomeRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.
+                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.
+                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
                         serviceFileSpoolReplaced?: "on" | "off" | null;
@@ -19215,27 +19215,27 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileCleared: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileAllRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSomeRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSpoolReplaced: "on" | "off";
@@ -19616,27 +19616,27 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileCleared: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileAllRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSomeRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSpoolReplaced: "on" | "off";
@@ -20059,27 +20059,27 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileCleared: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileAllRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSomeRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSpoolReplaced: "on" | "off";
@@ -20460,27 +20460,27 @@ export interface paths {
                                 /** @description The zstd level of new gcode files, from 1 to 19. */
                                 gcodeCompressLevel: number;
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileCleared: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileAllRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSomeRejected: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
-                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.
+                                 * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
                                 serviceFileSpoolReplaced: "on" | "off";
@@ -21133,7 +21133,7 @@ export interface paths {
                                 profile: string | null;
                                 printer: string | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
                                  * @description What applies to the printer.
@@ -21151,7 +21151,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileAllRejected: {
                                 /**
                                  * @description What applies to the printer.
@@ -21169,7 +21169,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSomeRejected: {
                                 /**
                                  * @description What applies to the printer.
@@ -21187,7 +21187,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
                                 /**
                                  * @description What applies to the printer.
@@ -21205,7 +21205,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
                                  * @description What applies to the printer.
@@ -21389,27 +21389,27 @@ export interface paths {
                         /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         printerPathPrefix?: string | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileCleared?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileAllRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileSomeRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileSpoolReplaced?: "on" | "off" | null;
@@ -21856,7 +21856,7 @@ export interface paths {
                                 profile: string | null;
                                 printer: string | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
                                  * @description What applies to the printer.
@@ -21874,7 +21874,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileAllRejected: {
                                 /**
                                  * @description What applies to the printer.
@@ -21892,7 +21892,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSomeRejected: {
                                 /**
                                  * @description What applies to the printer.
@@ -21910,7 +21910,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
                                 /**
                                  * @description What applies to the printer.
@@ -21928,7 +21928,7 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
                                  * @description What applies to the printer.
@@ -22386,7 +22386,7 @@ export interface paths {
                                 farm: string;
                                 model: string | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
                                  * @description What applies.
@@ -22402,7 +22402,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileAllRejected: {
                                 /**
                                  * @description What applies.
@@ -22418,7 +22418,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSomeRejected: {
                                 /**
                                  * @description What applies.
@@ -22434,7 +22434,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
                                 /**
                                  * @description What applies.
@@ -22450,7 +22450,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
                                  * @description What applies.
@@ -22617,27 +22617,27 @@ export interface paths {
                         /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         printerPathPrefix?: string | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileCleared?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileAllRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileSomeRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileSpoolReplaced?: "on" | "off" | null;
@@ -22984,7 +22984,7 @@ export interface paths {
                                 farm: string;
                                 model: string | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
                                  * @description What applies.
@@ -23000,7 +23000,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileAllRejected: {
                                 /**
                                  * @description What applies.
@@ -23016,7 +23016,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSomeRejected: {
                                 /**
                                  * @description What applies.
@@ -23032,7 +23032,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
                                 /**
                                  * @description What applies.
@@ -23048,7 +23048,7 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
                                  * @description What applies.
@@ -23527,7 +23527,7 @@ export interface paths {
                                 model: string | null;
                                 profile: string | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
                                  * @description What applies to the profile.
@@ -23544,7 +23544,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileAllRejected: {
                                 /**
                                  * @description What applies to the profile.
@@ -23561,7 +23561,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSomeRejected: {
                                 /**
                                  * @description What applies to the profile.
@@ -23578,7 +23578,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
                                 /**
                                  * @description What applies to the profile.
@@ -23595,7 +23595,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
                                  * @description What applies to the profile.
@@ -23766,27 +23766,27 @@ export interface paths {
                         /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         printerPathPrefix?: string | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileCleared?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileAllRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileSomeRejected?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
-                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         serviceFileSpoolReplaced?: "on" | "off" | null;
@@ -24162,7 +24162,7 @@ export interface paths {
                                 model: string | null;
                                 profile: string | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
                                  * @description What applies to the profile.
@@ -24179,7 +24179,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileAllRejected: {
                                 /**
                                  * @description What applies to the profile.
@@ -24196,7 +24196,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSomeRejected: {
                                 /**
                                  * @description What applies to the profile.
@@ -24213,7 +24213,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
                                 /**
                                  * @description What applies to the profile.
@@ -24230,7 +24230,7 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
-                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value. */
+                            /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
                                  * @description What applies to the profile.

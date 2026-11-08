@@ -168,19 +168,32 @@ afterAll(async () => {
 });
 
 describe('putting the service files on a printer', () => {
-  it('Repair is on by default and uploads with the farm’s defaults', async () => {
-    // A farm that never touched the switch: every other file is off, Repair is on.
-    const fresh = await printFarm({}, { repairFile: 'default' });
+  it('every service file is on by default and uploads with the farm’s defaults', async () => {
+    // A farm that never touched the switches: all six files go on the printer.
+    const fresh = await printFarm({}, { serviceFiles: 'default' });
     try {
       const luna = await fresh.addPrinter('Luna');
-      await until('Repair.gcode', () => luna.sim.files.get('Repair.gcode') !== null);
+      const names = [
+        'Cleared.gcode',
+        'Cleared, all rejected.gcode',
+        'Cleared, some rejected.gcode',
+        'Cleared, repeat.gcode',
+        'Spool replaced.gcode',
+        'Repair.gcode',
+      ];
+      await until('the six files', () => names.every((name) => luna.sim.files.get(name) !== null));
       const body = text(luna.sim.files.get('Repair.gcode'));
       expect(body).toContain('; thumbnail begin 32x32 ');
       expect(body).toContain('; thumbnail begin 300x300 ');
       expect(body).toContain('puts the printer out of service');
       expect(body.split('\n')).toContain('G4 P1000');
-      expect(luna.sim.files.all().map((file) => file.path)).toEqual(['Repair.gcode']);
-      await until('the record', async () =>
+      expect(
+        luna.sim.files
+          .all()
+          .map((file) => file.path)
+          .sort(),
+      ).toEqual([...names].sort());
+      await until('the records', async () =>
         (await fresh.t.printerFiles.forPrinter(luna.id)).some(
           (file) => file.path === 'Repair.gcode' && file.serviceAction === 'repair',
         ),
