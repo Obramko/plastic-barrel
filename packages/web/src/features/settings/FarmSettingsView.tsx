@@ -15,6 +15,7 @@ import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedContro
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
 import { LocationsPanel } from '../locations/LocationsPanel.tsx';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
+import { CameraAccessField } from './CameraAccessField.tsx';
 import { ExternalServices } from './ExternalServices.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
 import { FILES_TAB_KEYS, FilesSettings } from './FilesSettings.tsx';
@@ -169,6 +170,14 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         incrementLabel={t`A degree more`}
         decrementLabel={t`A degree less`}
         description={texts.mcuLimitHelp}
+      />
+      <CameraAccessField
+        editing="farm"
+        value={draft.cameraAccess}
+        inherited={null}
+        onChange={(value) => {
+          if (value !== null) set('cameraAccess', value);
+        }}
       />
     </SettingsForm>
   );

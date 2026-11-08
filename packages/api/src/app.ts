@@ -56,6 +56,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
+import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
 import { PlateClearing } from './clearing.ts';
@@ -81,6 +82,7 @@ import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
+import { cameraRoutes } from './routes/cameras.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelClearRoutes } from './routes/channel-clear.ts';
 import { channelRoutes } from './routes/channels.ts';
@@ -534,6 +536,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   spoolListRoutes(app, { farm: deps.farm, colours: deps.colours, spoolman });
   cameraLeaseRoutes(app, { lights });
+  const cameraProxy = new CameraProxy({ clock: deps.clock });
+  app.addHook('onClose', async () => cameraProxy.close());
+  cameraRoutes(app, { farm: deps.farm, proxy: cameraProxy });
   deps.onLights?.(lights);
   lightRoutes(app, {
     lights,

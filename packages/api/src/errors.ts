@@ -82,6 +82,7 @@ export const ERROR_CODES = [
   // Power sources
   'power_source_not_found',
   'camera_not_found',
+  'camera_unreachable',
   'lease_not_found',
   'light_not_found',
   'light_address_refused',

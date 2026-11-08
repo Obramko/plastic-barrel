@@ -81,6 +81,8 @@ export function printer(overrides: Partial<PrinterView> = {}): PrinterView {
     },
     capabilities: [],
     cameras: [],
+    // Direct access shows the printer's own URLs, which most camera tests check against.
+    cameraAccess: 'direct',
     remainingS: null,
     endsAt: null,
     waitingSince: null,
@@ -340,7 +342,10 @@ export function bedLevels(
   return levelsOf(BED_DEFAULTS, levels, answer);
 }
 
-/** The pre-heat, start mesh, temperature limit and start cost settings as the server defaults them. */
+/**
+ * The pre-heat, start mesh, temperature limit, start cost, file name and camera access settings as
+ * the server defaults them.
+ */
 export const TIMING_DEFAULTS = {
   preheatMin: 10,
   startMeshMin: 3,
@@ -349,6 +354,7 @@ export const TIMING_DEFAULTS = {
   startCost: 1,
   printerFileNamesUtf8: 'on',
   printerPathPrefix: '',
+  cameraAccess: 'server',
 } as const;
 
 export type TimingKey = keyof typeof TIMING_DEFAULTS;

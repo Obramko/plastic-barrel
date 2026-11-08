@@ -2798,6 +2798,10 @@ msgstr "Came from"
 msgid "Camera"
 msgstr "Camera"
 
+#: src/features/settings/CameraAccessField.tsx
+msgid "Camera pictures"
+msgstr "Camera pictures"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
@@ -5044,6 +5048,7 @@ msgid "Follows the farm: {farmValue}"
 msgstr "Follows the farm: {farmValue}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the farm: {value}"
 msgstr "Follows the farm: {value}"
@@ -5052,12 +5057,18 @@ msgstr "Follows the farm: {value}"
 msgid "Follows the farm’s zone: {farmZone}"
 msgstr "Follows the farm’s zone: {farmZone}"
 
+#: src/features/settings/CameraAccessField.tsx
+msgid "Follows the location: {value}"
+msgstr "Follows the location: {value}"
+
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the model: {value}"
 msgstr "Follows the model: {value}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the profile: {value}"
 msgstr "Follows the profile: {value}"
@@ -5888,6 +5899,7 @@ msgid "In your time zone."
 msgstr "In your time zone."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Inherit"
 msgstr "Inherit"
@@ -11202,6 +11214,10 @@ msgstr "Stopping after this file"
 msgid "Storage"
 msgstr "Storage"
 
+#: src/features/settings/CameraAccessField.tsx
+msgid "Straight from the printer"
+msgstr "Straight from the printer"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Stretch {number}, from"
 msgstr "Stretch {number}, from"
@@ -12515,6 +12531,11 @@ msgstr "The scheduler treats a runout with nobody there as a last resort."
 msgid "The schedules page needs the presence.manage permission."
 msgstr "The schedules page needs the presence.manage permission."
 
+#: src/app/api.ts
+#: src/features/printer/Cameras.tsx
+msgid "The server cannot reach this camera."
+msgstr "The server cannot reach this camera."
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "The server did not accept the change."
@@ -13319,6 +13340,14 @@ msgstr "Threshold, min"
 #: src/features/settings/LightsTab.tsx
 msgid "through {through}"
 msgstr "through {through}"
+
+#: src/features/settings/CameraAccessField.tsx
+msgid "Through the server"
+msgstr "Through the server"
+
+#: src/features/settings/CameraAccessField.tsx
+msgid "Through the server, cameras show wherever the manager opens. Straight from the printer, only on a device that can reach the printer itself."
+msgstr "Through the server, cameras show wherever the manager opens. Straight from the printer, only on a device that can reach the printer itself."
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Thumbnail sizes and formats"

@@ -17,6 +17,7 @@ import { LightControl, LightNote } from './LightControl.tsx';
 import { type CameraLight, useCameraLight } from './useCameraLight.ts';
 
 type Camera = PrinterView['cameras'][number];
+type CameraAccess = PrinterView['cameraAccess'];
 
 /** How often the snapshot of a stream the browser cannot play is loaded again. */
 const SNAPSHOT_REFRESH_MS = 5000;
@@ -30,13 +31,41 @@ const DEFAULT_ASPECT = { width: 4, height: 3 };
 /** The URL with a counter in it, so the browser asks the camera again instead of its cache. */
 function fresh(url: string, count: number): string {
   if (count === 0) return url;
+  // A path on this server has no origin of its own; a placeholder one keeps the path as it is.
+  const local = url.startsWith('/');
   try {
-    const next = new URL(url);
+    const next = new URL(url, local ? 'http://server.invalid' : undefined);
     next.searchParams.set('cacheBust', String(count));
-    return next.href;
+    return local ? `${next.pathname}${next.search}` : next.href;
   } catch {
     return url;
   }
+}
+
+/**
+ * Where the browser loads a camera's pictures from (spec 4.9.6). Through the server they are the
+ * camera proxy's paths and nothing links to the printer; with direct access they are the printer's
+ * own URLs. `stream` is set only for a stream the browser can play.
+ */
+export function cameraSources(
+  printerId: string,
+  camera: Camera,
+  access: CameraAccess,
+): { stream: string | null; snapshot: string | null; link: string | null } {
+  const playable = camera.streamFormat === 'mjpeg' ? camera.streamUrl : null;
+  if (access === 'direct') {
+    return {
+      stream: playable,
+      snapshot: camera.snapshotUrl,
+      link: playable === null ? camera.streamUrl : null,
+    };
+  }
+  const base = `/api/printers/${encodeURIComponent(printerId)}/cameras/${encodeURIComponent(camera.name)}`;
+  return {
+    stream: playable === null ? null : `${base}/stream`,
+    snapshot: camera.snapshotUrl === null ? null : `${base}/snapshot`,
+    link: null,
+  };
 }
 
 function hostOf(url: string): string {
@@ -82,8 +111,8 @@ export function pictureRatio(camera: Camera): number {
 }
 
 /** Whether the picture is a snapshot of a stream the browser cannot play, with a link to the stream. */
-export function linksToStream(camera: Camera): boolean {
-  return camera.streamFormat !== 'mjpeg' && camera.streamUrl !== null;
+export function linksToStream(camera: Camera, access: CameraAccess): boolean {
+  return access === 'direct' && camera.streamFormat !== 'mjpeg' && camera.streamUrl !== null;
 }
 
 /** The element the browser shows full screen, if any; jsdom and old browsers do not have the property. */
@@ -227,12 +256,15 @@ function stopLoadingOnRemoval(image: HTMLImageElement | null) {
 function Picture({
   camera,
   url,
+  throughServer,
   failed,
   onFailed,
   onLoaded,
 }: {
   camera: Camera;
   url: string | null;
+  /** Whether the picture comes through the server, which then is what failed to reach the camera. */
+  throughServer: boolean;
   failed: boolean;
   onFailed: () => void;
   onLoaded: () => void;
@@ -258,6 +290,8 @@ function Picture({
           <VideoOff size={20} aria-hidden="true" />
           {url === null ? (
             <Trans>The printer gives no address for this camera.</Trans>
+          ) : throughServer ? (
+            <Trans>The server cannot reach this camera.</Trans>
           ) : (
             <span>
               <Trans>
@@ -275,6 +309,8 @@ function Picture({
 export interface CameraViewProps {
   camera: Camera;
   printerId: string;
+  /** Whether the pictures come through the server or straight from the printer (spec 4.9.6). */
+  access: CameraAccess;
   refreshMs?: number | undefined;
   /**
    * `slide` is the picture alone, as large as the walk-through screen's cell allows: the slide
@@ -288,13 +324,15 @@ export interface CameraViewProps {
 export function CameraView({
   camera,
   printerId,
+  access,
   refreshMs = SNAPSHOT_REFRESH_MS,
   layout = 'section',
   onLight,
 }: CameraViewProps) {
   const { t } = useLingui();
-  const live = camera.streamFormat === 'mjpeg' && camera.streamUrl !== null;
-  const url = live ? camera.streamUrl : camera.snapshotUrl;
+  const sources = cameraSources(printerId, camera, access);
+  const live = sources.stream !== null;
+  const url = sources.stream ?? sources.snapshot;
   const [count, setCount] = useState(0);
   const [failed, setFailed] = useState(false);
   const stage = useRef<HTMLDivElement | null>(null);
@@ -328,12 +366,13 @@ export function CameraView({
   }, [ticking, live, refreshMs]);
 
   const name = camera.name;
-  const openStream = linksToStream(camera) ? camera.streamUrl : null;
+  const openStream = sources.link;
   const overlay = fullScreen.mode === 'overlay';
   const picture = (
     <Picture
       camera={camera}
       url={url === null ? null : fresh(url, count)}
+      throughServer={access === 'server'}
       failed={failed}
       onFailed={() => setFailed(true)}
       onLoaded={() => setFailed(false)}
@@ -431,7 +470,8 @@ export interface CamerasProps {
 }
 
 /**
- * The printer's cameras, loaded by the browser straight from the printer (spec 4.9.1). An MJPEG
+ * The printer's cameras, loaded through the server or straight from the printer as its camera
+ * access says (spec 4.9.1, 4.9.6). An MJPEG
  * stream plays live; any other stream shows its snapshot, refreshed, with a link to the stream.
  * Each camera can go full screen. Disabled cameras and those hidden in the printer settings are
  * left out.
@@ -457,7 +497,14 @@ export function Cameras({
   }
   const [first] = shown;
   if (compact && first !== undefined) {
-    return <CameraView camera={first} printerId={printer.id} refreshMs={refreshMs} />;
+    return (
+      <CameraView
+        camera={first}
+        printerId={printer.id}
+        access={printer.cameraAccess}
+        refreshMs={refreshMs}
+      />
+    );
   }
   return (
     <Section title={shown.length === 1 ? t`Camera` : t`Cameras`}>
@@ -467,6 +514,7 @@ export function Cameras({
             key={camera.name}
             camera={camera}
             printerId={printer.id}
+            access={printer.cameraAccess}
             refreshMs={refreshMs}
           />
         ))}

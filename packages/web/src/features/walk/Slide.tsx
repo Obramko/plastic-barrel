@@ -79,6 +79,7 @@ export function Slide({
         key={key}
         camera={camera}
         printerId={printer.id}
+        access={printer.cameraAccess}
         layout="slide"
         onLight={(next) => setLight({ key, light: next })}
       />
@@ -129,7 +130,9 @@ export function Slide({
   const strips = moves !== null && position === 'beside';
   const row = moves !== null && position !== 'beside';
   // The heights beside the picture in its cell: the button row, and the link to a stream.
-  const beside = (row ? 3.5 : 0) + (camera !== undefined && linksToStream(camera) ? 3.25 : 0);
+  const beside =
+    (row ? 3.5 : 0) +
+    (camera !== undefined && linksToStream(camera, printer.cameraAccess) ? 3.25 : 0);
   // The picture keeps its shape and is as large as fits; the row of buttons is as wide as it.
   const fit =
     camera === undefined

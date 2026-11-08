@@ -56,6 +56,7 @@ export type OwnSettingKey =
   | 'printerPathPrefix'
   | BedSettingKey
   | LightSettingKey
+  | 'cameraAccess'
   | ServiceSettingKey;
 /** A model's, a profile's or a printer's own values; null inherits. */
 export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
@@ -63,7 +64,11 @@ export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
 export type OwnLevel = 'model' | 'profile' | 'printer';
 /** What a level uses while its own value is empty, and the level it comes from. */
 export type OwnInherited = {
-  [K in OwnSettingKey]: { value: Settings[K]; from: 'farm' | 'model' | 'profile' };
+  [K in OwnSettingKey]: {
+    value: Settings[K];
+    // Of these settings only the camera access has a location level (spec 4.9.6).
+    from: 'farm' | 'model' | 'profile' | (K extends 'cameraAccess' ? 'location' : never);
+  };
 };
 
 export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
@@ -79,6 +84,7 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'printerPathPrefix',
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
+  'cameraAccess',
   ...SERVICE_SETTING_KEYS,
 ];
 
@@ -139,6 +145,8 @@ export function modelSettingsQuery(api: Api, id: string) {
  */
 interface Levels {
   farm: unknown;
+  /** Only the camera access of a printer's answer has a location. */
+  location?: unknown;
   model: unknown;
   profile?: unknown;
   printer?: unknown;
@@ -159,8 +167,8 @@ export function ownValues(
 
 /**
  * What applies to a level while its own value is empty: the nearest level above it that sets a
- * value, else the farm. A printer follows its profile, then its model; a profile follows its model;
- * a model follows the farm.
+ * value, else the farm. A printer follows its profile, then its model, then, for the camera access,
+ * its location; a profile follows its model; a model follows the farm.
  */
 export function inheritedValues(
   levels: ModelSettingLevels | ProfileSettingLevels | PrinterSettingLevels,
@@ -174,6 +182,7 @@ export function inheritedValues(
     if (level !== 'model' && setting.model !== null) {
       return [key, { value: setting.model, from: 'model' }];
     }
+    if (setting.location != null) return [key, { value: setting.location, from: 'location' }];
     return [key, { value: setting.farm, from: 'farm' }];
   });
   return Object.fromEntries(entries) as OwnInherited;

@@ -21,6 +21,7 @@ const printer: PrinterView = {
   snapshot: emptySnapshot('online'),
   capabilities: ['status'],
   cameras: [],
+  cameraAccess: 'server',
   remainingS: null,
   endsAt: null,
   waitingSince: null,

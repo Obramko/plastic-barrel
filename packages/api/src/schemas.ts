@@ -399,9 +399,19 @@ export const PrinterCamera = Type.Object(
         '`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, ' +
         'HLS and such), so the snapshot is shown instead.',
     }),
-    streamUrl: Nullable(Type.String({ description: 'Absolute http or https URL of the stream.' })),
+    streamUrl: Nullable(
+      Type.String({
+        description:
+          'Absolute http or https URL of the stream on the printer; through the server it is ' +
+          '`/api/printers/{id}/cameras/{name}/stream`.',
+      }),
+    ),
     snapshotUrl: Nullable(
-      Type.String({ description: 'Absolute http or https URL of one current picture.' }),
+      Type.String({
+        description:
+          'Absolute http or https URL of one current picture on the printer; through the server ' +
+          'it is `/api/printers/{id}/cameras/{name}/snapshot`.',
+      }),
     ),
     rotation: Type.Union(
       [Type.Literal(0), Type.Literal(90), Type.Literal(180), Type.Literal(270)],
@@ -419,8 +429,8 @@ export const PrinterCamera = Type.Object(
   },
   {
     description:
-      'A camera of the printer (spec 4.9). Browsers load the pictures straight from the URLs; ' +
-      'whether they can reach them is up to the network.',
+      'A camera of the printer (spec 4.9). The printer view’s `cameraAccess` says whether a ' +
+      'browser loads the pictures through the server or straight from these URLs.',
   },
 );
 
@@ -597,6 +607,12 @@ export const PrinterView = Type.Object({
   capabilities: Type.Array(Type.String()),
   cameras: Type.Array(PrinterCamera, {
     description: 'The printer’s cameras as it lists them, disabled ones included.',
+  }),
+  cameraAccess: Type.Union([Type.Literal('server'), Type.Literal('direct')], {
+    description:
+      'How a browser loads the cameras’ pictures (spec 4.9.6): `server` through ' +
+      '`/api/printers/{id}/cameras/{name}/snapshot` and `/stream`, `direct` from the printer’s ' +
+      'own URLs. The camera access setting that applies to the printer.',
   }),
   remainingS: Nullable(Type.Number()),
   endsAt: Nullable(DateTime),

@@ -144,6 +144,42 @@ describe('the locations tab', () => {
   });
 });
 
+describe('the camera access of a location', () => {
+  it('follows the farm until the location sets its own, and saves only a change', async () => {
+    const user = userEvent.setup();
+    const url = `/api/settings/location/${CAT_ROOM.id}`;
+    const fetch = farmFetch((method, path) => {
+      if (method === 'PUT' && path === `/api/locations/${CAT_ROOM.id}`) {
+        return { status: 200, body: CAT_ROOM };
+      }
+      if (path !== url) return null;
+      const cameraAccess = {
+        value: method === 'PUT' ? 'direct' : 'server',
+        from: method === 'PUT' ? 'location' : 'farm',
+        farm: 'server',
+        location: method === 'PUT' ? 'direct' : null,
+      };
+      return { status: 200, body: { cameraAccess } };
+    });
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const room = await screen.findByRole('region', { name: 'Cat room' });
+    await user.click(within(room).getByRole('button', { name: 'Edit Cat room' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit location' });
+    expect(
+      await within(dialog).findByText('Follows the farm: Through the server'),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Straight from the printer' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: url,
+        body: { cameraAccess: 'direct' },
+      }),
+    );
+  });
+});
+
 describe('the place dialog', () => {
   it('offers every location and defaults to the default one', async () => {
     const user = userEvent.setup();

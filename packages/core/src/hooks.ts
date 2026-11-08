@@ -10,6 +10,7 @@ import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } f
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { PresenceChange, Spool } from './scheduler/model.ts';
+import type { CameraAccess } from './settings.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
 export interface PrinterPlace {
@@ -126,6 +127,8 @@ export interface PrinterView {
   capabilities: Capability[];
   /** The printer's cameras as it lists them, disabled ones included (spec 4.9). */
   cameras: Camera[];
+  /** How a browser loads the cameras' pictures: through the server or from the printer (spec 4.9.6). */
+  cameraAccess: CameraAccess;
   remainingS: number | null;
   /**
    * When the current print should end by the server's clock, or null without an estimate. Unlike

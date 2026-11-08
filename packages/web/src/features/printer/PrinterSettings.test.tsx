@@ -78,6 +78,7 @@ function serve(
     coolingMin: null,
     offlineNotifyMin: null,
     leftOnWarnMin: null,
+    cameraAccess: null,
   };
   const levels = () => ({
     ...bedLevels(
@@ -120,6 +121,16 @@ function serve(
       model: null,
       profile: null,
       printer: own.leftOnWarnMin,
+    },
+    // The printer's location shows its cameras straight from the printers.
+    cameraAccess: {
+      value: own.cameraAccess ?? 'direct',
+      from: own.cameraAccess === null ? 'location' : 'printer',
+      farm: 'server',
+      location: 'direct',
+      model: null,
+      profile: null,
+      printer: own.cameraAccess,
     },
   });
   return fakeFetch((method, path, body) => {
@@ -315,6 +326,25 @@ describe('printer settings', () => {
     const leftOn = within(own).getByLabelText('Report a printer left on after (minutes)');
     expect(leftOn).toHaveAttribute('placeholder', '60');
     expect(leftOn).toHaveAccessibleDescription(/Empty uses the farm value: 60 minutes\./);
+  });
+
+  it('says the camera access follows the location, and saves the printer’s own', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    await openSection('Own settings');
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const access = within(own).getByRole('radiogroup', { name: 'Camera pictures' });
+    expect(access).toHaveAccessibleDescription('Follows the location: Straight from the printer');
+    await user.click(within(access).getByRole('radio', { name: 'Through the server' }));
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { cameraAccess: 'server' },
+      }),
+    );
   });
 
   it('sets the printer’s light settings, and shows its lights only with lights.manage', async () => {

@@ -4,6 +4,7 @@ import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { CameraAccessField } from './CameraAccessField.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
@@ -23,7 +24,7 @@ const INHERITED = 'inherited';
 /** The value a model, a profile or a printer uses while its own field is empty, and where it comes from. */
 export type InheritedValues = Pick<
   OwnInherited,
-  NumberKey | 'printerFileNamesUtf8' | 'printerPathPrefix'
+  NumberKey | 'printerFileNamesUtf8' | 'printerPathPrefix' | 'cameraAccess'
 >;
 
 export interface OwnSettingsFieldsProps {
@@ -134,6 +135,12 @@ export function OwnSettingsFields({
         }
         placeholder={inherited.printerPathPrefix.value}
         description={t`Folders in front of every path; empty inherits.`}
+      />
+      <CameraAccessField
+        editing={level}
+        value={values.cameraAccess}
+        inherited={inherited.cameraAccess}
+        onChange={(value) => onChange({ ...values, cameraAccess: value })}
       />
     </>
   );

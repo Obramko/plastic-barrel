@@ -158,6 +158,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   power_source_other_location: msg`That power source is in another location than the printer.`,
   unknown_power_source: msg`That power source no longer exists. Reload the page.`,
   camera_not_found: msg`The printer no longer has this camera. Reload the page.`,
+  camera_unreachable: msg`The server cannot reach this camera.`,
   lease_not_found: msg`The camera light lost track of this page. It starts again by itself.`,
   light_not_found: msg`That light no longer exists. Reload the page.`,
   light_address_refused: msg`The server does not call this address. Only addresses in private networks are allowed.`,

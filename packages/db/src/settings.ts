@@ -148,9 +148,17 @@ export class SettingsRepository {
     return readSettings(Object.fromEntries(rows.map((row) => [row.key, row.value])), level);
   }
 
-  /** The overrides of each printer, its profile and its model, by printer id, in one query. */
+  /**
+   * The overrides of each printer, its profile, its model and, for a printer that names it, its
+   * location, by printer id, in one query.
+   */
   async printerOverrides(
-    printers: ReadonlyArray<{ id: string; modelId: string | null; profileId: string | null }>,
+    printers: ReadonlyArray<{
+      id: string;
+      modelId: string | null;
+      profileId: string | null;
+      location?: { id: string };
+    }>,
   ): Promise<Map<string, PrinterOverrides>> {
     const result = new Map(printers.map((printer) => [printer.id, NO_OVERRIDES]));
     if (printers.length === 0) return result;
@@ -165,6 +173,13 @@ export class SettingsRepository {
         printers.flatMap((printer) => (printer.profileId === null ? [] : [printer.profileId])),
       ),
     ];
+    const locationIds = [
+      ...new Set(
+        printers.flatMap((printer) =>
+          printer.location === undefined ? [] : [printer.location.id],
+        ),
+      ),
+    ];
     const rows = await this.#db
       .selectFrom('setting_values')
       .select(['level', 'target_id', 'key', 'value'])
@@ -177,6 +192,9 @@ export class SettingsRepository {
           ...(profileIds.length === 0
             ? []
             : [eb.and([eb('level', '=', 'profile'), eb('target_id', 'in', profileIds)])]),
+          ...(locationIds.length === 0
+            ? []
+            : [eb.and([eb('level', '=', 'location'), eb('target_id', 'in', locationIds)])]),
         ]),
       )
       .execute();
@@ -192,6 +210,9 @@ export class SettingsRepository {
         model: layer('model', printer.modelId),
         profile: layer('profile', printer.profileId),
         printer: layer('printer', printer.id),
+        ...(printer.location === undefined
+          ? {}
+          : { location: layer('location', printer.location.id) }),
       });
     }
     return result;

@@ -472,6 +472,12 @@ const FARM_FIELDS = {
     description:
       'The colour a camera light shines in when the manager turns it on, as `#rrggbb`; `#ffffff` is white. A light that has one colour ignores it. A light may carry its own value.',
   },
+  cameraAccess: {
+    type: 'string',
+    enum: choices('cameraAccess'),
+    description:
+      'How a browser loads a printer’s camera pictures (spec 4.9.6): `server` through the manager, so a browser that cannot reach the printers still sees them, or `direct` from the printer’s own addresses. Set for the farm, a location, a model, a profile or a printer.',
+  },
   colourMatchDeltaE: {
     type: 'number',
     ...decimalBounds('colourMatchDeltaE'),
@@ -758,6 +764,7 @@ const AllSettings = Type.Object({
   lightControl: field('lightControl'),
   lightBrightnessPct: field('lightBrightnessPct'),
   lightColour: field('lightColour'),
+  cameraAccess: field('cameraAccess'),
   colourMatchDeltaE: field('colourMatchDeltaE'),
   stockFeature: field('stockFeature'),
   printBlocksFeature: field('printBlocksFeature'),

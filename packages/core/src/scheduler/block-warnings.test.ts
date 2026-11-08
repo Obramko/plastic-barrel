@@ -33,6 +33,7 @@ function view(
     snapshot: emptySnapshot('online'),
     capabilities: [],
     cameras: [],
+    cameraAccess: 'server',
     remainingS: null,
     endsAt: endsAt === null ? null : at(endsAt),
     waitingSince: null,

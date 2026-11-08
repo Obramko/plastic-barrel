@@ -98,6 +98,7 @@ describe('settings registry', () => {
       lightControl: 'manager',
       lightBrightnessPct: 100,
       lightColour: '#ffffff',
+      cameraAccess: 'server',
       colourMatchDeltaE: 5,
       stockFeature: 'on',
       printBlocksFeature: 'on',
@@ -419,6 +420,7 @@ describe('settings registry', () => {
       'lightControl',
       'lightBrightnessPct',
       'lightColour',
+      'cameraAccess',
       'printerFileNamesUtf8',
       'printerPathPrefix',
       'serviceFileCleared',
@@ -731,6 +733,19 @@ describe('resolveSetting', () => {
 });
 
 describe('resolvePrinterSettings', () => {
+  it('takes the camera access of the printer’s location, under the model, profile and printer', () => {
+    const location = { cameraAccess: 'direct' as const };
+    expect(resolvePrinterSettings({}, { ...NO_OVERRIDES, location })).toMatchObject({
+      cameraAccess: { value: 'direct', from: 'location' },
+    });
+    expect(
+      resolvePrinterSettings({}, { ...NO_OVERRIDES, location, model: { cameraAccess: 'server' } }),
+    ).toMatchObject({ cameraAccess: { value: 'server', from: 'model' } });
+    expect(resolvePrinterSettings({}, NO_OVERRIDES)).toMatchObject({
+      cameraAccess: { value: 'server', from: 'farm' },
+    });
+  });
+
   it('takes the farm value, or the default, when nothing overrides it', () => {
     expect(resolvePrinterSettings({ coolingMin: 15 }, NO_OVERRIDES)).toMatchObject({
       coolingMin: { value: 15, from: 'farm' },

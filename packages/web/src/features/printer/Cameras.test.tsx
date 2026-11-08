@@ -29,9 +29,17 @@ function camera(overrides: Partial<Camera> = {}): Camera {
   };
 }
 
-function show(cameras: Camera[], refreshMs?: number, hiddenCameras: string[] = []) {
+function show(
+  cameras: Camera[],
+  refreshMs?: number,
+  hiddenCameras: string[] = [],
+  cameraAccess: PrinterView['cameraAccess'] = 'direct',
+) {
   return renderInApp(
-    <Cameras printer={printer({ name: 'Luna', cameras, hiddenCameras })} refreshMs={refreshMs} />,
+    <Cameras
+      printer={printer({ name: 'Luna', cameras, hiddenCameras, cameraAccess })}
+      refreshMs={refreshMs}
+    />,
     { clock },
   );
 }
@@ -119,6 +127,39 @@ describe('cameras', () => {
       'href',
       'http://luna.local/webcam/webrtc',
     );
+  });
+
+  describe('through the server', () => {
+    const base = '/api/printers/00000000-0000-4000-8000-000000000001/cameras';
+
+    it('loads the stream from the server, never from the printer', async () => {
+      show([camera({ name: 'Whisker cam/2' })], undefined, [], 'server');
+      expect(await screen.findByRole('img', { name: 'Whisker cam/2' })).toHaveAttribute(
+        'src',
+        `${base}/Whisker%20cam%2F2/stream`,
+      );
+    });
+
+    it('shows the snapshot of a stream it cannot play without a link to the printer', async () => {
+      show(
+        [camera({ streamFormat: 'other', streamUrl: 'http://luna.local/webcam/webrtc' })],
+        20,
+        [],
+        'server',
+      );
+      const image = await screen.findByRole('img', { name: 'Whisker cam' });
+      expect(image).toHaveAttribute('src', `${base}/Whisker%20cam/snapshot`);
+      await waitFor(() =>
+        expect(image.getAttribute('src')).toMatch(/\/Whisker%20cam\/snapshot\?cacheBust=\d+$/),
+      );
+      expect(screen.queryByRole('link', { name: /Open stream/ })).toBeNull();
+    });
+
+    it('says the server cannot reach a camera that fails', async () => {
+      show([camera()], undefined, [], 'server');
+      fireEvent.error(await screen.findByRole('img', { name: 'Whisker cam' }));
+      expect(screen.getByText('The server cannot reach this camera.')).toBeInTheDocument();
+    });
   });
 
   it('says the browser cannot reach a camera instead of showing a broken picture', async () => {
@@ -283,6 +324,7 @@ describe('a camera on a slide', () => {
       <CameraView
         camera={camera({ name: 'Frame' })}
         printerId={PRINTER}
+        access="direct"
         refreshMs={5000}
         layout="slide"
         {...(onLight === undefined ? {} : { onLight })}

@@ -73,6 +73,7 @@ const DEFAULTS = {
   lightControl: 'manager',
   lightBrightnessPct: 100,
   lightColour: '#ffffff',
+  cameraAccess: 'server',
   colourMatchDeltaE: 5,
   stockFeature: 'on',
   printBlocksFeature: 'on',

@@ -1,5 +1,6 @@
 import { TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import type { CameraAccess } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Form } from 'react-aria-components';
@@ -19,6 +20,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
+import { CameraAccessField } from '../settings/CameraAccessField.tsx';
 
 /** The id the power source select uses for "no source". */
 export const NO_SOURCE = 'none';
@@ -43,6 +45,20 @@ function LocationForm({
   const [follow, setFollow] = useState((editing?.timeZone ?? null) === null);
   const [zone, setZone] = useState(editing?.timeZone ?? farmZone);
   const [source, setSource] = useState(editing?.powerSourceId ?? NO_SOURCE);
+  // The location's own settings: here only the camera access (spec 4.9.6).
+  const settingsKey = [...LOCATIONS_KEY, editing?.id ?? 'new', 'settings'];
+  const own = useQuery({
+    queryKey: settingsKey,
+    enabled: editing !== null,
+    queryFn: async () => {
+      const { data } = await api.GET('/api/settings/location/{id}', {
+        params: { path: { id: editing?.id ?? '' } },
+      });
+      if (data === undefined) throw new Error('GET location settings');
+      return data.cameraAccess;
+    },
+  }).data;
+  const [access, setAccess] = useState<CameraAccess | null | undefined>(undefined);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +90,22 @@ function LocationForm({
       if (data === undefined) {
         setError(errorMessage(refused) ?? t`The server did not take the location.`);
         return;
+      }
+      if (
+        editing !== null &&
+        own !== undefined &&
+        access !== undefined &&
+        access !== own.location
+      ) {
+        const { data: taken, error: settingRefused } = await api.PUT(
+          '/api/settings/location/{id}',
+          { params: { path: { id: editing.id } }, body: { cameraAccess: access } },
+        );
+        if (taken === undefined) {
+          setError(errorMessage(settingRefused) ?? t`The server did not take the location.`);
+          return;
+        }
+        await queryClient.invalidateQueries({ queryKey: settingsKey });
       }
       await refresh();
       onDone();
@@ -150,6 +182,14 @@ function LocationForm({
               ? t`This location has no power sources yet; add them on the Power tab.`
               : t`Used by every place and printer here that has no source of its own.`
           }
+        />
+      )}
+      {editing !== null && own !== undefined && (
+        <CameraAccessField
+          editing="location"
+          value={access === undefined ? own.location : access}
+          inherited={{ value: own.farm, from: 'farm' }}
+          onChange={setAccess}
         />
       )}
       {error !== null && <Alert tone="error">{error}</Alert>}

@@ -518,7 +518,12 @@ function sameDescription(a: StoredPrinter, b: StoredPrinter): boolean {
 function sameOverrides(a: PrinterOverrides, b: PrinterOverrides): boolean {
   const same = (x: Partial<PrinterSettings>, y: Partial<PrinterSettings>) =>
     PRINTER_SETTING_KEYS.every((key) => JSON.stringify(x[key]) === JSON.stringify(y[key]));
-  return same(a.model, b.model) && same(a.profile, b.profile) && same(a.printer, b.printer);
+  return (
+    same(a.model, b.model) &&
+    same(a.profile, b.profile) &&
+    same(a.printer, b.printer) &&
+    same(a.location ?? {}, b.location ?? {})
+  );
 }
 
 /**
@@ -2353,6 +2358,7 @@ export class FarmRuntime {
       snapshot: entry.snapshot,
       capabilities: entry.capabilities,
       cameras: entry.cameras,
+      cameraAccess: this.#settings(entry).cameraAccess.value,
       remainingS,
       endsAt: remainingS === null ? null : new Date(now + remainingS * 1000),
       waitingSince: entry.waitingSince,

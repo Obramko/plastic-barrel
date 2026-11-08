@@ -38,6 +38,7 @@ function view(name: string, state: TechnicalState, extra: Partial<PrinterView> =
     snapshot: emptySnapshot('online'),
     capabilities: [],
     cameras: [],
+    cameraAccess: 'server',
     remainingS: null,
     endsAt: null,
     waitingSince: null,

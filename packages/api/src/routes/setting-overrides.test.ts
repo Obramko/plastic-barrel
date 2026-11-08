@@ -165,6 +165,15 @@ describe('model, profile and printer setting overrides', () => {
         profile: null,
         printer: null,
       },
+      cameraAccess: {
+        value: 'server',
+        from: 'farm',
+        farm: 'server',
+        location: null,
+        model: null,
+        profile: null,
+        printer: null,
+      },
       swapThresholdMin: {
         value: 120,
         from: 'farm',
@@ -231,6 +240,7 @@ describe('model, profile and printer setting overrides', () => {
       printerPathPrefix: { value: '', from: 'farm', farm: '', model: null, profile: null },
       ...serviceAtFarm(['model', 'profile']),
       ...BED_AT_FARM_DEFAULTS.profile,
+      cameraAccess: { value: 'server', from: 'farm', farm: 'server', model: null, profile: null },
     });
     expect((await request(viewer, 'GET', modelUrl())).json()).toEqual({
       hostTemperatureLimitC: { value: 80, from: 'farm', farm: 80, model: null },
@@ -245,6 +255,7 @@ describe('model, profile and printer setting overrides', () => {
       printerPathPrefix: { value: '', from: 'farm', farm: '', model: null },
       ...serviceAtFarm(['model']),
       ...BED_AT_FARM_DEFAULTS.model,
+      cameraAccess: { value: 'server', from: 'farm', farm: 'server', model: null },
     });
   });
 
@@ -541,6 +552,7 @@ describe('location and place values', () => {
       swapThresholdMin: { value: 120, from: 'farm', farm: 120, location: null },
       swapStrategy: { value: 'step_by_step', from: 'farm', farm: 'step_by_step', location: null },
       reservationMinSavingMin: { value: 15, from: 'farm', farm: 15, location: null },
+      cameraAccess: { value: 'server', from: 'farm', farm: 'server', location: null },
     });
     const place = await request(viewer, 'GET', `/api/settings/place/${placeId}`);
     expect(place.statusCode).toBe(200);
@@ -561,6 +573,27 @@ describe('location and place values', () => {
         place: null,
       },
     });
+  });
+
+  it('gives the printers of a location its camera access, under the printer’s own', async () => {
+    const url = `/api/settings/location/${locationId}`;
+    expect((await request(admin, 'PUT', url, { cameraAccess: 'direct' })).statusCode).toBe(200);
+    expect(t.farm.view(printerId)?.cameraAccess).toBe('direct');
+    expect(
+      (await request(admin, 'PUT', printerUrl(), { cameraAccess: 'server' })).json().cameraAccess,
+    ).toEqual({
+      value: 'server',
+      from: 'printer',
+      farm: 'server',
+      location: 'direct',
+      model: null,
+      profile: null,
+      printer: 'server',
+    });
+    expect(t.farm.view(printerId)?.cameraAccess).toBe('server');
+    await request(admin, 'PUT', printerUrl(), { cameraAccess: null });
+    await request(admin, 'PUT', url, { cameraAccess: null });
+    expect(t.farm.view(printerId)?.cameraAccess).toBe('server');
   });
 
   it('refuses a catalog setting at a location or a place', async () => {

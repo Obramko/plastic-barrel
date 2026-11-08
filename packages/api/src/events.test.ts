@@ -42,6 +42,7 @@ function view(name: string): PrinterView {
     snapshot: emptySnapshot('online'),
     capabilities: [],
     cameras: [],
+    cameraAccess: 'server',
     remainingS: null,
     endsAt: null,
     waitingSince: null,

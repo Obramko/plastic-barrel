@@ -147,6 +147,18 @@ describe('model and printer overrides', () => {
     expect(all.get(luna)).toEqual({ model: {}, profile: {}, printer: {} });
   });
 
+  it('gives a printer its location’s values when it names the location', async () => {
+    const home = (
+      await new LocationRepository(test.db).create({ name: 'Cat tree', timeZone: null })
+    ).id;
+    await settings.setOverrides('location', home, { cameraAccess: 'direct' }, now);
+    const all = await settings.printerOverrides([
+      { id: luna, modelId: null, profileId: null, location: { id: home } },
+    ]);
+    expect(all.get(luna)?.location).toEqual({ cameraAccess: 'direct' });
+    await settings.setOverrides('location', home, { cameraAccess: null }, now);
+  });
+
   it('accepts the profile level in the table and refuses an unknown one', async () => {
     await sql`insert into setting_values (level, target_id, key, value, updated_at) values ('profile', ${mittensProfile}, 'bedLimitMm', '0.3', now())`.execute(
       test.db,

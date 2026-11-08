@@ -37,6 +37,13 @@ export type ClosedMessages = (typeof CLOSED_MESSAGES)[number];
  */
 export const LIGHT_CONTROLS = ['together', 'manager', 'enforced'] as const;
 
+/**
+ * How a browser loads a printer's camera pictures (spec 4.9.6): through the manager's `server`, or
+ * `direct` from the printer's own addresses.
+ */
+export const CAMERA_ACCESS = ['server', 'direct'] as const;
+export type CameraAccess = (typeof CAMERA_ACCESS)[number];
+
 /** Where a stored file's bytes live: on the data volume's disk, or in a database row. */
 export const FILE_BACKENDS = ['disk', 'database'] as const;
 export type FileBackend = (typeof FILE_BACKENDS)[number];
@@ -256,6 +263,8 @@ export interface Settings {
   lightBrightnessPct: number;
   /** The colour the light shines in when the manager turns it on, as `#rrggbb`; `#ffffff` is white. */
   lightColour: string;
+  /** Whether a browser loads the printer's cameras through the server or straight from the printer. */
+  cameraAccess: CameraAccess;
   /**
    * How far a filament's colour may be from a hex value in a colour rule of the kind "close to a
    * colour", as a CIEDE2000 difference (M2a spec, section 4).
@@ -398,6 +407,7 @@ export type PrinterSettingKey =
   | 'lightControl'
   | 'lightBrightnessPct'
   | 'lightColour'
+  | 'cameraAccess'
   | 'printerFileNamesUtf8'
   | 'printerPathPrefix'
   | 'serviceFileCleared'
@@ -442,6 +452,10 @@ const CATALOG: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer']
  * too. A person's own value wins over the printer's, both ways.
  */
 const LIGHT: readonly SettingScope[] = ['farm', 'model', 'profile', 'printer', 'user'];
+/**
+ * The `camera` scale of spec 4.9.6: the farm, a location, and what a printer is. A place has no say.
+ */
+const CAMERA: readonly SettingScope[] = ['farm', 'location', 'model', 'profile', 'printer'];
 /** Set for the farm, and for each place a printer stands on: its location, its place and the printer. */
 export const EQUIPMENT: readonly SettingScope[] = ['farm', 'location', 'place', 'printer'];
 
@@ -781,6 +795,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: '#ffffff',
     scopes: CATALOG,
   },
+  cameraAccess: {
+    type: { kind: 'choice', values: CAMERA_ACCESS },
+    default: 'server',
+    scopes: CAMERA,
+  },
   // The catalog (M2a spec, section 4).
   colourMatchDeltaE: {
     type: { kind: 'decimal', minimum: 0.5, maximum: 30, step: 0.5 },
@@ -1039,6 +1058,8 @@ export function effectiveSettings(farm: Partial<Settings>, user: Partial<Setting
  * override (ADR 0013).
  */
 export interface PrinterOverrides {
+  /** The values of the printer's location; left out where the caller does not know the location. */
+  location?: Partial<PrinterSettings>;
   model: Partial<PrinterSettings>;
   profile: Partial<PrinterSettings>;
   printer: Partial<PrinterSettings>;
@@ -1110,7 +1131,7 @@ export function settingDefinition<K extends SettingKey>(key: K): SettingDefiniti
 /** A value that applies, and the level it came from; `farm` covers the default. */
 export interface ResolvedSetting<T> {
   value: T;
-  from: 'farm' | 'model' | 'profile' | 'printer';
+  from: 'farm' | 'location' | 'model' | 'profile' | 'printer';
 }
 
 export type ResolvedPrinterSettings = {
@@ -1120,10 +1141,10 @@ export type ResolvedPrinterSettings = {
 /**
  * What applies to one printer: its own value, else its profile's, else its model's, else the farm
  * value, else the default. A missing key at a level means "inherit"; a level the setting may not be stored at is
- * skipped. Person overrides play no part here. Location and place values are not read: the
- * printer's overrides do not carry them, so an equipment setting set on a location or a place (the
- * scheduler's swap settings) goes through `resolveSetting` with those levels, as the settings
- * routes do.
+ * skipped. Person overrides play no part here. The location's values count only for a setting
+ * whose scale has no place, such as the camera access: the printer's overrides carry no place, so
+ * an equipment setting set on a location or a place (the scheduler's swap settings) goes through
+ * `resolveSetting` with those levels, as the settings routes do.
  */
 export function resolvePrinterSettings(
   farm: Partial<Settings>,
@@ -1134,11 +1155,18 @@ export function resolvePrinterSettings(
     model: { model: overrides.model },
     profile: { profile: overrides.profile },
     printer: { printer: overrides.printer },
+    location: { location: overrides.location ?? {} },
   };
   const context = { model: 'model', profile: 'profile', printer: 'printer' };
+  const withLocation = { ...context, location: 'location' };
   const result: Record<string, unknown> = {};
   for (const key of PRINTER_SETTING_KEYS) {
-    result[key] = resolveSetting(settingDefinition(key), values, context);
+    const definition = settingDefinition(key);
+    result[key] = resolveSetting(
+      definition,
+      values,
+      definition.scopes.includes('place') ? context : withLocation,
+    );
   }
   return result as unknown as ResolvedPrinterSettings;
 }

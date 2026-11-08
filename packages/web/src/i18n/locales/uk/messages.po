@@ -2798,6 +2798,10 @@ msgstr "Звідки"
 msgid "Camera"
 msgstr "Камера"
 
+#: src/features/settings/CameraAccessField.tsx
+msgid "Camera pictures"
+msgstr "Зображення з камер"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
@@ -5044,6 +5048,7 @@ msgid "Follows the farm: {farmValue}"
 msgstr "Як на фермі: {farmValue}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the farm: {value}"
 msgstr "Як на фермі: {value}"
@@ -5052,12 +5057,18 @@ msgstr "Як на фермі: {value}"
 msgid "Follows the farm’s zone: {farmZone}"
 msgstr "За часовим поясом ферми: {farmZone}"
 
+#: src/features/settings/CameraAccessField.tsx
+msgid "Follows the location: {value}"
+msgstr "Як у локації: {value}"
+
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the model: {value}"
 msgstr "Як у моделі: {value}"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Follows the profile: {value}"
 msgstr "Як у профілі: {value}"
@@ -5888,6 +5899,7 @@ msgid "In your time zone."
 msgstr "У вашому часовому поясі."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/CameraAccessField.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Inherit"
 msgstr "Успадкувати"
@@ -11202,6 +11214,10 @@ msgstr "Зупиняється після цього файлу"
 msgid "Storage"
 msgstr "Сховище"
 
+#: src/features/settings/CameraAccessField.tsx
+msgid "Straight from the printer"
+msgstr "Напряму з принтера"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Stretch {number}, from"
 msgstr "Проміжок {number}, з"
@@ -12515,6 +12531,11 @@ msgstr "Планувальник вважає закінчення філаме�
 msgid "The schedules page needs the presence.manage permission."
 msgstr "Сторінка розкладів потребує дозволу presence.manage."
 
+#: src/app/api.ts
+#: src/features/printer/Cameras.tsx
+msgid "The server cannot reach this camera."
+msgstr "Сервер не може зв’язатися з цією камерою."
+
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
 msgstr "Сервер не прийняв зміну."
@@ -13319,6 +13340,14 @@ msgstr "Поріг, хв"
 #: src/features/settings/LightsTab.tsx
 msgid "through {through}"
 msgstr "через {through}"
+
+#: src/features/settings/CameraAccessField.tsx
+msgid "Through the server"
+msgstr "Через сервер"
+
+#: src/features/settings/CameraAccessField.tsx
+msgid "Through the server, cameras show wherever the manager opens. Straight from the printer, only on a device that can reach the printer itself."
+msgstr "Через сервер камери видно всюди, де відкривається менеджер. Напряму з принтера їх видно лише на пристрої, який сам дістає до принтера."
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Thumbnail sizes and formats"

@@ -774,12 +774,18 @@ it instead ({12.4bg}). Planned in `docs/superpowers/plans/2026-11-03-group-chat-
 
 ### 4.9 Cameras
 
-{4.9.1} The first version embeds each printer's own MJPEG stream and snapshot, using the URLs from
-Moonraker's webcams API. If the browser cannot reach a camera URL, that is a networking matter for the
-user.
+{4.9.1} The manager shows each printer's MJPEG stream and snapshot, using the URLs from Moonraker's
+webcams API. By default the browser loads them through the manager's server (4.9.6), so a browser that
+cannot reach the printers, such as one outside the farm's network, still sees the cameras. The camera
+access setting switches a printer to direct access, where the browser loads the printer's own URLs as
+before; whether it can reach them is then a networking matter for the user.
 - MJPEG services (`mjpegstreamer`, `mjpegstreamer-adaptive`, `uv4l-mjpeg`, `ipstream`) play live as an
-  image; any other service shows its snapshot, refreshed every five seconds, with a link to the stream.
-  The page says so when the browser cannot load a camera, rather than showing a broken image.
+  image; any other service shows its snapshot, refreshed every five seconds. With direct access it also
+  links to the stream; through the server it does not, since the server does not relay other formats
+  (4.9.3) and the link would lead to an address the browser may not reach.
+  The page says so when the browser cannot load a camera, rather than showing a broken image: with
+  direct access that this browser cannot reach the camera's host, through the server that the server
+  cannot reach the camera.
 - Each camera has a "Full screen" button that shows its picture alone, at its aspect ratio and with the
   rotation and flip set for the camera. It uses the browser's Fullscreen API; where that is missing
   (Safari on an iPhone) or refused, an overlay fills the viewport instead. Esc or "Exit full screen"
@@ -791,7 +797,8 @@ user.
 
 {4.9.2} The manager fetches snapshots on the server to attach them to bot messages.
 
-{4.9.3} There is no WebRTC or go2rtc proxy for now.
+{4.9.3} There is no WebRTC or go2rtc proxy for now. The camera proxy (4.9.6) relays MJPEG streams and
+snapshots only.
 
 {4.9.4} The manager controls lighting, for people looking at a camera and for pictures it takes itself.
 A light has three modes (auto, on, off). In auto, a client looking at a camera holds a lease on the light,
@@ -804,6 +811,37 @@ Every command goes through the write guard. Designed in `2026-10-31-camera-light
 and the printer page has previous and next buttons. An optional slideshow turns the pages by itself, and a
 setting keeps the light lease on the neighbours of the printer on screen so the next picture is already bright.
 Designed in `2026-11-01-farm-walkthrough-design.md`; backlog {12.4bd}.
+
+{4.9.6} The camera proxy. The server relays camera pictures, so the browser never needs the printer's
+address.
+- Camera access is a setting with its own scale: farm, location, model, profile, printer (ADR 0013),
+  values `server` (the default) and `direct`. A place has no say. The printer view carries the value
+  that applies, and the client builds the camera addresses from it. The farm value sits on the General
+  tab of the farm settings; a location sets its own in the location dialog; a model, a profile and a
+  printer in their own settings.
+- `GET /api/printers/{id}/cameras/{name}/snapshot` answers one current picture, and
+  `GET /api/printers/{id}/cameras/{name}/stream` a `multipart/x-mixed-replace` stream of JPEG frames.
+  Both need `printers.view`, through a session or an API token. The server only fetches the URLs the
+  printer itself lists for that camera, so a request cannot point it anywhere else. A disabled camera
+  or an unknown name is not found. The proxy answers whatever the camera access setting says: the
+  setting decides what the client loads, not what the server allows.
+- A stream has one upstream connection per camera, shared by every viewer. The server splits it into
+  frames and sends each viewer whole frames under its own boundary; a new viewer gets the latest frame
+  at once. A viewer whose connection falls behind skips frames instead of piling them up. The upstream
+  closes five seconds after the last viewer leaves, and when no frame arrives for fifteen seconds,
+  which ends the viewers' responses too; the page tries again as it does for any camera that failed.
+- A snapshot is kept for one second, and requests that arrive while one is being fetched wait for it,
+  so a walk-through in many tabs asks the camera once.
+- A camera that does not answer within five seconds, answers an error, or sends something that is not
+  an image answers `502` with the code `camera_unreachable`. Frames and snapshots over 8 MB are refused
+  the same way.
+- Streams are long responses: they are not compressed, carry `cache-control: no-store` and
+  `x-accel-buffering: no`, and have no request timeout, so a reverse proxy or tunnel in front of the
+  server passes them on as they come.
+- The browser's image policy still allows any http or https source, since a printer with direct access
+  needs it.
+- Later, if the traffic matters: a setting that caps the frames per second the server passes on. The
+  first version passes every frame.
 
 ### 4.10 Findings from a real farm
 
