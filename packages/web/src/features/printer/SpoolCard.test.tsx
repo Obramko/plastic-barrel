@@ -218,7 +218,7 @@ describe('spool card', () => {
     await renderCard(rainbowSpool, { rainbow: 'longitudinal' });
     expect(await within(card()).findByText('Longitudinal: red, yellow, blue')).toBeInTheDocument();
     const disc = within(card()).getByTestId('spool-disc');
-    expect(disc.style.background).toMatch(/^radial-gradient\(.*rgb\(208, 48, 48\) 0%/);
+    expect(disc.style.background).toMatch(/^radial-gradient\(.*#d03030 0%/);
   });
 
   it('shows the runout advice of the visit forecast', async () => {

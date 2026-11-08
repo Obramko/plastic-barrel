@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [lingui({ macroTransform: true, configPath: linguiConfig }), react()],
   test: {
     name: 'web',
-    environment: 'jsdom',
+    environment: 'happy-dom',
     setupFiles: ['./src/test/setup.ts'],
     // Clock times in web tests are written in UTC, whatever the machine's zone. Set for this
     // project's workers only: vitest loads every config in one process.

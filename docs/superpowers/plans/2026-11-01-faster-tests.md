@@ -569,6 +569,97 @@ its lower sum probably comes from the CPU the database tests no longer take. Two
 2 took 172.91 s (75 % workers) and 177.58 s (`pnpm check`). After the review fixes `pnpm check` passed
 with 4232 tests.
 
+### Phase 2, first pass: under load
+
+At `b16a9f6`, with 107 web test files and 1395 tests, while other sessions were working. Before a web run the
+load average was 14.7 to 35.7, against the plan's limit of 4 on 16 cores. Each trial ran beside its baseline
+in rotating order, four rounds, through the queue. During the trials `setupUser` and
+`packages/web/vitest.config.ts` read a temporary environment variable, so the arms ran the same files and
+differed in one setting. Only `pnpm exec vitest run packages/web` was measured, so these sums cannot be
+compared with the "Phase 1 result".
+
+| | Baseline | `delay: null` | `happy-dom` |
+|---|---|---|---|
+| Median sum | 847.1 s | 796.2 s (-6.0 %) | 680.8 s (-19.6 %) |
+| Median wall | 94.63 s | 90.23 s (-4.7 %) | 75.90 s (-19.8 %) |
+| Failed tests per run | 0 | 1 | 8 |
+
+Pairs spread from -2 % to -23 % for `delay: null` and from -14 % to -30 % for `happy-dom`. Task 5's file gate missed too: alone, with eight pairs each,
+`Access.test.tsx` was 2.2 % faster and `PrinterSettings.test.tsx` 12.2 %, against a target of 15 %. Both
+trials were reverted, because each broke tests and the plan allowed no test edits.
+
+### Test edits allowed
+
+On 2026-11-07 the owner allowed edits to the failing tests and asked for a second pass at night, on a
+quieter machine. The ruling was given in the working session, not on the issue. Every edit keeps what the
+test proves, and no timeout, skip state or assertion was weakened.
+
+### Phase 2, second pass: quiet machine
+
+At `2f403a1`, with 110 web test files and 1436 tests. The load average was 1.21 when the pass began and 1.97
+before the first run. The runs followed each other without a gap, and before each later run it was 22.4 to
+28.2, which is the run before it (16 workers). Five rounds, four arms, the order shifted by one each round,
+each run through the queue on its own. The baseline arm ran on jsdom with delay 0, as on main. The change
+after each sum is against the baseline of the same round.
+
+| Round | Baseline | `delay: null` | `happy-dom` | both |
+|---|---|---|---|---|
+| 1 | 1108.9 s | 1061.6 s (-4.3 %) | 854.0 s (-23.0 %) | 834.5 s (-24.7 %) |
+| 2 | 1095.0 s | 1066.7 s (-2.6 %) | 856.9 s (-21.7 %) | 831.0 s (-24.1 %) |
+| 3 | 1082.5 s | 1055.5 s (-2.5 %) | 848.6 s (-21.6 %) | 834.1 s (-22.9 %) |
+| 4 | 1081.2 s | 1064.4 s (-1.6 %) | 854.7 s (-20.9 %) | 825.3 s (-23.7 %) |
+| 5 | 1086.3 s | 1063.0 s (-2.1 %) | 839.9 s (-22.7 %) | 825.2 s (-24.0 %) |
+| Median sum | 1086.3 s | 1063.0 s (-2.5 %) | 854.0 s (-21.7 %) | 831.0 s (-24.0 %) |
+| Median wall | 118.08 s | 116.44 s (-1.5 %) | 93.28 s (-21.2 %) | 91.49 s (-22.4 %) |
+| Failed tests | 0 | 0 | 0 | 0 |
+
+The pairs agree within three points, so this pass decides both trials. `happy-dom` is faster than its target
+in every round. `delay: null` saves about 2.5 % on jsdom and about 2.3 % on top of `happy-dom`, a quarter of
+its target.
+
+### `happy-dom`: kept
+
+Version 21.0.4, published 2026-10-20. Three gaps of `happy-dom` caused six of the eight failures and are
+bridged in `src/test/setup.ts`. The other two tests read values that `happy-dom` keeps in another form.
+
+| Tests | Cause | Fix |
+|---|---|---|
+| `app/PrintersBadge.test.tsx`, `features/files/Files.test.tsx` | `happy-dom` leaves `display` empty on `span`, `a`, `svg` and other inline elements. The accessible name then gets a space around each of them: "Plates , 2 files need attention". | The setup gives those elements `display: inline`, as a browser does. The tests are unchanged. |
+| `features/files/PrinterFileBrowser.test.tsx`, `features/printer/LightControl.test.tsx` (camera lease) | `happy-dom` has an `IntersectionObserver` but no layout, so it never reports an element in view. | The setup removes it. The app then counts every element as seen, as it did on jsdom, which has no observer. The tests are unchanged. |
+| `features/printer/EmergencyStop.test.tsx`, `features/settings/Personalisation.test.tsx` | `document instanceof Document` is false in `happy-dom`, so React Aria's focus checks fail: the dialog takes the focus from "Stop now", and the keyboard drag leaves the groups where they were. | The setup makes `instanceof Document` true for document nodes, only while the check fails. The tests are unchanged. |
+| `features/printer/ConfigFiles.test.tsx` | `happy-dom` has no `ariaLabel` property. | The test reads `getAttribute('aria-label')`, the attribute that property reflects. |
+| `features/printer/SpoolCard.test.tsx` | `style.background` keeps `#d03030` where jsdom gave `rgb(208, 48, 48)`. | The test expects `#d03030 0%`: the same colour in the centre. |
+
+None of the eight pointed at app behaviour. The `window.scrollTo` stub only covered jsdom and is gone;
+`happy-dom` implements it. `jsdom` is no longer a dependency of `packages/web`, but `pnpm-lock.yaml` still
+lists it as an optional peer of Vitest. Neither `pnpm install --fix-lockfile` nor `pnpm dedupe` drops it, and
+nothing imports it.
+
+After `jsdom` was removed, one run took 95.27 s (sum 869.4 s, load average 9.31 before) and all 1436 tests
+passed.
+
+### User events without delays: reverted
+
+With delay 0 removed, `LightControl.test.tsx` "sets brightness with the keyboard and keeps the colour"
+sent `{ArrowLeft}{ArrowLeft}` in one tick and got 79 instead of 78. Two separate `user.keyboard` calls, one
+press each as from a person, made it pass. With that edit every test passed, but the `web` sum fell by only
+2.5 % against a target of 10 %, so the trial and its edit are reverted. No `userEvent.setup` call changed.
+
+### Phase 2 result
+
+| | Baseline (jsdom, delay 0) | Final (`happy-dom`, delay 0) |
+|---|---|---|
+| Median wall | 118.08 s | 93.28 s (-21.2 %) |
+| Median `web` sum | 1086.3 s | 854.0 s (-21.7 %) |
+| Tests | 1436, all pass | 1436, all pass |
+
+| Trial | Target | Change in the quiet pass | Outcome |
+|---|---|---|---|
+| `delay: null` | -10 % | -2.5 % | reverted |
+| `happy-dom` 21.0.4 | -20 % | -21.7 % | kept |
+
+Both columns come from the second pass, on the same machine and code.
+
 ## Open questions for the owner
 
 1. Where does the measurement go? **[default]** this file's "Rulings". The other option is a note in

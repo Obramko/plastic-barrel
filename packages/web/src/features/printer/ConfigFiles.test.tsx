@@ -79,7 +79,7 @@ describe('config files panel', () => {
     expect(
       within(region)
         .getAllByRole('button')
-        .map((button) => button.ariaLabel ?? button.textContent),
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
     ).toEqual(['Back up now', 'History of .moonraker.conf.bkp', 'Show .moonraker.conf.bkp']);
   });
 
