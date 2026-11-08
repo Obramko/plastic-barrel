@@ -258,3 +258,34 @@ export async function writeOverrides(
       .execute();
   }
 }
+
+/**
+ * Stores a level's values in a transaction the caller holds, but only the ones the level has no
+ * value for yet: a value already there is never replaced, whoever wrote it. `null` and `undefined`
+ * are skipped. Says whether it wrote a value.
+ */
+export async function fillOverrides(
+  trx: Transaction<Database>,
+  level: OverrideLevel,
+  targetId: string,
+  values: Readonly<Record<string, unknown>>,
+  now: Date,
+): Promise<boolean> {
+  const rows = Object.entries(values)
+    .filter(([, value]) => value !== null && value !== undefined)
+    .map(([key, value]) => ({
+      level,
+      target_id: targetId,
+      key,
+      value: JSON.stringify(value),
+      updated_at: now,
+    }));
+  if (rows.length === 0) return false;
+  const written = await trx
+    .insertInto('setting_values')
+    .values(rows)
+    .onConflict((oc) => oc.columns(['level', 'target_id', 'key']).doNothing())
+    .returning('key')
+    .execute();
+  return written.length > 0;
+}

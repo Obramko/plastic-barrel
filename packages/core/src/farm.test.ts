@@ -35,6 +35,7 @@ import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { JobState, PauseCause, PrinterSnapshot } from './printer.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
+import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
@@ -4653,5 +4654,101 @@ describe('the farm’s Spoolman check', () => {
     expect(await farm.checkSpoolman('a')).toBe('unknown');
     expect(mismatch(farm.view('a'))).toEqual([]);
     expect(farm.view('a')?.spool).toMatchObject({ filamentId: '3' });
+  });
+});
+
+describe('service jobs', () => {
+  const PATHS = new Map<string, ServiceAction>([['Cleared.gcode', 'cleared']]);
+
+  /** A snapshot of a ready printer whose job is this file in this state. */
+  function jobOf(filename: string, state: JobState): PrinterSnapshot {
+    const snapshot = online(state);
+    return { ...snapshot, job: { ...snapshot.job, filename } };
+  }
+
+  async function serviceFarm(stored: Partial<StoredPrinter> = {}, paths = PATHS) {
+    const made = await setup([printer('a', { everConnected: true, ...stored })]);
+    made.farm.setServicePaths(() => paths);
+    const raised: ServiceAction[] = [];
+    made.hooks.serviceAction.tap('test', ({ action }) => {
+      raised.push(action);
+    });
+    return { ...made, raised, adapter: fakeAdapter(made.adapters, 'a') };
+  }
+
+  it('raises the action once when the job is first seen finished after the printer stood by', async () => {
+    const { adapter, farm, raised } = await serviceFarm();
+    adapter.push(online('standby'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    await farm.whenIdle();
+    expect(raised).toEqual(['cleared']);
+    expect(farm.view('a')?.state).toBe('idle');
+  });
+
+  it('raises nothing for a finished service job in the first snapshot after a connect', async () => {
+    const { adapter, farm, raised } = await serviceFarm();
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    await farm.whenIdle();
+    expect(raised).toEqual([]);
+    // A connection that drops starts the same again.
+    adapter.push(emptySnapshot('unreachable'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    await farm.whenIdle();
+    expect(raised).toEqual([]);
+  });
+
+  it('raises once for a job seen printing and then finished', async () => {
+    const { adapter, farm, raised } = await serviceFarm();
+    adapter.push(online('standby'));
+    adapter.push(jobOf('Cleared.gcode', 'printing'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    await farm.whenIdle();
+    expect(raised).toEqual(['cleared']);
+  });
+
+  it('is no print when the file is gone and the restart finds its job finished', async () => {
+    const { adapter, farm, raised, store } = await serviceFarm(
+      { lastJobState: 'standby', lastKlippy: 'ready' },
+      new Map(),
+    );
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.state).toBe('idle');
+    expect(store.notifications.map((n) => [n.kind, n.reason])).toEqual([
+      ['needs_check', 'restart'],
+    ]);
+    expect(raised).toEqual([]);
+  });
+
+  it('a file a person owns, named like a service file, is no service job', async () => {
+    const { adapter, farm, raised } = await serviceFarm(
+      { lastJobState: 'standby', lastKlippy: 'ready' },
+      new Map(),
+    );
+    // A cat wand toy plate of the same name as the service file, recorded as a print's file.
+    farm.setServicePaths(
+      () => new Map(),
+      (_printerId, path) => path === 'Cleared.gcode',
+    );
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    await farm.whenIdle();
+    expect(raised).toEqual([]);
+    // The job is the print that ended while the manager was away, not a service job.
+    expect(farm.view('a')?.state).not.toBe('idle');
+  });
+
+  it('a service job after a print last seen printing does not fake an aborted print', async () => {
+    const { adapter, farm, store } = await serviceFarm();
+    adapter.push(jobOf('Wand.gcode', 'printing'));
+    adapter.push(jobOf('Cleared.gcode', 'printing'));
+    adapter.push(jobOf('Cleared.gcode', 'complete'));
+    await farm.whenIdle();
+    expect(store.notifications.map((n) => n.kind)).not.toContain('print_failed');
+    expect(store.notifications.map((n) => n.kind)).not.toContain('print_cancelled');
+    expect(farm.view('a')?.needsCheck).toBeNull();
   });
 });

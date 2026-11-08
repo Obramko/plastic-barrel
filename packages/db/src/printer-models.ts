@@ -2,6 +2,7 @@ import type { BedGeometry, BedPoint, CatalogRef, PrinterTechnology } from '@plas
 import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, PrinterModelsTable, PrinterProfilesTable } from './database.ts';
 import type { FileStore } from './files/index.ts';
+import { fillOverrides } from './settings.ts';
 
 /** Where an imported model or profile came from (ADR 0012). */
 export interface CatalogOrigin {
@@ -71,7 +72,17 @@ export type PrinterProfileChanges = Partial<Omit<NewPrinterProfile, 'modelId'>>;
 /** A model with its profiles as a catalog source describes them, to be stored or updated. */
 export interface ImportedModel {
   model: NewPrinterModel & { source: CatalogOrigin };
-  profiles: Array<Omit<NewPrinterProfile, 'modelId'> & { source: CatalogOrigin }>;
+  profiles: Array<
+    Omit<NewPrinterProfile, 'modelId'> & {
+      source: CatalogOrigin;
+      /**
+       * The thumbnails the source's preset asks for, in Orca's form. They become the profile's
+       * `serviceThumbnails` value only when the profile has none: a value found there is kept,
+       * because an earlier import's cannot be told from a person's.
+       */
+      serviceThumbnails?: string | null;
+    }
+  >;
   /** The model's picture; left out keeps the picture it has. */
   imageId?: string | null;
 }
@@ -514,9 +525,10 @@ export class PrinterModelRepository {
 
       const profiles: ImportResult['profiles'] = [];
       for (const profile of input.profiles) {
+        const { serviceThumbnails, ...stored } = profile;
         const profileRow = {
-          ...profileValues({ ...profile, bed: profile.bed ?? null }),
-          ...sourceValues(profile.source),
+          ...profileValues({ ...stored, bed: stored.bed ?? null }),
+          ...sourceValues(stored.source),
           model_id: modelId,
         };
         const row = await trx
@@ -525,6 +537,7 @@ export class PrinterModelRepository {
           .onConflict((oc) => oc.columns(['source', 'source_key']).doUpdateSet(profileRow))
           .returning(['id', sql<boolean>`xmax = 0`.as('created')])
           .executeTakeFirstOrThrow();
+        await fillOverrides(trx, 'profile', row.id, { serviceThumbnails }, now);
         profiles.push({ id: row.id, key: profile.source.key, created: row.created });
       }
       return { modelId, created: stored.created, profiles };

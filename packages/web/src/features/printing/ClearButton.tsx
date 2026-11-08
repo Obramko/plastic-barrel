@@ -43,7 +43,8 @@ export interface ClearButtonProps {
  * "Cleared" with a menu beside it for what became of the parts (M2c spec 4): all rejected, some
  * rejected (a dialog counts them) and cleared with the print repeated. A plain press clears with
  * every part good. The menu offers only what applies: nothing for a print that made no parts, no
- * repeat without a plate version, a printer waiting for a check, or the permission to start.
+ * repeat without a plate version, a printer waiting for a check, or the permission to start. A
+ * person without `prints.reject` gets only "Some rejected", which gives no numbers.
  */
 export function ClearButton({
   printer,
@@ -75,6 +76,7 @@ export function ClearButton({
 
   const delivered = run?.outcome === 'complete';
   const hasParts = delivered && landedParts(run).length > 0;
+  const canReject = me != null && can(me, 'prints.reject');
   const canRepeat =
     delivered &&
     run.versionId !== null &&
@@ -82,7 +84,7 @@ export function ClearButton({
     me != null &&
     can(me, 'prints.start');
   const ways: { way: Way; icon: CarbonIconType; name: string; hint: string }[] = [
-    ...(hasParts
+    ...(hasParts && canReject
       ? [
           {
             way: 'all_rejected' as const,
@@ -95,6 +97,18 @@ export function ClearButton({
             icon: Contrast,
             name: t`Some rejected…`,
             hint: t`count them`,
+          },
+        ]
+      : []),
+    // Without the permission to count rejects a person can still say some were rejected; the
+    // numbers wait for someone who may enter them.
+    ...(hasParts && !canReject
+      ? [
+          {
+            way: 'some_rejected' as const,
+            icon: Contrast,
+            name: t`Some rejected`,
+            hint: t`someone counts them later`,
           },
         ]
       : []),

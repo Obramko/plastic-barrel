@@ -114,12 +114,17 @@ export class PlateClearing {
         runId === undefined ? { outcome } : { outcome, runId },
       ]),
     );
-    const views = await farm.clearPlates(
+    const { views, cleared } = await farm.clearPlatesCounted(
       requests.map(({ printerId }) => printerId),
       by,
       said,
     );
-    const repeating = requests.filter(({ outcome }) => outcome === 'repeat');
+    // A plate somebody else cleared first (the tile and a service file in one second) is theirs:
+    // this request repeats only the plates it cleared itself.
+    const mine = new Set(cleared);
+    const repeating = requests.filter(
+      ({ printerId, outcome }) => outcome === 'repeat' && mine.has(printerId),
+    );
     const repeats: RepeatResult[] = [];
     // One at a time: each repeat is allocated after the one before it took its share.
     for (const { printerId } of repeating) {

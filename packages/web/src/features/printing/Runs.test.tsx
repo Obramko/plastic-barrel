@@ -139,6 +139,60 @@ describe('a run on the printer’s page', () => {
     });
   });
 
+  it('an unclear run on a printer with a job history has no buttons: the manager looks itself', async () => {
+    const withHistory = printer({ ...heating, capabilities: ['status', 'job_history'] });
+    renderInApp(<RunCard printer={withHistory} run={run({ state: 'unclear' })} reports={[]} />, {
+      fetch: serve([]),
+      clock: clock(),
+    });
+    expect(await screen.findByText('We do not know whether Luna started')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'It is printing' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'It did not start' })).toBeNull();
+    expect(screen.getByText(/looks in Luna’s job history/)).toBeInTheDocument();
+  });
+
+  describe('an unclear run on a printer with a job history', () => {
+    const withHistory = printer({ ...heating, capabilities: ['status', 'job_history'] });
+    const unclearFor = (minutes: number) =>
+      run({
+        state: 'unclear',
+        reachedAt: { unclear: new Date(TEST_NOW.getTime() - minutes * 60_000).toISOString() },
+      });
+
+    it('offers the answers once it stayed unclear past the give-up time and the printer is online', async () => {
+      renderInApp(<RunCard printer={withHistory} run={unclearFor(6)} reports={[]} />, {
+        fetch: serve([]),
+        clock: clock(),
+      });
+      expect(await screen.findByRole('button', { name: 'It is printing' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'It did not start' })).toBeInTheDocument();
+      expect(screen.getByText(/looks in Luna’s job history/)).toBeInTheDocument();
+    });
+
+    it('keeps the buttons away before the give-up time', async () => {
+      renderInApp(<RunCard printer={withHistory} run={unclearFor(2)} reports={[]} />, {
+        fetch: serve([]),
+        clock: clock(),
+      });
+      await screen.findByText('We do not know whether Luna started');
+      expect(screen.queryByRole('button', { name: 'It is printing' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'It did not start' })).toBeNull();
+    });
+
+    it('keeps the buttons away while the printer is offline', async () => {
+      const away = printer({
+        ...withHistory,
+        snapshot: { ...withHistory.snapshot, connection: 'offline' },
+      });
+      renderInApp(<RunCard printer={away} run={unclearFor(6)} reports={[]} />, {
+        fetch: serve([]),
+        clock: clock(),
+      });
+      await screen.findByText('We do not know whether Luna started');
+      expect(screen.queryByRole('button', { name: 'It is printing' })).toBeNull();
+    });
+  });
+
   it('a run that timed out shows the reason', async () => {
     const failed = run({
       state: 'ended',

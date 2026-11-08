@@ -1,7 +1,9 @@
 export { SimFiles, type SimUpload } from './files.ts';
 export {
   MoonrakerSim,
+  type SimHistoryJob,
   type SimHost,
+  type SimJobStatus,
   type SimLights,
   type SimSpool,
   type SimSpoolman,

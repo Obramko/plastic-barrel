@@ -60,7 +60,12 @@ type PrinterSection =
   | 'cameras'
   | 'archive';
 
-const OWN_PARTS: readonly string[] = ['own', 'maintenance', 'lights'] satisfies OwnSettingsPart[];
+const OWN_PARTS: readonly string[] = [
+  'own',
+  'maintenance',
+  'service',
+  'lights',
+] satisfies OwnSettingsPart[];
 
 const NO_PROFILE = 'none';
 const OWN_FOLDER = 'own';
@@ -664,6 +669,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
           { id: 'queues', label: t`Queues` },
           { id: 'own', label: t`Own settings` },
           { id: 'maintenance', label: t`Maintenance` },
+          { id: 'service', label: t`Service files` },
           { id: 'lights', label: t`Lights` },
           { id: 'power', label: t`Power` },
           { id: 'cameras', label: t`Cameras` },

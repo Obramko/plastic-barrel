@@ -50,6 +50,21 @@ describe('the gcode reader', () => {
     expect([...(a.thumbnail?.bytes.subarray(0, 4) ?? [])]).toEqual(PNG);
   });
 
+  it('lists the sizes and formats of every thumbnail the file carries', () => {
+    expect(read('orca-wand-handles-one-slot.gcode').thumbnailSizes).toEqual([
+      { width: 48, height: 48, format: 'PNG' },
+      { width: 300, height: 300, format: 'PNG' },
+    ]);
+    // The QOI one is listed although its picture is not read.
+    expect(read('prusa-laser-mouse-pause-change.gcode').thumbnailSizes).toEqual([
+      { width: 16, height: 16, format: 'QOI' },
+      { width: 220, height: 124, format: 'PNG' },
+    ]);
+    expect(read('superslicer-twins-two-tools.gcode').thumbnailSizes).toEqual([
+      { width: 240, height: 240, format: 'JPG' },
+    ]);
+  });
+
   it('a pause change: two slots fed by pause, two changes with their shares', () => {
     const a = read('prusa-laser-mouse-pause-change.gcode');
     expect(a.slicer).toEqual({ family: 'prusa', name: 'PrusaSlicer', version: '2.8.1' });
@@ -147,6 +162,7 @@ describe('the gcode reader', () => {
       ],
       idexMode: null,
       thumbnail: expect.objectContaining({ width: 200, height: 200, mediaType: 'image/png' }),
+      thumbnailSizes: [{ width: 200, height: 200, format: 'PNG' }],
     });
   });
 

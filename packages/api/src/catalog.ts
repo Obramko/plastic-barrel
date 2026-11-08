@@ -143,6 +143,7 @@ export class CatalogService {
   readonly #farm: FarmRuntime;
   readonly #clock: Clock;
   readonly #log: CatalogLog | null;
+  readonly #profileValuesFilled: (() => void) | null;
   readonly #announcedUntil = new Map<string, number>();
 
   constructor(deps: {
@@ -152,6 +153,8 @@ export class CatalogService {
     farm: FarmRuntime;
     clock: Clock;
     log?: CatalogLog;
+    /** Called after an import filled in values of a profile, such as its thumbnail sizes. */
+    profileValuesFilled?: () => void;
   }) {
     this.#sources = new Map(deps.sources.map((source) => [source.id, source]));
     this.#models = deps.models;
@@ -159,6 +162,7 @@ export class CatalogService {
     this.#farm = deps.farm;
     this.#clock = deps.clock;
     this.#log = deps.log ?? null;
+    this.#profileValuesFilled = deps.profileValuesFilled ?? null;
   }
 
   has(sourceId: string): boolean {
@@ -398,6 +402,7 @@ export class CatalogService {
               nozzleType: profile.nozzleType,
               gcodeFlavor: profile.gcodeFlavor,
               bed: sameBed(profile.bed, model.bed) ? null : profile.bed,
+              serviceThumbnails: profile.thumbnails ?? null,
               source: { id: sourceId, key: profile.key, ref: withRelease(profile.ref, release) },
             })),
             ...(imageId === undefined ? {} : { imageId }),
@@ -414,7 +419,10 @@ export class CatalogService {
         failed.push({ key: pick.key, variant: null, reason: (error as Error).message });
       }
     }
-    if (imported.length > 0) await this.#farm.refreshAll();
+    if (imported.length > 0) {
+      await this.#farm.refreshAll();
+      this.#profileValuesFilled?.();
+    }
     return { release, imported, failed, stopped };
   }
 }

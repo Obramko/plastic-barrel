@@ -8,21 +8,32 @@ import {
   forgiveUntaken,
   goodLines,
   landingLines,
+  type OrderBook,
+  orderAccepts,
+  type PlateVersion,
   type PrintRun,
   partCounts,
+  proposeAllocation,
   RecountError,
   rejectChange,
   rejectsWithSkipped,
+  remaining,
+  rolesAtPause,
   runFilaments,
   spreadRejects,
 } from '@plastic-barrel/core';
 import type {
+  OrderBookStore,
+  PartRepository,
   PlateRepository,
+  PrinterFileRepository,
   PrintRunRepository,
   StockRepository,
+  StoredPlateVersion,
   Touched,
 } from '@plastic-barrel/db';
 import { announceTouched } from './order-events.ts';
+import { nameSimilarity } from './plate-names.ts';
 
 export type RunOutcomeProblem =
   | 'not_found'
@@ -32,7 +43,14 @@ export type RunOutcomeProblem =
   | 'reject_below_skipped'
   | 'no_details_mark'
   | 'run_has_no_details'
-  | 'recount_row_invalid';
+  | 'recount_row_invalid'
+  | 'run_has_version'
+  | 'run_not_external'
+  | 'run_not_ended'
+  | 'run_not_same_file'
+  | 'allocation_invalid'
+  | 'version_not_found'
+  | 'plate_profile_mismatch';
 
 /** A change of a run's outcome that was refused before anything changed. */
 export class RunOutcomeError extends Error {
@@ -53,8 +71,59 @@ export interface RunOutcomesDeps {
   runs: PrintRunRepository;
   stock: StockRepository;
   plates: PlateRepository;
+  parts: PartRepository;
+  bookStore: OrderBookStore;
+  printerFiles: PrinterFileRepository;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
+}
+
+/** An allocation line with the names a screen shows beside its ids. */
+export interface NamedLine extends AllocationLine {
+  orderName: string | null;
+  batchNumber: number | null;
+  partName: string;
+}
+
+/** A plate a run can be bound to, with its versions newest first. */
+export interface BindPlate {
+  id: string;
+  name: string;
+  /** How near the plate's name is to the run's file name, 0 to 1. */
+  similarity: number;
+  latestVersionId: string;
+  versions: Array<{
+    id: string;
+    number: number;
+    durationS: number | null;
+    parts: Array<{ partId: string; partName: string; count: number }>;
+  }>;
+}
+
+/** What a person needs to bind an external run: the plates, a proposal, the open batches and the runs of the same file. */
+export interface BindOptions {
+  run: PrintRun;
+  plates: BindPlate[];
+  proposal: { versionId: string; allocation: NamedLine[] } | null;
+  batches: Array<{
+    orderId: string;
+    orderName: string;
+    batchId: string;
+    batchNumber: number;
+    partId: string;
+    partName: string;
+    remaining: number;
+    accepted: boolean;
+  }>;
+  sameFile: PrintRun[];
+}
+
+/** What binding asks for: the version, a person's allocation and rejects for the first run, and the runs of the same file bound with it. */
+export interface BindRequest {
+  versionId: string;
+  allocation?: AllocationLine[];
+  rejects?: Record<string, number>;
+  alsoRunIds?: string[];
 }
 
 /** What a change did to the stock book, and which of the run's orders it touches. */
@@ -341,6 +410,364 @@ export class RunOutcomes {
       },
       true,
     );
+  }
+
+  /**
+   * What a person needs to bind an external run to a plate (M2c spec 9.1): the plates of the
+   * printer's profile with the nearest name to the run's file first, each with its versions newest
+   * first and the parts they print; the allocation a manual start would propose for `versionId`
+   * (the nearest plate's latest version when it is null) with the open batches that could take the
+   * parts; and the other external runs of the same file on the printer that have ended and have no
+   * version. Refuses an unknown run (404), a run that is not external (`run_not_external`) or has a
+   * version (`run_has_version`), and an unknown version (404 `version_not_found`).
+   */
+  async bindOptions(runId: string, versionId: string | null): Promise<BindOptions> {
+    const { runs, plates, parts, bookStore, farm } = this.#deps;
+    const run = await runs.get(runId);
+    if (run === null) throw new RunOutcomeError('not_found', 404, 'No such run');
+    this.#checkBindable(run);
+    const profileId = run.printerId === null ? null : (farm.view(run.printerId)?.profileId ?? null);
+    const partNames = new Map((await parts.list()).map((part) => [part.id, part.name]));
+    const file = run.path ?? '';
+    const ranked = (await plates.list({ archived: false }))
+      .filter((plate) => plate.printerProfileId === profileId && plate.versions.length > 0)
+      .map((plate) => ({ plate, similarity: nameSimilarity(file, plate.name) }))
+      .sort((a, b) => b.similarity - a.similarity || a.plate.name.localeCompare(b.plate.name));
+    const options: BindPlate[] = ranked.flatMap(({ plate, similarity }) => {
+      const versions = [...plate.versions].sort((a, b) => b.number - a.number);
+      const latest = versions[0];
+      if (latest === undefined) return [];
+      return [
+        {
+          id: plate.id,
+          name: plate.name,
+          similarity,
+          latestVersionId: latest.id,
+          versions: versions.map((version) => ({
+            id: version.id,
+            number: version.number,
+            durationS: version.durationS,
+            parts: Object.entries(version.yields).map(([partId, count]) => ({
+              partId,
+              partName: partNames.get(partId) ?? '',
+              count,
+            })),
+          })),
+        },
+      ];
+    });
+    const chosen = versionId ?? options[0]?.latestVersionId ?? null;
+    const version = chosen === null ? null : await plates.version(chosen);
+    if (version === null && versionId !== null) {
+      throw new RunOutcomeError('version_not_found', 404, 'No such plate version');
+    }
+    const book = await bookStore.read();
+    const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
+    const running = await runs.forBatches(open);
+    const proposal =
+      version === null
+        ? null
+        : {
+            versionId: version.id,
+            allocation: this.#named(book, partNames, this.#propose(run, version, book, running)),
+          };
+    const batches = book.batches.flatMap((batch) => {
+      const order = book.orders.find((candidate) => candidate.id === batch.orderId);
+      if (version === null || batch.state !== 'open' || order?.state !== 'active') return [];
+      const filaments = runFilaments(run, version.roles);
+      const undecided = rolesAtPause(version.slots, version.roles);
+      return Object.keys(version.yields).flatMap((partId) => {
+        const left = remaining(book, running, batch.id, partId);
+        if (left <= 0) return [];
+        return [
+          {
+            orderId: order.id,
+            orderName: order.name,
+            batchId: batch.id,
+            batchNumber: batch.number,
+            partId,
+            partName: partNames.get(partId) ?? '',
+            remaining: left,
+            accepted: orderAccepts(
+              book,
+              order.id,
+              partId,
+              filaments[partId] ?? {},
+              undecided[partId] ?? [],
+            ),
+          },
+        ];
+      });
+    });
+    return { run, plates: options, proposal, batches, sameFile: await runs.sameFile(runId) };
+  }
+
+  /**
+   * Binds an external run to a plate version (M2c spec 9.1): the run gets the version, its yields
+   * and an allocation, the one given or the one a manual start would propose, and the parts follow
+   * the run's state. A run whose plate was cleared already lands its good parts now, the
+   * allocation less `rejects` (the last line loses its parts first, and the parts the printer
+   * skipped count as rejects); one that still waits for a clear, or still prints, keeps the rejects
+   * and lands at the clear like any run. The runs of `alsoRunIds`, which must be ended external runs of
+   * the same file on the same printer, are bound to the same version with an allocation each,
+   * proposed in turn; their parts land as good with the mark `check_rejects`, since nobody counted
+   * their rejects (spec 8.1). All of it is one transaction. The binding is remembered as a
+   * `printer_files` row with the origin `bound`, so the next print of the file, while it keeps its
+   * size and time, is a `printer` run of this version.
+   *
+   * Refuses a version of a plate for another printer profile than the run's printer
+   * (`plate_profile_mismatch`), a run that is not external (`run_not_external`) or has a version (`run_has_version`),
+   * a run of another file or printer in `alsoRunIds` (`run_not_same_file`), one that is still
+   * running (`run_not_ended`), an allocation that does not give each part exactly what the version
+   * yields (`allocation_invalid`), more rejects of a part than it yields (`reject_above_yield`) and
+   * rejects for a run that delivered nothing (`run_delivered_nothing`). Nothing changes on a refusal.
+   */
+  async bind(runId: string, request: BindRequest, by: string | null): Promise<PrintRun> {
+    const { runs, plates, bookStore } = this.#deps;
+    const version = await plates.version(request.versionId);
+    if (version === null)
+      throw new RunOutcomeError('version_not_found', 404, 'No such plate version');
+    const ids = [...new Set([runId, ...(request.alsoRunIds ?? [])])];
+    const first = await runs.get(runId);
+    if (first === null) throw new RunOutcomeError('not_found', 404, 'No such run');
+    this.#checkBindable(first);
+    await this.#checkProfile(first, version.plateId);
+    const rest: PrintRun[] = [];
+    for (const other of await Promise.all(ids.slice(1).map((id) => runs.get(id)))) {
+      if (other === null) throw new RunOutcomeError('not_found', 404, 'No such run');
+      this.#checkBindable(other);
+      if (other.printerId !== first.printerId || other.path !== first.path) {
+        throw new RunOutcomeError(
+          'run_not_same_file',
+          400,
+          'A run bound along with this one must be of the same file on the same printer',
+        );
+      }
+      if (other.state !== 'ended') {
+        throw new RunOutcomeError(
+          'run_not_ended',
+          409,
+          'A run that still prints cannot be bound along with another',
+        );
+      }
+      rest.push(other);
+    }
+    rest.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+    const book = await bookStore.read();
+    const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
+    const running = await runs.forBatches(open);
+    if (request.allocation !== undefined) this.#checkAllocation(request.allocation, version);
+    const given = request.allocation;
+    // Each proposal sees the parts the runs before it send to the batches.
+    const plan = new Map<string, AllocationLine[]>();
+    for (const run of [first, ...rest]) {
+      const lines =
+        run === first && given !== undefined ? given : this.#propose(run, version, book, running);
+      plan.set(run.id, lines);
+      for (const line of lines) {
+        if (line.batchId === null) continue;
+        const batch = running.get(line.batchId) ?? {};
+        running.set(line.batchId, {
+          ...batch,
+          [line.partId]: (batch[line.partId] ?? 0) + line.count,
+        });
+      }
+    }
+    const done: Array<{ run: PrintRun; written: Written }> = [];
+    await runs.lockedMany(ids, async (found, trx) => {
+      if (found.length !== ids.length) throw new RunOutcomeError('not_found', 404, 'No such run');
+      for (const run of found) this.#checkBindable(run);
+      for (const id of ids) {
+        const run = found.find((candidate) => candidate.id === id);
+        if (run === undefined) continue;
+        const written: Written = { touched: [], lines: [] };
+        await this.#bindOne(
+          run,
+          version,
+          plan.get(id) ?? [],
+          id === runId ? (request.rejects ?? {}) : null,
+          by,
+          trx,
+          written,
+        );
+        done.push({ run, written });
+      }
+    });
+    await this.#remember(first, version);
+    // The orders the new allocations count against hear of it too, though nothing landed.
+    await this.#finish(done);
+    const after = await runs.get(runId);
+    if (after === null) throw new RunOutcomeError('not_found', 404, 'No such run');
+    return after;
+  }
+
+  /**
+   * A plate for another printer profile is not offered for the run (`bindOptions`), so a bind to
+   * one is refused too: its parts and filaments are not what this printer made.
+   */
+  async #checkProfile(run: PrintRun, plateId: string): Promise<void> {
+    const { farm, plates } = this.#deps;
+    const view = run.printerId === null ? null : farm.view(run.printerId);
+    if (view === null) return;
+    const plate = await plates.get(plateId);
+    if (plate !== null && plate.printerProfileId !== view.profileId) {
+      throw new RunOutcomeError(
+        'plate_profile_mismatch',
+        409,
+        'That plate is for another printer profile than the printer of this run',
+      );
+    }
+  }
+
+  /** Gives one locked run its version and lines, and lands what its state asks for. */
+  async #bindOne(
+    run: PrintRun,
+    version: PlateVersion,
+    allocation: AllocationLine[],
+    rejects: Record<string, number> | null,
+    by: string | null,
+    trx: Trx,
+    written: Written,
+  ): Promise<void> {
+    const { runs, stock } = this.#deps;
+    const made = partCounts(allocation);
+    const asked = rejects ?? {};
+    for (const [partId, count] of Object.entries(asked)) {
+      if (count > (made[partId] ?? 0)) {
+        throw new RunOutcomeError(
+          'reject_above_yield',
+          400,
+          'More parts rejected than the run made; nothing was changed.',
+        );
+      }
+    }
+    const delivered = run.outcome === 'complete';
+    if (!delivered && Object.values(asked).some((count) => count > 0)) {
+      throw new RunOutcomeError(
+        'run_delivered_nothing',
+        409,
+        'The run was cancelled or failed and delivered no parts',
+      );
+    }
+    if (!(await runs.bind(run.id, version, allocation, trx))) {
+      throw new RunOutcomeError('run_has_version', 409, 'The run has a plate version already');
+    }
+    const bound = await runs.get(run.id, trx);
+    if (bound === null) throw new RunOutcomeError('not_found', 404, 'No such run');
+    written.lines = allocation;
+    const skipped = (await runs.excludedParts([bound], trx)).get(run.id) ?? {};
+    const settled = run.state === 'ended' && run.settledAt !== null;
+    if (settled && delivered) {
+      // Its plate was cleared with nothing to land, since it knew no parts: they land now.
+      const full = rejectsWithSkipped(asked, skipped);
+      const kept = Object.fromEntries(Object.entries(full).filter(([, count]) => count > 0));
+      await runs.setRejects(run.id, kept, trx);
+      if (rejects === null) await runs.setDetails(run.id, 'check_rejects', trx);
+      const land = goodLines(allocation, kept);
+      if (land.length > 0) {
+        written.touched.push(
+          await stock.recordGoodParts(
+            { runId: run.id, lines: land, filaments: runFilaments(bound, version.roles) },
+            { userId: by },
+            trx,
+          ),
+        );
+      }
+      return;
+    }
+    if (!delivered) return;
+    // It lands at the clear: the settle adds what the printer skipped to the rejects kept here.
+    const own = Object.fromEntries(
+      Object.entries(asked).flatMap(([partId, count]) => {
+        const left = count - (skipped[partId] ?? 0);
+        return left > 0 ? [[partId, left]] : [];
+      }),
+    );
+    if (Object.keys(own).length > 0) await runs.setRejects(run.id, own, trx);
+    if (rejects === null) await runs.setDetails(run.id, 'check_rejects', trx);
+  }
+
+  /** Remembers the run's file as this version while the printer lists it, so its next print is known. */
+  async #remember(run: PrintRun, version: PlateVersion & { plateId: string }): Promise<void> {
+    const { farm, printerFiles, clock } = this.#deps;
+    if (run.printerId === null || run.path === null) return;
+    const slash = run.path.lastIndexOf('/');
+    const entries = await farm
+      .adapter(run.printerId)
+      ?.gcodeDirectory?.(slash === -1 ? '' : run.path.slice(0, slash))
+      .catch(() => undefined);
+    const entry = entries?.find((candidate) => candidate.path === run.path);
+    if (entry === undefined) return;
+    await printerFiles.record(
+      run.printerId,
+      {
+        path: run.path,
+        versionId: version.id,
+        plateId: version.plateId,
+        sha256: '',
+        sizeBytes: entry.sizeBytes,
+        modifiedAt: entry.modifiedAt,
+        origin: 'bound',
+      },
+      clock.now(),
+    );
+  }
+
+  /** The allocation a manual start would propose for this run's version, its known filaments as printed. */
+  #propose(
+    run: PrintRun,
+    version: PlateVersion,
+    book: OrderBook,
+    running: Map<string, Record<string, number>>,
+  ): AllocationLine[] {
+    return proposeAllocation(
+      book,
+      running,
+      {
+        yields: version.yields,
+        filaments: runFilaments(run, version.roles),
+        undecided: rolesAtPause(version.slots, version.roles),
+      },
+      null,
+    );
+  }
+
+  #named(book: OrderBook, partNames: Map<string, string>, lines: AllocationLine[]): NamedLine[] {
+    return lines.map((line) => ({
+      ...line,
+      orderName: book.orders.find((order) => order.id === line.orderId)?.name ?? null,
+      batchNumber: book.batches.find((batch) => batch.id === line.batchId)?.number ?? null,
+      partName: partNames.get(line.partId) ?? '',
+    }));
+  }
+
+  /** A person's allocation must give each part of the version exactly what it yields, and no other part. */
+  #checkAllocation(lines: AllocationLine[], version: StoredPlateVersion): void {
+    const made = partCounts(lines);
+    const same =
+      Object.keys(made).length === Object.keys(version.yields).length &&
+      Object.entries(version.yields).every(([partId, count]) => made[partId] === count);
+    if (!same) {
+      throw new RunOutcomeError(
+        'allocation_invalid',
+        400,
+        'The allocation must give each part of the version exactly what one print yields; nothing was changed.',
+      );
+    }
+  }
+
+  /** Only a run that began as a file unknown can be bound, and only once. */
+  #checkBindable(run: PrintRun): void {
+    if (run.versionId !== null) {
+      throw new RunOutcomeError('run_has_version', 409, 'The run has a plate version already');
+    }
+    if (run.source !== 'external') {
+      throw new RunOutcomeError(
+        'run_not_external',
+        409,
+        'Only a print the manager did not start can be bound',
+      );
+    }
   }
 
   async #change(

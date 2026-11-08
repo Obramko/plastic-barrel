@@ -14,7 +14,17 @@ describe('loadConfig', () => {
       apiRoot: null,
       apiUrl: 'http://127.0.0.1:18080',
       apiToken: 'pb_laser-mouse',
+      webUrl: null,
     });
+  });
+
+  it('reads the address people open the app at, without a trailing slash', () => {
+    expect(loadConfig({ ...base, PB_WEB_URL: 'https://farm.example.cat/' }).webUrl).toBe(
+      'https://farm.example.cat',
+    );
+    expect(() => loadConfig({ ...base, PB_WEB_URL: 'farm.example.cat' })).toThrow(
+      /PB_WEB_URL must start with http:\/\/ or https:\/\//,
+    );
   });
 
   it('lists every missing variable at once', () => {

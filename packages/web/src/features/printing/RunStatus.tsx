@@ -1,5 +1,6 @@
 import { CheckmarkFilled, CircleDash, Close, InProgress, WarningAlt } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { HISTORY_GIVE_UP_MS } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
@@ -115,6 +116,17 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
   const who = run.startedByName ?? '';
   const startedAt = time.clock(new Date(run.createdAt), now);
   const plateName = run.plate?.name ?? run.path ?? '';
+  // A printer that keeps a job history is looked at by the manager; only one without it asks a person.
+  const hasHistory = printer.capabilities.includes('job_history');
+  // The history has had its time: once the printer is back and the run is still unclear, a person
+  // answers what the history could not.
+  const unclearSince = run.reachedAt.unclear;
+  const givenUp =
+    run.state === 'unclear' &&
+    printer.snapshot.connection === 'online' &&
+    unclearSince !== undefined &&
+    now.getTime() - new Date(unclearSince).getTime() >= HISTORY_GIVE_UP_MS;
+  const asksPerson = run.state === 'unclear' && (!hasHistory || givenUp);
   const versionNumber = run.plate?.versionNumber ?? 0;
 
   const titles: Record<string, string> = {
@@ -169,6 +181,15 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
         <Trans>
           Waiting for {printerName} to report the print. From here the print is {printerName}’s;
           stop it on the printer if you must.
+        </Trans>
+      </p>
+    );
+  } else if (run.state === 'unclear' && hasHistory) {
+    detail = (
+      <p className="m-0 text-muted text-sm">
+        <Trans>
+          The start was sent, then {printerName} stopped answering. The manager looks in{' '}
+          {printerName}’s job history when it is back and ends this by itself.
         </Trans>
       </p>
     );
@@ -228,7 +249,7 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
             </Button>
           </div>
         )}
-        {canStart && run.state === 'unclear' && (
+        {canStart && asksPerson && (
           <div className="flex flex-wrap gap-2">
             <Button
               variant="plain"

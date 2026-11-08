@@ -34,6 +34,8 @@ export interface GcodeAnalysis {
     mediaType: 'image/png' | 'image/jpeg';
     bytes: Uint8Array;
   } | null;
+  /** The size and format of every thumbnail block the file carries, in file order, pictures unread. */
+  thumbnailSizes: Array<{ width: number; height: number; format: string }>;
 }
 
 /** Slicers that write their settings as the PrusaSlicer family does. */
@@ -41,6 +43,8 @@ const FAMILY = new Set(['OrcaSlicer', 'PrusaSlicer', 'SuperSlicer', 'BambuStudio
 
 /** The most distinct settings keys kept, so a file full of `; a = b` comments stays bounded. */
 const MAX_KEYS = 5000;
+/** The most thumbnail sizes a file lists; a slicer writes a handful. */
+const MAX_THUMBNAIL_SIZES = 16;
 /** How many occurrences of one bare command are remembered, in case it is the change command. */
 const MAX_COMMAND_LINES = 1000;
 const MAX_COMMANDS = 200;
@@ -173,6 +177,7 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
   } | null = null;
   let skippingThumb = false;
   let best: GcodeAnalysis['thumbnail'] = null;
+  const thumbnailSizes: GcodeAnalysis['thumbnailSizes'] = [];
 
   function comment(text: string): void {
     const body = text.replace(/^;\s?/, '');
@@ -201,6 +206,13 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
     const begin = body.match(/^thumbnail(?:_(\w+))? begin (\d+)x(\d+)/);
     if (begin !== null) {
       const format = (begin[1] ?? 'PNG').toUpperCase();
+      const listed = { width: Number(begin[2]), height: Number(begin[3]), format };
+      if (
+        thumbnailSizes.length < MAX_THUMBNAIL_SIZES &&
+        !thumbnailSizes.some((size) => JSON.stringify(size) === JSON.stringify(listed))
+      ) {
+        thumbnailSizes.push(listed);
+      }
       if (format === 'PNG' || format === 'JPG') {
         thumb = {
           width: Number(begin[2]),
@@ -312,6 +324,7 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
         objects,
         idexMode,
         thumbnail: best,
+        thumbnailSizes,
       };
       if (family === 'unknown') return base;
 

@@ -137,6 +137,7 @@ interface Served {
   runs?: PrintRun[];
   recount?: (body: RecountBody) => { status: number; body: unknown };
   onRejects?: (id: string, body: unknown) => { status: number; body: unknown };
+  onAllGood?: (id: string) => { status: number; body: unknown };
 }
 
 function serve(options: Served = {}) {
@@ -156,6 +157,10 @@ function serve(options: Served = {}) {
     const rejects = /^\/api\/print-runs\/([^/]+)\/rejects$/.exec(path);
     if (rejects !== null && method === 'PUT' && options.onRejects !== undefined) {
       return options.onRejects(rejects[1] as string, body);
+    }
+    const allGood = /^\/api\/print-runs\/([^/]+)\/all-good$/.exec(path);
+    if (allGood !== null && method === 'POST') {
+      return (options.onAllGood ?? (() => ({ status: 200, body: {} })))(allGood[1] as string);
     }
     if (path === '/api/parts') return { status: 200, body: parts };
     if (path === '/api/named-colours') return { status: 200, body: [] };
@@ -200,7 +205,8 @@ describe('the needs details page', () => {
     const rows = await screen.findAllByRole('checkbox');
     expect(rows).toHaveLength(3);
     for (const box of rows) expect(box).toBeChecked();
-    expect(screen.getByText('3 prints: their parts wait until the numbers are in')).toBeVisible();
+    // Two wait for numbers and one is a recovered run to check.
+    expect(screen.getByText('3 prints: 2 wait for numbers, 1 to check')).toBeVisible();
     expect(screen.getByText('3 of 3 ticked')).toBeVisible();
     // Oldest first, as the preview gives ties to the oldest.
     const names = screen.getAllByRole('listitem').map((item) => item.getAttribute('aria-label'));
@@ -213,6 +219,43 @@ describe('the needs details page', () => {
     await user.click(screen.getByRole('checkbox', { name: /Luna/ }));
     expect(screen.getByText('2 of 3 ticked')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Save rejects for 2 prints' })).toBeDisabled();
+  });
+
+  it('a recovered run shows All good', async () => {
+    const user = userEvent.setup();
+    const seen: string[] = [];
+    const fetch = serve({
+      onAllGood: (id) => {
+        seen.push(id);
+        return { status: 200, body: {} };
+      },
+    });
+    renderInApp(<NeedsDetailsView />, { clock, fetch });
+    const recovered = await screen.findByRole('listitem', { name: 'Luna' });
+    // Only a run to check has it: a run that waits for numbers needs them, not a word.
+    for (const name of ['Mittens', 'Whiskers']) {
+      expect(
+        within(screen.getByRole('listitem', { name })).queryByRole('button', { name: /All good/ }),
+      ).toBeNull();
+    }
+    await user.click(within(recovered).getByRole('button', { name: /^All good, Luna/ }));
+    await waitFor(() => expect(seen).toEqual(['run-luna']));
+    // It only removes the mark: no dialog opens, and the recount still lists the other runs.
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a refused All good says why on its row', async () => {
+    const user = userEvent.setup();
+    const fetch = serve({
+      onAllGood: () => ({
+        status: 409,
+        body: { error: 'no mark', code: 'no_details_mark' },
+      }),
+    });
+    renderInApp(<NeedsDetailsView />, { clock, fetch });
+    const recovered = await screen.findByRole('listitem', { name: 'Luna' });
+    await user.click(within(recovered).getByRole('button', { name: /^All good, Luna/ }));
+    expect(await within(recovered).findByRole('alert')).toBeVisible();
   });
 
   it('the preview shows what each run gets', async () => {

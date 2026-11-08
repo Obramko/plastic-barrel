@@ -470,6 +470,7 @@ export function capabilitiesFrom(
   if (configSections.includes('respond')) capabilities.add('console_respond');
   if (components.includes('webcam')) capabilities.add('webcams');
   if (components.includes('spoolman')) capabilities.add('spoolman');
+  if (components.includes('history')) capabilities.add('job_history');
   if (objects.includes('bed_mesh')) capabilities.add('bed_mesh');
   if (objects.some(isBedProbe)) capabilities.add('bed_probe');
   return capabilities;

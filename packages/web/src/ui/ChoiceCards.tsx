@@ -6,6 +6,8 @@ export interface ChoiceCard<K extends string> {
   label: string;
   /** A line under the label that says what the choice does. */
   description?: string;
+  /** A drawn example under the description; decorative, so it is not part of the card's name. */
+  example?: ReactNode;
 }
 
 export interface ChoiceCardsProps<K extends string> {
@@ -69,6 +71,11 @@ export function ChoiceCards<K extends string>({
                 <Text slot="description" className="text-meta text-muted">
                   {option.description}
                 </Text>
+              )}
+              {option.example !== undefined && (
+                <span aria-hidden="true" className="mt-1.5 flex flex-wrap gap-1.5">
+                  {option.example}
+                </span>
               )}
             </span>
           </Radio>

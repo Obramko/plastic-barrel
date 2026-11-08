@@ -64,11 +64,41 @@ const DEFAULT_JOB_LENGTH_S = 600;
 const DEFAULT_MAX_TEMP_C = 300;
 const HISTORY_STATUS = { complete: 'completed', cancelled: 'cancelled', error: 'error' } as const;
 
+/** Where the simulator's own clock starts, in Unix seconds; `tick` moves it, `setTime` sets it. */
+const CLOCK_START_S = 1_793_080_000;
+
+/** How many jobs `server.history.list` returns when it is not told, as Moonraker does. */
+const DEFAULT_HISTORY_LIMIT = 50;
+
+/** The statuses Moonraker's job history gives a job. */
+export type SimJobStatus =
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'error'
+  | 'klippy_shutdown'
+  | 'klippy_disconnect'
+  | 'interrupted'
+  | 'server_exit';
+
+/** A job to put into the simulated history without running it; see `addHistoryJob`. */
+export interface SimHistoryJob {
+  filename: string;
+  status: SimJobStatus;
+  startedAt: Date;
+  /** Null for a job that has not ended, or that Moonraker never saw end. */
+  endedAt: Date | null;
+}
+
 /** A job started through `printer.print.start`, as `server.history.list` reports it. */
 interface SimJob {
   id: string;
   filename: string;
-  status: 'in_progress' | 'completed' | 'cancelled' | 'error';
+  status: SimJobStatus;
+  /** When the job began, in Unix seconds of the simulator's clock. */
+  startedS: number;
+  /** When it ended; null while it runs. */
+  endedS: number | null;
   printedS: number;
   lengthS: number;
   /** Where the file changes filament, in order; see `pauseStops`. */
@@ -142,6 +172,7 @@ const METHODS = new Set([
   'server.files.list',
   'server.files.get_directory',
   'server.files.move',
+  'server.files.delete_file',
   'server.history.list',
   'printer.print.start',
   'printer.print.cancel',
@@ -506,6 +537,10 @@ export class MoonrakerSim {
   /** The jobs started here, oldest first; the last one may still run. */
   #history: SimJob[] = [];
   #job: SimJob | null = null;
+  /** The simulator's own time in Unix seconds. It never reads the system clock. */
+  #clockS = CLOCK_START_S;
+  /** False for a printer whose Moonraker has no `history` component. */
+  #hasHistory = true;
   #nextPrintStartFails: 'refuse' | 'silent' | null = null;
 
   readonly #server: Server;
@@ -535,6 +570,8 @@ export class MoonrakerSim {
       lights?: SimLights;
       /** The `gcodes` root of another printer, for printers that share one folder. */
       files?: SimFiles;
+      /** False leaves out the `history` component: `server.history.list` is then an unknown method. */
+      history?: boolean;
     } = {},
   ): Promise<MoonrakerSim> {
     const server = createServer((req, res) => sim.#serveHttp(req, res));
@@ -546,6 +583,7 @@ export class MoonrakerSim {
       options.files ?? new SimFiles(),
     );
     sim.#lenientIdentify = options.lenientIdentify ?? false;
+    sim.#hasHistory = options.history ?? true;
     if (options.spoolman !== undefined) {
       sim.#spoolman = {
         spools: new Map(options.spoolman.spools.map((spool) => [spool.id, { ...spool }])),
@@ -616,6 +654,7 @@ export class MoonrakerSim {
 
   /** Moves every heater towards its target and a running job towards its end. */
   tick(seconds: number): void {
+    this.#clockS += seconds;
     const patch: ObjectState = {};
     for (const [name, object] of Object.entries(this.#objects)) {
       if (name !== 'extruder' && name !== 'heater_bed' && !name.startsWith('heater_generic ')) {
@@ -640,7 +679,7 @@ export class MoonrakerSim {
   /** Ends the running job, as the printer would. */
   finishPrint(state: 'complete' | 'cancelled' | 'error'): void {
     const job = this.#job;
-    if (job !== null) job.status = HISTORY_STATUS[state];
+    if (job !== null) this.#endJob(job, HISTORY_STATUS[state]);
     this.#job = null;
     this.files.inUse = null;
     this.setStatus({ print_stats: { state }, virtual_sdcard: { is_active: false } });
@@ -654,7 +693,7 @@ export class MoonrakerSim {
    */
   failPrint(message: string): void {
     const job = this.#job;
-    if (job !== null) job.status = HISTORY_STATUS.error;
+    if (job !== null) this.#endJob(job, HISTORY_STATUS.error);
     this.#job = null;
     this.files.inUse = null;
     this.setStatus({
@@ -669,6 +708,37 @@ export class MoonrakerSim {
    */
   failNextPrintStart(kind: 'refuse' | 'silent'): void {
     this.#nextPrintStartFails = kind;
+  }
+
+  #endJob(job: SimJob, status: SimJobStatus): void {
+    job.status = status;
+    job.endedS = this.#clockS;
+  }
+
+  /** Sets the simulator's clock, which stamps the jobs it runs; `tick` moves it on from there. */
+  setTime(at: Date): void {
+    this.#clockS = at.getTime() / 1000;
+  }
+
+  /**
+   * Puts a finished or abandoned job into the history without running it, such as one that ended
+   * `interrupted` or `klippy_shutdown` while the manager was away. It gets the next job id.
+   */
+  addHistoryJob(job: SimHistoryJob): void {
+    this.#history.push({
+      id: this.#nextJobId(),
+      filename: job.filename,
+      status: job.status,
+      startedS: job.startedAt.getTime() / 1000,
+      endedS: job.endedAt === null ? null : job.endedAt.getTime() / 1000,
+      printedS: 0,
+      lengthS: 0,
+      pauses: [],
+    });
+  }
+
+  #nextJobId(): string {
+    return (this.#history.length + 1).toString(16).padStart(6, '0');
   }
 
   #advanceJob(seconds: number): void {
@@ -731,9 +801,11 @@ export class MoonrakerSim {
     if (state === 'printing' || state === 'paused') throw new RpcError(400, 'Printer is busy');
     const estimated = this.#metadata.get(filename)?.estimated_time;
     this.#job = {
-      id: (this.#history.length + 1).toString(16).padStart(6, '0'),
+      id: this.#nextJobId(),
       filename,
       status: 'in_progress',
+      startedS: this.#clockS,
+      endedS: null,
       printedS: 0,
       lengthS: typeof estimated === 'number' ? estimated : DEFAULT_JOB_LENGTH_S,
       pauses: pauseStops(this.files.get(filename)),
@@ -1183,7 +1255,7 @@ export class MoonrakerSim {
           klippy_state: this.#klippy,
           components: [
             'webcam',
-            'history',
+            ...(this.#hasHistory ? ['history'] : []),
             'file_manager',
             ...(this.#spoolman === null ? [] : ['spoolman']),
             ...((this.#lights?.devices.size ?? 0) > 0 ? ['power'] : []),
@@ -1263,6 +1335,14 @@ export class MoonrakerSim {
           action: 'move_file',
         };
       }
+      case 'server.files.delete_file': {
+        const path = String(params.path).replace(/^gcodes\//, '');
+        if (path === this.files.inUse)
+          throw new RpcError(403, 'File is loaded, delete not permitted');
+        if (this.files.get(path) === null) throw new RpcError(404, `No file ${path}`);
+        this.files.delete(path);
+        return { item: { path, root: 'gcodes' }, action: 'delete_file' };
+      }
       case 'printer.print.start':
         this.startPrint(String(params.filename ?? ''));
         return 'ok';
@@ -1293,13 +1373,28 @@ export class MoonrakerSim {
         return 'ok';
       }
       case 'server.history.list': {
-        const newest = [...this.#history].reverse();
-        return {
-          count: newest.length,
-          jobs: newest
-            .slice(0, Number(params.limit ?? 50))
-            .map(({ id, filename, status }) => ({ job_id: id, filename, status })),
-        };
+        if (!this.#hasHistory) throw new RpcError(-32601, `Method not found: ${method}`);
+        const since = typeof params.since === 'number' ? params.since : -Infinity;
+        const before = typeof params.before === 'number' ? params.before : null;
+        // As Moonraker does: `since` goes by the start, `before` by the end, both strictly, so a
+        // job that has not ended is never before anything.
+        const matching = this.#history.filter(
+          (job) =>
+            job.startedS > since &&
+            (before === null || (job.endedS !== null && job.endedS < before)),
+        );
+        if (params.order !== 'asc') matching.reverse();
+        const start = Number(params.start ?? 0);
+        const jobs = matching
+          .slice(start, start + Number(params.limit ?? DEFAULT_HISTORY_LIMIT))
+          .map((job) => ({
+            job_id: job.id,
+            filename: job.filename,
+            status: job.status,
+            start_time: job.startedS,
+            end_time: job.endedS,
+          }));
+        return { count: jobs.length, jobs };
       }
       case 'server.files.metadata': {
         const metadata = this.#metadata.get(String(params.filename));

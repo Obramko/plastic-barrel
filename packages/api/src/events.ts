@@ -59,6 +59,7 @@ type Message =
       printerId: string | null;
       upload?: { sentBytes: number; totalBytes: number };
     }
+  | { type: 'external_print_adopted'; runId: string; printerId: string }
   | { type: 'file_repack_changed'; status: RepackStatus };
 
 /**
@@ -470,6 +471,12 @@ export async function registerEvents(
         printerId,
         ...(upload === undefined ? {} : { upload }),
       });
+    }
+  });
+  // A print nobody started from the manager was found and given a run, live or in the history.
+  deps.hooks.externalPrintAdopted.tapPromise(TAP, async ({ runId, printerId }) => {
+    for (const client of clients) {
+      send(client, { type: 'external_print_adopted', runId, printerId });
     }
   });
   // Presence and settings both move the visits; the inputs have dropped what they stored by now.

@@ -21,9 +21,10 @@ const VERSION = '00000000-0000-4000-8000-0000000000f1';
 const PLATE = '00000000-0000-4000-8000-0000000000f2';
 
 const operator = me({
-  permissions: ['printers.view', 'printers.operate', 'prints.start'],
+  permissions: ['printers.view', 'printers.operate', 'prints.start', 'prints.reject'],
 });
-const clearOnly = me({ permissions: ['printers.view', 'printers.operate'] });
+const clearOnly = me({ permissions: ['printers.view', 'printers.operate', 'prints.reject'] });
+const noNumbers = me({ permissions: ['printers.view', 'printers.operate', 'prints.start'] });
 
 function waitingPrinter(id: string, name: string): PrinterView {
   return printer({
@@ -379,6 +380,22 @@ describe('clearing a plate with an outcome', () => {
     await user.click((await split()).more);
     expect(await screen.findByRole('menuitem', { name: /All rejected/ })).toBeVisible();
     expect(screen.queryByRole('menuitem', { name: /Cleared, repeat/ })).toBeNull();
+  });
+
+  it('without prints.reject the menu offers only Some rejected, which asks for no numbers', async () => {
+    const fetch = serve({ user: noNumbers });
+    renderRows(fetch);
+    const user = userEvent.setup();
+    await user.click((await split()).more);
+    expect(await screen.findByRole('menuitem', { name: /Some rejected/ })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /All rejected/ })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: /Some rejected/ }));
+    await waitFor(() =>
+      expect(cleared(fetch)).toEqual([
+        { printers: [{ id: MITTENS, runId: `run-of-${MITTENS}`, outcome: 'some_rejected' }] },
+      ]),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows no menu for a cancelled print: it made no parts to reject or repeat', async () => {

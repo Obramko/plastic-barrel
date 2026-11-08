@@ -51,10 +51,12 @@ async function connect(
   apiKey = 'cat-key',
   configure?: (sim: MoonrakerSim) => void,
   spoolman?: SimSpoolman,
+  history = true,
 ): Promise<Harness> {
   sim = await MoonrakerSim.start({
     apiKey: 'cat-key',
     ...(spoolman === undefined ? {} : { spoolman }),
+    ...(history ? {} : { history: false }),
   });
   configure?.(sim);
   const events: AdapterEvent[] = [];
@@ -1483,6 +1485,49 @@ describe('the gcode files of a printer', () => {
   });
 });
 
+describe('deleting a recorded file', () => {
+  const WAND = new TextEncoder().encode('G4 P1\n');
+
+  it('deletes a file the manager recorded', async () => {
+    const h = await connect('cat-key', (s) => s.files.put('Cleared.gcode', WAND));
+    await h.waitFor(online, 'online');
+    await adapter?.deleteGcode?.('Cleared.gcode', new Set(['Cleared.gcode']));
+    expect(h.sim.files.get('Cleared.gcode')).toBeNull();
+    expect(h.sim.received.at(-1)).toMatchObject({
+      method: 'server.files.delete_file',
+      params: { path: 'gcodes/Cleared.gcode' },
+    });
+  });
+
+  it('refuses a file the manager never recorded, and leaves it', async () => {
+    const h = await connect('cat-key', (s) => s.files.put('wand.gcode', WAND));
+    await h.waitFor(online, 'online');
+    await expect(
+      adapter?.deleteGcode?.('wand.gcode', new Set(['Cleared.gcode'])),
+    ).rejects.toThrow();
+    expect(h.sim.files.get('wand.gcode')).toEqual(WAND);
+  });
+
+  it('a file in use is not deleted', async () => {
+    const h = await connect('cat-key', (s) => {
+      s.files.put('Cleared.gcode', WAND);
+      s.files.inUse = 'Cleared.gcode';
+    });
+    await h.waitFor(online, 'online');
+    await expect(
+      adapter?.deleteGcode?.('Cleared.gcode', new Set(['Cleared.gcode'])),
+    ).rejects.toMatchObject({ code: 'in_use' });
+  });
+
+  it('a file that is gone already counts as deleted', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    await expect(
+      adapter?.deleteGcode?.('Cleared.gcode', new Set(['Cleared.gcode'])),
+    ).resolves.toBeUndefined();
+  });
+});
+
 describe('the job history', () => {
   it('lastJob answers the newest job with its filename', async () => {
     const { sim, waitFor } = await connect();
@@ -1496,6 +1541,101 @@ describe('the job history', () => {
     const { waitFor } = await connect();
     await waitFor((snapshot) => snapshot.connection === 'online', 'online');
     expect(await adapter?.lastJob?.()).toBeNull();
+  });
+});
+
+describe('jobsSince', () => {
+  const at = (seconds: number) => new Date(seconds * 1000);
+
+  it('the adapter pages through 120 jobs', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) => {
+      for (let i = 0; i < 120; i++) {
+        printer.addHistoryJob({
+          filename: `Wand handle ${i}.gcode`,
+          status: 'completed',
+          startedAt: at(10_000 + i * 10),
+          endedAt: at(10_005 + i * 10),
+        });
+      }
+    });
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    const jobs = await adapter?.jobsSince?.(at(10_000 + 5 * 10 - 1));
+    expect(jobs).toHaveLength(115);
+    expect(jobs?.[0]).toEqual({
+      jobId: '000006',
+      filename: 'Wand handle 5.gcode',
+      status: 'completed',
+      startedAt: at(10_050),
+      endedAt: at(10_055),
+    });
+    expect(jobs?.at(-1)?.filename).toBe('Wand handle 119.gcode');
+    const asked = sim.received.filter((r) => r.method === 'server.history.list');
+    expect(asked.map((r) => (r.params as { start: number }).start)).toEqual([0, 50, 100]);
+    expect(asked[0]?.params).toMatchObject({ since: 10_049, order: 'asc', limit: 50 });
+  });
+
+  it('a page of exactly 50 jobs is followed by one more request', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) => {
+      for (let i = 0; i < 50; i++) {
+        printer.addHistoryJob({
+          filename: 'Laser mouse.gcode',
+          status: 'completed',
+          startedAt: at(10_000 + i),
+          endedAt: at(10_001 + i),
+        });
+      }
+    });
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    expect(await adapter?.jobsSince?.(at(0))).toHaveLength(50);
+    expect(sim.received.filter((r) => r.method === 'server.history.list')).toHaveLength(2);
+  });
+
+  it('passes every status through and a running job has no end', async () => {
+    const { waitFor } = await connect('cat-key', (printer) => {
+      for (const status of ['interrupted', 'klippy_shutdown', 'in_progress'] as const) {
+        printer.addHistoryJob({
+          filename: 'Scratching post.gcode',
+          status,
+          startedAt: at(10_000),
+          endedAt: status === 'in_progress' ? null : at(10_100),
+        });
+      }
+    });
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    const jobs = await adapter?.jobsSince?.(at(0));
+    expect(jobs?.map((job) => job.status)).toEqual([
+      'interrupted',
+      'klippy_shutdown',
+      'in_progress',
+    ]);
+    expect(jobs?.map((job) => job.endedAt)).toEqual([at(10_100), at(10_100), null]);
+  });
+
+  it('leaves out a job that began at the very time asked', async () => {
+    const { waitFor } = await connect('cat-key', (printer) => {
+      printer.addHistoryJob({
+        filename: 'Laser mouse.gcode',
+        status: 'completed',
+        startedAt: at(10_000),
+        endedAt: at(10_100),
+      });
+    });
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    expect(await adapter?.jobsSince?.(at(10_000))).toEqual([]);
+    expect(await adapter?.jobsSince?.(new Date(9_999_999))).toHaveLength(1);
+  });
+
+  it('answers an empty list when nothing began since', async () => {
+    const { waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    expect(await adapter?.jobsSince?.(at(0))).toEqual([]);
+  });
+
+  it('a printer without history answers null', async () => {
+    const { sim: printer, waitFor } = await connect('cat-key', undefined, undefined, false);
+    await waitFor((snapshot) => snapshot.connection === 'online', 'online');
+    expect(await adapter?.jobsSince?.(at(0))).toBeNull();
+    expect(printer.received.some((r) => r.method === 'server.history.list')).toBe(false);
   });
 });
 

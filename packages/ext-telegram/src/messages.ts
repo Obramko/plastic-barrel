@@ -100,6 +100,35 @@ const TEXT = {
     locationRequired: 'Choose a location: the farm has more than one.',
     locationGone: 'That location no longer exists.',
     cannotOperate: 'Your account cannot clear plates or confirm checks.',
+    cannotStart: 'Your account cannot start prints.',
+    cannotReject: 'Your account cannot report rejected parts.',
+    doneButton: 'Done',
+    backButton: 'Back',
+    stepperPart: (part: string, count: number, max: number) => `${part}: ${count}/${max}`,
+    aPart: 'A part',
+    tooManyParts:
+      'Too many parts to count here. Enter the numbers in the app, or answer All rejected or Some rejected.',
+    rejectsAnswer: (count: number) => `Cleared, ${count} rejected.`,
+    clearedButton: 'Cleared',
+    clearedRepeatButton: 'Cleared, repeat',
+    rejectsButton: 'Rejects…',
+    allRejectedButton: 'All rejected',
+    someRejectedButton: 'Some rejected',
+    spoolReplacedButton: 'Spool replaced',
+    printerButton: (printer: string, label: string) => `${printer}: ${label}`,
+    clearedAnswer: 'Cleared.',
+    clearedRepeatAnswer: 'Cleared, and the print started again.',
+    repeatNotStartedAnswer:
+      'Cleared, but the print did not start again. I sent you the reason in our private chat.',
+    allRejectedAnswer: 'Cleared, all parts rejected.',
+    someRejectedAnswer: 'Cleared. The number of rejects is still needed.',
+    alreadyCleared: 'The plate is already cleared.',
+    plateInUse: 'A print is on this plate, so it cannot be cleared.',
+    spoolReplacedAnswer: 'Spool replaced.',
+    noFilamentKnown: 'The printer’s filament is not known, so nothing was changed.',
+    noUnusedSpool: 'Spoolman has no unused spool of this filament left.',
+    spoolmanDown: 'Spoolman cannot be reached.',
+    printerGone: 'That printer no longer exists.',
     linkYourOwnChat: 'Link your own chat with this bot first, then press the button again.',
     notLinked: 'This chat is no longer linked. Link it again in plastic-barrel.',
     presenceGroup:
@@ -146,6 +175,35 @@ const TEXT = {
     locationRequired: 'Виберіть локацію: на фермі їх більше однієї.',
     locationGone: 'Цієї локації більше немає.',
     cannotOperate: 'Ваш акаунт не має права знімати друк і підтверджувати перевірки.',
+    cannotStart: 'Ваш акаунт не має права запускати друк.',
+    cannotReject: 'Ваш акаунт не має права вказувати брак.',
+    doneButton: 'Готово',
+    backButton: 'Назад',
+    stepperPart: (part: string, count: number, max: number) => `${part}: ${count}/${max}`,
+    aPart: 'Деталь',
+    tooManyParts:
+      'Забагато деталей, щоб рахувати тут. Введіть кількість у застосунку або відповідайте «Усе в брак» чи «Частковий брак».',
+    rejectsAnswer: (count: number) => `Знято, у браку: ${count}.`,
+    clearedButton: 'Знято',
+    clearedRepeatButton: 'Знято, повторити',
+    rejectsButton: 'Брак…',
+    allRejectedButton: 'Усе в брак',
+    someRejectedButton: 'Частковий брак',
+    spoolReplacedButton: 'Котушку замінено',
+    printerButton: (printer: string, label: string) => `${printer}: ${label}`,
+    clearedAnswer: 'Знято.',
+    clearedRepeatAnswer: 'Знято, друк почався знову.',
+    repeatNotStartedAnswer:
+      'Знято, але друк не почався знову. Причину я надіслав вам в особисті повідомлення.',
+    allRejectedAnswer: 'Знято, усі деталі в браку.',
+    someRejectedAnswer: 'Знято. Кількість браку ще треба вказати.',
+    alreadyCleared: 'Плиту вже знято.',
+    plateInUse: 'На плиті йде друк, тож її не можна знімати.',
+    spoolReplacedAnswer: 'Котушку замінено.',
+    noFilamentKnown: 'Невідомо, який філамент у принтері, тож нічого не змінено.',
+    noUnusedSpool: 'У Spoolman не лишилося невикористаної котушки цього філаменту.',
+    spoolmanDown: 'Spoolman недоступний.',
+    printerGone: 'Цього принтера вже немає.',
     linkYourOwnChat:
       "Спершу прив'яжіть до цього бота свій особистий чат, потім натисніть кнопку ще раз.",
     notLinked: "Цей чат більше не прив'язано. Прив'яжіть його знову в plastic-barrel.",
@@ -172,6 +230,39 @@ const TEXT = {
 
 export function text(language: Language) {
   return TEXT[language];
+}
+
+/** What a press of a button did to a plate or a spool, for the note it leaves on the message. */
+export type DoneWhat =
+  | 'cleared'
+  | 'repeat'
+  | 'all_rejected'
+  | 'some_rejected'
+  | 'rejects'
+  | 'spool';
+
+const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => string>> = {
+  en: {
+    cleared: (who) => `cleared by ${who}`,
+    repeat: (who) => `cleared by ${who}, repeat`,
+    all_rejected: (who) => `cleared by ${who}, all rejected`,
+    some_rejected: (who) => `cleared by ${who}, some rejected`,
+    rejects: (who, count) => `cleared by ${who}, ${count} rejected`,
+    spool: (who) => `spool replaced by ${who}`,
+  },
+  uk: {
+    cleared: (who) => `знято: ${who}`,
+    repeat: (who) => `знято: ${who}, повтор`,
+    all_rejected: (who) => `знято: ${who}, усе в брак`,
+    some_rejected: (who) => `знято: ${who}, частковий брак`,
+    rejects: (who, count) => `знято: ${who}, у браку: ${count}`,
+    spool: (who) => `котушку замінено: ${who}`,
+  },
+};
+
+/** "cleared by Ann": who did what, as a note after a line of a sent message. */
+export function doneNote(language: Language, what: DoneWhat, who: string, count = 0): string {
+  return DONE[language][what](who, count);
 }
 
 export function stateLabel(language: Language, state: string): string {

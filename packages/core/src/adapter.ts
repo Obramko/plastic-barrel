@@ -18,6 +18,8 @@ export type Capability =
   | 'exclude_object'
   | 'webcams'
   | 'spoolman'
+  /** The printer keeps a history of its jobs that can be read back (Moonraker's `history` component). */
+  | 'job_history'
   | 'filament_sensor'
   | 'filament_motion_sensor'
   /** The printer has a `bed_mesh` section, so it keeps a mesh of its bed. */
@@ -49,6 +51,30 @@ export type AdapterEvent =
    * reached nothing is sent, so the last spool stays the one to go by.
    */
   | { type: 'spool'; spool: SpoolReading | null };
+
+/** How a job in a printer's history stands; the names are Moonraker's. */
+export type HistoryJobStatus =
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'error'
+  | 'klippy_shutdown'
+  | 'klippy_disconnect'
+  | 'interrupted'
+  | 'server_exit'
+  /** A status this code does not know, such as one a later Moonraker adds. */
+  | 'unknown';
+
+/** One job in a printer's own history, as the printer reports it. */
+export interface HistoryJob {
+  jobId: string;
+  /** The path the job printed, relative to the printer's G-code folder. */
+  filename: string;
+  status: HistoryJobStatus;
+  startedAt: Date;
+  /** Null while the job runs, or when the printer never saw it end. */
+  endedAt: Date | null;
+}
 
 /** The active spool as Spoolman describes it. */
 export interface SpoolReading {
@@ -184,6 +210,11 @@ export interface PrinterAdapter {
     recordedPaths: ReadonlySet<string>,
   ): Promise<GcodeEntry>;
   /**
+   * Deletes a file the manager recorded; a file that is not there is deleted already. Rejects with
+   * `PrinterUploadError`, `in_use` when the printer prints it. Optional, like `gcodeDirectory`.
+   */
+  deleteGcode?(path: string, recordedPaths: ReadonlySet<string>): Promise<void>;
+  /**
    * Streams a file to a path `placeFile` checked and answers the entry the printer then lists.
    * `open` is called once per try. Rejects with `PrinterUploadError`. Optional, like `gcodeDirectory`.
    */
@@ -221,6 +252,12 @@ export interface PrinterAdapter {
    * changed. Optional, like `gcodeDirectory`.
    */
   lastJob?(): Promise<{ jobId: string; filename: string } | null>;
+  /**
+   * Every job that began after `since`, oldest first, with the end each has so far; null when
+   * the printer keeps no job history. Asked and never changed. A failed request rejects, so a
+   * printer that is slow is not taken for one without history. Optional, like `lastJob`.
+   */
+  jobsSince?(since: Date): Promise<HistoryJob[] | null>;
   uploadGcode?(input: {
     path: CheckedUploadPath;
     open: () => AsyncIterable<Uint8Array>;

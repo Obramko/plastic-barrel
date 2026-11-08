@@ -609,6 +609,12 @@ const FARM_FIELDS = {
     description:
       'Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.',
   },
+  serviceFileRepair: {
+    type: 'string',
+    enum: choices('serviceFileRepair'),
+    description:
+      'Whether the printer gets the service file "Repair", which puts the printer out of service; it comes back only from the app: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
+  },
   serviceThumbnails: {
     type: 'string',
     maxLength: maxLength('serviceThumbnails'),
@@ -776,6 +782,7 @@ const AllSettings = Type.Object({
   serviceFileSomeRejected: field('serviceFileSomeRejected'),
   serviceFileRepeat: field('serviceFileRepeat'),
   serviceFileSpoolReplaced: field('serviceFileSpoolReplaced'),
+  serviceFileRepair: field('serviceFileRepair'),
   serviceThumbnails: field('serviceThumbnails'),
   serviceThumbnailStyle: field('serviceThumbnailStyle'),
 });
@@ -851,6 +858,7 @@ const FARM_ONLY = [
   'serviceFileSomeRejected',
   'serviceFileRepeat',
   'serviceFileSpoolReplaced',
+  'serviceFileRepair',
   'serviceThumbnails',
   'serviceThumbnailStyle',
 ] as const satisfies readonly SettingKey[];
@@ -965,6 +973,7 @@ const AllChanges = Type.Object({
   serviceFileSomeRejected: nullable('serviceFileSomeRejected'),
   serviceFileRepeat: nullable('serviceFileRepeat'),
   serviceFileSpoolReplaced: nullable('serviceFileSpoolReplaced'),
+  serviceFileRepair: nullable('serviceFileRepair'),
   serviceThumbnails: nullable('serviceThumbnails'),
   serviceThumbnailStyle: nullable('serviceThumbnailStyle'),
 });

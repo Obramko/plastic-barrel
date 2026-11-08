@@ -145,6 +145,25 @@ bot edits that message, and when the visit has passed the next one is a new mess
 chat's time zone, and message ids are kept in memory, so after a restart the current visits are
 announced again. The runout advice lines of the scheduler are not part of the message yet.
 
+Under "print finished" the bot puts the buttons "Cleared", "Cleared, repeat" and "Rejects…" (M2c spec
+7), and under the notification of a print paused for a runout "Spool replaced". "Rejects…" opens "All
+rejected", "Some rejected" and a stepper: one row per part with its count (from what the printer
+skipped, up to what the plate made) and minus and plus, then "Done", which sends the numbers. The stepper
+and "All rejected" need `prints.reject` ("Rejects…" itself and "Some rejected" need only `printers.operate`), and
+the counts stay in the bot's memory for an
+hour; a press after that or after a restart opens it again from the run's numbers. A plate with more than
+20 parts gets only the two answers, since its numbers do not fit a keyboard; they are entered in the app. The buttons need `printers.operate` for the chat's user in a private
+chat, plus `prints.start` for the repeat and `prints.reject` for "All rejected"; a group chat always shows them. A press acts as the person
+who pressed, in a group through their own private chat with the bot, and the server checks their
+permissions: `POST /api/channel-links/{channel}/{address}/runs/{runId}/clear` and
+`…/printers/{printerId}/spool-replaced`. Someone without a private link gets a refusal. After a press
+the buttons go from every copy of the notification and its line says who did what; a button for a plate
+that was cleared meanwhile answers "already cleared". The bot reads the run waiting on each plate with
+`GET /api/print-runs?waiting=true`. If the repeat cannot start, the person who pressed gets the
+reason as a notification; set `PB_WEB_URL` to the address people open the app at (for example
+`https://farm.example.cat`) and it links to the printer's page. After a restart the bot has forgotten
+the messages it sent: a press still works, but takes every button off the message and appends the note.
+
 In a private chat, people tell the scheduler about their own presence (scheduler spec 4.2). The bot
 posts to `POST /api/channel-links/{channel}/{address}/presence`, so the chat's user needs
 `printers.operate`; a group chat is refused. The commands:

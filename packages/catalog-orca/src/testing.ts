@@ -122,6 +122,7 @@ export function orcaFixture(): Map<string, Uint8Array> {
     printable_area: ['0x0', '220x0', '220x220', '0x220'],
     printable_height: '250',
     nozzle_type: 'brass',
+    thumbnails: ['380x380/COLPIC', '210x210/COLPIC'],
   });
   put(`${VENDOR}/machine/${MITTENS} 0.4 nozzle.json`, {
     type: 'machine',
@@ -144,6 +145,8 @@ export function orcaFixture(): Map<string, Uint8Array> {
     nozzle_diameter: ['0.6'],
     // Some vendors write the area as one string.
     printable_area: '0x0,220x0,220x220,0x220',
+    // Older presets write the list as one string.
+    thumbnails: '300x300/PNG, 32x32/PNG',
   });
   put(`${VENDOR}/machine/${MITTENS} 0.8 nozzle.json`, {
     type: 'machine',
@@ -176,6 +179,8 @@ export function orcaFixture(): Map<string, Uint8Array> {
     printer_model: HAIRBALL,
     printer_variant: '1.0',
     nozzle_diameter: ['1.0'],
+    // Not a size the manager can use: the profile gets no value from it.
+    thumbnails: ['0x0/PNG'],
   });
   files.set(`${VENDOR}/${MITTENS}_cover.png`, drawCover(200, 120, 40));
   files.set(`${VENDOR}/${HAIRBALL}_cover.png`, drawCover(120, 120, 120));

@@ -7,6 +7,7 @@ import {
   type ConnectionState,
   type GcodeEntry,
   type GcodeFolderFile,
+  type HistoryJob,
   type HostHealth,
   type HostInfo,
   type KlipperRestartKind,
@@ -26,6 +27,7 @@ import {
   StartRefused,
   StartUnclear,
 } from '@plastic-barrel/core';
+import { readHistorySince } from './history.ts';
 import { createLightDriver, type LightObjects, type LightPort } from './light-driver.ts';
 import {
   answeredGcodeEntry,
@@ -503,6 +505,21 @@ class MoonrakerAdapter implements PrinterAdapter {
     return answeredGcodeEntry(answer) ?? this.#listedEntry(to);
   }
 
+  async deleteGcode(path: string, recordedPaths: ReadonlySet<string>): Promise<void> {
+    this.#guard.remove(path, recordedPaths);
+    if (this.#rpc === null) throw new PrinterUploadError('unavailable', 'Not connected');
+    try {
+      await this.#rpc.call('server.files.delete_file', { path: `gcodes/${path}` });
+    } catch (error) {
+      if (error instanceof RpcError && error.code === 403) {
+        throw new PrinterUploadError('in_use', `The printer has ${path} in use`);
+      }
+      // A file that is gone already is what was wanted.
+      if (error instanceof RpcError && error.code === 404) return;
+      throw new PrinterUploadError('unavailable', `The printer did not delete ${path}: ${error}`);
+    }
+  }
+
   /** The entry the printer lists for a path it was just given. */
   async #listedEntry(path: string): Promise<GcodeEntry> {
     const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
@@ -688,6 +705,12 @@ class MoonrakerAdapter implements PrinterAdapter {
     const job = record(Array.isArray(jobs) ? jobs[0] : undefined);
     const { job_id: jobId, filename } = job;
     return typeof jobId === 'string' && typeof filename === 'string' ? { jobId, filename } : null;
+  }
+
+  async jobsSince(since: Date): Promise<HistoryJob[] | null> {
+    // A printer that listed its components and has no history has nothing to ask.
+    if (this.#components !== null && !this.#components.includes('history')) return null;
+    return readHistorySince((params) => this.#call('server.history.list', params), since);
   }
 
   async lightCandidates(): Promise<LightCandidates> {

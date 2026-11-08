@@ -40,6 +40,7 @@ const app = await buildApp({
     views: () => [],
     locations: () => [],
     setAudienceResolver: () => {},
+    setServicePaths: () => {},
     setSnapshotObserver: () => {},
   } as unknown as FarmRuntime,
   hooks: createFarmHooks(),

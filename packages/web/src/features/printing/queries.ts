@@ -279,3 +279,41 @@ export async function runAllGood(api: Api, runId: string): Promise<void> {
   });
   if (data === undefined) throw refusal(error);
 }
+
+/** What the screen "Bind to a plate" needs for an external run. */
+export type BindOptions =
+  paths['/api/print-runs/{id}/bind-options']['get']['responses'][200]['content']['application/json'];
+export type BindPlate = BindOptions['plates'][number];
+/** The body of `POST /api/print-runs/{id}/bind`. */
+export type BindBody = NonNullable<
+  paths['/api/print-runs/{id}/bind']['post']['requestBody']
+>['content']['application/json'];
+
+/**
+ * The plates of the printer's profile with the nearest name first, and the allocation a start would
+ * propose for `versionId` (the nearest plate's newest version when it is null).
+ */
+export function bindOptionsQuery(api: Api, runId: string, versionId: string | null) {
+  return queryOptions({
+    queryKey: [...PRINT_RUNS_KEY, runId, 'bind-options', versionId],
+    queryFn: () =>
+      read(
+        'GET /api/print-runs/{id}/bind-options',
+        api.GET('/api/print-runs/{id}/bind-options', {
+          params: {
+            path: { id: runId },
+            ...(versionId === null ? {} : { query: { versionId } }),
+          },
+        }),
+      ),
+  });
+}
+
+/** Gives an external run a plate version, its allocation and rejects. Throws `Refused`. */
+export async function bindRun(api: Api, runId: string, body: BindBody): Promise<void> {
+  const { data, error } = await api.POST('/api/print-runs/{id}/bind', {
+    params: { path: { id: runId } },
+    body,
+  });
+  if (data === undefined) throw refusal(error);
+}

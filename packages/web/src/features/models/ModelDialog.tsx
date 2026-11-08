@@ -25,6 +25,11 @@ import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
 import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
+import {
+  ServiceFilesSettings,
+  serviceSizesRefused,
+  useFarmLanguage,
+} from '../settings/ServiceFilesSettings.tsx';
 import { type BedDraft, bedOf, draftOf, NEW_BED, splitList } from './bedDraft.ts';
 import { LightsBlock } from './LightsBlock.tsx';
 
@@ -107,6 +112,7 @@ function ModelForm({
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
+  const language = useFarmLanguage();
   const [vendor, setVendor] = useState(model?.vendor ?? '');
   const [name, setName] = useState(model?.name ?? '');
   const [technology, setTechnology] = useState<'fff' | 'fgf'>(model?.technology ?? 'fff');
@@ -127,6 +133,8 @@ function ModelForm({
 
   /** Adds or changes the model; resolves to whether the server took it. */
   async function save(): Promise<boolean> {
+    // The sizes field says what is wrong with its value; nothing goes to the server until it is fixed.
+    if (own !== null && serviceSizesRefused(own)) return false;
     setPending(true);
     setError(null);
     const body = {
@@ -180,7 +188,7 @@ function ModelForm({
     <>
       <Form
         ref={formRef}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-4 [&>:not([data-wide])]:max-w-108"
         onSubmit={(event) => {
           event.preventDefault();
           void save().then((saved) => saved && onDone());
@@ -245,6 +253,13 @@ function ModelForm({
                 onChange={setOwn}
               />
             </FieldGroup>
+            <ServiceFilesSettings
+              level="model"
+              values={own}
+              inherited={inheritedValues(levels, 'model')}
+              language={language}
+              onChange={(changes) => setOwn({ ...own, ...changes })}
+            />
             <MaintenanceGroup>
               <BedLevelSettings
                 level="model"
@@ -274,7 +289,7 @@ function ModelForm({
           />
         )}
         {error !== null && <Alert tone="error">{error}</Alert>}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div data-wide className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>
             <Trans>Cancel</Trans>
           </Button>
@@ -321,6 +336,7 @@ export function ModelDialog({
   return (
     <Modal
       title={model === null ? t`Add a printer model` : t`Change ${name}`}
+      wide
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) onClose();

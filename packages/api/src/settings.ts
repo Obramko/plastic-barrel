@@ -92,6 +92,14 @@ export class SettingsService {
     changes: PrinterSettingChanges,
   ): Promise<void> {
     await this.#repository.setOverrides(level, targetId, changes, this.#clock.now());
+    this.overridesChanged();
+  }
+
+  /**
+   * Tells the listeners that a level's own values changed. Whoever fills values in outside
+   * `setOverrides`, as an import or a first file does for a profile, calls it after the write.
+   */
+  overridesChanged(): void {
     for (const listener of this.#overrideListeners) listener();
   }
 

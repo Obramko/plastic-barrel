@@ -1,3 +1,5 @@
+import type { ServiceAction } from './service-files.ts';
+
 /** A path under a printer's `gcodes` root that `placeFile` has checked; nothing else makes one. */
 export type CheckedUploadPath = string & { readonly checked: unique symbol };
 
@@ -27,8 +29,13 @@ export interface PrinterFileRecord {
   sha256: string;
   sizeBytes: number;
   modifiedAt: Date;
-  /** `adopted`: a file already on the printer that the manager took over (R16). */
-  origin: 'uploaded' | 'adopted';
+  /**
+   * `adopted`: a file already on the printer that the manager took over (R16); `bound`: a file a
+   * person said is this version (M2c R14), whose bytes the manager never saw, so its `sha256` is empty.
+   */
+  origin: 'uploaded' | 'adopted' | 'bound';
+  /** The action of a service file the manager put there (M2c ruling R9); null or left out for a version's file. */
+  serviceAction?: ServiceAction | null;
 }
 
 export type Placement =
@@ -65,9 +72,15 @@ export function placeFile(input: {
 }): Placement {
   const { wanted, version, listing, records, busyPaths } = input;
   const entries = new Map(listing.map((entry) => [entry.path, entry]));
+  // A bound row only names a file of a person's (M2c R14): the manager never saw its bytes, so it
+  // is no copy of its own and is never overwritten. A start uploads its own file.
+  const isBound = (candidate: PrinterFileRecord) => candidate.origin === 'bound';
   // The version first, at any path, so a changed template never uploads a file the printer has.
   const ownCopies = records.filter(
-    (record) => record.versionId === version.id && sameEntry(record, entries.get(record.path)),
+    (record) =>
+      !isBound(record) &&
+      record.versionId === version.id &&
+      sameEntry(record, entries.get(record.path)),
   );
   const copy = ownCopies.find((record) => record.origin === 'uploaded') ?? ownCopies[0];
   if (copy !== undefined) return { kind: 'present', path: copy.path };
@@ -80,7 +93,7 @@ export function placeFile(input: {
   const entry = entries.get(wanted);
   if (entry === undefined) return checked(wanted, null);
   const record = records.find((candidate) => candidate.path === wanted);
-  const own = record !== undefined && sameEntry(record, entry);
+  const own = record !== undefined && !isBound(record) && sameEntry(record, entry);
   const samePlate = own && record.plateId === version.plateId;
   if (samePlate && !busyPaths.has(wanted)) return checked(wanted, wanted);
 
@@ -97,4 +110,38 @@ export function placeFile(input: {
     const name = withSuffix(names.at(-1) as string, `-${n}`);
     if (!entries.has(name)) return checked(name, null);
   }
+}
+
+/** What to do about a service file at a printer's root (M2c spec 5.1). */
+export type ServicePlacement =
+  | { kind: 'present' }
+  | { kind: 'upload'; path: CheckedUploadPath }
+  /** The file is the manager's but a job of it runs now. */
+  | { kind: 'busy' }
+  /** Another file lies at the name: it is not the manager's and stays. */
+  | { kind: 'taken' };
+
+/**
+ * Decides whether a service file goes to a printer's root, named `name` (M2c spec 5.1). The manager
+ * only replaces a file it recorded as this action's and that is still as it left it; any other
+ * file at the name is a person's and stays.
+ */
+export function placeServiceFile(input: {
+  name: string;
+  action: ServiceAction;
+  /** The SHA-256 of the file the manager wants there. */
+  sha256: string;
+  /** The files of the printer's root. */
+  listing: GcodeEntry[];
+  records: PrinterFileRecord[];
+  busyPaths: ReadonlySet<string>;
+}): ServicePlacement {
+  const { name, action, sha256, listing, records, busyPaths } = input;
+  const entry = listing.find((candidate) => candidate.path === name);
+  const upload: ServicePlacement = { kind: 'upload', path: name as CheckedUploadPath };
+  if (entry === undefined) return upload;
+  const record = records.find((candidate) => candidate.path === name);
+  if (record?.serviceAction !== action || !sameEntry(record, entry)) return { kind: 'taken' };
+  if (record.sha256 === sha256) return { kind: 'present' };
+  return busyPaths.has(name) ? { kind: 'busy' } : upload;
 }

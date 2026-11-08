@@ -18,6 +18,8 @@ interface SentMessage {
   messageId: number;
   text: string;
   buttons: SentButton[];
+  /** The same buttons, row by row. */
+  rows: SentButton[][];
 }
 
 interface EditedMessage {
@@ -25,6 +27,7 @@ interface EditedMessage {
   messageId: number;
   text: string;
   buttons: SentButton[];
+  rows: SentButton[][];
 }
 
 interface CallbackAnswer {
@@ -34,12 +37,19 @@ interface CallbackAnswer {
 }
 
 /** The buttons of an `inline_keyboard` reply markup, row after row. */
-function buttonsOf(markup: unknown): SentButton[] {
+function rowsOf(markup: unknown): SentButton[][] {
   const rows = (markup as { inline_keyboard?: unknown[][] } | undefined)?.inline_keyboard ?? [];
-  return rows.flat().map((button) => {
-    const { text, callback_data } = button as { text: string; callback_data: string };
-    return { text, data: callback_data };
-  });
+  return rows.map((row) =>
+    row.map((button) => {
+      const { text, callback_data } = button as { text: string; callback_data: string };
+      return { text, data: callback_data };
+    }),
+  );
+}
+
+/** The buttons of an `inline_keyboard` reply markup, flat. */
+function buttonsOf(markup: unknown): SentButton[] {
+  return rowsOf(markup).flat();
 }
 
 /**
@@ -212,9 +222,20 @@ export class FakeTelegram {
     chatId: number,
     messageId: number,
     data: string,
-    options: { chatType?: 'private' | 'group'; fromId?: number; languageCode?: string } = {},
+    options: {
+      chatType?: 'private' | 'group';
+      fromId?: number;
+      languageCode?: string;
+      /** What the message the button is under says; a short stand-in by default. */
+      text?: string;
+    } = {},
   ): string {
-    const { chatType = 'private', fromId = chatId, languageCode = 'en' } = options;
+    const {
+      chatType = 'private',
+      fromId = chatId,
+      languageCode = 'en',
+      text = 'reminder',
+    } = options;
     const id = `callback-${this.#nextUpdate}`;
     const chat =
       chatType === 'private'
@@ -225,7 +246,7 @@ export class FakeTelegram {
       callback_query: {
         id,
         from: { id: fromId, is_bot: false, first_name: 'Cat', language_code: languageCode },
-        message: { message_id: messageId, date: 1_790_000_000, chat, text: 'reminder' },
+        message: { message_id: messageId, date: 1_790_000_000, chat, text },
         chat_instance: `instance-${chatId}`,
         data,
       },
@@ -292,6 +313,7 @@ export class FakeTelegram {
           messageId,
           text: String(params.text),
           buttons: buttonsOf(params.reply_markup),
+          rows: rowsOf(params.reply_markup),
         });
         return {
           ok: true,
@@ -315,6 +337,7 @@ export class FakeTelegram {
           messageId,
           text: String(params.text),
           buttons: buttonsOf(params.reply_markup),
+          rows: rowsOf(params.reply_markup),
         });
         return {
           ok: true,
@@ -337,6 +360,22 @@ export class FakeTelegram {
           ).map(({ command, description }) => ({ command, description })),
         });
         return { ok: true, result: true };
+      case 'editMessageReplyMarkup': {
+        const chatId = Number(params.chat_id);
+        const messageId = Number(params.message_id);
+        // Only the buttons change: the text stays what the chat showed last.
+        const last =
+          this.edits.findLast((e) => e.chatId === chatId && e.messageId === messageId) ??
+          this.sent.find((m) => m.chatId === chatId && m.messageId === messageId);
+        this.edits.push({
+          chatId,
+          messageId,
+          text: last?.text ?? '',
+          buttons: buttonsOf(params.reply_markup),
+          rows: rowsOf(params.reply_markup),
+        });
+        return { ok: true, result: true };
+      }
       case 'answerCallbackQuery':
         this.answers.push({
           id: String(params.callback_query_id),

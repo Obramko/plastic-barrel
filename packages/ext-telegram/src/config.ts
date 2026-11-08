@@ -6,6 +6,11 @@ export interface TelegramConfig {
   apiUrl: string;
   /** API token with `channels.link`, `notifications.view` and `printers.view`. */
   apiToken: string;
+  /**
+   * The address people open the app at, without a trailing slash; null when not set. Messages that
+   * send people to a page of the app, such as a repeat that did not start, link there.
+   */
+  webUrl: string | null;
 }
 
 /**
@@ -31,6 +36,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
   else if (!/^https?:\/\//.test(apiUrl))
     problems.push(`PB_API_URL must start with http:// or https://, got ${apiUrl}`);
 
+  const webUrl = (env.PB_WEB_URL ?? '').replace(/\/+$/, '');
+  if (webUrl !== '' && !/^https?:\/\//.test(webUrl))
+    problems.push(`PB_WEB_URL must start with http:// or https://, got ${webUrl}`);
+
   const apiToken = env.PB_API_TOKEN ?? '';
   if (apiToken === '')
     problems.push(
@@ -45,7 +54,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): TelegramConfig {
         'See "Running the Telegram bot locally" in CONTRIBUTING.md.',
     );
   }
-  return { botToken, apiRoot: apiRoot === '' ? null : apiRoot, apiUrl, apiToken };
+  return {
+    botToken,
+    apiRoot: apiRoot === '' ? null : apiRoot,
+    apiUrl,
+    apiToken,
+    webUrl: webUrl === '' ? null : webUrl,
+  };
 }
 
 /** Variables earlier versions read that a setting has replaced (ADR 0011), with that setting. */

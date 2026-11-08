@@ -2,12 +2,14 @@ import {
   filamentKey,
   landingLines,
   type RunDetails,
+  rectangleBed,
   runFilaments,
   settlement,
 } from '@plastic-barrel/core';
 import type { NewRun } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type PrintFarm, printFarm, until } from '../print-test-support.ts';
+import { RunTracker } from '../run-tracker.ts';
 
 let farm: PrintFarm;
 let operator: string;
@@ -831,5 +833,399 @@ describe('the parts the printer skipped are a floor for the rejects', () => {
     expect((await farm.t.runs.get(first))?.rejects).toEqual({ [clip]: 2 });
     expect((await farm.t.runs.get(second))?.rejects).toEqual({ [clip]: 1 });
     expect(await freeOf(clip)).toBe(9);
+  });
+});
+
+describe('binding an external print to a plate version', () => {
+  const MOUSE = 'mouse_v2.gcode';
+  let whiskers: string;
+  let whiskersSim: PrintFarm['sims'][number];
+
+  /** A next version of a plate that prints `count` of `partId`; answers the version's id. */
+  async function versionOf(plateId: string, partId: string, count: number): Promise<string> {
+    const version = await farm.t.plates.addVersion(plateId, {
+      yields: { [partId]: count },
+      slots: [{ slot: 0, filamentProfileId: farm.pla, grams: 12 }],
+      bedTempC: 60,
+      durationS: 2760,
+    });
+    return version.id;
+  }
+
+  /** A plate named `name` with a version that prints `count` of `partId`. */
+  async function plateOf(
+    name: string,
+    partId: string,
+    count = 4,
+  ): Promise<{ plateId: string; versionId: string }> {
+    const plate = await farm.t.plates.create({
+      name,
+      printerProfileId: farm.catTower,
+      requiredTags: [],
+    });
+    return { plateId: plate.id, versionId: await versionOf(plate.id, partId, count) };
+  }
+
+  /**
+   * A print nobody told the manager about: a run with no version that ended complete. `settled`
+   * says its plate was cleared since, which landed nothing because the run knew no parts.
+   */
+  async function externalRun(
+    change: { path?: string; settled: boolean; printerId?: string } = { settled: true },
+  ): Promise<string> {
+    const { t } = farm;
+    const created = await t.runs.create(
+      newRun({
+        printerId: change.printerId ?? whiskers,
+        printerName: 'Whiskers',
+        versionId: null,
+        source: 'external',
+        path: change.path ?? MOUSE,
+        state: 'printing',
+      }),
+    );
+    await t.runs.setState(created.id, 'ended', t.clock.now(), { outcome: 'complete' });
+    if (change.settled) await t.runs.markSettled(created.id, t.clock.now());
+    return created.id;
+  }
+
+  const bind = (runId: string, session: string, payload: Record<string, unknown>) =>
+    send('POST', `/api/print-runs/${runId}/bind`, session, payload);
+
+  beforeAll(async () => {
+    const printer = await farm.addPrinter('Whiskers', {}, undefined, (made) =>
+      made.files.put(MOUSE, new Uint8Array(4)),
+    );
+    whiskers = printer.id;
+    whiskersSim = printer.sim;
+  });
+
+  it('binding lands the run’s parts by the proposed allocation', async () => {
+    const mouse = await newPart('Laser mouse');
+    const { versionId: version } = await plateOf('Laser mouse', mouse);
+    const { orderId, batchId } = await batchOf('Mouse for Mittens', mouse, 6);
+    const runId = await externalRun();
+    const heard: string[] = [];
+    const orders: string[] = [];
+    farm.t.hooks.runChanged.tap('bind-test', ({ runId: id }) => void heard.push(id));
+    farm.t.hooks.orderChanged.tap('bind-test', ({ orderId: id }) => void orders.push(id));
+    const answer = await bind(runId, operator, { versionId: version });
+    expect(answer.statusCode).toBe(200);
+    expect(heard).toContain(runId);
+    expect(orders).toContain(orderId);
+    const run = answer.json();
+    expect(run.versionId).toBe(version);
+    expect(run.yields).toEqual({ [mouse]: 4 });
+    expect(run.allocation).toMatchObject([{ orderId, batchId, partId: mouse, count: 4 }]);
+    expect(await countIn(batchId)).toBe(4);
+    expect(await freeOf(mouse)).toBe(0);
+    expect(run.settledAt).not.toBeNull();
+    expect(run.details).toBeNull();
+  });
+
+  it('rejects at binding follow the rule for rejects: the last line loses its parts first', async () => {
+    const mouse = await newPart('Laser mouse shell');
+    const { versionId: version } = await plateOf('Laser mouse shell', mouse);
+    const { batchId } = await batchOf('Two shells', mouse, 2);
+    const runId = await externalRun();
+    const answer = await bind(runId, operator, { versionId: version, rejects: { [mouse]: 1 } });
+    expect(answer.statusCode).toBe(200);
+    // 2 go to the batch and 2 to free stock; the free line gives up the reject.
+    expect(answer.json().rejects).toEqual({ [mouse]: 1 });
+    expect(await countIn(batchId)).toBe(2);
+    expect(await freeOf(mouse)).toBe(1);
+  });
+
+  it('a person’s allocation replaces the proposal', async () => {
+    const mouse = await newPart('Laser mouse wheel');
+    const version = (await plateOf('Laser mouse wheel', mouse)).versionId;
+    const older = await batchOf('Wheels for the cafe', mouse, 4);
+    const newer = await batchOf('Wheels for Luna', mouse, 4);
+    const runId = await externalRun();
+    const options = await send(
+      'GET',
+      `/api/print-runs/${runId}/bind-options?versionId=${version}`,
+      operator,
+    );
+    const proposed = options.json().proposal.allocation;
+    expect(proposed).toMatchObject([{ partId: mouse, count: 4 }]);
+    const chosen = proposed[0].batchId === older.batchId ? newer : older;
+    const allocation = [
+      { orderId: chosen.orderId, batchId: chosen.batchId, partId: mouse, count: 4 },
+    ];
+    const answer = await bind(runId, operator, { versionId: version, allocation });
+    expect(answer.statusCode).toBe(200);
+    expect(await countIn(chosen.batchId)).toBe(4);
+    const other = proposed[0].batchId === older.batchId ? older : newer;
+    expect(await countIn(other.batchId)).toBe(0);
+    const wrong = await bind(await externalRun(), operator, {
+      versionId: version,
+      allocation: [{ orderId: null, batchId: null, partId: mouse, count: 3 }],
+    });
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json().code).toBe('allocation_invalid');
+  });
+
+  it('a run whose plate waits for a clear lands its parts at the clear, once', async () => {
+    const mouse = await newPart('Laser mouse tail');
+    const { versionId: version } = await plateOf('Laser mouse tail', mouse);
+    const { batchId } = await batchOf('Tails', mouse, 4);
+    const runId = await externalRun({ settled: false });
+    const answer = await bind(runId, operator, { versionId: version, rejects: { [mouse]: 1 } });
+    expect(answer.statusCode).toBe(200);
+    expect(answer.json().settledAt).toBeNull();
+    expect(await anywhere(mouse)).toBe(0);
+    await farm.t.hooks.plateCleared.promise({
+      printers: [{ id: whiskers, outcome: 'good' }],
+      by: null,
+    });
+    await until('the clear', async () => (await farm.t.runs.get(runId))?.settledAt !== null);
+    expect(await countIn(batchId)).toBe(3);
+    expect(await anywhere(mouse)).toBe(3);
+  });
+
+  it('a bind that commits between the tracker’s read and its settle keeps its parts and rejects', async () => {
+    const mouse = await newPart('Laser mouse ear');
+    const { versionId: version } = await plateOf('Laser mouse ear', mouse);
+    const { batchId } = await batchOf('Ears', mouse, 4);
+    const runId = await externalRun({ settled: false });
+    // The tracker read the run before the bind: no version, no lines.
+    const stale = await farm.t.runs.get(runId);
+    if (stale === null) throw new Error('The run is gone');
+    const answer = await bind(runId, operator, { versionId: version, rejects: { [mouse]: 1 } });
+    expect(answer.statusCode).toBe(200);
+    const tracker = new RunTracker({
+      ...farm.t,
+      onHookError: (error) => {
+        throw error;
+      },
+    });
+    await tracker.settleEnded(stale);
+    expect(await farm.t.runs.get(runId)).toMatchObject({
+      settledAt: expect.any(Date),
+      rejects: { [mouse]: 1 },
+    });
+    expect(await countIn(batchId)).toBe(3);
+    expect(await anywhere(mouse)).toBe(3);
+  });
+
+  it('binding three runs of mouse_v2.gcode at once', async () => {
+    const mouse = await newPart('Laser mouse trio');
+    const { versionId: version } = await plateOf('Laser mouse trio', mouse);
+    const { batchId } = await batchOf('Ten mice', mouse, 10);
+    // A printer of its own, so the earlier tests' prints of the file are not among the three.
+    const socks = (
+      await farm.addPrinter('Socks', {}, undefined, (made) =>
+        made.files.put(MOUSE, new Uint8Array(4)),
+      )
+    ).id;
+    const first = await externalRun({ printerId: socks, settled: true });
+    const second = await externalRun({ printerId: socks, settled: true });
+    const third = await externalRun({ printerId: socks, settled: true });
+    const other = await externalRun({ printerId: socks, path: 'cube.gcode', settled: true });
+
+    const options = await send('GET', `/api/print-runs/${third}/bind-options`, operator);
+    expect(options.statusCode).toBe(200);
+    expect(options.json().sameFile.map((run: { id: string }) => run.id)).toEqual([first, second]);
+
+    const answer = await bind(third, operator, {
+      versionId: version,
+      alsoRunIds: [first, second],
+    });
+    expect(answer.statusCode).toBe(200);
+    for (const id of [first, second, third]) {
+      expect((await farm.t.runs.get(id))?.versionId).toBe(version);
+    }
+    expect((await farm.t.runs.get(other))?.versionId).toBeNull();
+    // The batch needed ten; the three prints made twelve, so two went to free stock.
+    expect(await countIn(batchId)).toBe(10);
+    expect(await freeOf(mouse)).toBe(2);
+    // The runs bound along with the first carry the mark; the one a person picked does not.
+    expect(await detailsOf(third)).toBeNull();
+    expect(await detailsOf(first)).toBe('check_rejects');
+    expect(await detailsOf(second)).toBe('check_rejects');
+  });
+
+  it('a run of another file in alsoRunIds is refused and nothing is bound', async () => {
+    const mouse = await newPart('Laser mouse lid');
+    const { versionId: version } = await plateOf('Laser mouse lid', mouse);
+    const { batchId } = await batchOf('Lids', mouse, 4);
+    const runId = await externalRun();
+    const cube = await externalRun({ path: 'cube.gcode', settled: true });
+    const refused = await bind(runId, operator, { versionId: version, alsoRunIds: [cube] });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().code).toBe('run_not_same_file');
+    expect((await farm.t.runs.get(runId))?.versionId).toBeNull();
+    expect((await farm.t.runs.get(cube))?.versionId).toBeNull();
+    expect(await countIn(batchId)).toBe(0);
+  });
+
+  it('a version of a plate for another printer profile is refused and nothing is bound', async () => {
+    const mouse = await newPart('Laser mouse tooth');
+    const { batchId } = await batchOf('Teeth', mouse, 4);
+    const model = await farm.t.models.createModel({
+      vendor: 'Whisker Works',
+      name: 'Cat Tree',
+      bed: { polygon: rectangleBed(180, 180), exclude: [], maxHeight: 200 },
+    });
+    const other = await farm.t.models.createProfile({
+      modelId: model.id,
+      name: 'Cat Tree 0.6',
+      variant: '0.6',
+      nozzleDiameters: [0.6],
+    });
+    const plate = await farm.t.plates.create({
+      name: 'Laser mouse tooth',
+      printerProfileId: other.id,
+      requiredTags: [],
+    });
+    const { id: filament } = await farm.t.colours.createProfile({
+      name: 'Cat PLA White',
+      printerProfileId: other.id,
+      material: 'PLA',
+    });
+    const { id: version } = await farm.t.plates.addVersion(plate.id, {
+      yields: { [mouse]: 4 },
+      slots: [{ slot: 0, filamentProfileId: filament, grams: 12 }],
+      bedTempC: 60,
+      durationS: 2760,
+    });
+    const runId = await externalRun();
+    const refused = await bind(runId, operator, { versionId: version });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('plate_profile_mismatch');
+    expect((await farm.t.runs.get(runId))?.versionId).toBeNull();
+    expect(await countIn(batchId)).toBe(0);
+  });
+
+  it('a run that has a version cannot be bound', async () => {
+    const mouse = await newPart('Laser mouse leg');
+    const { versionId: version } = await plateOf('Laser mouse leg', mouse);
+    const { batchId } = await batchOf('Legs', mouse, 8);
+    const runId = await externalRun();
+    expect((await bind(runId, operator, { versionId: version })).statusCode).toBe(200);
+    const again = await bind(runId, operator, { versionId: version });
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('run_has_version');
+    expect(await countIn(batchId)).toBe(4);
+    const managed = await settledRun({ yields: { [mouse]: 4 } });
+    expect((await bind(managed, operator, { versionId: version })).statusCode).toBe(409);
+    const options = await send('GET', `/api/print-runs/${runId}/bind-options`, operator);
+    expect(options.statusCode).toBe(409);
+  });
+
+  it('the next print of the same file is a printer run with its version', async () => {
+    const mouse = await newPart('Laser mouse ear');
+    const { versionId: version } = await plateOf('Laser mouse ear', mouse);
+    const runId = await externalRun();
+    expect((await bind(runId, operator, { versionId: version })).statusCode).toBe(200);
+    const records = await farm.t.printerFiles.forPrinter(whiskers);
+    expect(records.find((record) => record.path === MOUSE)).toMatchObject({
+      versionId: version,
+      origin: 'bound',
+      sizeBytes: 4,
+    });
+    whiskersSim.startPrint(MOUSE);
+    await until('the next run', async () => (await farm.t.runs.open(whiskers)) !== null);
+    expect(await farm.t.runs.open(whiskers)).toMatchObject({
+      source: 'printer',
+      versionId: version,
+      path: MOUSE,
+      yields: { [mouse]: 4 },
+    });
+    whiskersSim.finishPrint('complete');
+    await until('the end', async () => (await farm.t.runs.open(whiskers)) === null);
+  });
+
+  it('a binding is remembered only while the file is as it was', async () => {
+    const mouse = await newPart('Laser mouse nose');
+    const { versionId: version } = await plateOf('Laser mouse nose', mouse);
+    const runId = await externalRun();
+    expect((await bind(runId, operator, { versionId: version })).statusCode).toBe(200);
+    whiskersSim.files.put(MOUSE, new Uint8Array(9));
+    whiskersSim.startPrint(MOUSE);
+    await until('the next run', async () => (await farm.t.runs.open(whiskers)) !== null);
+    expect(await farm.t.runs.open(whiskers)).toMatchObject({ source: 'external', versionId: null });
+    whiskersSim.finishPrint('complete');
+    await until('the end', async () => (await farm.t.runs.open(whiskers)) === null);
+    whiskersSim.files.put(MOUSE, new Uint8Array(4));
+  });
+
+  it('binding needs prints.reject', async () => {
+    const mouse = await newPart('Laser mouse button');
+    const { versionId: version } = await plateOf('Laser mouse button', mouse);
+    const runId = await externalRun();
+    const refused = await bind(runId, viewer, { versionId: version });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().code).toBe('missing_permission');
+    expect((await send('GET', `/api/print-runs/${runId}/bind-options`, viewer)).statusCode).toBe(
+      403,
+    );
+    expect((await farm.t.runs.get(runId))?.versionId).toBeNull();
+    expect((await bind(runId, admin, { versionId: version })).statusCode).toBe(200);
+  });
+
+  it('rejects above the yield, an unknown version and an unknown run are refused', async () => {
+    const mouse = await newPart('Laser mouse cable');
+    const { versionId: version } = await plateOf('Laser mouse cable', mouse);
+    const runId = await externalRun();
+    const above = await bind(runId, operator, { versionId: version, rejects: { [mouse]: 5 } });
+    expect(above.statusCode).toBe(400);
+    expect(above.json().code).toBe('reject_above_yield');
+    const unknown = await bind(runId, operator, {
+      versionId: '00000000-0000-4000-8000-000000000000',
+    });
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json().code).toBe('version_not_found');
+    const gone = await bind('00000000-0000-4000-8000-000000000000', operator, {
+      versionId: version,
+    });
+    expect(gone.statusCode).toBe(404);
+    expect((await farm.t.runs.get(runId))?.versionId).toBeNull();
+  });
+
+  it('the options list the plates of the printer’s profile, the nearest name first', async () => {
+    const FEATHERS = 'feather_clips_x12.gcode';
+    const clip = await newPart('Feather clip D');
+    const mouse = await newPart('Laser mouse board');
+    const first = await plateOf('Feather clips x12', clip, 12);
+    const latest = await versionOf(first.plateId, clip, 6);
+    const mice = await plateOf('Laser mouse board', mouse);
+    const { orderId, batchId } = await batchOf('Clips for the cafe', clip, 9);
+    const run = await externalRun({ path: FEATHERS, settled: true });
+    const sameFile = await externalRun({ path: FEATHERS, settled: false });
+
+    const options = await send('GET', `/api/print-runs/${sameFile}/bind-options`, operator);
+    expect(options.statusCode).toBe(200);
+    const body = options.json();
+    const names: string[] = body.plates.map((plate: { name: string }) => plate.name);
+    expect(names[0]).toBe('Feather clips x12');
+    expect(names).toContain('Laser mouse board');
+    expect(names).not.toContain('Cat Tower 0.4');
+    const feathers = body.plates[0];
+    expect(feathers.latestVersionId).toBe(latest);
+    expect(feathers.versions.map((version: { id: string }) => version.id)).toEqual([
+      latest,
+      first.versionId,
+    ]);
+    expect(feathers.versions[0].parts).toEqual([
+      { partId: clip, partName: 'Feather clip D', count: 6 },
+    ]);
+    expect(body.sameFile.map((entry: { id: string }) => entry.id)).toEqual([run]);
+    // The proposal is for the nearest plate's latest version, and a version asked for replaces it.
+    expect(body.proposal.versionId).toBe(latest);
+    expect(body.proposal.allocation).toMatchObject([
+      { orderId, batchId, partId: clip, count: 6, partName: 'Feather clip D' },
+    ]);
+    expect(body.batches).toMatchObject([{ batchId, partId: clip, remaining: 9 }]);
+    const asked = await send(
+      'GET',
+      `/api/print-runs/${sameFile}/bind-options?versionId=${mice.versionId}`,
+      operator,
+    );
+    expect(asked.json().proposal).toMatchObject({
+      versionId: mice.versionId,
+      allocation: [{ orderId: null, batchId: null, partId: mouse, count: 4 }],
+    });
   });
 });

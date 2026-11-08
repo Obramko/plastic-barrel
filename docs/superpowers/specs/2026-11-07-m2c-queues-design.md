@@ -200,7 +200,7 @@ the batch lacks one clip, and Whiskers, who is idle, can print it now instead of
 
 ### 5.1 Service files
 
-There are five files, each with its own thumbnail and its own switch. **[owner]**
+There are six files, each with its own thumbnail and its own switch. **[owner]**
 
 | File | What it does |
 |---|---|
@@ -209,12 +209,17 @@ There are five files, each with its own thumbnail and its own switch. **[owner]*
 | "Cleared, some rejected" | Clears the plate; the run needs details (4.2) |
 | "Cleared, repeat" | Clears the plate and repeats it (section 6) |
 | "Spool replaced" | Binds a new full spool of the same filament ({4.5.5}) |
+| "Repair" | Puts the printer out of service; it comes back only from the app **[owner]** |
 
 - "Cleared, repeat" starts from a bed a person has just emptied with their own hands. When something stands in the
   way the plate is cleared, nothing starts, and a notification gives the reason, since the printer's
   screen shows nothing. **[owner]**
+- "Repair" does what the "Out of service" button does: it sets the printer's mode to `out_of_service`, with nobody
+  behind it. It is the only file that is on by default. Coming back is for the app alone (Auto or Manual, which
+  leaves the printer needing a check as the button does); there is no "repaired" file. The plate is not touched: a
+  plate waiting for a clear keeps waiting. **[owner]**
 - Each file's switch is a setting on the `catalog` scale of ADR 0013 (farm, model, profile, printer), off by
-  default. Turned on, the manager puts the file on the printer whenever it is online. Turned off, it removes its own
+  default, except "Repair", which is on (`serviceFileRepair`). Turned on, the manager puts the file on the printer whenever it is online. Turned off, it removes its own
   file and never touches anyone else's. **[owner]**
 - File names are in the farm's language, such as `Cleared.gcode` or `Знято.gcode`. **[default]**
 - Moonraker runs a service file as a print. The manager knows it by its path in `printer_files`: it raises the
@@ -224,7 +229,7 @@ There are five files, each with its own thumbnail and its own switch. **[owner]*
 
 ### 5.2 Macros
 
-- The same five actions exist as Klipper macros, for a button or a menu of one's own. The manager writes nothing
+- The same six actions exist as Klipper macros, for a button or a menu of one's own. The manager writes nothing
   into the printer's configuration: the settings page offers the text to copy. **[owner]**
 - A macro only writes a line to the console with `action_respond_info`, such as `action:plastic_barrel_cleared`,
   the way the version marker already does (M2b 4.4), so the printer holds no secrets ({4.2.7}). **[owner]** (the
@@ -246,8 +251,10 @@ There are five files, each with its own thumbnail and its own switch. **[owner]*
 
 ### 5.4 How the thumbnails look
 
-- Each file has its own mark: a tick, a cross, a half-filled circle, a spool in side view and, for "Cleared,
-  repeat", a mark still to be drawn. From 96 pixels on, a short label in the farm's language sits with the mark;
+- Each file has its own mark: a tick, a cross, a half-filled circle, a spool in side view, for "Cleared,
+  repeat" a tick inside a loop arrow and, for "Repair", a wrench on a grey ground (the colour of "off"): the
+  coloured style has the grey as its ground with a dark wrench and dark text, the dark style the dark ground with
+  a grey wrench. **[owner]** From 96 pixels on, a short label in the farm's language sits with the mark;
   smaller sizes show the mark alone. **[owner]**
 - The style is a setting on the same `catalog` scale: a dark ground with a coloured mark, or a coloured ground with
   a dark mark. The farm's default is the coloured ground, which stands out among the dark thumbnails of plates.
@@ -411,7 +418,7 @@ The names are the builder's. What has to exist:
   during the print and an exclusion undone.
 - The recount: the example of 4.3 gives 3, 2, 2, 2 and six 1s; a good count instead of a rejected one; a run that
   yields fewer than its share; a tie that goes to the oldest run.
-- Service files and macros on the simulator: each of the five actions, a file run with nothing waiting, a service
+- Service files and macros on the simulator: each of the six actions, a file run with nothing waiting, a service
   file job that does not leave the printer awaiting a clear, "Cleared, repeat" with something in the way.
 - Thumbnails: every size and format of the setting, a label that wraps, the project's mark from 220 pixels.
 - Reconciliation on the simulator with history: a run that ended while the manager was away, two jobs in a row, an

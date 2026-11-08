@@ -46,6 +46,8 @@ const list = (dir = '') =>
 
 beforeAll(async () => {
   t = await createTestApp();
+  // The Repair service file is on by default; these tests count what lies on the printer.
+  await t.settings.setFarm({ serviceFileRepair: 'off' }, t.clock.now());
   sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
   await t.createUser('whiskers', 'purr-purr', ['admin']);
   await t.createUser('mittens', 'mew-mew-mew', ['operator']);

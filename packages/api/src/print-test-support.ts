@@ -51,7 +51,15 @@ export interface PrintFarm {
   close(): Promise<void>;
 }
 
-export async function printFarm(options: TestAppOptions = {}): Promise<PrintFarm> {
+/**
+ * A test server with simulated printers. The Repair service file is on in a real farm until it is
+ * switched off; here it is off unless `repairFile` says otherwise, so a printer's folder holds only
+ * what a test puts there.
+ */
+export async function printFarm(
+  options: TestAppOptions = {},
+  extra: { repairFile?: 'default' } = {},
+): Promise<PrintFarm> {
   const t = await createTestApp(options);
   const sims: MoonrakerSim[] = [];
   const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
@@ -68,7 +76,13 @@ export async function printFarm(options: TestAppOptions = {}): Promise<PrintFarm
     printerProfileId: catTower,
     material: 'PLA',
   });
-  await t.settings.setFarm({ printerPathTemplate: '{plate}' }, t.clock.now());
+  await t.settings.setFarm(
+    {
+      printerPathTemplate: '{plate}',
+      ...(extra.repairFile === 'default' ? {} : { serviceFileRepair: 'off' as const }),
+    },
+    t.clock.now(),
+  );
   return {
     t,
     catTower,

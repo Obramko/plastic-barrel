@@ -14,6 +14,9 @@ const printing = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17101 });
 const heating = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17102 });
 const idle = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17103 });
 const troubled = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17104 });
+// The simulators' history is stamped with their own clocks; start them at the real time, so it lines
+// up with the manager's.
+for (const printer of [printing, heating, idle, troubled]) printer.setTime(new Date());
 printing.setWebcams([
   {
     name: 'Whisker cam',

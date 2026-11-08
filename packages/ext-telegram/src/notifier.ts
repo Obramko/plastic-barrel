@@ -1,7 +1,15 @@
+import {
+  type ButtonRow,
+  type Control,
+  type ControlHost,
+  controlRows,
+  type Done,
+} from './clear-buttons.ts';
 import type { FarmEvent } from './events-client.ts';
 import type { LinkCache, TelegramLink } from './links.ts';
 import {
   closedSuffix,
+  doneNote,
   holdText,
   isHoldKind,
   type Language,
@@ -11,18 +19,36 @@ import {
 
 export interface NotifierOptions {
   links: LinkCache;
-  /** Sends one message to a chat and returns it; throws a Bot API error on failure. */
-  send: (address: string, text: string) => Promise<{ message_id: number }>;
-  /** Replaces the text of a message the bot sent, without buttons; throws a Bot API error on failure. */
-  edit: (address: string, messageId: number, text: string) => Promise<unknown>;
+  /**
+   * Sends one message to a chat and returns it; throws a Bot API error on failure. `rows` are the
+   * buttons under it, none when empty or left out.
+   */
+  send: (address: string, text: string, rows?: ButtonRow[]) => Promise<{ message_id: number }>;
+  /**
+   * Replaces the text of a message the bot sent and its buttons, which are gone when `rows` is
+   * empty or left out; throws a Bot API error on failure.
+   */
+  edit: (address: string, messageId: number, text: string, rows?: ButtonRow[]) => Promise<unknown>;
+  /**
+   * The run waiting on each printer's plate, by printer id. "Print finished" gets its clear buttons
+   * from it; without it, or when it fails, the notification comes without them.
+   */
+  waitingRuns?: () => Promise<ReadonlyMap<string, string>>;
+  /**
+   * The address people open the app at, such as `https://farm.example.cat`. A repeat that did not
+   * start links to the printer's page there; without it, there is no link.
+   */
+  webUrl?: string;
   onError?: (error: unknown) => void;
 }
 
 /** At most this many notifications are listed in one message; the rest are counted. */
 const MAX_LINES = 20;
 const NOTIFICATIONS_VIEW = 'notifications.view';
+const NO_MARKS: ReadonlyMap<string, string> = new Map();
 /** Clearing holds are announced to everyone who clears plates, too (spec 4.2.15). */
 const PRINTERS_OPERATE = 'printers.operate';
+const PRINTS_START = 'prints.start';
 /** How long a sent message is remembered for marking: the time Telegram lets a bot edit it. */
 const EDITABLE_MS = 48 * 3_600_000;
 
@@ -38,10 +64,18 @@ interface Sent {
   sentAt: number;
   /** The reasons of the notifications in it that closed, by notification id. */
   closed: Map<string, string>;
-  /** Writes the message again with the closed lines marked. */
-  render: (closed: ReadonlyMap<string, string>) => string;
+  /** What a person did with the buttons of a notification in it, by notification id. */
+  done: Map<string, Done>;
+  /** Writes the message again with the closed lines marked and what people did noted. */
+  render: (closed: ReadonlyMap<string, string>, done: ReadonlyMap<string, Done>) => string;
+  /** The buttons under the message, by plate or spool; none for most messages. */
+  controls: Control[];
+  /** Whether the buttons carry the printer's name: the message lists several notifications. */
+  named: boolean;
+  language: Language;
   /** What the chat shows now. */
   text: string;
+  rows: ButtonRow[];
   /** The edit in flight; one at a time, so the last edit carries every mark. */
   editing: Promise<void> | null;
   /** A line closed since the edit in flight rendered the message. */
@@ -87,13 +121,15 @@ function retryAfterS(error: unknown): number | null {
  * `notifications.view` or `printers.operate`, with times in the link's time zone (spec 4.2.15). A
  * chat that fails (blocked bot, rate limit) never holds up the others.
  */
-export class Notifier {
+export class Notifier implements ControlHost {
   readonly #options: NotifierOptions;
   readonly #pending = new Map<string, Pending>();
   readonly #sending = new Set<Promise<void>>();
   readonly #announcing = new Map<string, Promise<void>>();
   /** The messages sent with each notification in them, by notification id. */
   readonly #sent = new Map<string, Sent[]>();
+  /** The same messages by chat and message id, kept after their notifications closed, for presses. */
+  readonly #byMessage = new Map<string, Sent>();
   /**
    * Recent closings, by notification id, so one that closes while its notification is being
    * queued or sent still counts.
@@ -181,12 +217,67 @@ export class Notifier {
 
   async #editOnce(message: Sent): Promise<void> {
     const link = await this.#options.links.get(message.address);
-    if (link?.closedMessages !== 'mark') return;
-    const marked = message.render(message.closed);
+    if (link === null) return;
+    // A chat that leaves closed lines alone still loses buttons that no longer do anything.
+    const marked = message.render(
+      link.closedMessages === 'mark' ? message.closed : NO_MARKS,
+      message.done,
+    );
+    const rows = this.#rows(message);
     // Telegram refuses an edit that changes nothing, as for a line hidden behind "and N more".
-    if (marked === message.text) return;
-    await this.#retrying(() => this.#options.edit(message.address, message.messageId, marked));
+    if (marked === message.text && JSON.stringify(rows) === JSON.stringify(message.rows)) return;
+    await this.#retrying(() =>
+      this.#options.edit(message.address, message.messageId, marked, rows),
+    );
     message.text = marked;
+    message.rows = rows;
+  }
+
+  /** The buttons that still do something: those of a notification that is neither closed nor answered. */
+  #rows(message: Sent): ButtonRow[] {
+    return message.controls
+      .filter(({ eventId }) => !message.closed.has(eventId) && !message.done.has(eventId))
+      .flatMap((control) => controlRows(message.language, control, message.named));
+  }
+
+  /**
+   * Shows `rows` in place of a plate's buttons, such as the rejects stepper, or the plate's own
+   * buttons again for `null`. False when this message is not remembered, such as after a restart.
+   */
+  async show(
+    address: string,
+    messageId: number,
+    id: string,
+    rows: ButtonRow[] | null,
+  ): Promise<boolean> {
+    const message = this.#byMessage.get(`${address}/${messageId}`);
+    const control = message?.controls.find((candidate) => candidate.id === id);
+    if (message === undefined || control === undefined) return false;
+    control.open = rows;
+    await this.#mark(message);
+    return true;
+  }
+
+  /**
+   * A person cleared the plate or replaced the spool the buttons named: the buttons go from every
+   * copy of the notification, and its line says who did what. False when this message is not
+   * remembered, such as after a restart.
+   */
+  async finish(address: string, messageId: number, id: string, done: Done): Promise<boolean> {
+    const pressed = this.#byMessage.get(`${address}/${messageId}`);
+    if (pressed?.controls.some((control) => control.id === id) !== true) return false;
+    const copies = [...this.#byMessage.values()].filter((message) =>
+      message.controls.some((control) => control.id === id),
+    );
+    await Promise.all(
+      copies.map((message) => {
+        for (const control of message.controls) {
+          if (control.id === id) message.done.set(control.eventId, done);
+        }
+        return this.#mark(message);
+      }),
+    );
+    return true;
   }
 
   /** Sends everything still collected and waits for messages in flight. */
@@ -234,9 +325,55 @@ export class Notifier {
   async #deliver(address: string, events: FarmEvent[]): Promise<void> {
     const link = await this.#options.links.get(address);
     if (!canReceive(link)) return;
-    await this.#sendRemembered(address, events, (closed) =>
-      this.#render(link.language, events, closed),
+    const controls = await this.#controlsFor(link, events);
+    await this.#sendRemembered(
+      address,
+      events,
+      (closed, done) => this.#render(link.language, events, closed, done),
+      { controls, named: events.length > 1, language: link.language },
     );
+  }
+
+  /**
+   * The buttons for the notifications in a message: clearing under "print finished" and "Spool
+   * replaced" under a runout. A private chat gets them when its user may operate printers (the
+   * repeat when they may start prints too); a group chat always, since whoever presses is judged
+   * on their own permissions.
+   */
+  async #controlsFor(link: TelegramLink, events: FarmEvent[]): Promise<Control[]> {
+    const group = link.chatKind === 'group';
+    if (!group && !link.permissions.includes(PRINTERS_OPERATE)) return [];
+    const repeat = group || link.permissions.includes(PRINTS_START);
+    const shown = events.slice(0, MAX_LINES);
+    let waiting: ReadonlyMap<string, string> = new Map();
+    if (shown.some(({ kind }) => kind === 'print_finished')) {
+      try {
+        waiting = (await this.#options.waitingRuns?.()) ?? waiting;
+      } catch (error) {
+        this.#options.onError?.(error);
+      }
+    }
+    const controls = new Map<string, Control>();
+    for (const event of shown) {
+      if (event.printerId === null) continue;
+      const id =
+        event.kind === 'print_finished'
+          ? waiting.get(event.printerId)
+          : event.kind === 'print_paused' && event.reason === 'runout'
+            ? event.printerId
+            : undefined;
+      if (id === undefined) continue;
+      const kind = event.kind === 'print_finished' ? 'clear' : 'spool';
+      controls.set(`${kind}:${id}`, {
+        kind,
+        id,
+        eventId: event.id,
+        printerName: event.printerName,
+        repeat,
+        open: null,
+      });
+    }
+    return [...controls.values()];
   }
 
   /** Sends a message about `events` and remembers it under each of them, for marking later. */
@@ -244,25 +381,40 @@ export class Notifier {
     address: string,
     events: FarmEvent[],
     render: Sent['render'],
+    buttons: Pick<Sent, 'controls' | 'named' | 'language'> = {
+      controls: [],
+      named: false,
+      language: 'en',
+    },
   ): Promise<void> {
-    const text = render(new Map());
-    const { message_id: messageId } = await this.#send(address, text);
-    const now = performance.now();
-    for (const [id, sent] of this.#sent) {
-      const fresh = sent.filter((message) => now - message.sentAt < EDITABLE_MS);
-      if (fresh.length === 0) this.#sent.delete(id);
-      else this.#sent.set(id, fresh);
-    }
+    const text = render(new Map(), new Map());
     const message: Sent = {
       address,
-      messageId,
-      sentAt: now,
+      messageId: 0,
+      sentAt: 0,
       closed: new Map(),
+      done: new Map(),
       render,
+      ...buttons,
       text,
+      rows: [],
       editing: null,
       dirty: false,
     };
+    message.rows = this.#rows(message);
+    const { message_id: messageId } = await this.#send(address, text, message.rows);
+    const now = performance.now();
+    for (const [id, sent] of this.#sent) {
+      const fresh = sent.filter((candidate) => now - candidate.sentAt < EDITABLE_MS);
+      if (fresh.length === 0) this.#sent.delete(id);
+      else this.#sent.set(id, fresh);
+    }
+    for (const [key, remembered] of this.#byMessage) {
+      if (now - remembered.sentAt >= EDITABLE_MS) this.#byMessage.delete(key);
+    }
+    message.messageId = messageId;
+    message.sentAt = now;
+    if (message.controls.length > 0) this.#byMessage.set(`${address}/${messageId}`, message);
     for (const event of events) {
       // It closed while the message was on its way: mark it at once rather than remember it.
       const closing = this.#closed.get(event.id);
@@ -276,8 +428,8 @@ export class Notifier {
   }
 
   /** Sends one message, waiting out a rate limit once. */
-  #send(address: string, message: string): Promise<{ message_id: number }> {
-    return this.#retrying(() => this.#options.send(address, message));
+  #send(address: string, message: string, rows: ButtonRow[]): Promise<{ message_id: number }> {
+    return this.#retrying(() => this.#options.send(address, message, rows));
   }
 
   /** Makes one Bot API call, waiting out a rate limit once. */
@@ -296,6 +448,7 @@ export class Notifier {
     language: Language,
     events: FarmEvent[],
     closed: ReadonlyMap<string, string> = new Map(),
+    done: ReadonlyMap<string, Done> = new Map(),
   ): string {
     const lines = events.slice(0, MAX_LINES).map((event) => {
       const line = notificationLine(
@@ -306,8 +459,19 @@ export class Notifier {
         event.bed ?? null,
         event.upload ?? null,
       );
+      // What a person did says more than that the notification closed, so it wins.
+      const did = done.get(event.id);
       const reason = closed.get(event.id);
-      return reason === undefined ? line : `${line} ${closedSuffix(language, reason)}`;
+      const marked =
+        did !== undefined
+          ? `${line} ✓ ${doneNote(language, did.what, did.who, did.count)}`
+          : reason === undefined
+            ? line
+            : `${line} ${closedSuffix(language, reason)}`;
+      const web = this.#options.webUrl;
+      return event.kind === 'repeat_not_started' && web !== undefined && event.printerId !== null
+        ? `${marked}\n${web}/printers/${event.printerId}`
+        : marked;
     });
     if (events.length === 1) return lines[0] ?? '';
     const more = events.length - MAX_LINES;

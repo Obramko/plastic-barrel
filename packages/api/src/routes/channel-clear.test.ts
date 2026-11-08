@@ -1,0 +1,322 @@
+import type { SchedulerPlate } from '@plastic-barrel/core';
+import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { type PrintFarm, printFarm, until } from '../print-test-support.ts';
+
+let farm: PrintFarm;
+let plate: SchedulerPlate;
+let extensionToken: string;
+const sessions: Record<string, string> = {};
+const userIds: Record<string, string> = {};
+
+type Cat = { id: string; sim: MoonrakerSim };
+let mittens: Cat;
+let whiskers: Cat;
+
+function send(method: 'GET' | 'POST' | 'PUT', url: string, session: string, payload?: unknown) {
+  return farm.t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: session },
+    ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
+  });
+}
+
+const view = (id: string) => {
+  const found = farm.t.farm.view(id);
+  if (found === null) throw new Error('No printer');
+  return found;
+};
+
+async function link(username: string, address: string, chatKind: 'private' | 'group') {
+  const created = await send('POST', '/api/channel-links/codes', sessions[username] as string, {
+    channel: 'telegram',
+  });
+  const redeemed = await farm.t.app.inject({
+    method: 'POST',
+    url: '/api/channel-links/redeem',
+    headers: { authorization: `Bearer ${extensionToken}` },
+    payload: { channel: 'telegram', address, code: created.json().code, chatKind },
+  });
+  expect(redeemed.statusCode).toBe(200);
+}
+
+/** A press of a button in the chat at `address`, as the bot reports it. */
+const clearFrom = (address: string, runId: string, body: Record<string, unknown>) =>
+  farm.t.app.inject({
+    method: 'POST',
+    url: `/api/channel-links/telegram/${address}/runs/${runId}/clear`,
+    headers: { authorization: `Bearer ${extensionToken}` },
+    payload: body,
+  });
+
+const spoolReplacedFrom = (address: string, printerId: string) =>
+  farm.t.app.inject({
+    method: 'POST',
+    url: `/api/channel-links/telegram/${address}/printers/${printerId}/spool-replaced`,
+    headers: { authorization: `Bearer ${extensionToken}` },
+  });
+
+/** Prints the plate once on the cat, to the end; the plate waits to be cleared. */
+async function printed(cat: Cat): Promise<string> {
+  farm.t.clock.advance(1000);
+  const preview = (
+    await send(
+      'GET',
+      `/api/printers/${cat.id}/start-preview?versionId=${plate.versionId}`,
+      sessions.socks as string,
+    )
+  ).json();
+  const started = await send('POST', `/api/printers/${cat.id}/print`, sessions.socks as string, {
+    versionId: plate.versionId,
+    allocation: preview.allocation,
+    spool: null,
+    overrideBlock: false,
+    power: 'wait',
+  });
+  expect(started.statusCode).toBe(202);
+  const runId: string = started.json().runId;
+  await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
+  cat.sim.tick(1000);
+  await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+  cat.sim.finishPrint('complete');
+  await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
+  await until('the plate waits', () => view(cat.id).state === 'awaiting_clear');
+  farm.t.clock.advance(1000);
+  return runId;
+}
+
+const LOADED = { filament: { material: 'PLA', colour: 'black', remainingG: 800 } };
+
+const repeatNotifications = async (printerId: string) =>
+  farm.t.database.db
+    .selectFrom('notifications')
+    .selectAll()
+    .where('printer_id', '=', printerId)
+    .where('kind', '=', 'repeat_not_started')
+    .execute();
+
+beforeAll(async () => {
+  farm = await printFarm();
+  plate = await farm.plateOf('Wand handles');
+  await farm.t.accounts.createRole('clearer', {
+    labels: { en: 'Clearer' },
+    permissions: ['printers.view', 'printers.operate'],
+  });
+  for (const [username, password, role] of [
+    ['whiskers', 'purr-purr', 'admin'],
+    ['socks', 'meow-meow', 'operator'],
+    ['luna', 'mrrp-mrrp', 'clearer'],
+    ['nala', 'mew-mew-mew', 'viewer'],
+  ] as const) {
+    const user = await farm.t.createUser(username, password, [role]);
+    userIds[username] = user.id;
+    sessions[username] = await farm.t.login(username, password);
+  }
+  const token = await send('POST', '/api/tokens', sessions.whiskers as string, {
+    name: 'telegram',
+    permissions: ['channels.link'],
+  });
+  extensionToken = token.json().token;
+  await link('socks', '6001', 'private');
+  await link('luna', '6002', 'private');
+  await link('nala', '6003', 'private');
+  await link('socks', '-6004', 'group');
+  mittens = await farm.addPrinter('Mittens');
+  whiskers = await farm.addPrinter('Whiskers');
+  for (const cat of [mittens, whiskers]) {
+    await send('PUT', `/api/printers/${cat.id}/filament`, sessions.socks as string, LOADED);
+  }
+});
+
+afterAll(async () => {
+  await farm?.close();
+});
+
+describe('clearing from a chat', () => {
+  it('clears the plate as the person the chat is linked to', async () => {
+    const runId = await printed(mittens);
+    const response = await clearFrom('6001', runId, { outcome: 'good' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      printer: { id: mittens.id, name: 'Mittens', state: 'idle' },
+      repeat: null,
+    });
+    expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
+  });
+
+  it('a second press for the same run is stale and clears nothing', async () => {
+    const runId = await printed(mittens);
+    expect((await clearFrom('6001', runId, { outcome: 'good' })).statusCode).toBe(200);
+    const again = await clearFrom('6001', runId, { outcome: 'good' });
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('stale_clear');
+  });
+
+  it('a run that does not exist is 404', async () => {
+    const response = await clearFrom('6001', '00000000-0000-4000-8000-000000000000', {
+      outcome: 'good',
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json().code).toBe('not_found');
+  });
+
+  it('a group chat is not one person and is refused', async () => {
+    const runId = await printed(mittens);
+    const response = await clearFrom('-6004', runId, { outcome: 'good' });
+    expect(response.statusCode).toBe(404);
+    expect(response.json().code).toBe('link_not_found');
+    expect(view(mittens.id).state).toBe('awaiting_clear');
+    await clearFrom('6001', runId, { outcome: 'good' });
+  });
+
+  it('a person without printers.operate clears nothing', async () => {
+    const runId = await printed(mittens);
+    const response = await clearFrom('6003', runId, { outcome: 'good' });
+    expect(response.statusCode).toBe(403);
+    expect(response.json().code).toBe('missing_permission');
+    expect(view(mittens.id).state).toBe('awaiting_clear');
+    await clearFrom('6001', runId, { outcome: 'good' });
+  });
+
+  it('a repeat needs prints.start, and nothing is cleared without it', async () => {
+    const runId = await printed(mittens);
+    const refused = await clearFrom('6002', runId, { outcome: 'repeat' });
+    expect(refused.statusCode).toBe(403);
+    expect(view(mittens.id).state).toBe('awaiting_clear');
+    // The same person may clear without a repeat.
+    expect((await clearFrom('6002', runId, { outcome: 'good' })).statusCode).toBe(200);
+  });
+
+  it('all rejected lands no parts and some rejected marks the run', async () => {
+    const first = await printed(mittens);
+    expect((await clearFrom('6001', first, { outcome: 'all_rejected' })).statusCode).toBe(200);
+    const second = await printed(mittens);
+    expect((await clearFrom('6001', second, { outcome: 'some_rejected' })).statusCode).toBe(200);
+    await until(
+      'the mark',
+      async () => (await farm.t.runs.get(second))?.details === 'needs_details',
+    );
+  });
+
+  it('all rejected and rejects need prints.reject, some rejected does not', async () => {
+    const runId = await printed(mittens);
+    for (const body of [
+      { outcome: 'all_rejected' },
+      { outcome: 'rejects', rejects: { [farm.handle]: 1 } },
+    ]) {
+      const refused = await clearFrom('6002', runId, body);
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json().code).toBe('missing_permission');
+      expect(view(mittens.id).state).toBe('awaiting_clear');
+    }
+    expect((await clearFrom('6002', runId, { outcome: 'some_rejected' })).statusCode).toBe(200);
+  });
+
+  it('rejects come with numbers, and only the outcome rejects takes them', async () => {
+    const runId = await printed(mittens);
+    const mixed = await clearFrom('6001', runId, { outcome: 'good', rejects: {} });
+    expect(mixed.statusCode).toBe(400);
+    expect(view(mittens.id).state).toBe('awaiting_clear');
+    const counted = await clearFrom('6001', runId, {
+      outcome: 'rejects',
+      rejects: { [farm.handle]: 1 },
+    });
+    expect(counted.statusCode).toBe(200);
+  });
+
+  it('a repeat that cannot start answers why and tells the person who pressed', async () => {
+    const runId = await printed(whiskers);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, sessions.socks as string, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    const response = await clearFrom('6001', runId, { outcome: 'repeat' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      printer: { id: whiskers.id, state: 'idle' },
+      repeat: { started: false, reasons: ['may_run_short'] },
+    });
+    const raised = await repeatNotifications(whiskers.id);
+    expect(raised.at(-1)?.recipient_ids).toEqual([userIds.socks]);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, sessions.socks as string, LOADED);
+  });
+
+  it('a repeat that starts answers with the new run', async () => {
+    const runId = await printed(mittens);
+    const response = await clearFrom('6001', runId, { outcome: 'repeat' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().repeat).toMatchObject({ started: true });
+    const repeatId: string = response.json().repeat.runId;
+    await until('a bed target', () => (view(mittens.id).snapshot.heaters[0]?.target ?? 0) > 0);
+    mittens.sim.tick(1000);
+    await until('the repeat', async () => (await farm.t.runs.get(repeatId))?.state === 'printing');
+    mittens.sim.finishPrint('complete');
+    await until('the end', async () => (await farm.t.runs.get(repeatId))?.state === 'ended');
+    await until('the plate waits', () => view(mittens.id).state === 'awaiting_clear');
+    await farm.t.farm.clearPlates([mittens.id]);
+  });
+});
+
+describe('rejects given with a clear on the printers route', () => {
+  const clearWeb = (session: string, printers: Array<Record<string, unknown>>) =>
+    send('POST', '/api/printers/plate-cleared', session, { printers });
+
+  it('all rejected and rejects need prints.reject, and a refusal clears nothing', async () => {
+    const first = await printed(mittens);
+    const second = await printed(whiskers);
+    const luna = sessions.luna as string;
+    const refused = await clearWeb(luna, [
+      { id: mittens.id, runId: first, outcome: 'some_rejected' },
+      { id: whiskers.id, runId: second, outcome: 'all_rejected' },
+    ]);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().code).toBe('missing_permission');
+    const counted = await clearWeb(luna, [
+      { id: mittens.id, runId: first, outcome: 'rejects', rejects: { [farm.handle]: 1 } },
+    ]);
+    expect(counted.statusCode).toBe(403);
+    expect(view(mittens.id).state).toBe('awaiting_clear');
+    expect(view(whiskers.id).state).toBe('awaiting_clear');
+    // The operator holds prints.reject, and some rejected needs only printers.operate.
+    expect(
+      (
+        await clearWeb(sessions.socks as string, [
+          { id: whiskers.id, runId: second, outcome: 'all_rejected' },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await clearWeb(luna, [{ id: mittens.id, runId: first, outcome: 'some_rejected' }]))
+        .statusCode,
+    ).toBe(200);
+  });
+});
+
+describe('spool replaced from a chat', () => {
+  it('counts the filament as full, as the printer route does', async () => {
+    await send('PUT', `/api/printers/${mittens.id}/filament`, sessions.socks as string, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 30 },
+    });
+    const response = await spoolReplacedFrom('6001', mittens.id);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().spool.remainingG).toBeGreaterThan(30);
+  });
+
+  it('answers a printer with no known filament the way the printer route does', async () => {
+    const bare = await farm.addPrinter('Socks');
+    const response = await spoolReplacedFrom('6001', bare.id);
+    expect(response.statusCode).toBe(409);
+    expect(response.json().code).toBe('no_filament_known');
+  });
+
+  it('an unknown printer is 404', async () => {
+    const response = await spoolReplacedFrom('6001', '00000000-0000-4000-8000-000000000000');
+    expect(response.statusCode).toBe(404);
+    expect(response.json().code).toBe('printer_not_found');
+  });
+
+  it('a group chat and a person without printers.operate change nothing', async () => {
+    expect((await spoolReplacedFrom('-6004', mittens.id)).statusCode).toBe(404);
+    expect((await spoolReplacedFrom('6003', mittens.id)).statusCode).toBe(403);
+  });
+});

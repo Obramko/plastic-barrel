@@ -283,6 +283,24 @@ describe('repeating a plate', () => {
     await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
   });
 
+  it('a repeat from the printer repeats only a plate this request cleared', async () => {
+    const runId = await printed(whiskers);
+    // The tile won the race: the plate is cleared before the printer's request is looked at.
+    await farm.t.clearing.clear([{ printerId: whiskers.id, runId }], null);
+    const runsBefore = (await farm.t.runs.list({ printerId: whiskers.id, limit: 50 })).length;
+    const noticesBefore = (await repeatNotifications(whiskers.id)).length;
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toEqual([]);
+    expect(await farm.t.runs.open(whiskers.id)).toBeNull();
+    expect((await farm.t.runs.list({ printerId: whiskers.id, limit: 50 })).length).toBe(runsBefore);
+    expect(await repeatNotifications(whiskers.id)).toHaveLength(noticesBefore);
+    expect(view(whiskers.id).state).toBe('idle');
+  });
+
   it('a bot press tells the person who pressed, with every reason', async () => {
     const runId = await printed(whiskers);
     await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, {

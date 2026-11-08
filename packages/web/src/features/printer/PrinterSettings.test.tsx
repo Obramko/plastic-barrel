@@ -14,6 +14,7 @@ import {
   lightLevels,
   me,
   printer,
+  serviceLevels,
   TEST_NOW,
   timingLevels,
   visitResponse,
@@ -90,6 +91,7 @@ function serve(
     ),
     ...lightLevels({}, 'printer'),
     ...timingLevels({}, 'printer'),
+    ...serviceLevels({}, 'printer'),
     coolingMin: {
       value: own.coolingMin ?? options.profileCoolingMin ?? 30,
       from:

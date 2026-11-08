@@ -308,6 +308,7 @@ export interface PrinterFilesTable {
   modified_at: Date;
   uploaded_at: Date;
   origin: Generated<string>;
+  service_action: string | null;
 }
 
 export interface DistributionsTable {

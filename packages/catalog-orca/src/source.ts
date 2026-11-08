@@ -291,6 +291,7 @@ export class OrcaCatalogSource implements CatalogSource {
           nozzleType: preset.nozzleType,
           gcodeFlavor: preset.gcodeFlavor,
           bed: preset.bed,
+          thumbnails: preset.thumbnails,
           ref: reader.ref(subPath, blobSha, {
             preset: preset.name,
             variant,

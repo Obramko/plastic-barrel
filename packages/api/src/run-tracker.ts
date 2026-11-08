@@ -1,4 +1,5 @@
 import {
+  type AllocationLine,
   type ClearOutcome,
   type Clock,
   callSafely,
@@ -6,6 +7,7 @@ import {
   type FarmHooks,
   type FarmRuntime,
   followJob,
+  HISTORY_GIVE_UP_MS,
   heldSpools,
   type JobSnapshot,
   landingLines,
@@ -15,6 +17,8 @@ import {
   type PrintRun,
   pauseChangeAt,
   printingSlot,
+  type RunDetails,
+  type RunOutcome,
   type RunState,
   runFilaments,
   settlement,
@@ -32,6 +36,9 @@ import { announceTouched } from './order-events.ts';
 import { loadText, pauseChangeDetails } from './pause-change.ts';
 
 const TAP = 'run-tracker';
+
+/** How long after a failed pass on a returning printer the next snapshot tries again. */
+const RETRY_MS = 10_000;
 
 function isToolRun(version: { slots: Array<{ feed: string }> }): boolean {
   return version.slots.filter((slot) => slot.feed === 'tool').length > 1;
@@ -56,6 +63,11 @@ export interface RunTrackerDeps {
   printerFiles: PrinterFileRepository;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
+}
+
+/** Whether a printer is reachable with Klipper running: the state a history can be read in. */
+function isReady(view: PrinterView): boolean {
+  return view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
 }
 
 /** What a printer says that can move its run; the rest of a snapshot changes all the time. */
@@ -83,10 +95,31 @@ export class RunTracker {
   readonly #activeSpools = new Map<string, { runId: string; spoolId: string }>();
   /** A version a print announced before the printer showed the print, by printer. */
   readonly #heard = new Map<string, string>();
+  /** Whether each printer was last seen reachable, to tell when one comes back. */
+  readonly #ready = new Map<string, boolean>();
+  /** What runs, one printer at a time, when a printer comes back, before its run is followed. */
+  readonly #comeBack: Array<(printerId: string) => Promise<void>> = [];
+  /**
+   * When the work on a printer's return first failed (its history could not be read) and last
+   * failed, by printer. Until a pass succeeds, or the failure is `HISTORY_GIVE_UP_MS` old, the live state
+   * does not end the printer's open run: it would end it without the job's real outcome and time.
+   */
+  readonly #failedAt = new Map<string, { since: Date; last: Date }>();
+  /** The job a printer still shows after its run was closed from the history; it is no new print. */
+  readonly #ignored = new Map<string, string>();
   #stopped = false;
 
   constructor(deps: RunTrackerDeps) {
     this.#deps = deps;
+  }
+
+  /**
+   * Runs `work` for a printer when it comes back (and for every printer that is reachable when the
+   * tracker starts), on the printer's own line of work and before its run is followed. Taken
+   * before `start`.
+   */
+  onComeBack(work: (printerId: string) => Promise<void>): void {
+    this.#comeBack.push(work);
   }
 
   /** Ends the starts a restart cut off (R10), then follows every printer. */
@@ -102,9 +135,18 @@ export class RunTracker {
     }
     hooks.printerUpdated.tapPromise(TAP, async (view) => {
       const signals = runSignals(view);
-      if (this.#signals.get(view.id) === signals) return;
+      const ready = isReady(view);
+      // A pass that failed is tried again on a later snapshot, not on every one.
+      const failed = this.#failedAt.get(view.id);
+      const retry =
+        ready &&
+        failed !== undefined &&
+        this.#deps.clock.now().getTime() - failed.last.getTime() >= RETRY_MS;
+      if (!retry && this.#signals.get(view.id) === signals) return;
       this.#signals.set(view.id, signals);
-      void this.#enqueue(view.id, () => this.#follow(view.id));
+      const back = ready && (retry || this.#ready.get(view.id) !== true);
+      this.#ready.set(view.id, ready);
+      void this.#enqueue(view.id, () => (back ? this.#returned(view.id) : this.#follow(view.id)));
     });
     hooks.runChanged.tapPromise(TAP, async ({ printerId }) => {
       if (printerId !== null) void this.#enqueue(printerId, () => this.#follow(printerId));
@@ -120,12 +162,44 @@ export class RunTracker {
       void this.#enqueue(printerId, () => this.#announced(printerId, versionId));
     });
     hooks.pauseChange.tapPromise(TAP, ({ printer }) => this.#changeNotice(printer.id));
-    for (const view of farm.views()) void this.#enqueue(view.id, () => this.#follow(view.id));
+    for (const view of farm.views()) {
+      const ready = isReady(view);
+      this.#ready.set(view.id, ready);
+      void this.#enqueue(view.id, () => (ready ? this.#returned(view.id) : this.#follow(view.id)));
+    }
+  }
+
+  /** A printer is reachable again: what must settle with its history comes before its run is followed. */
+  async #returned(printerId: string): Promise<void> {
+    let failed = false;
+    for (const work of this.#comeBack) {
+      try {
+        await work(printerId);
+      } catch (error) {
+        failed = true;
+        this.#deps.onHookError(error, TAP);
+      }
+    }
+    if (failed) {
+      const now = this.#deps.clock.now();
+      this.#failedAt.set(printerId, {
+        since: this.#failedAt.get(printerId)?.since ?? now,
+        last: now,
+      });
+    } else {
+      this.#failedAt.delete(printerId);
+    }
+    await this.#follow(printerId);
   }
 
   async stop(): Promise<void> {
     this.#stopped = true;
     await Promise.all(this.#chains.values());
+  }
+
+  /** Runs `work` on the printer's line of work, after what came before it. */
+  enqueue(printerId: string, work: () => Promise<void>): Promise<void> {
+    return this.#enqueue(printerId, work);
   }
 
   #enqueue(printerId: string, work: () => Promise<void>): Promise<void> {
@@ -153,7 +227,13 @@ export class RunTracker {
     }
     const { connection, klippy, job } = view.snapshot;
     // Until Klipper is ready the job in a snapshot is empty or old, and says nothing.
-    const step = followJob(run, job, klippy === 'ready' ? connection : 'connecting');
+    let step = followJob(run, job, klippy === 'ready' ? connection : 'connecting');
+    // Its history could not be read: the printer's state may update the run, but not end it.
+    const failing = this.#failedAt.get(printerId);
+    const givenUp =
+      failing !== undefined &&
+      clock.now().getTime() - failing.since.getTime() >= HISTORY_GIVE_UP_MS;
+    if (step?.state === 'ended' && failing !== undefined && !givenUp) step = null;
     let current = run;
     const entered = step?.state === 'paused';
     // The list is kept before the run ends, so whoever hears of the end finds it.
@@ -163,6 +243,8 @@ export class RunTracker {
       if (moved === null) return;
       current = moved;
       await this.#raise(run.id, printerId);
+      // Ended without its history: nobody saw how, and the skipped objects may be lost.
+      if (step.state === 'ended' && failing !== undefined) await this.markForCheck(moved);
     }
     // The adapter forgets why a job paused when the manager restarts; the farm keeps it.
     const pauseCause = job.pauseCause ?? farm.pauseCause(printerId);
@@ -212,13 +294,42 @@ export class RunTracker {
    * file it is, or that it announced, else of a file unknown. It has no allocation.
    */
   async #adopt(view: PrinterView): Promise<void> {
-    const { runs, plates, clock } = this.#deps;
     const { connection, klippy, job } = view.snapshot;
     if (connection !== 'online' || klippy !== 'ready' || job.filename === null) return;
     if (job.state !== 'printing' && job.state !== 'paused') return;
+    // The job a run was closed from the history for, shown again by a farm that keeps what it last
+    // saw while a service file runs, is the print that ended, not a new one.
+    const key = JSON.stringify(job);
+    if (this.#ignored.get(view.id) === key) return;
+    this.#ignored.delete(view.id);
     const heard = this.#heard.get(view.id) ?? null;
     this.#heard.delete(view.id);
-    const versionId = (await this.#recordedVersion(view.id, job.filename)) ?? heard;
+    await this.adoptJob(
+      view,
+      { path: job.filename, state: job.state, at: this.#deps.clock.now() },
+      heard,
+    );
+  }
+
+  /**
+   * Makes a run of a print the manager did not start (spec 4.4): of the version whose file it is, or
+   * that it announced (`heard`), else of a file unknown; it has no allocation. A job that ended
+   * already (from the printer's history) makes a run that has ended, at its own times. Raises
+   * `externalPrintAdopted`; answers null when the printer has an open run.
+   */
+  async adoptJob(
+    view: PrinterView,
+    job: {
+      path: string;
+      state: 'printing' | 'paused';
+      at: Date;
+      jobId?: string;
+      ended?: { outcome: RunOutcome; reason?: string; at: Date };
+    },
+    heard: string | null = null,
+  ): Promise<PrintRun | null> {
+    const { runs, plates, hooks, onHookError } = this.#deps;
+    const versionId = (await this.#recordedVersion(view.id, job.path)) ?? heard;
     const version = versionId === null ? null : await plates.version(versionId);
     try {
       const run = await runs.create({
@@ -227,18 +338,132 @@ export class RunTracker {
         versionId: version?.id ?? null,
         source: version === null ? 'external' : 'printer',
         startedBy: null,
-        path: job.filename,
+        path: job.path,
         state: job.state,
         yields: version?.yields ?? {},
         allocation: [],
-        slots: loadedSlots(view.spool, version?.slots.length ?? 1),
+        // The spool loaded now is not the one a past job used.
+        slots: loadedSlots(job.ended === undefined ? view.spool : null, version?.slots.length ?? 1),
         overrides: { block: null, overBudget: false },
-        at: clock.now(),
+        at: job.at,
+        ...(job.jobId === undefined ? {} : { jobId: job.jobId }),
+        ...(job.ended === undefined ? {} : { ended: job.ended }),
       });
       await this.#raise(run.id, view.id);
+      await callSafely(
+        hooks.externalPrintAdopted,
+        { runId: run.id, printerId: view.id },
+        onHookError,
+      );
+      return run;
     } catch (error) {
       if (!(error instanceof OpenRunError)) throw error;
+      return null;
     }
+  }
+
+  /**
+   * Ends an open run with what the printer's history says of its job: at the job's end, with its
+   * outcome, its job id kept. `live` is the printer when the job is the one it shows now: the objects
+   * it skipped are then read and kept, as when the end is seen. `listRead` says whether they were.
+   * A run that has ended meanwhile answers null.
+   */
+  async endFromHistory(
+    run: PrintRun,
+    end: { outcome: RunOutcome; reason?: string; at: Date; jobId: string },
+    live: PrinterView | null,
+  ): Promise<{ run: PrintRun; listRead: boolean } | null> {
+    const { runs } = this.#deps;
+    if (run.jobId === null) await runs.setJobId(run.id, end.jobId);
+    const listRead = live === null ? false : await this.keepExcluded(run, live);
+    const ended = await runs.setState(run.id, 'ended', end.at, {
+      outcome: end.outcome,
+      ...(end.reason === undefined ? {} : { reason: end.reason }),
+    });
+    if (ended === null) return null;
+    await this.#raise(run.id, run.printerId);
+    return { run: ended, listRead };
+  }
+
+  /**
+   * Reads the objects the printer skipped from the job it shows, when that is the run's job and it
+   * has ended, and keeps them on the run (spec 4.4). Answers whether the printer had a list to read.
+   */
+  async keepExcluded(run: PrintRun, view: PrinterView): Promise<boolean> {
+    const { job } = view.snapshot;
+    // Only the finished job of this very file speaks for the run; one that still shows as printing
+    // is what the farm last saw while something else ran, and its list is not the print's end.
+    const read =
+      job.filename === run.path &&
+      (job.state === 'complete' || job.state === 'cancelled' || job.state === 'error') &&
+      job.excludedObjects !== null;
+    if (read) await this.#storeExcluded(run, job, true);
+    return read;
+  }
+
+  /** A start nobody knew the outcome of is found to have begun: the run prints from the job's start. */
+  async startedFromHistory(run: PrintRun, at: Date): Promise<void> {
+    const moved = await this.#deps.runs.setState(run.id, 'printing', at);
+    if (moved !== null) await this.#raise(run.id, run.printerId);
+  }
+
+  /**
+   * A start nobody knew the outcome of is found not to have begun: the run ends with no parts and the
+   * reason a person gives with "It did not start" (M2b plan R11). Its orders hear of it, since the
+   * parts are wanted again.
+   */
+  async endUnstarted(run: PrintRun): Promise<void> {
+    const { runs, hooks, onHookError, clock } = this.#deps;
+    const ended = await runs.setState(run.id, 'ended', clock.now(), {
+      outcome: 'error',
+      reason: 'it did not start',
+    });
+    if (ended === null) return;
+    const orderIds = new Set<string>();
+    for (const line of run.allocation) if (line.orderId !== null) orderIds.add(line.orderId);
+    await announceTouched(hooks, { orderIds: [...orderIds], partIds: [] }, onHookError);
+    await this.#raise(run.id, run.printerId);
+  }
+
+  /**
+   * Remembers that the job the printer shows now is no new print: the run of it was closed from the
+   * history while the farm still shows what it last saw (a service file ran meanwhile).
+   */
+  ignoreJob(printerId: string, job: JobSnapshot): void {
+    this.#ignored.set(printerId, JSON.stringify(job));
+  }
+
+  /**
+   * Marks an ended run that has not settled with "check rejects": its end was not seen, so the
+   * objects the printer skipped may be lost. A person's clear that says what the rejects are removes
+   * the mark; a plain one keeps it. A run that lands nothing has nothing to check.
+   */
+  async markForCheck(run: PrintRun): Promise<void> {
+    if (run.details !== null || run.outcome !== 'complete') return;
+    if (landingLines(run).length === 0) return;
+    await this.#deps.runs.setDetails(run.id, 'check_rejects');
+    await this.#raise(run.id, run.printerId);
+  }
+
+  /** The plate of this run was cleared by a later print: its parts land as good (spec 9.2). */
+  settleEnded(run: PrintRun): Promise<void> {
+    return this.#settleRun(run, 'good', null);
+  }
+
+  /**
+   * The plate of a run the manager did not see end was cleared since: its parts land as good and
+   * the run carries "check rejects" (spec 8.1), since nobody said what came out well.
+   */
+  settleRecovered(run: PrintRun): Promise<void> {
+    return this.#settleRun(run, 'good', null, 'check_rejects');
+  }
+
+  /**
+   * A run whose outcome nobody can tell: it settles as if a person said some parts were rejected
+   * and not how many. Its parts wait as running work until the numbers come.
+   */
+  settleUnknown(run: PrintRun): Promise<void> {
+    return this.#settleRun(run, 'some_rejected', null);
   }
 
   /** The version of a file the manager recorded on this printer, while it has the same size and time. */
@@ -267,7 +492,7 @@ export class RunTracker {
       this.#heard.set(printerId, versionId);
       return;
     }
-    if (run.source !== 'external') return;
+    if (run.source !== 'external' || run.versionId !== null) return;
     const version = await plates.version(versionId);
     if (version === null) return;
     await runs.identify(run.id, version);
@@ -370,36 +595,52 @@ export class RunTracker {
 
   /**
    * Keeps the run's rejects and mark, lands its good lines and marks it settled, all in one
-   * transaction (M2c R7); a run that settled meanwhile is left alone, so its parts land once. A
-   * cancelled or failed run delivered nothing: it settles with no rejects and lands nothing. The
-   * orders whose running work the run ended hear of it even when nothing landed.
+   * transaction (M2c R7); a run that settled meanwhile is left alone, so its parts land once. What
+   * the run holds is read after its row is locked, so a bind that committed since the caller's
+   * read (its parts and rejects) counts. A cancelled or failed run delivered nothing: it settles
+   * with no rejects and lands nothing. The orders whose running work the run ended hear of it even
+   * when nothing landed.
    */
-  async #settleRun(run: PrintRun, outcome: ClearOutcome, by: string | null): Promise<void> {
+  async #settleRun(
+    first: PrintRun,
+    outcome: ClearOutcome,
+    by: string | null,
+    mark: RunDetails | null = null,
+  ): Promise<void> {
     const { runs, stock, plates, clock, hooks, onHookError } = this.#deps;
-    const delivered = run.outcome === 'complete';
-    const lines = delivered ? landingLines(run) : [];
-    // Before the settle the printer's exclusions live only in `excluded_objects`.
-    const excluded = (await runs.excludedParts([run])).get(run.id) ?? {};
-    const known = { ...run.rejects };
-    for (const [partId, count] of Object.entries(excluded)) {
-      known[partId] = (known[partId] ?? 0) + count;
-    }
-    const { rejects, details, land } = settlement(lines, outcome, known, excluded);
-    const version =
-      land.length === 0 || run.versionId === null ? null : await plates.version(run.versionId);
-    const settled = await runs.settle(
-      run.id,
-      clock.now(),
-      delivered ? { rejects, ...(details === null ? {} : { details }) } : {},
-      (trx) =>
-        land.length === 0
-          ? Promise.resolve(null)
-          : stock.recordGoodParts(
-              { runId: run.id, lines: land, filaments: runFilaments(run, version?.roles ?? []) },
-              { userId: by },
-              trx,
-            ),
-    );
+    let run = first;
+    let lines: AllocationLine[] = [];
+    let details: RunDetails | null = null;
+    const settled = await runs.settleFrom(first.id, clock.now(), async (locked, trx) => {
+      run = locked;
+      const delivered = run.outcome === 'complete';
+      lines = delivered ? landingLines(run) : [];
+      // Before the settle the printer's exclusions live only in `excluded_objects`.
+      const excluded = (await runs.excludedParts([run], trx)).get(run.id) ?? {};
+      const known = { ...run.rejects };
+      for (const [partId, count] of Object.entries(excluded)) {
+        known[partId] = (known[partId] ?? 0) + count;
+      }
+      const { rejects, details: said, land } = settlement(lines, outcome, known, excluded);
+      // A mark that waits for numbers wins; else the mark asked for; else one the run carries stays
+      // through a plain clear and goes when a person said what the rejects are.
+      const keeps = outcome === 'good' || outcome === 'repeat';
+      const carried = keeps && run.details === 'check_rejects' ? 'check_rejects' : null;
+      details = said ?? (lines.length === 0 ? null : (mark ?? carried));
+      const version =
+        land.length === 0 || run.versionId === null ? null : await plates.version(run.versionId);
+      return {
+        record: delivered ? { rejects, details } : {},
+        land: (inner) =>
+          land.length === 0
+            ? Promise.resolve(null)
+            : stock.recordGoodParts(
+                { runId: run.id, lines: land, filaments: runFilaments(run, version?.roles ?? []) },
+                { userId: by },
+                inner,
+              ),
+      };
+    });
     if (settled === null) return;
     const touched = settled.landed ?? { orderIds: [], partIds: [] };
     const orderIds = new Set(touched.orderIds);

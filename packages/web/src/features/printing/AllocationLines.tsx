@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Select } from '../../ui/Select.tsx';
-import type { AllocationLine, PreviewBatch, StartPreview } from './queries.ts';
+import type { AllocationLine, PreviewBatch } from './queries.ts';
 
 const NO_ORDER = 'no-order';
 
@@ -10,9 +10,15 @@ export function useBatchName(): (batch: Pick<PreviewBatch, 'batchNumber' | 'orde
   return ({ batchNumber, orderName }) => t`batch ${batchNumber} of ${orderName}`;
 }
 
+/** What the lines need to name a part and offer another batch: a start preview has both. */
+export interface AllocationChoices {
+  batches: PreviewBatch[];
+  names: { parts: Record<string, string> };
+}
+
 export interface AllocationLinesProps {
   lines: AllocationLine[];
-  preview: StartPreview;
+  preview: AllocationChoices;
   onChange: (index: number, line: AllocationLine) => void;
 }
 
@@ -22,7 +28,7 @@ export function AllocationLines({ lines, preview, onChange }: AllocationLinesPro
   const batchName = useBatchName();
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <h3 className="m-0 text-base">
+      <h3 className="m-0 font-semibold text-base">
         <Trans>Where the parts go</Trans>
       </h3>
       <ul className="m-0 flex list-none flex-col p-0">

@@ -42,6 +42,25 @@ export function sendSpoolPut(reply: FastifyReply, result: Exclude<SpoolPut, { ok
 }
 
 /**
+ * "Spool replaced" for a printer: a new, full spool of the same filament is on it, and the farm
+ * picks the spool. Answers the printer as it is now, or 404 for a printer that does not exist, 409
+ * when the filament is not known or Spoolman has no unused spool, 503 when Spoolman cannot be asked.
+ */
+export async function replaceSpoolFor(
+  deps: { farm: FarmRuntime; settings: SettingsService },
+  printerId: string,
+  reply: FastifyReply,
+) {
+  const { fullSpoolG } = effectiveSettings(await deps.settings.farm(), {});
+  const result = await deps.farm.replaceSpool(printerId, fullSpoolG);
+  if (result === null) return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+  if (result.ok) return result.view as never;
+  return reply
+    .code(result.reason === 'spoolman_unreachable' ? 503 : 409)
+    .send(REFUSALS[result.reason]);
+}
+
+/**
  * The filament on a printer (scheduler spec 8, spec 4.5.5, I18): "spool replaced", and a filament
  * entered by hand for a printer without Spoolman. Nothing here sends a command to a printer.
  */
@@ -87,13 +106,7 @@ export function spoolRoutes(
         if (put.ok) return put.view as never;
         return sendSpoolPut(reply, put);
       }
-      const { fullSpoolG } = effectiveSettings(await deps.settings.farm(), {});
-      const result = await deps.farm.replaceSpool(request.params.id, fullSpoolG);
-      if (result === null) return reply.code(404).send(NotFound);
-      if (result.ok) return result.view as never;
-      return reply
-        .code(result.reason === 'spoolman_unreachable' ? 503 : 409)
-        .send(REFUSALS[result.reason]);
+      return replaceSpoolFor(deps, request.params.id, reply);
     },
   );
 

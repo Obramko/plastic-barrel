@@ -1,0 +1,421 @@
+import {
+  type ClearOutcome,
+  effectiveSettings,
+  type FarmHooks,
+  type FarmRuntime,
+  type Language,
+  type OnOff,
+  PlateInUseError,
+  PrinterUploadError,
+  type PrinterView,
+  resolveSetting,
+  type Scheduler,
+  SERVICE_ACTIONS,
+  type ServiceAction,
+  type SettingContext,
+  type SettingKey,
+  serviceFileCommands,
+  serviceFileName,
+  serviceThumbnailLabel,
+  settingDefinition,
+} from '@plastic-barrel/core';
+import type {
+  PrinterFileRepository,
+  PrinterModelRepository,
+  PrinterRepository,
+  PrintRunRepository,
+} from '@plastic-barrel/db';
+import { ClearError, type PlateClearing } from './clearing.ts';
+import { type PrinterFileService, PrintWritesOffError } from './printer-files.ts';
+import {
+  drawThumbnail,
+  encodeThumbnail,
+  parseThumbnailList,
+  thumbnailBlock,
+} from './service-thumbnails.ts';
+import type { SettingsService } from './settings.ts';
+
+const TAP = 'service-files';
+
+/** How long a file that a job holds waits before it is put or taken off again. */
+const IN_USE_RETRY_MS = 5_000;
+
+/** The switch of each service file. */
+const SWITCHES: Record<ServiceAction, SettingKey> = {
+  cleared: 'serviceFileCleared',
+  cleared_all_rejected: 'serviceFileAllRejected',
+  cleared_some_rejected: 'serviceFileSomeRejected',
+  cleared_repeat: 'serviceFileRepeat',
+  spool_replaced: 'serviceFileSpoolReplaced',
+  repair: 'serviceFileRepair',
+};
+
+/** What each clearing action tells the plate (M2c spec 5.1). */
+const OUTCOMES: Record<Exclude<ServiceAction, 'spool_replaced' | 'repair'>, ClearOutcome> = {
+  cleared: 'good',
+  cleared_all_rejected: 'all_rejected',
+  cleared_some_rejected: 'some_rejected',
+  cleared_repeat: 'repeat',
+};
+
+export interface ServiceActionsDeps {
+  farm: FarmRuntime;
+  hooks: FarmHooks;
+  runs: PrintRunRepository;
+  clearing: Pick<PlateClearing, 'clear'>;
+  settings: Pick<SettingsService, 'farm'>;
+  onHookError: (error: unknown, tap: string) => void;
+  /** Tells where a spool replaced was refused (no new notification: the log is enough for now). */
+  onRefused: (printerId: string, reason: string) => void;
+}
+
+/**
+ * Acts on what a service file or a macro tells the manager (M2c spec 5.1 and 5.2): a plate cleared
+ * with an outcome, a spool replaced, or the printer put out of service. All come as the hook
+ * `serviceAction`, and a file and a macro act the same way. Nobody is behind them (`by` is null), and nobody carries a token: the plate cleared
+ * is the one that waits now, so a second clear of the same plate in the same second finds nothing
+ * waiting and does nothing (main design {4.2.9}).
+ */
+export class ServiceActions {
+  readonly #deps: ServiceActionsDeps;
+  /** Acts on one printer at a time, in the order the actions came. */
+  readonly #chains = new Map<string, Promise<void>>();
+  #stopped = false;
+
+  constructor(deps: ServiceActionsDeps) {
+    this.#deps = deps;
+  }
+
+  start(): void {
+    this.#deps.hooks.serviceAction.tapPromise(TAP, async ({ printerId, action, by }) => {
+      const tail = this.#chains.get(printerId) ?? Promise.resolve();
+      const next = tail
+        .then(() => (this.#stopped ? undefined : this.act(printerId, action, by)))
+        .catch((error: unknown) => this.#deps.onHookError(error, TAP));
+      this.#chains.set(printerId, next);
+      await next;
+    });
+  }
+
+  async stop(): Promise<void> {
+    this.#stopped = true;
+    await Promise.all(this.#chains.values());
+  }
+
+  /**
+   * Does what the action says on the printer. A clear with nothing waiting does nothing. A printer
+   * that waits for "Checked" is cleared and keeps its check; a clearing hold records the clear
+   * like any other (main design {4.2.15}), as the farm does.
+   */
+  async act(printerId: string, action: ServiceAction, by: string | null): Promise<void> {
+    const { farm, runs, clearing, settings } = this.#deps;
+    if (farm.view(printerId) === null) return;
+    if (action === 'spool_replaced') {
+      const { fullSpoolG } = effectiveSettings(await settings.farm(), {});
+      const replaced = await farm.replaceSpool(printerId, fullSpoolG);
+      if (replaced !== null && !replaced.ok) this.#deps.onRefused(printerId, replaced.reason);
+      return;
+    }
+    if (action === 'repair') {
+      // As the mode button in the app does. The plate is not touched: a plate waiting for a clear
+      // keeps waiting, and the way back is the app's too (Auto or Manual).
+      await farm.setMode(printerId, 'out_of_service');
+      return;
+    }
+    if (farm.view(printerId)?.state !== 'awaiting_clear') return;
+    // A plate waiting with no run clears without one.
+    const waiting = await runs.waitingRun(printerId);
+    const outcome = OUTCOMES[action];
+    try {
+      await clearing.clear(
+        [{ printerId, outcome, ...(waiting === null ? {} : { runId: waiting.id }) }],
+        by,
+        'printer',
+      );
+    } catch (error) {
+      // Someone cleared the plate first, or a print began on it: nothing is left to clear.
+      if (error instanceof PlateInUseError) return;
+      if (error instanceof ClearError && error.code === 'stale_clear') return;
+      throw error;
+    }
+  }
+}
+
+export interface ServiceFilesDeps {
+  farm: FarmRuntime;
+  hooks: FarmHooks;
+  printers: PrinterRepository;
+  printerFiles: PrinterFileRepository;
+  models: PrinterModelRepository;
+  settings: SettingsService;
+  files: Pick<PrinterFileService, 'putServiceFile' | 'removeServiceFile'>;
+  /** Whether this server may write to the printer (R1); a printer it may not write to has no service files to claim names for. */
+  writesAllowed: (printerId: string) => Promise<boolean>;
+  /** Tries again later with a file a job of it holds; the real timers by default. */
+  schedule: Scheduler;
+  onError: (error: unknown, printerId: string) => void;
+}
+
+/** What a printer's service files are meant to be. */
+interface Wanted {
+  actions: ServiceAction[];
+  language: Language;
+  thumbnails: string;
+  style: 'coloured' | 'dark';
+}
+
+/** How a drawn file is kept, so many printers with the same settings draw it once. */
+const cacheKey = (action: ServiceAction, wanted: Wanted) =>
+  [action, wanted.language, wanted.thumbnails, wanted.style].join('\0');
+
+/**
+ * Keeps the service files on the printers (M2c spec 5.1 and 5.3): the files of the switches that
+ * are on lie in the root of the printer's `gcodes`, named in the farm's language and holding the
+ * thumbnails the settings ask for; the manager's own files of the switches that are off are taken
+ * off. A file the manager did not put there is never touched. It knows its files by `printer_files`
+ * and tells the farm their paths, so a job of one is no print (R9).
+ */
+export class ServiceFiles {
+  readonly #deps: ServiceFilesDeps;
+  /** The service files of each printer, by path; the farm asks for them at once, so they stay here. */
+  readonly #paths = new Map<string, ReadonlyMap<string, ServiceAction>>();
+  /** The paths of each printer that hold a file the manager recorded as a print's, not as a service file. */
+  readonly #own = new Map<string, ReadonlySet<string>>();
+  /** What was put on each printer last, so a change of settings that changes nothing there costs nothing. */
+  readonly #applied = new Map<string, string>();
+  readonly #online = new Map<string, boolean>();
+  readonly #chains = new Map<string, Promise<void>>();
+  readonly #drawn = new Map<string, Promise<Uint8Array>>();
+  readonly #stops: Array<() => void> = [];
+  readonly #retries = new Map<string, () => void>();
+  #stopped = false;
+
+  constructor(deps: ServiceFilesDeps) {
+    this.#deps = deps;
+  }
+
+  /** The service files recorded on a printer, by path, as the farm asks for them. */
+  paths(printerId: string): ReadonlyMap<string, ServiceAction> {
+    return this.#paths.get(printerId) ?? new Map();
+  }
+
+  /**
+   * Whether a person's own file lies at this path of the printer: a file the manager recorded as a
+   * plate's. A name like a service file's is no service job then.
+   */
+  ownFile(printerId: string, path: string): boolean {
+    return this.#own.get(printerId)?.has(path) ?? false;
+  }
+
+  /**
+   * Reads the records, tells the farm which files are service files, and puts the files on every
+   * printer that is online. It then follows the printers coming online and the settings changing.
+   */
+  async start(): Promise<void> {
+    const { farm, hooks, settings } = this.#deps;
+    for (const view of farm.views()) await this.#remember(view.id);
+    farm.setServicePaths(
+      (printerId) => this.paths(printerId),
+      (printerId, path) => this.ownFile(printerId, path),
+    );
+    hooks.printerUpdated.tapPromise(TAP, async (view) => {
+      const online = view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
+      const was = this.#online.get(view.id) ?? false;
+      this.#online.set(view.id, online);
+      if (online && !was) void this.#queue(view.id, () => this.#sync(view.id, true));
+    });
+    // A change of any setting may reach any printer; a printer whose files would not change is let be.
+    this.#stops.push(
+      settings.onChange(() => this.#syncAll()),
+      settings.onOverridesChange(() => this.#syncAll()),
+    );
+    for (const view of farm.views()) this.#online.set(view.id, isOnline(view));
+    this.#syncAll(true);
+  }
+
+  async stop(): Promise<void> {
+    this.#stopped = true;
+    for (const stop of this.#stops) stop();
+    for (const cancel of this.#retries.values()) cancel();
+    this.#retries.clear();
+    await Promise.all(this.#chains.values());
+  }
+
+  /**
+   * Brings the printer's service files to what the settings say: puts the files that are on,
+   * takes the manager's own files that are off, and puts a file again when its name or its
+   * thumbnails changed. Nothing happens to a printer this server may not write to, or that is
+   * offline; the next time it comes online it is done.
+   */
+  sync(printerId: string): Promise<void> {
+    return this.#queue(printerId, () => this.#sync(printerId, true));
+  }
+
+  #syncAll(force = false): void {
+    for (const view of this.#deps.farm.views()) {
+      if (!isOnline(view)) continue;
+      void this.#queue(view.id, () => this.#sync(view.id, force));
+    }
+  }
+
+  #queue(printerId: string, work: () => Promise<void>): Promise<void> {
+    if (this.#stopped) return Promise.resolve();
+    const tail = this.#chains.get(printerId) ?? Promise.resolve();
+    const next = tail.then(work).catch((error: unknown) => {
+      this.#applied.delete(printerId);
+      this.#deps.onError(error, printerId);
+    });
+    this.#chains.set(printerId, next);
+    return next;
+  }
+
+  /** The printers of the folder the printer uses, the owner first, as the farm knows them. */
+  async #folder(printerId: string): Promise<string[]> {
+    const members = await this.#deps.printers.folderPrinters(printerId);
+    return members.length === 0 ? [printerId] : members.map((member) => member.id);
+  }
+
+  /**
+   * Reads the printer's records into the paths the farm asks for. Printers that share a gcodes
+   * folder share its service files, so every printer of the folder gets the same map: a tap on a
+   * file clears the plate of whichever printer runs it, even one whose own switch for that file is
+   * off (the file is there because another printer of the folder wants it).
+   */
+  async #remember(printerId: string): Promise<void> {
+    const records = await this.#deps.printerFiles.forPrinter(printerId);
+    const paths = new Map(
+      records.flatMap((record) =>
+        record.serviceAction == null ? [] : [[record.path, record.serviceAction] as const],
+      ),
+    );
+    const own = new Set(
+      records.flatMap((record) => (record.serviceAction == null ? [record.path] : [])),
+    );
+    for (const id of await this.#folder(printerId)) {
+      this.#paths.set(id, paths);
+      this.#own.set(id, own);
+    }
+  }
+
+  /** Counts a file as a service file from now on; the records decide later whether it stays one. */
+  #expect(folder: string[], path: string, action: ServiceAction): void {
+    for (const id of folder) {
+      this.#paths.set(id, new Map([...this.paths(id), [path, action]]));
+    }
+  }
+
+  async #wanted(printerId: string): Promise<Wanted> {
+    const { farm, models, settings } = this.#deps;
+    const context: SettingContext = { printer: printerId };
+    const profileId = farm.view(printerId)?.profileId ?? null;
+    if (profileId !== null) {
+      context.profile = profileId;
+      const profile = (await models.listProfiles()).find((candidate) => candidate.id === profileId);
+      if (profile !== undefined) context.model = profile.modelId;
+    }
+    const values = await settings.valuesFor(context);
+    const get = (key: SettingKey) => resolveSetting(settingDefinition(key), values, context).value;
+    return {
+      actions: SERVICE_ACTIONS.filter((action) => (get(SWITCHES[action]) as OnOff) === 'on'),
+      language: effectiveSettings(await settings.farm(), {}).language,
+      thumbnails: get('serviceThumbnails') as string,
+      style: get('serviceThumbnailStyle') as 'coloured' | 'dark',
+    };
+  }
+
+  async #sync(printerId: string, force: boolean): Promise<void> {
+    const { farm, files, printerFiles, writesAllowed } = this.#deps;
+    const view = farm.view(printerId);
+    if (view === null || !isOnline(view)) return;
+    // Nothing is put there, so no name is claimed: a file of that name stays a person's print.
+    if (!(await writesAllowed(printerId))) return;
+    // The folder's owner leads: the sizes and the style are its; a file stays while any printer of the folder wants it.
+    const folder = await this.#folder(printerId);
+    const wanted = await this.#wanted(folder[0] ?? printerId);
+    const actions = new Set(wanted.actions);
+    for (const id of folder.slice(1)) {
+      for (const action of (await this.#wanted(id)).actions) actions.add(action);
+    }
+    wanted.actions = SERVICE_ACTIONS.filter((action) => actions.has(action));
+    const signature = JSON.stringify(wanted);
+    if (!force && this.#applied.get(printerId) === signature) return;
+
+    const records = (await printerFiles.forPrinter(printerId)).filter(
+      (record) => record.serviceAction != null,
+    );
+    // Away from this printer's own turn, a failure on one file must not hold the others back.
+    let failure: unknown = null;
+    let held = false;
+    for (const action of SERVICE_ACTIONS) {
+      const name = serviceFileName(action, wanted.language);
+      try {
+        for (const record of records) {
+          if (record.serviceAction !== action) continue;
+          if (wanted.actions.includes(action) && record.path === name) continue;
+          // Off, or under the name of another language. A file a job prints now waits.
+          if ((await files.removeServiceFile(printerId, record.path)) === 'busy') held = true;
+        }
+        if (wanted.actions.includes(action)) {
+          // Known before it is there, so no job of the new file can pass for a print.
+          this.#expect(folder, name, action);
+          const placed = await files.putServiceFile(printerId, {
+            action,
+            name,
+            bytes: await this.#bytes(action, wanted),
+          });
+          // A file a job prints now is put again later, like one a job holds on the printer.
+          if (placed === 'busy') held = true;
+        }
+      } catch (error) {
+        // This server may not write to the printer: nothing to do there, and nothing to complain of.
+        if (error instanceof PrintWritesOffError) return;
+        // A job of the file holds it for a second; that is no failure, it is tried again soon.
+        if (error instanceof PrinterUploadError && error.code === 'in_use') held = true;
+        else failure ??= error;
+      }
+      // At once, so a file that is there is known as a service file before anyone can tap it.
+      await this.#remember(printerId);
+    }
+    if (failure !== null) throw failure;
+    if (held) this.#retryLater(printerId);
+    else this.#applied.set(printerId, signature);
+  }
+
+  #retryLater(printerId: string): void {
+    this.#retries.get(printerId)?.();
+    const cancel = this.#deps.schedule.after(IN_USE_RETRY_MS, () => {
+      this.#retries.delete(printerId);
+      void this.#queue(printerId, () => this.#sync(printerId, true));
+    });
+    this.#retries.set(printerId, cancel);
+  }
+
+  #bytes(action: ServiceAction, wanted: Wanted): Promise<Uint8Array> {
+    const key = cacheKey(action, wanted);
+    let drawn = this.#drawn.get(key);
+    if (drawn === undefined) {
+      drawn = serviceFileBytes(action, wanted);
+      this.#drawn.set(key, drawn);
+      drawn.catch(() => this.#drawn.delete(key));
+    }
+    return drawn;
+  }
+}
+
+function isOnline(view: PrinterView): boolean {
+  return view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
+}
+
+/**
+ * The file of a service action (M2c ruling R9): the thumbnails in the sizes and formats the
+ * settings list, a comment saying what the file is, and `G4 P1000`.
+ */
+async function serviceFileBytes(action: ServiceAction, wanted: Wanted): Promise<Uint8Array> {
+  const label = serviceThumbnailLabel(action, wanted.language);
+  const pictures = [];
+  for (const { width, height, format } of parseThumbnailList(wanted.thumbnails)) {
+    const png = await drawThumbnail({ action, width, height, style: wanted.style, label });
+    pictures.push({ width, height, ...encodeThumbnail(png, format) });
+  }
+  return new TextEncoder().encode(thumbnailBlock(pictures) + serviceFileCommands(action));
+}

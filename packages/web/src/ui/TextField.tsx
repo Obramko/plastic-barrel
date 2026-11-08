@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   TextField as AriaTextField,
   type TextFieldProps as AriaTextFieldProps,
@@ -24,6 +25,8 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | '
   labelSize?: FieldLabelSize;
   /** Keeps the label for assistive technology only, where a row or a column header already names the field. */
   labelHidden?: boolean;
+  /** Beside the label, such as the levels a setting can be set at. */
+  labelAside?: ReactNode;
 }
 
 export function TextField({
@@ -33,6 +36,7 @@ export function TextField({
   isRequired,
   labelSize,
   labelHidden = false,
+  labelAside,
   errorMessage,
   secret = false,
   ...props
@@ -52,7 +56,11 @@ export function TextField({
           <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
         </span>
       ) : (
-        <FieldLabel isRequired={isRequired} {...(labelSize === undefined ? {} : { labelSize })}>
+        <FieldLabel
+          isRequired={isRequired}
+          aside={labelAside}
+          {...(labelSize === undefined ? {} : { labelSize })}
+        >
           {label}
         </FieldLabel>
       )}

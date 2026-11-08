@@ -320,6 +320,131 @@ describe('MoonrakerSim', () => {
     ]);
   });
 
+  describe('job history', () => {
+    const identify = (client: TestClient) =>
+      client.call('server.connection.identify', { api_key: 'cat-key' });
+    const at = (seconds: number) => new Date(seconds * 1000);
+    const list = async (client: TestClient, params: Record<string, unknown>) => {
+      const reply = await client.call('server.history.list', params);
+      return (reply.result as { jobs: Array<Record<string, unknown>> }).jobs;
+    };
+
+    it('the simulator lists jobs since a time, oldest first', async () => {
+      const { sim, client } = await setup();
+      await identify(client);
+      sim.addHistoryJob({
+        filename: 'Wand handle.gcode',
+        status: 'completed',
+        startedAt: at(1_000),
+        endedAt: at(1_600),
+      });
+      sim.addHistoryJob({
+        filename: 'Laser mouse.gcode',
+        status: 'klippy_shutdown',
+        startedAt: at(2_000),
+        endedAt: at(2_100),
+      });
+      sim.addHistoryJob({
+        filename: 'Feather clip A.gcode',
+        status: 'interrupted',
+        startedAt: at(3_000),
+        endedAt: null,
+      });
+
+      const jobs = await list(client, { since: 1_500, order: 'asc' });
+      expect(jobs).toMatchObject([
+        {
+          job_id: '000002',
+          filename: 'Laser mouse.gcode',
+          status: 'klippy_shutdown',
+          start_time: 2_000,
+          end_time: 2_100,
+        },
+        {
+          job_id: '000003',
+          filename: 'Feather clip A.gcode',
+          status: 'interrupted',
+          start_time: 3_000,
+          end_time: null,
+        },
+      ]);
+      expect((await list(client, {})).map((job) => job.job_id)).toEqual([
+        '000003',
+        '000002',
+        '000001',
+      ]);
+      // `before` goes by the end: a job that has not ended is left out, as one ending at it is.
+      expect(
+        (await list(client, { before: 2_500, order: 'asc' })).map((job) => job.job_id),
+      ).toEqual(['000001', '000002']);
+      expect(
+        (await list(client, { before: 3_500, order: 'asc' })).map((job) => job.job_id),
+      ).toEqual(['000001', '000002']);
+      expect(
+        (await list(client, { before: 2_100, order: 'asc' })).map((job) => job.job_id),
+      ).toEqual(['000001']);
+    });
+
+    it('since is strict: a job that started at that second is not listed', async () => {
+      const { sim, client } = await setup();
+      await identify(client);
+      sim.addHistoryJob({
+        filename: 'Wand handle.gcode',
+        status: 'completed',
+        startedAt: at(1_000),
+        endedAt: at(1_600),
+      });
+      expect(await list(client, { since: 1_000 })).toEqual([]);
+      expect(await list(client, { since: 999.5 })).toHaveLength(1);
+    });
+
+    it('pages with start and limit', async () => {
+      const { sim, client } = await setup();
+      await identify(client);
+      for (let i = 0; i < 5; i++) {
+        sim.addHistoryJob({
+          filename: `Wand handle ${i}.gcode`,
+          status: 'completed',
+          startedAt: at(1_000 + i),
+          endedAt: at(1_100 + i),
+        });
+      }
+      const reply = await client.call('server.history.list', { order: 'asc', start: 2, limit: 2 });
+      expect((reply.result as { count: number }).count).toBe(2);
+      const page = await list(client, { order: 'asc', start: 2, limit: 2 });
+      expect(page.map((job) => job.filename)).toEqual([
+        'Wand handle 2.gcode',
+        'Wand handle 3.gcode',
+      ]);
+    });
+
+    it('a job started here carries the simulator clock, and ends with it', async () => {
+      const { sim, client } = await setup();
+      await identify(client);
+      sim.setTime(at(5_000));
+      sim.files.put('wand.gcode', new Uint8Array(1));
+      sim.startPrint('wand.gcode');
+      expect(await list(client, {})).toMatchObject([
+        { status: 'in_progress', start_time: 5_000, end_time: null },
+      ]);
+      sim.tick(30);
+      sim.finishPrint('complete');
+      expect(await list(client, {})).toMatchObject([
+        { status: 'completed', start_time: 5_000, end_time: 5_030 },
+      ]);
+    });
+
+    it('a simulator without history answers -32601 and leaves the component out', async () => {
+      sim = await MoonrakerSim.start({ apiKey: 'cat-key', history: false });
+      const client = await TestClient.open(sim);
+      clients.push(client);
+      await identify(client);
+      expect((await client.call('server.history.list', {})).error?.code).toBe(-32601);
+      const info = await client.call('server.info');
+      expect((info.result as { components: string[] }).components).not.toContain('history');
+    });
+  });
+
   it('serves the temperature store, built from the live state unless set', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });

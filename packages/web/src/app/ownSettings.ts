@@ -30,6 +30,18 @@ export const LIGHT_SETTING_KEYS = [
   'lightColour',
 ] as const satisfies readonly SettingKey[];
 export type LightSettingKey = (typeof LIGHT_SETTING_KEYS)[number];
+/** The service file settings (M2c): which files a printer holds, and how their pictures are drawn. */
+export const SERVICE_SETTING_KEYS = [
+  'serviceFileCleared',
+  'serviceFileAllRejected',
+  'serviceFileSomeRejected',
+  'serviceFileRepeat',
+  'serviceFileSpoolReplaced',
+  'serviceFileRepair',
+  'serviceThumbnails',
+  'serviceThumbnailStyle',
+] as const satisfies readonly SettingKey[];
+export type ServiceSettingKey = (typeof SERVICE_SETTING_KEYS)[number];
 /** The settings a model, a profile and a printer may set for themselves. */
 export type OwnSettingKey =
   | 'coolingMin'
@@ -43,7 +55,8 @@ export type OwnSettingKey =
   | 'printerFileNamesUtf8'
   | 'printerPathPrefix'
   | BedSettingKey
-  | LightSettingKey;
+  | LightSettingKey
+  | ServiceSettingKey;
 /** A model's, a profile's or a printer's own values; null inherits. */
 export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
 /** The levels a form sets its own values at. */
@@ -66,6 +79,7 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'printerPathPrefix',
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
+  ...SERVICE_SETTING_KEYS,
 ];
 
 export function printerSettingsKey(id: string) {

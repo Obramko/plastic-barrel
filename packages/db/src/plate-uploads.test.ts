@@ -55,6 +55,7 @@ const ANALYSIS: GcodeAnalysis = {
   objects: [{ name: 'handle_1', outline: [[1, 2]] }],
   idexMode: null,
   thumbnail: { width: 300, height: 300, mediaType: 'image/png', bytes: new Uint8Array(PNG) },
+  thumbnailSizes: [{ width: 300, height: 300, format: 'PNG' }],
 };
 
 beforeAll(async () => {

@@ -4,6 +4,7 @@
  */
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { createBot } from './bot.ts';
+import { notifierOutbox, waitingRunsOf } from './clear-buttons.ts';
 import { setChatMenus, setCommandMenus } from './commands.ts';
 import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
 import { EventsClient } from './events-client.ts';
@@ -66,12 +67,18 @@ const bot = createBot({
   client,
   links,
   onOnMyWayChange: () => reminders.refresh(),
+  // The notifier sent the messages with the clear and spool buttons, so it takes them off.
+  buttons: {
+    show: (address, messageId, id, rows) => notifier.show(address, messageId, id, rows),
+    finish: (address, messageId, id, done) => notifier.finish(address, messageId, id, done),
+  },
   onError: (error) => log('command failed', error),
 });
 const notifier = new Notifier({
   links,
-  send: (address, text) => bot.api.sendMessage(address, text),
-  edit: (address, messageId, text) => bot.api.editMessageText(address, messageId, text),
+  ...notifierOutbox(bot.api),
+  waitingRuns: waitingRunsOf(client),
+  ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
   onError: (error) => log('could not send a notification', error),
 });
 const reminders = new VisitReminders({

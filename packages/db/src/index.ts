@@ -205,6 +205,7 @@ export {
 } from './schedules.ts';
 export { decryptSecret, encryptSecret, secretKeyFromEnv } from './secrets.ts';
 export {
+  fillOverrides,
   type OverrideLevel,
   type PrinterSettingChanges,
   SettingsRepository,

@@ -2,7 +2,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, SERVICE_DEFAULTS, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterPathLine } from '../printer/PrinterPathLine.tsx';
 import { FilesSettings, type FilesSettingsProps } from './FilesSettings.tsx';
@@ -23,6 +23,7 @@ const FARM = {
   gcodeCompressLevel: 3,
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
+  ...SERVICE_DEFAULTS,
 } as unknown as FilesSettingsProps['farm'];
 
 function open() {

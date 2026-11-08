@@ -167,8 +167,16 @@ describe('print jobs', () => {
     await client.call('printer.print.start', { filename: 'b.gcode' });
     const answer = await client.call('server.history.list', { limit: 1 });
     expect(answer.result).toEqual({
-      count: 2,
-      jobs: [{ job_id: '000002', filename: 'b.gcode', status: 'in_progress' }],
+      count: 1,
+      jobs: [
+        {
+          job_id: '000002',
+          filename: 'b.gcode',
+          status: 'in_progress',
+          start_time: expect.any(Number),
+          end_time: null,
+        },
+      ],
     });
   });
 

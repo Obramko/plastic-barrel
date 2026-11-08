@@ -29,7 +29,15 @@ export interface NewRun {
   allocation: AllocationLine[];
   slots: RunSlot[];
   overrides: RunOverrides;
+  /** When the print began; the run is created at this time. */
   at: Date;
+  /** Moonraker's id of the job, when it is known. */
+  jobId?: string;
+  /**
+   * A run made from a job that has ended already, as a history shows it: the run is created ended,
+   * with this outcome, and never open.
+   */
+  ended?: { outcome: RunOutcome; reason?: string; at: Date };
 }
 
 /** A run with the names a screen shows beside its ids. */
@@ -79,11 +87,18 @@ export class PrintRunRepository {
             source: input.source,
             started_by: input.startedBy,
             path: input.path,
-            state: input.state,
+            state: input.ended === undefined ? input.state : 'ended',
             yields: JSON.stringify(input.yields),
             overrides: JSON.stringify(input.overrides),
-            reached_at: JSON.stringify({ [input.state]: input.at.toISOString() }),
+            reached_at: JSON.stringify({
+              [input.state]: input.at.toISOString(),
+              ...(input.ended === undefined ? {} : { ended: input.ended.at.toISOString() }),
+            }),
             created_at: input.at,
+            ...(input.jobId === undefined ? {} : { job_id: input.jobId }),
+            ...(input.ended === undefined
+              ? {}
+              : { outcome: input.ended.outcome, reason: input.ended.reason ?? null }),
           })
           .returning('id')
           .executeTakeFirstOrThrow();
@@ -359,11 +374,39 @@ export class PrintRunRepository {
   async settle<T>(
     id: string,
     at: Date,
-    record: { rejects?: Record<string, number>; details?: RunDetails },
+    record: { rejects?: Record<string, number>; details?: RunDetails | null },
     land: (trx: Transaction<Database>) => Promise<T>,
+  ): Promise<{ landed: T } | null> {
+    return this.settleFrom(id, at, async () => ({ record, land }));
+  }
+
+  /**
+   * Like `settle`, for a settlement that depends on the run: the run is read after its row is
+   * locked and `decide` works out what to record and land from that read, so a change that
+   * committed meanwhile (a bind that gave the run its parts and rejects) is not lost. Answers null
+   * for a run that does not exist or has settled already; `decide` runs only for a run that waits.
+   */
+  async settleFrom<T>(
+    id: string,
+    at: Date,
+    decide: (
+      run: PrintRun,
+      trx: Transaction<Database>,
+    ) => Promise<{
+      record: { rejects?: Record<string, number>; details?: RunDetails | null };
+      land: (trx: Transaction<Database>) => Promise<T>;
+    }>,
   ): Promise<{ landed: T } | null> {
     return this.#db.transaction().execute(async (trx) => {
       // The row stays locked to the end, so a second settle waits here and then finds it settled.
+      const row = await trx
+        .selectFrom('print_runs')
+        .select('settled_at')
+        .where('id', '=', id)
+        .forNoKeyUpdate()
+        .executeTakeFirst();
+      if (row === undefined || row.settled_at !== null) return null;
+      const { record, land } = await decide(await this.#readOrThrow(id, trx), trx);
       if (!(await this.markSettled(id, at, trx))) return null;
       if (record.rejects !== undefined) await this.setRejects(id, record.rejects, trx);
       if (record.details !== undefined) await this.setDetails(id, record.details, trx);
@@ -715,11 +758,14 @@ export class PrintRunRepository {
     version: { id: string; yields: Record<string, number>; slots: Array<{ slot: number }> },
   ): Promise<void> {
     await this.#db.transaction().execute(async (trx) => {
-      await trx
+      const updated = await trx
         .updateTable('print_runs')
         .set({ version_id: version.id, source: 'printer', yields: JSON.stringify(version.yields) })
         .where('id', '=', id)
-        .execute();
+        .where('version_id', 'is', null)
+        .executeTakeFirst();
+      // A person bound the run meanwhile: its version stays.
+      if (updated.numUpdatedRows === 0n) return;
       await trx
         .insertInto('print_run_slots')
         .values(
@@ -734,6 +780,85 @@ export class PrintRunRepository {
         .onConflict((oc) => oc.columns(['run_id', 'slot']).doNothing())
         .execute();
     });
+  }
+
+  /**
+   * The other runs of the same file on the same printer that nobody has bound to a version: ended
+   * runs with the same path that began as a file unknown and still have no version, oldest first
+   * (M2c spec 9.1). Empty for a run with no path.
+   */
+  async sameFile(runId: string): Promise<PrintRun[]> {
+    const run = await this.#db
+      .selectFrom('print_runs')
+      .select(['printer_id', 'path'])
+      .where('id', '=', runId)
+      .executeTakeFirst();
+    if (run?.printer_id == null || run.path === null) return [];
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .selectAll()
+      .where('printer_id', '=', run.printer_id)
+      .where('path', '=', run.path)
+      .where('source', '=', 'external')
+      .where('version_id', 'is', null)
+      .where('state', '=', 'ended')
+      .where('id', '<>', runId)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    return this.#withLines(rows);
+  }
+
+  /**
+   * Gives a run that began as a file unknown the version it is, with its yields, one row for each
+   * of the version's slots and the lines its parts land on (M2c spec 9.1), in the caller's
+   * transaction. The run stays `external`: that is how it began. Answers false for a run that has
+   * a version already, and changes nothing.
+   */
+  async bind(
+    id: string,
+    version: { id: string; yields: Record<string, number>; slots: Array<{ slot: number }> },
+    allocation: AllocationLine[],
+    within: Transaction<Database>,
+  ): Promise<boolean> {
+    const updated = await within
+      .updateTable('print_runs')
+      .set({ version_id: version.id, yields: JSON.stringify(version.yields) })
+      .where('id', '=', id)
+      .where('version_id', 'is', null)
+      .executeTakeFirst();
+    if (updated.numUpdatedRows === 0n) return false;
+    if (allocation.length > 0) {
+      await within
+        .insertInto('print_run_allocations')
+        .values(
+          allocation.map((line, position) => ({
+            run_id: id,
+            position,
+            order_id: line.orderId,
+            batch_id: line.batchId,
+            part_id: line.partId,
+            count: line.count,
+          })),
+        )
+        .execute();
+    }
+    if (version.slots.length > 0) {
+      await within
+        .insertInto('print_run_slots')
+        .values(
+          version.slots.map(({ slot }) => ({
+            run_id: id,
+            slot,
+            spool_id: null,
+            filament_id: null,
+            manual: null,
+          })),
+        )
+        .onConflict((oc) => oc.columns(['run_id', 'slot']).doNothing())
+        .execute();
+    }
+    return true;
   }
 
   /** Reads the lines of many runs in three queries. */

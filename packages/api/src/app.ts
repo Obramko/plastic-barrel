@@ -75,12 +75,14 @@ import { PrinterStarts } from './print-start.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { holdAudience } from './recipients.ts';
+import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
 import { catalogRoutes } from './routes/catalog.ts';
+import { channelClearRoutes } from './routes/channel-clear.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { colourRoutes } from './routes/colours.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
@@ -115,6 +117,7 @@ import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
+import { serviceFileRoutes } from './routes/service-files.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
 import { slicerRoutes } from './routes/slicer.ts';
@@ -131,6 +134,7 @@ import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
+import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
@@ -213,6 +217,10 @@ export interface AppDeps {
   onPrintStarts?: (starts: PrinterStarts) => void;
   /** Called with the plate clearing once it runs, for tests that clear as a printer or a bot does. */
   onClearing?: (clearing: PlateClearing) => void;
+  /** Called with the service files once they run, for tests that bring a printer up to date directly. */
+  onServiceFiles?: (serviceFiles: ServiceFiles) => void;
+  /** Hands out the reconciler, for tests that reconcile a printer at a chosen moment. */
+  onReconciler?: (reconciler: Reconciler) => void;
   /**
    * Lifts the private-network limit of WLED over HTTP (`PB_ALLOW_PUBLIC_LIGHT_ADDRESSES`); off by
    * default, and the web interface cannot change it.
@@ -333,7 +341,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const settings = new SettingsService(deps.settings, deps.clock);
   const notificationChanges = new NotificationChanges();
   const accountChanges = new AccountChanges();
-  const catalog = new CatalogService({ ...deps, sources: deps.catalogs ?? [], log: app.log });
+  // An import or a first file fills in the profile's thumbnail sizes, which the service files follow.
+  const profileValuesFilled = () => settings.overridesChanged();
+  const catalog = new CatalogService({
+    ...deps,
+    sources: deps.catalogs ?? [],
+    log: app.log,
+    profileValuesFilled,
+  });
   const connectSpoolman = (target: SpoolmanTarget) => createSpoolmanClient(target);
   const spoolman = createSpoolmanDirectory({
     spoolman: async () => {
@@ -394,6 +409,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     adoptFile: (input) => printerFileService.adopt(input),
     versionAdded: (versionId) => distributions.versionAdded(versionId),
+    profileValuesFilled,
     onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'uploadChanged listener failed'),
   });
   const blocks = new PrintBlocks({
@@ -439,6 +455,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   bedMeasurementRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);
+  serviceFileRoutes(app);
   printBlockRoutes(app, { ...deps, settings, blocks });
   placeRoutes(app, { ...deps, blocks });
   locationRoutes(app, { ...deps, blocks });
@@ -555,6 +572,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   visitRoutes(app, { ...deps, settings, blocks, schedulerInputs });
   visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
   const tracker = new RunTracker({ ...deps, onHookError });
+  // The service files are made further down; until then their names alone tell a job of one.
+  let servicePaths: (printerId: string) => ReadonlyMap<string, unknown> = () => new Map();
+  let ownFile: (printerId: string, path: string) => boolean = () => false;
+  // The dispatcher is made further down too.
+  let heatersOff: (printerId: string) => Promise<void> = async () => {};
+  const reconciler = new Reconciler({
+    ...deps,
+    tracker,
+    servicePaths: (id) => servicePaths(id),
+    ownFile: (id, path) => ownFile(id, path),
+    heatersOff: (id) => heatersOff(id),
+    onHookError,
+  });
+  reconciler.start();
+  deps.onReconciler?.(reconciler);
   await tracker.start();
   const dispatcher = new MoonrakerDispatcher({
     ...deps,
@@ -563,6 +595,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     writesAllowed,
     onHookError,
   });
+  heatersOff = (printerId) => dispatcher.heatersOff(printerId);
   const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
   const printStarts = new PrinterStarts({
     ...deps,
@@ -576,7 +609,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const repeats = new Repeats({ ...deps, printStarts, power, blocks, writesAllowed, spoolman });
   const clearing = new PlateClearing({ ...deps, repeats, onHookError });
   deps.onClearing?.(clearing);
+  const serviceActions = new ServiceActions({
+    ...deps,
+    clearing,
+    settings,
+    onHookError,
+    onRefused: (printerId, reason) =>
+      app.log.warn({ printerId, reason }, 'A service file said the spool was replaced; refused'),
+  });
+  serviceActions.start();
+  const serviceFiles = new ServiceFiles({
+    ...deps,
+    settings,
+    files: printerFileService,
+    writesAllowed,
+    schedule: printSchedule,
+    onError: (error, printerId) =>
+      app.log.warn({ err: error, printerId }, 'Could not bring the service files up to date'),
+  });
+  await serviceFiles.start();
+  servicePaths = (printerId) => serviceFiles.paths(printerId);
+  ownFile = (printerId, path) => serviceFiles.ownFile(printerId, path);
+  deps.onServiceFiles?.(serviceFiles);
   printerRoutes(app, { ...deps, blocks, clearing });
+  channelClearRoutes(app, { ...deps, clearing, settings });
   printStartRoutes(app, {
     ...deps,
     printerFileService,
@@ -595,6 +651,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   distributionRoutes(app, { service: distributions });
   deps.onDistributions?.(distributions, printerFileService);
   app.addHook('onClose', async () => {
+    await serviceFiles.stop();
+    await serviceActions.stop();
     await distributions.stop();
     await printStarts.stop();
     await tracker.stop();

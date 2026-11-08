@@ -66,6 +66,8 @@ import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from '
 import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
 import type { PrinterFileService } from './printer-files.ts';
+import type { Reconciler } from './reconciler.ts';
+import type { ServiceFiles } from './service-files.ts';
 import { createFarmStore } from './store.ts';
 
 /** A WLED controller that is always off and takes every command, so a test calls no address. */
@@ -110,6 +112,9 @@ export interface TestApp {
   readonly printStarts: PrinterStarts;
   /** The running plate clearing, to clear as a printer or a bot does, without a route. */
   readonly clearing: PlateClearing;
+  /** The running service files, to bring a printer's files up to date as a reconnect does. */
+  readonly serviceFiles: ServiceFiles;
+  readonly reconciler: Reconciler;
   /** The app's own distributions and file service. */
   readonly distributionService: PrinterDistributions;
   readonly printerFileService: PrinterFileService;
@@ -194,6 +199,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let lightService: LightService | null = null;
   let printStarts: PrinterStarts | null = null;
   let clearing: PlateClearing | null = null;
+  let serviceFiles: ServiceFiles | null = null;
+  let reconciler: Reconciler | null = null;
   let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
@@ -269,6 +276,12 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     onClearing: (service) => {
       clearing = service;
     },
+    onReconciler: (made) => {
+      reconciler = made;
+    },
+    onServiceFiles: (service) => {
+      serviceFiles = service;
+    },
     onLights: (service) => {
       lightService = service;
     },
@@ -332,6 +345,14 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     get clearing(): PlateClearing {
       if (clearing === null) throw new Error('The plate clearing has not started');
       return clearing;
+    },
+    get reconciler(): Reconciler {
+      if (reconciler === null) throw new Error('The reconciler has not started');
+      return reconciler;
+    },
+    get serviceFiles(): ServiceFiles {
+      if (serviceFiles === null) throw new Error('The service files have not started');
+      return serviceFiles;
     },
     get printStarts(): PrinterStarts {
       if (printStarts === null) throw new Error('The print starts have not started');

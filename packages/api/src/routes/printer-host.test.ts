@@ -18,6 +18,8 @@ async function until(what: string, condition: () => boolean): Promise<void> {
 
 beforeAll(async () => {
   t = await createTestApp();
+  // The Repair service file is on by default; these tests count what lies on the printer.
+  await t.settings.setFarm({ serviceFileRepair: 'off' }, t.clock.now());
   sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
   sim.setConfigFiles({
     'printer.cfg': '[printer]\nkinematics: corexy\n',

@@ -1,4 +1,4 @@
-import { ChevronRight, MisuseOutline } from '@carbon/icons-react';
+import { ChevronRight, Link as LinkIcon, MisuseOutline } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
 import { DetailsMark } from './NeedsDetails.tsx';
 import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
@@ -48,6 +49,7 @@ function RunRow({
   const me = useMe().data;
   const decide = me != null && can(me, 'prints.reject');
   const [changing, setChanging] = useState(false);
+  const [binding, setBinding] = useState(false);
   const name = run.path?.slice(run.path.lastIndexOf('/') + 1) ?? '';
   const plateName = run.plate?.name ?? '';
   const versionNumber = run.plate?.versionNumber ?? 0;
@@ -67,7 +69,7 @@ function RunRow({
     run.plate === null ? t`${name}, no plate` : t`${plateName}, version ${versionNumber}`;
   return (
     <li
-      className={`grid gap-x-4 gap-y-0.5 border-rule border-t py-2 first:border-t-0 ${decide ? 'desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_10.5rem]' : 'desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]'}`}
+      className={`grid gap-x-4 gap-y-0.5 border-rule border-t py-2 first:border-t-0 ${decide ? 'desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_13.5rem]' : 'desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]'}`}
     >
       <span className="flex min-w-0 flex-col">
         <span className="[overflow-wrap:anywhere] font-medium">
@@ -110,6 +112,18 @@ function RunRow({
           </span>
         )}
       </span>
+      {decide && canBind(run) && (
+        <span className="flex items-start desk:justify-end">
+          <Button
+            className="w-full"
+            aria-label={t`Bind to a plate: ${name}, ${when}`}
+            onPress={() => setBinding(true)}
+          >
+            <LinkIcon size={16} aria-hidden="true" />
+            <Trans>Bind to a plate</Trans>
+          </Button>
+        </span>
+      )}
       {decide && canChangeRejects(run) && (
         <span className="flex items-start desk:justify-end">
           <Button
@@ -132,6 +146,7 @@ function RunRow({
         </span>
       )}
       {changing && <ChangeRejectsDialog run={run} onClose={() => setChanging(false)} />}
+      {binding && <BindRunDialog run={run} onClose={() => setBinding(false)} />}
     </li>
   );
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   type Clock,
   effectiveSettings,
@@ -11,8 +12,11 @@ import {
   PrinterUploadError,
   pathTokens,
   placeFile,
+  placeServiceFile,
   printerPath,
   resolvePrinterSettings,
+  type ServiceAction,
+  type ServicePlacement,
   sameEntry,
   templateHasVersion,
   transliterate,
@@ -250,6 +254,82 @@ export class PrinterFileService {
   ): Promise<{ path: string; uploaded: boolean }> {
     await this.#checkWrites(printerId);
     return this.#put(printerId, versionId, signal, () => true, onProgress);
+  }
+
+  /**
+   * Puts a service file in the printer's `gcodes` root (M2c spec 5.1) and records it with its action.
+   * The manager only replaces a file it recorded as this action's and that is still as it left it:
+   * any other file at the name stays (`taken`), and a file a job prints now waits (`busy`).
+   */
+  async putServiceFile(
+    printerId: string,
+    file: { action: ServiceAction; name: string; bytes: Uint8Array },
+  ): Promise<ServicePlacement['kind']> {
+    await this.#checkWrites(printerId);
+    const adapter = await this.#writer(printerId);
+    const { action, name, bytes } = file;
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const signal = new AbortController().signal;
+    return this.#oneAtATime(printerId, name, () =>
+      this.#turns.run(signal, async () => {
+        const placement = placeServiceFile({
+          name,
+          action,
+          sha256,
+          listing: await this.#listing(adapter, [name]),
+          records: await this.#deps.printerFiles.forPrinter(printerId),
+          busyPaths: await this.#busyPaths(printerId),
+        });
+        if (placement.kind !== 'upload') return placement.kind;
+        const entry = await (adapter.uploadGcode?.({
+          path: placement.path,
+          open: async function* () {
+            yield bytes;
+          },
+          sizeBytes: bytes.byteLength,
+          sha256,
+          signal,
+        }) ?? Promise.reject(new PrinterUploadError('unavailable', 'This printer takes no files')));
+        await this.#record(printerId, {
+          path: entry.path,
+          versionId: null,
+          plateId: null,
+          sha256,
+          sizeBytes: entry.sizeBytes,
+          modifiedAt: entry.modifiedAt,
+          origin: 'uploaded',
+          serviceAction: action,
+        });
+        return 'upload';
+      }),
+    );
+  }
+
+  /**
+   * Takes a service file the manager put on the printer off it. A file that changed since (a person
+   * put another there) is not the manager's any more: it stays, and the record goes. A file a job
+   * prints now stays for later. `removed` also covers a file that was gone already.
+   */
+  async removeServiceFile(printerId: string, path: string): Promise<'removed' | 'kept' | 'busy'> {
+    await this.#checkWrites(printerId);
+    const adapter = await this.#writer(printerId);
+    return this.#oneAtATime(printerId, path, async () => {
+      const records = await this.#deps.printerFiles.forPrinter(printerId);
+      const record = records.find((candidate) => candidate.path === path);
+      if (record?.serviceAction == null) return 'kept';
+      const entry = (await this.#listing(adapter, [path])).find((e) => e.path === path);
+      if (entry === undefined || !sameEntry(record, entry)) {
+        await this.#deps.printerFiles.forget(printerId, path);
+        return entry === undefined ? 'removed' : 'kept';
+      }
+      if ((await this.#busyPaths(printerId)).has(path)) return 'busy';
+      if (adapter.deleteGcode === undefined) {
+        throw new PrinterUploadError('unavailable', 'This printer does not delete files');
+      }
+      await adapter.deleteGcode(path, await this.#deps.printerFiles.paths(printerId));
+      await this.#deps.printerFiles.forget(printerId, path);
+      return 'removed';
+    });
   }
 
   /** Records a file imported from the printer as the version's, while it is still that file (R16). */

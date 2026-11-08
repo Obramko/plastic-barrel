@@ -229,6 +229,148 @@ describe('UploadService', () => {
     expect((await t.plates.list()).filter((p) => p.name === 'Twice wand x4')).toHaveLength(1);
   });
 
+  describe('the thumbnail sizes of a profile', () => {
+    /** A profile of its own with the filament profile the wand file names. */
+    async function freshProfile(name: string): Promise<string> {
+      const model = await t.models.getProfile(catTower);
+      const created = await t.models.createProfile({ modelId: model?.modelId ?? '', name });
+      await t.colours.createProfile({
+        name: 'Cat PLA Black',
+        printerProfileId: created.id,
+        material: 'PLA',
+      });
+      return created.id;
+    }
+
+    async function confirmOn(profile: string, bytes: Buffer, plateName: string): Promise<void> {
+      const received = await uploads.receive(await store(bytes), {
+        name: `${plateName}.gcode`,
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      });
+      if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+      const input = await confirmWand(plateName);
+      const black = (await t.colours.listProfiles({ printerProfileId: profile })).find(
+        (found) => found.name === 'Cat PLA Black',
+      );
+      await uploads.confirm(
+        received.upload.id,
+        {
+          ...input,
+          profileId: profile,
+          slots: input.slots.map((slot) => ({ ...slot, filamentProfileId: black?.id ?? '' })),
+        },
+        mittens,
+      );
+    }
+
+    const sizesOf = async (profile: string) =>
+      (await t.settings.overrides('profile', profile)).serviceThumbnails;
+
+    it('the first confirmed file of a profile fills its sizes', async () => {
+      const profile = await freshProfile('Cat Tower 0.5');
+      expect(await sizesOf(profile)).toBeUndefined();
+      await confirmOn(profile, resliced(WAND, 'sizes one'), 'Sizes wand x4');
+      // The wand file carries a 48 pixel and a 300 pixel PNG thumbnail.
+      expect(await sizesOf(profile)).toBe('48x48/PNG,300x300/PNG');
+    });
+
+    it('a second file does not change them', async () => {
+      const profile = await freshProfile('Cat Tower 0.55');
+      await confirmOn(profile, resliced(WAND, 'sizes two'), 'Sizes wand two x4');
+      const other = Buffer.from(
+        resliced(WAND, 'sizes three')
+          .toString('utf8')
+          .replace('thumbnail begin 48x48', 'thumbnail_QOI begin 16x16'),
+      );
+      await confirmOn(profile, other, 'Sizes wand three x4');
+      expect(await sizesOf(profile)).toBe('48x48/PNG,300x300/PNG');
+    });
+
+    it('tells the settings listeners that a profile was filled in', async () => {
+      const profile = await freshProfile('Cat Tower 0.7');
+      let told = 0;
+      const listening = new UploadService({
+        ...t,
+        profileValuesFilled: () => {
+          told += 1;
+        },
+      });
+      const received = await listening.receive(await store(resliced(WAND, 'sizes five')), {
+        name: 'Sizes wand five x4.gcode',
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      });
+      if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+      const input = await confirmWand('Sizes wand five x4');
+      const black = (await t.colours.listProfiles({ printerProfileId: profile })).find(
+        (found) => found.name === 'Cat PLA Black',
+      );
+      await listening.confirm(
+        received.upload.id,
+        {
+          ...input,
+          profileId: profile,
+          slots: input.slots.map((slot) => ({ ...slot, filamentProfileId: black?.id ?? '' })),
+        },
+        mittens,
+      );
+      expect(told).toBe(1);
+    });
+
+    it('does not tell the listeners when the profile already had its sizes', async () => {
+      const profile = await freshProfile('Cat Tower 0.75');
+      await t.settings.setOverrides(
+        'profile',
+        profile,
+        { serviceThumbnails: '32x32/PNG' },
+        t.clock.now(),
+      );
+      let told = 0;
+      const listening = new UploadService({
+        ...t,
+        profileValuesFilled: () => {
+          told += 1;
+        },
+      });
+      const received = await listening.receive(await store(resliced(WAND, 'sizes six')), {
+        name: 'Sizes wand six x4.gcode',
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      });
+      if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+      const input = await confirmWand('Sizes wand six x4');
+      const black = (await t.colours.listProfiles({ printerProfileId: profile })).find(
+        (found) => found.name === 'Cat PLA Black',
+      );
+      await listening.confirm(
+        received.upload.id,
+        {
+          ...input,
+          profileId: profile,
+          slots: input.slots.map((slot) => ({ ...slot, filamentProfileId: black?.id ?? '' })),
+        },
+        mittens,
+      );
+      expect(told).toBe(0);
+    });
+
+    it('a value a person set stays', async () => {
+      const profile = await freshProfile('Cat Tower 0.65');
+      await t.settings.setOverrides(
+        'profile',
+        profile,
+        { serviceThumbnails: '32x32/PNG' },
+        t.clock.now(),
+      );
+      await confirmOn(profile, resliced(WAND, 'sizes four'), 'Sizes wand four x4');
+      expect(await sizesOf(profile)).toBe('32x32/PNG');
+    });
+  });
+
   it('a slicer upload that matches the newest version becomes the next version with copied maps and a notification', async () => {
     const first = await uploads.receive(await store(resliced(WAND, 'auto 1')), {
       name: 'Auto wand x4.gcode',

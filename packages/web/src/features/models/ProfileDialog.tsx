@@ -25,6 +25,11 @@ import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
 import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
+import {
+  ServiceFilesSettings,
+  serviceSizesRefused,
+  useFarmLanguage,
+} from '../settings/ServiceFilesSettings.tsx';
 import { type BedDraft, bedOf, draftOf } from './bedDraft.ts';
 import { LightsBlock } from './LightsBlock.tsx';
 import { BedFields } from './ModelDialog.tsx';
@@ -77,6 +82,7 @@ function ProfileForm({
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
+  const language = useFarmLanguage();
   const firstVariant = model.variants[0] ?? '';
   const [variant, setVariant] = useState(profile?.variant ?? firstVariant);
   const [nozzles, setNozzles] = useState(
@@ -110,6 +116,8 @@ function ProfileForm({
 
   /** Adds or changes the profile; resolves to whether the server took it. */
   async function save(): Promise<boolean> {
+    // The sizes field says what is wrong with its value; nothing goes to the server until it is fixed.
+    if (own !== null && serviceSizesRefused(own)) return false;
     const sizes = diameters(nozzles);
     if (sizes === null) {
       setError(t`Write each nozzle diameter in millimetres, such as 0.4.`);
@@ -177,7 +185,7 @@ function ProfileForm({
     <>
       <Form
         ref={formRef}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-4 [&>:not([data-wide])]:max-w-108"
         onSubmit={(event) => {
           event.preventDefault();
           void save().then((saved) => saved && onDone());
@@ -262,6 +270,13 @@ function ProfileForm({
                 onChange={setOwn}
               />
             </FieldGroup>
+            <ServiceFilesSettings
+              level="profile"
+              values={own}
+              inherited={inheritedValues(levels, 'profile')}
+              language={language}
+              onChange={(changes) => setOwn({ ...own, ...changes })}
+            />
             <MaintenanceGroup>
               <BedLevelSettings
                 level="profile"
@@ -292,7 +307,7 @@ function ProfileForm({
           />
         )}
         {error !== null && <Alert tone="error">{error}</Alert>}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div data-wide className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>
             <Trans>Cancel</Trans>
           </Button>
@@ -350,6 +365,7 @@ export function ProfileDialog({
   return (
     <Modal
       title={profile === null ? t`Add a profile to ${modelName}` : t`Change ${name}`}
+      wide
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) onClose();

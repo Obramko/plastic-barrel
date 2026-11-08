@@ -44,13 +44,16 @@ approved on 7 November.
 
 `s1-farm`, `s1-profile`, `s1-repeat-marks` (uk and en sheets).
 
-- Farm settings > Files > "Service files": five files with picture, file name, what it does and a switch with its
+- Farm settings > Files > "Service files": six files with picture, file name, what it does and a switch with its
   levels; thumbnail sizes and style; the macros with "Copy". The profile shows the same settings with examples at
   its own sizes.
 - Question 4: the mark of "Cleared, repeat": a tick inside a loop arrow (A, recommended), a tick with a small loop
   (B), a tick and a play triangle (C). A. **[owner]**
 - File names: `Знято.gcode`, `Усе в брак.gcode`, `Частковий брак.gcode`, `Знято, повтор.gcode`,
   `Котушку замінено.gcode`. **[default, owner to confirm]**
+- The sixth file, Repair (`Ремонт.gcode`), was added on 8 November after the frames were drawn, so the frames
+  show five. Its picture is a wrench on a grey ground; it puts the printer out of service and is on by default.
+  **[owner]**
 
 ## O3. External and recovered runs (task 8.2, Part 2)
 

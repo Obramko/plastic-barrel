@@ -389,4 +389,19 @@ describe('starting a print', () => {
     const line = stepLine({ kind: 'set_heater', heater: 'heater_bed', targetC: 121 });
     expect(() => guard.gcode([line], tiger)).toThrow(WriteRefusedError);
   });
+
+  it('a delete takes a recorded path under gcodes and nothing else', () => {
+    const recorded = new Set(['Cleared.gcode']);
+    expect(() => guard.remove('Cleared.gcode', recorded)).not.toThrow();
+    expect(() => guard.remove('wand.gcode', recorded)).toThrow(WriteRefusedError);
+    expect(() => guard.remove('../printer.cfg', new Set(['../printer.cfg']))).toThrow(
+      WriteRefusedError,
+    );
+  });
+
+  it('server.files.delete_file is refused as a plain call', () => {
+    expect(() => guard.rpc('server.files.delete_file', { path: 'gcodes/a.gcode' })).toThrow(
+      WriteRefusedError,
+    );
+  });
 });

@@ -480,6 +480,7 @@ erDiagram
     timestamptz modified_at
     timestamptz uploaded_at
     text origin
+    text service_action
   }
   printer_log {
     uuid id PK
@@ -1800,12 +1801,14 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 | `size_bytes` | `bigint` | no |  | The size the printer reported. |
 | `modified_at` | `timestamp with time zone` | no |  | The modification time the printer reported; a file that differs from it counts as a person’s. |
 | `uploaded_at` | `timestamp with time zone` | no |  | When the manager recorded the file. |
-| `origin` | `text` | no | `'uploaded'::text` | uploaded when the manager put the file there, adopted when it took over a file already on the printer. |
+| `origin` | `text` | no | `'uploaded'::text` | uploaded when the manager put the file there, adopted when it took over a file already on the printer, bound when a person said an external print of the file is that version. The manager never saw a bound file’s bytes, so its sha256 is empty. |
+| `service_action` | `text` | yes |  | The action of a service file the manager put on the printer: cleared, cleared_all_rejected, cleared_some_rejected, cleared_repeat, spool_replaced or repair. Printing the file clears the plate, notes the spool change or puts the printer out of service, and is no print. Null for a file of a plate version. |
 
 - Primary key: `printer_id`, `path`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
-- Check: `CHECK ((origin = ANY (ARRAY['uploaded'::text, 'adopted'::text])))`
+- Check: `CHECK ((origin = ANY (ARRAY['uploaded'::text, 'adopted'::text, 'bound'::text])))`
+- Check: `CHECK ((service_action = ANY (ARRAY['cleared'::text, 'cleared_all_rejected'::text, 'cleared_some_rejected'::text, 'cleared_repeat'::text, 'spool_replaced'::text, 'repair'::text])))`
 
 ## printer_log
 

@@ -60,6 +60,12 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `no_details_mark` | 409 | The run carries no `details` mark, so there is nothing to confirm or finish. |
 | `run_has_no_details` | 409 | A run ticked for a recount waits for no details, so it cannot take part in it. Nothing was changed. |
 | `recount_row_invalid` | 400 | A recount row names a part or filament no ticked run yields, counts more good or rejected parts than were printed, disagrees with itself or is given twice. Nothing was changed; the message names the row. |
+| `run_has_version` | 409 | `POST /api/print-runs/{id}/bind` (or its options) on a run that has a plate version already. Binding is for external prints only, and only once. |
+| `run_not_external` | 409 | A run the manager started was asked to be bound to a plate. Only a print the manager did not start can be. |
+| `run_not_ended` | 409 | A run named in `alsoRunIds` of a bind still prints. Only ended runs are bound along with another. |
+| `run_not_same_file` | 400 | A run named in `alsoRunIds` of a bind is of another file or another printer than the run being bound. Nothing was changed. |
+| `plate_profile_mismatch` | 409 | `POST /api/print-runs/{id}/bind` with a version of a plate made for another printer profile than the run's printer has. `GET /api/print-runs/{id}/bind-options` lists only the plates of the printer's profile. Nothing was changed. |
+| `allocation_invalid` | 400 | The allocation of a bind does not give each part of the version exactly what one print yields, or names another part. Nothing was changed. |
 | `printer_has_blocks` | 409 | An archived printer cannot be deleted while an open print block is set on it. Lift the block first. |
 | `printer_folder_self` | 409 | A printer cannot take its files from its own folder. |
 | `printer_folder_gone` | 409 | The printer named for `filesFromPrinterId` is not on the farm. |

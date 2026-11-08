@@ -319,6 +319,8 @@ export interface Settings {
   serviceFileRepeat: OnOff;
   /** Whether a printer gets the service file that tells the manager a spool was replaced (M2c). */
   serviceFileSpoolReplaced: OnOff;
+  /** Whether a printer gets the service file that puts it out of service; on unless switched off (M2c). */
+  serviceFileRepair: OnOff;
   /**
    * The thumbnails a service file carries, in Orca's form: `WxH/FORMAT` items separated by commas,
    * each side from 1 to 1024 pixels (M2c ruling R11).
@@ -403,6 +405,7 @@ export type PrinterSettingKey =
   | 'serviceFileSomeRejected'
   | 'serviceFileRepeat'
   | 'serviceFileSpoolReplaced'
+  | 'serviceFileRepair'
   | 'serviceThumbnails'
   | 'serviceThumbnailStyle';
 export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
@@ -864,6 +867,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'off',
     scopes: CATALOG,
   },
+  serviceFileRepair: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: CATALOG },
   serviceThumbnails: {
     type: { kind: 'text', maxLength: 200, check: checkThumbnailList },
     default: '32x32/PNG,300x300/PNG',

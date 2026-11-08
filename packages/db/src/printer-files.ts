@@ -1,4 +1,4 @@
-import type { PrinterFileRecord } from '@plastic-barrel/core';
+import type { PrinterFileRecord, ServiceAction } from '@plastic-barrel/core';
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
@@ -17,8 +17,10 @@ export async function copyFileRecords(
 ): Promise<void> {
   await sql`
     insert into printer_files
-      (printer_id, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin)
-    select ${to}::uuid, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin
+      (printer_id, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin,
+       service_action)
+    select ${to}::uuid, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin,
+      service_action
     from printer_files
     where printer_id = ${from}
     on conflict (printer_id, path) do update set
@@ -27,7 +29,8 @@ export async function copyFileRecords(
       size_bytes = excluded.size_bytes,
       modified_at = excluded.modified_at,
       uploaded_at = excluded.uploaded_at,
-      origin = excluded.origin
+      origin = excluded.origin,
+      service_action = excluded.service_action
     where excluded.modified_at > printer_files.modified_at
   `.execute(trx);
 }
@@ -55,6 +58,7 @@ export class PrinterFileRepository {
         'file.size_bytes',
         'file.modified_at',
         'file.origin',
+        'file.service_action',
       ])
       .where('file.printer_id', '=', folderOwner(printerId))
       .orderBy('file.path')
@@ -67,6 +71,9 @@ export class PrinterFileRepository {
       sizeBytes: Number(row.size_bytes),
       modifiedAt: row.modified_at,
       origin: row.origin as PrinterFileRecord['origin'],
+      ...(row.service_action === null
+        ? {}
+        : { serviceAction: row.service_action as ServiceAction }),
     }));
   }
 
@@ -89,6 +96,7 @@ export class PrinterFileRepository {
       modified_at: record.modifiedAt,
       uploaded_at: uploadedAt,
       origin: record.origin,
+      service_action: record.serviceAction ?? null,
     };
     await this.#db
       .insertInto('printer_files')

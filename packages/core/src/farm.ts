@@ -92,6 +92,11 @@ import {
 } from './printer.ts';
 import { announcedVersion } from './printing/gcode-mark.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
+import {
+  actionFromConsole,
+  type ServiceAction,
+  serviceActionNamed,
+} from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
 import type { PrinterChain } from './scheduler/blocks.ts';
@@ -332,6 +337,12 @@ export interface FarmDeps {
    * outside the scheduler against its source (spec 4.4.3).
    */
   observeSnapshot?: (printerId: string, snapshot: PrinterSnapshot) => void;
+  /**
+   * The service files the manager put on a printer, by path under `gcodes` (M2c ruling R9). A job of
+   * such a file is no print: it leaves no plate waiting, latches no check, and raises `serviceAction`
+   * once when it starts printing. Must answer at once; none by default.
+   */
+  servicePaths?: (printerId: string) => ReadonlyMap<string, ServiceAction>;
 }
 
 const DEFAULT_HOLD_CHECK_MS = 15_000;
@@ -573,6 +584,18 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
 export class FarmRuntime {
   readonly #deps: FarmDeps;
   #observeSnapshot: FarmDeps['observeSnapshot'];
+  #servicePaths: FarmDeps['servicePaths'];
+  #ownFile: ((printerId: string, path: string) => boolean) | undefined;
+  /**
+   * The service job of each printer: the file of the last one seen, while the printer still reports
+   * that job, the state it showed last (which says whether its action was raised already), and
+   * whether a live snapshot came before the one in hand. Kept apart from the printer's entry, which
+   * a refresh replaces.
+   */
+  readonly #serviceJobs = new Map<
+    string,
+    { file: string | null; last: JobState | null; watching: boolean }
+  >();
   readonly #entries = new Map<string, Entry>();
   /** Spools "spool replaced" is making active right now, so no second printer gets them. */
   readonly #spoolsBeingHanded = new Set<string>();
@@ -608,6 +631,7 @@ export class FarmRuntime {
   constructor(deps: FarmDeps) {
     this.#deps = deps;
     this.#observeSnapshot = deps.observeSnapshot;
+    this.#servicePaths = deps.servicePaths;
     this.#onHookError = deps.onHookError;
   }
 
@@ -728,6 +752,19 @@ export class FarmRuntime {
   /** Who hears every snapshot from now on, in the place of `FarmDeps.observeSnapshot`. */
   setSnapshotObserver(observer: (printerId: string, snapshot: PrinterSnapshot) => void): void {
     this.#observeSnapshot = observer;
+  }
+
+  /**
+   * Which files are service files from now on, in the place of `FarmDeps.servicePaths`. `ownFile`
+   * says whether a file at a path is a person's own (a plate's file the manager recorded, not a
+   * service file): a file named like a service file is no service job then.
+   */
+  setServicePaths(
+    paths: (printerId: string) => ReadonlyMap<string, ServiceAction>,
+    ownFile?: (printerId: string, path: string) => boolean,
+  ): void {
+    this.#servicePaths = paths;
+    this.#ownFile = ownFile;
   }
 
   /** What the printer's host has reported about itself, or null for an unknown printer. */
@@ -1020,6 +1057,18 @@ export class FarmRuntime {
     by: string | null = null,
     said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
   ): Promise<PrinterView[]> {
+    return (await this.clearPlatesCounted(ids, by, said)).views;
+  }
+
+  /**
+   * Clears plates as `clearPlates` does, and also says which of the printers had a plate waiting
+   * that this call cleared: a plate somebody cleared first is not among them.
+   */
+  async clearPlatesCounted(
+    ids: string[],
+    by: string | null = null,
+    said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
+  ): Promise<{ views: PrinterView[]; cleared: string[] }> {
     const inUse = ids.flatMap((id) => {
       const entry = this.#entries.get(id);
       return entry !== undefined && plateInUse(entry.snapshot)
@@ -1050,7 +1099,7 @@ export class FarmRuntime {
         (error, tap) => this.#hookError(error, tap),
       );
     }
-    return views;
+    return { views, cleared: waiting };
   }
 
   /**
@@ -1797,6 +1846,16 @@ export class FarmRuntime {
         } else if (event.type === 'bed_mesh') {
           await this.#onBedMesh(entry, event.reading);
         } else if (event.type === 'console') {
+          const action = actionFromConsole(event.line);
+          if (action !== null) {
+            // Not awaited: acting on a plate runs on this printer's queue, which this event holds.
+            void callSafely(
+              this.#deps.hooks.serviceAction,
+              { printerId: entry.printer.id, action, by: null },
+              (error, tap) => this.#hookError(error, tap),
+            );
+            return;
+          }
           const versionId = announcedVersion(event.line);
           if (versionId === null) return;
           const announcement = { printerId: entry.printer.id, versionId };
@@ -1832,7 +1891,86 @@ export class FarmRuntime {
     await entry.adapter.stop();
   }
 
-  async #onSnapshot(entry: Entry, snapshot: PrinterSnapshot): Promise<void> {
+  /**
+   * Takes a service job out of a snapshot (M2c ruling R9): the job a service file runs is no print,
+   * so the printer stays as it was before it: a plate that waited waits on, nothing is latched and
+   * no run follows it. Returns the snapshot to work with and the action to raise: the action of a
+   * service file that has just started printing, or that is seen finished in a live transition
+   * (a second-long job can end between two snapshots); null otherwise.
+   */
+  #withoutServiceJob(
+    entry: Entry,
+    snapshot: PrinterSnapshot,
+  ): { snapshot: PrinterSnapshot; raise: ServiceAction | null } {
+    const { job } = snapshot;
+    // The job of an offline printer is what it last reported, and hides in the same way.
+    const live = snapshot.connection === 'online' && snapshot.klippy === 'ready';
+    const seen = this.#serviceJobs.get(entry.printer.id) ?? {
+      file: null,
+      last: null,
+      watching: false,
+    };
+    this.#serviceJobs.set(entry.printer.id, seen);
+    // Whether a live snapshot came before this one on the same connection. The first one after a
+    // connect or a restart shows whatever job the printer last had, which is stale news.
+    const watching = seen.watching;
+    seen.watching = live;
+    const name = job.state === 'standby' ? null : job.filename;
+    const running = job.state === 'printing' || job.state === 'paused';
+    let action = name === null ? undefined : this.#servicePaths?.(entry.printer.id).get(name);
+    if (
+      action === undefined &&
+      name !== null &&
+      !running &&
+      !watching &&
+      this.#ownFile?.(entry.printer.id, name) !== true
+    ) {
+      // After a restart the records may not name a file any more (switched off, renamed with the
+      // language), yet the printer still reports its finished job: a file named like one of ours
+      // is a service job then, never a print that ended while the manager was away. A file the
+      // manager recorded as a person's own at that path stays a print.
+      action = serviceActionNamed(name);
+    }
+    // The printer goes on reporting a job that has ended until the next one starts, and its file
+    // may be gone by then: switched off, or named in another language.
+    const leftover = name !== null && !running && name === seen.file;
+    if (action === undefined && !leftover) {
+      // Another job ends the memory; a printer that stands by, or reports nothing yet, does not.
+      if (name !== null) seen.file = null;
+      if (live) seen.last = null;
+      return { snapshot, raise: null };
+    }
+    let raise: ServiceAction | null = null;
+    if (action !== undefined) {
+      // What this job showed the last time, if it is the job of the snapshot before.
+      const before = seen.file === name ? seen.last : null;
+      const going = before === 'printing' || before === 'paused';
+      if (live) {
+        if (running) {
+          raise = going ? null : action;
+        } else if (job.state === 'complete') {
+          // Seen finished without a sight of it running: it ran and ended between two snapshots.
+          raise = going || before === 'complete' || !watching ? null : action;
+        }
+        seen.last = job.state;
+      }
+      seen.file = name;
+    }
+    // What the printer showed before, as it would be without the service job. A print last seen
+    // printing stays so: the end it missed is for the reconciliation to settle, not for a fake abort.
+    return { snapshot: { ...snapshot, job: entry.snapshot.job }, raise };
+  }
+
+  async #onSnapshot(entry: Entry, reported: PrinterSnapshot): Promise<void> {
+    const { snapshot, raise } = this.#withoutServiceJob(entry, reported);
+    if (raise !== null) {
+      // Not awaited: acting on a plate runs on this printer's queue, which this snapshot holds.
+      void callSafely(
+        this.#deps.hooks.serviceAction,
+        { printerId: entry.printer.id, action: raise, by: null },
+        (error, tap) => this.#hookError(error, tap),
+      );
+    }
     const previous = entry.runtime;
     const previousConnection = entry.snapshot.connection;
     const now = this.#deps.clock.now();

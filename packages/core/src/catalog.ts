@@ -56,6 +56,8 @@ export interface CatalogProfile {
   nozzleType: string | null;
   gcodeFlavor: string | null;
   bed: BedGeometry;
+  /** The thumbnails the preset asks for, in Orca's form such as `380x380/COLPIC,210x210/COLPIC`. */
+  thumbnails?: string | null;
   ref: CatalogRef;
 }
 

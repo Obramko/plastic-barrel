@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closedSuffix, notificationLine, statusText, text } from './messages.ts';
+import { closedSuffix, doneNote, notificationLine, statusText, text } from './messages.ts';
 
 const WAITING = {
   uploadId: 'u1',
@@ -285,5 +285,16 @@ describe('closedSuffix', () => {
 
   it('still marks a reason from a newer server', () => {
     expect(closedSuffix('en', 'cat_moved_it')).toBe('✓');
+  });
+});
+
+describe('the words for rejects', () => {
+  it('are the same in Ukrainian as on the web and in the service files', () => {
+    const uk = text('uk');
+    expect(uk.allRejectedButton).toBe('Усе в брак');
+    expect(uk.someRejectedButton).toBe('Частковий брак');
+    expect(uk.tooManyParts).toContain('«Усе в брак» чи «Частковий брак»');
+    expect(doneNote('uk', 'all_rejected', 'Мурка')).toBe('знято: Мурка, усе в брак');
+    expect(doneNote('uk', 'some_rejected', 'Мурка')).toBe('знято: Мурка, частковий брак');
   });
 });

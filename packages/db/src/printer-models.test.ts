@@ -7,6 +7,7 @@ import { FILE_GRACE_MS } from './files/index.ts';
 import { IMAGE_KIND } from './images.ts';
 import { ModelRuleError, PrinterModelRepository } from './printer-models.ts';
 import { PrinterRepository } from './printers.ts';
+import { SettingsRepository } from './settings.ts';
 import {
   createTestDatabase,
   createTestFiles,
@@ -291,6 +292,40 @@ describe('PrinterModelRepository', () => {
     const imported = await models.imported('orca');
     expect(imported.models).toHaveLength(1);
     expect(imported.profiles.map((profile) => profile.source?.key).sort()).toEqual(['P4', 'P6']);
+  });
+
+  it('writes a preset’s thumbnails to the profile and keeps a value a person set', async () => {
+    const settings = new SettingsRepository(test.db);
+    const source = (key: string) => ({ id: 'orca', key, ref: { commit: 'abc123' } });
+    const input = (thumbnails: Array<string | null>) => ({
+      model: { vendor: 'Whiskers Works', name: 'Biscuit 220', bed, source: source('Biscuit') },
+      profiles: ['A', 'B', 'C'].map((letter, i) => ({
+        name: `Biscuit ${letter}`,
+        variant: String(i + 4),
+        nozzleDiameters: [0.4],
+        ...(thumbnails[i] === null ? {} : { serviceThumbnails: thumbnails[i] }),
+        source: source(`B${letter}`),
+      })),
+    });
+    const first = await models.importModel(
+      input(['380x380/COLPIC,210x210/COLPIC', '32x32/PNG', null]),
+      NOW,
+    );
+    const [a, b, c] = first.profiles.map((profile) => profile.id);
+    expect(await settings.overrides('profile', a ?? '')).toEqual({
+      serviceThumbnails: '380x380/COLPIC,210x210/COLPIC',
+    });
+    expect(await settings.overrides('profile', c ?? '')).toEqual({});
+
+    // A person sets the second profile's value, and the third profile gains one in the preset. The
+    // first keeps what it has too: a value an earlier import wrote looks like a person's.
+    await settings.setOverrides('profile', b ?? '', { serviceThumbnails: '48x48/JPG' }, NOW);
+    await models.importModel(input(['300x300/PNG', '380x380/COLPIC', '64x64/PNG']), NOW);
+    expect((await settings.overrides('profile', a ?? '')).serviceThumbnails).toBe(
+      '380x380/COLPIC,210x210/COLPIC',
+    );
+    expect((await settings.overrides('profile', b ?? '')).serviceThumbnails).toBe('48x48/JPG');
+    expect((await settings.overrides('profile', c ?? '')).serviceThumbnails).toBe('64x64/PNG');
   });
 
   it('stores one row when first imports of a model run at once', async () => {

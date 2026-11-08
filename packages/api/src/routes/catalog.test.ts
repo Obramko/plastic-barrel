@@ -163,6 +163,19 @@ describe('catalog routes', () => {
     expect(marked.imported).toEqual({ modelId: mittens?.id, variants: ['0.4', '0.8'] });
   });
 
+  it('writes the thumbnails of a preset to the imported profiles', async () => {
+    const profiles = await t.models.listProfiles();
+    const sizesOfVariant = async (variant: string, model: string) => {
+      const found = profiles.find(
+        (p) => p.variant === variant && p.name.startsWith(model) && p.source !== null,
+      );
+      return (await t.settings.overrides('profile', found?.id ?? '')).serviceThumbnails;
+    };
+    expect(await sizesOfVariant('0.4', FIXTURE.MITTENS)).toBe('380x380/COLPIC,210x210/COLPIC');
+    expect(await sizesOfVariant('0.8', FIXTURE.MITTENS)).toBe('380x380/COLPIC,210x210/COLPIC');
+    expect(await sizesOfVariant('0.4', FIXTURE.TABBY)).toBeUndefined();
+  });
+
   it('shows what changed upstream and updates the stored model', async () => {
     const path = `${FIXTURE.VENDOR}/machine/fdm_whiskers_common.json`;
     const base = JSON.parse(new TextDecoder().decode(transport.files.get(path)));

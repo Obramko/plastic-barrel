@@ -98,6 +98,13 @@ export interface RunStep {
 }
 
 /**
+ * How long a printer's job history may keep failing, or a start stay unclear while the printer is
+ * online, before the manager stops waiting for the history: the live state then ends the run, and
+ * a person is asked what happened.
+ */
+export const HISTORY_GIVE_UP_MS = 5 * 60_000;
+
+/**
  * What a printer's job says about its open run; null when it says nothing new. A printer that is away
  * says nothing. A finished job ends a run only once the run printed: `print_stats` keeps the last job,
  * which may be the same file printed before.

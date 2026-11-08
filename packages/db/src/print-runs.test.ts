@@ -149,6 +149,28 @@ describe('PrintRunRepository', () => {
     expect((await runs.create(newRun(luna))).state).toBe('uploading');
   });
 
+  it('a run made from a job that has ended is never open, and keeps the job id', async () => {
+    const luna = await printer('Luna 3b');
+    const open = await runs.create(newRun(luna));
+    const ended = new Date('2026-11-06T11:00:00Z');
+    const made = await runs.create(
+      newRun(luna, {
+        state: 'printing',
+        jobId: '0000a1',
+        ended: { outcome: 'error', reason: 'Klipper shut down', at: ended },
+      }),
+    );
+    expect(made).toMatchObject({
+      state: 'ended',
+      outcome: 'error',
+      reason: 'Klipper shut down',
+      jobId: '0000a1',
+      createdAt: clock.now(),
+    });
+    expect(made.reachedAt).toEqual({ printing: clock.now(), ended });
+    expect((await runs.open(luna))?.id).toBe(open.id);
+  });
+
   it('a state records its time, and an ended run does not move again', async () => {
     const luna = await printer('Luna 4');
     const run = await runs.create(newRun(luna));
@@ -234,6 +256,20 @@ describe('PrintRunRepository', () => {
     expect(both.filter((settled) => settled === null)).toHaveLength(1);
     expect(both.filter((settled) => settled !== null)).toEqual([{ landed: 1 }]);
     expect(landings).toBe(1);
+  });
+
+  it('identify leaves a run that has a version alone', async () => {
+    const luna = await printer('Luna 95');
+    const run = await runs.create(
+      newRun(luna, { versionId: null, source: 'external', yields: {}, slots: [] }),
+    );
+    const bound = { id: versionId, yields: { [seeded.parts.handle]: 4 }, slots: [{ slot: 0 }] };
+    await test.db.transaction().execute((trx) => runs.bind(run.id, bound, [], trx));
+    await runs.identify(run.id, { id: versionId, yields: { [seeded.parts.handle]: 1 }, slots: [] });
+    expect(await runs.get(run.id)).toMatchObject({
+      source: 'external',
+      yields: { [seeded.parts.handle]: 4 },
+    });
   });
 
   it('the run waiting for a clear is the printer’s newest ended run, while it is unsettled', async () => {
@@ -401,5 +437,68 @@ describe('PrintRunRepository', () => {
         .where('id', '=', created.id)
         .execute(),
     ).rejects.toThrow();
+  });
+
+  describe('external runs of one file', () => {
+    /** A run that began as a file unknown and ended, as the manager adopts one. */
+    async function external(printerId: string, path: string, change: Partial<NewRun> = {}) {
+      clock.advance(1_000);
+      const created = await runs.create(
+        newRun(printerId, {
+          versionId: null,
+          source: 'external',
+          path,
+          state: 'printing',
+          yields: {},
+          ...change,
+        }),
+      );
+      await runs.setState(created.id, 'ended', clock.now(), { outcome: 'complete' });
+      return created.id;
+    }
+
+    it('sameFile lists the other ended runs of the path with no version, oldest first', async () => {
+      const luna = await printer('Luna same file');
+      const socks = await printer('Socks same file');
+      const first = await external(luna, 'mouse_v2.gcode');
+      const second = await external(luna, 'mouse_v2.gcode');
+      const third = await external(luna, 'mouse_v2.gcode');
+      await external(luna, 'cube.gcode');
+      await external(socks, 'mouse_v2.gcode');
+      const known = await external(luna, 'mouse_v2.gcode', { versionId, source: 'printer' });
+      expect((await runs.sameFile(third)).map((run) => run.id)).toEqual([first, second]);
+      expect((await runs.sameFile(known)).map((run) => run.id)).toEqual([first, second, third]);
+    });
+
+    it('bind gives a run its version, yields, slots and lines once, in a transaction', async () => {
+      const luna = await printer('Luna bound');
+      const { orderId, batchId } = await batch('Bound wands', seeded.parts.handle);
+      const id = await external(luna, 'mouse_v2.gcode', {
+        slots: [{ slot: 0, spoolId: '7', filamentId: '12', manual: null }],
+      });
+      const version = {
+        id: versionId,
+        yields: { [seeded.parts.handle]: 4 },
+        slots: [{ slot: 0 }, { slot: 1 }],
+      };
+      const lines = [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }];
+      const bound = await test.db
+        .transaction()
+        .execute((trx) => runs.bind(id, version, lines, trx));
+      expect(bound).toBe(true);
+      expect(await runs.get(id)).toMatchObject({
+        versionId,
+        source: 'external',
+        yields: version.yields,
+        allocation: lines,
+        slots: [
+          { slot: 0, spoolId: '7', filamentId: '12' },
+          { slot: 1, spoolId: null },
+        ],
+      });
+      const again = await test.db.transaction().execute((trx) => runs.bind(id, version, [], trx));
+      expect(again).toBe(false);
+      expect((await runs.get(id))?.allocation).toEqual(lines);
+    });
   });
 });

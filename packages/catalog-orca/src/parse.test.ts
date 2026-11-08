@@ -113,6 +113,21 @@ describe('presets', () => {
     expect(eight.bed.exclude).toHaveLength(4);
   });
 
+  it('reads the thumbnails of a preset in Orca’s form', async () => {
+    const four = await preset(FIXTURE.VENDOR, `${FIXTURE.MITTENS} 0.4 nozzle`);
+    expect(four.thumbnails).toBe('380x380/COLPIC,210x210/COLPIC');
+    // A list written as one string, with a space after the comma, is cleaned up.
+    const six = await preset(FIXTURE.VENDOR, `${FIXTURE.MITTENS} 0.6 nozzle`);
+    expect(six.thumbnails).toBe('300x300/PNG,32x32/PNG');
+  });
+
+  it('leaves the thumbnails out when a preset has none or they are unusable', async () => {
+    const tabby = await preset(FIXTURE.VENDOR, `${FIXTURE.TABBY} 0.4 nozzle`);
+    expect(tabby.thumbnails).toBeNull();
+    const hairball = await preset(FIXTURE.VENDOR, `${FIXTURE.HAIRBALL} 1.0 nozzle`);
+    expect(hairball.thumbnails).toBeNull();
+  });
+
   it('reads a round delta bed and drops the "0x0" that means no excluded area', async () => {
     const tabby = await preset(FIXTURE.VENDOR, `${FIXTURE.TABBY} 0.4 nozzle`);
     expect(tabby.bed.exclude).toEqual([]);

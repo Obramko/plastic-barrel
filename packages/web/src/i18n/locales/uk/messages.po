@@ -205,6 +205,10 @@ msgstr "{active, plural, one {# деталь} few {# деталі} many {# де�
 msgid "{added, plural, one {# line added} other {# lines added}}"
 msgstr "{added, plural, one {додано # рядок} few {додано # рядки} many {додано # рядків} other {додано # рядка}}"
 
+#: src/features/printing/NeedsDetails.tsx
+msgid "{all}: {kinds}"
+msgstr "{all}: {kinds}"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{amount} °C"
 msgstr "{amount} °C"
@@ -238,6 +242,10 @@ msgstr "{bedMeasurements, plural, one {# вимірювання столу} few 
 #: src/features/printing/RunStatus.tsx
 msgid "{bedNow} / {bedTarget} °C"
 msgstr "{bedNow} / {bedTarget} °C"
+
+#: src/features/printing/BindRun.tsx
+msgid "{bound, plural, one {Bind # run} other {Bind # runs}}"
+msgstr "{bound, plural, one {Прив’язати # друк} few {Прив’язати # друки} many {Прив’язати # друків} other {Прив’язати # друку}}"
 
 #: src/features/printing/ChangeRejectsDialog.tsx
 msgid "{by, plural, one {{name}: {now} rejected instead of {was}, so # less counts as good. Parts already boxed stay.} other {{name}: {now} rejected instead of {was}, so # less count as good. Parts already boxed stay.}}"
@@ -413,6 +421,10 @@ msgstr "{count} × {name}"
 #: src/features/farm/NeedsYou.tsx
 msgid "{count} × {part} rejected: skipped during the print"
 msgstr "{count} × {part} у брак: виключено під час друку"
+
+#: src/features/printing/BindRun.tsx
+msgid "{count} × {partName}"
+msgstr "{count} × {partName}"
 
 #: src/features/printing/runText.ts
 msgid "{count} × {partName}: batch {batchNumber} of {orderName}"
@@ -807,6 +819,10 @@ msgstr "{openOrders, plural, =0 {Немає відкритих замовлен�
 msgid "{orderName}, batch {batchNumber}"
 msgstr "{orderName}, партія {batchNumber}"
 
+#: src/features/printing/BindRun.tsx
+msgid "{others, plural, one {Also bind the other run of {name} on {printerName}} other {Also bind the # other runs of {name} on {printerName}}}"
+msgstr "{others, plural, one {Прив’язати також інший друк {name} на {printerName}} few {Прив’язати також # інші друки {name} на {printerName}} many {Прив’язати також # інших друків {name} на {printerName}} other {Прив’язати також # іншого друку {name} на {printerName}}}"
+
 #: src/features/printing/RunHistory.tsx
 msgid "{part}: {count} rejected"
 msgstr "{part}: {count} у брак"
@@ -919,6 +935,10 @@ msgstr "{printerName} друкує."
 msgid "{printerName} needs a check."
 msgstr "{printerName} потребує перевірки."
 
+#: src/features/printing/BindRun.tsx
+msgid "{printerName} printed <0>{name}</0> on {when}. Pick the plate it is; the next print of this file on {printerName} counts its parts by itself."
+msgstr "{printerName} надрукував <0>{name}</0> ({when}). Оберіть, яка це плита; наступний друк цього файлу на {printerName} рахуватиме деталі сам."
+
 #: src/features/printing/refusals.ts
 msgid "{printerName} refused the start."
 msgstr "{printerName} відмовив у запуску."
@@ -1003,6 +1023,10 @@ msgstr "{queuesText}, {printersText}"
 msgid "{reason}. It stays out of auto until someone has looked at it."
 msgstr "{reason}. Принтер не працюватиме в автоматичному режимі, доки хтось його не огляне."
 
+#: src/features/printing/NeedsDetails.tsx
+msgid "{recovered, plural, one {# to check} other {# to check}}"
+msgstr "{recovered, plural, one {# треба перевірити} few {# треба перевірити} many {# треба перевірити} other {# треба перевірити}}"
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "{rejected, plural, one {Cleared, # rejected} other {Cleared, # rejected}}"
 msgstr "{rejected, plural, one {Знято, # у брак} few {Знято, # у брак} many {Знято, # у брак} other {Знято, # у брак}}"
@@ -1027,6 +1051,10 @@ msgstr "ще {rest}"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{retrying} tries again"
 msgstr "спробує ще раз: {retrying}"
+
+#: src/features/printing/BindRun.tsx
+msgid "{sameFileTimes}. Their parts land as good, with “check rejects”."
+msgstr "{sameFileTimes}. Їхні деталі підуть як придатні, з позначкою «перевірити брак»."
 
 #: src/features/settings/RepackPanel.tsx
 msgid "{seconds} s"
@@ -1137,6 +1165,10 @@ msgstr "{total, plural, one {{have} із # принтера} few {{have} із # 
 msgid "{total, plural, one {# print: its parts wait until the numbers are in} other {# prints: their parts wait until the numbers are in}}"
 msgstr "{total, plural, one {# друк: його деталі чекають, доки не буде чисел} few {# друки: їхні деталі чекають, доки не буде чисел} many {# друків: їхні деталі чекають, доки не буде чисел} other {# друку: їхні деталі чекають, доки не буде чисел}}"
 
+#: src/features/printing/NeedsDetails.tsx
+msgid "{total, plural, one {# print} other {# prints}}"
+msgstr "{total, plural, one {# друк} few {# друки} many {# друків} other {# друку}}"
+
 #: src/features/archive/ArchiveList.tsx
 msgid "{total, plural, one {# printer off the farm. Its history is kept.} other {# printers off the farm. Their history is kept.}}"
 msgstr "{total, plural, one {# принтер поза фермою. Його історію збережено.} few {# принтери поза фермою. Їхню історію збережено.} many {# принтерів поза фермою. Їхню історію збережено.} other {# принтера поза фермою. Їхню історію збережено.}}"
@@ -1152,6 +1184,14 @@ msgstr "{total, plural, one {Додати # деталь} few {Додати # д
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "{total, plural, one {All # entry} other {All # entries}}"
 msgstr "{total, plural, one {Усі # запис} few {Усі # записи} many {Усі # записів} other {Усі # запису}}"
+
+#: src/features/printing/BindRun.tsx
+msgid "{total, plural, one {All # plate of {profileName}} other {All # plates of {profileName}}}"
+msgstr "{total, plural, one {Усі # плита {profileName}} few {Усі # плити {profileName}} many {Усі # плит {profileName}} other {Усі # плити {profileName}}}"
+
+#: src/features/printing/BindRun.tsx
+msgid "{total, plural, one {All # plate} other {All # plates}}"
+msgstr "{total, plural, one {Усі # плита} few {Усі # плити} many {Усі # плит} other {Усі # плити}}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{total, plural, one {On # printer} other {On all # printers}}"
@@ -1204,6 +1244,10 @@ msgstr "{versionCount, plural, one {# версії плити} few {# версі
 #: src/features/farm/Places.tsx
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
 msgstr "{waiting, plural, one {# потребує вас} few {# потребують вас} many {# потребують вас} other {# потребують вас}}"
+
+#: src/features/printing/NeedsDetails.tsx
+msgid "{waiting, plural, one {# waits for numbers} other {# wait for numbers}}"
+msgstr "{waiting, plural, one {# чекає чисел} few {# чекають чисел} many {# чекають чисел} other {# чекає чисел}}"
 
 #: src/features/printing/RunHistory.tsx
 msgid "{when}, {who}"
@@ -1684,6 +1728,10 @@ msgstr "Друк запущено попри ввімкнені нагрівач
 #: src/features/printer/HealthPanel.tsx
 msgid "A print started over the power budget"
 msgstr "Друк запущено понад ліміт живлення"
+
+#: src/app/api.ts
+msgid "A print that is still running cannot be bound along with another one."
+msgstr "Друк, що ще триває, не можна прив’язати разом з іншим."
 
 #: src/app/api.ts
 msgid "A print uses this version. Wait until it ends."
@@ -2208,8 +2256,13 @@ msgid "All closed"
 msgstr "Усі згорнуті"
 
 #: src/features/printing/ChangeRejectsDialog.tsx
+#: src/features/printing/NeedsDetails.tsx
 msgid "All good"
 msgstr "Усе придатне"
+
+#: src/features/printing/NeedsDetails.tsx
+msgid "All good, {printer}, {when}"
+msgstr "Усе придатне, {printer}, {when}"
 
 #: src/features/files/ProductCards.tsx
 msgid "All in one product"
@@ -2669,6 +2722,19 @@ msgstr "Під камерою"
 msgid "Beside the camera"
 msgstr "Обабіч камери"
 
+#: src/features/printing/BindRun.tsx
+#: src/features/printing/RunHistory.tsx
+msgid "Bind to a plate"
+msgstr "Прив’язати до плити"
+
+#: src/features/printing/RunHistory.tsx
+msgid "Bind to a plate: {name}, {when}"
+msgstr "Прив’язати до плити: {name}, {when}"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Binds a new full spool of the same filament to the printer."
+msgstr "Прив’язує до принтера нову повну котушку того самого філаменту."
+
 #: src/ui/ColourChooser.tsx
 msgid "black"
 msgstr "чорний"
@@ -2774,6 +2840,7 @@ msgstr "Можуть друкувати зараз"
 #: src/features/models/ProfileDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/CheckWindow.tsx
 #: src/features/printing/PlatePicker.tsx
@@ -3137,12 +3204,22 @@ msgstr "Очистити пошук"
 #: src/features/printing/CheckWindow.tsx
 #: src/features/printing/ClearButton.tsx
 #: src/features/printing/RejectsDialog.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Cleared"
 msgstr "Знято"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Cleared, all rejected"
+msgstr "Знято, усе в брак"
+
 #: src/features/printing/ClearButton.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Cleared, repeat"
 msgstr "Знято, повторити"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Cleared, some rejected"
+msgstr "Знято, частковий брак"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Clearing"
@@ -3203,6 +3280,22 @@ msgstr "Заборона зняття: {note}"
 #: src/features/settings/texts.ts
 msgid "Clearing time per printer (seconds)"
 msgstr "Тривалість зняття одного принтера (секунди)"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Clears the plate and prints the same version again. When something stands in the way, nothing starts and a notification says why."
+msgstr "Знімає друк і друкує ту саму версію ще раз. Якщо щось заважає, нічого не запускається, а сповіщення пояснює чому."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Clears the plate. No part lands, and the batch asks for them again."
+msgstr "Знімає друк. Жодна деталь не йде в партію, і партія знову потребуватиме їх."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Clears the plate. The parts land; rejects already known, such as excluded objects, stay rejected."
+msgstr "Знімає друк. Деталі йдуть у партії; уже відомий брак, як-от виключені об’єкти, лишається браком."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Clears the plate. The run needs details: its parts wait until someone enters the numbers."
+msgstr "Знімає друк. Друк потребує уточнення: його деталі чекають, доки хтось не введе числа."
 
 #: src/features/files/UploadButton.tsx
 #: src/features/printing/clearing.tsx
@@ -3315,6 +3408,14 @@ msgstr "Колірні правила потребують Spoolman: працю�
 #: src/features/production/PartDetail.tsx
 msgid "colour unknown"
 msgstr "колір невідомий"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "coloured ground"
+msgstr "кольорове тло"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Coloured ground"
+msgstr "Кольорове тло"
 
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
@@ -3441,6 +3542,7 @@ msgstr "Остигає, можна зняти о {at}"
 msgid "Copied"
 msgstr "Скопійовано"
 
+#: src/features/settings/ServiceFilesSettings.tsx
 #: src/ui/CopyButton.tsx
 msgid "Copy"
 msgstr "Копіювати"
@@ -3583,6 +3685,10 @@ msgstr "Не вдалося завантажити локації."
 msgid "Could not load the log."
 msgstr "Не вдалося завантажити журнал."
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Could not load the macros."
+msgstr "Не вдалося завантажити макроси."
+
 #: src/features/models/ModelDialog.tsx
 msgid "Could not load the model’s own settings."
 msgstr "Не вдалося завантажити власні налаштування моделі."
@@ -3603,6 +3709,10 @@ msgstr "Не вдалося завантажити наступний обхід
 #: src/features/notifications/NotificationsView.tsx
 msgid "Could not load the notifications."
 msgstr "Не вдалося завантажити сповіщення."
+
+#: src/features/printing/BindRun.tsx
+msgid "Could not load the plates."
+msgstr "Не вдалося завантажити плити."
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Could not load the power sources."
@@ -3741,7 +3851,9 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printer/TemperatureChart.tsx
+#: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
+#: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/Recount.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/production/AddKitsDialog.tsx
@@ -3953,6 +4065,14 @@ msgstr "Замовник:"
 #: src/features/production/CustomersPanel.tsx
 msgid "Customers"
 msgstr "Замовники"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "dark ground"
+msgstr "темне тло"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Dark ground"
+msgstr "Темне тло"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Dashed line: limit"
@@ -4334,6 +4454,7 @@ msgstr "Порожнє поле бере команду ферми."
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the farm value: {value}."
 msgstr "Порожнє поле бере значення ферми: {value}."
 
@@ -4344,6 +4465,7 @@ msgstr "Порожнє поле бере команду моделі."
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Порожнє поле бере значення моделі: {value}."
 
@@ -4358,6 +4480,7 @@ msgstr "Порожнє поле бере команду профілю."
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Порожнє поле бере значення профілю: {value}."
 
@@ -4813,6 +4936,10 @@ msgstr "Скільки файлів надсилати на принтери о�
 msgid "Files that need attention"
 msgstr "Файли, що чекають"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Files the manager keeps on each printer. Start one from the printer’s screen and the manager records what happened to the plate, with no phone at hand. Each one is off until you turn it on, except Repair, which is on from the start; turned off, the manager removes its own file and nothing else."
+msgstr "Файли, які менеджер тримає на кожному принтері. Запустіть такий файл з екрана принтера, і менеджер запише, що сталося з друком, без телефона в руках. Кожен вимкнено, доки ви його не ввімкнете, крім «Ремонту»: він увімкнений із самого початку. Після вимкнення менеджер видаляє лише свій файл і більше нічого."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Filters"
 msgstr "Фільтри"
@@ -4947,9 +5074,17 @@ msgstr "Для"
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "Для всіх принтерів цієї моделі; принтер усе одно може задати власне."
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "For every printer of this model; a profile or a printer can still set its own. The pictures are at this model’s sizes."
+msgstr "Для кожного принтера цієї моделі; профіль чи принтер можуть задати власне. Мініатюри в розмірах цієї моделі."
+
 #: src/features/models/ProfileDialog.tsx
 msgid "For every printer with this profile; a printer can still set its own."
 msgstr "Для всіх принтерів із цим профілем; принтер усе одно може задати власне."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "For every printer with this profile; a printer can still set its own. The pictures are at this profile’s real sizes."
+msgstr "Для кожного принтера з цим профілем; принтер може задати власне. Мініатюри у справжніх розмірах цього профілю."
 
 #: src/features/settings/FarmSettingsView.tsx
 msgid "For everyone who has not chosen their own, and for group chats."
@@ -4980,6 +5115,10 @@ msgstr "Для профілю <0>{0}</0> ({1})."
 #: src/features/settings/LightsTab.tsx
 msgid "For the whole farm. A printer model, a profile or a printer can set its own."
 msgstr "Для всієї ферми. Модель принтера, профіль або принтер можуть задати своє."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "For this printer only; an empty value follows its profile, its model or the farm. The pictures are at the sizes that apply to this printer."
+msgstr "Лише для цього принтера; порожнє значення бере значення профілю, моделі чи ферми. Мініатюри в розмірах цього принтера."
 
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "For this printer’s lights; an empty value follows its profile, its model or the farm."
@@ -5050,6 +5189,10 @@ msgstr "З {name} {release} ({license})"
 msgid "From {raised} to {cleared}"
 msgstr "З {raised} до {cleared}"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "from the farm"
+msgstr "від ферми"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "from the file name"
 msgstr "з назви файлу"
@@ -5063,6 +5206,10 @@ msgstr "З файлу. {0} його не прийме."
 msgid "from the manager"
 msgstr "з менеджера"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "from the model"
+msgstr "від моделі"
+
 #: src/features/models/LightsBlock.tsx
 msgid "From the model"
 msgstr "З моделі"
@@ -5074,6 +5221,10 @@ msgstr "з принтера"
 #: src/features/printing/ToolSpools.tsx
 msgid "From the printer: macro {name}."
 msgstr "З принтера: макрос {name}."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "from the profile"
+msgstr "від профілю"
 
 #: src/features/models/LightsBlock.tsx
 msgid "From the profile"
@@ -5745,6 +5896,10 @@ msgstr "Успадкувати"
 msgid "Inherited: {inheritedNames}"
 msgstr "Успадковано: {inheritedNames}"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Inherited: {value}, {source}"
+msgstr "Успадковано: {value}, {source}"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
 msgid "Interrupted"
@@ -6336,6 +6491,10 @@ msgstr "Завантажуємо локації…"
 msgid "Loading the log…"
 msgstr "Завантажуємо журнал…"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Loading the macros…"
+msgstr "Завантажуємо макроси…"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Loading the model…"
 msgstr "Завантаження моделі…"
@@ -6375,6 +6534,7 @@ msgstr "Завантажуємо деталі…"
 msgid "Loading the plate…"
 msgstr "Завантаження плити…"
 
+#: src/features/printing/BindRun.tsx
 #: src/features/production/PlatesView.tsx
 msgid "Loading the plates…"
 msgstr "Завантаження плит…"
@@ -6528,6 +6688,10 @@ msgstr "світло камери вмикається, поки на неї д�
 msgid "Looking up the filaments…"
 msgstr "Шукаємо філаменти…"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Looks like the pictures of plates."
+msgstr "Схоже на мініатюри плит."
+
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/HealthPanel.tsx
 msgid "Low voltage on the host board"
@@ -6545,6 +6709,10 @@ msgstr "Найнижча"
 msgid "Machine name"
 msgstr "Машинне ім’я"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Macro text"
+msgstr "Текст макросів"
+
 #: src/features/settings/LightFields.tsx
 msgid "Macro that turns it off"
 msgstr "Макрос вимкнення"
@@ -6552,6 +6720,10 @@ msgstr "Макрос вимкнення"
 #: src/features/settings/LightFields.tsx
 msgid "Macro that turns it on"
 msgstr "Макрос ввімкнення"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Macros"
+msgstr "Макроси"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Made when you link the file."
@@ -8005,6 +8177,7 @@ msgstr "Об’єкти"
 msgid "objects changed"
 msgstr "змінилися об’єкти"
 
+#: src/features/printing/BindRun.tsx
 #: src/features/printing/RejectsDialog.tsx
 msgid "of {count}"
 msgstr "з {count}"
@@ -8022,6 +8195,7 @@ msgstr "Від роботи, що лишилась у замовленні; по
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "off"
 msgstr "вимкнено"
 
@@ -8030,6 +8204,7 @@ msgstr "вимкнено"
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -8079,6 +8254,7 @@ msgstr "Старші версії"
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "on"
 msgstr "увімкнено"
 
@@ -8087,6 +8263,7 @@ msgstr "увімкнено"
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/Personalisation.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "On"
 msgstr "Увімкнено"
 
@@ -8165,6 +8342,10 @@ msgstr "На одну менше"
 msgid "One fewer rejected {name}"
 msgstr "На одну менше в браку: {name}"
 
+#: src/features/printing/BindRun.tsx
+msgid "One fewer rejected {partName}"
+msgstr "На одну менше у брак: {partName}"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "One folder: the file goes once"
 msgstr "Одна тека: файл піде один раз"
@@ -8218,6 +8399,10 @@ msgstr "На один більше"
 #: src/features/printing/RejectsDialog.tsx
 msgid "One more rejected {name}"
 msgstr "На одну більше в браку: {name}"
+
+#: src/features/printing/BindRun.tsx
+msgid "One more rejected {partName}"
+msgstr "На одну більше у брак: {partName}"
 
 #: src/app/api.ts
 msgid "One of the permissions no longer exists. Reload the page."
@@ -8289,6 +8474,10 @@ msgstr "Вільно лише {left}"
 msgid "Only a pin that can dim has brightness."
 msgstr "Яскравість мають лише піни, які вміють її змінювати."
 
+#: src/app/api.ts
+msgid "Only a print started outside the manager can be bound to a plate."
+msgstr "До плити можна прив’язати лише друк, запущений поза менеджером."
+
 #: src/features/settings/LightFields.tsx
 msgid "Only addresses in private networks: 10.x, 172.16-31.x, 192.168.x."
 msgstr "Лише адреси в приватних мережах: 10.x, 172.16-31.x, 192.168.x."
@@ -8320,6 +8509,10 @@ msgstr "Створювати й змінювати замовлення можу
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only plates sliced for this material, and only spools of it, are used. Required."
 msgstr "Беруться лише плити, нарізані під цей матеріал, і лише його котушки. Обовʼязково."
+
+#: src/app/api.ts
+msgid "Only prints of the same file on the same printer can be bound together."
+msgstr "Разом можна прив’язати лише друки того самого файлу на тому самому принтері."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only the Spoolman filaments you tick."
@@ -8797,6 +8990,18 @@ msgstr "Зображення"
 msgid "Picture from the file"
 msgstr "Зображення з файлу"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Pictures at the farm’s sizes: {realSizes}, at real size."
+msgstr "Мініатюри в розмірах ферми: {realSizes}, у справжньому розмірі."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Pictures at the farm’s sizes: {scaledSizes} shown at a third, {realSizes} at real size."
+msgstr "Мініатюри в розмірах ферми: {scaledSizes} утричі менше, а {realSizes} у справжньому розмірі."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Pictures at the farm’s sizes: {scaledSizes}, shown at a third of their size."
+msgstr "Мініатюри в розмірах ферми: {scaledSizes}, утричі менше за справжні."
+
 #: src/features/settings/LightFields.tsx
 msgid "Pin"
 msgstr "Пін"
@@ -8842,6 +9047,7 @@ msgid "Planning uses the low end of the estimate."
 msgstr "Планування бере нижню межу оцінки."
 
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/printing/BindRun.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/PrintForBatch.tsx
 #: src/features/printing/Recount.tsx
@@ -9453,6 +9659,10 @@ msgstr "фіолетовий"
 msgid "put clearing on hold"
 msgstr "заборона зняття"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
+msgstr "Переводить принтер у режим «Не працює», як однойменна кнопка. Повернути його до роботи можна в застосунку."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "QR code of {url}"
 msgstr "QR-код посилання {url}"
@@ -9606,6 +9816,7 @@ msgstr "не прийняв ключ API"
 msgid "Reject parts of a print"
 msgstr "Відбраковувати деталі друку"
 
+#: src/features/printing/BindRun.tsx
 #: src/features/printing/RejectsDialog.tsx
 msgid "Rejected"
 msgstr "У брак"
@@ -9624,6 +9835,11 @@ msgstr "Брак"
 msgid "Rejected {name}"
 msgstr "У брак: {name}"
 
+#: src/features/printing/BindRun.tsx
+msgid "Rejected {partName}"
+msgstr "{partName} у брак"
+
+#: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Rejects"
 msgstr "Брак"
@@ -9777,6 +9993,10 @@ msgstr "Перепаковування вже триває."
 #: src/features/settings/RepackPanel.tsx
 msgid "Repacking runs in the background, one file at a time. Printing and uploads go on."
 msgstr "Перепаковування йде у фоні, по одному файлу. Друк і завантаження тривають як завжди."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Repair"
+msgstr "Ремонт"
 
 #: src/features/printing/clearing.tsx
 msgid "Repeat did not start"
@@ -10294,6 +10514,13 @@ msgstr "Через кому, наприклад 0.4, 0.6."
 msgid "Serves"
 msgstr "Обслуговує"
 
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
+#: src/features/settings/FilesSettings.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Service files"
+msgstr "Службові файли"
+
 #: src/features/production/OrderForm.tsx
 msgid "Set a margin for this order, or leave none."
 msgstr "Задайте запас для цього замовлення або залиште без нього."
@@ -10419,6 +10646,10 @@ msgstr "Показати вироби"
 msgid "Show the address"
 msgstr "Показати адресу"
 
+#: src/features/printing/BindRun.tsx
+msgid "Show the nearest plates only"
+msgstr "Лише найближчі плити"
+
 #: src/features/files/PlateCombo.tsx
 msgid "Show the plates"
 msgstr "Показати плити"
@@ -10470,6 +10701,10 @@ msgstr "з {start}, доки не знімуть"
 #: src/app/LiveIndicator.tsx
 msgid "since {time}"
 msgstr "з {time}"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Sizes and formats"
+msgstr "Розміри й формати"
 
 #: src/app/Shell.tsx
 msgid "Skip to content"
@@ -10588,6 +10823,10 @@ msgstr "Деякі екрани принтерів показують лише �
 msgid "Some printers switch their own light. Say who is in charge."
 msgstr "Деякі принтери самі вмикають своє світло. Вкажіть, хто за нього відповідає."
 
+#: src/features/printing/ClearButton.tsx
+msgid "Some rejected"
+msgstr "Частковий брак"
+
 #: src/features/printing/NeedsDetails.tsx
 msgid "Some rejected, waiting for the numbers"
 msgstr "Частковий брак, чекає чисел"
@@ -10595,6 +10834,10 @@ msgstr "Частковий брак, чекає чисел"
 #: src/features/printing/ClearButton.tsx
 msgid "Some rejected…"
 msgstr "Частковий брак…"
+
+#: src/features/printing/ClearButton.tsx
+msgid "someone counts them later"
+msgstr "цифри внесе хтось пізніше"
 
 #: src/features/printing/clearing.tsx
 msgid "Someone else already cleared a plate on this list, so nothing changed. Look at the list again."
@@ -10660,6 +10903,7 @@ msgid "Spool not known"
 msgstr "Котушка невідома"
 
 #: src/features/printer/SpoolCard.tsx
+#: src/features/settings/ServiceFilesSettings.tsx
 msgid "Spool replaced"
 msgstr "Котушку замінено"
 
@@ -10762,6 +11006,10 @@ msgstr "Години з людьми: {name}"
 #: src/features/models/ProfileDialog.tsx
 msgid "Stainless steel"
 msgstr "Нержавна сталь"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Stands out among the dark pictures of plates."
+msgstr "Вирізняється серед темних мініатюр плит."
 
 #: src/features/printing/RunStatus.tsx
 msgid "Start"
@@ -10961,6 +11209,10 @@ msgstr "Проміжок {number}, з"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Stretch {number}, to"
 msgstr "Проміжок {number}, до"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Style"
+msgstr "Вигляд"
 
 #: src/features/farm/AddPrinterDialog.tsx
 msgid "Such as http://mittens.local:7125."
@@ -11174,6 +11426,10 @@ msgstr "Цього місця вже немає."
 #: src/features/farm/farmChanges.ts
 msgid "That place or cell no longer exists. Pick another one."
 msgstr "Цього місця чи комірки вже немає. Виберіть іншу."
+
+#: src/app/api.ts
+msgid "That plate is for another printer profile than the one that printed this."
+msgstr "Ця плита призначена для іншого профілю принтера, ніж той, що друкував."
 
 #: src/features/production/PlateDetail.tsx
 msgid "That plate no longer exists."
@@ -11678,6 +11934,10 @@ msgstr "Найдовший час у хвилинах, протягом яког
 msgid "The manager also checks every 30 seconds and corrects the light."
 msgstr "Менеджер також перевіряє світло кожні 30 секунд і виправляє його."
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "The manager cannot draw {unsupported} and writes PNG of the same size."
+msgstr "Менеджер не малює {unsupported}, тож пише PNG того самого розміру."
+
 #: src/features/printer/EmergencyStop.tsx
 msgid "The manager cannot reach the printer. Switch it off at the machine."
 msgstr "Менеджер не може звʼязатися з принтером. Вимкніть його вручну."
@@ -11827,6 +12087,10 @@ msgstr "Деталь друкується одним кольором. Плит�
 #: src/features/production/PartColoursEditor.tsx
 msgid "The part loses the colour “{removedName}”. A colour that stock, an order or a plate version uses cannot be removed."
 msgstr "Деталь втратить колір «{removedName}». Колір, який використовує склад, замовлення або версія плити, вилучити не можна."
+
+#: src/app/api.ts
+msgid "The parts must add up to what one print of this plate makes. Check the allocation."
+msgstr "Деталей має бути стільки, скільки дає один друк цієї плити. Перевірте розподіл."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The password travels as plain text: the address starts with http:// and is outside your own network. Use https:// if Spoolman offers it."
@@ -12231,6 +12495,10 @@ msgstr "У записі друку не буде філаменту для: {unk
 msgid "The run will not know what {unknownNames} printed with."
 msgstr "Запис друку не знатиме, чим друкував {unknownNames}."
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
+msgstr "Ті самі дії як макроси Klipper, для власної кнопки чи меню. Менеджер нічого не пише в конфігурацію принтера: скопіюйте це в printer.cfg самі."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "Планувальник її не читає."
@@ -12312,6 +12580,10 @@ msgstr "Сервер не відповів. Спробуйте ще раз за 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "The server did not archive the printer."
 msgstr "Сервер не архівував принтер."
+
+#: src/features/printing/BindRun.tsx
+msgid "The server did not bind the print."
+msgstr "Сервер не прив’язав друк."
 
 #: src/features/settings/TelegramBot.tsx
 msgid "The server did not change the bot."
@@ -12428,6 +12700,10 @@ msgstr "Сервер не задав принтери черги."
 #: src/features/files/UploadButton.tsx
 msgid "The server did not take it."
 msgstr "Сервер його не прийняв."
+
+#: src/features/printing/NeedsDetails.tsx
+msgid "The server did not take that."
+msgstr "Сервер цього не прийняв."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "The server did not take the block. Check the fields."
@@ -12589,6 +12865,10 @@ msgstr "Запуск зайшов задалеко, щоб його скасув
 #: src/features/printing/RunStatus.tsx
 msgid "The start was sent, then {printerName} stopped answering. Look at the camera: is it printing? If {printerName} reports the print, this clears by itself."
 msgstr "Запуск надіслано, потім {printerName} перестав відповідати. Подивіться в камеру: друк іде? Якщо {printerName} повідомить про друк, це зникне само."
+
+#: src/features/printing/RunStatus.tsx
+msgid "The start was sent, then {printerName} stopped answering. The manager looks in {printerName}’s job history when it is back and ends this by itself."
+msgstr "Запуск надіслано, потім {printerName} перестав відповідати. Коли принтер повернеться, менеджер подивиться в його історію завдань і сам завершить цей друк."
 
 #: src/features/printer/HealthPanel.tsx
 msgid "The stepper driver of {subject} is overheating"
@@ -12899,6 +13179,10 @@ msgid "This plate has versions. Archive it instead."
 msgstr "Ця плита має версії. Натомість заархівуйте її."
 
 #: src/app/api.ts
+msgid "This print is already bound to a plate."
+msgstr "Цей друк уже прив’язано до плити."
+
+#: src/app/api.ts
 msgid "This print is not waiting for any details."
 msgstr "Цей друк не очікує жодних даних."
 
@@ -12953,6 +13237,10 @@ msgstr "Власне світло цього принтера, окрім сві
 #: src/features/printer/PrinterPathLine.tsx
 msgid "This printer’s path for the newest plate"
 msgstr "Шлях цього принтера для найновішої плити"
+
+#: src/features/printing/BindRun.tsx
+msgid "This printer’s profile has no plates to bind to."
+msgstr "У профілі цього принтера немає плит, до яких можна прив’язати."
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "This removes:"
@@ -13031,6 +13319,14 @@ msgstr "Поріг, хв"
 #: src/features/settings/LightsTab.tsx
 msgid "through {through}"
 msgstr "через {through}"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Thumbnail sizes and formats"
+msgstr "Розміри й формати мініатюр"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Thumbnails"
+msgstr "Мініатюри"
 
 #: src/features/printing/Recount.tsx
 msgid "Tick at least one print to count its parts."
@@ -13227,6 +13523,10 @@ msgstr "Без місця"
 #: src/features/printing/NeedsDetails.tsx
 msgid "Untick the prints whose parts are not in the pile you are counting."
 msgstr "Зніміть позначку з друків, деталей яких немає в купі, яку ви рахуєте."
+
+#: src/features/printing/NeedsDetails.tsx
+msgid "Untick the prints whose parts are not in the pile you are counting. A print to check already gave its parts; “All good” only removes the mark."
+msgstr "Зніміть позначку з друків, деталей яких немає в купі, яку ви рахуєте. Друк, який треба перевірити, уже віддав деталі; «Усе придатне» лише знімає позначку."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Until"
@@ -13506,9 +13806,22 @@ msgstr "версія {0}"
 msgid "Version {0}"
 msgstr "Версія {0}"
 
+#: src/features/printing/BindRun.tsx
+msgid "version {candidateNumber}"
+msgstr "версія {candidateNumber}"
+
 #: src/features/files/VersionFiles.tsx
 msgid "Version {number}"
 msgstr "Версія {number}"
+
+#: src/features/printing/BindRun.tsx
+msgid "version {number}, {parts}"
+msgstr "версія {number}, {parts}"
+
+#. placeholder {0}: duration(version.durationS)
+#: src/features/printing/BindRun.tsx
+msgid "version {number}, {parts}, {0}"
+msgstr "версія {number}, {parts}, {0}"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "version {version}"
@@ -13539,6 +13852,10 @@ msgstr "версія {versionNumber}, {grams} г"
 #: src/features/printing/StartDialog.tsx
 msgid "version {versionNumber}, {time}, {grams} g"
 msgstr "версія {versionNumber}, {time}, {grams} г"
+
+#: src/features/printing/BindRun.tsx
+msgid "Version of {name}"
+msgstr "Версія плити {name}"
 
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/production/PlateDetail.tsx
@@ -13840,6 +14157,10 @@ msgstr "Чому"
 msgid "Wide screens: computers and tablets."
 msgstr "Широкі екрани: комп’ютери й планшети."
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Width x height and format, as Orca writes them. A format the manager cannot draw, such as COLPIC, becomes PNG of the same size. A profile imported from Orca brings its own sizes. When they change, the files go to the printers again."
+msgstr "Ширина x висота й формат, як їх пише Orca. Формат, який менеджер не малює, як-от COLPIC, стає PNG того самого розміру. Профіль, імпортований з Orca, приносить власні розміри. Коли вони змінюються, файли знову йдуть на принтери."
+
 #: src/features/models/ModelDialog.tsx
 msgid "Width, mm"
 msgstr "Ширина, мм"
@@ -13881,6 +14202,10 @@ msgstr "Напишіть примітку: вона потрапить в іст
 #: src/features/models/ProfileDialog.tsx
 msgid "Write each nozzle diameter in millimetres, such as 0.4."
 msgstr "Запишіть діаметр кожного сопла в міліметрах, наприклад 0.4."
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Write sizes as 32x32/PNG, separated by commas. Each side is 1 to 1024 pixels."
+msgstr "Пишіть розміри так: 32x32/PNG, через кому. Кожна сторона від 1 до 1024 пікселів."
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx

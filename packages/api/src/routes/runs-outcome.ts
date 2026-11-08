@@ -11,6 +11,68 @@ interface RunOutcomeRouteDeps extends PrintRunDeps {
 
 const tags = ['print runs'];
 const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
+const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
+  Type.Union([schema, Type.Null()]);
+
+const NamedLineSchema = Type.Object({
+  orderId: Nullable(Type.String()),
+  orderName: Nullable(Type.String()),
+  batchId: Nullable(Type.String()),
+  batchNumber: Nullable(Type.Integer()),
+  partId: Type.String(),
+  partName: Type.String(),
+  count: Type.Integer(),
+});
+
+const BindOptionsSchema = Type.Object({
+  plates: Type.Array(
+    Type.Object({
+      id: Type.String({ format: 'uuid' }),
+      name: Type.String(),
+      similarity: Type.Number({
+        description: 'How near the plate’s name is to the run’s file name, from 0 to 1.',
+      }),
+      latestVersionId: Type.String({ format: 'uuid' }),
+      versions: Type.Array(
+        Type.Object({
+          id: Type.String({ format: 'uuid' }),
+          number: Type.Integer(),
+          durationS: Nullable(Type.Integer()),
+          parts: Type.Array(
+            Type.Object({ partId: Type.String(), partName: Type.String(), count: Type.Integer() }),
+          ),
+        }),
+      ),
+    }),
+  ),
+  proposal: Nullable(
+    Type.Object({
+      versionId: Type.String({ format: 'uuid' }),
+      allocation: Type.Array(NamedLineSchema),
+    }),
+  ),
+  batches: Type.Array(
+    Type.Object({
+      orderId: Type.String(),
+      orderName: Type.String(),
+      batchId: Type.String(),
+      batchNumber: Type.Integer(),
+      partId: Type.String(),
+      partName: Type.String(),
+      remaining: Type.Integer(),
+      accepted: Type.Boolean(),
+    }),
+  ),
+  sameFile: Type.Array(
+    Type.Object({
+      id: Type.String({ format: 'uuid' }),
+      createdAt: Type.String({ format: 'date-time' }),
+      endedAt: Nullable(Type.String({ format: 'date-time' })),
+      outcome: Nullable(Type.String()),
+      settled: Type.Boolean(),
+    }),
+  ),
+});
 
 /** Changing what a settled run delivered, and finishing runs that wait for details (M2c spec 4). */
 export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps): void {
@@ -134,6 +196,90 @@ export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps
       } catch (error) {
         // Only a change of rejects can be above the yield.
         if (!(error instanceof RunOutcomeError) || error.status === 400) throw error;
+        return reply.code(error.status).send(fail(error.code, error.message));
+      }
+    },
+  );
+
+  api.get(
+    '/api/print-runs/:id/bind-options',
+    {
+      config: reject,
+      schema: {
+        tags,
+        description:
+          'What the screen “Bind to a plate” needs for an external run (a print the manager did not start, with no plate version): `plates`, the plates of the printer’s profile with the nearest name to the run’s file name first (`similarity`), each with its versions newest first and the parts they print; `proposal`, the allocation a manual start would propose for `versionId` (the nearest plate’s latest version when it is left out), and `batches`, the open batches that still need the version’s parts, for a person who changes the proposal; and `sameFile`, the other ended external runs of the same file on the same printer that have no version, oldest first, which can be bound in the same step. Changes nothing. 404 for an unknown run or version (`version_not_found`); 409 `run_has_version` for a run that has a version already and `run_not_external` for a run the manager started.',
+        params: IdParams,
+        querystring: Type.Object({ versionId: Type.Optional(Type.String({ format: 'uuid' })) }),
+        response: { 200: BindOptionsSchema, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const options = await deps.outcomes.bindOptions(
+          request.params.id,
+          request.query.versionId ?? null,
+        );
+        return {
+          plates: options.plates,
+          proposal: options.proposal,
+          batches: options.batches,
+          sameFile: options.sameFile.map((run) => ({
+            id: run.id,
+            createdAt: run.createdAt.toISOString(),
+            endedAt: run.reachedAt.ended?.toISOString() ?? null,
+            outcome: run.outcome,
+            settled: run.settledAt !== null,
+          })),
+        };
+      } catch (error) {
+        // Looking refuses nothing as a request.
+        if (!(error instanceof RunOutcomeError) || error.status === 400) throw error;
+        return reply.code(error.status).send(fail(error.code, error.message));
+      }
+    },
+  );
+
+  api.post(
+    '/api/print-runs/:id/bind',
+    {
+      config: reject,
+      schema: {
+        tags,
+        description:
+          'Binds an external run to a plate version: the run gets the version, its yields and an allocation (`allocation`, or the one a manual start would propose, see `GET /api/print-runs/{id}/bind-options`), which must give each part of the version exactly what one print yields (400 `allocation_invalid`). A run whose plate was cleared already lands its good parts now, the allocation less `rejects` (the last line loses its parts first; the objects the printer skipped count as rejects); a run that still prints or waits for a clear keeps its rejects and lands at the clear. `alsoRunIds` binds the other ended external runs of the same file on the same printer in the same step: each gets its own proposed allocation, and its parts land as good with the mark `check_rejects`, since nobody counted their rejects. The binding is remembered as a file record with the origin `bound`: while the file on the printer keeps its size and time, its next print is a `printer` run of this version. Answers the run. 400 `run_not_same_file` for a run of another file or printer in `alsoRunIds`, `reject_above_yield` for more rejects of a part than it yields; 404 for an unknown run or `version_not_found`; 409 `plate_profile_mismatch` (the plate of the version is for another printer profile than the run’s printer has), `run_has_version`, `run_not_external`, `run_not_ended` (an also-run still prints) and `run_delivered_nothing` (rejects for a cancelled or failed run). Nothing changes on a refusal.',
+        params: IdParams,
+        body: Type.Object({
+          versionId: Type.String({ format: 'uuid' }),
+          allocation: Type.Optional(
+            Type.Array(
+              Type.Object({
+                orderId: Nullable(Type.String({ format: 'uuid' })),
+                batchId: Nullable(Type.String({ format: 'uuid' })),
+                partId: Type.String({ format: 'uuid' }),
+                count: Type.Integer({ minimum: 1 }),
+              }),
+              { maxItems: 500 },
+            ),
+          ),
+          rejects: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
+          alsoRunIds: Type.Optional(Type.Array(Type.String({ format: 'uuid' }), { maxItems: 100 })),
+        }),
+        response: { 200: RunSchema, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const run = await deps.outcomes.bind(
+          request.params.id,
+          request.body,
+          request.principal?.userId ?? null,
+        );
+        const [labelled] = await deps.runs.labelled([run]);
+        if (labelled === undefined) return reply.code(404).send(fail('not_found', 'No such run'));
+        return await runOut(deps, labelled);
+      } catch (error) {
+        if (!(error instanceof RunOutcomeError)) throw error;
         return reply.code(error.status).send(fail(error.code, error.message));
       }
     },

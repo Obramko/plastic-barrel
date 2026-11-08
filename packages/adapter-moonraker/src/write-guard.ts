@@ -112,6 +112,11 @@ export interface WriteGuard {
    * `server.files.move` goes through here and never through `rpc`.
    */
   move(from: string, to: CheckedUploadPath, recordedPaths: ReadonlySet<string>): void;
+  /**
+   * A delete inside `gcodes` of a path the manager recorded. `server.files.delete_file` goes through
+   * here and never through `rpc`.
+   */
+  remove(path: string, recordedPaths: ReadonlySet<string>): void;
 }
 
 const HEATER_LINE = /^SET_HEATER_TEMPERATURE HEATER=([A-Za-z0-9_]+) TARGET=(\d+(?:\.\d+)?)$/;
@@ -295,6 +300,11 @@ export function createWriteGuard(): WriteGuard {
       if (!recordedPaths.has(from)) refuse(`The manager never recorded ${from}`);
       checkInsideGcodes(from);
       checkInsideGcodes(to);
+    },
+
+    remove(path, recordedPaths) {
+      if (!recordedPaths.has(path)) refuse(`The manager never recorded ${path}`);
+      checkInsideGcodes(path);
     },
   };
 }

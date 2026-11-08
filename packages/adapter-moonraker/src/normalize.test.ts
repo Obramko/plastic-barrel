@@ -525,7 +525,7 @@ describe('capabilitiesFrom', () => {
         'filament_switch_sensor runout',
         'filament_motion_sensor tangle',
       ],
-      ['webcam', 'spoolman'],
+      ['webcam', 'spoolman', 'history'],
       ['respond'],
     );
     expect([...capabilities].sort()).toEqual([
@@ -534,6 +534,7 @@ describe('capabilitiesFrom', () => {
       'filament_motion_sensor',
       'filament_sensor',
       'heater_power',
+      'job_history',
       'spoolman',
       'status',
       'webcams',

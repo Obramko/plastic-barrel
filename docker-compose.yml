@@ -95,6 +95,7 @@ services:
       PB_API_TOKEN: ${PB_API_TOKEN:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_API_ROOT: ${TELEGRAM_API_ROOT:-}
+      PB_WEB_URL: ${PB_WEB_URL:-}
     depends_on:
       app: { condition: service_healthy }
 

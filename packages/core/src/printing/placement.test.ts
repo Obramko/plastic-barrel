@@ -64,6 +64,29 @@ describe('placeFile', () => {
     });
   });
 
+  it('a file bound to the version is a person’s, not an own copy: a start uploads its own', () => {
+    const bound = 'Cat Café/Mouse v3.gcode';
+    expect(
+      place({
+        listing: [entry(bound)],
+        records: [record(bound, { versionId: 'v3', origin: 'bound', sha256: '' })],
+      }),
+    ).toEqual({ kind: 'upload', path: WANTED, replaces: null });
+  });
+
+  it('a bound file at the wanted path stays: the upload goes beside it', () => {
+    expect(
+      place({
+        listing: [entry(WANTED)],
+        records: [record(WANTED, { versionId: 'v3', origin: 'bound', sha256: '' })],
+      }),
+    ).toEqual({
+      kind: 'upload',
+      path: 'Cat Café/Wand handles x4 v3.gcode',
+      replaces: null,
+    });
+  });
+
   it('a record whose file is gone is not present', () => {
     expect(place({ records: [record(WANTED, { versionId: 'v3' })] })).toMatchObject({
       kind: 'upload',

@@ -122,6 +122,7 @@ describe('settings registry', () => {
       serviceFileSomeRejected: 'off',
       serviceFileRepeat: 'off',
       serviceFileSpoolReplaced: 'off',
+      serviceFileRepair: 'on',
       serviceThumbnails: '32x32/PNG,300x300/PNG',
       serviceThumbnailStyle: 'coloured',
     });
@@ -167,15 +168,16 @@ describe('settings registry', () => {
     }
   });
 
-  it('each service file switch defaults to off, on every catalog level', () => {
+  it('each service file switch defaults to off but Repair, on every catalog level', () => {
     for (const key of [
       'serviceFileCleared',
       'serviceFileAllRejected',
       'serviceFileSomeRejected',
       'serviceFileRepeat',
       'serviceFileSpoolReplaced',
+      'serviceFileRepair',
     ] as const) {
-      expect(DEFAULT_SETTINGS[key], key).toBe('off');
+      expect(DEFAULT_SETTINGS[key], key).toBe(key === 'serviceFileRepair' ? 'on' : 'off');
       expect(SETTINGS[key].scopes, key).toEqual(['farm', 'model', 'profile', 'printer']);
       expect(isValidSetting(key, 'on'), key).toBe(true);
       expect(isValidSetting(key, 'maybe'), key).toBe(false);
@@ -424,6 +426,7 @@ describe('settings registry', () => {
       'serviceFileSomeRejected',
       'serviceFileRepeat',
       'serviceFileSpoolReplaced',
+      'serviceFileRepair',
       'serviceThumbnails',
       'serviceThumbnailStyle',
     ]);

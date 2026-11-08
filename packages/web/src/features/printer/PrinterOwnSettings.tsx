@@ -20,11 +20,16 @@ import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
 import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
+import {
+  ServiceFilesSettings,
+  serviceSizesRefused,
+  useFarmLanguage,
+} from '../settings/ServiceFilesSettings.tsx';
 import { runSave, type SaveState, SettingsForm } from '../settings/SettingsForm.tsx';
 import { PrinterPathLine } from './PrinterPathLine.tsx';
 
 /** The sections of the printer settings page that show a part of the own settings. */
-export type OwnSettingsPart = 'own' | 'maintenance' | 'lights';
+export type OwnSettingsPart = 'own' | 'maintenance' | 'service' | 'lights';
 
 /** One form with one save, so a value typed in one section goes with the others. */
 function OwnSettingsForm({
@@ -41,6 +46,7 @@ function OwnSettingsForm({
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
+  const language = useFarmLanguage();
   const stored = ownValues(levels, 'printer');
   const [draft, setDraft] = useState(stored);
   const [state, setState] = useState<SaveState>('idle');
@@ -49,6 +55,8 @@ function OwnSettingsForm({
   const inherited = inheritedValues(levels, 'printer');
 
   async function save(): Promise<boolean> {
+    // The sizes field says what is wrong with its value; nothing goes to the server until it is fixed.
+    if (serviceSizesRefused(draft)) return false;
     setState('pending');
     const result = await runSave(async () => {
       const { data, error } = await api.PUT('/api/printers/{id}/settings', {
@@ -95,6 +103,19 @@ function OwnSettingsForm({
           availability={availability}
           onChange={(key, value) => {
             setDraft((previous) => ({ ...previous, [key]: value }));
+            setState('idle');
+          }}
+        />
+      </div>
+      <div data-section="service" hidden={part !== 'service'} className="flex flex-col gap-6">
+        <ServiceFilesSettings
+          level="printer"
+          values={draft}
+          inherited={inherited}
+          language={language}
+          withoutTitle
+          onChange={(values) => {
+            setDraft((previous) => ({ ...previous, ...values }));
             setState('idle');
           }}
         />
@@ -176,6 +197,7 @@ export function PrinterOwnSettings({
   const title = {
     own: <Trans>Own settings</Trans>,
     maintenance: <Trans>Maintenance</Trans>,
+    service: <Trans>Service files</Trans>,
     lights: <Trans>Light settings</Trans>,
   }[part ?? 'own'];
   return (

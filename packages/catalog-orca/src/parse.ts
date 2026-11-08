@@ -3,7 +3,12 @@
  * string, lists as arrays or as one separated string, and lets presets inherit from each other; the
  * functions here turn that into our own types. They never fetch anything.
  */
-import type { BedGeometry, BedPoint, PrinterTechnology } from '@plastic-barrel/core';
+import {
+  type BedGeometry,
+  type BedPoint,
+  checkThumbnailList,
+  type PrinterTechnology,
+} from '@plastic-barrel/core';
 
 /** A parsed Orca JSON file. */
 export type OrcaJson = Record<string, unknown>;
@@ -41,6 +46,11 @@ export interface OrcaPreset {
   gcodeFlavor: string | null;
   settingId: string | null;
   bed: BedGeometry;
+  /**
+   * The `thumbnails` list in the form the manager stores, such as `380x380/COLPIC,210x210/COLPIC`;
+   * null when the preset has none or the list holds something the manager cannot use.
+   */
+  thumbnails: string | null;
   /** Names from the preset up to the root of its chain, the preset first. */
   chain: string[];
 }
@@ -197,8 +207,20 @@ export function presetFrom(values: OrcaJson, chain: string[]): OrcaPreset {
       exclude: exclude.length < 3 ? [] : exclude,
       maxHeight: height !== null && height > 0 ? height : ORCA_DEFAULT_HEIGHT,
     },
+    thumbnails: thumbnailList(values.thumbnails),
     chain,
   };
+}
+
+/**
+ * Orca's `thumbnails` as a list written with commas: a JSON array or an older preset's one string.
+ * Null when it is empty or any item is not a size the settings accept.
+ */
+function thumbnailList(value: unknown): string | null {
+  const items = list(value);
+  if (items.length === 0) return null;
+  const joined = items.join(',');
+  return checkThumbnailList(joined) ? joined : null;
 }
 
 /** Whether two beds are the same, so a profile only keeps a bed of its own when it differs. */

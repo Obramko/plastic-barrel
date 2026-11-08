@@ -633,7 +633,9 @@ export function printerRoutes(
           'by part id, the full count with skipped objects included) and lands the rest, `repeat` ' +
           'lands every part like `good`, then prints the plate again when nothing stands in the way ' +
           '(M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing ' +
-          'cleared). `repeats` answers each plate cleared with `repeat`, in request order: ' +
+          'cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 ' +
+          '`missing_permission`, and one such plate refuses the whole request); `some_rejected` ' +
+          'gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: ' +
           '`started` with the new run, or not started with the `reasons` that stood in the way ' +
           '(a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, ' +
           '`spool_unknown` when no spool is known on the printer, `several_tools` for a plate that ' +
@@ -696,6 +698,17 @@ export function printerRoutes(
         return reply
           .code(403)
           .send(fail('missing_permission', 'Repeating a print needs prints.start'));
+      }
+      const mayReject = request.principal?.permissions.has('prints.reject') === true;
+      if (
+        !mayReject &&
+        request.body.printers.some(
+          ({ outcome }) => outcome === 'rejects' || outcome === 'all_rejected',
+        )
+      ) {
+        return reply
+          .code(403)
+          .send(fail('missing_permission', 'Saying parts were rejected needs prints.reject'));
       }
       for (const { id, runId, outcome = 'good', rejects } of request.body.printers) {
         if ((outcome === 'rejects') !== (rejects !== undefined)) {

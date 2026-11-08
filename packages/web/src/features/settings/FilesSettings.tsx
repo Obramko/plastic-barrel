@@ -1,8 +1,14 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { checkPathPrefix, checkPathTemplate, type FileBackend } from '@plastic-barrel/core';
+import {
+  checkPathPrefix,
+  checkPathTemplate,
+  checkThumbnailList,
+  type FileBackend,
+} from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type SettingsBody, useApi } from '../../app/api.ts';
+import { SERVICE_SETTING_KEYS } from '../../app/ownSettings.ts';
 import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -16,12 +22,21 @@ import { TextField } from '../../ui/TextField.tsx';
 import { PlateNamePreview } from './PlateNamePreview.tsx';
 import { RepackPanel } from './RepackPanel.tsx';
 import { REPACK_KEY } from './repackQuery.ts';
+import { ServiceFilesSettings } from './ServiceFilesSettings.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
-type Section = 'paths' | 'new' | 'sending' | 'names' | 'storage' | 'compression' | 'backups';
+type Section =
+  | 'paths'
+  | 'new'
+  | 'sending'
+  | 'service'
+  | 'names'
+  | 'storage'
+  | 'compression'
+  | 'backups';
 
 /** The settings of the Files tab; the General form leaves them alone. */
 export const FILES_TAB_KEYS = [
@@ -36,6 +51,7 @@ export const FILES_TAB_KEYS = [
   'plateNameFilament',
   'filesAutoDistribute',
   'printerUploadConcurrency',
+  ...SERVICE_SETTING_KEYS,
   'gcodeMaxMiB',
   'fileBackendGcode',
   'fileBackendImage',
@@ -109,9 +125,10 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
   const productToken = '{product}';
   const templateOk = checkPathTemplate(draft.printerPathTemplate);
   const prefixOk = checkPathPrefix(draft.printerPathPrefix);
+  const thumbnailsOk = checkThumbnailList(draft.serviceThumbnails);
 
   async function submit(): Promise<boolean> {
-    if (!templateOk || !prefixOk) return false;
+    if (!templateOk || !prefixOk || !thumbnailsOk) return false;
     setState('pending');
     const result = await runSave(() => save.farm(changes as FarmSettingsChanges));
     setState(result);
@@ -129,6 +146,7 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
         { id: 'paths', label: t`Paths on printers` },
         { id: 'new', label: t`New files` },
         { id: 'sending', label: t`Sending to printers` },
+        { id: 'service', label: t`Service files` },
         { id: 'names', label: t`Plate names` },
         { id: 'storage', label: t`Storage` },
         { id: 'compression', label: t`Compression` },
@@ -141,6 +159,7 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
         state={state}
         isDirty={Object.keys(changes).length > 0}
         onSave={submit}
+        wide={section === 'service'}
       >
         {section === 'paths' && (
           <>
@@ -210,6 +229,19 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
               decrementLabel={t`A mebibyte less`}
             />
           </>
+        )}
+        {section === 'service' && (
+          <ServiceFilesSettings
+            level="farm"
+            values={draft}
+            inherited={null}
+            language={farm.language ?? 'en'}
+            onChange={(changes) => {
+              // The farm has no one to inherit from, so its values are never null.
+              setDraft((previous) => ({ ...previous, ...(changes as Partial<FarmSettings>) }));
+              setState('idle');
+            }}
+          />
         )}
         {section === 'names' && (
           <>

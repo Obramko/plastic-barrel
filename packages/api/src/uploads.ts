@@ -3,12 +3,14 @@ import { createInterface } from 'node:readline';
 import { Readable, Transform } from 'node:stream';
 import {
   autoVersionFits,
+  type Clock,
   callSafely,
   createGcodeReader,
   createMarker,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
+  formatThumbnailList,
   type GcodeAnalysis,
   matchPlate,
   matchProfile,
@@ -18,6 +20,7 @@ import {
   proposeObjectMap,
   type RoleSlot,
   type SlotFeed,
+  type UploadAnalysis,
   type UploadNotice,
   uploadAnalysis,
   uploadReasons,
@@ -28,6 +31,7 @@ import {
   type ColourRepository,
   FileStorageError,
   type FileStore,
+  fillOverrides,
   GCODE_KIND,
   IMAGE_KIND,
   type PartRepository,
@@ -114,6 +118,7 @@ export interface UploadDeps {
   models: PrinterModelRepository;
   files: FileStore;
   settings: SettingsRepository;
+  clock: Clock;
   accounts: AccountRepository;
   farm: Pick<FarmRuntime, 'announce'>;
   hooks: FarmHooks;
@@ -126,8 +131,19 @@ export interface UploadDeps {
   }) => Promise<void>;
   /** Told when a plate has a new version, once its files are attached (M2b spec 3.3). */
   versionAdded?: (versionId: string) => Promise<void>;
+  /** Called after a confirmed file filled in values of its profile, such as its thumbnail sizes. */
+  profileValuesFilled?: () => void;
   /** Told when an `uploadChanged` listener fails; the change itself stands. */
   onHookError?: (error: unknown, tap: string) => void;
+}
+
+/**
+ * The thumbnail list a file carries in Orca's form, or null when it has none. An upload stored before
+ * the sizes were read lacks the field.
+ */
+function sizesOf(analysis: UploadAnalysis): string | null {
+  const list = formatThumbnailList(analysis.thumbnailSizes ?? []);
+  return list === '' ? null : list;
 }
 
 /**
@@ -292,6 +308,7 @@ export class UploadService {
     const versionId = randomUUID();
     const marked = await this.#mark(original, versionId);
 
+    let filled = false;
     const version = await uploads.transaction(async (trx) => {
       let plateId: string;
       if ('id' in input.plate) {
@@ -360,6 +377,14 @@ export class UploadService {
         },
         trx,
       );
+      // The first file of a profile tells which thumbnails its printers take; a value is never replaced.
+      filled = await fillOverrides(
+        trx,
+        'profile',
+        input.profileId,
+        { serviceThumbnails: sizesOf(upload.analysis) },
+        this.#deps.clock.now(),
+      );
       await plateFiles.attach(trx, versionId, 'original', upload.sha256);
       await plateFiles.attach(trx, versionId, 'marked', marked.sha256);
       if (upload.thumbnailSha256 !== null) {
@@ -405,6 +430,7 @@ export class UploadService {
         })
         .catch((error: unknown) => this.#deps.onHookError?.(error, 'adoptFile'));
     }
+    if (filled) this.#deps.profileValuesFilled?.();
     await this.#tellVersionAdded(version.id);
     await this.#announceWaiting();
     return version;

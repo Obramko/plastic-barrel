@@ -1,6 +1,7 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
+import { addClearButtons, type ControlHost } from './clear-buttons.ts';
 import { removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { languageOf, statusText, text } from './messages.ts';
@@ -19,6 +20,11 @@ export interface BotDeps {
   clock?: Clock;
   /** Called after someone said they are on the way or took it back, so reminders are edited. */
   onOnMyWayChange?: () => Promise<void> | void;
+  /**
+   * The messages the bot sent with clear and spool buttons, so a press takes the buttons off and
+   * leaves a note; without it a press edits the message it came from.
+   */
+  buttons?: ControlHost;
   onError?: (error: unknown) => void;
 }
 
@@ -50,6 +56,9 @@ function answerText(
  * user in a private chat and for the person who pressed in a group, found by their own private chat
  * with the bot (a private chat's id is the Telegram user id), and for the location in the button's
  * data. Presses in chats that are not linked get an empty answer and change nothing.
+ *
+ * The buttons under "print finished" (Cleared, Cleared repeat, Rejects…) and under a runout
+ * ("Spool replaced") are in `clear-buttons.ts`.
  */
 export function createBot(deps: BotDeps): Bot {
   const bot = new Bot(
@@ -156,6 +165,14 @@ export function createBot(deps: BotDeps): Bot {
     }
     await ctx.answerCallbackQuery({ text: answerText(texts, going, result) });
     if (result.ok) await deps.onOnMyWayChange?.();
+  });
+
+  addClearButtons(bot, {
+    client: deps.client,
+    links: deps.links,
+    buttons: deps.buttons,
+    clock: deps.clock,
+    onError: deps.onError,
   });
 
   addPresenceCommands(bot, {

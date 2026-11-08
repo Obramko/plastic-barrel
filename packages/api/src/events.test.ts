@@ -141,6 +141,19 @@ describe('event stream', () => {
     socket.close();
   });
 
+  it('tells every viewer of a print found running that nobody started', async () => {
+    const cookie = await t.login('socks', 'meow-meow');
+    const { socket, messages } = await open({ cookie: `pb_session=${cookie}` });
+    const printerId = '00000000-0000-4000-8000-000000000001';
+    await t.hooks.externalPrintAdopted.promise({ runId: 'run-1', printerId });
+    await waitFor(
+      () => messages.some((m) => (m as { type: string }).type === 'external_print_adopted'),
+      'the adopted print',
+    );
+    expect(messages).toContainEqual({ type: 'external_print_adopted', runId: 'run-1', printerId });
+    socket.close();
+  });
+
   it('refuses an unauthenticated connection', async () => {
     await expect(open({})).rejects.toThrow(/401/);
   });

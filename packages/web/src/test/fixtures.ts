@@ -382,6 +382,28 @@ export function lightLevels(
   return levelsOf(LIGHT_DEFAULTS, levels, answer);
 }
 
+/** The service file settings as the server defaults them (M2c spec 5.1 to 5.4). */
+export const SERVICE_DEFAULTS = {
+  serviceFileCleared: 'off',
+  serviceFileAllRejected: 'off',
+  serviceFileSomeRejected: 'off',
+  serviceFileRepeat: 'off',
+  serviceFileSpoolReplaced: 'off',
+  serviceFileRepair: 'on',
+  serviceThumbnails: '32x32/PNG,300x300/PNG',
+  serviceThumbnailStyle: 'coloured',
+} as const;
+
+export type ServiceKey = keyof typeof SERVICE_DEFAULTS;
+
+/** The service file values of a settings answer (see `levelsOf`). */
+export function serviceLevels(
+  levels: Parameters<typeof levelsOf<ServiceKey>>[1] = {},
+  answer: 'model' | 'profile' | 'printer' = 'model',
+) {
+  return levelsOf(SERVICE_DEFAULTS, levels, answer);
+}
+
 /**
  * Clicks a button once it is enabled. "Cleared" stays disabled until the runs the plates wait on are
  * read, since a clear that names no run would skip the server's check that the plate is the one
