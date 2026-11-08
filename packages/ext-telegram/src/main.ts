@@ -4,6 +4,7 @@
  */
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { createBot } from './bot.ts';
+import { setChatMenus, setCommandMenus } from './commands.ts';
 import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './config.ts';
 import { EventsClient } from './events-client.ts';
 import { LinkCache } from './links.ts';
@@ -148,4 +149,10 @@ log(`following events from ${config.apiUrl}`);
 // Reported in the background, so visit reminders do not wait for the core to answer. Without the
 // report the account page offers only the code to type.
 void announceBot(client, username, { log });
+void setCommandMenus(bot.api, { log });
+// A linked chat's menu follows its link's language; a language changed later applies on restart.
+links
+  .all()
+  .then((chats) => setChatMenus(bot.api, chats, { log }))
+  .catch((error: unknown) => log('could not read the linked chats for their menus', error));
 await reminders.start();

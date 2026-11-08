@@ -1,6 +1,7 @@
 import { type Clock, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
+import { removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { languageOf, statusText, text } from './messages.ts';
 import { addPresenceCommands } from './presence-commands.ts';
@@ -58,7 +59,15 @@ export function createBot(deps: BotDeps): Bot {
   const t = (ctx: Context) => text(languageOf(ctx.from?.language_code));
   const address = (ctx: Context) => String(ctx.chat?.id ?? '');
 
-  const help = (ctx: Context) => ctx.reply(t(ctx).help);
+  /** The link of the chat, or null when it has none or the core cannot say. */
+  const linkOf = (ctx: Context) => deps.links.get(address(ctx)).catch(() => null);
+  const menuFailed = (error: unknown) => deps.onError?.(error);
+
+  // A linked chat reads its link's language (spec 4.8.4a); any other chat its app's.
+  const help = async (ctx: Context) => {
+    const chat = await linkOf(ctx);
+    return ctx.reply((chat === null ? t(ctx) : text(chat.language)).help);
+  };
 
   const link = async (ctx: Context, code: string) => {
     const { data, response } = await deps.client.POST('/api/channel-links/redeem', {
@@ -71,7 +80,11 @@ export function createBot(deps: BotDeps): Bot {
       },
     });
     deps.links.invalidate();
-    if (data !== undefined) return ctx.reply(t(ctx).linked(data.username));
+    if (data !== undefined) {
+      const chat = await linkOf(ctx);
+      if (chat !== null) setChatMenu(bot.api, chat).catch(menuFailed);
+      return ctx.reply((chat === null ? t(ctx) : text(chat.language)).linked(data.username));
+    }
     return ctx.reply(response.status === 400 ? t(ctx).badCode : t(ctx).apiDown);
   };
 
@@ -95,6 +108,7 @@ export function createBot(deps: BotDeps): Bot {
       params: { path: { channel: 'telegram', address: address(ctx) } },
     });
     deps.links.invalidate();
+    await removeChatMenu(bot.api, address(ctx)).catch(menuFailed);
     return ctx.reply(text(link.language).unlinked);
   });
 

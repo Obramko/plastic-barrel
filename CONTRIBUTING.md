@@ -98,6 +98,11 @@ token, like any other client.
    Without the web app, create the code with `POST /api/channel-links/codes` and `{"channel":"telegram"}`
    as the user who should get the messages. The code is valid for 10 minutes and works once.
    `/status` shows printer states, `/unlink` stops the messages.
+   At start the bot sets its command menu, the list Telegram shows next to the message field: every
+   command in a private chat, and in a group only `/status`, `/link`, `/unlink` and `/help`, in English
+   and Ukrainian, as the Telegram app's language picks. A linked chat gets a menu of its own in its link's
+   language instead, set when it links and for every linked chat at start, and loses it when it
+   unlinks. The confirmation of a link and `/help` in a linked chat also follow the link's language.
 
 The bot only sends to linked chats whose user has `notifications.view`. It answers every other text
 message with a short help text and nothing about the farm. Photos, stickers, voice notes, videos and

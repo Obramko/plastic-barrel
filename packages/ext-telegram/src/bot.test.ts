@@ -173,6 +173,59 @@ describe('bot commands', () => {
     expect(await reply(508, '/status', 'en')).toMatch(/^Принтери: /);
   });
 
+  it('confirms a link and gives help in the language of its user, not of the sender’s app', async () => {
+    await t.createUser('biscuit', 'purr-purr-mew', ['viewer']);
+    const cookie = await t.login('biscuit', 'purr-purr-mew');
+    await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/mine',
+      cookies: { pb_session: cookie },
+      payload: { language: 'uk' },
+    });
+    const code = await codeFor(cookie);
+    expect(await reply(520, `/link ${code}`, 'en')).toMatch(/^Прив'язано до biscuit/);
+    expect(await reply(520, '/help', 'en')).toMatch(/^Я надсилаю/);
+  });
+
+  it('gives a linked chat its own menu in the language of its user', async () => {
+    const chatMenu = () =>
+      telegram.menus.filter(
+        (call) => JSON.stringify(call.scope) === JSON.stringify({ type: 'chat', chat_id: 520 }),
+      );
+    for (let i = 0; i < 300 && chatMenu().length === 0; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const [menu] = chatMenu();
+    expect(menu?.method).toBe('setMyCommands');
+    expect(menu?.commands.find((entry) => entry.command === 'status')?.description).toBe(
+      'Стан принтерів',
+    );
+  });
+
+  it('gives a linked group the group menu', async () => {
+    const code = await codeFor(viewerCookie);
+    await reply(-521, `/link ${code}`, 'en', 'group');
+    const menu = telegram.menus.find(
+      (call) => JSON.stringify(call.scope) === JSON.stringify({ type: 'chat', chat_id: -521 }),
+    );
+    expect(menu?.commands.map((entry) => entry.command)).toEqual([
+      'status',
+      'link',
+      'unlink',
+      'help',
+    ]);
+  });
+
+  it('takes the chat’s own menu away when it unlinks', async () => {
+    await reply(520, '/unlink', 'en');
+    const last = telegram.menus
+      .filter(
+        (call) => JSON.stringify(call.scope) === JSON.stringify({ type: 'chat', chat_id: 520 }),
+      )
+      .at(-1);
+    expect(last?.method).toBe('deleteMyCommands');
+  });
+
   it('unlinks a chat', async () => {
     expect(await reply(502, '/unlink')).toMatch(/unlinked/i);
     expect(await reply(502, '/status')).toMatch(/\/link/);

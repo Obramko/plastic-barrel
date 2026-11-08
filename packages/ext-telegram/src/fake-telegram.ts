@@ -51,6 +51,13 @@ export class FakeTelegram {
   readonly sent: SentMessage[] = [];
   readonly edits: EditedMessage[] = [];
   readonly answers: CallbackAnswer[] = [];
+  /** `setMyCommands` and `deleteMyCommands` calls, in order. */
+  readonly menus: Array<{
+    method: string;
+    scope: unknown;
+    languageCode: string | null;
+    commands: Array<{ command: string; description: string }>;
+  }> = [];
   /** Messages that cannot be edited, by message id, with the Bot API's description of why. */
   readonly uneditable = new Map<number, string>();
   /** Edits refused because the message was in `uneditable`. */
@@ -319,6 +326,17 @@ export class FakeTelegram {
           },
         };
       }
+      case 'setMyCommands':
+      case 'deleteMyCommands':
+        this.menus.push({
+          method,
+          scope: params.scope ?? { type: 'default' },
+          languageCode: params.language_code === undefined ? null : String(params.language_code),
+          commands: (
+            (params.commands ?? []) as Array<{ command: string; description: string }>
+          ).map(({ command, description }) => ({ command, description })),
+        });
+        return { ok: true, result: true };
       case 'answerCallbackQuery':
         this.answers.push({
           id: String(params.callback_query_id),
