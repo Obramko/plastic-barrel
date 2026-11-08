@@ -126,6 +126,13 @@ describe('bot commands', () => {
     expect(text).not.toMatch(/unknown|expired/i);
   });
 
+  it('asks for the code after /link without one, and takes the next message as the code', async () => {
+    expect(await reply(522, '/link')).toBe('Send the link code from plastic-barrel.');
+    const code = await codeFor(viewerCookie);
+    expect(await reply(522, code)).toMatch(/socks/);
+    expect(await reply(522, 'hello')).toMatch(/\/link/);
+  });
+
   it('rejects a wrong code', async () => {
     expect(await reply(503, '/link AAAAAAAA')).toMatch(/unknown|expired/i);
   });

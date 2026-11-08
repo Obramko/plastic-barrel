@@ -1,7 +1,7 @@
 import { addDays, type Clock, localDate, localToInstant } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import type { Bot, CommandContext, Context } from 'grammy';
-import type { LinkCache } from './links.ts';
+import type { LinkCache, TelegramLink } from './links.ts';
 import { endTime, languageOf, type PresenceCommand, text } from './messages.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -50,7 +50,8 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
   };
   switch (command) {
     case 'leaving': {
-      if (rest.length === 0) return { kind: 'leaving', time: null };
+      if (rest.length === 0 || (rest.length === 1 && rest[0] === 'now'))
+        return { kind: 'leaving', time: null };
       const time = timeOf(rest[0]);
       return rest.length === 1 && time !== null ? { kind: 'leaving', time } : null;
     }
@@ -123,59 +124,124 @@ function bodyOf(parsed: Parsed, zone: string, now: Date): Body {
   }
 }
 
+/** Ukrainian words a person may type for the words of the grammar. */
+const UK_WORDS: Record<string, string> = {
+  сьогодні: 'today',
+  завтра: 'tomorrow',
+  зранку: 'morning',
+  вранці: 'morning',
+  вдень: 'afternoon',
+  зараз: 'now',
+};
+
+/** The words after a command, in lower case, with Ukrainian words of the grammar in English. */
+export function presenceWords(typed: string): string[] {
+  const phrase = typed
+    .trim()
+    .toLowerCase()
+    .replaceAll('після обіду', 'afternoon')
+    .replaceAll('по обіді', 'afternoon');
+  return phrase
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => UK_WORDS[word] ?? word);
+}
+
+/** How long a question waits for its answer. */
+const QUESTION_MS = 10 * 60_000;
+
+/** The buttons of a question carry the index of their option. */
+const OPTION_DATA = /^pp:(\d+)$/;
+
+/** What a button of a question does: answers it, picks a location or a day, or asks to type. */
+interface Option {
+  label: string;
+  words?: string[];
+  locationId?: string;
+  day?: Day;
+  /** Ask the person to type the rest; the words already chosen come first. */
+  typed?: string[];
+}
+
+/** A question waiting in a chat: one per chat, the newest wins. */
+interface Question {
+  command: PresenceCommand;
+  locationId: string | null;
+  messageId: number;
+  options: Option[];
+  /** Set once the person was asked to type: the words chosen so far. */
+  typed: string[] | null;
+  expiresAt: number;
+}
+
+type Location = { id: string; name: string; timeZone: string | null };
+type Texts = ReturnType<typeof text>;
+
+/** "18:05": the local time in the zone, rounded up to five minutes. */
+function clockTime(at: Date, zone: string): string {
+  const rounded = new Date(Math.ceil(at.getTime() / 300_000) * 300_000);
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(rounded);
+}
+
+function keyboard(options: Option[]) {
+  return {
+    inline_keyboard: options.map((option, index) => [
+      { text: option.label, callback_data: `pp:${index}` },
+    ]),
+  };
+}
+
 /**
  * Presence commands of a private chat (scheduler spec 4.2): the chat's user says when they leave,
  * stay, skip a day or come, at a location. Times are read in the location's time zone and echoed in
  * the person's too when it writes them differently. With several locations the location name is
  * the last word; with one it is implied.
+ *
+ * A command without its time asks for it: buttons for the usual answers (now, in an hour, today,
+ * the person's hours from their schedule) and "Other time…", after which the next message in the
+ * chat is the answer. A question lasts ten minutes and lives in memory only.
  */
 export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
-  const run = async (ctx: CommandContext<Context>, command: PresenceCommand) => {
-    const chat = await deps.links.get(String(ctx.chat?.id ?? ''));
-    if (chat === null) return ctx.reply(text(languageOf(ctx.from?.language_code)).help);
-    const texts = text(chat.language);
-    if (chat.chatKind !== 'private') return ctx.reply(texts.presenceGroup);
-    if (!chat.permissions.includes('printers.operate')) return ctx.reply(texts.cannotOperate);
+  const questions = new Map<string, Question>();
 
+  /** The chat when it may announce presence, or the answer that says why not. */
+  const allowed = async (ctx: Context) => {
+    const chat = await deps.links.get(String(ctx.chat?.id ?? ''));
+    if (chat === null) return { refusal: text(languageOf(ctx.from?.language_code)).help };
+    const texts = text(chat.language);
+    if (chat.chatKind !== 'private') return { refusal: texts.presenceGroup };
+    if (!chat.permissions.includes('printers.operate')) return { refusal: texts.cannotOperate };
+    return { chat, texts };
+  };
+
+  const places = async () => {
     const [locations, settings] = await Promise.all([
       deps.client.GET('/api/locations'),
       deps.client.GET('/api/settings'),
     ]);
-    if (locations.data === undefined || settings.data === undefined)
-      return ctx.reply(texts.apiDown);
-    const several = locations.data.length > 1;
-    const names = locations.data.map((location) => location.name);
-    const usage = () => ctx.reply(texts.presenceUsage(command, several));
+    if (locations.data === undefined || settings.data === undefined) return null;
+    const farmZone = settings.data.farm.timeZone;
+    return {
+      locations: locations.data as Location[],
+      zoneOf: (location: Location) => location.timeZone ?? farmZone,
+    };
+  };
 
-    const words = ctx.match.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const isNamed = (ending: string[]) =>
-      locations.data.find(
-        (candidate) => candidate.name.toLowerCase().split(/\s+/).join(' ') === ending.join(' '),
-      );
-    let location = locations.data[0];
-    let rest = words;
-    if (several) {
-      // The longest ending that is a location's name; names may have spaces.
-      let start = 0;
-      while (start < words.length && !isNamed(words.slice(start))) start++;
-      const named = start < words.length ? isNamed(words.slice(start)) : undefined;
-      if (named === undefined) {
-        if (parsePresence(command, words) !== null) return ctx.reply(texts.locationNeeded(names));
-        const unnamed = words.slice(0, -1);
-        if (words.length > 0 && parsePresence(command, unnamed) !== null) {
-          const typed = ctx.match.trim().split(/\s+/).at(-1) ?? '';
-          return ctx.reply(texts.unknownLocation(typed, names));
-        }
-        return usage();
-      }
-      location = named;
-      rest = words.slice(0, start);
-    }
-    const parsed = parsePresence(command, rest);
-    if (location === undefined || parsed === null) return usage();
-
+  /** Writes the change and answers what was noted, or why it was not. */
+  const record = async (
+    chat: TelegramLink,
+    texts: Texts,
+    location: Location,
+    zone: string,
+    several: boolean,
+    parsed: Parsed,
+  ): Promise<string> => {
     const now = deps.clock.now();
-    const zone = location.timeZone ?? settings.data.farm.timeZone;
     const body = bodyOf(parsed, zone, now);
     const { response, error } = await deps.client.POST(
       '/api/channel-links/{channel}/{address}/presence',
@@ -185,10 +251,10 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
       },
     );
     if (!response.ok) {
-      if (response.status === 403) return ctx.reply(texts.cannotOperate);
-      if (error?.code === 'link_not_found') return ctx.reply(texts.notLinked);
-      if (error?.code === 'location_not_found') return ctx.reply(texts.locationGone);
-      return ctx.reply(texts.apiDown);
+      if (response.status === 403) return texts.cannotOperate;
+      if (error?.code === 'link_not_found') return texts.notLinked;
+      if (error?.code === 'location_not_found') return texts.locationGone;
+      return texts.apiDown;
     }
 
     // The times as the location writes them, and as the person does when that reads differently.
@@ -216,16 +282,257 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
       coming: texts.coming,
       dropby: texts.droppingBy,
     }[parsed.kind];
-    return ctx.reply(
-      texts.presenceNoted(
-        what(there),
-        several ? location.name : null,
-        here === there ? null : here,
-      ),
+    return texts.presenceNoted(
+      what(there),
+      several ? location.name : null,
+      here === there ? null : here,
     );
+  };
+
+  /** The question for a command at a location, with its buttons. */
+  const questionFor = async (
+    texts: Texts,
+    command: PresenceCommand,
+    zone: string,
+  ): Promise<{ text: string; options: Option[] }> => {
+    const now = deps.clock.now();
+    const later = (minutes: number) => clockTime(new Date(now.getTime() + minutes * 60_000), zone);
+    switch (command) {
+      case 'leaving':
+        return {
+          text: texts.askLeaving,
+          options: [
+            { label: texts.optionNow, words: ['now'] },
+            { label: texts.optionIn30, words: [later(30)] },
+            { label: texts.optionIn60, words: [later(60)] },
+            { label: texts.optionOther, typed: [] },
+          ],
+        };
+      case 'staying': {
+        // "Until 23:00" only while that is later than two more hours, the same night.
+        const lateEnough = later(120) > later(0) && later(120) < '23:00';
+        return {
+          text: texts.askStaying,
+          options: [
+            { label: texts.optionMore60, words: [later(60)] },
+            { label: texts.optionMore120, words: [later(120)] },
+            ...(lateEnough ? [{ label: texts.optionUntil('23:00'), words: ['23:00'] }] : []),
+            { label: texts.optionOther, typed: [] },
+          ],
+        };
+      }
+      case 'skip':
+        return {
+          text: texts.askSkip,
+          options: [
+            { label: texts.optionToday, words: ['today'] },
+            { label: texts.optionTodayAfternoon, words: ['today', 'afternoon'] },
+            { label: texts.optionTomorrow, words: ['tomorrow'] },
+            { label: texts.optionTomorrowMorning, words: ['tomorrow', 'morning'] },
+            { label: texts.optionTomorrowAfternoon, words: ['tomorrow', 'afternoon'] },
+          ],
+        };
+      case 'coming':
+      case 'dropby':
+        return {
+          text: command === 'coming' ? texts.askComingDay : texts.askDropbyDay,
+          options: [
+            { label: texts.optionToday, day: 'today' },
+            { label: texts.optionTomorrow, day: 'tomorrow' },
+          ],
+        };
+    }
+    return { text: '', options: [] };
+  };
+
+  /**
+   * The hours to offer for a day: the person's own at the location from their schedule, else the
+   * location's staffed hours, then "Other time…".
+   */
+  const hoursFor = async (
+    chat: TelegramLink,
+    texts: Texts,
+    location: Location,
+    zone: string,
+    day: Day,
+  ): Promise<Option[]> => {
+    const today = localDate(deps.clock.now(), zone);
+    const date = day === 'today' ? today : addDays(today, 1);
+    const start = localToInstant(date, '00:00', zone);
+    const end = localToInstant(addDays(date, 1), '00:00', zone);
+    const { data } = await deps.client.GET('/api/presence', {
+      params: {
+        query: { locationId: location.id, from: start.toISOString(), to: end.toISOString() },
+      },
+    });
+    const range = (stretch: { from: string; to: string }) => {
+      const from = clockTime(new Date(Math.max(Date.parse(stretch.from), start.getTime())), zone);
+      const to = clockTime(new Date(Math.min(Date.parse(stretch.to), end.getTime())), zone);
+      return { from, to: to === '00:00' ? '23:59' : to };
+    };
+    const own = (data ?? []).filter((stretch) => stretch.userId === chat.userId);
+    const staffed = (data ?? []).filter((stretch) => stretch.userId === null);
+    const offered = (own.length > 0 ? own : staffed).slice(0, 3).map((stretch) => {
+      const { from, to } = range(stretch);
+      return {
+        label: own.length > 0 ? texts.optionUsual(from, to) : texts.optionStaffed(from, to),
+        words: [day, `${from}-${to}`],
+      };
+    });
+    return [...offered, { label: texts.optionOther, typed: [day] }];
+  };
+
+  const remember = (address: string, question: Omit<Question, 'expiresAt'>) =>
+    questions.set(address, { ...question, expiresAt: deps.clock.now().getTime() + QUESTION_MS });
+
+  const run = async (ctx: CommandContext<Context>, command: PresenceCommand) => {
+    const access = await allowed(ctx);
+    if (access.chat === undefined) return ctx.reply(access.refusal);
+    const { chat, texts } = access;
+    const found = await places();
+    if (found === null) return ctx.reply(texts.apiDown);
+    const { locations } = found;
+    const several = locations.length > 1;
+    const names = locations.map((location) => location.name);
+    const usage = () => ctx.reply(texts.presenceUsage(command, several));
+
+    const words = presenceWords(ctx.match);
+    const isNamed = (ending: string[]) =>
+      locations.find(
+        (candidate) => candidate.name.toLowerCase().split(/\s+/).join(' ') === ending.join(' '),
+      );
+    let location = several ? undefined : locations[0];
+    let rest = words;
+    if (several && words.length > 0) {
+      // The longest ending that is a location's name; names may have spaces.
+      let start = 0;
+      while (start < words.length && !isNamed(words.slice(start))) start++;
+      const named = start < words.length ? isNamed(words.slice(start)) : undefined;
+      if (named === undefined) {
+        if (parsePresence(command, words) !== null) return ctx.reply(texts.locationNeeded(names));
+        const unnamed = words.slice(0, -1);
+        if (parsePresence(command, unnamed) !== null && unnamed.length > 0) {
+          const typed = ctx.match.trim().split(/\s+/).at(-1) ?? '';
+          return ctx.reply(texts.unknownLocation(typed, names));
+        }
+        return usage();
+      }
+      location = named;
+      rest = words.slice(0, start);
+    }
+
+    // Nothing but the command, and maybe the location: ask.
+    if (rest.length === 0) {
+      if (location === undefined) {
+        const options = locations.map((place) => ({ label: place.name, locationId: place.id }));
+        const sent = await ctx.reply(texts.askLocation, { reply_markup: keyboard(options) });
+        remember(chat.address, {
+          command,
+          locationId: null,
+          messageId: sent.message_id,
+          options,
+          typed: null,
+        });
+        return;
+      }
+      const question = await questionFor(texts, command, found.zoneOf(location));
+      const sent = await ctx.reply(question.text, { reply_markup: keyboard(question.options) });
+      remember(chat.address, {
+        command,
+        locationId: location.id,
+        messageId: sent.message_id,
+        options: question.options,
+        typed: null,
+      });
+      return;
+    }
+
+    const parsed = parsePresence(command, rest);
+    if (location === undefined || parsed === null) return usage();
+    questions.delete(chat.address);
+    return ctx.reply(await record(chat, texts, location, found.zoneOf(location), several, parsed));
   };
 
   for (const command of ['leaving', 'staying', 'skip', 'coming', 'dropby'] as const) {
     bot.command(command, (ctx) => run(ctx, command));
   }
+
+  bot.callbackQuery(OPTION_DATA, async (ctx) => {
+    const address = String(ctx.chat?.id ?? '');
+    const question = questions.get(address);
+    const messageId = ctx.callbackQuery.message?.message_id;
+    const access = await allowed(ctx);
+    const texts = access.texts ?? text(languageOf(ctx.from?.language_code));
+    const option = question?.options[Number(ctx.match[1])];
+    if (
+      question === undefined ||
+      option === undefined ||
+      question.messageId !== messageId ||
+      question.expiresAt < deps.clock.now().getTime()
+    ) {
+      await ctx.answerCallbackQuery({ text: texts.questionExpired, show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery();
+    if (access.chat === undefined) return ctx.editMessageText(access.refusal);
+    const { chat } = access;
+    const found = await places();
+    if (found === null) return ctx.editMessageText(texts.apiDown);
+    const locationId = option.locationId ?? question.locationId;
+    const location = found.locations.find((place) => place.id === locationId);
+    if (location === undefined) {
+      questions.delete(address);
+      return ctx.editMessageText(texts.locationGone);
+    }
+    const zone = found.zoneOf(location);
+
+    if (option.locationId !== undefined) {
+      const next = await questionFor(texts, question.command, zone);
+      remember(address, { ...question, locationId: location.id, options: next.options });
+      return ctx.editMessageText(next.text, { reply_markup: keyboard(next.options) });
+    }
+    if (option.day !== undefined) {
+      const options = await hoursFor(chat, texts, location, zone, option.day);
+      remember(address, { ...question, locationId: location.id, options });
+      return ctx.editMessageText(texts.askTime, { reply_markup: keyboard(options) });
+    }
+    if (option.typed !== undefined) {
+      remember(address, { ...question, locationId: location.id, options: [], typed: option.typed });
+      return ctx.editMessageText(texts.typePrompt(question.command));
+    }
+    const parsed = parsePresence(question.command, option.words ?? []);
+    questions.delete(address);
+    if (parsed === null) return ctx.editMessageText(texts.questionExpired);
+    const several = found.locations.length > 1;
+    return ctx.editMessageText(await record(chat, texts, location, zone, several, parsed));
+  });
+
+  // The answer typed after "Other time…".
+  bot.on('message:text', async (ctx, next) => {
+    const address = String(ctx.chat.id);
+    const question = questions.get(address);
+    if (question?.typed === undefined || question.typed === null) return next();
+    if (question.expiresAt < deps.clock.now().getTime()) {
+      questions.delete(address);
+      return next();
+    }
+    const access = await allowed(ctx);
+    if (access.chat === undefined) return ctx.reply(access.refusal);
+    const { chat, texts } = access;
+    const found = await places();
+    if (found === null) return ctx.reply(texts.apiDown);
+    const location = found.locations.find((place) => place.id === question.locationId);
+    if (location === undefined) {
+      questions.delete(address);
+      return ctx.reply(texts.locationGone);
+    }
+    const parsed = parsePresence(question.command, [
+      ...question.typed,
+      ...presenceWords(ctx.message.text),
+    ]);
+    if (parsed === null) return ctx.reply(texts.typePrompt(question.command));
+    questions.delete(address);
+    const several = found.locations.length > 1;
+    return ctx.reply(await record(chat, texts, location, found.zoneOf(location), several, parsed));
+  });
 }

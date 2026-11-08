@@ -105,9 +105,13 @@ export function createBot(deps: BotDeps): Bot {
   });
   bot.command('help', help);
 
+  // /link without a code asks for it; the next message in the chat is the code.
+  const awaitingCode = new Map<string, number>();
   bot.command('link', (ctx) => {
     const code = ctx.match.trim();
-    return code === '' ? help(ctx) : link(ctx, code);
+    if (code !== '') return link(ctx, code);
+    awaitingCode.set(address(ctx), (deps.clock ?? systemClock).now().getTime() + 10 * 60_000);
+    return ctx.reply(t(ctx).linkPrompt);
   });
 
   bot.command('unlink', async (ctx) => {
@@ -183,7 +187,13 @@ export function createBot(deps: BotDeps): Bot {
 
   // Any other text gets the help text. Photos, stickers, voice, video and documents get nothing,
   // linked chat or not: a group shares them all day, and a command in a caption is not a command.
-  bot.on('message:text', help);
+  bot.on('message:text', (ctx) => {
+    const until = awaitingCode.get(address(ctx));
+    if (until === undefined) return help(ctx);
+    awaitingCode.delete(address(ctx));
+    if (until < (deps.clock ?? systemClock).now().getTime()) return help(ctx);
+    return link(ctx, ctx.message.text.trim());
+  });
   // A command that failed, most often because plastic-barrel could not be reached, still gets an
   // answer: silence reads as a bot that does not work.
   bot.catch(async (error) => {

@@ -170,7 +170,7 @@ posts to `POST /api/channel-links/{channel}/{address}/presence`, so the chat's u
 
 | Command | Says |
 |---|---|
-| `/leaving` or `/leaving 18:00` | you leave now, or at that time |
+| `/leaving now` or `/leaving 18:00` | you leave now, or at that time |
 | `/staying 23:00` | you stay until that time |
 | `/skip tomorrow`, `/skip tomorrow morning`, `/skip tomorrow afternoon` | you do not come that day, 00:00 to 12:00, or 12:00 to 24:00 |
 | `/coming tomorrow 10:00-20:00` | you come at those hours |
@@ -181,7 +181,17 @@ time that has passed today in `/leaving` and `/staying` means the next time it i
 several locations the location name is the last word (`/leaving 18:00 Home`, any case); the bot
 refuses an unknown name or a missing one and lists the locations. Times are read in the location's time
 zone, and the answer repeats them in the person's own zone when it writes them differently. The
-command words are English in every language.
+command words are English, and the bot also takes `сьогодні`, `завтра`, `зранку`, `після обіду` and
+`зараз` for `today`, `tomorrow`, `morning`, `afternoon` and `now`.
+
+A command without its time, as Telegram sends it from the command menu, asks for it with buttons:
+`/leaving` offers now, in 30 minutes and in an hour; `/staying` one or two more hours and 23:00;
+`/skip` today, this afternoon and tomorrow, its morning or afternoon; `/coming` and `/dropby` ask the
+day and then offer the person's own hours that day from `GET /api/presence`, or the location's staffed
+hours when they have none. With several locations the bot asks the location first. "Other time…"
+makes the next message in the chat the answer. A pressed button writes the change and turns the
+question into the answer. A question lasts ten minutes, and only the newest one in a chat counts; the
+bot keeps them in memory, so a restart forgets them. `/link` without a code asks for it the same way.
 
 ## Taking an issue
 

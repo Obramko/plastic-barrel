@@ -12,6 +12,7 @@ let bot: Bot;
 const errors: unknown[] = [];
 let farmId = '';
 let homeId = '';
+let tigerId = '';
 const SOCKS = 1001;
 const MITTENS = 1002;
 const GROUP = -1003;
@@ -79,7 +80,7 @@ beforeAll(async () => {
   await t.createUser('whiskers', 'purr-purr', ['admin']);
   await t.createUser('socks', 'meow-meow', ['operator']);
   await t.createUser('mittens', 'mrrp-mrrp', ['viewer']);
-  await t.createUser('tiger', 'roar-roar', ['operator']);
+  tigerId = (await t.createUser('tiger', 'roar-roar', ['operator'])).id;
   await t.createUser('ginger', 'prrr-prrr', ['operator']);
   const admin = await t.login('whiskers', 'purr-purr');
   // The clock stands at Monday 2026-10-26T03:00:00Z; Paris is UTC+1 then, Tokyo UTC+9.
@@ -125,8 +126,8 @@ afterAll(async () => {
 });
 
 describe('presence commands with one location', () => {
-  it('/leaving says you leave now, /leaving 18:00 at that time', async () => {
-    const now = await say(SOCKS, '/leaving');
+  it('/leaving now says you leave now, /leaving 18:00 at that time', async () => {
+    const now = await say(SOCKS, '/leaving now');
     expect(now.answer).toBe('Noted: you are leaving now.');
     expect(now.change).toMatchObject({ kind: 'leave_at', at: t.clock.now(), saidByName: 'socks' });
 
@@ -181,9 +182,7 @@ describe('presence commands with one location', () => {
   it('answers what a command takes when it is not understood, and writes nothing', async () => {
     for (const [text, usage] of [
       ['/leaving soon', 'Say when you leave: /leaving or /leaving 18:00.'],
-      ['/staying', 'Say how long you stay: /staying 23:00.'],
       ['/staying 25:00', 'Say how long you stay: /staying 23:00.'],
-      ['/skip', 'Say which part of a day you skip'],
       ['/coming 10:00', 'Say when you come: /coming tomorrow 10:00-20:00.'],
       ['/dropby tomorrow', 'Say when you drop by'],
     ] as const) {
@@ -215,10 +214,144 @@ describe('presence commands with one location', () => {
   });
 });
 
+/** The question the bot sent for a message, once it did. */
+async function question(chatId: number, text: string) {
+  const before = telegram.sent.length;
+  telegram.say(chatId, text);
+  for (let i = 0; i < 300; i++) {
+    const message = telegram.sent.slice(before).find((m) => m.chatId === chatId);
+    if (message !== undefined) return message;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`No question for "${text}"`);
+}
+
+/** Presses the button with this label and answers what the message became. */
+async function choose(
+  chatId: number,
+  message: { messageId: number; buttons: { text: string; data: string }[] },
+  label: string,
+) {
+  const button = message.buttons.find((candidate) => candidate.text === label);
+  if (button === undefined) throw new Error(`No button "${label}"`);
+  const before = telegram.edits.length;
+  telegram.press(chatId, message.messageId, button.data);
+  for (let i = 0; i < 300; i++) {
+    const edit = telegram.edits.slice(before).find((e) => e.messageId === message.messageId);
+    if (edit !== undefined) return edit;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`No answer to "${label}"`);
+}
+
+const labels = (message: { buttons: { text: string }[] }) => message.buttons.map((b) => b.text);
+
+/** The ids of the changes so far, and later the changes written since. */
+async function changesSince(locationId = farmId) {
+  const before = new Set((await changesAt(locationId)).map((change) => change.id));
+  return async () => (await changesAt(locationId)).filter((change) => !before.has(change.id));
+}
+
+describe('presence commands without their time ask for it', () => {
+  // The clock stands at 04:00 in Paris, the farm's zone.
+  it('/leaving asks when, and a button writes the change', async () => {
+    const asked = await question(SOCKS, '/leaving');
+    expect(asked.text).toBe('When do you leave?');
+    expect(labels(asked)).toEqual(['Now', 'In 30 minutes', 'In an hour', 'Other time…']);
+    const written = await changesSince();
+    const done = await choose(SOCKS, asked, 'In an hour');
+    expect(done.text).toBe('Noted: you leave at 05:00.');
+    expect(done.buttons).toEqual([]);
+    expect(await written()).toMatchObject([{ kind: 'leave_at', at: iso('26T04:00') }]);
+  });
+
+  it('/staying offers more hours and "Other time…", after which the next message is the time', async () => {
+    const asked = await question(SOCKS, '/staying');
+    expect(labels(asked)).toEqual([
+      'One more hour',
+      'Two more hours',
+      'Until 23:00',
+      'Other time…',
+    ]);
+    const prompt = await choose(SOCKS, asked, 'Other time…');
+    expect(prompt.text).toBe('Write until when you stay, for example 23:00.');
+    expect(await ask(SOCKS, 'soon')).toBe('Write until when you stay, for example 23:00.');
+    const { answer, change } = await say(SOCKS, '22:00');
+    expect(answer).toBe('Noted: you stay until 22:00.');
+    expect(change).toMatchObject({ kind: 'stay_until', until: iso('26T21:00') });
+    // Answered: the next text gets the help text again.
+    expect(await ask(SOCKS, '21:00')).toMatch(/\/link/);
+  });
+
+  it('/skip offers the parts of today and tomorrow', async () => {
+    const asked = await question(SOCKS, '/skip');
+    expect(labels(asked)).toEqual([
+      'Today',
+      'This afternoon',
+      'Tomorrow',
+      'Tomorrow morning',
+      'Tomorrow afternoon',
+    ]);
+    const written = await changesSince();
+    await choose(SOCKS, asked, 'Tomorrow morning');
+    expect(await written()).toMatchObject([
+      { kind: 'not_coming', from: iso('26T23:00'), to: iso('27T11:00') },
+    ]);
+  });
+
+  it('/coming asks the day, then offers the person’s hours from their schedule', async () => {
+    // Tiger works Tuesdays 10:00-18:00 at the farm; tomorrow is Tuesday.
+    await t.schedules.setPersonSchedule(
+      tigerId,
+      farmId,
+      [{ day: 2, from: '10:00', to: '18:00' }],
+      t.clock.now(),
+    );
+    const asked = await question(TIGER, '/coming');
+    expect(asked.text).toBe('Which day do you come?');
+    expect(labels(asked)).toEqual(['Today', 'Tomorrow']);
+    const hours = await choose(TIGER, asked, 'Tomorrow');
+    expect(hours.text).toBe('At what time?');
+    expect(labels(hours)).toEqual(['As usual, 10:00–18:00', 'Other time…']);
+    const written = await changesSince();
+    const done = await choose(
+      TIGER,
+      { ...hours, messageId: asked.messageId },
+      'As usual, 10:00–18:00',
+    );
+    expect(done.text).toMatch(/^Noted: you are coming from 27 Oct, 10:00 to 27 Oct, 18:00\./);
+    expect(await written()).toMatchObject([
+      { kind: 'coming', from: iso('27T09:00'), to: iso('27T17:00') },
+    ]);
+  });
+
+  it('a button of an older question is refused', async () => {
+    const old = await question(SOCKS, '/leaving');
+    await question(SOCKS, '/skip');
+    const before = telegram.answers.length;
+    telegram.press(SOCKS, old.messageId, old.buttons[0]?.data ?? '');
+    for (let i = 0; i < 300 && telegram.answers.length === before; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(telegram.answers.at(-1)).toMatchObject({
+      text: 'This question has expired. Send the command again.',
+      alert: true,
+    });
+  });
+
+  it('asks in the language of the chat and takes Ukrainian words when typed', async () => {
+    const asked = await question(GINGER, '/staying');
+    expect(asked.text).toBe('До котрої ви лишаєтеся?');
+    expect(labels(asked)).toContain('Інший час…');
+    const { change } = await say(GINGER, '/coming завтра 10:00-20:00');
+    expect(change).toMatchObject({ kind: 'coming', from: iso('27T09:00'), to: iso('27T19:00') });
+  });
+});
+
 describe('presence commands with several locations', () => {
   it('the location name is the last word, in any case', async () => {
     homeId = (await t.locations.create({ name: 'Home', timeZone: 'Asia/Tokyo' })).id;
-    const { answer, change } = await say(SOCKS, '/leaving home', homeId);
+    const { answer, change } = await say(SOCKS, '/leaving now home', homeId);
     expect(answer).toBe('Noted: you are leaving now (Home).');
     expect(change).toMatchObject({ kind: 'leave_at', locationId: homeId });
 
@@ -258,7 +391,7 @@ describe('presence commands with several locations', () => {
   });
 
   it('a command that is not understood still answers what it takes', async () => {
-    expect(await ask(SOCKS, '/staying Home')).toBe(
+    expect(await ask(SOCKS, '/staying soon Home')).toBe(
       'Say how long you stay: /staying 23:00. With several locations, end with the location name.',
     );
     expect(errors).toEqual([]);

@@ -149,6 +149,35 @@ const TEXT = {
     droppingBy: (when: string) => `you drop by ${when}`,
     presenceNoted: (what: string, location: string | null, yours: string | null) =>
       `Noted: ${what}${location === null ? '' : ` (${location})`}.${yours === null ? '' : ` That is ${yours} for you.`}`,
+    askLocation: 'Which location?',
+    askLeaving: 'When do you leave?',
+    askStaying: 'Until when do you stay?',
+    askSkip: 'When are you not coming?',
+    askComingDay: 'Which day do you come?',
+    askDropbyDay: 'Which day do you drop by?',
+    askTime: 'At what time?',
+    optionNow: 'Now',
+    optionIn30: 'In 30 minutes',
+    optionIn60: 'In an hour',
+    optionMore60: 'One more hour',
+    optionMore120: 'Two more hours',
+    optionUntil: (time: string) => `Until ${time}`,
+    optionToday: 'Today',
+    optionTodayAfternoon: 'This afternoon',
+    optionTomorrow: 'Tomorrow',
+    optionTomorrowMorning: 'Tomorrow morning',
+    optionTomorrowAfternoon: 'Tomorrow afternoon',
+    optionUsual: (from: string, to: string) => `As usual, ${from}–${to}`,
+    optionStaffed: (from: string, to: string) => `Opening hours, ${from}–${to}`,
+    optionOther: 'Other time…',
+    typePrompt: (command: PresenceCommand) =>
+      command === 'coming' || command === 'dropby'
+        ? 'Write the time, for example 18:00-21:00.'
+        : command === 'staying'
+          ? 'Write until when you stay, for example 23:00.'
+          : 'Write when you leave, for example 18:00.',
+    questionExpired: 'This question has expired. Send the command again.',
+    linkPrompt: 'Send the link code from plastic-barrel.',
   },
   uk: {
     help: 'Я надсилаю сповіщення з вашої ферми plastic-barrel. Створіть у plastic-barrel код для Telegram і надішліть його сюди: /link КОД',
@@ -225,6 +254,35 @@ const TEXT = {
     droppingBy: (when: string) => `ви заглянете ${when}`,
     presenceNoted: (what: string, location: string | null, yours: string | null) =>
       `Прийнято: ${what}${location === null ? '' : ` (${location})`}.${yours === null ? '' : ` Для вас це ${yours}.`}`,
+    askLocation: 'Яка локація?',
+    askLeaving: 'Коли ви йдете?',
+    askStaying: 'До котрої ви лишаєтеся?',
+    askSkip: 'Коли вас не буде?',
+    askComingDay: 'Коли ви прийдете?',
+    askDropbyDay: 'Коли ви заглянете?',
+    askTime: 'О котрій?',
+    optionNow: 'Зараз',
+    optionIn30: 'Через 30 хв',
+    optionIn60: 'Через годину',
+    optionMore60: 'Ще годину',
+    optionMore120: 'Ще 2 години',
+    optionUntil: (time: string) => `До ${time}`,
+    optionToday: 'Сьогодні',
+    optionTodayAfternoon: 'Сьогодні після обіду',
+    optionTomorrow: 'Завтра',
+    optionTomorrowMorning: 'Завтра зранку',
+    optionTomorrowAfternoon: 'Завтра після обіду',
+    optionUsual: (from: string, to: string) => `Як зазвичай, ${from}–${to}`,
+    optionStaffed: (from: string, to: string) => `Години роботи, ${from}–${to}`,
+    optionOther: 'Інший час…',
+    typePrompt: (command: PresenceCommand) =>
+      command === 'coming' || command === 'dropby'
+        ? 'Напишіть час, наприклад 18:00-21:00.'
+        : command === 'staying'
+          ? 'Напишіть, до котрої ви лишаєтеся, наприклад 23:00.'
+          : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
+    questionExpired: 'Це питання вже застаріло. Надішліть команду ще раз.',
+    linkPrompt: "Надішліть код прив'язки з plastic-barrel.",
   },
 } as const;
 
