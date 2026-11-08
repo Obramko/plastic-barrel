@@ -54,7 +54,11 @@ export interface OrderBook {
 
 /** Parts that running prints will deliver, per batch and part (plan R14). */
 export interface RunningWork {
-  forBatches(batchIds: string[]): Promise<Map<string, Record<string, number>>>;
+  /**
+   * `within` is the store's transaction, when the caller has one: a count read in it sees what the
+   * transaction changed, such as a run it settled (M2c R7).
+   */
+  forBatches(batchIds: string[], within?: unknown): Promise<Map<string, Record<string, number>>>;
 }
 
 /** Until M2b has print runs, nothing runs (plan R14). */

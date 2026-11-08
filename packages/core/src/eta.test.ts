@@ -11,6 +11,7 @@ function job(overrides: Partial<JobSnapshot>): JobSnapshot {
     estimatedTotalS: null,
     pauseCause: null,
     message: null,
+    excludedObjects: null,
     ...overrides,
   };
 }

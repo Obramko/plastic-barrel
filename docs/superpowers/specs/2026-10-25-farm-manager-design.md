@@ -1317,7 +1317,10 @@ with priority; file upload, the slicer endpoint, analysis, markers and distribut
 the UI, bots, macros and service files; rejects, including `exclude_object`; repeat; farm-side pre-heat;
 reconciliation and recovery. It is split into M2a catalog, M2b files and printing, and M2c queues and
 their consequences; the catalog is designed in `2026-10-31-m2a-catalog-design.md` (12.4ar), files and
-printing in `2026-10-31-m2b-files-printing-design.md` (12.4av).
+printing in `2026-10-31-m2b-files-printing-design.md` (12.4av), queues and their consequences in
+`2026-11-07-m2c-queues-design.md`. M2c also brings runs that wait for the numbers of their rejects, a recount
+of a pile of parts, five service files with thumbnails drawn for each printer, the same outcomes in Telegram,
+and binding an external print to a plate.
 
 {11.4} M3, "smart scheduler", as the scheduler design (`2026-10-28-scheduler-design.md`) describes:
 schedules and presence with announced changes; visits and the visit forecast for the overview and the
@@ -1599,6 +1602,15 @@ that differs by one line, so half of the gcode on a farm is duplicate bytes. The
 marked copy's hash alone and build the file from the original when it sends it, which halves what
 compression leaves. The marker's code would then have to stay byte-stable for good: a marked file built
 differently no longer matches its hash, and the printer refuses it. Raised by the owner on 7 November 2026.
+
+{12.4bn} A queue tied to a location. Two farms far apart: a queue may belong to one of them because shipping
+from there is easier, and only printers of that location serve it. Raised by the owner on 7 November 2026, in
+the M2c design.
+
+{12.4bo} Excluding an object from the manager, on a picture of the bed, as Mainsail does. M2c only counts
+objects excluded elsewhere.
+
+{12.4bp} Reasons for rejects, and reject statistics per printer, plate and filament.
 
 {12.5} Doubtful: a customer portal.
 

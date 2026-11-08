@@ -10,6 +10,7 @@ import {
   fakeFetch,
   me,
   place,
+  pressWhenEnabled,
   printer,
   printing,
   TEST_NOW,
@@ -127,8 +128,12 @@ function serve(options: ServeOptions = {}) {
     }
     if (path === '/api/printers/plate-cleared') {
       if (options.actionsFail === true) return { status: 409, body: { error: 'Boom' } };
-      return replaced((body as { ids: string[] }).ids, { state: 'idle', waitingSince: null });
+      const ids = (body as { printers: Array<{ id: string }> }).printers.map(({ id }) => id);
+      const cleared = replaced(ids, { state: 'idle', waitingSince: null });
+      return { status: 200, body: { printers: cleared.body, repeats: [] } };
     }
+    // The runs the plates wait on: none, so a clear names no run.
+    if (path === '/api/print-runs') return { status: 200, body: [] };
     return { status: 404, body: { error: 'Not found' } };
   });
 }
@@ -470,12 +475,15 @@ describe('actions on a slide', () => {
     const { fetch, history } = open(`/walk?printer=${fluffy.id}`, {
       printers: [...others, waiting],
     });
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Cleared' }));
+    await pressWhenEnabled(
+      userEvent.setup(),
+      await screen.findByRole('button', { name: 'Cleared' }),
+    );
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
         method: 'POST',
         path: '/api/printers/plate-cleared',
-        body: { ids: [fluffy.id] },
+        body: { printers: [{ id: fluffy.id }] },
       }),
     );
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Cleared' })).toBeNull());
@@ -569,7 +577,10 @@ describe('actions on a slide', () => {
 
   it('says so when the server does not take it', async () => {
     open(`/walk?printer=${fluffy.id}`, { printers: [...others, waiting], actionsFail: true });
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Cleared' }));
+    await pressWhenEnabled(
+      userEvent.setup(),
+      await screen.findByRole('button', { name: 'Cleared' }),
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not mark the plate as cleared. Try again.',
     );
@@ -578,7 +589,7 @@ describe('actions on a slide', () => {
   it('a failed action does not follow the walk to the next printer', async () => {
     open(`/walk?printer=${fluffy.id}`, { printers: [...others, waiting], actionsFail: true });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Cleared' }));
+    await pressWhenEnabled(user, await screen.findByRole('button', { name: 'Cleared' }));
     await screen.findByRole('alert');
     await user.click(screen.getByRole('button', { name: 'Next printer: Tigger' }));
     await shown('Tigger');
@@ -599,7 +610,7 @@ describe('a clearing hold on the walk-through', () => {
     await screen.findByRole('button', { name: 'Cleared' });
     await waitFor(() => expect(fetch.calls.some((call) => call.path === '/api/hold')).toBe(true));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    await user.click(screen.getByRole('button', { name: 'Cleared' }));
+    await pressWhenEnabled(user, screen.getByRole('button', { name: 'Cleared' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(fetch.calls.some((call) => call.path === '/api/printers/plate-cleared')).toBe(false);
   });
@@ -719,7 +730,7 @@ describe('slideshow', () => {
     await waitFor(() => expect(fetch.calls.some((call) => call.path === '/api/hold')).toBe(true));
     pass(1);
     const user = await play();
-    await user.click(await screen.findByRole('button', { name: 'Cleared' }));
+    await pressWhenEnabled(user, await screen.findByRole('button', { name: 'Cleared' }));
     await screen.findByRole('dialog');
     pass(30);
     expect(onScreen()).toBe('Fluffy');
@@ -735,7 +746,7 @@ describe('slideshow', () => {
     await waitFor(() => expect(fetch.calls.some((call) => call.path === '/api/hold')).toBe(true));
     pass(1);
     const user = await play();
-    await user.click(await screen.findByRole('button', { name: 'Cleared' }));
+    await pressWhenEnabled(user, await screen.findByRole('button', { name: 'Cleared' }));
     await screen.findByRole('dialog');
     act(() => FakeSocket.last?.send({ type: 'printer', printer: fluffy }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

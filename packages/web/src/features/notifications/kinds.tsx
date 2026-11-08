@@ -81,6 +81,12 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: MisuseOutline,
       tone: 'text-err',
     },
+    run_needs_details: {
+      text: t`A print waits for its number of rejected parts`,
+      icon: WarningAlt,
+      tone: 'text-check',
+    },
+    repeat_not_started: { text: t`A repeat did not start`, icon: MisuseOutline, tone: 'text-err' },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -102,6 +108,7 @@ export function useClosedText(): (closedReason: string | null) => string {
     print_ended: t`the print ended`,
     printer_removed: t`the printer was removed`,
     printer_archived: t`the printer was archived`,
+    details_entered: t`the numbers were entered`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];
@@ -205,6 +212,56 @@ function useUploadText(): (notification: {
 }
 
 /**
+ * The reasons a repeat of the last print did not start, as a short list ("the spool may run short,
+ * a print block is in force"). A code from a newer server is left out; with none known the text is
+ * empty.
+ */
+export function useRepeatReasons(): (codes: readonly string[]) => string {
+  const { t } = useLingui();
+  const reasons: Record<string, string> = {
+    needs_check: t`the printer needs a check`,
+    not_cleared: t`the plate is not cleared`,
+    print_blocked: t`a print block is in force`,
+    power_busy: t`no power is free to heat the bed`,
+    other_profile: t`the plate is for another printer profile`,
+    bed_too_small: t`the plate does not fit the bed`,
+    too_many_tools: t`the plate needs more tools than the printer has`,
+    no_file: t`the plate version has no file`,
+    not_printable: t`the plate version cannot be printed`,
+    waiting_upload: t`the file waits to be linked to a plate`,
+    copy_mode: t`the file is sliced for copy or mirror mode`,
+    offline: t`the printer is offline`,
+    printing: t`the printer is printing`,
+    paused: t`the print is paused`,
+    heating: t`the printer is heating`,
+    out_of_service: t`the printer is out of service`,
+    start_in_progress: t`a start is under way`,
+    print_writes_off: t`this server may not write to the printer`,
+    not_linked: t`the loaded filament is not linked to the plate’s filament`,
+    colour_refused: t`the loaded filament does not suit an order`,
+    may_run_short: t`the spool may run short`,
+    spool_unknown: t`the filament on the printer is not known`,
+    several_tools: t`the plate prints with several tools, so the spools are picked in the start dialog`,
+    no_version: t`the last print has no plate version to repeat`,
+    start_failed: t`the start failed unexpectedly`,
+  };
+  return (codes) => codes.flatMap((code) => reasons[code] ?? []).join(', ');
+}
+
+/**
+ * "A repeat did not start: the spool may run short, a print block is in force": the reasons the
+ * server sends as codes joined by commas. With none known the plain kind text stands.
+ */
+function useRepeatText(): (reason: string | null) => string | null {
+  const { t } = useLingui();
+  const reasons = useRepeatReasons();
+  return (reason) => {
+    const why = reasons((reason ?? '').split(','));
+    return why === '' ? null : t`A repeat did not start: ${why}`;
+  };
+}
+
+/**
  * What happened, in plain words: the kind's text, for a check also why ("Needs a check after an
  * emergency stop"), for a warning what it is about ("A stepper driver overheated"), and for a
  * clearing hold who, why and until when. A reason from a newer server falls back to the plain kind
@@ -219,6 +276,7 @@ export function useNotificationText(): (
   const holdText = useHoldText();
   const bedText = useBedText();
   const uploadText = useUploadText();
+  const repeatText = useRepeatText();
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -256,6 +314,7 @@ export function useNotificationText(): (
   return ({ kind, reason, hold, bed, upload }) =>
     uploadText({ kind, upload, reason }) ??
     (kind === 'printer_warning' ? bedText(bed) : undefined) ??
+    (kind === 'repeat_not_started' ? repeatText(reason ?? null) : undefined) ??
     (reason === null
       ? undefined
       : kind === 'needs_check'

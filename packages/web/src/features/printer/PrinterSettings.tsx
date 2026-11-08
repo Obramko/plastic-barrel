@@ -46,11 +46,19 @@ import { splitTags, useBaseUrlRule } from '../farm/AddPrinterDialog.tsx';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { PRINTER_FILES_KEY } from '../files/queries.ts';
 import { PrinterPower } from '../power/PrinterPower.tsx';
+import { PrinterQueues } from '../queues/QueueServing.tsx';
 import { type OwnSettingsPart, PrinterOwnSettings } from './PrinterOwnSettings.tsx';
 import { PrinterPhotoSection } from './PrinterPhotoSection.tsx';
 import type { SettingsOrigin } from './settingsOrigin.ts';
 
-type PrinterSection = 'general' | 'connection' | OwnSettingsPart | 'power' | 'cameras' | 'archive';
+type PrinterSection =
+  | 'general'
+  | 'connection'
+  | 'queues'
+  | OwnSettingsPart
+  | 'power'
+  | 'cameras'
+  | 'archive';
 
 const OWN_PARTS: readonly string[] = ['own', 'maintenance', 'lights'] satisfies OwnSettingsPart[];
 
@@ -653,6 +661,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
         sections={[
           { id: 'general', label: t`General` },
           { id: 'connection', label: t`Connection` },
+          { id: 'queues', label: t`Queues` },
           { id: 'own', label: t`Own settings` },
           { id: 'maintenance', label: t`Maintenance` },
           { id: 'lights', label: t`Lights` },
@@ -693,6 +702,9 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
           </div>
           <div hidden={section !== 'connection'} className="flex flex-col gap-6">
             <ConnectionFacts printer={printer} />
+          </div>
+          <div hidden={section !== 'queues'}>
+            <PrinterQueues printerId={printer.id} printerName={name} />
           </div>
           <PrinterOwnSettings
             printerId={printer.id}

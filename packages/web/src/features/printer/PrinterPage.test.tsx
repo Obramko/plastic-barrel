@@ -12,6 +12,7 @@ import {
   me,
   notification,
   place,
+  pressWhenEnabled,
   printer,
   printing,
   visitResponse,
@@ -50,11 +51,18 @@ function serve(
   user: Me,
   start: PrinterView,
   notifications: Notification[] = [],
-  options: { clearFails?: boolean } = {},
+  options: { clearFails?: boolean; waitingRunId?: string } = {},
 ) {
   let current = start;
-  const fetch = fakeFetch((method, path, body) => {
+  const fetch = fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === '/api/print-runs' && query.get('waiting') === 'true') {
+      const runId = options.waitingRunId;
+      return {
+        status: 200,
+        body: runId === undefined ? [] : [{ id: runId, printerId: current.id }],
+      };
+    }
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [place(), doorway] };
@@ -88,7 +96,7 @@ function serve(
         state: 'idle',
         waitingSince: current.needsCheck === null ? null : current.waitingSince,
       };
-      return { status: 200, body: [current] };
+      return { status: 200, body: { printers: [current], repeats: [] } };
     }
     if (method === 'PATCH' && path === `/api/printers/${current.id}`) {
       current = { ...current, ...(body as Partial<PrinterView>) };
@@ -562,17 +570,40 @@ describe('printer page', () => {
       const user = userEvent.setup();
 
       const plate = await screen.findByRole('region', { name: 'Plate to clear' });
-      await user.click(within(plate).getByRole('button', { name: 'Cleared' }));
+      await pressWhenEnabled(user, within(plate).getByRole('button', { name: 'Cleared' }));
 
       await waitFor(() =>
         expect(fetch.calls).toContainEqual({
           method: 'POST',
           path: '/api/printers/plate-cleared',
-          body: { ids: [luna.id] },
+          body: { printers: [{ id: luna.id }] },
         }),
       );
       await waitFor(() =>
         expect(screen.queryByRole('region', { name: 'Plate to clear' })).toBeNull(),
+      );
+    });
+
+    it('names the run waiting on the plate, so a plate that changed meanwhile stays', async () => {
+      const runId = '00000000-0000-4000-8000-0000000000a7';
+      const fetch = serve(operator, finished, [], { waitingRunId: runId });
+      renderPrinter(fetch);
+      const user = userEvent.setup();
+
+      const plate = await screen.findByRole('region', { name: 'Plate to clear' });
+      await waitFor(() =>
+        expect(fetch.calls.some((call) => call.path === '/api/print-runs')).toBe(true),
+      );
+      // The answer reaches the page a moment after the request.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await pressWhenEnabled(user, within(plate).getByRole('button', { name: 'Cleared' }));
+
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'POST',
+          path: '/api/printers/plate-cleared',
+          body: { printers: [{ id: luna.id, runId }] },
+        }),
       );
     });
 
@@ -601,7 +632,7 @@ describe('printer page', () => {
       renderPrinter(serve(operator, finished, [], { clearFails: true }));
       const user = userEvent.setup();
       const plate = await screen.findByRole('region', { name: 'Plate to clear' });
-      await user.click(within(plate).getByRole('button', { name: 'Cleared' }));
+      await pressWhenEnabled(user, within(plate).getByRole('button', { name: 'Cleared' }));
       expect(await within(plate).findByRole('alert')).toHaveTextContent(
         'Could not mark the plate as cleared. Try again.',
       );

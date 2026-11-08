@@ -81,7 +81,26 @@ describe('toSnapshot', () => {
       estimatedTotalS: 3600,
       pauseCause: null,
       message: null,
+      excludedObjects: null,
     });
+  });
+
+  it('reports the objects the printer was told to skip', () => {
+    const job = (exclude_object: Record<string, unknown>) =>
+      toSnapshot({ exclude_object }, meta).job.excludedObjects;
+    expect(job({ excluded_objects: ['feather clip A', 'HANDLE_2'] })).toEqual([
+      'feather clip A',
+      'HANDLE_2',
+    ]);
+    expect(job({ excluded_objects: [] })).toEqual([]);
+  });
+
+  it('says nothing about excluded objects when the printer does not report them', () => {
+    expect(toSnapshot({}, meta).job.excludedObjects).toBeNull();
+    expect(toSnapshot({ exclude_object: {} }, meta).job.excludedObjects).toBeNull();
+    expect(
+      toSnapshot({ exclude_object: { excluded_objects: 'handle' } }, meta).job.excludedObjects,
+    ).toBeNull();
   });
 
   it('reports a runout as the pause cause only while the job is paused', () => {

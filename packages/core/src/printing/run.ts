@@ -5,6 +5,7 @@ import type { AllocationLine } from '../production/order-book.ts';
 import type { RoleSlot } from '../production/plates.ts';
 import type { Spool } from '../scheduler/model.ts';
 import type { SlotFeed } from './gcode-read.ts';
+import type { RunDetails } from './outcome.ts';
 
 export type RunState =
   | 'waiting_for_power'
@@ -73,6 +74,17 @@ export interface PrintRun {
   /** Whether the print waits at the next of those changes; a pause for another cause does not. */
   atChange: boolean;
   overrides: RunOverrides;
+  /** How many of each part (by part id) a person said failed; a part with no entry has none. */
+  rejects: Record<string, number>;
+  /**
+   * How many of the rejects of each part (by part id) took no parts out of stock, because they were
+   * not found, such as boxed ones (M2c spec 4.1). Lowering the rejects forgives these first.
+   */
+  rejectsUntaken: Record<string, number>;
+  /** Names of the objects the printer skipped; null until it reports any. */
+  excludedObjects: string[] | null;
+  /** Why the run still waits for a person's numbers, or null. */
+  details: RunDetails | null;
   reachedAt: Partial<Record<RunState, Date>>;
   settledAt: Date | null;
   createdAt: Date;
@@ -334,4 +346,22 @@ export function runFilaments(
     filaments[partId] = part;
   }
   return filaments;
+}
+
+/**
+ * The filament set of one part as a stable string: its roles sorted by id, each as `roleId=` and the
+ * role's filament ids sorted and joined by `+` (`named:` and the colour's id for a colour entered by
+ * hand, `unknown` for none), the roles joined by `;`. Two lots of one part with the same filaments
+ * give the same key, whatever order the roles or ids came in; a part with no roles gives `none`.
+ */
+export function filamentKey(filaments: Record<string, LotFilament> | undefined): string {
+  const roles = Object.entries(filaments ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  if (roles.length === 0) return 'none';
+  return roles
+    .map(([roleId, filament]) => {
+      if (filament.kind === 'named') return `${roleId}=named:${filament.namedColourId}`;
+      if (filament.kind === 'unknown') return `${roleId}=unknown`;
+      return `${roleId}=${[...new Set(filament.filamentIds)].sort().join('+')}`;
+    })
+    .join(';');
 }

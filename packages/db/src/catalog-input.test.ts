@@ -21,6 +21,7 @@ import { OrderRepository } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { PlateFileRepository } from './plate-files.ts';
 import { PlateRepository } from './plates.ts';
+import { QueueRepository } from './queues.ts';
 import { SettingsRepository } from './settings.ts';
 import { StockRepository } from './stock.ts';
 import {
@@ -255,7 +256,7 @@ describe('the scheduler’s catalog input', () => {
     ).order.id;
     const input = await build();
     const farm = laserMouseFarm();
-    const queueId = (await orders.queues())[0]?.id ?? '';
+    const queueId = (await new QueueRepository(test.db).list())[0]?.id ?? '';
     const printers = farm.printers.map(
       (p): SchedulerPrinter => ({ ...p, profileId: seeded.printerProfileId, queueIds: [queueId] }),
     );

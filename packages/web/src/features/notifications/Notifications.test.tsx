@@ -210,6 +210,7 @@ const CLOSED_REASONS = [
   ['print_ended', 'Biscuit', 'the print ended', 'друк закінчився'],
   ['printer_removed', 'Tiger', 'the printer was removed', 'принтер вилучено'],
   ['printer_archived', 'Patches', 'the printer was archived', 'принтер в архіві'],
+  ['details_entered', 'Whiskers', 'the numbers were entered', 'числа внесено'],
 ] as const;
 
 function closedForEveryReason() {
@@ -218,7 +219,7 @@ function closedForEveryReason() {
       id: idFor(3, index),
       printerId: `00000000-0000-4000-8000-0000000000${index + 50}`,
       printerName,
-      createdAt: `2026-10-26T22:0${index}:00.000Z`,
+      createdAt: `2026-10-26T22:${String(index).padStart(2, '0')}:00.000Z`,
       closedAt: '2026-10-26T23:00:00.000Z',
       closedReason,
     }),
@@ -631,6 +632,39 @@ describe('notifications', () => {
     const unknown = within(list).getByRole('link', { name: /^Oreo/ });
     expect(unknown).toHaveTextContent('Print paused');
     expect(unknown).not.toHaveTextContent('Print paused:');
+  });
+
+  const repeat = (id: number, printerName: string, reason: string | null) =>
+    notification({ id: idFor(6, id), kind: 'repeat_not_started', printerName, reason });
+
+  it('says why a repeat did not start', async () => {
+    renderNotifications(
+      serve([
+        repeat(0, 'Luna', 'needs_check,may_run_short'),
+        repeat(1, 'Socks', 'cat_on_the_bed'),
+        repeat(2, 'Oreo', null),
+      ]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    expect(await within(list).findByRole('link', { name: /^Luna/ })).toHaveTextContent(
+      'A repeat did not start: the printer needs a check, the spool may run short',
+    );
+    // A reason from a newer server, and none at all, leave the plain text.
+    for (const name of [/^Socks/, /^Oreo/]) {
+      const plain = within(list).getByRole('link', { name });
+      expect(plain).toHaveTextContent('A repeat did not start');
+      expect(plain).not.toHaveTextContent('A repeat did not start:');
+    }
+  });
+
+  it('says why a repeat did not start, in Ukrainian', async () => {
+    activateLocale('uk');
+    renderNotifications(
+      serve([repeat(0, 'Luna', 'needs_check,may_run_short')], { language: 'uk' }),
+    );
+    expect(await screen.findByRole('link', { name: /^Luna/ })).toHaveTextContent(
+      'Повтор друку не почався: принтеру потрібна перевірка, котушки може не вистачити',
+    );
   });
 
   describe('closed notifications', () => {

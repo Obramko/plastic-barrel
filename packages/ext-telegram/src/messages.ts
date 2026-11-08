@@ -241,6 +241,8 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     needs_check: (printer) => `${printer}: needs a check`,
     printer_offline: (printer) => `${printer}: went offline`,
     printer_online: (printer) => `${printer}: back online`,
+    run_needs_details: (printer) => `${printer}: say how many parts were rejected`,
+    repeat_not_started: (printer) => `${printer}: the repeat did not start`,
   },
   uk: {
     print_finished: (printer) => `${printer}: друк завершено`,
@@ -251,6 +253,8 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     needs_check: (printer) => `${printer}: потрібна перевірка`,
     printer_offline: (printer) => `${printer}: зник зі зв'язку`,
     printer_online: (printer) => `${printer}: знову на зв'язку`,
+    run_needs_details: (printer) => `${printer}: вкажіть, скільки деталей у браку`,
+    repeat_not_started: (printer) => `${printer}: повтор друку не почався`,
   },
 };
 
@@ -410,6 +414,76 @@ function uploadLine(
   return words.waiting(upload.fileName, why.join(', '));
 }
 
+/** Why a repeat of the last print did not start, by the codes the server sends (M2c spec 6). */
+const REPEAT_REASONS: Record<Language, Record<string, string>> = {
+  en: {
+    needs_check: 'the printer needs a check',
+    not_cleared: 'the plate is not cleared',
+    print_blocked: 'a print block is in force',
+    power_busy: 'no power is free to heat the bed',
+    other_profile: 'the plate is for another printer profile',
+    bed_too_small: 'the plate does not fit the bed',
+    too_many_tools: 'the plate needs more tools than the printer has',
+    no_file: 'the plate version has no file',
+    not_printable: 'the plate version cannot be printed',
+    waiting_upload: 'the file waits to be linked to a plate',
+    copy_mode: 'the file is sliced for copy or mirror mode',
+    offline: 'the printer is offline',
+    printing: 'the printer is printing',
+    paused: 'the print is paused',
+    heating: 'the printer is heating',
+    out_of_service: 'the printer is out of service',
+    start_in_progress: 'a start is under way',
+    print_writes_off: 'this server may not write to the printer',
+    not_linked: 'the loaded filament is not linked to the plate’s filament',
+    colour_refused: 'the loaded filament does not suit an order',
+    may_run_short: 'the spool may run short',
+    spool_unknown: 'the filament on the printer is not known',
+    several_tools:
+      'the plate prints with several tools, so the spools are picked in the start dialog',
+    no_version: 'the last print has no plate version to repeat',
+    start_failed: 'the start failed unexpectedly',
+  },
+  uk: {
+    needs_check: 'принтеру потрібна перевірка',
+    not_cleared: 'плиту ще не знято',
+    print_blocked: 'діє блокування друку',
+    power_busy: 'немає вільної потужності, щоб нагріти стіл',
+    other_profile: 'плита призначена для іншого профілю принтера',
+    bed_too_small: 'плита не вміщується на столі',
+    too_many_tools: 'плиті потрібно більше інструментів, ніж має принтер',
+    no_file: 'у версії плити немає файлу',
+    not_printable: 'версію плити не можна надрукувати',
+    waiting_upload: 'файл чекає на прив’язку до плити',
+    copy_mode: 'файл нарізано для режиму копіювання або дзеркала',
+    offline: 'принтер не на зв’язку',
+    printing: 'принтер друкує',
+    paused: 'друк на паузі',
+    heating: 'принтер нагрівається',
+    out_of_service: 'принтер не працює',
+    start_in_progress: 'старт уже триває',
+    print_writes_off: 'цей сервер не має права писати на принтер',
+    not_linked: 'завантажений філамент не пов’язано з філаментом плити',
+    colour_refused: 'завантажений філамент не підходить для замовлення',
+    may_run_short: 'котушки може не вистачити',
+    spool_unknown: 'невідомо, який філамент завантажено в принтер',
+    several_tools:
+      'плита друкується кількома інструментами, тому котушки обираються в діалозі запуску',
+    no_version: 'в останнього друку немає версії плити, яку можна повторити',
+    start_failed: 'старт не вдався через несподівану помилку',
+  },
+};
+
+/** The line of a repeat that did not start; a code from a newer server is left out. */
+function repeatLine(language: Language, printer: string, reason: string | null): string {
+  const plain = NOTIFICATIONS[language].repeat_not_started?.(printer) ?? printer;
+  const why = (reason ?? '')
+    .split(',')
+    .flatMap((code) => REPEAT_REASONS[language][code] ?? [])
+    .join(', ');
+  return why === '' ? plain : `${plain}: ${why}`;
+}
+
 export function notificationLine(
   language: Language,
   kind: string,
@@ -425,6 +499,7 @@ export function notificationLine(
       (reason === null ? undefined : WARNINGS[language][reason]) ?? OTHER_WARNING[language];
     return `${printer}: ${what}`;
   }
+  if (kind === 'repeat_not_started') return repeatLine(language, printer, reason);
   const farm = FARM_NOTIFICATIONS[language][kind];
   if (farm !== undefined) return farm(reason);
   if (kind === 'filament_change_needed' && reason !== null) {
@@ -560,6 +635,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     print_ended: 'print ended',
     printer_removed: 'printer removed',
     printer_archived: 'printer archived',
+    details_entered: 'numbers entered',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -572,6 +648,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     print_ended: 'друк закінчився',
     printer_removed: 'принтер вилучено',
     printer_archived: 'принтер в архіві',
+    details_entered: 'числа внесено',
   },
 };
 

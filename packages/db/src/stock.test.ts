@@ -303,8 +303,9 @@ describe('stock in the database', () => {
     const free = async () =>
       (await stock.summary()).find((s) => s.partId === seeded.parts.clipB)?.free ?? 0;
     const before = await free();
-    await stock.takeBack({ runId, partId: seeded.parts.clipB, count: 3 }, actor);
+    const back = await stock.takeBack({ runId, partId: seeded.parts.clipB, count: 3 }, actor);
     expect(before - (await free())).toBe(1);
+    expect(back.taken).toBe(1);
     expect(await sumsAgree()).toBe(true);
   });
 

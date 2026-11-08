@@ -105,6 +105,27 @@ const printerUrl = () => `/api/printers/${printerId}/settings`;
 const modelUrl = () => `/api/printer-models/${modelId}/settings`;
 const profileUrl = () => `/api/printer-profiles/${profileId}/settings`;
 
+/** The service file settings, which every level answers with the farm's defaults until set. */
+const SERVICE_FARM_VALUES = {
+  serviceFileCleared: 'off',
+  serviceFileAllRejected: 'off',
+  serviceFileSomeRejected: 'off',
+  serviceFileRepeat: 'off',
+  serviceFileSpoolReplaced: 'off',
+  serviceThumbnails: '32x32/PNG,300x300/PNG',
+  serviceThumbnailStyle: 'coloured',
+} as const;
+
+/** What a level answers for them while nothing is set at it or above the farm. */
+function serviceAtFarm(levels: readonly string[]) {
+  return Object.fromEntries(
+    Object.entries(SERVICE_FARM_VALUES).map(([key, farm]) => [
+      key,
+      { value: farm, from: 'farm', farm, ...Object.fromEntries(levels.map((l) => [l, null])) },
+    ]),
+  );
+}
+
 describe('model, profile and printer setting overrides', () => {
   it('shows the farm values while nothing overrides them', async () => {
     const response = await request(viewer, 'GET', printerUrl());
@@ -193,6 +214,7 @@ describe('model, profile and printer setting overrides', () => {
       },
       startMeshMin: { value: 3, from: 'farm', farm: 3, model: null, profile: null, printer: null },
       startCost: { value: 1, from: 'farm', farm: 1, model: null, profile: null, printer: null },
+      ...serviceAtFarm(['model', 'profile', 'printer']),
       ...BED_AT_FARM_DEFAULTS.printer,
     });
     expect((await request(viewer, 'GET', profileUrl())).json()).toEqual({
@@ -206,6 +228,7 @@ describe('model, profile and printer setting overrides', () => {
       startCost: { value: 1, from: 'farm', farm: 1, model: null, profile: null },
       printerFileNamesUtf8: { value: 'on', from: 'farm', farm: 'on', model: null, profile: null },
       printerPathPrefix: { value: '', from: 'farm', farm: '', model: null, profile: null },
+      ...serviceAtFarm(['model', 'profile']),
       ...BED_AT_FARM_DEFAULTS.profile,
     });
     expect((await request(viewer, 'GET', modelUrl())).json()).toEqual({
@@ -219,6 +242,7 @@ describe('model, profile and printer setting overrides', () => {
       startCost: { value: 1, from: 'farm', farm: 1, model: null },
       printerFileNamesUtf8: { value: 'on', from: 'farm', farm: 'on', model: null },
       printerPathPrefix: { value: '', from: 'farm', farm: '', model: null },
+      ...serviceAtFarm(['model']),
       ...BED_AT_FARM_DEFAULTS.model,
     });
   });

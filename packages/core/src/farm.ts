@@ -91,6 +91,7 @@ import {
   technicalState,
 } from './printer.ts';
 import { announcedVersion } from './printing/gcode-mark.ts';
+import type { ClearOutcome } from './printing/outcome.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import { announcesNothing, type RecipientContext, recipientsOf } from './recipients.ts';
 import type { PrinterChain } from './scheduler/blocks.ts';
@@ -1011,9 +1012,14 @@ export class FarmRuntime {
    * `PlateInUseError` names those printers.
    * Clearing at least one plate that waited, on a printer in service, records a visit before the
    * printers are published. The printers whose plates waited are then announced on `plateCleared`
-   * with `by`, the account that cleared them.
+   * with what `said` holds for each, the outcome (`good` when it names none) and the run the person
+   * saw waiting, and `by`, the account that cleared them.
    */
-  async clearPlates(ids: string[], by: string | null = null): Promise<PrinterView[]> {
+  async clearPlates(
+    ids: string[],
+    by: string | null = null,
+    said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
+  ): Promise<PrinterView[]> {
     const inUse = ids.flatMap((id) => {
       const entry = this.#entries.get(id);
       return entry !== undefined && plateInUse(entry.snapshot)
@@ -1032,8 +1038,16 @@ export class FarmRuntime {
       if (visit) await this.#cameOnMyWay(visited.map((entry) => entry.printer.location.id));
     }
     if (waiting.length > 0) {
-      await callSafely(this.#deps.hooks.plateCleared, { printerIds: waiting, by }, (error, tap) =>
-        this.#hookError(error, tap),
+      await callSafely(
+        this.#deps.hooks.plateCleared,
+        {
+          printers: waiting.map((id) => {
+            const { outcome = 'good', runId } = said.get(id) ?? {};
+            return runId === undefined ? { id, outcome } : { id, outcome, runId };
+          }),
+          by,
+        },
+        (error, tap) => this.#hookError(error, tap),
       );
     }
     return views;
@@ -1873,6 +1887,15 @@ export class FarmRuntime {
     if (!entry.retired) await this.#stepLeftOn(entry);
     await this.#publish(entry);
     if (visit) await this.#cameOnMyWay([entry.printer.location.id]);
+    // The plate it cleared held parts, which land now as good (M2c spec 9.2). Listeners do not
+    // hold up the printer's next snapshot.
+    if (!previous.plateCleared && next.plateCleared) {
+      void callSafely(
+        this.#deps.hooks.plateCleared,
+        { printers: [{ id: entry.printer.id, outcome: 'good' }], by: null },
+        (error, tap) => this.#hookError(error, tap),
+      );
+    }
 
     if (newCheck(previous, next)) {
       await this.#notify(entry, 'needs_check');
@@ -2382,10 +2405,41 @@ export class FarmRuntime {
       closedAt: null,
       closedReason: null,
     });
+    // A kind that can close is watched from now on, such as `run_needs_details`.
+    this.#rememberOpen(notification);
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
       this.#hookError(error, tap),
     );
     return notification;
+  }
+
+  /**
+   * Raises a notification about a printer unless one of the same kind is open about it already, so
+   * a state that several things can cause is told once. Answers whether it raised.
+   */
+  async announceOnce(
+    kind: NotificationKind,
+    printer: { id: string; name: string },
+    reason: string | null = null,
+  ): Promise<boolean> {
+    const open = this.#openNotifications.get(printer.id) ?? [];
+    if (open.some((notification) => notification.kind === kind)) return false;
+    await this.announce(kind, reason, { recipientIds: null, toGroupChats: true }, { printer });
+    return true;
+  }
+
+  /**
+   * Closes the open notifications of one kind about a printer, for the reason given, and tells the
+   * `notificationClosed` listeners. A closing the store fails stays open.
+   */
+  async closeAbout(kind: NotificationKind, printerId: string, reason: CloseReason): Promise<void> {
+    const open = (this.#openNotifications.get(printerId) ?? []).filter(
+      (notification) => notification.kind === kind,
+    );
+    await this.#closeOpen(
+      printerId,
+      open.map(({ id }) => ({ id, reason })),
+    );
   }
 
   #hookError(error: unknown, tapName: string): void {

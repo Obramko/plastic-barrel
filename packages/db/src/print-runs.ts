@@ -1,7 +1,9 @@
 import {
   type AllocationLine,
+  excludedParts,
   type ManualFilament,
   type PrintRun,
+  type RunDetails,
   type RunningWork,
   type RunOutcome,
   type RunOverrides,
@@ -9,9 +11,9 @@ import {
   type RunSource,
   type RunSpoolChange,
   type RunState,
-  runCountsAsRunning,
+  runningLines,
 } from '@plastic-barrel/core';
-import { type Kysely, type Selectable, sql } from 'kysely';
+import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, PrintRunsTable } from './database.ts';
 
 /** A run about to be created. A one-off print has no version, no yields and no allocation. */
@@ -34,6 +36,8 @@ export interface NewRun {
 export interface LabelledRun extends Omit<PrintRun, 'allocation'> {
   plate: { id: string; name: string; versionNumber: number } | null;
   startedByName: string | null;
+  /** How many of each part the printer skipped, by part id; the objects of the run's version name them. */
+  excludedParts: Record<string, number>;
   allocation: Array<
     AllocationLine & { orderName: string | null; batchNumber: number | null; partName: string }
   >;
@@ -178,13 +182,14 @@ export class PrintRunRepository {
     return this.#withLines(rows);
   }
 
-  async get(id: string): Promise<PrintRun | null> {
-    const row = await this.#db
+  /** One run by its id, read in the caller's transaction when it passes one. */
+  async get(id: string, within?: Transaction<Database>): Promise<PrintRun | null> {
+    const row = await (within ?? this.#db)
       .selectFrom('print_runs')
       .selectAll()
       .where('id', '=', id)
       .executeTakeFirst();
-    return row === undefined ? null : ((await this.#withLines([row]))[0] ?? null);
+    return row === undefined ? null : ((await this.#withLines([row], within))[0] ?? null);
   }
 
   /** Runs, newest first. */
@@ -225,14 +230,47 @@ export class PrintRunRepository {
     return this.#withLines(rows);
   }
 
-  /** The printer's runs that ended complete and have not settled (M2b plan R13), oldest first. */
+  /**
+   * The run whose plate waits to be cleared on each printer: its newest ended run, whatever its
+   * outcome, while that run has not settled. Its id is the token a clear names (M2c R3).
+   */
+  async waitingForClear(): Promise<PrintRun[]> {
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .selectAll()
+      .distinctOn('printer_id')
+      .where('printer_id', 'is not', null)
+      .where('state', '=', 'ended')
+      .orderBy('printer_id')
+      .orderBy('created_at', 'desc')
+      .execute();
+    return this.#withLines(rows.filter((row) => row.settled_at === null));
+  }
+
+  /** The run waiting for a clear on this printer, as `waitingForClear` finds it; null when none. */
+  async waitingRun(printerId: string): Promise<PrintRun | null> {
+    const row = await this.#db
+      .selectFrom('print_runs')
+      .selectAll()
+      .where('printer_id', '=', printerId)
+      .where('state', '=', 'ended')
+      .orderBy('created_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    if (row === undefined || row.settled_at !== null) return null;
+    return (await this.#withLines([row]))[0] ?? null;
+  }
+
+  /**
+   * The printer's ended runs that have not settled (M2b plan R13, M2c), oldest first, whatever their
+   * outcome: a clear settles them all.
+   */
   async unsettled(printerId: string): Promise<PrintRun[]> {
     const rows = await this.#db
       .selectFrom('print_runs')
       .selectAll()
       .where('printer_id', '=', printerId)
       .where('state', '=', 'ended')
-      .where('outcome', '=', 'complete')
       .where('settled_at', 'is', null)
       .orderBy('created_at')
       .execute();
@@ -299,48 +337,293 @@ export class PrintRunRepository {
     await this.recordSpoolChange(id, change);
   }
 
-  async markSettled(id: string, at: Date): Promise<void> {
-    await this.#db
+  /**
+   * Marks the run settled, in the caller's transaction when it passes one. Answers whether this call
+   * settled it: a run settled already stays as it was.
+   */
+  async markSettled(id: string, at: Date, within?: Transaction<Database>): Promise<boolean> {
+    const updated = await (within ?? this.#db)
       .updateTable('print_runs')
       .set({ settled_at: at })
       .where('id', '=', id)
       .where('settled_at', 'is', null)
+      .executeTakeFirst();
+    return updated.numUpdatedRows > 0n;
+  }
+
+  /**
+   * Settles a run with what its clear said and runs `land` in the same transaction (M2c R7), so the
+   * parts land once with the mark: answers `{ landed }` with what `land` returned, or null when the
+   * run had settled already and nothing ran. A `land` that fails leaves the run as it was.
+   */
+  async settle<T>(
+    id: string,
+    at: Date,
+    record: { rejects?: Record<string, number>; details?: RunDetails },
+    land: (trx: Transaction<Database>) => Promise<T>,
+  ): Promise<{ landed: T } | null> {
+    return this.#db.transaction().execute(async (trx) => {
+      // The row stays locked to the end, so a second settle waits here and then finds it settled.
+      if (!(await this.markSettled(id, at, trx))) return null;
+      if (record.rejects !== undefined) await this.setRejects(id, record.rejects, trx);
+      if (record.details !== undefined) await this.setDetails(id, record.details, trx);
+      return { landed: await land(trx) };
+    });
+  }
+
+  /**
+   * Runs `work` with the run's row locked (`FOR NO KEY UPDATE`, which waits for other changes of the row but not for the key-share locks the stock's foreign keys take), so two changes of one run take turns: the second sees
+   * what the first wrote. The run is read after the lock is held. The lock comes first, then the
+   * order book's (M2c R7). Answers null for a run that does not exist.
+   */
+  async locked<T>(
+    id: string,
+    work: (run: PrintRun, trx: Transaction<Database>) => Promise<T>,
+  ): Promise<T | null> {
+    return this.#db.transaction().execute(async (trx) => {
+      const row = await trx
+        .selectFrom('print_runs')
+        .select('id')
+        .where('id', '=', id)
+        .forNoKeyUpdate()
+        .executeTakeFirst();
+      if (row === undefined) return null;
+      return work(await this.#readOrThrow(id, trx), trx);
+    });
+  }
+
+  /**
+   * Like `locked`, for several runs at once: locks the rows of `ids` in id order (so two callers that
+   * share runs never wait for each other in a circle) and reads them after the locks are held. The
+   * runs come back in id order; an id with no run is left out and the caller decides what that means.
+   */
+  async lockedMany<T>(
+    ids: string[],
+    work: (runs: PrintRun[], trx: Transaction<Database>) => Promise<T>,
+  ): Promise<T> {
+    const wanted = [...new Set(ids)];
+    return this.#db.transaction().execute(async (trx) => {
+      const rows =
+        wanted.length === 0
+          ? []
+          : await trx
+              .selectFrom('print_runs')
+              .select('id')
+              .where('id', 'in', wanted)
+              .orderBy('id')
+              .forNoKeyUpdate()
+              .execute();
+      const runs: PrintRun[] = [];
+      for (const { id } of rows) runs.push(await this.#readOrThrow(id, trx));
+      return work(runs, trx);
+    });
+  }
+
+  /** Runs with a mark, newest first. */
+  async withDetails(): Promise<PrintRun[]> {
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .selectAll()
+      .where('details', 'is not', null)
+      .orderBy('created_at', 'desc')
+      .execute();
+    return this.#withLines(rows);
+  }
+
+  /** How many runs carry a mark, narrowed to a printer or to one mark. */
+  async countWithDetails(
+    filter: { printerId?: string; details?: RunDetails } = {},
+  ): Promise<number> {
+    let query = this.#db
+      .selectFrom('print_runs')
+      .select((eb) => eb.fn.countAll<string>().as('count'))
+      .where('details', 'is not', null);
+    if (filter.printerId !== undefined) query = query.where('printer_id', '=', filter.printerId);
+    if (filter.details !== undefined) query = query.where('details', '=', filter.details);
+    return Number((await query.executeTakeFirstOrThrow()).count);
+  }
+
+  /** The rejects of a run, by part id; a part left out has none (M2c R4). */
+  async setRejects(
+    id: string,
+    rejects: Record<string, number>,
+    within?: Transaction<Database>,
+  ): Promise<void> {
+    await (within ?? this.#db)
+      .updateTable('print_runs')
+      .set({ rejects: JSON.stringify(rejects) })
+      .where('id', '=', id)
       .execute();
   }
 
-  /** Parts running prints will deliver, per batch and part (M2b spec 4.3). */
-  async forBatches(batchIds: string[]): Promise<Map<string, Record<string, number>>> {
+  /** The rejects of a run that took no parts out of stock, by part id; see `PrintRun.rejectsUntaken`. */
+  async setRejectsUntaken(
+    id: string,
+    untaken: Record<string, number>,
+    within?: Transaction<Database>,
+  ): Promise<void> {
+    await (within ?? this.#db)
+      .updateTable('print_runs')
+      .set({ rejects_untaken: JSON.stringify(untaken) })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  /** What the run waits for from a person; null when nothing (M2c R4). */
+  async setDetails(
+    id: string,
+    details: RunDetails | null,
+    within?: Transaction<Database>,
+  ): Promise<void> {
+    await (within ?? this.#db)
+      .updateTable('print_runs')
+      .set({ details })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  /** The names of the objects the printer excluded during the run (M2c R8). */
+  async setExcluded(id: string, names: string[]): Promise<void> {
+    await this.#db
+      .updateTable('print_runs')
+      .set({ excluded_objects: JSON.stringify(names) })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  /** How many of each part the printer skipped on these runs, by run id (M2c spec 4.4). */
+  async excludedParts(
+    runs: Array<Pick<PrintRun, 'id' | 'versionId' | 'excludedObjects'>>,
+    within?: Transaction<Database>,
+  ): Promise<Map<string, Record<string, number>>> {
+    const counted = new Map<string, Record<string, number>>();
+    const versionIds = [
+      ...new Set(
+        runs.flatMap((run) =>
+          run.versionId !== null && (run.excludedObjects?.length ?? 0) > 0 ? [run.versionId] : [],
+        ),
+      ),
+    ];
+    const rows =
+      versionIds.length === 0
+        ? []
+        : await (within ?? this.#db)
+            .selectFrom('plate_version_objects')
+            .select(['version_id', 'name', 'part_id'])
+            .where('version_id', 'in', versionIds)
+            .execute();
+    for (const run of runs) {
+      const objects = rows
+        .filter((row) => row.version_id === run.versionId)
+        .map((row) => ({ name: row.name, partId: row.part_id }));
+      counted.set(run.id, excludedParts(run.excludedObjects, objects));
+    }
+    return counted;
+  }
+
+  /**
+   * Parts running prints will deliver, per batch and part (M2b spec 4.3): each run's running lines
+   * (M2c R6), read in the caller's transaction when it passes one.
+   */
+  async forBatches(
+    batchIds: string[],
+    within?: Transaction<Database>,
+  ): Promise<Map<string, Record<string, number>>> {
     const running = new Map<string, Record<string, number>>();
     if (batchIds.length === 0) return running;
-    const rows = await this.#db
-      .selectFrom('print_run_allocations as line')
-      .innerJoin('print_runs as run', 'run.id', 'line.run_id')
+    const db = within ?? this.#db;
+    const runs = await db
+      .selectFrom('print_runs as run')
       .select([
-        'line.batch_id',
-        'line.part_id',
-        'line.count',
+        'run.id',
+        'run.version_id',
         'run.state',
         'run.outcome',
         'run.settled_at',
+        'run.details',
+        'run.excluded_objects',
+        'run.rejects',
       ])
-      .where('line.batch_id', 'in', batchIds)
+      .where((eb) =>
+        eb.and([
+          eb.exists(
+            eb
+              .selectFrom('print_run_allocations as line')
+              .select('line.run_id')
+              .whereRef('line.run_id', '=', 'run.id')
+              .where('line.batch_id', 'in', batchIds),
+          ),
+          // Only runs that can count; `runningLines` decides.
+          eb.or([
+            eb('run.state', '!=', 'ended'),
+            eb.and([
+              eb('run.outcome', '=', 'complete'),
+              eb.or([eb('run.settled_at', 'is', null), eb('run.details', '=', 'needs_details')]),
+            ]),
+          ]),
+        ]),
+      )
       .execute();
-    for (const row of rows) {
-      const counts = runCountsAsRunning({
-        state: row.state as RunState,
-        outcome: row.outcome as RunOutcome | null,
-        settledAt: row.settled_at,
-      });
-      if (!counts || row.batch_id === null) continue;
-      const parts = running.get(row.batch_id) ?? {};
-      parts[row.part_id] = (parts[row.part_id] ?? 0) + row.count;
-      running.set(row.batch_id, parts);
+    if (runs.length === 0) return running;
+    const lines = await db
+      .selectFrom('print_run_allocations')
+      .select(['run_id', 'order_id', 'batch_id', 'part_id', 'count'])
+      .where(
+        'run_id',
+        'in',
+        runs.map((run) => run.id),
+      )
+      .orderBy('run_id')
+      .orderBy('position')
+      .execute();
+    // Before a run settles its skipped objects count apart; once it settles, its rejects hold them.
+    const excluded = await this.excludedParts(
+      runs
+        .filter((run) => run.settled_at === null)
+        .map((run) => ({
+          id: run.id,
+          versionId: run.version_id,
+          excludedObjects: run.excluded_objects as string[] | null,
+        })),
+      within,
+    );
+    for (const run of runs) {
+      const allocation = lines
+        .filter((line) => line.run_id === run.id)
+        .map((line) => ({
+          orderId: line.order_id,
+          batchId: line.batch_id,
+          partId: line.part_id,
+          count: line.count,
+        }));
+      const counting = runningLines(
+        {
+          allocation,
+          state: run.state as RunState,
+          outcome: run.outcome as RunOutcome | null,
+          settledAt: run.settled_at,
+          details: run.details as RunDetails | null,
+        },
+        run.settled_at === null
+          ? (excluded.get(run.id) ?? {})
+          : (run.rejects as Record<string, number>),
+      );
+      for (const line of counting) {
+        if (line.batchId === null || !batchIds.includes(line.batchId)) continue;
+        const parts = running.get(line.batchId) ?? {};
+        parts[line.partId] = (parts[line.partId] ?? 0) + line.count;
+        running.set(line.batchId, parts);
+      }
     }
     return running;
   }
 
   toRunningWork(): RunningWork {
-    return { forBatches: (batchIds) => this.forBatches(batchIds) };
+    return {
+      // The order book store passes its own transaction, which is one of this database.
+      forBatches: (batchIds, within) =>
+        this.forBatches(batchIds, within as Transaction<Database> | undefined),
+    };
   }
 
   /** Adds the names of plates, people, orders, batches and parts, in a few queries. */
@@ -398,6 +681,7 @@ export class PrintRunRepository {
     const orderOf = byId<{ id: string; name: string }>(orders);
     const batchOf = byId<{ id: string; number: number }>(batches);
     const partOf = byId<{ id: string; name: string }>(parts);
+    const excluded = await this.excludedParts(runs);
     return runs.map((run) => {
       const version = run.versionId === null ? undefined : versionOf.get(run.versionId);
       return {
@@ -408,6 +692,7 @@ export class PrintRunRepository {
             : { id: version.plate_id, name: version.name, versionNumber: version.number },
         startedByName:
           run.startedBy === null ? null : (userOf.get(run.startedBy)?.username ?? null),
+        excludedParts: excluded.get(run.id) ?? {},
         allocation: run.allocation.map((line) => ({
           ...line,
           orderName: line.orderId === null ? null : (orderOf.get(line.orderId)?.name ?? null),
@@ -418,8 +703,8 @@ export class PrintRunRepository {
     });
   }
 
-  async #readOrThrow(id: string): Promise<PrintRun> {
-    const run = await this.get(id);
+  async #readOrThrow(id: string, within?: Transaction<Database>): Promise<PrintRun> {
+    const run = await this.get(id, within);
     if (run === null) throw new Error(`Run ${id} is gone`);
     return run;
   }
@@ -452,23 +737,27 @@ export class PrintRunRepository {
   }
 
   /** Reads the lines of many runs in three queries. */
-  async #withLines(rows: Selectable<PrintRunsTable>[]): Promise<PrintRun[]> {
+  async #withLines(
+    rows: Selectable<PrintRunsTable>[],
+    within?: Transaction<Database>,
+  ): Promise<PrintRun[]> {
     if (rows.length === 0) return [];
+    const db = within ?? this.#db;
     const ids = rows.map((row) => row.id);
     const [allocations, slots, changes] = await Promise.all([
-      this.#db
+      db
         .selectFrom('print_run_allocations')
         .selectAll()
         .where('run_id', 'in', ids)
         .orderBy('position')
         .execute(),
-      this.#db
+      db
         .selectFrom('print_run_slots')
         .selectAll()
         .where('run_id', 'in', ids)
         .orderBy('slot')
         .execute(),
-      this.#db
+      db
         .selectFrom('print_run_spool_changes')
         .selectAll()
         .where('run_id', 'in', ids)
@@ -516,6 +805,10 @@ export class PrintRunRepository {
       changesPassed: row.changes_passed,
       atChange: row.at_change,
       overrides: row.overrides as RunOverrides,
+      rejects: row.rejects as Record<string, number>,
+      rejectsUntaken: row.rejects_untaken as Record<string, number>,
+      excludedObjects: row.excluded_objects as string[] | null,
+      details: row.details as RunDetails | null,
       reachedAt: Object.fromEntries(
         Object.entries(row.reached_at as Record<string, string>).map(([state, at]) => [
           state,

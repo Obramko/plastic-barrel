@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import { ApiContext, createApi } from '../app/api.ts';
 import { ClockContext } from '../app/clock.ts';
 import { LiveContext, type LiveState } from '../app/events.ts';
+import { ClearingHost } from '../features/printing/clearing.tsx';
 import { i18n } from '../i18n/i18n.ts';
 import { fakeFetch } from './fixtures.ts';
 
@@ -31,7 +32,8 @@ export function renderInApp(ui: ReactNode, options: RenderOptions) {
     onUnauthorized: () => {},
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => ui }),
+    // The host sits inside the router, as in the shell: its dialogs link to pages.
+    routeTree: createRootRoute({ component: () => <ClearingHost>{ui}</ClearingHost> }),
     history: createMemoryHistory(),
   });
   const result = render(

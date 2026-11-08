@@ -1,7 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
-  type BedOverrun,
-  bedOverrun,
   type Clock,
   effectiveSettings,
   emergencyStopRefusal,
@@ -12,7 +10,6 @@ import {
   heldBefore,
   type LotFilament,
   loadedSlots,
-  objectOutlines,
   orderAccepts,
   ordersByClaim,
   type PlateVersion,
@@ -20,10 +17,8 @@ import {
   PrinterFileError,
   type PrinterView,
   printableVersion,
-  printerBed,
   printReadyAt,
   proposeAllocation,
-  type RunSlot,
   remaining,
   restartRefusal,
   resumeRefusal,
@@ -35,7 +30,6 @@ import {
   spoolFits,
   spoolWarnings,
   startHurdles,
-  startRefusals,
   strayHeat,
   visitFit,
 } from '@plastic-barrel/core';
@@ -59,6 +53,17 @@ import { ErrorBody, type ErrorCode, fail } from '../errors.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import type { PrinterFileService } from '../printer-files.ts';
+import { RepeatError, type Repeats } from '../repeat.ts';
+import { RepeatResult } from '../schemas.ts';
+import {
+  noVersion,
+  profileOf,
+  roleFilaments,
+  severalTools,
+  spoolsBySlot,
+  startChecks,
+  type ToolSpool,
+} from '../start-checks.ts';
 import type { ForecastOut } from './visits-forecast.ts';
 
 interface PrintStartDeps {
@@ -72,6 +77,7 @@ interface PrintStartDeps {
   printerFiles: PrinterFileRepository;
   printerFileService: PrinterFileService;
   printStarts: PrinterStarts;
+  repeats: Repeats;
   power: PowerBudget;
   blocks: PrintBlocks;
   bookStore: OrderBookStore;
@@ -334,84 +340,11 @@ const StartBody = Type.Union([
   }),
 ]);
 
-/** What a start needs of a stored printer profile; null without a profile. */
-async function profileOf(deps: PrintStartDeps, view: PrinterView) {
-  if (view.profileId === null) return null;
-  const profile = await deps.models.getProfile(view.profileId);
-  if (profile === null) return null;
-  const model = await deps.models.getModel(profile.modelId);
-  const bed = profile.bed ?? model?.bed;
-  if (bed === undefined || bed === null) return null;
-  return {
-    id: profile.id,
-    extruders: Math.max(1, profile.nozzleDiameters.length),
-    bed,
-    nozzleMm: profile.nozzleDiameters[0] ?? null,
-  };
-}
-
-/** A refusal that needs no look at a version's objects. */
-function noVersion(refusal: StartRefusal) {
-  return { refusals: [refusal], bedOverrun: null };
-}
-
-/** Whether a version's slots are fed by tools of their own (M2b spec 6.2). */
-function severalTools(version: Pick<PlateVersion, 'slots'>): boolean {
-  return version.slots.filter((slot) => slot.feed === 'tool').length > 1;
-}
-
-type ToolSpool = {
-  slot: number;
-  spool: PrinterView['spool'];
-  from: 'macro' | 'active' | null;
-};
-
 /** Starting a print by hand from a printer's page (M2b spec 5). */
 export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const signedIn = { permission: 'authenticated' } as const;
-
-  /** A spool of the farm's Spoolman as a printer's view shows one; null when it is not listed. */
-  async function stockSpool(spoolId: string): Promise<PrinterView['spool']> {
-    const [spools, filaments] = await Promise.all([
-      deps.spoolman.spools(),
-      deps.spoolman.filaments(),
-    ]);
-    const spool = spools?.find((candidate) => candidate.id === spoolId);
-    if (spool === undefined) return null;
-    const filament = filaments?.find((candidate) => candidate.id === spool.filamentId);
-    return {
-      id: spool.id,
-      filamentId: spool.filamentId,
-      material: filament?.material ?? '',
-      colour: filament?.colourHex?.slice(1).toUpperCase() ?? '',
-      remainingG: spool.remainingG,
-      initialG: spool.remainingG === null ? null : spool.remainingG + spool.usedG,
-      source: 'spoolman',
-    };
-  }
-
-  /**
-   * What the printer keeps for each tool of a version: its macro variable, or the active spool for
-   * the active tool when the variable is missing (spec 6.2). A printer that cannot be asked leaves
-   * the rest unknown; a person confirms them.
-   */
-  async function toolSpools(view: PrinterView, version: PlateVersion): Promise<ToolSpool[]> {
-    const macros = await Promise.resolve(deps.farm.adapter(view.id)?.toolSpools?.()).catch(
-      () => undefined,
-    );
-    const activeTool = view.snapshot.activeTool ?? 0;
-    return Promise.all(
-      version.slots.map(async ({ slot }): Promise<ToolSpool> => {
-        const macro = macros?.[slot] ?? null;
-        if (macro !== null) return { slot, spool: await stockSpool(macro), from: 'macro' };
-        if (slot === activeTool && view.spool !== null) {
-          return { slot, spool: view.spool, from: 'active' };
-        }
-        return { slot, spool: null, from: null };
-      }),
-    );
-  }
+  const { stockSpool, toolSpools, toolSlots, versionRefusals } = startChecks(deps);
 
   /** What each tool has for the preview: the spools of `picked`, as `1:57,2:61`, over the printer's. */
   async function pickedTools(
@@ -436,76 +369,6 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         return { slot: tool.slot, spool: await stockSpool(spoolId), from: null };
       }),
     );
-  }
-
-  /** The spools a start records per tool: what a person confirmed, else what the printer keeps. */
-  async function toolSlots(
-    view: PrinterView,
-    version: PlateVersion,
-    asked: Array<{ slot: number; spoolId: string | null }> = [],
-  ): Promise<{ slots: RunSlot[]; replaced: string[] }> {
-    const kept = await toolSpools(view, version);
-    const replaced = kept.flatMap(({ slot, spool: filled, from }) => {
-      const answer = asked.find((candidate) => candidate.slot === slot);
-      const swapped = answer !== undefined && answer.spoolId !== filled?.id;
-      return swapped && from === 'macro' && filled?.id != null ? [filled.id] : [];
-    });
-    const slots = await Promise.all(
-      kept.map(async ({ slot, spool: filled }): Promise<RunSlot> => {
-        const answer = asked.find((candidate) => candidate.slot === slot);
-        const spool =
-          answer === undefined
-            ? filled
-            : answer.spoolId === null
-              ? null
-              : await stockSpool(answer.spoolId);
-        const unknown = { slot, spoolId: null, filamentId: null, manual: null };
-        if (spool === null) return { ...unknown, spoolId: answer?.spoolId ?? null };
-        if (spool.source === 'manual') {
-          const { material, colour, remainingG, initialG } = spool;
-          return { ...unknown, manual: { material, colour, remainingG, initialG } };
-        }
-        return { slot, spoolId: spool.id, filamentId: spool.filamentId, manual: null };
-      }),
-    );
-    return { slots, replaced };
-  }
-
-  /** The refusals of a version on a printer; the printer's own state is `printerRefusals`. */
-  async function versionRefusals(
-    view: PrinterView,
-    versionId: string,
-    ignoreStrayHeat = false,
-  ): Promise<{ refusals: StartRefusal[]; bedOverrun: BedOverrun | null }> {
-    const version = await deps.plates.version(versionId);
-    const plate = version === null ? null : await deps.plates.get(version.plateId);
-    if (version === null || plate === null) return noVersion('no_file');
-    const [objects, upload, profile, open, writesAllowed] = await Promise.all([
-      deps.plateFiles.objects(versionId),
-      deps.uploads.byVersion(versionId),
-      profileOf(deps, view),
-      deps.runs.open(view.id),
-      deps.writesAllowed(view.id),
-    ]);
-    const refusals = startRefusals({
-      view,
-      profile,
-      version: {
-        plateProfileId: plate.printerProfileId,
-        hasFile: version.hasFile,
-        slots: version.slots,
-        objects,
-        idexMode: upload?.analysis.idexMode ?? null,
-      },
-      openRun: open !== null,
-      writesAllowed,
-      ignoreStrayHeat,
-    });
-    const overrun =
-      profile === null
-        ? null
-        : bedOverrun(objectOutlines(objects), printerBed(profile.bed, view.snapshot.axisLimits));
-    return { refusals, bedOverrun: overrun };
   }
 
   /** Why a plate is not for this printer, without reading a version of another profile. */
@@ -929,23 +792,8 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
       const running = await deps.runs.forBatches(open);
       const tools = severalTools(version) ? await pickedTools(view, version, picked) : [];
-      const spools = new Map(
-        tools.length > 0
-          ? tools.flatMap(({ slot, spool }) => (spool === null ? [] : [[slot, spool] as const]))
-          : view.spool === null
-            ? []
-            : [[version.slots[0]?.slot ?? 0, view.spool] as const],
-      );
-      const filaments: Record<string, Record<string, LotFilament>> = {};
-      for (const { partId, roleId, slot } of version.roles) {
-        const filamentId = spools.get(slot)?.filamentId ?? null;
-        const part = filaments[partId] ?? {};
-        part[roleId] =
-          filamentId !== null
-            ? { kind: 'filaments', filamentIds: [filamentId] }
-            : { kind: 'unknown' };
-        filaments[partId] = part;
-      }
+      const spools = spoolsBySlot(view, version, tools);
+      const filaments = roleFilaments(version.roles, spools);
       const undecided = rolesAtPause(version.slots, version.roles);
       const allocation = proposeAllocation(
         book,
@@ -1190,6 +1038,39 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         return reply.code(502).send(fail('resume_failed', 'The printer did not take the resume'));
       }
       return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/repeat',
+    {
+      config: { permission: 'prints.start' },
+      schema: {
+        tags,
+        description:
+          'Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the allocation a manual start would propose now (open batches that need the parts first, the rest to free stock) and the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block, the power budget or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). Answers 200 either way; `started` tells which. 409 `repeat_needs_check` when the printer waits for a check, and `repeat_no_version` when the last print has no plate version, such as one started elsewhere. 404 `printer_not_found`.',
+        params: IdParams,
+        response: { 200: RepeatResult, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const view = deps.farm.view(request.params.id);
+      if (view === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      if (view.needsCheck !== null) {
+        return reply
+          .code(409)
+          .send(fail('repeat_needs_check', 'The printer needs a check before it repeats a print'));
+      }
+      try {
+        return await deps.repeats.repeat(view.id, request.principal?.userId ?? null, 'web');
+      } catch (error) {
+        if (error instanceof RepeatError) {
+          return reply.code(error.status).send(fail(error.code, error.message));
+        }
+        throw error;
+      }
     },
   );
 

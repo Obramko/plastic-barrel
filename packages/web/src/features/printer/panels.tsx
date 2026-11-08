@@ -18,7 +18,6 @@ import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { mergePrinter } from '../../app/events.ts';
-import { HoldClearDialog } from '../../app/HoldClearDialog.tsx';
 import { useHold, useHoldSummary } from '../../app/hold.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
@@ -31,6 +30,7 @@ import { useCheckReason } from '../farm/states.tsx';
 import { secondsUntil, useTimeText } from '../farm/time.ts';
 import { useNotificationText } from '../notifications/kinds.tsx';
 import { recentNotificationsQuery } from '../notifications/notifications.ts';
+import { ClearButton } from '../printing/ClearButton.tsx';
 import { useHeaterName } from './heaterName.ts';
 
 /** A titled part of the printer page; the title names the region for assistive technology. */
@@ -127,46 +127,17 @@ export function NeedsCheckPanel({ printer, canOperate }: NeedsCheckPanelProps) {
 
 /**
  * A finished print still on the bed (spec 4.2.5): nothing starts until a person clears the plate.
- * The full flow with clear tokens and the next plate comes in M2; this only marks the plate cleared.
+ * The clear names the run waiting on it (M2c R3), and "Cleared" has a menu for what became of the
+ * parts: all rejected, some rejected, or cleared and printed again.
  */
 export function PlateClearPanel({ printer, canOperate }: NeedsCheckPanelProps) {
-  const { t } = useLingui();
-  const api = useApi();
-  const queryClient = useQueryClient();
   const titleId = useId();
   const holdNoteId = useId();
   const hold = useHold();
   const summary = useHoldSummary();
   const now = useNow();
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   if (printer.state !== 'awaiting_clear') return null;
-
-  /** Records the cleared plate; resolves to whether the server took it. */
-  async function record(): Promise<boolean> {
-    const { data } = await api.POST('/api/printers/plate-cleared', {
-      body: { ids: [printer.id] },
-    });
-    if (data === undefined) return false;
-    queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
-      data.reduce<PrinterView[] | undefined>((acc, view) => mergePrinter(acc, view), list),
-    );
-    void queryClient.invalidateQueries({ queryKey: VISIT_KEY });
-    return true;
-  }
-
-  async function clear() {
-    setPending(true);
-    setFailed(false);
-    try {
-      setFailed(!(await record()));
-    } catch {
-      setFailed(true);
-    } finally {
-      setPending(false);
-    }
-  }
 
   return (
     <section
@@ -188,38 +159,24 @@ export function PlateClearPanel({ printer, canOperate }: NeedsCheckPanelProps) {
               <Trans>Leave the print on the bed until the hold ends.</Trans>
             </p>
           )}
-          {failed && (
+          {problem !== null && (
             <Alert tone="error" className="mt-2">
-              <Trans>Could not mark the plate as cleared. Try again.</Trans>
+              {problem}
             </Alert>
           )}
         </div>
       </div>
       {canOperate && (
-        <Button
+        <ClearButton
+          printer={printer}
           // The check above, when there is one, is the main action; this one comes after it.
           variant={printer.needsCheck === null ? 'brass' : 'plain'}
           size="lg"
-          isPending={pending}
-          {...(hold === null ? {} : { 'aria-describedby': holdNoteId })}
-          onPress={() => {
-            if (hold === null) void clear();
-            else setAsking(true);
-          }}
+          {...(hold === null ? {} : { describedBy: holdNoteId })}
+          onProblem={setProblem}
           className="w-full desk:w-auto"
-        >
-          <Checkmark size={20} aria-hidden="true" />
-          <Trans>Cleared</Trans>
-        </Button>
+        />
       )}
-      <HoldClearDialog
-        hold={hold}
-        isOpen={asking}
-        onClose={() => setAsking(false)}
-        onConfirm={async () =>
-          (await record()) ? null : t`Could not mark the plate as cleared. Try again.`
-        }
-      />
     </section>
   );
 }

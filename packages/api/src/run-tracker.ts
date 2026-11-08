@@ -1,13 +1,14 @@
 import {
+  type ClearOutcome,
   type Clock,
   callSafely,
   currentSpools,
   type FarmHooks,
   type FarmRuntime,
   followJob,
-  freeStockLines,
   heldSpools,
   type JobSnapshot,
+  landingLines,
   loadedSlots,
   type PauseChangeNotice,
   type PrinterView,
@@ -16,6 +17,7 @@ import {
   printingSlot,
   type RunState,
   runFilaments,
+  settlement,
 } from '@plastic-barrel/core';
 import {
   type ColourRepository,
@@ -59,7 +61,14 @@ export interface RunTrackerDeps {
 /** What a printer says that can move its run; the rest of a snapshot changes all the time. */
 function runSignals(view: PrinterView): string {
   const { connection, klippy, job } = view.snapshot;
-  return JSON.stringify([connection, klippy, job.state, job.filename, view.spool?.id]);
+  return JSON.stringify([
+    connection,
+    klippy,
+    job.state,
+    job.filename,
+    view.spool?.id,
+    job.excludedObjects,
+  ]);
 }
 
 /**
@@ -100,8 +109,12 @@ export class RunTracker {
     hooks.runChanged.tapPromise(TAP, async ({ printerId }) => {
       if (printerId !== null) void this.#enqueue(printerId, () => this.#follow(printerId));
     });
-    hooks.plateCleared.tapPromise(TAP, async ({ printerIds, by }) => {
-      await Promise.all(printerIds.map((id) => this.#enqueue(id, () => this.#settle(id, by))));
+    hooks.plateCleared.tapPromise(TAP, async ({ printers, by }) => {
+      await Promise.all(
+        printers.map(({ id, outcome, runId }) =>
+          this.#enqueue(id, () => this.#settle(id, outcome, runId ?? null, by)),
+        ),
+      );
     });
     hooks.printAnnounced.tapPromise(TAP, async ({ printerId, versionId }) => {
       void this.#enqueue(printerId, () => this.#announced(printerId, versionId));
@@ -143,6 +156,8 @@ export class RunTracker {
     const step = followJob(run, job, klippy === 'ready' ? connection : 'connecting');
     let current = run;
     const entered = step?.state === 'paused';
+    // The list is kept before the run ends, so whoever hears of the end finds it.
+    if (step?.state === 'ended') await this.#storeExcluded(run, job, true);
     if (step !== null) {
       const moved = await runs.setState(run.id, step.state, clock.now(), step);
       if (moved === null) return;
@@ -152,9 +167,34 @@ export class RunTracker {
     // The adapter forgets why a job paused when the manager restarts; the farm keeps it.
     const pauseCause = job.pauseCause ?? farm.pauseCause(printerId);
     current = await this.#stepChange(current, { ...job, pauseCause }, entered);
+    if (current.state !== 'ended') await this.#storeExcluded(current, job, false);
     if (current.state !== 'printing') return;
     await this.#recordSpool(current, view);
     await this.#readJobId(current, printerId);
+  }
+
+  /**
+   * Keeps the objects the printer was told to skip on the run, while it prints or is paused and once
+   * more when it ends (M2c R8), and tells the orders of its batches, so their demand moves at once.
+   * Only the run's own job speaks for it: a job that stands by, as after a Klipper restart, or a
+   * print that replaced it has a list of its own.
+   */
+  async #storeExcluded(run: PrintRun, job: JobSnapshot, ending: boolean): Promise<void> {
+    const live = run.state === 'printing' || run.state === 'paused';
+    if (job.excludedObjects === null || job.filename !== run.path || job.state === 'standby')
+      return;
+    if (!live && !ending) return;
+    const known = run.excludedObjects ?? [];
+    const names = job.excludedObjects;
+    if (names.length === known.length && names.every((name, index) => name === known[index])) {
+      return;
+    }
+    const { runs, hooks, onHookError } = this.#deps;
+    await runs.setExcluded(run.id, names);
+    await this.#raise(run.id, run.printerId);
+    const orderIds = new Set<string>();
+    for (const line of run.allocation) if (line.orderId !== null) orderIds.add(line.orderId);
+    await announceTouched(hooks, { orderIds: [...orderIds], partIds: [] }, onHookError);
   }
 
   /** What the run's tools keep on the printer (spec 6.2); a run of one spool keeps nothing more. */
@@ -309,25 +349,73 @@ export class RunTracker {
     await this.#raise(run.id, view.id);
   }
 
-  /** Lands the parts of the printer's ended runs and settles them (R13). */
-  async #settle(printerId: string, by: string | null): Promise<void> {
-    const { runs, stock, plates, clock, hooks, onHookError } = this.#deps;
+  /**
+   * Settles the printer's ended runs by what the person said of the plate (M2b R13, M2c spec 4).
+   * The outcome goes to the run on the plate: `runId` when the clear named it, else the run waiting
+   * now. Older runs still unsettled left the bed when a later print started: complete ones land as
+   * good, cancelled or failed ones land nothing.
+   */
+  async #settle(
+    printerId: string,
+    outcome: ClearOutcome,
+    runId: string | null,
+    by: string | null,
+  ): Promise<void> {
+    const { runs } = this.#deps;
+    const onPlate = runId ?? (await runs.waitingRun(printerId))?.id ?? null;
     for (const run of await runs.unsettled(printerId)) {
-      const lines = run.source === 'printer' ? freeStockLines(run.yields) : run.allocation;
-      if (run.versionId !== null && lines.length > 0) {
-        const version = await plates.version(run.versionId);
-        const touched = await stock.recordGoodParts(
-          {
-            runId: run.id,
-            lines,
-            filaments: runFilaments(run, version?.roles ?? []),
-          },
-          { userId: by },
-        );
-        await announceTouched(hooks, touched, onHookError);
-      }
-      await runs.markSettled(run.id, clock.now());
-      await this.#raise(run.id, printerId);
+      await this.#settleRun(run, run.id === onPlate ? outcome : 'good', by);
     }
+  }
+
+  /**
+   * Keeps the run's rejects and mark, lands its good lines and marks it settled, all in one
+   * transaction (M2c R7); a run that settled meanwhile is left alone, so its parts land once. A
+   * cancelled or failed run delivered nothing: it settles with no rejects and lands nothing. The
+   * orders whose running work the run ended hear of it even when nothing landed.
+   */
+  async #settleRun(run: PrintRun, outcome: ClearOutcome, by: string | null): Promise<void> {
+    const { runs, stock, plates, clock, hooks, onHookError } = this.#deps;
+    const delivered = run.outcome === 'complete';
+    const lines = delivered ? landingLines(run) : [];
+    // Before the settle the printer's exclusions live only in `excluded_objects`.
+    const excluded = (await runs.excludedParts([run])).get(run.id) ?? {};
+    const known = { ...run.rejects };
+    for (const [partId, count] of Object.entries(excluded)) {
+      known[partId] = (known[partId] ?? 0) + count;
+    }
+    const { rejects, details, land } = settlement(lines, outcome, known, excluded);
+    const version =
+      land.length === 0 || run.versionId === null ? null : await plates.version(run.versionId);
+    const settled = await runs.settle(
+      run.id,
+      clock.now(),
+      delivered ? { rejects, ...(details === null ? {} : { details }) } : {},
+      (trx) =>
+        land.length === 0
+          ? Promise.resolve(null)
+          : stock.recordGoodParts(
+              { runId: run.id, lines: land, filaments: runFilaments(run, version?.roles ?? []) },
+              { userId: by },
+              trx,
+            ),
+    );
+    if (settled === null) return;
+    const touched = settled.landed ?? { orderIds: [], partIds: [] };
+    const orderIds = new Set(touched.orderIds);
+    for (const line of lines) if (line.orderId !== null) orderIds.add(line.orderId);
+    await announceTouched(hooks, { ...touched, orderIds: [...orderIds] }, onHookError);
+    // One notification per printer says some runs wait for numbers; entering them closes it.
+    if (details === 'needs_details' && run.printerId !== null) {
+      try {
+        await this.#deps.farm.announceOnce('run_needs_details', {
+          id: run.printerId,
+          name: run.printerName,
+        });
+      } catch (error) {
+        onHookError(error, TAP);
+      }
+    }
+    await this.#raise(run.id, run.printerId);
   }
 }

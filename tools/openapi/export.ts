@@ -66,6 +66,7 @@ const app = await buildApp({
   slicerEndpoints: unused,
   bookStore: { useFilaments: () => {} } as never,
   orders: unused,
+  queues: unused,
   stock: unused,
   externalServices: unused,
   colours: unused,

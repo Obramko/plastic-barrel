@@ -112,6 +112,7 @@ describe('access control', () => {
       plates: t.plates,
       bookStore: t.bookStore,
       orders: t.orders,
+      queues: t.queues,
       stock: t.stock,
       externalServices: t.externalServices,
       colours: t.colours,

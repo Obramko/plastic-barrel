@@ -131,7 +131,11 @@ describe('error codes', () => {
     ],
     [
       'unknown printers to clear',
-      { method: 'POST', url: '/api/printers/plate-cleared', payload: { ids: [NOBODY] } },
+      {
+        method: 'POST',
+        url: '/api/printers/plate-cleared',
+        payload: { printers: [{ id: NOBODY }] },
+      },
       404,
       'printer_not_found',
     ],

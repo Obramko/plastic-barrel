@@ -1013,3 +1013,26 @@ export const BedMeasurementSummary = Type.Object({
   ),
   error: Nullable(Type.String({ description: 'Why it failed or was interrupted.' })),
 });
+
+/** What a repeat of a plate did (M2c spec 6): it started, or something stood in the way. */
+export const RepeatResult = Type.Union(
+  [
+    Type.Object({ started: Type.Literal(true), runId: Type.String({ format: 'uuid' }) }),
+    Type.Object({
+      started: Type.Literal(false),
+      printerId: Type.String({ format: 'uuid' }),
+      reasons: Type.Array(Type.String(), {
+        description:
+          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come.',
+      }),
+      versionId: Nullable(
+        Type.String({
+          format: 'uuid',
+          description:
+            'The plate version the repeat would print: the one that just printed. Null when none could be named (`no_version`, `start_failed`).',
+        }),
+      ),
+    }),
+  ],
+  { description: 'Repeat of a plate: `started` with the new run, or not started with reasons.' },
+);

@@ -22,6 +22,8 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | '
   secret?: boolean;
   /** The label size: `small` sets it at the caption size instead of the heading size a lone label gets. */
   labelSize?: FieldLabelSize;
+  /** Keeps the label for assistive technology only, where a row or a column header already names the field. */
+  labelHidden?: boolean;
 }
 
 export function TextField({
@@ -30,6 +32,7 @@ export function TextField({
   placeholder,
   isRequired,
   labelSize,
+  labelHidden = false,
   errorMessage,
   secret = false,
   ...props
@@ -44,9 +47,15 @@ export function TextField({
       {...(refused ? { isInvalid: true } : {})}
       className="flex flex-col gap-1.5"
     >
-      <FieldLabel isRequired={isRequired} {...(labelSize === undefined ? {} : { labelSize })}>
-        {label}
-      </FieldLabel>
+      {labelHidden ? (
+        <span className="sr-only">
+          <FieldLabel isRequired={isRequired}>{label}</FieldLabel>
+        </span>
+      ) : (
+        <FieldLabel isRequired={isRequired} {...(labelSize === undefined ? {} : { labelSize })}>
+          {label}
+        </FieldLabel>
+      )}
       <Input
         {...(placeholder === undefined ? {} : { placeholder })}
         {...(secret ? { spellCheck: false, 'data-1p-ignore': '', 'data-lpignore': 'true' } : {})}

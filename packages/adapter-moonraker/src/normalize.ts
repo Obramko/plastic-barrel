@@ -304,6 +304,12 @@ function steppersEnabledIn(steppers: unknown): boolean | null {
   return Object.values(steppers).some((enabled) => enabled === true);
 }
 
+/** The names in Klipper's `excluded_objects` list; null when it is no list of names. */
+function namesIn(names: unknown): string[] | null {
+  if (!Array.isArray(names)) return null;
+  return names.filter((name): name is string => typeof name === 'string');
+}
+
 export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnapshot {
   const printStats = status.print_stats ?? {};
   const rawState = String(printStats.state ?? 'standby');
@@ -371,6 +377,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       estimatedTotalS: meta.estimatedTotalS,
       pauseCause: rawState === 'paused' ? pauseCauseOf(status, meta.ranOut) : null,
       message: said(printStats.message),
+      excludedObjects: namesIn(status.exclude_object?.excluded_objects),
     },
     heaters,
     sensors,

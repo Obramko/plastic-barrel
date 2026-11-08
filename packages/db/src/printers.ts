@@ -1,16 +1,17 @@
-import type {
-  CurrentPause,
-  JobState,
-  KlippyState,
-  ManualFilament,
-  NeedsCheckReason,
-  PauseCause,
-  PrinterLocation,
-  PrinterMode,
-  PrinterPhoto,
-  PrinterPlace,
-  PrinterPower,
-  PrinterRuntime,
+import {
+  type CurrentPause,
+  type JobState,
+  type KlippyState,
+  type ManualFilament,
+  type NeedsCheckReason,
+  type PauseCause,
+  type PrinterLocation,
+  type PrinterMode,
+  type PrinterPhoto,
+  type PrinterPlace,
+  type PrinterPower,
+  type PrinterRuntime,
+  QueueRuleError,
 } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, PrintersTable } from './database.ts';
@@ -34,6 +35,11 @@ export interface NewPrinter {
   profileId?: string | null;
   /** The power source the printer draws from; left out or null for none, which means no limit. */
   powerSourceId?: string | null;
+  /**
+   * The queues the printer serves, assigned in the same transaction as the printer; a queue that
+   * does not exist refuses the whole creation with `QueueRuleError` `not_found`.
+   */
+  queueIds?: string[];
 }
 
 /** A stored printer. The API key is never part of it; use `getSecret` where the adapter needs it. */
@@ -347,6 +353,20 @@ export class PrinterRepository {
         })
         .returning('id')
         .executeTakeFirstOrThrow();
+      const queueIds = [...new Set(input.queueIds ?? [])];
+      if (queueIds.length > 0) {
+        try {
+          await trx
+            .insertInto('queue_printers')
+            .values(queueIds.map((queueId) => ({ queue_id: queueId, printer_id: row.id })))
+            .execute();
+        } catch (error) {
+          if ((error as { code?: unknown } | null)?.code === '23503') {
+            throw new QueueRuleError('not_found', 'No such queue');
+          }
+          throw error;
+        }
+      }
       return row.id;
     });
   }

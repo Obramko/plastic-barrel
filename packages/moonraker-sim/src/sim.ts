@@ -96,6 +96,32 @@ function pauseStops(bytes: Uint8Array | null): Array<{ time: number; file: numbe
   return stops;
 }
 
+/** The names a file defines with `EXCLUDE_OBJECT_DEFINE NAME=…`, in order, upper case as Klipper keeps them. */
+function definedObjects(bytes: Uint8Array | null): string[] {
+  if (bytes === null) return [];
+  const names: string[] = [];
+  for (const line of Buffer.from(bytes).toString('latin1').split('\n')) {
+    const name = objectNameOf(line.trim(), 'EXCLUDE_OBJECT_DEFINE');
+    if (name !== null) names.push(name.toUpperCase());
+  }
+  return names;
+}
+
+/** The `NAME=` of a command line such as `EXCLUDE_OBJECT NAME="feather clip A"`; null for another command. */
+function objectNameOf(line: string, command: string): string | null {
+  const match = new RegExp(`^${command}\\s.*?\\bNAME=(?:"([^"]*)"|'([^']*)'|(\\S+))`).exec(line);
+  return match === null ? null : (match[1] ?? match[2] ?? match[3] ?? null);
+}
+
+/** The `exclude_object` status object of a printer with no print: nothing defined, nothing skipped. */
+function excludeObjectState(names: string[] = []): ObjectState[string] {
+  return {
+    objects: names.map((name) => ({ name })),
+    excluded_objects: [],
+    current_object: null,
+  };
+}
+
 /** The name `SET_HEATER_TEMPERATURE` knows a heater object by. */
 function heaterId(objectName: string): string {
   return objectName.replace(/^heater_generic /, '');
@@ -379,6 +405,7 @@ function defaultObjects(): ObjectState {
     display_status: { progress: 0, message: null },
     toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0] },
     stepper_enable: steppersEnabled(false),
+    exclude_object: excludeObjectState(),
     heater_bed: { temperature: 22, target: 0, power: 0 },
     extruder: { temperature: 22, target: 0, power: 0 },
     'temperature_sensor mcu_temp': {
@@ -713,6 +740,12 @@ export class MoonrakerSim {
     };
     this.#history.push(this.#job);
     this.files.inUse = filename;
+    // Klipper forgets the last print's objects when the next one starts, and learns this file's.
+    if (this.#objects.exclude_object !== undefined) {
+      this.#applyStatus({
+        exclude_object: excludeObjectState(definedObjects(this.files.get(filename))),
+      });
+    }
     this.setStatus({
       print_stats: { state: 'printing', filename, print_duration: 0, message: '' },
       virtual_sdcard: { progress: 0, is_active: true },
@@ -787,6 +820,11 @@ export class MoonrakerSim {
   /** Removes the `stepper_enable` object, as on a Klipper that does not report it. */
   withoutStepperEnable(): void {
     this.#removeObject('stepper_enable');
+  }
+
+  /** Removes the `exclude_object` object, as on a Klipper without `[exclude_object]`. */
+  withoutExcludeObject(): void {
+    this.#removeObject('exclude_object');
   }
 
   /** Removes the `bed_mesh` object, as on a printer without bed mesh compensation. */
@@ -1425,6 +1463,35 @@ export class MoonrakerSim {
     return { [name]: view(name, strip) };
   }
 
+  /** `EXCLUDE_OBJECT NAME=…` skips an object of the print; `RESET=1` forgets what was skipped. */
+  #excludeObject(line: string): void {
+    if (this.#objects.exclude_object === undefined) {
+      throw new RpcError(400, 'Unknown command:"EXCLUDE_OBJECT"');
+    }
+    if (/\bRESET=1\b/.test(line)) {
+      this.#applyStatus({ exclude_object: { excluded_objects: [] } });
+      return;
+    }
+    this.excludeObject(objectNameOf(line, 'EXCLUDE_OBJECT') ?? '');
+  }
+
+  /** Skips an object of the print, as `EXCLUDE_OBJECT NAME=…` does. */
+  excludeObject(name: string): void {
+    const state = this.#objects.exclude_object as
+      | { objects: Array<{ name: string }>; excluded_objects: string[] }
+      | undefined;
+    if (state === undefined) throw new RpcError(400, 'Unknown command:"EXCLUDE_OBJECT"');
+    // Klipper upper-cases the names a file defines and the names it is asked to skip.
+    const skipped = name.toUpperCase();
+    if (!state.objects.some((object) => object.name === skipped)) {
+      throw new RpcError(400, `Unknown object '${name}'`);
+    }
+    if (state.excluded_objects.includes(skipped)) return;
+    this.#applyStatus({
+      exclude_object: { excluded_objects: [...state.excluded_objects, skipped] },
+    });
+  }
+
   /** Runs one line of a light script: `SET_PIN`, `SET_LED` or a macro; anything else is unknown. */
   #runLine(line: string): void {
     const lights = this.#lights;
@@ -1441,6 +1508,10 @@ export class MoonrakerSim {
         return [key.toUpperCase(), value];
       }),
     );
+    if (command === 'EXCLUDE_OBJECT') {
+      this.#excludeObject(line.trim());
+      return;
+    }
     if (command === 'SET_HEATER_TEMPERATURE') {
       this.#setHeater(args.HEATER ?? '', Number(args.TARGET));
       return;

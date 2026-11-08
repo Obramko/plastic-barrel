@@ -3,6 +3,7 @@ import type { JobSnapshot, JobState } from '../printer.ts';
 import {
   currentSpools,
   estimateEndsAt,
+  filamentKey,
   followJob,
   heldSpools,
   type PrintRun,
@@ -35,6 +36,10 @@ function run(state: RunState, change: Partial<PrintRun> = {}): PrintRun {
     changesPassed: 0,
     atChange: false,
     overrides: { block: null, overBudget: false },
+    rejects: {},
+    rejectsUntaken: {},
+    excludedObjects: null,
+    details: null,
     reachedAt: {},
     settledAt: null,
     createdAt: new Date('2026-11-06T10:00:00Z'),
@@ -51,6 +56,7 @@ function job(state: JobState, filename: string | null = PATH): JobSnapshot {
     estimatedTotalS: null,
     pauseCause: null,
     message: null,
+    excludedObjects: null,
   };
 }
 
@@ -203,6 +209,31 @@ describe('runFilaments', () => {
   it('a slot without a known filament is unknown', () => {
     const result = runFilaments(run('ended', { slots: [slot(0, null)] }), roles);
     expect(result.mouse).toEqual({ body: { kind: 'unknown' }, ears: { kind: 'unknown' } });
+  });
+});
+
+describe('filamentKey', () => {
+  it('is the same whatever order the roles and ids come in', () => {
+    const one = {
+      ears: { kind: 'filaments' as const, filamentIds: ['9', '7'] },
+      body: { kind: 'filaments' as const, filamentIds: ['3'] },
+    };
+    const other = {
+      body: { kind: 'filaments' as const, filamentIds: ['3', '3'] },
+      ears: { kind: 'filaments' as const, filamentIds: ['7', '9'] },
+    };
+    expect(filamentKey(one)).toBe(filamentKey(other));
+    expect(filamentKey(one)).toBe('body=3;ears=7+9');
+  });
+
+  it('keeps pink and black apart and names the unknown and the hand-entered', () => {
+    const pink = { body: { kind: 'filaments' as const, filamentIds: ['1'] } };
+    const black = { body: { kind: 'filaments' as const, filamentIds: ['2'] } };
+    expect(filamentKey(pink)).not.toBe(filamentKey(black));
+    expect(filamentKey({ body: { kind: 'unknown' } })).toBe('body=unknown');
+    expect(filamentKey({ body: { kind: 'named', namedColourId: 'pink' } })).toBe('body=named:pink');
+    expect(filamentKey({})).toBe('none');
+    expect(filamentKey(undefined)).toBe('none');
   });
 });
 

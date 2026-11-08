@@ -36,6 +36,7 @@ function snapshot(overrides: Partial<PrinterSnapshot> = {}): PrinterSnapshot {
       estimatedTotalS: null,
       pauseCause: null,
       message: null,
+      excludedObjects: null,
     },
     heaters: [],
     sensors: [],
@@ -57,6 +58,7 @@ function job(state: PrinterSnapshot['job']['state'], progress = 0.5): PrinterSna
     estimatedTotalS: 3600,
     pauseCause: null,
     message: null,
+    excludedObjects: null,
   };
 }
 
@@ -666,6 +668,7 @@ describe('readyForCommand', () => {
       estimatedTotalS: null,
       pauseCause: null,
       message: null,
+      excludedObjects: null,
     };
     const printing = view({ state: 'heating' }, { heaters: [bed(60)], job });
     expect(readyForCommand(printing, ours)).toBe(false);

@@ -1,0 +1,216 @@
+import {
+  type Clock,
+  type FarmRuntime,
+  loadedSlots,
+  type PlateVersion,
+  type PowerBudget,
+  type PrinterView,
+  proposeAllocation,
+  rolesAtPause,
+  type SpoolmanDirectory,
+  spoolWarnings,
+  startHurdles,
+} from '@plastic-barrel/core';
+import type {
+  ColourRepository,
+  OrderBookStore,
+  PlateFileRepository,
+  PlateRepository,
+  PlateUploadRepository,
+  PrinterModelRepository,
+  PrintRunRepository,
+} from '@plastic-barrel/db';
+import type { PrintBlocks } from './print-blocks.ts';
+import { type PrinterStarts, StartConflict } from './print-start.ts';
+import { roleFilaments, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
+
+/** Who asked for a repeat: the web opens the start dialog when it cannot start, the others are told. */
+export type RepeatSource = 'web' | 'printer' | 'bot';
+
+/**
+ * What a repeat did: it started, or something stood in the way and nothing started. `reasons` are
+ * codes: a start refusal (`bed_too_small`, `printing`, ...), `needs_check`, `not_cleared`,
+ * `print_blocked`, `power_busy`, `spool_unknown` (no spool is known on the printer),
+ * `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning
+ * (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the run has no plate version) or
+ * `start_failed` (an unexpected error). `versionId` is null when no version could be named.
+ */
+export type RepeatResult =
+  | { started: true; runId: string }
+  | { started: false; printerId: string; reasons: string[]; versionId: string | null };
+
+export type RepeatProblem = 'printer_not_found' | 'repeat_no_version';
+
+/** A repeat that cannot be asked for at all, as opposed to one that does not start. */
+export class RepeatError extends Error {
+  readonly code: RepeatProblem;
+  readonly status: 404 | 409;
+
+  constructor(code: RepeatProblem, status: 404 | 409, message: string) {
+    super(message);
+    this.name = 'RepeatError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export interface RepeatsDeps {
+  farm: FarmRuntime;
+  runs: PrintRunRepository;
+  plates: PlateRepository;
+  plateFiles: PlateFileRepository;
+  uploads: PlateUploadRepository;
+  models: PrinterModelRepository;
+  colours: ColourRepository;
+  bookStore: OrderBookStore;
+  spoolman: SpoolmanDirectory;
+  printStarts: PrinterStarts;
+  power: PowerBudget;
+  blocks: PrintBlocks;
+  clock: Clock;
+  writesAllowed: (printerId: string) => Promise<boolean>;
+}
+
+/**
+ * Prints the plate that just printed again (M2c spec 6): an ordinary start of the run's version,
+ * with the allocation a manual start would propose now. A repeat starts a real print, so it starts
+ * only when nothing stands in the way, and never with an override: a refusal of the start, a
+ * warning about the spool, a power budget with no slot now, a print block or a check the printer
+ * waits for each stop it, and the reasons come back instead.
+ */
+export class Repeats {
+  readonly #deps: RepeatsDeps;
+  readonly #checks: ReturnType<typeof startChecks>;
+
+  constructor(deps: RepeatsDeps) {
+    this.#deps = deps;
+    this.#checks = startChecks(deps);
+  }
+
+  /**
+   * Repeats the printer's newest run that reached printing (a start that failed before it does not
+   * count). Throws `RepeatError` for a printer that does not exist and, as 409 `repeat_no_version`,
+   * for a run with no version, such as an external print. From the printer or the bot, a repeat that
+   * does not start raises `repeat_not_started` with the reasons for `by`, or for everyone when
+   * nobody is known; the web gets the reasons and opens the start dialog.
+   */
+  repeat(printerId: string, by: string | null, source: RepeatSource): Promise<RepeatResult> {
+    return this.#repeat(printerId, by, source, true);
+  }
+
+  /**
+   * The repeat of a plate that was just cleared with the outcome `repeat`. The plate is cleared
+   * already, so a run with no version does not throw: it answers not started with the reason
+   * `no_version`, told as `repeat` tells it.
+   */
+  afterClear(printerId: string, by: string | null, source: RepeatSource): Promise<RepeatResult> {
+    return this.#repeat(printerId, by, source, false);
+  }
+
+  async #repeat(
+    printerId: string,
+    by: string | null,
+    source: RepeatSource,
+    refuseNoVersion: boolean,
+  ): Promise<RepeatResult> {
+    const { farm, runs } = this.#deps;
+    const view = farm.view(printerId);
+    if (view === null) throw new RepeatError('printer_not_found', 404, 'No such printer');
+    const recent = await runs.list({ printerId, limit: 20 });
+    const last = recent.find((run) => run.reachedAt.printing !== undefined);
+    const versionId = last?.versionId ?? null;
+    if (versionId === null) {
+      if (refuseNoVersion) {
+        throw new RepeatError('repeat_no_version', 409, 'The last print has no plate version');
+      }
+      return this.notStarted(printerId, null, ['no_version'], by, source);
+    }
+    const version = await this.#deps.plates.version(versionId);
+    const found = version === null ? null : await this.#plan(view, version);
+    if (version === null || found === null || found.reasons.length > 0) {
+      const reasons = found?.reasons ?? ['no_file'];
+      return this.notStarted(printerId, versionId, reasons, by, source);
+    }
+    try {
+      const runId = await this.#deps.printStarts.start({
+        printerId,
+        target: { kind: 'version', versionId, lines: found.allocation },
+        slots: loadedSlots(view.spool, version.slots.length),
+        by,
+        overrideBlock: false,
+        power: 'wait',
+      });
+      return { started: true, runId };
+    } catch (error) {
+      if (!(error instanceof StartConflict)) throw error;
+      return this.notStarted(printerId, versionId, [error.code], by, source);
+    }
+  }
+
+  /** What would start now and what stands in the way, read in the order a person reads the dialog. */
+  async #plan(view: PrinterView, version: PlateVersion) {
+    const { runs, bookStore, colours, power, blocks, clock } = this.#deps;
+    const printerId = view.id;
+    const reasons: string[] = [...startHurdles(view)];
+    reasons.push(...(await this.#checks.versionRefusals(view, version.id)).refusals);
+    const now = clock.now();
+    if (blocks.schedule.at(printerId, now).blocking.length > 0) reasons.push('print_blocked');
+    if (!power.fits(printerId, now)) reasons.push('power_busy');
+
+    // Which spool feeds which tool is a person's word (M2b spec 6.2), so a plate for several tools
+    // never repeats in one tap; and a spool the manager does not know cannot be checked.
+    if (severalTools(version)) {
+      return { reasons: [...new Set([...reasons, 'several_tools'])], allocation: [] };
+    }
+    if (view.spool === null) reasons.push('spool_unknown');
+    const spools = spoolsBySlot(view, version, []);
+    const book = await bookStore.read();
+    const open = book.batches.filter((batch) => batch.state === 'open').map((batch) => batch.id);
+    const allocation = proposeAllocation(
+      book,
+      await runs.forBatches(open),
+      {
+        yields: version.yields,
+        filaments: roleFilaments(version.roles, spools),
+        undecided: rolesAtPause(version.slots, version.roles),
+      },
+      null,
+    );
+    const profiles = await Promise.all(
+      version.slots.map((slot) => colours.getProfile(slot.filamentProfileId)),
+    );
+    const warnings = spoolWarnings({
+      slots: version.slots,
+      spools,
+      profiles: profiles.filter((profile) => profile !== null),
+      lines: allocation,
+      book,
+      roles: version.roles,
+    });
+    reasons.push(...warnings.map(({ kind }) => kind));
+    return { reasons: [...new Set(reasons)], allocation };
+  }
+
+  /** The answer of a repeat that did not start; raises `repeat_not_started` unless the web asked. */
+  async notStarted(
+    printerId: string,
+    versionId: string | null,
+    reasons: string[],
+    by: string | null,
+    source: RepeatSource,
+  ): Promise<RepeatResult> {
+    if (source !== 'web') {
+      const { farm } = this.#deps;
+      const name = farm.view(printerId)?.name ?? '';
+      await farm.announce(
+        'repeat_not_started',
+        reasons.join(','),
+        by === null
+          ? { recipientIds: null, toGroupChats: true }
+          : { recipientIds: [by], toGroupChats: false },
+        { printer: { id: printerId, name } },
+      );
+    }
+    return { started: false, printerId, reasons, versionId };
+  }
+}

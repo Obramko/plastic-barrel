@@ -181,6 +181,30 @@ describe('run routes', () => {
     expect(listed.every((run: { plate: { id: string } }) => run.plate.id === plate.id)).toBe(true);
   });
 
+  it('a run lists how many of each part its printer skipped', async () => {
+    const { id } = await farm.addPrinter('Pepper');
+    const runId = await startOn(id);
+    const partId = Object.keys((await farm.t.runs.get(runId))?.yields ?? {})[0] ?? '';
+    await farm.t.database.db
+      .insertInto('plate_version_objects')
+      .values(
+        ['handle_1', 'handle_2', 'purge_line'].map((name, position) => ({
+          version_id: plate.versionId,
+          position,
+          name,
+          outline: null,
+          part_id: name === 'purge_line' ? null : partId,
+        })),
+      )
+      .execute();
+    await farm.t.runs.setExcluded(runId, ['handle_1', 'handle_2', 'purge_line', 'laser_mouse']);
+    const answer = await send('GET', `/api/print-runs/${runId}`, operator);
+    expect(answer.statusCode).toBe(200);
+    expect(answer.json().excludedParts).toEqual({ [partId]: 2 });
+    const untouched = await send('GET', `/api/print-runs?printerId=${id}`, operator);
+    expect(untouched.json()[0].excludedParts).toEqual({ [partId]: 2 });
+  });
+
   it('an unknown run answers 404', async () => {
     const answer = await send(
       'GET',

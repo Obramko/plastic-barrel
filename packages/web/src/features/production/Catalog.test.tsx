@@ -302,7 +302,7 @@ describe('catalog screens', () => {
     vi.unstubAllGlobals();
   });
 
-  it('puts production in the menu: orders, stock, the catalog and the scheduler', async () => {
+  it('puts production in the menu: orders, queues, needs details, stock, the catalog and the scheduler', async () => {
     renderAt('/parts', serve());
     const menu = await screen.findByRole('complementary', { name: 'Main menu' });
     const production = await within(menu).findByRole('navigation', { name: 'Production' });
@@ -318,7 +318,16 @@ describe('catalog screens', () => {
       within(production)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Orders', 'Stock', 'Parts', 'Products', 'Plates', 'Filaments']);
+    ).toEqual([
+      'Orders',
+      'Queues',
+      'Needs details',
+      'Stock',
+      'Parts',
+      'Products',
+      'Plates',
+      'Filaments',
+    ]);
     const scheduler = within(production).getByRole('button', { name: 'Scheduler' });
     expect(scheduler).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(scheduler);
@@ -338,6 +347,8 @@ describe('catalog screens', () => {
         .map((link) => link.getAttribute('href')),
     ).toEqual([
       '/orders',
+      '/queues',
+      '/needs-details',
       '/stock',
       '/parts',
       '/products',

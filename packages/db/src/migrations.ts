@@ -71,6 +71,12 @@ import * as m0065 from './migrations/0065-pause.ts';
 import * as m0066 from './migrations/0066-file-compression.ts';
 import * as m0067 from './migrations/0067-run-filament-changes.ts';
 import * as m0068 from './migrations/0068-version-files-deleted.ts';
+import * as m0069 from './migrations/0069-queue-serving.ts';
+import * as m0070 from './migrations/0070-run-outcome.ts';
+import * as m0071 from './migrations/0071-run-rejects-description.ts';
+import * as m0072 from './migrations/0072-notification-details-entered.ts';
+import * as m0073 from './migrations/0073-queue-customer-set-null.ts';
+import * as m0074 from './migrations/0074-run-rejects-untaken.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -152,6 +158,12 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0066-file-compression': m0066,
   '0067-run-filament-changes': m0067,
   '0068-version-files-deleted': m0068,
+  '0069-queue-serving': m0069,
+  '0070-run-outcome': m0070,
+  '0071-run-rejects-description': m0071,
+  '0072-notification-details-entered': m0072,
+  '0073-queue-customer-set-null': m0073,
+  '0074-run-rejects-untaken': m0074,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

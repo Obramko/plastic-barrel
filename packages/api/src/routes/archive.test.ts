@@ -9,6 +9,7 @@ let admin: string;
 let keeper: string;
 let viewer: string;
 let stranger: string;
+const heardQueues: string[] = [];
 
 beforeAll(async () => {
   t = await createTestApp();
@@ -29,6 +30,9 @@ beforeAll(async () => {
   keeper = await t.login('tiger', 'roar-roar');
   viewer = await t.login('socks', 'meow-meow');
   stranger = await t.login('felix', 'hiss-hiss');
+  t.hooks.queueChanged.tapPromise('test', async ({ queueId }) => {
+    heardQueues.push(queueId);
+  });
 });
 
 afterAll(async () => {
@@ -102,6 +106,22 @@ function measurement(printerId: string): Omit<BedMeasurement, 'id'> {
     error: null,
   };
 }
+
+describe('queues hear when a printer leaves them', () => {
+  it('archiving and then deleting a printer announces the queues it served', async () => {
+    const id = await addPrinter('Queue cat');
+    const cafe = await t.queues.create({ name: 'Cat Café' });
+    const other = await t.queues.create({ name: 'Cat Tower' });
+    await t.queues.setServing(id, [cafe.id]);
+    heardQueues.length = 0;
+    expect((await archive(admin, id)).statusCode).toBe(200);
+    expect(heardQueues).toEqual([cafe.id]);
+    heardQueues.length = 0;
+    expect((await call('DELETE', admin, `/api/printers/${id}`)).statusCode).toBe(204);
+    expect(heardQueues).toEqual([cafe.id]);
+    expect(heardQueues).not.toContain(other.id);
+  });
+});
 
 describe('archive routes', () => {
   it('archive needs printers.archive', async () => {

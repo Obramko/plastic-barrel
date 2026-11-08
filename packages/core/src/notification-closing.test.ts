@@ -55,6 +55,15 @@ describe('settlePrinter', () => {
     },
   );
 
+  it.each(['run_needs_details', 'repeat_not_started'] as const)(
+    'leaves %s to the code that raised it: printer state never closes it',
+    (kind) => {
+      const open = notification(kind);
+      expect(settlePrinter([open], waiting)).toEqual([]);
+      expect(settlePrinter([open], { ...waiting, plateCleared: true, online: false })).toEqual([]);
+    },
+  );
+
   it('closes a print notification as a new print when a print runs on the plate', () => {
     const finished = notification('print_finished');
     expect(settlePrinter([finished], { ...waiting, plateCleared: true, printing: true })).toEqual([
@@ -150,6 +159,12 @@ describe('settlePrinter', () => {
     ];
     expect(settlePrinter([finished, online], { ...waiting, outOfService: true })).toEqual(removed);
     expect(settlePrinter([finished, online], null)).toEqual(removed);
+  });
+
+  it('keeps run_needs_details open on a printer out of service, and closes it when the printer is gone', () => {
+    const wait = notification('run_needs_details');
+    expect(settlePrinter([wait], { ...waiting, outOfService: true })).toEqual([]);
+    expect(settlePrinter([wait], null)).toEqual([{ id: wait.id, reason: 'printer_removed' }]);
   });
 
   describe('the left-on warning of a printer out of service', () => {

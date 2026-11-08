@@ -56,6 +56,22 @@ describe('callSafely', () => {
   });
 });
 
+describe('outcome hooks', () => {
+  it('carries a service action and an adopted external print to their listeners', async () => {
+    const hooks = createFarmHooks();
+    const seen: string[] = [];
+    hooks.serviceAction.tap('test', ({ printerId, action, by }) => {
+      seen.push(`${printerId}:${action}:${by}`);
+    });
+    hooks.externalPrintAdopted.tap('test', ({ runId, printerId }) => {
+      seen.push(`${runId}:${printerId}`);
+    });
+    await hooks.serviceAction.promise({ printerId: 'luna', action: 'cleared_repeat', by: null });
+    await hooks.externalPrintAdopted.promise({ runId: 'run-1', printerId: 'luna' });
+    expect(seen).toEqual(['luna:cleared_repeat:null', 'run-1:luna']);
+  });
+});
+
 describe('callSafely timeouts', () => {
   it('gives up on a listener that never finishes', async () => {
     const hooks = createFarmHooks();

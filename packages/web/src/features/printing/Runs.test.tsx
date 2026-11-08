@@ -28,6 +28,9 @@ function run(change: Partial<PrintRun> = {}): PrintRun {
     outcome: null,
     reason: null,
     yields: {},
+    rejects: {},
+    excludedParts: {},
+    details: null,
     allocation: [
       {
         orderId: 'o',

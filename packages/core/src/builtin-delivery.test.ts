@@ -110,6 +110,7 @@ describe('the camera light permissions', () => {
           'files.upload',
           'lights.control',
           'lights.use',
+          'prints.reject',
           'prints.start',
           'stock.adjust',
         ],

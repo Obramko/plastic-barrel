@@ -7,7 +7,7 @@ import {
   land,
   type MovementReason,
 } from '@plastic-barrel/core';
-import type { Kysely } from 'kysely';
+import type { Kysely, Transaction } from 'kysely';
 import type { Database } from './database.ts';
 import type { BookActor, OrderBookStore, Touched } from './order-book-store.ts';
 
@@ -255,6 +255,7 @@ export class StockRepository {
   /**
    * Records the good parts of a print run (plan R29): each allocation line in order lands by spec
    * 3.4, and parts the run allocated to no batch come last, as free stock. Works with stock off.
+   * With `within` it lands in the caller's transaction, such as the one that settles the run (M2c R7).
    */
   async recordGoodParts(
     input: {
@@ -263,6 +264,7 @@ export class StockRepository {
       filaments: Record<string, Record<string, LotFilament>>;
     },
     actor: BookActor,
+    within?: Transaction<Database>,
   ): Promise<Touched> {
     const ordered = [
       ...input.lines.filter((line) => line.batchId !== null),
@@ -288,6 +290,7 @@ export class StockRepository {
         }
       },
       { ...actor, runId: input.runId },
+      within,
     );
     return touched;
   }
@@ -295,11 +298,14 @@ export class StockRepository {
   /**
    * Takes parts of a run back, as for a reject (plan R15): from the run's printed lots and the
    * lots split from them, newest first, never from boxed parts. Takes what it finds, up to `count`.
+   * With `within` it happens in the caller's transaction, such as the one that changes a run's rejects.
    */
   async takeBack(
     input: { runId: string; partId: string; count: number },
     actor: BookActor,
-  ): Promise<Touched> {
+    within?: Transaction<Database>,
+  ): Promise<Touched & { taken: number }> {
+    let taken = 0;
     const { touched } = await this.#store.transaction(
       async (_book, apply, trx) => {
         const printed = await trx
@@ -350,10 +356,12 @@ export class StockRepository {
           left -= count;
         }
         await apply(changes);
+        taken = input.count - left;
       },
       { ...actor, runId: input.runId },
+      within,
     );
-    return touched;
+    return { ...touched, taken };
   }
 
   #newFreeLot(partId: string, count: number, filaments: Record<string, LotFilament>): BookChange[] {

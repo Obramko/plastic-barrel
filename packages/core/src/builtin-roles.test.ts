@@ -36,6 +36,7 @@ describe('built-in roles', () => {
       'notifications.view',
       'printers.operate',
       'printers.view',
+      'prints.reject',
       'prints.start',
       'stock.adjust',
       'tokens.own',
@@ -46,6 +47,14 @@ describe('built-in roles', () => {
       'printers.view',
     ]);
     expect(builtinRole('admin')?.permissions).toEqual([]);
+  });
+
+  it('operator has prints.reject and not queues.manage', () => {
+    const held = builtinRole('operator')?.permissions ?? [];
+    expect(held).toContain('prints.reject');
+    expect(held).not.toContain('queues.manage');
+    expect(builtinRole('viewer')?.permissions).not.toContain('prints.reject');
+    expect(builtinRole('viewer')?.permissions).not.toContain('queues.manage');
   });
 
   it('viewer holds lights.use only of the three', () => {

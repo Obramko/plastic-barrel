@@ -1,10 +1,13 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  type ClearOutcome,
   type Clock,
   CONFIG_FILE_MAX_BYTES,
+  type FarmHooks,
   type FarmRuntime,
   PlateInUseError,
   PrinterFileError,
+  QueueRuleError,
 } from '@plastic-barrel/core';
 import {
   FileStorageError,
@@ -18,9 +21,11 @@ import {
   type PrinterRepository,
   PrinterRuleError,
   type PrintRunRepository,
+  type QueueRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { ClearError, type ClearRequest, type PlateClearing } from '../clearing.ts';
 import { fail } from '../errors.ts';
 import { receiveUpload, sendFileError } from '../files.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
@@ -39,6 +44,7 @@ import {
   PrinterFileContent,
   PrinterLogEntry,
   PrinterView,
+  RepeatResult,
   Tags,
   TemperatureHistory,
   TemperatureSeriesId,
@@ -46,6 +52,7 @@ import {
 import { placeRuleCode, placeRuleStatus } from './places.ts';
 import { powerSourceRuleBody, powerSourceRuleStatus } from './power-sources.ts';
 import { modelRuleStatus } from './printer-models.ts';
+import { announceQueues } from './queues.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
 
@@ -88,7 +95,10 @@ export function printerRoutes(
     printerLog: PrinterLogRepository;
     runs: PrintRunRepository;
     files: FileStore;
+    queues: QueueRepository;
+    hooks: FarmHooks;
     blocks: Pick<PrintBlocks, 'featureOn' | 'load'>;
+    clearing: PlateClearing;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -296,14 +306,29 @@ export function printerRoutes(
           placement: Type.Optional(Type.Union([Placement, Type.Null()])),
           profileId: Type.Optional(ProfileId),
           powerSourceId: Type.Optional(PowerSourceId),
+          queueIds: Type.Optional(
+            Type.Array(Type.String({ format: 'uuid' }), {
+              maxItems: 1000,
+              description:
+                'The queues the printer serves (`GET /api/queues`); the queue with the highest ' +
+                'priority when left out, none for an empty list. 400 `unknown_queue` for a queue ' +
+                'that does not exist.',
+            }),
+          ),
         }),
         response: { 201: PrinterView, 400: ErrorBody, 409: ErrorBody, 500: ErrorBody },
       },
     },
     async (request, reply) => {
+      const { queueIds: requestedQueues, ...fields } = request.body;
+      const known = new Set((await deps.queues.list()).map((queue) => queue.id));
+      if (requestedQueues?.some((queueId) => !known.has(queueId))) {
+        return reply.code(400).send(fail('unknown_queue', 'No such queue'));
+      }
+      const queueIds = requestedQueues ?? [(await deps.queues.top()).id];
       let created: Awaited<ReturnType<PrinterRepository['create']>>;
       try {
-        created = await deps.printers.create({ adapter: 'moonraker', ...request.body });
+        created = await deps.printers.create({ adapter: 'moonraker', ...fields, queueIds });
       } catch (error) {
         if (error instanceof PlaceRuleError)
           return reply.code(placeRuleStatus(error)).send(fail(placeRuleCode(error), error.message));
@@ -313,9 +338,15 @@ export function printerRoutes(
           return reply.code(powerSourceRuleStatus(error)).send(powerSourceRuleBody(error));
         if (error instanceof NameTakenError)
           return reply.code(409).send(fail('name_taken', error.message));
+        // A queue removed since the check above: nothing was created.
+        if (error instanceof QueueRuleError)
+          return reply.code(400).send(fail('unknown_queue', 'No such queue'));
         throw error;
       }
       await deps.farm.reload(created.id);
+      await announceQueues(deps.hooks, queueIds, (error, tap) =>
+        app.log.error({ err: error, tap }, 'hook failed'),
+      );
       const view = deps.farm.view(created.id);
       if (view === null)
         return reply
@@ -404,6 +435,8 @@ export function printerRoutes(
     },
     async (request, reply) => {
       let outcome: Awaited<ReturnType<PrinterRepository['deleteArchived']>>;
+      // Deleting drops the printer's rows in the queues it served.
+      const served = await deps.queues.servedBy(request.params.id);
       try {
         // With print blocks off nobody can lift a block by hand, so the delete lifts it.
         await deps.blocks.load();
@@ -427,6 +460,9 @@ export function printerRoutes(
             ),
           );
       }
+      await announceQueues(deps.hooks, served, (error, tap) =>
+        app.log.error({ err: error, tap }, 'hook failed'),
+      );
       return reply.code(204).send(null);
     },
   );
@@ -591,26 +627,97 @@ export function printerRoutes(
         tags,
         description:
           'Says that a person took the prints off these printers, so their plates are clear (spec ' +
-          '4.2.5); a check a printer waits for stays. It counts as a visit (`lastVisitAt` of ' +
+          '4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but ' +
+          'the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and ' +
+          'marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, ' +
+          'by part id, the full count with skipped objects included) and lands the rest, `repeat` ' +
+          'lands every part like `good`, then prints the plate again when nothing stands in the way ' +
+          '(M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing ' +
+          'cleared). `repeats` answers each plate cleared with `repeat`, in request order: ' +
+          '`started` with the new run, or not started with the `reasons` that stood in the way ' +
+          '(a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, ' +
+          '`spool_unknown` when no spool is known on the printer, `several_tools` for a plate that ' +
+          'needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, ' +
+          '`may_run_short`); a repeat never overrides a block, the power budget or a warning. A ' +
+          'plate whose waiting run has no plate version is cleared all the same and its repeat ' +
+          'answers `no_version`; an unexpected error answers `start_failed`. Either way the other ' +
+          'plates of the request are cleared as usual. `runId` is the run the ' +
+          'person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that ' +
+          'run; older unsettled runs land as good. When another run waits now, ' +
+          'the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears ' +
+          'without one. More rejects of a part than the run made is 400 `reject_above_yield`. A ' +
+          'check a printer waits for stays. It counts as a visit (`lastVisitAt` of ' +
           '`GET /api/visit`) when at least one plate waited to be cleared. A clearing hold ' +
           '(`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate ' +
           'that was cleared anyway is recorded. When any printer is printing or paused, nothing is ' +
-          'cleared and the answer is 409 naming those printers.',
+          'cleared and the answer is 409 naming those printers. Every refusal clears nothing.',
         body: Type.Object({
-          ids: Type.Array(Type.String({ format: 'uuid' }), { minItems: 1, maxItems: 500 }),
+          printers: Type.Array(
+            Type.Object({
+              id: Type.String({ format: 'uuid' }),
+              runId: Type.Optional(Type.String({ format: 'uuid' })),
+              outcome: Type.Optional(
+                Type.Union([
+                  Type.Literal('good'),
+                  Type.Literal('all_rejected'),
+                  Type.Literal('some_rejected'),
+                  Type.Literal('rejects'),
+                  Type.Literal('repeat'),
+                ]),
+              ),
+              rejects: Type.Optional(
+                Type.Record(Type.String({ format: 'uuid' }), Type.Integer({ minimum: 0 }), {
+                  description:
+                    'Rejected parts by part id, only with the outcome `rejects`: the full count of each part, the objects the printer skipped included; it replaces those skipped objects as rejects.',
+                }),
+              ),
+            }),
+            { minItems: 1, maxItems: 500 },
+          ),
         }),
-        response: { 200: Type.Array(PrinterView), 404: ErrorBody, 409: ErrorBody },
+        response: {
+          200: Type.Object({
+            printers: Type.Array(PrinterView, {
+              description: 'The printers that were asked about, as they are now.',
+            }),
+            repeats: Type.Array(RepeatResult),
+          }),
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
-      const unknown = request.body.ids.filter((id) => deps.farm.view(id) === null);
-      if (unknown.length > 0)
+      const requests: ClearRequest[] = [];
+      const mayStart = request.principal?.permissions.has('prints.start') === true;
+      if (!mayStart && request.body.printers.some(({ outcome }) => outcome === 'repeat')) {
         return reply
-          .code(404)
-          .send(fail('printer_not_found', `No such printers: ${unknown.join(', ')}`));
+          .code(403)
+          .send(fail('missing_permission', 'Repeating a print needs prints.start'));
+      }
+      for (const { id, runId, outcome = 'good', rejects } of request.body.printers) {
+        if ((outcome === 'rejects') !== (rejects !== undefined)) {
+          return reply
+            .code(400)
+            .send(
+              fail('invalid_request', 'Rejects come with the outcome `rejects`, and only with it.'),
+            );
+        }
+        const said: ClearOutcome = outcome === 'rejects' ? { rejects: rejects ?? {} } : outcome;
+        requests.push({ printerId: id, ...(runId === undefined ? {} : { runId }), outcome: said });
+      }
       try {
-        return await deps.farm.clearPlates(request.body.ids, request.principal?.userId ?? null);
+        const { views, repeats } = await deps.clearing.clear(
+          requests,
+          request.principal?.userId ?? null,
+        );
+        return { printers: views, repeats };
       } catch (error) {
+        if (error instanceof ClearError) {
+          return reply.code(error.status).send(fail(error.code, error.message));
+        }
         if (!(error instanceof PlateInUseError)) throw error;
         const names = error.printers.map((printer) => printer.name).join(', ');
         const verb = error.printers.length === 1 ? 'is' : 'are';

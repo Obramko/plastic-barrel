@@ -46,6 +46,7 @@ import {
   type PrinterRepository,
   type PrintRunRepository,
   type ProductRepository,
+  type QueueRepository,
   type ScheduleRepository,
   type SettingsRepository,
   type SlicerEndpointRepository,
@@ -57,6 +58,7 @@ import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
+import { PlateClearing } from './clearing.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
@@ -73,6 +75,7 @@ import { PrinterStarts } from './print-start.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { holdAudience } from './recipients.ts';
+import { Repeats } from './repeat.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
@@ -109,6 +112,7 @@ import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
 import { queueRoutes } from './routes/queues.ts';
 import { roleRoutes } from './routes/roles.ts';
+import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
@@ -123,6 +127,7 @@ import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
+import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
@@ -151,6 +156,8 @@ export interface AppDeps {
   bookStore: OrderBookStore;
   /** Orders, batches and queues (M2a spec 2.6, 2.7). */
   orders: OrderRepository;
+  /** Queues and the printers that serve them (M2c spec 3.4). */
+  queues: QueueRepository;
   /** Stock lots and movements (M2a spec 2.8). */
   stock: StockRepository;
   /** Plates and their versions (M2a spec 2.5). */
@@ -204,6 +211,8 @@ export interface AppDeps {
   lightSchedule?: Scheduler;
   /** Called with the print starts once they run, for tests that start prints directly. */
   onPrintStarts?: (starts: PrinterStarts) => void;
+  /** Called with the plate clearing once it runs, for tests that clear as a printer or a bot does. */
+  onClearing?: (clearing: PlateClearing) => void;
   /**
    * Lifts the private-network limit of WLED over HTTP (`PB_ALLOW_PUBLIC_LIGHT_ADDRESSES`); off by
    * default, and the web interface cannot change it.
@@ -426,7 +435,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   permissionRoutes(app, { permissions: deps.permissions });
   printerPathRoutes(app, { ...deps, printerFileService });
   printerGcodeFileRoutes(app, { ...deps, printerFileService, uploadService });
-  printerRoutes(app, { ...deps, blocks });
   archiveRoutes(app, { ...deps, blocks });
   bedMeasurementRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
@@ -443,7 +451,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   plateFileRoutes(app, deps);
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });
-  queueRoutes(app, deps);
   externalServiceRoutes(app, {
     externalServices: deps.externalServices,
     spoolman,
@@ -464,6 +471,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const onHookError = (error: unknown, tap: string) =>
     app.log.error({ err: error, tap }, 'hook failed');
+  queueRoutes(app, {
+    queues: deps.queues,
+    printers: deps.printers,
+    hooks: deps.hooks,
+    onHookError,
+  });
   orderRoutes(app, {
     orders: deps.orders,
     settingsRepository: deps.settings,
@@ -475,6 +488,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   stockRoutes(app, {
     stock: deps.stock,
+    runs: deps.runs,
     plates: deps.plates,
     hooks: deps.hooks,
     running: deps.runs.toRunningWork(),
@@ -559,17 +573,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   deps.onPrintStarts?.(printStarts);
+  const repeats = new Repeats({ ...deps, printStarts, power, blocks, writesAllowed, spoolman });
+  const clearing = new PlateClearing({ ...deps, repeats, onHookError });
+  deps.onClearing?.(clearing);
+  printerRoutes(app, { ...deps, blocks, clearing });
   printStartRoutes(app, {
     ...deps,
     printerFileService,
     printStarts,
+    repeats,
     power,
     blocks,
     writesAllowed,
     spoolman,
     forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
   });
-  printRunRoutes(app, { ...deps, dispatcher, printStarts, onHookError });
+  const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
+  printRunRoutes(app, printRunDeps);
+  runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });
   await distributions.start();
   distributionRoutes(app, { service: distributions });
   deps.onDistributions?.(distributions, printerFileService);

@@ -674,7 +674,7 @@ Spoolman. Settings at the `order` level and `stockFeature` use the existing `set
   went into the box, nothing changes. **[default]**
 - Rejects go back into demand by themselves, because a lower `have` raises `remaining` (3.1), unless
   the margin covers them.
-- A repeat outside the queue ({4.2.10}) has no batch; its good parts go to free stock and from there to
+- Changed by M2c 6.1: a repeat allocates its parts like a manual start. The earlier rule: a repeat outside the queue ({4.2.10}) has no batch; its good parts go to free stock and from there to
   any batch that matches (3.3). **[default]**
 - An adopted external print with no known plate delivers no parts when it ends. A person can map it
   later from the printer's history: pick the plate version, and optionally an allocation (proposed as

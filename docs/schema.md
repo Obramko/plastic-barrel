@@ -466,6 +466,10 @@ erDiagram
     timestamptz created_at
     integer changes_passed
     boolean at_change
+    jsonb rejects
+    jsonb excluded_objects
+    text details
+    jsonb rejects_untaken
   }
   printer_files {
     uuid printer_id PK,FK
@@ -558,11 +562,17 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
   }
+  queue_printers {
+    uuid queue_id PK,FK
+    uuid printer_id PK,FK
+  }
   queues {
     uuid id PK
     text name
     integer priority
     timestamptz created_at
+    text parts_order
+    uuid customer_id FK
   }
   roles {
     text name PK
@@ -766,6 +776,9 @@ erDiagram
   power_sources |o--o{ printers : "power_source_id"
   printer_profiles |o--o{ printers : "profile_id"
   customers |o--o{ products : "customer_id"
+  printers ||--o{ queue_printers : "printer_id"
+  queues ||--o{ queue_printers : "queue_id"
+  customers |o--o{ queues : "customer_id"
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "user_id"
   users ||--o{ sessions : "user_id"
@@ -1014,7 +1027,7 @@ Someone the farm makes products for (M2a spec 2.3). Products and orders may name
 | `created_at` | `timestamp with time zone` | no | `now()` | When the customer was added. |
 
 - Primary key: `id`
-- Referenced by: [`orders`](#orders)`.customer_id`, [`products`](#products)`.customer_id`
+- Referenced by: [`orders`](#orders)`.customer_id`, [`products`](#products)`.customer_id`, [`queues`](#queues)`.customer_id`
 
 ## distribution_targets
 
@@ -1279,7 +1292,7 @@ Events shown in the notification centre and sent to channels.
 | `recipient_ids` | `uuid[]` | yes |  | The people the notification is for (H10); the centre, the event stream and the bots show it only to them. Null means everyone, as for every notification before recipients existed. |
 | `to_group_chats` | `boolean` | no | `true` | Whether the group chats get it too: every group chat whose binding covers its subject. |
 | `closed_at` | `timestamp with time zone` | yes |  | When the state the notification describes ended and it closed by itself (notification cleanup spec 1.2); null while it is open and for kinds that never close. A closed notification stays in the history and is unread for nobody. |
-| `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, resumed, print_ended, printer_removed or printer_archived; null while open. |
+| `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, resumed, print_ended, printer_removed, printer_archived or details_entered; null while open. |
 | `upload` | `jsonb` | yes |  | The file, for `upload_waiting` and `plate_version_added`, as JSON: the upload, the file name, the plate, the version it became, the slicer, the reasons it waits and whether the slicer asked to print it; null for every other kind. |
 | `to_private_chats` | `boolean` | no | `true` | Whether the bots send it to private chats too: each recipient's own linked chat. False keeps it to the app and the group chats (spec 4.8.8). True for every notification stored before it was recorded. |
 
@@ -1759,11 +1772,16 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `created_at` | `timestamp with time zone` | no |  | When the run was created. |
 | `changes_passed` | `integer` | no | `0` | How many filament changes at a pause the print went past. |
 | `at_change` | `boolean` | no | `false` | Whether the print is paused at the next filament change, not for another cause. |
+| `rejects` | `jsonb` | no | `'{}'::jsonb` | How many of each part failed, as part id to count; a part with no entry has none. Empty until the run settles, while the objects the printer skipped live only in excluded_objects. From the settle on it holds the full count, the skipped objects at the moment of the clear included, and readers use it alone. Set when a plate is cleared, changed in history or by a recount. |
+| `excluded_objects` | `jsonb` | yes |  | Names of the objects the printer skipped during the print; null until the printer reports any. |
+| `details` | `text` | yes |  | Why the run still waits for a person: needs_details (some parts were said to be rejected, numbers missing) or check_rejects (numbers were recovered and need a look); null when nothing is pending. |
+| `rejects_untaken` | `jsonb` | no | `'{}'::jsonb` | How many of the recorded rejects took no parts out of stock, as part id to count, because the parts were not found, such as boxed ones. Lowering the rejects of that part forgives these first and lands only the rest. Empty until a change of rejects after the settle finds fewer parts than it should take back. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - `started_by` → [`users`](#users)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete restrict)
+- Check: `CHECK ((details = ANY (ARRAY['needs_details'::text, 'check_rejects'::text])))`
 - Check: `CHECK ((outcome = ANY (ARRAY['complete'::text, 'cancelled'::text, 'error'::text])))`
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
@@ -1918,7 +1936,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -1936,19 +1954,36 @@ A kit of parts, such as the cat wand toy made of a handle and two feather clips 
 - `customer_id` → [`customers`](#customers)`.id` (on delete no action)
 - Referenced by: [`bom_lines`](#bom_lines)`.product_id`, [`orders`](#orders)`.product_id`
 
+## queue_printers
+
+The printers that serve a queue (M2c spec 3.4). A printer may serve several queues. An archived printer keeps its rows; the scheduler leaves it out.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `queue_id` | `uuid` | no |  | The queue. |
+| `printer_id` | `uuid` | no |  | The printer that serves it. |
+
+- Primary key: `queue_id`, `printer_id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `queue_id` → [`queues`](#queues)`.id` (on delete cascade)
+
 ## queues
 
-A queue of orders that printers serve (M2a plan R16). M2a has the one queue "Main"; creating and serving queues is M2c's.
+A queue of orders and the printers that serve it (M2c spec 3.4). Priorities run 1 to n with no gaps; a higher queue gets free stock and printers first (spec 3.3).
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `name` | `text` | no |  | Name shown to people. |
-| `priority` | `integer` | no | `1` | The queue's priority, 1 the highest; free stock goes to the higher queue first (spec 3.3). |
+| `priority` | `integer` | no | `1` | The queue's priority, 1 the highest, kept as 1 to n with no gaps; free stock goes to the higher queue first (spec 3.3). |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the queue was added. |
+| `parts_order` | `text` | no | `'balanced_kits'::text` | How the queue spreads the parts of its orders over plates: balanced_kits (whole kits come out together) or part_by_part (one part after another). |
+| `customer_id` | `uuid` | yes |  | The customer whose queue it is; null for a queue of everyone's work. Deleting the customer clears it. |
 
 - Primary key: `id`
-- Referenced by: [`orders`](#orders)`.queue_id`
+- `customer_id` → [`customers`](#customers)`.id` (on delete set null)
+- Check: `CHECK ((parts_order = ANY (ARRAY['balanced_kits'::text, 'part_by_part'::text])))`
+- Referenced by: [`orders`](#orders)`.queue_id`, [`queue_printers`](#queue_printers)`.queue_id`
 
 ## roles
 

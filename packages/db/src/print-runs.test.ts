@@ -218,6 +218,59 @@ describe('PrintRunRepository', () => {
     expect(await runs.unsettled(luna)).toEqual([]);
   });
 
+  it('two settles of one run at once land once', async () => {
+    const luna = await printer('Luna 31');
+    const run = await runs.create(newRun(luna));
+    await runs.setState(run.id, 'ended', clock.now(), { outcome: 'complete' });
+    let landings = 0;
+    const land = async () => {
+      landings += 1;
+      return landings;
+    };
+    const both = await Promise.all([
+      runs.settle(run.id, clock.now(), {}, land),
+      runs.settle(run.id, clock.now(), {}, land),
+    ]);
+    expect(both.filter((settled) => settled === null)).toHaveLength(1);
+    expect(both.filter((settled) => settled !== null)).toEqual([{ landed: 1 }]);
+    expect(landings).toBe(1);
+  });
+
+  it('the run waiting for a clear is the printer’s newest ended run, while it is unsettled', async () => {
+    const luna = await printer('Luna 32');
+    const complete = await runs.create(newRun(luna));
+    await runs.setState(complete.id, 'ended', clock.now(), { outcome: 'complete' });
+    clock.advance(60_000);
+    const cancelled = await runs.create(newRun(luna));
+    await runs.setState(cancelled.id, 'ended', clock.now(), { outcome: 'cancelled' });
+    expect((await runs.waitingRun(luna))?.id).toBe(cancelled.id);
+    expect((await runs.waitingForClear()).filter((run) => run.printerId === luna)).toEqual([
+      expect.objectContaining({ id: cancelled.id }),
+    ]);
+    expect((await runs.unsettled(luna)).map((run) => run.id)).toEqual([complete.id, cancelled.id]);
+    await runs.markSettled(cancelled.id, clock.now());
+    expect(await runs.waitingRun(luna)).toBeNull();
+    expect((await runs.waitingForClear()).filter((run) => run.printerId === luna)).toEqual([]);
+  });
+
+  it('a settled run that needs details counts what its rejects leave', async () => {
+    const luna = await printer('Luna 33');
+    const { orderId, batchId } = await batch('Details wands', seeded.parts.handle);
+    const run = await runs.create(
+      newRun(luna, { allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }] }),
+    );
+    await runs.setState(run.id, 'ended', clock.now(), { outcome: 'complete' });
+    await runs.settle(
+      run.id,
+      clock.now(),
+      { rejects: { [seeded.parts.handle]: 1 }, details: 'needs_details' },
+      async () => null,
+    );
+    expect((await runs.forBatches([batchId])).get(batchId)).toEqual({
+      [seeded.parts.handle]: 3,
+    });
+  });
+
   it('a "handle + post base" run counts for two orders’ batches', async () => {
     const luna = await printer('Luna 10');
     const wands = await batch('Two orders: wands', seeded.parts.handle);
@@ -241,7 +294,7 @@ describe('PrintRunRepository', () => {
   });
 
   it('a spool change is kept in order with its time', async () => {
-    const luna = await printer('Luna 11');
+    const luna = await printer('Luna 21');
     const run = await runs.create(newRun(luna));
     const at = new Date('2026-11-06T11:00:00Z');
     await runs.recordSpoolChange(run.id, {
@@ -275,5 +328,78 @@ describe('PrintRunRepository', () => {
       first.id,
     ]);
     expect(await runs.list({ printerId: luna, limit: 1 })).toHaveLength(1);
+  });
+
+  it('a new run has no rejects, no excluded objects and no details', async () => {
+    const luna = await printer('Luna 13');
+    const created = await runs.create(newRun(luna));
+    expect(created.rejects).toEqual({});
+    expect(created).toMatchObject({ excludedObjects: null, details: null });
+  });
+
+  it('reads the outcome columns the way they are stored', async () => {
+    const luna = await printer('Luna 14');
+    const created = await runs.create(newRun(luna));
+    await test.db
+      .updateTable('print_runs')
+      .set({
+        rejects: JSON.stringify({ [seeded.parts.handle]: 2 }),
+        excluded_objects: JSON.stringify(['handle_1', 'handle_2']),
+        details: 'needs_details',
+      })
+      .where('id', '=', created.id)
+      .execute();
+    expect(await runs.get(created.id)).toMatchObject({
+      rejects: { [seeded.parts.handle]: 2 },
+      excludedObjects: ['handle_1', 'handle_2'],
+      details: 'needs_details',
+    });
+  });
+
+  it('labels a run with the parts its printer skipped', async () => {
+    const luna = await printer('Luna 14b');
+    const created = await runs.create(newRun(luna));
+    await test.db
+      .insertInto('plate_version_objects')
+      .values(
+        ['handle_1', 'handle_2', 'purge_line'].map((name, position) => ({
+          version_id: versionId,
+          position,
+          name,
+          outline: null,
+          part_id: name === 'purge_line' ? null : seeded.parts.handle,
+        })),
+      )
+      .execute();
+    expect((await runs.labelled([created]))[0]?.excludedParts).toEqual({});
+    await runs.setExcluded(created.id, ['handle_2', 'purge_line', 'laser_mouse']);
+    const [labelled] = await runs.labelled([(await runs.get(created.id)) ?? created]);
+    expect(labelled?.excludedParts).toEqual({ [seeded.parts.handle]: 1 });
+  });
+
+  it('reads a locked run with the transaction that holds it', async () => {
+    const luna = await printer('Luna 16');
+    const created = await runs.create(newRun(luna));
+    const seen = await runs.locked(created.id, async (run, trx) => {
+      await runs.setRejects(run.id, { [seeded.parts.handle]: 1 }, trx);
+      return {
+        inside: (await runs.get(run.id, trx))?.rejects,
+        outside: (await runs.get(run.id))?.rejects,
+      };
+    });
+    // The pool sees the old row until the commit; the transaction sees its own write.
+    expect(seen).toEqual({ inside: { [seeded.parts.handle]: 1 }, outside: {} });
+  });
+
+  it('refuses details other than needs_details and check_rejects', async () => {
+    const luna = await printer('Luna 15');
+    const created = await runs.create(newRun(luna));
+    await expect(
+      test.db
+        .updateTable('print_runs')
+        .set({ details: 'purring' })
+        .where('id', '=', created.id)
+        .execute(),
+    ).rejects.toThrow();
   });
 });

@@ -15,7 +15,7 @@ import { type PauseChangeDeps, pauseChangeDetails } from '../pause-change.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import { SpoolId, SpoolRefused, sendSpoolPut } from './spools.ts';
 
-interface PrintRunDeps extends PauseChangeDeps {
+export interface PrintRunDeps extends PauseChangeDeps {
   runs: PrintRunRepository;
   dispatcher: MoonrakerDispatcher;
   printStarts: PrinterStarts;
@@ -40,7 +40,7 @@ const Manual = Nullable(
   }),
 );
 
-const RunSchema = Type.Object({
+export const RunSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   printerId: Nullable(Type.String({ format: 'uuid' })),
   printerName: Type.String(),
@@ -98,6 +98,20 @@ const RunSchema = Type.Object({
     overBudget: Type.Boolean(),
     strayHeat: Type.Optional(Type.Boolean()),
   }),
+  rejects: Type.Record(Type.String(), Type.Integer(), {
+    description:
+      'How many of each part failed, by part id; a part left out has none. After the run settles it holds the full count, the objects the printer skipped included.',
+  }),
+  excludedParts: Type.Record(Type.String(), Type.Integer(), {
+    description:
+      "How many of each part the printer skipped during the run (Klipper `exclude_object`), by part id, counted through the objects of the run's version; objects the version does not know or maps to no part are left out. Before the run settles these are not in `rejects` yet; once it settles `rejects` holds them.",
+  }),
+  details: Nullable(
+    Type.String({
+      description:
+        '`needs_details` (a person said some parts are rejected and has not said how many; nothing has landed) or `check_rejects` (the manager recovered the numbers and a person should confirm them); null when the run waits for nothing.',
+    }),
+  ),
   reachedAt: Type.Record(Type.String(), DateTime),
   settledAt: Nullable(DateTime),
   createdAt: DateTime,
@@ -132,7 +146,7 @@ const RunSchema = Type.Object({
   ),
 });
 
-async function runOut(deps: PrintRunDeps, run: LabelledRun) {
+export async function runOut(deps: PrintRunDeps, run: LabelledRun) {
   return {
     ...run,
     pauseChange: await pauseChangeDetails(deps, run),
@@ -162,7 +176,7 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       schema: {
         tags,
         description:
-          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId`, `orderId` and `batchId`; a run counts for an order or a batch when a line of its allocation does. `open=true` gives the runs not yet ended instead.',
+          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId`, `orderId` and `batchId`; a run counts for an order or a batch when a line of its allocation does. `open=true` gives the runs not yet ended instead; `waiting=true` gives, for each printer, the run whose plate waits to be cleared (its newest ended run, whatever its outcome, while it has not settled), whose id a clear names (`POST /api/printers/plate-cleared`). `details=any` gives the runs that carry a `details` mark, newest first: those that wait for the numbers of their rejects (`needs_details`) and those whose recovered rejects wait for a check (`check_rejects`).',
         querystring: Type.Object({
           printerId: Type.Optional(Type.String({ format: 'uuid' })),
           versionId: Type.Optional(Type.String({ format: 'uuid' })),
@@ -170,17 +184,23 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
           orderId: Type.Optional(Type.String({ format: 'uuid' })),
           batchId: Type.Optional(Type.String({ format: 'uuid' })),
           open: Type.Optional(Type.Boolean()),
+          waiting: Type.Optional(Type.Boolean()),
+          details: Type.Optional(Type.Literal('any')),
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })),
         }),
         response: { 200: Type.Array(RunSchema) },
       },
     },
     async (request) => {
-      const { open, limit, ...filter } = request.query;
+      const { open, waiting, details, limit, ...filter } = request.query;
       const runs =
         open === true
           ? await deps.runs.openRuns()
-          : await deps.runs.list({ limit: limit ?? 50, ...filter });
+          : waiting === true
+            ? await deps.runs.waitingForClear()
+            : details === 'any'
+              ? await deps.runs.withDetails()
+              : await deps.runs.list({ limit: limit ?? 50, ...filter });
       const labelled = await deps.runs.labelled(runs);
       return Promise.all(labelled.map((run) => runOut(deps, run)));
     },

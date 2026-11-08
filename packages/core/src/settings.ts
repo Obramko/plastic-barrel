@@ -1,6 +1,7 @@
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import type { BedSettingKey } from './bed-level-settings.ts';
 import { checkPathPrefix, checkPathTemplate, cleansToSomething } from './printing/printer-path.ts';
+import { checkThumbnailList } from './printing/service-files.ts';
 import type { RunoutPolicy, SwapStrategy } from './scheduler/model.ts';
 
 /** The languages the product ships. There is no Russian translation and there will be none. */
@@ -10,6 +11,10 @@ export type Language = (typeof LANGUAGES)[number];
 /** How the farm page shows its printers (spec 4.1.10): from today's cards to one table. */
 export const DISPLAY_STYLES = ['cards', 'large', 'small', 'tablePlaces', 'table'] as const;
 export type DisplayStyle = (typeof DISPLAY_STYLES)[number];
+
+/** How the thumbnails of service files are drawn (M2c ruling R11). */
+export const SERVICE_THUMBNAIL_STYLES = ['coloured', 'dark'] as const;
+export type ServiceThumbnailStyle = (typeof SERVICE_THUMBNAIL_STYLES)[number];
 
 /** Which places start open on the farm page: all of them, the first one, or none. */
 export const PLACES_OPEN = ['all', 'first', 'none'] as const;
@@ -304,6 +309,23 @@ export interface Settings {
   gcodeCompress: OnOff;
   /** The zstd level of new gcode files; levels above 19 need far more memory. */
   gcodeCompressLevel: number;
+  /** Whether a printer gets the service file that tells the manager a plate was cleared (M2c). */
+  serviceFileCleared: OnOff;
+  /** Whether a printer gets the service file for a plate cleared with every part rejected (M2c). */
+  serviceFileAllRejected: OnOff;
+  /** Whether a printer gets the service file for a plate cleared with some parts rejected (M2c). */
+  serviceFileSomeRejected: OnOff;
+  /** Whether a printer gets the service file that clears a plate and prints the same again (M2c). */
+  serviceFileRepeat: OnOff;
+  /** Whether a printer gets the service file that tells the manager a spool was replaced (M2c). */
+  serviceFileSpoolReplaced: OnOff;
+  /**
+   * The thumbnails a service file carries, in Orca's form: `WxH/FORMAT` items separated by commas,
+   * each side from 1 to 1024 pixels (M2c ruling R11).
+   */
+  serviceThumbnails: string;
+  /** How a service file's thumbnail is drawn: in the action's colours or in dark tones (M2c). */
+  serviceThumbnailStyle: ServiceThumbnailStyle;
 }
 
 export type SettingKey = keyof Settings;
@@ -375,7 +397,14 @@ export type PrinterSettingKey =
   | 'lightBrightnessPct'
   | 'lightColour'
   | 'printerFileNamesUtf8'
-  | 'printerPathPrefix';
+  | 'printerPathPrefix'
+  | 'serviceFileCleared'
+  | 'serviceFileAllRejected'
+  | 'serviceFileSomeRejected'
+  | 'serviceFileRepeat'
+  | 'serviceFileSpoolReplaced'
+  | 'serviceThumbnails'
+  | 'serviceThumbnailStyle';
 export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
@@ -817,6 +846,33 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'integer', minimum: 1, maximum: 19 },
     default: 3,
     scopes: ['farm'],
+  },
+  serviceFileCleared: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: CATALOG },
+  serviceFileAllRejected: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: CATALOG,
+  },
+  serviceFileSomeRejected: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: CATALOG,
+  },
+  serviceFileRepeat: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: CATALOG },
+  serviceFileSpoolReplaced: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: CATALOG,
+  },
+  serviceThumbnails: {
+    type: { kind: 'text', maxLength: 200, check: checkThumbnailList },
+    default: '32x32/PNG,300x300/PNG',
+    scopes: CATALOG,
+  },
+  serviceThumbnailStyle: {
+    type: { kind: 'choice', values: SERVICE_THUMBNAIL_STYLES },
+    default: 'coloured',
+    scopes: CATALOG,
   },
 };
 

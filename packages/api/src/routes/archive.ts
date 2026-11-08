@@ -1,10 +1,16 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type Clock, type FarmRuntime, PrinterBusyError } from '@plastic-barrel/core';
+import {
+  type Clock,
+  type FarmHooks,
+  type FarmRuntime,
+  PrinterBusyError,
+} from '@plastic-barrel/core';
 import {
   NameTakenError,
   type PrinterLogRepository,
   type PrinterRepository,
   type PrintRunRepository,
+  type QueueRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -18,6 +24,7 @@ import {
   IdParams,
   PrinterView,
 } from '../schemas.ts';
+import { announceQueues } from './queues.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
 
@@ -44,6 +51,8 @@ export function archiveRoutes(
     printers: PrinterRepository;
     printerLog: PrinterLogRepository;
     runs: PrintRunRepository;
+    queues: QueueRepository;
+    hooks: FarmHooks;
     blocks: Pick<PrintBlocks, 'changed'>;
   },
 ): void {
@@ -84,6 +93,7 @@ export function archiveRoutes(
           .send(fail('printer_has_run', 'The printer has a run that has not ended'));
       }
       const at = deps.clock.now();
+      const served = await deps.queues.servedBy(id);
       let result: Awaited<ReturnType<PrinterRepository['archive']>>;
       try {
         result = await deps.farm.archive(id, () => deps.printers.archive(id, { at }));
@@ -94,6 +104,10 @@ export function archiveRoutes(
         throw error;
       }
       if (result === null) return reply.code(404).send(NotFound);
+      // The printer is left out of the queues it served, which their lists of printers show.
+      await announceQueues(deps.hooks, served, (error, tap) =>
+        app.log.error({ err: error, tap }, 'hook failed'),
+      );
       for (const sharer of result.folderChanged) await deps.farm.refresh(sharer);
       // The blocks kept in memory are read again, as after a block route.
       for (const blockId of result.liftedBlocks) await deps.blocks.changed(blockId);
@@ -182,6 +196,14 @@ export function archiveRoutes(
         throw error;
       }
       await deps.farm.reload(id);
+      // The printer serves its queues again, which the lists of printers per queue show.
+      await announceQueues(
+        deps.hooks,
+        (await deps.queues.list())
+          .filter((queue) => queue.printerIds.includes(id))
+          .map((queue) => queue.id),
+        (error, tap) => app.log.error({ err: error, tap }, 'hook failed'),
+      );
       await deps.printerLog.addEvent(
         id,
         { condition: 'restored', subject: request.principal?.username ?? null },

@@ -61,6 +61,11 @@ const OrdersPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), '
 const NewOrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'NewOrderPage');
 const OrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'OrderPage');
 const EditOrderPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'EditOrderPage');
+const QueuesPage = lazyRouteComponent(() => import('../pages/QueuesPage.tsx'), 'QueuesPage');
+const NeedsDetailsPage = lazyRouteComponent(
+  () => import('../pages/NeedsDetailsPage.tsx'),
+  'NeedsDetailsPage',
+);
 const StockPage = lazyRouteComponent(() => import('../pages/OrderPages.tsx'), 'StockPage');
 const StockHistoryPage = lazyRouteComponent(
   () => import('../pages/OrderPages.tsx'),
@@ -143,6 +148,12 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/orders/$orderId/edit',
     component: EditOrderPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/queues', component: QueuesPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/needs-details',
+    component: NeedsDetailsPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/stock', component: StockPage }),
   createRoute({

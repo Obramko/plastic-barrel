@@ -579,6 +579,48 @@ const FARM_FIELDS = {
     ...bounds('gcodeCompressLevel'),
     description: 'The zstd level of new gcode files, from 1 to 19.',
   },
+  serviceFileCleared: {
+    type: 'string',
+    enum: choices('serviceFileCleared'),
+    description:
+      'Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. A model, a profile or a printer may have its own value.',
+  },
+  serviceFileAllRejected: {
+    type: 'string',
+    enum: choices('serviceFileAllRejected'),
+    description:
+      'Whether the printer gets the service file "Cleared, all rejected": `on` or `off`. A model, a profile or a printer may have its own value.',
+  },
+  serviceFileSomeRejected: {
+    type: 'string',
+    enum: choices('serviceFileSomeRejected'),
+    description:
+      'Whether the printer gets the service file "Cleared, some rejected": `on` or `off`. A model, a profile or a printer may have its own value.',
+  },
+  serviceFileRepeat: {
+    type: 'string',
+    enum: choices('serviceFileRepeat'),
+    description:
+      'Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. A model, a profile or a printer may have its own value.',
+  },
+  serviceFileSpoolReplaced: {
+    type: 'string',
+    enum: choices('serviceFileSpoolReplaced'),
+    description:
+      'Whether the printer gets the service file "Spool replaced": `on` or `off`. A model, a profile or a printer may have its own value.',
+  },
+  serviceThumbnails: {
+    type: 'string',
+    maxLength: maxLength('serviceThumbnails'),
+    description:
+      'The thumbnails a service file carries, in Orca’s form: items of `WxH/FORMAT` separated by commas, each side from 1 to 1024 pixels, such as `32x32/PNG,300x300/PNG`. A format the manager cannot write is drawn as PNG of the same size. A model, a profile or a printer may have its own value.',
+  },
+  serviceThumbnailStyle: {
+    type: 'string',
+    enum: choices('serviceThumbnailStyle'),
+    description:
+      'How a service file’s thumbnail is drawn: `coloured` in the action’s colours or `dark`. A model, a profile or a printer may have its own value.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -729,6 +771,13 @@ const AllSettings = Type.Object({
   fileBackendGcode: field('fileBackendGcode'),
   gcodeCompress: field('gcodeCompress'),
   gcodeCompressLevel: field('gcodeCompressLevel'),
+  serviceFileCleared: field('serviceFileCleared'),
+  serviceFileAllRejected: field('serviceFileAllRejected'),
+  serviceFileSomeRejected: field('serviceFileSomeRejected'),
+  serviceFileRepeat: field('serviceFileRepeat'),
+  serviceFileSpoolReplaced: field('serviceFileSpoolReplaced'),
+  serviceThumbnails: field('serviceThumbnails'),
+  serviceThumbnailStyle: field('serviceThumbnailStyle'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -797,6 +846,13 @@ const FARM_ONLY = [
   'fileBackendGcode',
   'gcodeCompress',
   'gcodeCompressLevel',
+  'serviceFileCleared',
+  'serviceFileAllRejected',
+  'serviceFileSomeRejected',
+  'serviceFileRepeat',
+  'serviceFileSpoolReplaced',
+  'serviceThumbnails',
+  'serviceThumbnailStyle',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -904,6 +960,13 @@ const AllChanges = Type.Object({
   fileBackendGcode: nullable('fileBackendGcode'),
   gcodeCompress: nullable('gcodeCompress'),
   gcodeCompressLevel: nullable('gcodeCompressLevel'),
+  serviceFileCleared: nullable('serviceFileCleared'),
+  serviceFileAllRejected: nullable('serviceFileAllRejected'),
+  serviceFileSomeRejected: nullable('serviceFileSomeRejected'),
+  serviceFileRepeat: nullable('serviceFileRepeat'),
+  serviceFileSpoolReplaced: nullable('serviceFileSpoolReplaced'),
+  serviceThumbnails: nullable('serviceThumbnails'),
+  serviceThumbnailStyle: nullable('serviceThumbnailStyle'),
 });
 const FarmChanges = Type.Omit(AllChanges, NOT_FARM);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);

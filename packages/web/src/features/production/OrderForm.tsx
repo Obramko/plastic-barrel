@@ -220,7 +220,12 @@ function OrderFormView({
       : customerId === NO_CUSTOMER
         ? null
         : customerId;
-  const chosenQueue = queueId !== '' ? queueId : (queues.data?.[0]?.id ?? '');
+  // A customer's queue comes first; the person can change it, and then their choice stays.
+  const customerQueue =
+    chosenCustomer === null
+      ? undefined
+      : queues.data?.find((queue) => queue.customerId === chosenCustomer);
+  const chosenQueue = queueId !== '' ? queueId : (customerQueue?.id ?? queues.data?.[0]?.id ?? '');
   const unit = kind === 'product' ? 'kits' : 'parts';
   const batches = Math.ceil(quantity / Math.max(1, batchSize));
   const batchesText = t({ message: plural(batches, { one: '# batch', other: '# batches' }) });
@@ -441,6 +446,11 @@ function OrderFormView({
               options={(queues.data ?? []).map((queue) => ({ id: queue.id, label: queue.name }))}
               value={chosenQueue}
               onChange={setQueueId}
+              description={
+                queueId === '' && customerQueue !== undefined
+                  ? t`The queue of this customer.`
+                  : undefined
+              }
             />
             <NumberField
               label={t`Priority in the queue`}

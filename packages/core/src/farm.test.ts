@@ -34,6 +34,7 @@ import type { Location } from './location.ts';
 import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
 import type { JobState, PauseCause, PrinterSnapshot } from './printer.ts';
+import type { ClearOutcome } from './printing/outcome.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
@@ -487,6 +488,35 @@ describe('FarmRuntime', () => {
     });
     expect(store.notifications).toEqual([announced]);
     expect(heard).toEqual([announced]);
+  });
+
+  it('raises a notification about a printer once and closes it on request', async () => {
+    const { store, hooks, farm } = await setup([printer('a', awaitingCheck)]);
+    const closed: Array<[string, string | null]> = [];
+    hooks.notificationClosed.tapPromise('test', async (notification) => {
+      closed.push([notification.kind, notification.closedReason]);
+    });
+    const cat = { id: 'a', name: 'cat-a' };
+    expect(await farm.announceOnce('run_needs_details', cat)).toBe(true);
+    expect(await farm.announceOnce('run_needs_details', cat)).toBe(false);
+    expect(store.notifications.filter((n) => n.kind === 'run_needs_details')).toHaveLength(1);
+    // Printer state never closes it.
+    await farm.clearPlates(['a']);
+    expect(store.notifications.at(-1)?.closedAt).toBeNull();
+    await farm.closeAbout('run_needs_details', 'a', 'details_entered');
+    expect(store.notifications.at(-1)).toMatchObject({ closedReason: 'details_entered' });
+    expect(closed).toEqual([['run_needs_details', 'details_entered']]);
+    // Closed, it can be raised again.
+    expect(await farm.announceOnce('run_needs_details', cat)).toBe(true);
+  });
+
+  it('keeps the notification that runs wait for numbers open on a printer out of service', async () => {
+    const { store, farm } = await setup([printer('a', awaitingCheck)]);
+    await farm.announceOnce('run_needs_details', { id: 'a', name: 'cat-a' });
+    await farm.setMode('a', 'out_of_service');
+    expect(store.notifications.find((n) => n.kind === 'run_needs_details')?.closedAt).toBeNull();
+    await farm.setMode('a', 'auto');
+    expect(store.notifications.find((n) => n.kind === 'run_needs_details')?.closedAt).toBeNull();
   });
 
   it('announces to the people named, and to the group chats only when asked', async () => {
@@ -2303,17 +2333,66 @@ describe('FarmRuntime', () => {
       adapters.get('a')?.push(online('complete'));
       adapters.get('b')?.push(online());
       await farm.whenIdle();
-      const raised: Array<{ printerIds: string[]; by: string | null }> = [];
+      const raised: Array<{
+        printers: Array<{ id: string; outcome: ClearOutcome }>;
+        by: string | null;
+      }> = [];
       hooks.plateCleared.tap('test', (change) => {
         raised.push(change);
       });
 
       await farm.clearPlates(['a', 'b'], 'account-1');
-      expect(raised).toEqual([{ printerIds: ['a'], by: 'account-1' }]);
+      expect(raised).toEqual([{ printers: [{ id: 'a', outcome: 'good' }], by: 'account-1' }]);
 
       // Nothing was waiting the second time, so no hook.
       await farm.clearPlates(['a', 'b']);
       expect(raised).toHaveLength(1);
+    });
+
+    it('clearing plates announces each printer with the outcome given for it', async () => {
+      const { adapters, farm, hooks } = await setup([finished('a'), finished('b')]);
+      adapters.get('a')?.push(online('complete'));
+      adapters.get('b')?.push(online('complete'));
+      await farm.whenIdle();
+      const raised: Array<Array<{ id: string; outcome: ClearOutcome; runId?: string }>> = [];
+      hooks.plateCleared.tap('test', ({ printers }) => {
+        raised.push(printers);
+      });
+
+      await farm.clearPlates(
+        ['a', 'b'],
+        null,
+        new Map([['a', { outcome: 'all_rejected', runId: 'run-a' }]]),
+      );
+      expect(raised).toEqual([
+        [
+          { id: 'a', outcome: 'all_rejected', runId: 'run-a' },
+          { id: 'b', outcome: 'good' },
+        ],
+      ]);
+    });
+
+    it('a print started on a plate that waited announces the plate as cleared, all good', async () => {
+      const { adapters, farm, hooks } = await setup([finished('a')]);
+      adapters.get('a')?.push(online('complete'));
+      await farm.whenIdle();
+      const raised: Array<{
+        printers: Array<{ id: string; outcome: ClearOutcome }>;
+        by: string | null;
+      }> = [];
+      hooks.plateCleared.tap('test', (change) => {
+        raised.push(change);
+      });
+
+      adapters.get('a')?.push(online('printing'));
+      await farm.whenIdle();
+      expect(raised).toEqual([{ printers: [{ id: 'a', outcome: 'good' }], by: null }]);
+
+      // The print ends and the next one starts on a plate nobody said is clear: once more.
+      adapters.get('a')?.push(online('complete'));
+      adapters.get('a')?.push(online('printing'));
+      await farm.whenIdle();
+      expect(raised).toHaveLength(2);
     });
 
     it('records a cleared plate as the last visit, before publishing the printer', async () => {

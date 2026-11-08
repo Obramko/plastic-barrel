@@ -77,7 +77,7 @@ export class OrderBookStore {
   /**
    * Runs `work` under the lock with the current book. `apply` writes changes and gives the book as
    * it is after them. After `work`, the book settles. Returns what `work` returned and what was
-   * touched.
+   * touched. With `within`, all of it happens in the caller's transaction, which commits it.
    */
   async transaction<T>(
     work: (
@@ -86,9 +86,10 @@ export class OrderBookStore {
       trx: Transaction<Database>,
     ) => Promise<T>,
     actor: BookActor,
+    within?: Transaction<Database>,
   ): Promise<{ result: T; touched: Touched }> {
     const filaments = await this.#filaments();
-    return this.#db.transaction().execute(async (trx) => {
+    const run = async (trx: Transaction<Database>) => {
       await sql`select pg_advisory_xact_lock(${BOOK_LOCK})`.execute(trx);
       const touched = { orderIds: new Set<string>(), partIds: new Set<string>() };
       const apply = async (changes: BookChange[]) => {
@@ -98,13 +99,14 @@ export class OrderBookStore {
       const result = await work(await loadBook(trx, filaments), apply, trx);
       const book = await loadBook(trx, filaments);
       const open = book.batches.filter((b) => b.state === 'open').map((b) => b.id);
-      const running = await this.#running.forBatches(open);
+      const running = await this.#running.forBatches(open, trx);
       await apply(settleBook(book, running, this.#clock.now()));
       return {
         result,
         touched: { orderIds: [...touched.orderIds], partIds: [...touched.partIds] },
       };
-    });
+    };
+    return within === undefined ? this.#db.transaction().execute(run) : run(within);
   }
 }
 

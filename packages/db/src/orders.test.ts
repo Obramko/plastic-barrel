@@ -6,6 +6,7 @@ import { OrderBookStore } from './order-book-store.ts';
 import { OrderRepository } from './orders.ts';
 import { PartRepository } from './parts.ts';
 import { ProductRepository } from './products.ts';
+import { QueueRepository } from './queues.ts';
 import { SettingsRepository } from './settings.ts';
 import {
   createTestDatabase,
@@ -19,6 +20,7 @@ import {
 let test: TestDatabase;
 let storage: TestFiles;
 let orders: OrderRepository;
+let queues: QueueRepository;
 let seeded: SeededCatalog;
 
 beforeAll(async () => {
@@ -28,6 +30,7 @@ beforeAll(async () => {
     test.db,
     new OrderBookStore(test.db, { clock: new FakeClock(new Date('2026-11-04T10:00:00Z')) }),
   );
+  queues = new QueueRepository(test.db);
   seeded = await seedCatalog(test.db, storage.files);
 });
 
@@ -48,7 +51,7 @@ async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
 
 /** Writes an order row directly; the order book's create arrives with the stock tables. */
 async function insertOrder(target: { productId?: string; partId?: string }): Promise<string> {
-  const queue = (await orders.queues())[0]?.id;
+  const queue = (await queues.list())[0]?.id;
   const { rows } = await sql<{ id: string }>`
     insert into orders (name, queue_id, priority, product_id, part_id, quantity, batch_size, state)
     values ('Cat wands', ${queue}, 1, ${target.productId ?? null}, ${target.partId ?? null}, 250, 100, 'active')
@@ -60,7 +63,9 @@ async function insertOrder(target: { productId?: string; partId?: string }): Pro
 
 describe('orders in the database', () => {
   it('the migration creates the queue Main', async () => {
-    expect(await orders.queues()).toEqual([{ id: expect.any(String), name: 'Main', priority: 1 }]);
+    expect(await queues.list()).toMatchObject([
+      { id: expect.any(String), name: 'Main', priority: 1 },
+    ]);
   });
 
   it('an order targets a product or a part, never both', async () => {

@@ -12,6 +12,11 @@ let luna: string;
 let versionId: string;
 
 const PATH = 'Cat Café/Wand handles x4 v1.gcode';
+/** A print whose file defines four handles and a purge line, which is no part. */
+const OBJECTS_PATH = 'Cat Café/Wand handles x4 objects.gcode';
+const OBJECTS_FILE = ['handle_1', 'handle_2', 'handle_3', 'handle_4', 'purge_line']
+  .map((name) => `EXCLUDE_OBJECT_DEFINE NAME=${name} CENTER=10,10`)
+  .join('\n');
 
 async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
   for (let i = 0; i < 300; i++) {
@@ -105,6 +110,19 @@ beforeAll(async () => {
   });
   sim.files.put(PATH, new Uint8Array(4));
   sim.files.put('calibration-cube.gcode', new Uint8Array(4));
+  sim.files.put(OBJECTS_PATH, new TextEncoder().encode(OBJECTS_FILE));
+  await t.database.db
+    .insertInto('plate_version_objects')
+    .values(
+      ['handle_1', 'handle_2', 'handle_3', 'handle_4', 'purge_line'].map((name, position) => ({
+        version_id: versionId,
+        position,
+        name,
+        outline: null,
+        part_id: name === 'purge_line' ? null : seeded.parts.handle,
+      })),
+    )
+    .execute();
   const printer = await t.printers.create({
     name: 'Luna',
     adapter: 'moonraker',
@@ -199,20 +217,35 @@ describe('the run tracker', () => {
     await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
     await t.farm.clearPlates([luna]);
     await until('the parts', async () => (await goodIn(batchId)) === 4);
-    await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+    await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
     expect(await goodIn(batchId)).toBe(4);
   });
 
-  it('a cancelled run lands nothing', async () => {
+  it('a print started from the printer settles the old run’s parts at once', async () => {
+    const { orderId, batchId } = await batchOf('Left on the bed wands');
+    const id = await runPrinting({
+      allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+    });
+    sim.finishPrint('complete');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
+    sim.startPrint('calibration-cube.gcode');
+    await until('the old run settles', async () => (await t.runs.get(id))?.settledAt !== null);
+    expect(await goodIn(batchId)).toBe(4);
+  });
+
+  it('a cancelled run lands nothing and settles', async () => {
     const { orderId, batchId } = await batchOf('Cancelled wands');
     const id = await runPrinting({
       allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
     });
     sim.finishPrint('cancelled');
     await until('the end', async () => (await stateOf(id)) === 'ended');
-    await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+    await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
     expect(await goodIn(batchId)).toBe(0);
-    expect((await t.runs.get(id))?.settledAt).toBeNull();
+    expect((await t.runs.get(id))?.rejects).toEqual({});
+    expect((await t.runs.get(id))?.details).toBeNull();
+    expect((await t.runs.get(id))?.settledAt).not.toBeNull();
   });
 
   it('clearing after a complete one-off run lands nothing and settles it', async () => {
@@ -223,7 +256,7 @@ describe('the run tracker', () => {
     });
     sim.finishPrint('complete');
     await until('the end', async () => (await stateOf(id)) === 'ended');
-    await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+    await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
     expect((await t.runs.get(id))?.settledAt).not.toBeNull();
   });
 
@@ -263,6 +296,117 @@ describe('the run tracker', () => {
     const id = await runPrinting();
     await until('the job id', async () => (await t.runs.get(id))?.jobId !== null);
     expect((await t.runs.get(id))?.jobId).toMatch(/^0+[0-9a-f]+$/);
+  });
+
+  describe('objects excluded during a print', () => {
+    /** A run of four handles for a fresh order, printing the file that defines the objects. */
+    async function printingObjects() {
+      const { orderId, batchId } = await batchOf('Excluded wands');
+      const id = await runPrinting({
+        path: OBJECTS_PATH,
+        allocation: [{ orderId, batchId, partId: seeded.parts.handle, count: 4 }],
+      });
+      return { id, orderId, batchId };
+    }
+    const runningHandles = async (batchId: string) =>
+      (await t.runs.forBatches([batchId])).get(batchId)?.[seeded.parts.handle] ?? 0;
+
+    it('an exclusion lowers running work while the print runs', async () => {
+      const { id, orderId, batchId } = await printingObjects();
+      expect(await runningHandles(batchId)).toBe(4);
+      const heard: string[] = [];
+      const changed: string[] = [];
+      t.hooks.orderChanged.tapPromise('tracker-test', async ({ orderId: heardId }) => {
+        heard.push(heardId);
+      });
+      t.hooks.runChanged.tapPromise('tracker-test-run', async ({ runId }) => {
+        changed.push(runId);
+      });
+      sim.excludeObject('handle_2');
+      await until('the exclusion', async () => (await runningHandles(batchId)) === 3);
+      expect((await t.runs.get(id))?.excludedObjects).toEqual(['HANDLE_2']);
+      // The stored list is not a reject yet: those wait for the settle.
+      expect((await t.runs.get(id))?.rejects).toEqual({});
+      expect(heard).toContain(orderId);
+      expect(changed).toContain(id);
+    });
+
+    it('taking the object back restores it', async () => {
+      const { id, batchId } = await printingObjects();
+      sim.excludeObject('handle_1');
+      await until('the exclusion', async () => (await runningHandles(batchId)) === 3);
+      sim.setStatus({ exclude_object: { excluded_objects: [] } });
+      await until('the object back', async () => (await runningHandles(batchId)) === 4);
+      expect((await t.runs.get(id))?.excludedObjects).toEqual([]);
+    });
+
+    it('a plain clear keeps the excluded clip rejected', async () => {
+      const { id, batchId } = await printingObjects();
+      sim.excludeObject('handle_3');
+      // The end follows at once: the list is stored once more when the print ends.
+      sim.finishPrint('complete');
+      await until('the end', async () => (await stateOf(id)) === 'ended');
+      await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
+      expect((await t.runs.get(id))?.excludedObjects).toEqual(['HANDLE_3']);
+      await t.farm.clearPlates([luna]);
+      await until('the parts', async () => (await t.runs.get(id))?.settledAt !== null);
+      expect(await goodIn(batchId)).toBe(3);
+      expect((await t.runs.get(id))?.rejects).toEqual({ [seeded.parts.handle]: 1 });
+    });
+
+    it('an object mapped to not a part changes nothing', async () => {
+      const { id, batchId } = await printingObjects();
+      sim.excludeObject('purge_line');
+      await until('the list', async () => (await t.runs.get(id))?.excludedObjects?.length === 1);
+      expect(await runningHandles(batchId)).toBe(4);
+      sim.finishPrint('complete');
+      await until('the end', async () => (await stateOf(id)) === 'ended');
+      await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
+      await t.farm.clearPlates([luna]);
+      await until('the parts', async () => (await goodIn(batchId)) === 4);
+      expect((await t.runs.get(id))?.rejects).toEqual({});
+    });
+
+    it('a printer without exclude_object stores nothing and changes nothing', async () => {
+      const bare = await MoonrakerSim.start({ apiKey: 'cat-key' });
+      try {
+        bare.withoutExcludeObject();
+        bare.files.put(OBJECTS_PATH, new TextEncoder().encode(OBJECTS_FILE));
+        const socks = await t.printers.create({
+          name: 'Socks',
+          adapter: 'moonraker',
+          baseUrl: bare.url,
+          apiKey: 'cat-key',
+        });
+        await t.farm.reload(socks.id);
+        await until('Socks online', () => t.farm.view(socks.id)?.snapshot.klippy === 'ready');
+        const run = await t.runs.create(
+          newRun({ printerId: socks.id, printerName: 'Socks', path: OBJECTS_PATH }),
+        );
+        await t.hooks.runChanged.promise({ runId: run.id, printerId: socks.id });
+        bare.startPrint(OBJECTS_PATH);
+        await until('the run to print', async () => (await stateOf(run.id)) === 'printing');
+        expect(t.farm.view(socks.id)?.snapshot.job.excludedObjects).toBeNull();
+        bare.finishPrint('complete');
+        await until('the end', async () => (await stateOf(run.id)) === 'ended');
+        expect((await t.runs.get(run.id))?.excludedObjects).toBeNull();
+      } finally {
+        await bare.stop();
+      }
+    });
+
+    it('a restarted Klipper does not wipe the stored list', async () => {
+      const { id, batchId } = await printingObjects();
+      sim.excludeObject('handle_4');
+      await until('the exclusion', async () => (await runningHandles(batchId)) === 3);
+      sim.setKlippy('disconnected');
+      await until('Klipper away', () => t.farm.view(luna)?.snapshot.klippy !== 'ready');
+      sim.setStatus({ print_stats: { state: 'standby', filename: '' } });
+      sim.setStatus({ exclude_object: { excluded_objects: [] } });
+      sim.setKlippy('ready');
+      await until('the end', async () => (await stateOf(id)) === 'ended');
+      expect((await t.runs.get(id))?.excludedObjects).toEqual(['HANDLE_4']);
+    });
   });
 
   describe('a print the manager did not start', () => {
@@ -323,7 +467,7 @@ describe('the run tracker', () => {
         .where('run_id', '=', id)
         .execute();
       expect(before).toEqual([]);
-      await t.hooks.plateCleared.promise({ printerIds: [luna], by: null });
+      await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
       await until('the parts', async () => (await t.runs.get(id))?.settledAt !== null);
       const moved = await t.database.db
         .selectFrom('stock_movements')

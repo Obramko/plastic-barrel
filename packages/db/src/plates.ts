@@ -337,15 +337,22 @@ export class PlateRepository {
     });
   }
 
-  /** One version by its id, with its plate's id; null when there is none. */
-  async version(versionId: string): Promise<(StoredPlateVersion & { plateId: string }) | null> {
-    const row = await this.#db
+  /**
+   * One version by its id, with its plate's id; null when there is none. Read in the caller's
+   * transaction when it passes one.
+   */
+  async version(
+    versionId: string,
+    within?: Transaction<Database>,
+  ): Promise<(StoredPlateVersion & { plateId: string }) | null> {
+    const db = within ?? this.#db;
+    const row = await db
       .selectFrom('plate_versions')
       .select('plate_id')
       .where('id', '=', versionId)
       .executeTakeFirst();
     if (row === undefined) return null;
-    const plate = await this.#read(this.#db, row.plate_id);
+    const plate = await this.#read(db, row.plate_id);
     const version = plate?.versions.find((v) => v.id === versionId);
     return version === undefined ? null : { ...version, plateId: row.plate_id };
   }

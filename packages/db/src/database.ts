@@ -266,6 +266,10 @@ export interface PrintRunsTable {
   created_at: Date;
   changes_passed: Generated<number>;
   at_change: Generated<boolean>;
+  rejects: JsonWithDefault;
+  rejects_untaken: JsonWithDefault;
+  excluded_objects: NullableJson;
+  details: Generated<string | null>;
 }
 
 export interface PrintRunAllocationsTable {
@@ -350,7 +354,14 @@ export interface QueuesTable {
   id: Generated<string>;
   name: string;
   priority: Generated<number>;
+  parts_order: Generated<'balanced_kits' | 'part_by_part'>;
+  customer_id: string | null;
   created_at: Generated<Date>;
+}
+
+export interface QueuePrintersTable {
+  queue_id: string;
+  printer_id: string;
 }
 
 export interface OrdersTable {
@@ -770,6 +781,7 @@ export interface Database {
   print_run_slots: PrintRunSlotsTable;
   print_run_spool_changes: PrintRunSpoolChangesTable;
   queues: QueuesTable;
+  queue_printers: QueuePrintersTable;
   orders: OrdersTable;
   order_parts: OrderPartsTable;
   order_colour_rules: OrderColourRulesTable;

@@ -1,7 +1,7 @@
 import { Checkmark } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
@@ -12,6 +12,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { useCheckReason } from '../farm/states.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { ClearButton } from './ClearButton.tsx';
 import { StrayHeatPanel } from './StrayHeat.tsx';
 
 export interface CheckWindowProps {
@@ -29,16 +30,19 @@ export function CheckWindow({ printer, onGoOn, onClose }: CheckWindowProps) {
   const checkReason = useCheckReason();
   const canOperate = me != null && can(me, 'printers.operate');
   const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const printerName = printer.name;
   const needsCheck = printer.needsCheck !== null;
   const notCleared = printer.state === 'awaiting_clear';
 
-  async function act(path: '/api/printers/needs-check/clear' | '/api/printers/plate-cleared') {
+  async function check() {
     setPending(true);
     setFailed(false);
     try {
-      const { data } = await api.POST(path, { body: { ids: [printer.id] } });
+      const { data } = await api.POST('/api/printers/needs-check/clear', {
+        body: { ids: [printer.id] },
+      });
       if (data === undefined) {
         setFailed(true);
         return;
@@ -76,17 +80,29 @@ export function CheckWindow({ printer, onGoOn, onClose }: CheckWindowProps) {
             <CheckItem
               text={reason === null ? t`Checked` : t`Needs a check: ${reason}`}
               done={!needsCheck}
-              action={t`Checked`}
-              enabled={canOperate && !pending}
-              onPress={() => void act('/api/printers/needs-check/clear')}
-            />
+              doneLabel={t`Checked`}
+            >
+              <Button
+                variant="plain"
+                isDisabled={!canOperate || pending}
+                onPress={() => void check()}
+              >
+                {t`Checked`}
+              </Button>
+            </CheckItem>
             <CheckItem
               text={t`The last print is still on the bed until someone clears it.`}
               done={!notCleared}
-              action={t`Cleared`}
-              enabled={canOperate && !pending}
-              onPress={() => void act('/api/printers/plate-cleared')}
-            />
+              doneLabel={t`Cleared`}
+            >
+              {canOperate && !pending ? (
+                <ClearButton printer={printer} variant="plain" onProblem={setProblem} />
+              ) : (
+                <Button variant="plain" isDisabled>
+                  {t`Cleared`}
+                </Button>
+              )}
+            </CheckItem>
           </ul>
           {!canOperate && (
             <p className="m-0 text-muted text-sm">
@@ -100,6 +116,7 @@ export function CheckWindow({ printer, onGoOn, onClose }: CheckWindowProps) {
               <Trans>The manager could not record that. Try again.</Trans>
             </Alert>
           )}
+          {problem !== null && <Alert tone="error">{problem}</Alert>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="quiet" onPress={onClose}>
               <Trans>Cancel</Trans>
@@ -114,12 +131,13 @@ export function CheckWindow({ printer, onGoOn, onClose }: CheckWindowProps) {
   );
 }
 
+/** One line of the check window: what it says, then its action, or a tick once it is done. */
 function CheckItem(props: {
   text: string;
   done: boolean;
-  action: string;
-  enabled: boolean;
-  onPress: () => void;
+  doneLabel: string;
+  /** The control that does it, shown until it is done. */
+  children: ReactNode;
 }) {
   return (
     <li className="flex min-h-14 flex-wrap items-center justify-between gap-3 rounded-control border border-rule px-3 py-2">
@@ -127,12 +145,10 @@ function CheckItem(props: {
       {props.done ? (
         <span className="flex items-center gap-1.5 text-muted">
           <Checkmark size={16} aria-hidden="true" className="text-done" />
-          {props.action}
+          {props.doneLabel}
         </span>
       ) : (
-        <Button variant="plain" isDisabled={!props.enabled} onPress={props.onPress}>
-          {props.action}
-        </Button>
+        props.children
       )}
     </li>
   );

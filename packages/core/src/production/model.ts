@@ -122,13 +122,6 @@ export interface Batch {
   parts: Array<{ partId: string; required: number; margin: number }>;
 }
 
-/** A queue of orders (plan R16). */
-export interface Queue {
-  id: string;
-  name: string;
-  priority: number;
-}
-
 /** The kits or parts an order asks for. */
 export function orderQuantity(order: Pick<Order, 'target'>): number {
   return order.target.kind === 'product' ? order.target.kits : order.target.count;

@@ -8,7 +8,6 @@ import {
   type OrderPart,
   type OrderState,
   type OrderTarget,
-  type Queue,
   releaseRefused,
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable, Transaction } from 'kysely';
@@ -326,16 +325,6 @@ export class OrderRepository {
       .executeTakeFirst();
     if (row === undefined) return null;
     return (await readOrders(this.#db, [row]))[0] ?? null;
-  }
-
-  /** Every queue, the highest priority first. */
-  async queues(): Promise<Queue[]> {
-    return this.#db
-      .selectFrom('queues')
-      .select(['id', 'name', 'priority'])
-      .orderBy('priority')
-      .orderBy('name')
-      .execute();
   }
 }
 

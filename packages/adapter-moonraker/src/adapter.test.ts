@@ -246,6 +246,29 @@ describe('Moonraker adapter', () => {
       expect(ready.steppersEnabled).toBeNull();
     });
 
+    it('the adapter reports excluded objects in the job', async () => {
+      const { sim, waitFor } = await connect();
+      const ready = await waitFor(online, 'online');
+      expect(subscribedObjects(sim).exclude_object).toEqual(['excluded_objects']);
+      expect(ready.job.excludedObjects).toEqual([]);
+      sim.files.put(
+        'wand.gcode',
+        new TextEncoder().encode('EXCLUDE_OBJECT_DEFINE NAME=handle_1 CENTER=1,1\n'),
+      );
+      sim.startPrint('wand.gcode');
+      await waitFor((s) => s.job.state === 'printing', 'printing');
+      sim.excludeObject('handle_1');
+      const job = await waitFor((s) => s.job.excludedObjects?.length === 1, 'the exclusion');
+      expect(job.job.excludedObjects).toEqual(['HANDLE_1']);
+    });
+
+    it('reports no excluded objects when Klipper lists no exclude_object', async () => {
+      const { sim, waitFor } = await connect('cat-key', (s) => s.withoutExcludeObject());
+      const ready = await waitFor(online, 'online');
+      expect('exclude_object' in subscribedObjects(sim)).toBe(false);
+      expect(ready.job.excludedObjects).toBeNull();
+    });
+
     it('subscribes to the probed matrix only', async () => {
       const { sim, waitFor } = await connect();
       await waitFor(online, 'online');

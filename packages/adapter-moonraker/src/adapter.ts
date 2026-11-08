@@ -1157,6 +1157,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         // a subscribed field only then. The rest is asked for when that happens.
         if (name === 'bed_mesh') subscription[name] = ['probed_matrix'];
         if (name === 'stepper_enable') subscription[name] = ['steppers'];
+        if (name === 'exclude_object') subscription[name] = ['excluded_objects'];
       }
       this.#pendingUpdates = [];
       const subscribed = record(

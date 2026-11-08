@@ -195,6 +195,7 @@ export {
   type ProductListOptions,
   ProductRepository,
 } from './products.ts';
+export { type NewQueue, type QueueChanges, QueueRepository } from './queues.ts';
 export {
   type LocatedScheduleException,
   type ScheduleChange,

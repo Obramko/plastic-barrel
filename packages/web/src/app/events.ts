@@ -14,7 +14,7 @@ import {
   UPLOAD_REPORTS_KEY,
 } from '../features/printing/queries.ts';
 import type { UploadReports } from '../features/printing/useOpenRuns.ts';
-import { ORDERS_KEY, PLATES_KEY, STOCK_KEY } from '../features/production/queries.ts';
+import { ORDERS_KEY, PLATES_KEY, QUEUES_KEY, STOCK_KEY } from '../features/production/queries.ts';
 import { REPACK_KEY, type RepackStatus } from '../features/settings/repackQuery.ts';
 import type {
   ClearingHold,
@@ -77,6 +77,7 @@ export type EventMessage =
   | { type: 'me_changed' }
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
+  | { type: 'queue_changed'; queueId: string }
   | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
   | { type: 'import_changed' }
@@ -110,6 +111,7 @@ const TYPES = new Set<unknown>([
   'me_changed',
   'light.changed',
   'order_changed',
+  'queue_changed',
   'stock_changed',
   'upload_changed',
   'import_changed',
@@ -193,7 +195,8 @@ export interface UseEventsOptions {
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
  * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
  * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, visits
- * messages replace the forecast, presence messages make a location's presence stale, notification,
+ * messages replace the forecast, queue_changed messages make `['queues']` stale, presence messages
+ * make a location's presence stale, notification,
  * notifications_changed and notification_closed messages (someone read or deleted notifications, or
  * the state one was about ended) make `['notifications']` stale, and me_changed (the
  * user's roles or permissions changed) makes everything stale, and light.changed makes the lights of
@@ -317,6 +320,9 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           }
         } else if (message.type === 'order_changed') {
           void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+        } else if (message.type === 'queue_changed') {
+          // A queue was added, renamed, moved, deleted or given other printers.
+          void queryClient.invalidateQueries({ queryKey: QUEUES_KEY });
         } else if (message.type === 'visits') {
           queryClient.setQueryData(VISIT_FORECAST_KEY, message.forecast);
         } else if (message.type === 'presence') {

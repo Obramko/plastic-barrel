@@ -91,6 +91,11 @@ export interface JobSnapshot {
   pauseCause: PauseCause | null;
   /** What Klipper said about the job, such as why it stopped, in its own words; null when nothing. */
   message: string | null;
+  /**
+   * The names of the objects the printer was told to skip during this job (Klipper's
+   * `exclude_object`); null when the printer does not report them.
+   */
+  excludedObjects: string[] | null;
 }
 
 /** The rectangle a printer's toolhead may reach, in G-code coordinates and millimetres. */

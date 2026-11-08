@@ -10,6 +10,7 @@ import {
   type SchedulerInput,
   type SchedulerPrinter,
   type SchedulerPrinterState,
+  type SchedulerQueue,
   type Settings,
   type Span,
   type VisitValues,
@@ -19,7 +20,7 @@ import {
   windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
-import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
+import type { AccountRepository, QueueRepository, ScheduleRepository } from '@plastic-barrel/db';
 import { presenceAt, WORKED_WITHIN_MS } from './presence.ts';
 import type { SettingsService } from './settings.ts';
 
@@ -45,6 +46,8 @@ interface Stored {
   recentPresence: Presence[];
   people: SchedulerInput['people'];
   farm: Settings;
+  /** The queues and the printers that serve them; a queue change drops them. */
+  queues: SchedulerQueue[];
 }
 
 /** Visit values in seconds, from a person's or the farm's settings. */
@@ -108,7 +111,8 @@ export function stateOf(view: PrinterView, now: Date): SchedulerPrinterState {
  * kept until presence or a setting changes, or a quarter of an hour has passed, so a printer
  * update does not query the database (M11).
  *
- * Still empty: plates, orders and queues (they come with M2), power sources and holds, print
+ * Queues come from the database with the other stored inputs; a queue change drops them. Still
+ * empty: plates and orders (they come with M2), power sources and holds, print
  * blocks and `avoidRunoutsOn`. A printer's pre-heat, mesh and swap values are the farm's, not yet
  * its own.
  */
@@ -119,6 +123,7 @@ export class SchedulerInputs {
     settings: SettingsService;
     schedules: ScheduleRepository;
     accounts: AccountRepository;
+    queues: QueueRepository;
   };
   #stored: Promise<Stored> | null = null;
   /** Counts changes, so a read that started before one is not kept. */
@@ -133,9 +138,11 @@ export class SchedulerInputs {
     settings: SettingsService;
     schedules: ScheduleRepository;
     accounts: AccountRepository;
+    queues: QueueRepository;
   }) {
     this.#deps = deps;
     deps.hooks.presenceChanged.tapPromise(TAP, async () => this.#changed());
+    deps.hooks.queueChanged.tapPromise(TAP, async () => this.#changed());
     this.#stopSettings = deps.settings.onChange(() => this.#changed());
   }
 
@@ -181,7 +188,7 @@ export class SchedulerInputs {
   }
 
   async #load(now: Date, locationIds: string[]): Promise<Stored> {
-    const { farm: runtime, settings, schedules, accounts, clock } = this.#deps;
+    const { farm: runtime, settings, schedules, accounts, clock, queues } = this.#deps;
     await schedules.pruneChanges(new Date(now.getTime() - WORKED_WITHIN_MS));
     const farm = effectiveSettings(await settings.farm(), {});
     const presence: Presence[] = [];
@@ -213,7 +220,15 @@ export class SchedulerInputs {
     for (const [userId, name] of names) {
       people[userId] = { name, ...valuesOf(await settings.effective(userId)) };
     }
-    return { builtAt: now, locationIds, presence, recentPresence, people, farm };
+    return {
+      builtAt: now,
+      locationIds,
+      presence,
+      recentPresence,
+      people,
+      farm,
+      queues: await queues.schedulerQueues(),
+    };
   }
 
   /**
@@ -254,14 +269,23 @@ export class SchedulerInputs {
       zones[location.id] = zoneOf(location, farm.timeZone);
       lastVisitAt[location.id] = runtime.lastVisitAt(location.id);
     }
-    const printers: SchedulerPrinter[] = runtime.views().map((view) => ({
+    const views = runtime.views();
+    // A printer archived since the queues were read no longer serves any of them.
+    const active = new Set(views.map((view) => view.id));
+    const queues = stored.queues.map((queue) => ({
+      ...queue,
+      printerIds: queue.printerIds.filter((printerId) => active.has(printerId)),
+    }));
+    const printers: SchedulerPrinter[] = views.map((view) => ({
       id: view.id,
       name: view.name,
       locationId: view.location.id,
       placeId: view.place?.id ?? null,
       tags: view.tags,
       profileId: view.profileId,
-      queueIds: [],
+      queueIds: queues
+        .filter((queue) => queue.printerIds.includes(view.id))
+        .map((queue) => queue.id),
       power: view.power === null ? null : { sourceId: view.power.sourceId, cost: view.power.cost },
       preheatS: farm.preheatMin * 60,
       startMeshS: farm.startMeshMin * 60,
@@ -279,7 +303,7 @@ export class SchedulerInputs {
       now,
       printers,
       plates: [],
-      queues: [],
+      queues,
       orders: [],
       spareSpools: [],
       powerSources: [],

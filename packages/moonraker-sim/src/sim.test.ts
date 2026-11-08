@@ -70,6 +70,86 @@ describe('MoonrakerSim', () => {
     expect(Object.values(await steppers())).toEqual([false, false, false, false]);
   });
 
+  describe('excluded objects', () => {
+    const FILE = [
+      "EXCLUDE_OBJECT_DEFINE NAME='feather clip A' CENTER=10,10",
+      'EXCLUDE_OBJECT_DEFINE NAME=handle_1 CENTER=40,10',
+      'G1 X10 Y10',
+    ].join('\n');
+
+    async function excludeStatus(client: TestClient) {
+      const reply = await client.call('printer.objects.query', {
+        objects: { exclude_object: ['objects', 'excluded_objects'] },
+      });
+      return (
+        reply.result as {
+          status: {
+            exclude_object: { objects: Array<{ name: string }>; excluded_objects: string[] };
+          };
+        }
+      ).status.exclude_object;
+    }
+
+    it('the simulator lists an excluded object until the next print', async () => {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.files.put('wand.gcode', new TextEncoder().encode(FILE));
+      sim.files.put('mouse.gcode', new TextEncoder().encode('G1 X1'));
+      expect(await excludeStatus(client)).toEqual({ objects: [], excluded_objects: [] });
+      sim.startPrint('wand.gcode');
+      expect((await excludeStatus(client)).objects.map((o) => o.name)).toEqual([
+        'FEATHER CLIP A',
+        'HANDLE_1',
+      ]);
+      await client.call('printer.gcode.script', {
+        script: "EXCLUDE_OBJECT NAME='feather clip A'\nEXCLUDE_OBJECT NAME=handle_1",
+      });
+      expect((await excludeStatus(client)).excluded_objects).toEqual([
+        'FEATHER CLIP A',
+        'HANDLE_1',
+      ]);
+      sim.finishPrint('complete');
+      expect((await excludeStatus(client)).excluded_objects).toEqual([
+        'FEATHER CLIP A',
+        'HANDLE_1',
+      ]);
+      sim.startPrint('mouse.gcode');
+      expect(await excludeStatus(client)).toEqual({ objects: [], excluded_objects: [] });
+    });
+
+    it('upper-cases names as Klipper does and resolves them without regard to case', async () => {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.files.put('wand.gcode', new TextEncoder().encode(FILE));
+      sim.startPrint('wand.gcode');
+      sim.excludeObject('handle_1');
+      sim.excludeObject('Handle_1');
+      expect((await excludeStatus(client)).excluded_objects).toEqual(['HANDLE_1']);
+    });
+
+    it('refuses an object the print does not have', async () => {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.files.put('wand.gcode', new TextEncoder().encode(FILE));
+      sim.startPrint('wand.gcode');
+      const reply = await client.call('printer.gcode.script', {
+        script: 'EXCLUDE_OBJECT NAME=laser_mouse',
+      });
+      expect(reply.error?.code).toBe(400);
+      expect((await excludeStatus(client)).excluded_objects).toEqual([]);
+    });
+
+    it('forgets the skipped objects on RESET=1', async () => {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.files.put('wand.gcode', new TextEncoder().encode(FILE));
+      sim.startPrint('wand.gcode');
+      await client.call('printer.gcode.script', { script: 'EXCLUDE_OBJECT NAME=handle_1' });
+      await client.call('printer.gcode.script', { script: 'EXCLUDE_OBJECT RESET=1' });
+      expect((await excludeStatus(client)).excluded_objects).toEqual([]);
+    });
+  });
+
   it('applies a status change queued for after the subscribe at the next request', async () => {
     const { sim, client } = await setup();
     await client.call('server.connection.identify', { api_key: 'cat-key' });

@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, pressWhenEnabled, printer, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrintFlow, type PrintFlowProps } from './PrintFlow.tsx';
 import { PrintOnPrinter } from './PrintOnPrinter.tsx';
@@ -192,7 +192,7 @@ function open(
     }
     if (path === '/api/printers/plate-cleared' && method === 'POST') {
       view = { ...view, state: 'idle' };
-      return { status: 200, body: [view] };
+      return { status: 200, body: { printers: [view], repeats: [] } };
     }
     if (path === '/api/hold') return { status: 200, body: { hold: null } };
     return { status: 404 };
@@ -640,7 +640,7 @@ describe('printing from a printer’s page', () => {
     const onward = within(window).getByRole('button', { name: 'Go on to print' });
     expect(onward).toBeDisabled();
     await user.click(within(window).getByRole('button', { name: 'Checked' }));
-    await user.click(await within(window).findByRole('button', { name: 'Cleared' }));
+    await pressWhenEnabled(user, await within(window).findByRole('button', { name: 'Cleared' }));
     await waitFor(() => expect(onward).toBeEnabled());
     await user.click(onward);
     expect(

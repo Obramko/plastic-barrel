@@ -22,6 +22,7 @@ function Row({ item, nested = false }: { item: NavItem; nested?: boolean }) {
       >
         <Icon size={20} aria-hidden="true" className="shrink-0 text-muted" />
         <span className="grow font-medium">{item.label}</span>
+        {item.badge?.('side')}
         <ChevronRight size={16} aria-hidden="true" className="text-muted" />
       </Link>
     </li>

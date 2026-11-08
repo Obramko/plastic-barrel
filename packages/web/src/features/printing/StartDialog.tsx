@@ -36,18 +36,30 @@ export interface OnceFile {
   modifiedAt: string;
 }
 
+/**
+ * The plate version a start is for. A plate from the picker has all of `PlateChoice`; one named by a
+ * repeat knows only its version, and the dialog leaves out what it does not know.
+ */
+export type PlateTarget = Pick<
+  PlateChoice,
+  'plateId' | 'plateName' | 'versionId' | 'versionNumber'
+> &
+  Partial<Pick<PlateChoice, 'thumbnailUrl' | 'durationS' | 'grams'>>;
+
 export type StartChoice =
-  | { kind: 'plate'; choice: PlateChoice; orderId?: string }
+  | { kind: 'plate'; choice: PlateTarget; orderId?: string }
   | { kind: 'file'; file: OnceFile };
 
 export interface StartDialogProps {
   printer: PrinterView;
   target: StartChoice;
+  /** Why the dialog opens, shown at the top, such as the reasons a repeat did not start. */
+  notice?: string;
   onClose: () => void;
 }
 
 /** The one screen of a start by hand (D1): camera, plate, where the parts go, spool, power. */
-export function StartDialog({ printer, target, onClose }: StartDialogProps) {
+export function StartDialog({ printer, target, notice, onClose }: StartDialogProps) {
   const { t } = useLingui();
   const api = useApi();
   const client = useQueryClient();
@@ -162,6 +174,7 @@ export function StartDialog({ printer, target, onClose }: StartDialogProps) {
 
   return (
     <Modal title={title} isOpen wide onOpenChange={(open) => !open && onClose()}>
+      {notice !== undefined && <Alert tone="warning">{notice}</Alert>}
       <div className="grid min-w-0 gap-6 desk:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
           <Cameras printer={printer} compact />
@@ -336,22 +349,24 @@ function PlateLine({
   choice,
   duration,
 }: {
-  choice: PlateChoice;
+  choice: PlateTarget;
   duration: (seconds: number) => string;
 }) {
   const { t } = useLingui();
   const { versionNumber } = choice;
-  const grams = Math.round(choice.grams);
-  const time = choice.durationS === null ? null : duration(choice.durationS);
+  const grams = choice.grams === undefined ? null : Math.round(choice.grams);
+  const time = choice.durationS == null ? null : duration(choice.durationS);
   return (
     <div className="flex items-center gap-3">
-      <PlatePicture url={choice.thumbnailUrl} />
+      <PlatePicture url={choice.thumbnailUrl ?? null} />
       <span className="flex min-w-0 flex-col">
         <span className="font-medium">{choice.plateName}</span>
         <span className="text-muted text-sm">
-          {time === null
-            ? t`version ${versionNumber}, ${grams} g`
-            : t`version ${versionNumber}, ${time}, ${grams} g`}
+          {grams === null
+            ? t`version ${versionNumber}`
+            : time === null
+              ? t`version ${versionNumber}, ${grams} g`
+              : t`version ${versionNumber}, ${time}, ${grams} g`}
         </span>
       </span>
     </div>

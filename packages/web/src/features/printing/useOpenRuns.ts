@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useMe } from '../../app/session.ts';
 import type { StateLook } from '../farm/states.tsx';
-import { openRunsQuery, type PrintRun, UPLOAD_REPORTS_KEY } from './queries.ts';
+import { openRunsQuery, type PrintRun, UPLOAD_REPORTS_KEY, waitingRunsQuery } from './queries.ts';
 import { useLoadText } from './runText.ts';
 import type { UploadReport } from './uploadRate.ts';
 
@@ -30,6 +30,24 @@ export function useOpenRuns(): Map<string, PrintRun> {
   return new Map(
     runs.flatMap((run) => (run.printerId === null ? [] : [[run.printerId, run] as const])),
   );
+}
+
+/**
+ * The run each printer's plate waits on, by printer: its id is what a clear names (M2c R3). `loaded`
+ * is false until the list has been read once, and when that first read failed: a clear made then would
+ * name no run and skip the server's check that the plate is still the one the person saw. A later
+ * read that fails leaves the list it has, which is safe: the server checks the run a clear names.
+ */
+export function useWaitingRunList(): { runs: Map<string, PrintRun>; loaded: boolean } {
+  const api = useApi();
+  const signedIn = useMe().data != null;
+  const query = useQuery({ ...waitingRunsQuery(api), enabled: signedIn });
+  const runs = new Map(
+    (query.data ?? []).flatMap((run) =>
+      run.printerId === null ? [] : [[run.printerId, run] as const],
+    ),
+  );
+  return { runs, loaded: query.data !== undefined };
 }
 
 /** Whether a printer's heat has no job or run behind it; not so until the runs are known. */

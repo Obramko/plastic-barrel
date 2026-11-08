@@ -246,6 +246,7 @@ export function emptySnapshot(connection: ConnectionState = 'connecting'): Print
       estimatedTotalS: null,
       pauseCause: null,
       message: null,
+      excludedObjects: null,
     },
     heaters: [],
     sensors: [],

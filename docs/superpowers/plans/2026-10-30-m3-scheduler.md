@@ -58,8 +58,11 @@ the path prefix and gains the checked-path rule in M2b (H19 and Task 6.3, amende
 limited as "What M3 needs from M2" says. Six points this check left open were settled with the owner
 on 31 October 2026 and are recorded in the M2b spec, section 11.1: the batch of a scheduled start, the
 end time of a run before it prints, confirming from the console and the bot, the pre-heat timeout, the
-write guard and the candidates by feed. The tasks below point there. M2c still needs the same pass
-once its spec is approved.
+write guard and the candidates by feed. The tasks below point there.
+
+**Checked against M2c (7 November 2026).** The M2c spec
+(`docs/superpowers/specs/2026-11-07-m2c-queues-design.md`, section 11) gives `SchedulerQueue` its
+`partsOrder` and printers and settles outcomes, adoption and I17; "Open for M2c" lists what it settled.
 
 **Checked against plates for several orders (2 November 2026).** One print may now serve several
 orders (spec {4.3.18}, scheduler spec 9.5 to 9.8, M2a spec 3.8). The engine change is its own plan,
@@ -457,7 +460,7 @@ service files are M2c's (M2b section 13). M2c's reconciliation adopts prints; it
 ### Open for M2c
 
 M2b's spec (31 October 2026) settles what this section used to list for it; the pointers are to its
-sections. Phase 7 must not start on the M2c items until the M2c spec answers.
+sections. Phase 7 needed the M2c spec before it started on these items; the spec now answers them.
 
 Settled by M2b:
 
@@ -474,14 +477,22 @@ Settled by M2b:
 - **The plate's file.** `Dispatcher.uploadPlate` reads the version's `marked` file from storage by its
   hash and uploads it to the path the farm's template gives (3.1, 3.2, section 11).
 
-Still open for M2c:
+Settled by M2c (`docs/superpowers/specs/2026-11-07-m2c-queues-design.md`, 7 November 2026; section 11 there is
+the contract):
 
-- **Queues (M2c).** `SchedulerQueue.partsOrder`, `printerIds` and the queue's customer and location
-  are M2c's. M2a creates the `queues` table with a name and a priority and one queue "Main"; until
-  M2c no printer serves a queue. A manual start ignores queues (M2b section 13).
-- **Outcomes (M2c).** M2c replaces M2b's temporary rule "every part good when the plate is cleared"
-  with the clearing outcome, rejects and `exclude_object` (M2b section 13). The engine reads only the
-  resulting stock and demand, so nothing in Phases 0 to 6 changes.
+- **Queues.** `SchedulerQueue` gets `partsOrder` and `printerIds`; `priority` is the queue's position in an
+  ordered list with no ties (M2c 3.3). The migration puts every active printer into "Main", and a new printer
+  joins the queue with the highest priority (3.1). A queue has an optional customer, which stays off
+  `SchedulerQueue`, and no location: Task 7.8 reads the locations from the queue's printers (3.2). A manual start
+  ignores queues (M2b section 13).
+- **Outcomes.** Rejects, runs that need details, `exclude_object` and recovered runs change only stock and demand
+  through `RunningWork` (M2c 4.2, 4.4, 8.1). The engine reads the result, so nothing in Phases 0 to 6 changes.
+- **`external_print_adopted`.** Raised by reconciliation and by the run tracker when it adopts a print (M2c 8.3).
+- **I17.** The dispatch job opens its run before the start (M2b Part 2), so reconciliation follows that run.
+- **Task 5.5.** `partsOrder` arrives, so the test "balanced kits prefer the part the kit lacks" can go in when
+  Phase 7 starts.
+
+Phase 7 no longer waits on M2c's spec. It needs M2c built for queues to serve printers.
 - **One Spoolman (decided).** The owner ruled on 31 October 2026 that the farm has one Spoolman,
   set on M2a's "External services" page; a printer that uses another one has its spool treated as
   an unknown filament (M2a plan R2, R2a). Nothing here waits for M2b or M2c.
@@ -1497,8 +1508,8 @@ by the M2b plan (M2b 11.1, item 5), not here.
 ## Phase 7: Wiring (waits for M2)
 
 Re-read "What M3 needs from M2" against the approved M2 specs before starting. Every task here names
-the M2 piece it uses. M2a and M2b are checked (31 October 2026); M2c is not, and "Open for M2c" lists
-what waits for it.
+the M2 piece it uses. M2a and M2b are checked (31 October 2026), M2c on 7 November 2026; "Open for M2c"
+lists what the M2c spec settled.
 
 ### Task 7.0: Colour in the engine (built by the M2a plan)
 

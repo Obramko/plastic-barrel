@@ -6,8 +6,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useId, useState } from 'react';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
 import { mergePrinter } from '../../app/events.ts';
-import { HoldClearDialog } from '../../app/HoldClearDialog.tsx';
 import { useHold, useHoldSummary } from '../../app/hold.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
@@ -15,8 +15,13 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { ClearButton } from '../printing/ClearButton.tsx';
+import { useClearProblem, usePlateClearing } from '../printing/clearing.tsx';
+import type { PrintRun } from '../printing/queries.ts';
+import { plateRequest } from '../printing/queries.ts';
+import { usePartNames } from '../printing/RejectsDialog.tsx';
 import { useLoadText } from '../printing/runText.ts';
-import { useOpenRuns } from '../printing/useOpenRuns.ts';
+import { useOpenRuns, useWaitingRunList } from '../printing/useOpenRuns.ts';
 import {
   type AttentionGroup,
   type AttentionItem,
@@ -28,12 +33,12 @@ import { placeText } from './position.ts';
 import { useCheckReason, useCoolingLook } from './states.tsx';
 import { secondsUntil, useTimeText } from './time.ts';
 
-/** The requests that confirm something for several printers and answer with their new views. */
-type ConfirmPath = '/api/printers/needs-check/clear' | '/api/printers/plate-cleared';
+/** The request that confirms checks for several printers and answers with their new views. */
+type ConfirmPath = '/api/printers/needs-check/clear';
 
 /**
- * Confirms checks or cleared plates; `pending` holds the printers whose confirmation is on its way.
- * `confirm` resolves to false when the server did not take it.
+ * Confirms checks; `pending` holds the printers whose confirmation is on its way. `confirm` resolves
+ * to false when the server did not take it. Cleared plates go through `usePlateClearing`.
  */
 export function useConfirm(path: ConfirmPath) {
   const api = useApi();
@@ -42,7 +47,7 @@ export function useConfirm(path: ConfirmPath) {
   async function confirm(ids: string[]): Promise<boolean> {
     setPending((previous) => new Set([...previous, ...ids]));
     try {
-      const { data } = await api.POST(path, { body: { ids } });
+      const data = (await api.POST(path, { body: { ids } })).data;
       if (data === undefined) return false;
       queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) =>
         data.reduce<PrinterView[] | undefined>((acc, printer) => mergePrinter(acc, printer), list),
@@ -118,6 +123,115 @@ function MarkAllChecked({
   );
 }
 
+/**
+ * "All 3 cleared": one confirmation for every plate in the group. It asks once and lists what each
+ * printer's print made, the rejects already known from the objects the printer skipped among it;
+ * further rejects are entered later, from the print's history.
+ */
+function MarkAllCleared({
+  printers,
+  onProblem,
+}: {
+  printers: PrinterView[];
+  onProblem: (problem: string | null) => void;
+}) {
+  const { t } = useLingui();
+  const now = useNow();
+  const hold = useHold();
+  const summary = useHoldSummary();
+  const { runs: waiting, loaded } = useWaitingRunList();
+  const clearing = usePlateClearing();
+  const problemText = useClearProblem();
+  const [open, setOpen] = useState(false);
+  const count = printers.length;
+  const label = t({ message: plural(count, { one: 'All # cleared', other: 'All # cleared' }) });
+  return (
+    <>
+      <Button
+        className="w-full desk:w-auto"
+        // Until the waiting runs are known the clear would name none and skip the stale check.
+        isDisabled={!loaded}
+        onPress={() => setOpen(true)}
+      >
+        <CheckmarkOutline size={16} aria-hidden="true" />
+        {label}
+      </Button>
+      <ConfirmDialog
+        title={t({
+          message: plural(count, {
+            one: 'Mark # print as cleared?',
+            other: 'Mark # prints as cleared?',
+          }),
+        })}
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        tone="brass"
+        confirmIcon={CheckmarkOutline}
+        confirmLabel={label}
+        isConfirmDisabled={!loaded}
+        onConfirm={async () => {
+          onProblem(null);
+          const refused = await clearing.clear(
+            printers.map((printer) => plateRequest(printer.id, waiting.get(printer.id))),
+          );
+          return refused === null ? null : problemText(refused.code);
+        }}
+      >
+        <div className="flex flex-col gap-3">
+          {hold !== null && <p className="m-0">{endSentence(summary(hold, now))}</p>}
+          <ul className="m-0 flex list-none flex-col p-0">
+            {printers.map((printer) => (
+              <KnownRejects key={printer.id} printer={printer} run={waiting.get(printer.id)} />
+            ))}
+          </ul>
+          <p className="m-0 max-w-prose text-meta">
+            <Trans>
+              More rejects can be entered later, in the history of each printer’s prints.
+            </Trans>
+          </p>
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/** One printer of "All cleared": its name and the rejects already known for its print. */
+function KnownRejects({ printer, run }: { printer: PrinterView; run: PrintRun | undefined }) {
+  const { t } = useLingui();
+  const partName = usePartNames(run ?? { allocation: [] });
+  const known = Object.entries(run?.excludedParts ?? {}).filter(([, count]) => count > 0);
+  const name = printer.name;
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 border-rule border-t py-2">
+      <span className="w-28 shrink-0 font-semibold text-text">{name}</span>
+      {run === undefined ? null : run.outcome !== 'complete' ? (
+        <span>
+          <Trans>nothing lands: the print did not finish</Trans>
+        </span>
+      ) : known.length === 0 ? (
+        <span>
+          <Trans>every part is good</Trans>
+        </span>
+      ) : (
+        <span className="flex min-w-0 flex-1 flex-col">
+          {known.map(([partId, count]) => {
+            const part = partName(partId);
+            return (
+              <StatusMark
+                key={partId}
+                icon={MisuseOutline}
+                tone="text-err"
+                truncate={false}
+                label={t`${count} × ${part} rejected: skipped during the print`}
+              />
+            );
+          })}
+        </span>
+      )}
+    </li>
+  );
+}
+
 function AttentionRow({
   item,
   places,
@@ -126,7 +240,7 @@ function AttentionRow({
   pending,
   heldBy,
   onCheck,
-  onClear,
+  onProblem,
 }: {
   item: AttentionItem;
   places: Place[];
@@ -136,7 +250,8 @@ function AttentionRow({
   /** During a clearing hold: the id of the line that asks to leave prints on the beds. */
   heldBy: string | null;
   onCheck: (id: string) => void;
-  onClear: (id: string) => void;
+  /** What the server refused when the plate was cleared, or null when that is gone. */
+  onProblem: (problem: string | null) => void;
 }) {
   const { t } = useLingui();
   const time = useTimeText();
@@ -144,6 +259,9 @@ function AttentionRow({
   const coolingLook = useCoolingLook();
   const { printer } = item;
   const change = useOpenRuns().get(printer.id)?.pauseChange;
+  const run = useWaitingRunList().runs.get(printer.id);
+  // The objects the printer skipped during the print: parts that are rejects already.
+  const skipped = Object.values(run?.excludedParts ?? {}).reduce((sum, count) => sum + count, 0);
   const loadText = useLoadText();
   const name = printer.name;
   const where = placeText(printer.place, places);
@@ -165,7 +283,24 @@ function AttentionRow({
         {muted(printer.snapshot.stateMessage)}
       </>
     ),
-    finished: () => null,
+    finished: () => (
+      <>
+        {muted(run?.plate?.name ?? null)}
+        {skipped > 0 && (
+          <StatusMark
+            icon={MisuseOutline}
+            tone="text-err"
+            truncate={false}
+            label={t({
+              message: plural(skipped, {
+                one: '# part skipped during the print',
+                other: '# parts skipped during the print',
+              }),
+            })}
+          />
+        )}
+      </>
+    ),
     cooling: () => {
       const look = coolingLook(item.coolingUntil ?? now, now);
       return <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />;
@@ -214,17 +349,13 @@ function AttentionRow({
           <Trans>Mark as checked</Trans>
         </Button>
       ) : (item.reason === 'finished' || item.reason === 'cooling') && canOperate ? (
-        <Button
-          variant="brass"
-          isPending={pending}
-          onPress={() => onClear(printer.id)}
-          aria-label={t`Mark ${name} as cleared`}
-          {...(heldBy === null ? {} : { 'aria-describedby': heldBy })}
+        <ClearButton
+          printer={printer}
+          label={t`Mark ${name} as cleared`}
+          {...(heldBy === null ? {} : { describedBy: heldBy })}
+          onProblem={onProblem}
           className="w-full desk:w-auto"
-        >
-          <CheckmarkOutline size={16} aria-hidden="true" />
-          <Trans>Cleared</Trans>
-        </Button>
+        />
       ) : (
         <Link
           to="/printers/$printerId"
@@ -296,7 +427,6 @@ function Group({
 export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProps) {
   const { t } = useLingui();
   const { clear, pending } = useClearChecks();
-  const plates = useConfirm('/api/printers/plate-cleared');
   const [problem, setProblem] = useState<string | null>(null);
   const looks = useGroupLook();
   const checks = items.filter((item) => item.reason === 'check').map((item) => item.printer);
@@ -307,9 +437,6 @@ export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProp
     (item) => item.reason === 'finished' || item.reason === 'cooling',
   ).length;
   const showHold = hold !== null && canOperate && held > 0;
-  /** The printer whose plate waits for "already cleared?" during a hold. */
-  const [asking, setAsking] = useState<string | null>(null);
-  const failedClear = t`Could not mark the plate as cleared. Try again.`;
 
   return (
     <Section
@@ -346,9 +473,16 @@ export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProp
               look={looks[group]}
               count={rows.length}
               aside={
-                group === 'check' &&
                 canOperate &&
-                checks.length >= 2 && <MarkAllChecked printers={checks} clear={clear} />
+                ((group === 'check' && checks.length >= 2 && (
+                  <MarkAllChecked printers={checks} clear={clear} />
+                )) ||
+                  (group === 'clear' && rows.length >= 2 && (
+                    <MarkAllCleared
+                      printers={rows.map((row) => row.printer)}
+                      onProblem={setProblem}
+                    />
+                  )))
               }
             >
               {rows.map((item) => (
@@ -358,34 +492,19 @@ export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProp
                   places={places}
                   now={now}
                   canOperate={canOperate}
-                  pending={pending.has(item.printer.id) || plates.pending.has(item.printer.id)}
+                  pending={pending.has(item.printer.id)}
                   heldBy={showHold ? holdNoteId : null}
                   onCheck={(id) => {
                     setProblem(null);
                     void clear([id]).then(setProblem);
                   }}
-                  onClear={(id) => {
-                    setProblem(null);
-                    if (hold !== null) {
-                      setAsking(id);
-                      return;
-                    }
-                    void plates.confirm([id]).then((done) => setProblem(done ? null : failedClear));
-                  }}
+                  onProblem={setProblem}
                 />
               ))}
             </Group>
           ))}
         </div>
       )}
-      <HoldClearDialog
-        hold={hold}
-        isOpen={asking !== null}
-        onClose={() => setAsking(null)}
-        onConfirm={async () =>
-          asking === null || (await plates.confirm([asking])) ? null : failedClear
-        }
-      />
     </Section>
   );
 }

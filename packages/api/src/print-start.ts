@@ -37,7 +37,8 @@ export interface StartRequest {
   printerId: string;
   target: StartTarget;
   slots: RunSlot[];
-  by: string;
+  /** Whoever started it; null for a start nobody asked for by name, such as a repeat from the printer. */
+  by: string | null;
   overrideBlock: boolean;
   power: 'wait' | 'over_budget';
   /** The person who chose to start over stray heat (spec 5.6), by name for the printer log. */
@@ -541,12 +542,14 @@ export class PrinterStarts {
   }
 
   /** `print_start_failed` goes to the person who started the run (spec 9). */
-  async #tell(printerId: string, _runId: string, reason: string, by: string): Promise<void> {
+  async #tell(printerId: string, _runId: string, reason: string, by: string | null): Promise<void> {
     const name = this.#deps.farm.view(printerId)?.name ?? '';
     await this.#deps.farm.announce(
       'print_start_failed',
       reason,
-      { recipientIds: [by], toGroupChats: false },
+      by === null
+        ? { recipientIds: null, toGroupChats: true }
+        : { recipientIds: [by], toGroupChats: false },
       { printer: { id: printerId, name } },
     );
   }

@@ -12,6 +12,7 @@ import {
   fakeFetch,
   me,
   place,
+  pressWhenEnabled,
   printer,
   printing,
   TEST_NOW,
@@ -197,14 +198,19 @@ function serve(
     }
     if (path === '/api/printers/plate-cleared') {
       if (options.clearFails === true) return { status: 409, body: { error: 'Boom' } };
-      const ids = (body as { ids: string[] }).ids;
+      const ids = (body as { printers: Array<{ id: string }> }).printers.map(({ id }) => id);
       return {
         status: 200,
-        body: printers
-          .filter((p) => ids.includes(p.id))
-          .map((p) => ({ ...p, state: 'idle', waitingSince: null })),
+        body: {
+          printers: printers
+            .filter((p) => ids.includes(p.id))
+            .map((p) => ({ ...p, state: 'idle', waitingSince: null })),
+          repeats: [],
+        },
       };
     }
+    // The runs the plates wait on: none, so a clear names no run.
+    if (path === '/api/print-runs') return { status: 200, body: [] };
     return { status: 404, body: { error: 'Not found' } };
   });
 }
@@ -1171,7 +1177,7 @@ describe('farm page: what needs you', () => {
     expect(fetch.calls).toContainEqual({
       method: 'POST',
       path: '/api/printers/plate-cleared',
-      body: { ids: [felix.id] },
+      body: { printers: [{ id: felix.id }] },
     });
     await waitFor(() => expect(visits()).toBe(2));
   });
@@ -1187,7 +1193,10 @@ describe('farm page: what needs you', () => {
     openFarm(serve(operator, [felix], { clearFails: true }));
     const user = userEvent.setup();
     const list = await needsYou();
-    await user.click(within(list).getByRole('button', { name: 'Mark Felix as cleared' }));
+    await pressWhenEnabled(
+      user,
+      within(list).getByRole('button', { name: 'Mark Felix as cleared' }),
+    );
     expect(await within(list).findByRole('alert')).toHaveTextContent(
       'Could not mark the plate as cleared. Try again.',
     );

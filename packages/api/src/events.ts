@@ -43,6 +43,7 @@ type Message =
   | { type: 'visits'; forecast: ForecastOut }
   | { type: 'light.changed'; lightId: string; printerIds: string[] }
   | { type: 'order_changed'; orderId: string }
+  | { type: 'queue_changed'; queueId: string }
   | { type: 'stock_changed'; partId: string }
   | { type: 'upload_changed'; waiting: number }
   | { type: 'import_changed' }
@@ -402,6 +403,12 @@ export async function registerEvents(
   deps.hooks.orderChanged.tapPromise(TAP, async ({ orderId }) => {
     for (const client of clients) {
       sendThrottled(client, `order:${orderId}`, { type: 'order_changed', orderId });
+    }
+  });
+  // A queue, its place in the order or the printers that serve it changed (M2c spec 3.4).
+  deps.hooks.queueChanged.tapPromise(TAP, async ({ queueId }) => {
+    for (const client of clients) {
+      sendThrottled(client, `queue:${queueId}`, { type: 'queue_changed', queueId });
     }
   });
   deps.hooks.stockChanged.tapPromise(TAP, async ({ partId }) => {

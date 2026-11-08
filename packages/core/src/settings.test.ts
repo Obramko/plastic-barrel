@@ -117,7 +117,69 @@ describe('settings registry', () => {
       fileBackendGcode: 'disk',
       gcodeCompress: 'on',
       gcodeCompressLevel: 3,
+      serviceFileCleared: 'off',
+      serviceFileAllRejected: 'off',
+      serviceFileSomeRejected: 'off',
+      serviceFileRepeat: 'off',
+      serviceFileSpoolReplaced: 'off',
+      serviceThumbnails: '32x32/PNG,300x300/PNG',
+      serviceThumbnailStyle: 'coloured',
     });
+  });
+
+  it('serviceThumbnails defaults to 32x32/PNG,300x300/PNG on every catalog level', () => {
+    expect(DEFAULT_SETTINGS.serviceThumbnails).toBe('32x32/PNG,300x300/PNG');
+    expect(SETTINGS.serviceThumbnails.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(DEFAULT_SETTINGS.serviceThumbnailStyle).toBe('coloured');
+    expect(SETTINGS.serviceThumbnailStyle.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(isValidSetting('serviceThumbnailStyle', 'dark')).toBe(true);
+    expect(isValidSetting('serviceThumbnailStyle', 'coloured')).toBe(true);
+    expect(isValidSetting('serviceThumbnailStyle', 'light')).toBe(false);
+  });
+
+  it('checks the thumbnail list: WxH/FORMAT items, 1 to 1024 pixels a side', () => {
+    for (const good of [
+      '32x32/PNG',
+      '32x32/PNG,300x300/PNG',
+      '380x380/COLPIC,210x210/COLPIC',
+      '1x1/QOI',
+      '1024x1024/JPG',
+      '300x200/png',
+    ]) {
+      expect(isValidSetting('serviceThumbnails', good), good).toBe(true);
+    }
+    for (const bad of [
+      '',
+      '32x32',
+      '32x32/',
+      '0x32/PNG',
+      '32x0/PNG',
+      '1025x32/PNG',
+      '32x1025/PNG',
+      '32x32/PNG,',
+      ',32x32/PNG',
+      '32x32/PNG,,64x64/PNG',
+      '32 x 32/PNG',
+      '-3x32/PNG',
+      '32x32/PN G',
+    ]) {
+      expect(isValidSetting('serviceThumbnails', bad), bad).toBe(false);
+    }
+  });
+
+  it('each service file switch defaults to off, on every catalog level', () => {
+    for (const key of [
+      'serviceFileCleared',
+      'serviceFileAllRejected',
+      'serviceFileSomeRejected',
+      'serviceFileRepeat',
+      'serviceFileSpoolReplaced',
+    ] as const) {
+      expect(DEFAULT_SETTINGS[key], key).toBe('off');
+      expect(SETTINGS[key].scopes, key).toEqual(['farm', 'model', 'profile', 'printer']);
+      expect(isValidSetting(key, 'on'), key).toBe(true);
+      expect(isValidSetting(key, 'maybe'), key).toBe(false);
+    }
   });
 
   it('keeps the configuration backup schedule and history for the farm', () => {
@@ -357,6 +419,13 @@ describe('settings registry', () => {
       'lightColour',
       'printerFileNamesUtf8',
       'printerPathPrefix',
+      'serviceFileCleared',
+      'serviceFileAllRejected',
+      'serviceFileSomeRejected',
+      'serviceFileRepeat',
+      'serviceFileSpoolReplaced',
+      'serviceThumbnails',
+      'serviceThumbnailStyle',
     ]);
     expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);

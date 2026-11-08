@@ -161,7 +161,7 @@ describe('printer routes', () => {
         method: 'POST',
         url: '/api/printers/plate-cleared',
         cookies: { pb_session: session },
-        payload: { ids },
+        payload: { printers: ids.map((printer) => ({ id: printer })) },
       });
     sim.setStatus({ print_stats: { state: 'printing', filename: 'laser-mouse.gcode' } });
     for (let i = 0; i < 200 && t.farm.view(id)?.state !== 'printing'; i++) {
@@ -182,7 +182,8 @@ describe('printer routes', () => {
     expect(t.farm.view(id)?.state).toBe('awaiting_clear');
     const cleared = await clear(operator, [id]);
     expect(cleared.statusCode).toBe(200);
-    expect(cleared.json()[0].state).toBe('idle');
+    expect(cleared.json().printers[0].state).toBe('idle');
+    expect(cleared.json().repeats).toEqual([]);
     expect((await t.printers.get(id))?.plateCleared).toBe(true);
     expect(t.farm.lastVisitAt()).toEqual(t.clock.now());
   });
@@ -207,10 +208,10 @@ describe('printer routes', () => {
       method: 'POST',
       url: '/api/printers/plate-cleared',
       cookies: { pb_session: operator },
-      payload: { ids: [id] },
+      payload: { printers: [{ id }] },
     });
     expect(recorded.statusCode).toBe(200);
-    expect(recorded.json()).toMatchObject([{ id, state: 'idle' }]);
+    expect(recorded.json().printers).toMatchObject([{ id, state: 'idle' }]);
     expect(t.farm.lastVisitAt()).toEqual(t.clock.now());
     expect(t.farm.hold()?.note).toBe('visitors on site');
   });
@@ -221,10 +222,34 @@ describe('printer routes', () => {
       method: 'POST',
       url: '/api/printers/plate-cleared',
       cookies: { pb_session: operator },
-      payload: { ids: [id, missing] },
+      payload: { printers: [{ id }, { id: missing }] },
     });
     expect(response.statusCode).toBe(404);
     expect(response.json().error).toBe(`No such printers: ${missing}`);
+  });
+
+  it('refuses a clear that names a run no longer waiting, or rejects without their outcome', async () => {
+    const clear = (printer: Record<string, unknown>) =>
+      t.app.inject({
+        method: 'POST',
+        url: '/api/printers/plate-cleared',
+        cookies: { pb_session: operator },
+        payload: { printers: [{ id, ...printer }] },
+      });
+    const gone = '00000000-0000-4000-8000-0000000000ee';
+    const stale = await clear({ runId: gone });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toMatchObject({ code: 'stale_clear' });
+    expect(stale.json().error).toContain('Mittens');
+
+    const part = '00000000-0000-4000-8000-0000000000dd';
+    expect((await clear({ rejects: { [part]: 1 } })).json()).toMatchObject({
+      code: 'invalid_request',
+    });
+    expect((await clear({ outcome: 'rejects' })).statusCode).toBe(400);
+    const above = await clear({ outcome: 'rejects', rejects: { [part]: 1 } });
+    expect(above.statusCode).toBe(400);
+    expect(above.json()).toMatchObject({ code: 'reject_above_yield' });
   });
 
   it('stores no API key when the request gives an empty one or null', async () => {

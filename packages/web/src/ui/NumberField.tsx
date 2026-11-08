@@ -18,6 +18,8 @@ interface CommonProps {
   /** The size of one step and the finest value typed in; 1 (whole numbers) by default, 0.01 for hundredths. */
   step?: number;
   labelSize?: FieldLabelSize;
+  /** Keeps the label for assistive technology only, where a row already names the number. */
+  labelHidden?: boolean;
 }
 
 /** Always holds a number. */
@@ -62,10 +64,20 @@ export function NumberField(props: NumberFieldProps) {
     isRequired = false,
     labelAside,
     step = 1,
+    labelHidden = false,
   } = props;
   // React Aria names a step button after the field as well ("More rows Rows"); its own name is enough.
   const incrementId = useId();
   const decrementId = useId();
+  const fieldLabel = (
+    <FieldLabel
+      isRequired={isRequired}
+      aside={labelAside}
+      {...(props.labelSize === undefined ? {} : { labelSize: props.labelSize })}
+    >
+      {label}
+    </FieldLabel>
+  );
   return (
     <AriaNumberField
       value={value ?? Number.NaN}
@@ -80,13 +92,7 @@ export function NumberField(props: NumberFieldProps) {
       formatOptions={{ maximumFractionDigits: fractionDigits(step) }}
       className="flex flex-col gap-1.5"
     >
-      <FieldLabel
-        isRequired={isRequired}
-        aside={labelAside}
-        {...(props.labelSize === undefined ? {} : { labelSize: props.labelSize })}
-      >
-        {label}
-      </FieldLabel>
+      {labelHidden ? <span className="sr-only">{fieldLabel}</span> : fieldLabel}
       <Group className="field inline-flex w-fit items-center outline-brass-hi data-[focus-within]:outline-2 data-[focus-within]:outline-offset-2">
         <Button slot="decrement" aria-labelledby={decrementId} className={STEP}>
           <span id={decrementId} className="sr-only">

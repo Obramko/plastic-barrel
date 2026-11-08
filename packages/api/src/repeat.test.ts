@@ -1,0 +1,534 @@
+import type { SchedulerPlate } from '@plastic-barrel/core';
+import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PlateClearing } from './clearing.ts';
+import { type PrintFarm, printFarm, until } from './print-test-support.ts';
+
+let farm: PrintFarm;
+let admin: string;
+let operator: string;
+let clearer: string;
+let plate: SchedulerPlate;
+
+type Cat = { id: string; sim: MoonrakerSim };
+
+function send(method: 'GET' | 'POST' | 'PUT', url: string, session: string, payload?: unknown) {
+  return farm.t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: session },
+    ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
+  });
+}
+
+const view = (id: string) => {
+  const found = farm.t.farm.view(id);
+  if (found === null) throw new Error('No printer');
+  return found;
+};
+
+/** An order for `count` handles in one batch; its batch id. */
+async function orderFor(
+  name: string,
+  count: number,
+): Promise<{ orderId: string; batchId: string }> {
+  const created = await farm.t.orders.create(
+    {
+      name,
+      priority: 1,
+      deadline: null,
+      target: { kind: 'part', partId: farm.handle, count },
+      batchSize: count,
+      parts: [],
+    },
+    { userId: null },
+  );
+  return { orderId: created.order.id, batchId: created.order.batches[0]?.id ?? '' };
+}
+
+/** Prints the plate once on the cat, to the end; the plate waits to be cleared. */
+async function printed(cat: Cat, result: 'complete' | 'cancelled' = 'complete'): Promise<string> {
+  // Runs are told apart by the second they were made in, which the test clock must keep moving.
+  farm.t.clock.advance(1000);
+  const preview = (
+    await send(
+      'GET',
+      `/api/printers/${cat.id}/start-preview?versionId=${plate.versionId}`,
+      operator,
+    )
+  ).json();
+  const started = await send('POST', `/api/printers/${cat.id}/print`, operator, {
+    versionId: plate.versionId,
+    allocation: preview.allocation,
+    spool: null,
+    overrideBlock: false,
+    power: 'wait',
+  });
+  expect(started.statusCode).toBe(202);
+  const runId: string = started.json().runId;
+  await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
+  cat.sim.tick(1000);
+  await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+  cat.sim.finishPrint(result);
+  await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
+  await until('the plate waits', () => view(cat.id).state === 'awaiting_clear');
+  farm.t.clock.advance(1000);
+  return runId;
+}
+
+/** The repeat's run, once it exists, heated and printing. */
+async function repeatPrinting(cat: Cat, runId: string) {
+  await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
+  cat.sim.tick(1000);
+  await until('the repeat', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+  return farm.t.runs.get(runId);
+}
+
+/** Lets the cat's print end and its plate be cleared, so the next test starts clean. */
+async function reset(cat: Cat): Promise<void> {
+  const open = await farm.t.runs.open(cat.id);
+  if (open !== null) {
+    cat.sim.finishPrint('complete');
+    await until('the end', async () => (await farm.t.runs.get(open.id))?.state === 'ended');
+  }
+  await until('the plate or idle', () => ['awaiting_clear', 'idle'].includes(view(cat.id).state));
+  await farm.t.farm.clearNeedsCheck([cat.id]);
+  if (view(cat.id).state === 'awaiting_clear') await farm.t.farm.clearPlates([cat.id]);
+  await until('idle', () => view(cat.id).state === 'idle');
+}
+
+/** A spool of 800 g on the printer, which is more than the plate needs. */
+const LOADED = { filament: { material: 'PLA', colour: 'black', remainingG: 800 } };
+
+/** A file already on the printer, printed once to the end: a run with no version. */
+async function cubePrinted(cat: Cat): Promise<string> {
+  farm.t.clock.advance(1000);
+  cat.sim.files.put('calibration-cube.gcode', new Uint8Array(8));
+  const listed = (await send('GET', `/api/printers/${cat.id}/gcode-files?dir=`, operator)).json();
+  const cube = listed.files.find(
+    (file: { path: string }) => file.path === 'calibration-cube.gcode',
+  );
+  const once = await send('POST', `/api/printers/${cat.id}/print`, operator, {
+    path: cube.path,
+    sizeBytes: cube.sizeBytes,
+    modifiedAt: cube.modifiedAt,
+    spool: null,
+    overrideBlock: false,
+    power: 'wait',
+  });
+  expect(once.statusCode).toBe(202);
+  const runId: string = once.json().runId;
+  await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+  cat.sim.finishPrint('complete');
+  await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
+  await until('the plate waits', () => view(cat.id).state === 'awaiting_clear');
+  farm.t.clock.advance(1000);
+  return runId;
+}
+
+const repeatNotifications = async (printerId: string) =>
+  farm.t.database.db
+    .selectFrom('notifications')
+    .selectAll()
+    .where('printer_id', '=', printerId)
+    .where('kind', '=', 'repeat_not_started')
+    .execute();
+
+function clearAndRepeat(cat: Cat, runId: string, session = operator) {
+  return send('POST', '/api/printers/plate-cleared', session, {
+    printers: [{ id: cat.id, runId, outcome: 'repeat' }],
+  });
+}
+
+let mittens: Cat;
+let whiskers: Cat;
+
+beforeAll(async () => {
+  farm = await printFarm();
+  plate = await farm.plateOf('Wand handles');
+  await farm.t.createUser('whiskers', 'purr-purr', ['admin']);
+  await farm.t.createUser('mittens', 'mew-mew-mew', ['operator']);
+  await farm.t.accounts.createRole('clearer', {
+    labels: { en: 'Clearer' },
+    permissions: ['printers.view', 'printers.operate'],
+  });
+  await farm.t.createUser('socks', 'mew-mew-mew', ['clearer']);
+  admin = await farm.t.login('whiskers', 'purr-purr');
+  operator = await farm.t.login('mittens', 'mew-mew-mew');
+  clearer = await farm.t.login('socks', 'mew-mew-mew');
+  mittens = await farm.addPrinter('Mittens');
+  whiskers = await farm.addPrinter('Whiskers');
+  // A repeat starts only on a spool the manager knows.
+  for (const cat of [mittens, whiskers]) {
+    await send('PUT', `/api/printers/${cat.id}/filament`, operator, LOADED);
+  }
+});
+
+afterAll(async () => {
+  await farm?.close();
+});
+
+describe('repeating a plate', () => {
+  it('a repeat allocates its clips to the batch that lacks them', async () => {
+    const { orderId, batchId } = await orderFor('Cat wands', 8);
+    const runId = await printed(mittens);
+    const cleared = await clearAndRepeat(mittens, runId);
+    expect(cleared.statusCode).toBe(200);
+    const [repeat] = cleared.json().repeats;
+    expect(repeat).toMatchObject({ started: true });
+    const run = await repeatPrinting(mittens, repeat.runId);
+    // The first four landed in the batch, so the batch lacks four more and the repeat takes them.
+    expect(run?.allocation).toEqual([{ orderId, batchId, partId: farm.handle, count: 4 }]);
+    expect(run?.versionId).toBe(plate.versionId);
+    expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
+    await reset(mittens);
+  });
+
+  it('what no batch needs goes to free stock', async () => {
+    const { orderId, batchId } = await orderFor('Cat wands', 6);
+    const runId = await printed(mittens);
+    const cleared = await clearAndRepeat(mittens, runId);
+    const [repeat] = cleared.json().repeats;
+    const run = await repeatPrinting(mittens, repeat.runId);
+    // Four landed; two are lacking, and the other two of the repeat have no batch.
+    expect(run?.allocation).toEqual([
+      { orderId, batchId, partId: farm.handle, count: 2 },
+      { orderId: null, batchId: null, partId: farm.handle, count: 2 },
+    ]);
+    await reset(mittens);
+  });
+
+  it('a repeat prints the version that just printed, not a newer one', async () => {
+    const runId = await printed(mittens);
+    const newer = await farm.versionAdded(plate.id);
+    const cleared = await clearAndRepeat(mittens, runId);
+    const [repeat] = cleared.json().repeats;
+    expect(repeat).toMatchObject({ started: true });
+    const run = await repeatPrinting(mittens, repeat.runId);
+    expect(run?.versionId).toBe(plate.versionId);
+    expect(run?.versionId).not.toBe(newer);
+    await reset(mittens);
+  });
+
+  it('too little filament clears the plate and does not start', async () => {
+    const runId = await printed(mittens);
+    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    const cleared = await clearAndRepeat(mittens, runId);
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().repeats).toEqual([
+      {
+        started: false,
+        printerId: mittens.id,
+        reasons: ['may_run_short'],
+        versionId: plate.versionId,
+      },
+    ]);
+    const printers: Array<{ id: string; state: string }> = cleared.json().printers;
+    expect(printers.find((printer) => printer.id === mittens.id)?.state).toBe('idle');
+    expect(await farm.t.runs.open(mittens.id)).toBeNull();
+    expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
+    // The web opens the start dialog itself, so it is told nothing by a notification.
+    expect(await repeatNotifications(mittens.id)).toEqual([]);
+    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, LOADED);
+  });
+
+  it('a repeat after a cancelled print is refused until Checked', async () => {
+    const runId = await printed(mittens, 'cancelled');
+    expect(view(mittens.id).needsCheck).not.toBeNull();
+    const cleared = await clearAndRepeat(mittens, runId);
+    expect(cleared.json().repeats).toEqual([
+      {
+        started: false,
+        printerId: mittens.id,
+        reasons: ['needs_check'],
+        versionId: plate.versionId,
+      },
+    ]);
+    const refused = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('repeat_needs_check');
+    expect(await farm.t.runs.open(mittens.id)).toBeNull();
+
+    await send('POST', '/api/printers/needs-check/clear', operator, { ids: [mittens.id] });
+    const again = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toMatchObject({ started: true });
+    await repeatPrinting(mittens, again.json().runId);
+    await reset(mittens);
+  });
+
+  it('clear and repeat from the printer raises repeat_not_started with the reason', async () => {
+    const runId = await printed(whiskers);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toEqual([
+      {
+        started: false,
+        printerId: whiskers.id,
+        reasons: ['may_run_short'],
+        versionId: plate.versionId,
+      },
+    ]);
+    const raised = await repeatNotifications(whiskers.id);
+    expect(raised).toHaveLength(1);
+    expect(raised[0]).toMatchObject({ reason: 'may_run_short', printer_name: 'Whiskers' });
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
+  });
+
+  it('a bot press tells the person who pressed, with every reason', async () => {
+    const runId = await printed(whiskers);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    const block = await send('POST', '/api/print-blocks', admin, {
+      scope: { kind: 'printer', id: whiskers.id },
+      note: 'cat nap',
+      timing: { kind: 'once', until: null },
+    });
+    expect(block.statusCode).toBe(201);
+    const user = await farm.t.accounts.findUserByUsername('mittens');
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: whiskers.id, runId, outcome: 'repeat' }],
+      user?.id ?? null,
+      'bot',
+    );
+    expect(repeats).toMatchObject([
+      { started: false, reasons: expect.arrayContaining(['may_run_short', 'print_blocked']) },
+    ]);
+    const raised = await repeatNotifications(whiskers.id);
+    const last = raised.at(-1);
+    expect(last?.recipient_ids).toEqual([user?.id]);
+    expect(last?.reason?.split(',').sort()).toEqual(['may_run_short', 'print_blocked']);
+    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
+  });
+
+  it('a print block stops the repeat and is never overridden', async () => {
+    const runId = await printed(mittens);
+    const block = await send('POST', '/api/print-blocks', admin, {
+      scope: { kind: 'printer', id: mittens.id },
+      note: 'cat nap',
+      timing: { kind: 'once', until: null },
+    });
+    const cleared = await clearAndRepeat(mittens, runId);
+    expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['print_blocked'] }]);
+    expect(await farm.t.runs.open(mittens.id)).toBeNull();
+    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
+  });
+
+  it('a power budget with no slot now stops the repeat', async () => {
+    const location = await farm.t.locations.default();
+    const source = await farm.t.powerSources.create({
+      locationId: location.id,
+      name: 'Socket',
+      capacity: 1,
+    });
+    await farm.t.farm.announcePowerChanged(source.id);
+    const luna = await farm.addPrinter('Luna', { powerSourceId: source.id });
+    await send('PUT', `/api/printers/${luna.id}/filament`, operator, LOADED);
+    const runId = await printed(luna);
+    // Another printer's bed heats by hand and holds the socket's only unit.
+    const heater = await farm.addPrinter('Heater', { powerSourceId: source.id });
+    heater.sim.setStatus({ heater_bed: { temperature: 30, target: 60, power: 1 } });
+    await until('the bed to heat', () => view(heater.id).state === 'heating');
+    const cleared = await clearAndRepeat(luna, runId);
+    expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['power_busy'] }]);
+    expect(await farm.t.runs.open(luna.id)).toBeNull();
+  });
+
+  it('a plate with no version is cleared all the same, and the others in the request with it', async () => {
+    const cubeId = await cubePrinted(mittens);
+    const wandId = await printed(whiskers);
+    const cleared = await send('POST', '/api/printers/plate-cleared', operator, {
+      printers: [
+        { id: mittens.id, runId: cubeId, outcome: 'repeat' },
+        { id: whiskers.id, runId: wandId, outcome: 'repeat' },
+      ],
+    });
+    expect(cleared.statusCode).toBe(200);
+    const [first, second] = cleared.json().repeats;
+    expect(first).toEqual({
+      started: false,
+      printerId: mittens.id,
+      reasons: ['no_version'],
+      versionId: null,
+    });
+    expect(second).toMatchObject({ started: true });
+    expect(view(mittens.id).state).toBe('idle');
+    expect((await farm.t.runs.get(cubeId))?.settledAt).not.toBeNull();
+    // The web opens the start dialog itself.
+    expect(await repeatNotifications(mittens.id)).toEqual([]);
+    await repeatPrinting(whiskers, second.runId);
+    await reset(whiskers);
+
+    // From the printer it is told.
+    const again = await cubePrinted(mittens);
+    const { repeats } = await farm.t.clearing.clear(
+      [{ printerId: mittens.id, runId: again, outcome: 'repeat' }],
+      null,
+      'printer',
+    );
+    expect(repeats).toMatchObject([{ started: false, reasons: ['no_version'], versionId: null }]);
+    expect((await repeatNotifications(mittens.id)).map((row) => row.reason)).toEqual([
+      'no_version',
+    ]);
+  });
+
+  it('the repeat route refuses a last print with no version', async () => {
+    const refused = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('repeat_no_version');
+  });
+
+  it('a printer with no known spool does not repeat', async () => {
+    const runId = await printed(whiskers);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, { filament: null });
+    expect(view(whiskers.id).spool).toBeNull();
+    const cleared = await clearAndRepeat(whiskers, runId);
+    expect(cleared.json().repeats).toEqual([
+      {
+        started: false,
+        printerId: whiskers.id,
+        reasons: ['spool_unknown'],
+        versionId: plate.versionId,
+      },
+    ]);
+    await send('PUT', `/api/printers/${whiskers.id}/filament`, operator, LOADED);
+  });
+
+  it('a plate for several tools never repeats in one tap', async () => {
+    const _runId = await printed(mittens);
+    // Same plate, a version that feeds two tools.
+    const roleId = (await farm.t.parts.get(farm.handle))?.roles[0]?.id ?? '';
+    const two = await farm.t.plates.addVersion(plate.id, {
+      yields: { [farm.handle]: 4 },
+      slots: [
+        { slot: 0, filamentProfileId: farm.pla, grams: 20, feed: 'tool' },
+        { slot: 1, filamentProfileId: farm.pla, grams: 20, feed: 'tool' },
+      ],
+      roles: [{ partId: farm.handle, roleId, slot: 0 }],
+      bedTempC: 60,
+      durationS: 3600,
+    });
+    farm.t.clock.advance(1000);
+    const made = await farm.t.runs.create({
+      printerId: mittens.id,
+      printerName: 'Mittens',
+      versionId: two.id,
+      source: 'manager',
+      startedBy: null,
+      path: null,
+      state: 'starting',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: farm.t.clock.now(),
+    });
+    await farm.t.runs.setState(made.id, 'printing', farm.t.clock.now());
+    await farm.t.runs.setState(made.id, 'ended', farm.t.clock.now(), { outcome: 'complete' });
+    farm.t.clock.advance(1000);
+    await farm.t.farm.clearPlates([mittens.id]);
+    const answer = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
+    expect(answer.statusCode).toBe(200);
+    expect(answer.json()).toMatchObject({ started: false, versionId: two.id });
+    expect(answer.json().reasons).toContain('several_tools');
+    expect(await farm.t.runs.open(mittens.id)).toBeNull();
+  });
+
+  it('a start that failed before printing is not the print to repeat', async () => {
+    const runId = await printed(mittens);
+    await farm.t.farm.clearPlates([mittens.id]);
+    await until('idle', () => view(mittens.id).state === 'idle');
+    farm.t.clock.advance(1000);
+    const newer = await farm.versionAdded(plate.id);
+    const failed = await farm.t.runs.create({
+      printerId: mittens.id,
+      printerName: 'Mittens',
+      versionId: newer,
+      source: 'manager',
+      startedBy: null,
+      path: null,
+      state: 'starting',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: farm.t.clock.now(),
+    });
+    await farm.t.runs.setState(failed.id, 'ended', farm.t.clock.now(), { outcome: 'error' });
+    const again = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
+    expect(again.json()).toMatchObject({ started: true });
+    const run = await repeatPrinting(mittens, again.json().runId);
+    expect(run?.versionId).toBe(plate.versionId);
+    expect(runId).not.toBe(run?.id);
+    await reset(mittens);
+  });
+
+  it('an unexpected error in one repeat does not lose the others', async () => {
+    const errors: unknown[] = [];
+    const [mittensRun, whiskersRun] = [await printed(mittens), await printed(whiskers)];
+    const clearing = new PlateClearing({
+      farm: farm.t.farm,
+      runs: farm.t.runs,
+      onHookError: (error) => errors.push(error),
+      repeats: {
+        afterClear: async (printerId) => {
+          if (printerId === whiskers.id) throw new Error('the cat unplugged it');
+          return { started: true, runId: mittensRun };
+        },
+        notStarted: async (printerId, versionId, reasons) => ({
+          started: false,
+          printerId,
+          reasons,
+          versionId,
+        }),
+      },
+    });
+    const { repeats, views } = await clearing.clear(
+      [
+        { printerId: mittens.id, runId: mittensRun, outcome: 'repeat' },
+        { printerId: whiskers.id, runId: whiskersRun, outcome: 'repeat' },
+      ],
+      null,
+    );
+    expect(repeats).toEqual([
+      { started: true, runId: mittensRun },
+      { started: false, printerId: whiskers.id, reasons: ['start_failed'], versionId: null },
+    ]);
+    expect(errors).toHaveLength(1);
+    expect(views.map((v) => v.state)).toEqual(['idle', 'idle']);
+  });
+
+  it('the repeat route needs prints.start, and so does clear and repeat', async () => {
+    const runId = await printed(whiskers);
+    const noRepeat = await send('POST', `/api/printers/${whiskers.id}/repeat`, clearer);
+    expect(noRepeat.statusCode).toBe(403);
+    // Someone who may clear but not start can clear, and cannot clear and repeat: nothing clears.
+    const noClear = await clearAndRepeat(whiskers, runId, clearer);
+    expect(noClear.statusCode).toBe(403);
+    expect(noClear.json().code).toBe('missing_permission');
+    expect(view(whiskers.id).state).toBe('awaiting_clear');
+    const plain = await send('POST', '/api/printers/plate-cleared', clearer, {
+      printers: [{ id: whiskers.id, runId }],
+    });
+    expect(plain.statusCode).toBe(200);
+    expect(plain.json().repeats).toEqual([]);
+  });
+
+  it('a plate that still waits is not repeated', async () => {
+    await printed(mittens);
+    const answer = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
+    expect(answer.statusCode).toBe(200);
+    expect(answer.json()).toMatchObject({ started: false, reasons: ['not_cleared'] });
+    await reset(mittens);
+  });
+});

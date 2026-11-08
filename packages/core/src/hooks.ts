@@ -7,6 +7,8 @@ import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
 import type { OnMyWay } from './on-my-way.ts';
 import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
+import type { ClearOutcome } from './printing/outcome.ts';
+import type { ServiceAction } from './printing/service-files.ts';
 import type { PresenceChange, Spool } from './scheduler/model.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
@@ -193,7 +195,16 @@ export type NotificationKind =
   /** A print started by hand was refused, timed out or is unclear (M2b spec 9). */
   | 'print_start_failed'
   /** Printers of a distribution did not get the file (M2b spec 9); about the farm, not a printer. */
-  | 'distribution_failed';
+  | 'distribution_failed'
+  /** A run is settled but its rejected parts are not counted yet (M2c); `reason` is empty. */
+  | 'run_needs_details'
+  /**
+   * A repeat of the last print did not start (M2c spec 6). `reason` lists why as codes joined by
+   * commas, such as `needs_check,may_run_short`: a start refusal, `needs_check`, `not_cleared`,
+   * `print_blocked`, `power_busy`, `spool_unknown`, `several_tools`, a spool warning (`not_linked`,
+   * `colour_refused`, `may_run_short`), `no_version` or `start_failed`.
+   */
+  | 'repeat_not_started';
 
 /** What a notification about the clearing hold says (spec 4.2.15). */
 export interface HoldNotice {
@@ -351,13 +362,37 @@ export interface FarmHooks {
    * scheduler's loop listens for it.
    */
   orderChanged: AsyncParallelHook<[{ orderId: string }]>;
+  /**
+   * A queue changed: created, renamed, given another parts order or customer, moved in the priority
+   * order, removed, or the printers that serve it changed (M2c spec 3.4). Clients read the queues again.
+   */
+  queueChanged: AsyncParallelHook<[{ queueId: string }]>;
   /** Stock of a part changed: a lot of it was made, moved or corrected (M2a spec 6). */
   stockChanged: AsyncParallelHook<[{ partId: string }]>;
   /**
-   * People cleared the plates of these printers, which were not cleared before; `by` is the
-   * account that did it, null when it is not known. Runs that ended settle on it (M2b R13).
+   * People cleared the plates of these printers, which were not cleared before, each with what
+   * they said of its parts and, when the person saw one, the run waiting on it (`runId`, M2c R3);
+   * `by` is the account that did it, null when it is not known. A print
+   * started from the printer on a plate that waited raises it too, with `good` and no account. Runs
+   * that ended settle on it (M2b R13, M2c spec 9.2).
    */
-  plateCleared: AsyncParallelHook<[{ printerIds: string[]; by: string | null }]>;
+  plateCleared: AsyncParallelHook<
+    [
+      {
+        printers: Array<{ id: string; outcome: ClearOutcome; runId?: string }>;
+        by: string | null;
+      },
+    ]
+  >;
+  /**
+   * A printer reported a service action: a service file started printing or a macro said so on the
+   * console (M2c ruling R9, R10). `by` is the account behind it, null when it is not known.
+   */
+  serviceAction: AsyncParallelHook<
+    [{ printerId: string; action: ServiceAction; by: string | null }]
+  >;
+  /** A print that nobody started from the manager was recognised and given a run (M2c). */
+  externalPrintAdopted: AsyncParallelHook<[{ runId: string; printerId: string }]>;
   /**
    * A print run changed its state or its spools (M2b spec 10); carries its id and printer, and how far
    * its file got while it uploads.
@@ -431,8 +466,11 @@ export function createFarmHooks(): FarmHooks {
     lightChanged: new AsyncParallelHook(['change']),
     spoolmanChanged: new AsyncParallelHook(['change']),
     orderChanged: new AsyncParallelHook(['change']),
+    queueChanged: new AsyncParallelHook(['change']),
     stockChanged: new AsyncParallelHook(['change']),
     plateCleared: new AsyncParallelHook(['change']),
+    serviceAction: new AsyncParallelHook(['change']),
+    externalPrintAdopted: new AsyncParallelHook(['change']),
     runChanged: new AsyncParallelHook(['change']),
     printAnnounced: new AsyncParallelHook(['announcement']),
     uploadChanged: new AsyncParallelHook(['change']),

@@ -48,6 +48,16 @@ async function printing(printerId: string, sim: MoonrakerSim): Promise<string> {
   return runId;
 }
 
+/** How many stock movements a run wrote: none while no part of it landed. */
+async function landedBy(runId: string): Promise<number> {
+  const rows = await farm.t.database.db
+    .selectFrom('stock_movements')
+    .select('id')
+    .where('run_id', '=', runId)
+    .execute();
+  return rows.length;
+}
+
 const stopped = (sim: MoonrakerSim) =>
   sim.received.filter(({ method }) => method === 'printer.emergency_stop').length;
 
@@ -86,7 +96,28 @@ describe('POST /api/printers/:id/emergency-stop', { timeout: 20_000 }, () => {
     });
     expect(view(id).needsCheck).toEqual({ reason: 'emergency_stop' });
     await until('the shutdown', () => view(id).snapshot.klippy === 'shutdown');
+    // The clear token covers a failed run: it waits for the plate to be cleared and no part lands.
+    const waiting = await farm.t.runs.unsettled(id);
+    expect(waiting.map((run) => run.id)).toEqual([runId]);
+    expect(waiting[0]).toMatchObject({ outcome: 'error', settledAt: null });
+    expect(await landedBy(runId)).toBe(0);
+
+    // Klipper restarts with the print gone (an abort), so the plate holds what was printed so far.
+    sim.setKlippy('ready');
+    await until('the plate to wait', () => view(id).state === 'awaiting_clear');
+
+    const cleared = await farm.t.app.inject({
+      method: 'POST',
+      url: '/api/printers/plate-cleared',
+      cookies: { pb_session: operator },
+      payload: { printers: [{ id, runId }] },
+    });
+    expect(cleared.statusCode).toBe(200);
+    // The clear settles the failed run with nothing, and the check the printer waits for stays.
     expect(await farm.t.runs.unsettled(id)).toEqual([]);
+    expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
+    expect(await landedBy(runId)).toBe(0);
+    expect(view(id).needsCheck).toEqual({ reason: 'emergency_stop' });
   });
 
   it('records who pressed it in the printer log', async () => {

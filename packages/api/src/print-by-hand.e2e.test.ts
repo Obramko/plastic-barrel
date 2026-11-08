@@ -126,7 +126,7 @@ describe('printing by hand', () => {
 
     // The plate is cleared and four handles land in batch 1.
     await until('the plate to wait', () => t.farm.view(luna)?.state === 'awaiting_clear');
-    await send('POST', '/api/printers/plate-cleared', operator, { ids: [luna] });
+    await send('POST', '/api/printers/plate-cleared', operator, { printers: [{ id: luna }] });
     await until('the parts', async () => {
       const lots = await t.stock.lots({ batchId });
       return lots.reduce((sum, lot) => sum + lot.count, 0) === 4;
@@ -164,7 +164,7 @@ describe('printing by hand', () => {
     sim.finishPrint('complete');
     await until('the end', async () => (await t.runs.get(onceId))?.outcome === 'complete');
     await until('the plate to wait', () => t.farm.view(luna)?.state === 'awaiting_clear');
-    await send('POST', '/api/printers/plate-cleared', operator, { ids: [luna] });
+    await send('POST', '/api/printers/plate-cleared', operator, { printers: [{ id: luna }] });
     await until('the settling', async () => (await t.runs.get(onceId))?.settledAt !== null);
     const lots = await t.stock.lots({ batchId });
     expect(lots.reduce((sum, lot) => sum + lot.count, 0)).toBe(4);

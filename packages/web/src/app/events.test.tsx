@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DETAILS_COUNT_KEY, DETAILS_KEY } from '../features/printing/queries.ts';
 import { REPACK_KEY } from '../features/settings/repackQuery.ts';
 import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
 import type { PrinterView, VisitResponse } from './api.ts';
@@ -342,6 +343,30 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
     // A stock change is not a notification.
     expect(queryClient.getQueryState(['notifications'])).toBeUndefined();
+  });
+
+  it('makes the queues stale when a queue changes', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(['queues'], []);
+    queryClient.setQueryData(['parts'], []);
+    act(() => sockets[0]?.send({ type: 'queue_changed', queueId: 'queue-1' }));
+    expect(queryClient.getQueryState(['queues'])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
+    // A queue change is not a notification.
+    expect(queryClient.getQueryState(['notifications'])).toBeUndefined();
+  });
+
+  it('makes the runs that need details and their count stale when a run changes', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(DETAILS_KEY, []);
+    queryClient.setQueryData(DETAILS_COUNT_KEY, { count: 0 });
+    queryClient.setQueryData(['parts'], []);
+    act(() => sockets[0]?.send({ type: 'run_changed', runId: 'run-1', printerId: 'printer-1' }));
+    expect(queryClient.getQueryState(DETAILS_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(DETAILS_COUNT_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
   });
 
   it('makes the lights of the printers a light serves stale, and no others', () => {

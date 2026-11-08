@@ -7,7 +7,13 @@ import {
   ordersByClaim,
   type RunningWork,
 } from '@plastic-barrel/core';
-import type { OrderBookStore, PlateRepository, StockRepository, Touched } from '@plastic-barrel/db';
+import type {
+  OrderBookStore,
+  PlateRepository,
+  PrintRunRepository,
+  StockRepository,
+  Touched,
+} from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
@@ -46,6 +52,7 @@ const LineSchema = Type.Object({
 
 export interface StockRouteDeps {
   stock: StockRepository;
+  runs: PrintRunRepository;
   plates: PlateRepository;
   hooks: FarmHooks;
   running: RunningWork;
@@ -302,17 +309,29 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
       schema: {
         tags,
         description:
-          'Takes parts of a run back, as for a reject (plan R15): newest first, never boxed parts.',
+          'Takes parts of a run back, as for a reject (plan R15): newest first, never boxed parts. 409 `run_has_outcome` for a settled run: change its rejects instead (`PUT /api/print-runs/{id}/rejects`), which keeps the run and the stock in step.',
         body: Type.Object({
           runId: Type.String({ format: 'uuid' }),
           partId: Type.String({ format: 'uuid' }),
           count: Type.Integer({ minimum: 1, maximum: 100_000 }),
         }),
-        response: { 200: Touched },
+        response: { 200: Touched, 409: ErrorBody },
       },
     },
-    async (request, reply) =>
-      written(reply, 200, () => deps.stock.takeBack(request.body, actorOf(request))),
+    async (request, reply) => {
+      const run = await deps.runs.get(request.body.runId);
+      if (run?.settledAt != null) {
+        return reply
+          .code(409)
+          .send(
+            fail(
+              'run_has_outcome',
+              'The run is settled: change its rejects instead of taking its parts back',
+            ),
+          );
+      }
+      return written(reply, 200, () => deps.stock.takeBack(request.body, actorOf(request)));
+    },
   );
 
   api.post(

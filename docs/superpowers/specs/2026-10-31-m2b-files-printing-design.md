@@ -849,7 +849,8 @@ regenerated with them.
 - Service files ("Plate cleared", "Spool replaced", {4.2.8}) go to printers through M2b's upload, at a
   fixed path in the root, and are recorded in `printer_files` so they are never taken for external
   prints.
-- "Repeat" ({4.2.10}) is a start of the same version through 5.7 with an empty allocation (M2a 9.2).
+- "Repeat" ({4.2.10}) is a start of the same version through 5.7. M2c 6.1 gives it the allocation of a manual
+  start instead of the empty one M2a 9.2 planned.
 - Reconciliation ({4.7}) finds runs by Moonraker job id and path, closes those that ended while the
   manager was away, and adopts a running print as a `printer` or `external` run (4.4).
 - Queues decide which printers the scheduler uses. A manual start ignores queues: any printer of the

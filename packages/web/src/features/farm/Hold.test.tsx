@@ -6,7 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { ClearingHold, Me, PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { fakeFetch, me, printer, TEST_NOW, visitPlan, visitResponse } from '../../test/fixtures.ts';
+import {
+  fakeFetch,
+  me,
+  pressWhenEnabled,
+  printer,
+  TEST_NOW,
+  visitPlan,
+  visitResponse,
+} from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -90,18 +98,23 @@ function serve(
       return { status: 200, body: { hold } };
     }
     if (path === '/api/printers/plate-cleared' && method === 'POST') {
-      const { ids } = body as { ids: string[] };
+      const ids = (body as { printers: Array<{ id: string }> }).printers.map(({ id }) => id);
       return {
         status: 200,
-        body: printers
-          .filter((p) => ids.includes(p.id))
-          .map((p) => ({ ...p, state: 'idle', waitingSince: null })),
+        body: {
+          printers: printers
+            .filter((p) => ids.includes(p.id))
+            .map((p) => ({ ...p, state: 'idle', waitingSince: null })),
+          repeats: [],
+        },
       };
     }
     if (path === '/api/hold' && method === 'DELETE') {
       hold = null;
       return { status: 204 };
     }
+    // The runs the plates wait on: none, so a clear names no run.
+    if (path === '/api/print-runs') return { status: 200, body: [] };
     return { status: 404, body: { error: 'Not found' } };
   });
 }
@@ -143,7 +156,8 @@ describe('clearing hold (spec 4.2.15)', () => {
     renderApp(serve(operator, [felix, socks], { hold: visitors, onHold: true }));
     const why = await screen.findByText(/Leave the prints on the beds: 2 printers wait/);
     const cleared = screen.getByRole('button', { name: 'Mark Felix as cleared' });
-    expect(cleared).toBeEnabled();
+    // Enabled once the runs the plates wait on are read, which a clear needs to name them.
+    await waitFor(() => expect(cleared).toBeEnabled());
     expect(cleared).toHaveAccessibleDescription(
       'Clearing on hold until 23:55: visitors on site. Leave the prints on the beds: 2 printers wait until the hold ends.',
     );
@@ -156,7 +170,9 @@ describe('clearing hold (spec 4.2.15)', () => {
     const fetch = serve(operator, [felix, socks], { hold: visitors });
     renderApp(fetch);
     await screen.findByText(/Leave the prints on the beds/);
-    await user.click(screen.getByRole('button', { name: 'Mark Felix as cleared' }));
+    const cleared = screen.getByRole('button', { name: 'Mark Felix as cleared' });
+    await waitFor(() => expect(cleared).toBeEnabled());
+    await user.click(cleared);
     const dialog = await screen.findByRole('dialog', {
       name: 'Mark the plate as already cleared?',
     });
@@ -167,7 +183,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(
       fetch.calls.filter((call) => call.path === '/api/printers/plate-cleared').map((c) => c.body),
-    ).toEqual([{ ids: [felix.id] }]);
+    ).toEqual([{ printers: [{ id: felix.id }] }]);
   });
 
   it('adds no second full stop after a note that ends with one', async () => {
@@ -178,7 +194,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     expect(why).toHaveTextContent(
       'Clearing on hold until 23:55: visitors on site. Leave the print on the bed:',
     );
-    await user.click(screen.getByRole('button', { name: 'Mark Felix as cleared' }));
+    await pressWhenEnabled(user, screen.getByRole('button', { name: 'Mark Felix as cleared' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Mark the plate as already cleared?',
     });
@@ -203,7 +219,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     const fetch = serve(operator, [felix], { hold: visitors });
     renderApp(fetch);
     await screen.findByText(/Leave the print on the bed/);
-    await user.click(screen.getByRole('button', { name: 'Mark Felix as cleared' }));
+    await pressWhenEnabled(user, screen.getByRole('button', { name: 'Mark Felix as cleared' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Mark the plate as already cleared?',
     });
@@ -217,7 +233,10 @@ describe('clearing hold (spec 4.2.15)', () => {
     const user = userEvent.setup();
     const fetch = serve(operator, [felix]);
     renderApp(fetch);
-    await user.click(await screen.findByRole('button', { name: 'Mark Felix as cleared' }));
+    await pressWhenEnabled(
+      user,
+      await screen.findByRole('button', { name: 'Mark Felix as cleared' }),
+    );
     await waitFor(() =>
       expect(fetch.calls.some((call) => call.path === '/api/printers/plate-cleared')).toBe(true),
     );
@@ -257,7 +276,7 @@ describe('clearing hold (spec 4.2.15)', () => {
         fetch.calls
           .filter((call) => call.path === '/api/printers/plate-cleared')
           .map((c) => c.body),
-      ).toEqual([{ ids: [felix.id] }]),
+      ).toEqual([{ printers: [{ id: felix.id }] }]),
     );
   });
 

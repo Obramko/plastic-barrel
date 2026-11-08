@@ -91,6 +91,13 @@ const DEFAULTS = {
   fileBackendGcode: 'disk',
   gcodeCompress: 'on',
   gcodeCompressLevel: 3,
+  serviceFileCleared: 'off',
+  serviceFileAllRejected: 'off',
+  serviceFileSomeRejected: 'off',
+  serviceFileRepeat: 'off',
+  serviceFileSpoolReplaced: 'off',
+  serviceThumbnails: '32x32/PNG,300x300/PNG',
+  serviceThumbnailStyle: 'coloured',
 };
 /** What applies to a person also has the settings only a person or a printer holds. */
 const EFFECTIVE_DEFAULTS = {

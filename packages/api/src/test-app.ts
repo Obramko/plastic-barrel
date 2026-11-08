@@ -43,6 +43,7 @@ import {
   PrinterRepository,
   PrintRunRepository,
   ProductRepository,
+  QueueRepository,
   ScheduleRepository,
   SettingsRepository,
   SlicerEndpointRepository,
@@ -59,6 +60,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
+import type { PlateClearing } from './clearing.ts';
 import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import type { PrinterStarts } from './print-start.ts';
@@ -95,6 +97,7 @@ export interface TestApp {
   slicerEndpoints: SlicerEndpointRepository;
   bookStore: OrderBookStore;
   orders: OrderRepository;
+  queues: QueueRepository;
   stock: StockRepository;
   externalServices: ExternalServiceRepository;
   colours: ColourRepository;
@@ -105,6 +108,8 @@ export interface TestApp {
   readonly lightService: LightService;
   /** The running print starts, to start a print without going through a route. */
   readonly printStarts: PrinterStarts;
+  /** The running plate clearing, to clear as a printer or a bot does, without a route. */
+  readonly clearing: PlateClearing;
   /** The app's own distributions and file service. */
   readonly distributionService: PrinterDistributions;
   readonly printerFileService: PrinterFileService;
@@ -180,6 +185,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const slicerEndpoints = new SlicerEndpointRepository(database.db);
   const bookStore = new OrderBookStore(database.db, { clock, running: runs.toRunningWork() });
   const orders = new OrderRepository(database.db, bookStore);
+  const queues = new QueueRepository(database.db);
   const stock = new StockRepository(database.db, bookStore);
   const externalServices = new ExternalServiceRepository(database.db);
   const colours = new ColourRepository(database.db);
@@ -187,6 +193,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
   let printStarts: PrinterStarts | null = null;
+  let clearing: PlateClearing | null = null;
   let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
@@ -247,6 +254,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     slicerEndpoints,
     bookStore,
     orders,
+    queues,
     stock,
     externalServices,
     colours,
@@ -257,6 +265,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     },
     onPrintStarts: (service) => {
       printStarts = service;
+    },
+    onClearing: (service) => {
+      clearing = service;
     },
     onLights: (service) => {
       lightService = service;
@@ -304,6 +315,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     slicerEndpoints,
     bookStore,
     orders,
+    queues,
     stock,
     externalServices,
     colours,
@@ -316,6 +328,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     get printerFileService(): PrinterFileService {
       if (running === null) throw new Error('The distributions have not started');
       return running.files;
+    },
+    get clearing(): PlateClearing {
+      if (clearing === null) throw new Error('The plate clearing has not started');
+      return clearing;
     },
     get printStarts(): PrinterStarts {
       if (printStarts === null) throw new Error('The print starts have not started');

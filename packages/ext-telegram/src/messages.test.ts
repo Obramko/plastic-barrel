@@ -110,6 +110,40 @@ describe('notificationLine', () => {
     expect(notificationLine('en', 'print_finished', 'Socks')).toBe('Socks: print finished');
   });
 
+  it('words the run and repeat notifications in both languages', () => {
+    expect(notificationLine('en', 'run_needs_details', 'Mittens')).toBe(
+      'Mittens: say how many parts were rejected',
+    );
+    expect(notificationLine('uk', 'run_needs_details', 'Mittens')).toBe(
+      'Mittens: вкажіть, скільки деталей у браку',
+    );
+    expect(notificationLine('en', 'repeat_not_started', 'Luna')).toBe(
+      'Luna: the repeat did not start',
+    );
+    expect(notificationLine('uk', 'repeat_not_started', 'Luna')).toBe(
+      'Luna: повтор друку не почався',
+    );
+  });
+
+  it('gives the reasons a repeat did not start, in both languages', () => {
+    expect(notificationLine('en', 'repeat_not_started', 'Luna', 'needs_check,may_run_short')).toBe(
+      'Luna: the repeat did not start: the printer needs a check, the spool may run short',
+    );
+    expect(
+      notificationLine('uk', 'repeat_not_started', 'Luna', 'print_blocked,may_run_short'),
+    ).toBe('Luna: повтор друку не почався: діє блокування друку, котушки може не вистачити');
+    expect(notificationLine('uk', 'repeat_not_started', 'Luna', 'spool_unknown')).toBe(
+      'Luna: повтор друку не почався: невідомо, який філамент завантажено в принтер',
+    );
+    expect(notificationLine('en', 'repeat_not_started', 'Luna', 'several_tools,no_version')).toBe(
+      'Luna: the repeat did not start: the plate prints with several tools, so the spools are picked in the start dialog, the last print has no plate version to repeat',
+    );
+    // A code from a newer server is left out, and with no known code the plain line stands.
+    expect(notificationLine('en', 'repeat_not_started', 'Luna', 'cat_on_the_bed')).toBe(
+      'Luna: the repeat did not start',
+    );
+  });
+
   it('gives the bed numbers of a warning, in both languages', () => {
     const controlled = { kind: 'controlled', deviationMm: 0.67, limitMm: 0.5 } as const;
     const quick = { kind: 'quick', deviationMm: 1.2, limitMm: 1 } as const;
@@ -232,6 +266,7 @@ describe('closedSuffix', () => {
         'print_ended',
         'printer_removed',
         'printer_archived',
+        'details_entered',
       ].map((reason) => [closedSuffix('en', reason), closedSuffix('uk', reason)]),
     ).toEqual([
       ['✓ plate cleared', '✓ друк знято'],
@@ -244,6 +279,7 @@ describe('closedSuffix', () => {
       ['✓ print ended', '✓ друк закінчився'],
       ['✓ printer removed', '✓ принтер вилучено'],
       ['✓ printer archived', '✓ принтер в архіві'],
+      ['✓ numbers entered', '✓ числа внесено'],
     ]);
   });
 

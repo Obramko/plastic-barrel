@@ -1,3 +1,5 @@
+import { waitFor } from '@testing-library/react';
+import type userEvent from '@testing-library/user-event';
 import type {
   Me,
   Notification,
@@ -378,4 +380,19 @@ export function lightLevels(
   answer: 'model' | 'profile' | 'printer' = 'model',
 ) {
   return levelsOf(LIGHT_DEFAULTS, levels, answer);
+}
+
+/**
+ * Clicks a button once it is enabled. "Cleared" stays disabled until the runs the plates wait on are
+ * read, since a clear that names no run would skip the server's check that the plate is the one
+ * the person saw.
+ */
+export async function pressWhenEnabled(
+  user: ReturnType<typeof userEvent.setup>,
+  button: HTMLElement,
+): Promise<void> {
+  await waitFor(() => {
+    if (button.hasAttribute('disabled')) throw new Error('the button is still disabled');
+  });
+  await user.click(button);
 }
