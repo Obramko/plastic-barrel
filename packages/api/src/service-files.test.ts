@@ -228,6 +228,19 @@ describe('putting the service files on a printer', () => {
     expect(ROOT_FILES(whiskers)).toEqual([]);
   });
 
+  it('the printer’s file list leaves the service files out', async () => {
+    mittens.sim.files.put('Notes.gcode', new Uint8Array(3));
+    await switchFile(mittens, 'serviceFileCleared', 'on');
+    await until('the record', async () =>
+      (await farm.t.printerFiles.forPrinter(mittens.id)).some(
+        (file) => file.path === 'Cleared.gcode' && file.serviceAction === 'cleared',
+      ),
+    );
+    const folder = await send('GET', `/api/printers/${mittens.id}/gcode-files`);
+    expect(folder.statusCode).toBe(200);
+    expect(folder.json().files.map((file: { path: string }) => file.path)).toEqual(['Notes.gcode']);
+  });
+
   it('turning it off removes only the manager’s file', async () => {
     mittens.sim.files.put('Notes.gcode', new Uint8Array(3));
     await switchFile(mittens, 'serviceFileCleared', 'on');

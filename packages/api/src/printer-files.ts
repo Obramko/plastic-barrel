@@ -583,23 +583,29 @@ export class PrinterFileService {
     ]);
     const wanted = new Map(misplaced.map((file) => [file.path, file.wanted]));
     const byPath = new Map(records.map((record) => [record.path, record]));
+    // The manager's service files are no one's print (M2c spec 5.1): a list to print from leaves them out.
+    const service = new Set(
+      records.flatMap((record) => (record.serviceAction == null ? [] : [record.path])),
+    );
     const managed = (folder: string) =>
       prefix !== '' && (folder === prefix || folder.startsWith(`${prefix}/`));
     const files = await Promise.all(
-      listed.files.map(async (file) => {
-        const known = byPath.get(file.path);
-        const record = known !== undefined && sameEntry(known, file) ? known : null;
-        const { thumbnailPath, modifiedAt, ...rest } = file;
-        return {
-          ...rest,
-          name: file.path.slice(file.path.lastIndexOf('/') + 1),
-          modifiedAt: modifiedAt.toISOString(),
-          recorded: record === null ? null : await this.#known(record),
-          adopted: record?.origin === 'adopted',
-          wanted: record === null ? null : (wanted.get(file.path) ?? null),
-          thumbnailUrl: thumbnailPath === null ? null : thumbnailUrl(printerId, file),
-        };
-      }),
+      listed.files
+        .filter((file) => !service.has(file.path))
+        .map(async (file) => {
+          const known = byPath.get(file.path);
+          const record = known !== undefined && sameEntry(known, file) ? known : null;
+          const { thumbnailPath, modifiedAt, ...rest } = file;
+          return {
+            ...rest,
+            name: file.path.slice(file.path.lastIndexOf('/') + 1),
+            modifiedAt: modifiedAt.toISOString(),
+            recorded: record === null ? null : await this.#known(record),
+            adopted: record?.origin === 'adopted',
+            wanted: record === null ? null : (wanted.get(file.path) ?? null),
+            thumbnailUrl: thumbnailPath === null ? null : thumbnailUrl(printerId, file),
+          };
+        }),
     );
     return {
       dir,
