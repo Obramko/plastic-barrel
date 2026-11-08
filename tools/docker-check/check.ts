@@ -142,7 +142,10 @@ async function optionalServicesWaitForAProfile(): Promise<void> {
   );
 }
 
-/** A farm that pulls a built image names its repository; the tag stays PB_IMAGE_TAG. */
+/**
+ * A farm that pulls built images names their repository; the tag stays PB_IMAGE_TAG. nginx has an
+ * image of its own next to it, with `-nginx` added to the name.
+ */
 async function imageCanComeFromARegistry(): Promise<void> {
   const { stdout } = compose(['config', '--images'], ['--profile', 'telegram'], {
     PB_IMAGE: 'registry.example.cat/cat-farm/plastic-barrel',
@@ -150,13 +153,35 @@ async function imageCanComeFromARegistry(): Promise<void> {
   const ours = stdout
     .trim()
     .split('\n')
-    .filter((image) => image.includes('plastic-barrel'));
-  expect(
-    ours.length === 2 &&
-      ours.every((image) => image === 'registry.example.cat/cat-farm/plastic-barrel:check'),
-    'app and telegram from registry.example.cat/cat-farm/plastic-barrel:check',
-    stdout,
+    .filter((image) => image.includes('plastic-barrel'))
+    .sort()
+    .join(' ');
+  const expected = [
+    'registry.example.cat/cat-farm/plastic-barrel-nginx:check',
+    'registry.example.cat/cat-farm/plastic-barrel:check',
+    'registry.example.cat/cat-farm/plastic-barrel:check',
+  ]
+    .sort()
+    .join(' ');
+  expect(ours === expected, expected, stdout);
+}
+
+/**
+ * A stack that a tool deploys from its own copy of the repository, such as Portainer, cannot mount
+ * a file of that copy: the host has no such path. So no service mounts a file from the host.
+ */
+async function noServiceMountsAHostFile(): Promise<void> {
+  const { stdout } = compose(
+    ['config', '--format', 'json'],
+    ['--profile', 'telegram', '--profile', 'cloudflared'],
   );
+  const { services } = JSON.parse(stdout) as {
+    services: Record<string, { volumes?: Array<{ type: string; source?: string }> }>;
+  };
+  const binds = Object.entries(services).flatMap(([name, { volumes }]) =>
+    (volumes ?? []).filter((v) => v.type === 'bind').map((v) => `${name}: ${v.source}`),
+  );
+  expect(binds.length === 0, 'no bind mounts', binds.join(', '));
 }
 
 async function logsHaveALimit(): Promise<void> {
@@ -380,6 +405,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ["the image tag is not a farm's", imageIsItsOwn],
   ['optional services wait for a profile', optionalServicesWaitForAProfile],
   ['the image can come from a registry', imageCanComeFromARegistry],
+  ['no service mounts a file from the host', noServiceMountsAHostFile],
   ['every service limits its logs', logsHaveALimit],
   ['stack builds and starts', stackStarts],
   ['health answers through nginx', healthAnswers],

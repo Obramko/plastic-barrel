@@ -67,8 +67,8 @@ still missing answers `file_missing` (410) until someone uploads it again.
 ## nginx
 
 The repository ships the configuration for nginx in front of the server:
-[`deploy/nginx/plastic-barrel.conf`](../../deploy/nginx/plastic-barrel.conf). `docker-compose.yml` mounts it
-and sets `PB_FILES_ACCEL_PREFIX=/_files/`. The prefix is the `location` path, and the `alias` points that
+[`deploy/nginx/plastic-barrel.conf`](../../deploy/nginx/plastic-barrel.conf). The nginx image of
+`docker-compose.yml` has it built in, and the compose file sets `PB_FILES_ACCEL_PREFIX=/_files/`. The prefix is the `location` path, and the `alias` points that
 path at `blobs/`. The server answers a request with a header such as
 `X-Accel-Redirect: /_files/ab/cd/<sha256>`, which nginx maps to `/data/files/blobs/ab/cd/<sha256>`.
 

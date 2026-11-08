@@ -17,15 +17,17 @@ The compose project is `plastic-barrel-farm`. Two named volumes hold the data:
 `plastic-barrel-farm_db` for the database and `plastic-barrel-farm_files` for stored files. `docker volume ls`
 shows them.
 
-Compose builds the image on the machine that runs it and tags it `plastic-barrel:local`. The `Dockerfile`
+Compose builds two images on the machine that runs it: `plastic-barrel:local` for the server and the bot, and
+`plastic-barrel-nginx:local`, nginx with `deploy/nginx/plastic-barrel.conf` built in, so the stack mounts no
+file from the host. The `Dockerfile`
 names no architecture, and every base image exists for `linux/amd64` and `linux/arm64` (a Raspberry Pi with
 a 64-bit system). Runtime dependencies have no native code. So far the image has been built and checked
 on `linux/amd64` only. [Running a farm on a Raspberry Pi](raspberry-pi.md) has the advice for one.
 
-To run an image built on another machine, push it to a registry and set `PB_IMAGE` to its repository and
-`PB_IMAGE_TAG` to its tag, for example `ghcr.io/cat-farm/plastic-barrel` and `2026-11-09`. Compose then
-pulls the image and builds it only when the registry has no such tag. A private registry needs
-`docker login` on the machine that pulls.
+To run images built on another machine, push both to a registry and set `PB_IMAGE` to the repository of the
+first and `PB_IMAGE_TAG` to their tag, for example `ghcr.io/cat-farm/plastic-barrel` and `2026-11-09`. The
+nginx image is then `ghcr.io/cat-farm/plastic-barrel-nginx:2026-11-09`. Compose pulls them and builds one only
+when the registry has no such tag. A private registry needs `docker login` on the machine that pulls.
 
 The optional services wait for their profiles. Turn them on in `.env` with a comma-separated list, such as
 `COMPOSE_PROFILES=telegram,cloudflared`.
@@ -68,7 +70,7 @@ that only mDNS resolves, such as `scratching-post.local`, do not resolve inside 
 ## HTTPS
 
 nginx serves plain HTTP. For HTTPS, put a tunnel or a proxy with TLS in front of it, or add a TLS block to
-`deploy/nginx/plastic-barrel.conf` and publish that port. Either way, set `PB_COOKIE_SECURE=true` in `.env`.
+`deploy/nginx/plastic-barrel.conf`, rebuild and publish that port. Either way, set `PB_COOKIE_SECURE=true` in `.env`.
 
 A proxy in front must pass the `Host` header as the browser sent it and must let WebSocket connections
 through: the event stream refuses a browser whose `Origin` does not match `Host`. It must also take uploads
@@ -196,13 +198,13 @@ Take a backup, then:
 
 ```sh
 git pull
-docker compose pull db nginx
-docker compose up -d --build --wait
-docker compose up -d --force-recreate --wait nginx
+docker compose pull db
+docker compose build --pull
+docker compose up -d --wait
 ```
 
-Migrations run when the server starts. The last command is what makes nginx read a changed
-`deploy/nginx/plastic-barrel.conf`: a running container keeps the file it started with.
+Migrations run when the server starts. `--pull` takes the newest base images, nginx's among them, and a
+changed `deploy/nginx/plastic-barrel.conf` comes with the nginx image.
 
 With an image from a registry, set `PB_IMAGE_TAG` to the new tag, then run `docker compose pull` and
 `docker compose up -d --wait` in place of the build.
@@ -212,9 +214,10 @@ With an image from a registry, set `PB_IMAGE_TAG` to the new tag, then run `dock
 Portainer runs the file as a stack on a standalone Docker host. Swarm is not supported: `docker stack deploy`
 knows no profiles and no `depends_on` conditions.
 
-- Create the stack from the Git repository, not from the web editor. nginx mounts
-  `deploy/nginx/plastic-barrel.conf` from the repository, and a stack pasted into the editor has no such file.
-  A private repository needs a token with read access.
+- From the Git repository, Portainer can build both images itself. A private repository needs a token with
+  read access. Portainer cannot mount files of its copy of the repository, so the stack mounts none.
+- A stack pasted into the web editor has no repository to build from, so it needs both images in a registry
+  and `PB_IMAGE` set.
 - Put the variables of `.env` in the stack's environment variables, `COMPOSE_PROFILES` among them.
 - For an image from a registry, add the registry under Registries.
 
