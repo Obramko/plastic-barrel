@@ -100,30 +100,67 @@ Compose reads the override file by itself.
 
 ## Backups
 
-Dump the database first, then copy the files volume, and keep `.env` with them:
+The backup command writes the database and the stored files into one archive. The server keeps running:
 
 ```sh
-docker compose exec -T db pg_dump -U plastic_barrel --format=custom plastic_barrel > plastic-barrel.dump
-docker run --rm -v plastic-barrel-farm_files:/data/files:ro -v "$PWD":/backup alpine \
-  tar -C /data/files -czf /backup/files.tar.gz --exclude=./tmp .
+docker compose run --rm -T app node packages/api/src/backup.ts backup - > plastic-barrel.tar
 ```
 
-The order matters: see [Backups](file-storage.md#backups) in the file storage guide.
+`-` sends the archive to standard output. To write it to a path instead, mount a folder:
+
+```sh
+docker compose run --rm -v "$PWD":/backup app node packages/api/src/backup.ts backup /backup/plastic-barrel.tar
+```
+
+The image runs as the `node` user (uid 1000), so the mounted folder must be writable by uid 1000; the form with
+`-` works in any folder. The command refuses a path that exists. Keep `.env` with the archive. The archive does not hold `PB_SECRET_KEY`,
+and printer keys and other secrets in it stay encrypted with that key. What is in the archive is described in
+`docs/superpowers/specs/2026-11-08-backup-restore-design.md`.
 
 ## Restoring, or moving to another machine
 
-Restore into a stack that has never started `app`. A first start creates its own database and its own
-volume marker, and the server then refuses the restored files.
+`restore` loads an archive into an empty farm. Empty means either `app` has never started, or the farm has only
+been through a first start: no printers, no stored files, no catalog and at most the bootstrap admin. It refuses
+a farm that holds data, an archive made by a newer build, and a `PB_SECRET_KEY` other than the one the archive
+was made with. It also refuses while the server is connected to the database.
 
-Get the code and put your `.env`, `plastic-barrel.dump` and `files.tar.gz` in its folder, then:
+Get the code and put the archive and your `.env` in its folder. A new `.env` works too, as long as
+`PB_SECRET_KEY` is copied from the old one. Then:
 
 ```sh
+docker compose build
 docker compose up -d --wait db
-docker compose exec -T db pg_restore -U plastic_barrel -d plastic_barrel < plastic-barrel.dump
-docker run --rm -v plastic-barrel-farm_files:/data/files -v "$PWD":/backup alpine \
-  tar -C /data/files -xzf /backup/files.tar.gz
-docker compose up -d --build --wait
+docker compose stop app
+docker compose run --rm -T app node packages/api/src/backup.ts restore - < plastic-barrel.tar
+docker compose up -d --wait
 ```
+
+`docker compose stop app` matters only when `app` has been started; otherwise it does nothing. Migrations newer
+than the archive run when the server starts.
+
+## Backing up a farm that runs from source
+
+From a checkout, with the server's env file:
+
+```sh
+node --env-file=.local-data/server.env packages/api/src/backup.ts backup plastic-barrel.tar
+```
+
+That needs `pg_dump` and `pg_restore` of PostgreSQL 18 or newer on `PATH` (the `postgresql-client-18` package
+from the PostgreSQL apt repository). Without them, run the command through the image. On Linux, the host
+network lets `127.0.0.1` in `DATABASE_URL` reach a database on the host. Mount the files folder under the same
+path as `PB_FILES_DIR`:
+
+```sh
+docker build -t plastic-barrel:local .
+docker run --rm --network host --user "$(id -u):$(id -g)" --env-file .local-data/server.env \
+  -v /srv/cat-farm/files:/srv/cat-farm/files:ro \
+  plastic-barrel:local node packages/api/src/backup.ts backup - > plastic-barrel.tar
+```
+
+Put `/srv/cat-farm/files` in place of the `PB_FILES_DIR` of your env file. `docker run --env-file` takes values as
+they are written, so values in the file need no quotes. Restoring works the same way: `restore -` with
+`< plastic-barrel.tar`, the mount without `:ro`, and the server stopped.
 
 ## Upgrading
 

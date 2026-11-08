@@ -289,6 +289,30 @@ async function dataSurvivesARestart(): Promise<void> {
 }
 
 /**
+ * The backup command of the image: an archive of the running farm, restored into a second, empty
+ * database and files folder of the same stack, then read back with the account and the picture.
+ */
+async function backupRestores(): Promise<void> {
+  const query = (sqlText: string) =>
+    `node --input-type=module -e "import pg from 'pg'; const c = new pg.Client(process.env.DATABASE_URL); await c.connect(); const r = await c.query('${sqlText}'); console.log(JSON.stringify(r.rows)); await c.end();"`;
+  const blob = `/tmp/restored-files/blobs/${PNG_SHA256.slice(0, 2)}/${PNG_SHA256.slice(2, 4)}/${PNG_SHA256}`;
+  const script = [
+    'set -e',
+    'node packages/api/src/backup.ts backup /tmp/farm.tar',
+    // pg comes with the db package, so a script that imports it runs from that folder.
+    `(cd packages/db && ${query('create database restored')})`,
+    'export DATABASE_URL="$(dirname "$DATABASE_URL")/restored" PB_FILES_DIR=/tmp/restored-files',
+    'node packages/api/src/backup.ts restore - < /tmp/farm.tar',
+    `(cd packages/db && ${query('select username from users')})`,
+    `test -f ${blob} && echo picture restored`,
+  ].join('\n');
+  const { status, output } = compose(['run', '--rm', '-T', '--no-deps', 'app', 'sh', '-c', script]);
+  expect(status === 0, 'backup and restore to run', output);
+  expect(output.includes(`[{"username":"${ADMIN}"}]`), `the account ${ADMIN} restored`, output);
+  expect(output.includes('picture restored'), 'the picture restored', output);
+}
+
+/**
  * After a reboot or an upgrade `app` can come back at another address while nginx keeps running.
  * A one-off container takes the old address here.
  */
@@ -334,6 +358,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['large gcode upload passes through nginx', largeUploadPasses],
   ['event stream upgrades through nginx', eventStreamUpgrades],
   ['account and picture survive a restart', dataSurvivesARestart],
+  ['backup restores into an empty farm', backupRestores],
   ['nginx follows app to a new address', nginxFollowsTheApp],
   ['same image starts the telegram bot', sameImageRunsTheBot],
 ];

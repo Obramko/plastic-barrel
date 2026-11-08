@@ -1650,6 +1650,11 @@ objects excluded elsewhere.
 
 {12.4bp} Reasons for rejects, and reject statistics per printer, plate and filament.
 
+{12.4bq} Restoring a farm archive whose `PB_SECRET_KEY` is lost. Restore refuses a key that does not match the
+archive (`2026-11-08-backup-restore-design.md`, section 4). A flag could restore it anyway and clear the
+secrets that no longer decrypt, such as printer API keys, so the farm asks for them again instead of keeping
+bytes nobody can read. Raised by the owner on 8 November 2026.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder

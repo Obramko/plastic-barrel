@@ -312,7 +312,8 @@ Notes for the documentation:
   uploads on disk.
 - Backups: take the `pg_dump` first, then copy the volume. The `config` kind is in the database by
   default, so those files are in the dump. A volume copy taken after the dump has every file the dump
-  names, except files that were released in between.
+  names, except files that were released in between. The backup command does both into one archive
+  (`2026-11-08-backup-restore-design.md`).
 
 ## 10. Migration of what exists
 

@@ -26,6 +26,24 @@ RUN rm -rf tools packages/web packages/moonraker-sim
 FROM node:24-bookworm-slim AS runtime
 LABEL org.opencontainers.image.title="plastic-barrel" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
+# pg_dump and pg_restore for the backup command. They must be at least the database's major version,
+# PostgreSQL 18, which Debian bookworm does not have, so they come from the PostgreSQL apt repository.
+# Only the two programs are taken from postgresql-client-18: the whole package pulls in perl for its
+# version wrapper, 65 MB, where these need libpq5 and two compression libraries.
+ADD --chmod=644 --checksum=sha256:0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76 \
+    https://www.postgresql.org/media/keys/ACCC4CF8.asc /usr/share/keyrings/pgdg.asc
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && echo "deb [signed-by=/usr/share/keyrings/pgdg.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+      > /etc/apt/sources.list.d/pgdg.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends libpq5 liblz4-1 libzstd1 \
+ && cd /tmp \
+ && apt-get download postgresql-client-18 \
+ && dpkg-deb -x postgresql-client-18_*.deb /tmp/pg \
+ && cp /tmp/pg/usr/lib/postgresql/18/bin/pg_dump /tmp/pg/usr/lib/postgresql/18/bin/pg_restore /usr/local/bin/ \
+ && rm -rf /tmp/pg /tmp/*.deb /var/lib/apt/lists/* \
+ && pg_dump --version && pg_restore --version
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=prod-deps /app ./

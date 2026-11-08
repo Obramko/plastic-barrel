@@ -15,6 +15,8 @@ const DEFAULT_URL = 'postgres://postgres:postgres@127.0.0.1:54329/postgres';
 
 export interface TestDatabase {
   db: Kysely<Database>;
+  /** The connection string of the database, for tools that connect on their own. */
+  url: string;
   drop(): Promise<void>;
 }
 
@@ -23,6 +25,8 @@ export interface TestDatabaseOptions {
   migrateTo?: string;
   /** Run the migrations on an empty database instead of copying a template of their result. */
   fromScratch?: boolean;
+  /** Leave the database without tables, as before the server's first start. */
+  empty?: boolean;
 }
 
 /**
@@ -176,7 +180,8 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
   const adminUrl = process.env.TEST_DATABASE_URL ?? DEFAULT_URL;
   const admin = await connectAdmin(adminUrl);
   const name = `pb_test_${randomBytes(6).toString('hex')}`;
-  const db = createDatabase(databaseUrl(adminUrl, name), TEST_POOL_SIZE);
+  const url = databaseUrl(adminUrl, name);
+  const db = createDatabase(url, TEST_POOL_SIZE);
   const target = options.migrateTo;
   const migrate = (db: Kysely<Database>) =>
     target === undefined ? migrateToLatest(db) : migrateTo(db, target);
@@ -199,7 +204,9 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
     await admin.end();
   };
   try {
-    if (options.fromScratch === true) {
+    if (options.empty === true) {
+      await admin.query(`create database ${name}`);
+    } else if (options.fromScratch === true) {
       await admin.query(`create database ${name}`);
       await migrate(db);
     } else {
@@ -214,7 +221,7 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
     // Each open database would hold this connection, and a drop left to the server holds one too.
     await admin.end();
   }
-  return { db, drop };
+  return { db, url, drop };
 }
 
 /**

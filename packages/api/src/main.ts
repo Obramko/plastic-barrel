@@ -58,8 +58,7 @@ import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
 import { closeApp } from './stop.ts';
 import { createFarmStore } from './store.ts';
-
-const VERSION = '0.0.0';
+import { VERSION } from './version.ts';
 
 const config = loadConfig(process.env);
 const db = createDatabase(config.databaseUrl);
