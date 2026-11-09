@@ -18,6 +18,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { PermissionRefusal } from '../access/RequireView.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
 import { ISO_DAYS, useWeekSummary, WeeklyEditor } from './WeeklyEditor.tsx';
 import { HourScale, Lane, TrackDay, type TrackPiece } from './WeekTracks.tsx';
@@ -202,13 +203,15 @@ function NobodyDialog({
 /**
  * Everyone's schedules at a location, a week at a time (plan Task 2.6): one day per row with a thin
  * lane per person and one for the staffed hours, exceptions marked on the day, and the people list
- * with a way to change each one's week. Needs `presence.manage`.
+ * with a way to change each one's week. Seeing it needs `presence.view` (spec 6.2c); changing a week
+ * and "nobody tomorrow" need `presence.manage`.
  */
 export function PeopleSchedulesPage() {
   const { i18n, t } = useLingui();
   const api = useApi();
   const me = useMe().data;
-  const allowed = me != null && can(me, 'presence.manage');
+  const allowed = me != null && can(me, 'presence.view');
+  const manage = me != null && can(me, 'presence.manage');
   const now = useNow(60_000);
   const farmZone = useSettings().data?.farm.timeZone ?? 'UTC';
   const locations = useQuery({ ...locationsQuery(api), enabled: allowed }).data ?? [];
@@ -237,16 +240,7 @@ export function PeopleSchedulesPage() {
     },
   });
 
-  if (!allowed) {
-    return (
-      <>
-        <PageHeader title={t`Schedules`} />
-        <p className="m-0 text-muted">
-          <Trans>The schedules page needs the presence.manage permission.</Trans>
-        </p>
-      </>
-    );
-  }
+  if (!allowed) return <PermissionRefusal title={t`Schedules`} permission="presence.view" />;
 
   const days = ISO_DAYS.map((_, index) => addDays(monday, index));
   const dayLabel = (day: string) =>
@@ -276,7 +270,8 @@ export function PeopleSchedulesPage() {
       <PageHeader
         title={t`Schedules`}
         actions={
-          location !== undefined && (
+          location !== undefined &&
+          manage && (
             <Button variant="danger" onPress={() => setNobody(true)}>
               <Moon size={16} aria-hidden="true" />
               <Trans>Nobody tomorrow…</Trans>
@@ -427,7 +422,7 @@ export function PeopleSchedulesPage() {
                               key={person.userId}
                               label={`${person.username}, ${label}`}
                               hours={hours}
-                              onOpen={() => setEditing(person)}
+                              {...(manage ? { onOpen: () => setEditing(person) } : {})}
                               compact
                             >
                               <Lane thin pieces={pieces} />
@@ -441,10 +436,17 @@ export function PeopleSchedulesPage() {
             </ul>
             <HourScale inset="ml-[7.25rem]" />
             <p className="m-0 mt-2 text-meta text-muted">
-              <Trans>
-                Each thin line is one person. Point at a line to see the hours; click it to change
-                the week. Exceptions and announced changes are included.
-              </Trans>
+              {manage ? (
+                <Trans>
+                  Each thin line is one person. Point at a line to see the hours; click it to change
+                  the week. Exceptions and announced changes are included.
+                </Trans>
+              ) : (
+                <Trans>
+                  Each thin line is one person. Point at a line to see the hours. Exceptions and
+                  announced changes are included.
+                </Trans>
+              )}
             </p>
           </div>
         )}
@@ -486,15 +488,17 @@ export function PeopleSchedulesPage() {
                             message: plural(count, { one: '# exception', other: '# exceptions' }),
                           })}
                     </span>
-                    <Button
-                      aria-label={t`Change ${name}’s week`}
-                      onPress={() => setEditing(person)}
-                    >
-                      <Edit size={16} aria-hidden="true" />
-                      <span aria-hidden="true">
-                        <Trans>Change</Trans>
-                      </span>
-                    </Button>
+                    {manage && (
+                      <Button
+                        aria-label={t`Change ${name}’s week`}
+                        onPress={() => setEditing(person)}
+                      >
+                        <Edit size={16} aria-hidden="true" />
+                        <span aria-hidden="true">
+                          <Trans>Change</Trans>
+                        </span>
+                      </Button>
+                    )}
                   </li>
                 );
               })}
@@ -502,7 +506,7 @@ export function PeopleSchedulesPage() {
           )}
         </Section>
       </div>
-      {location !== undefined && (
+      {location !== undefined && manage && (
         <>
           <PersonDialog
             person={editing}

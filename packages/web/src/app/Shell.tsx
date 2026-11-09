@@ -109,8 +109,8 @@ export interface ProductionNav {
 
 /**
  * What the signed-in user may open: day-to-day pages, production (orders, stock, the catalog and the
- * scheduler), setup pages (used rarely) and the account. Production pages only read for anyone
- * signed in; their write controls ask for permissions themselves. With the stock feature off there
+ * scheduler), setup pages (used rarely) and the account. Each production page needs its view
+ * permission; its write controls ask for permissions themselves. With the stock feature off there
  * is no Stock page.
  */
 export function useNavItems(me: Me): {
@@ -138,23 +138,26 @@ export function useNavItems(me: Me): {
       badge: (placement) => <UnreadBadge placement={placement} />,
     });
   }
-  const productionItems: NavItem[] = [
-    { to: '/orders', label: t`Orders`, icon: List },
-    { to: '/queues', label: t`Queues`, icon: ListNumbered },
-    {
+  // Each production page has a view permission of its own (spec 6.2c); a page you may not see has no
+  // link, and a fold with no links is left out.
+  const productionItems: NavItem[] = [];
+  if (can(me, 'orders.view')) productionItems.push({ to: '/orders', label: t`Orders`, icon: List });
+  if (can(me, 'queues.view')) {
+    productionItems.push({ to: '/queues', label: t`Queues`, icon: ListNumbered });
+  }
+  if (can(me, 'rejects.view')) {
+    productionItems.push({
       to: '/needs-details',
       label: t`Needs details`,
       icon: DocumentTasks,
       badge: (placement) => <NeedsDetailsBadge placement={placement} />,
-    },
-  ];
-  if (stock) productionItems.push({ to: '/stock', label: t`Stock`, icon: InventoryManagement });
-  const production: ProductionNav = {
-    items: productionItems,
-    catalog: {
-      label: t`Catalog`,
-      icon: Catalog,
-      items: [
+    });
+  }
+  if (stock && can(me, 'stock.view')) {
+    productionItems.push({ to: '/stock', label: t`Stock`, icon: InventoryManagement });
+  }
+  const catalogItems: NavItem[] = can(me, 'catalog.view')
+    ? [
         { to: '/parts', label: t`Parts`, icon: Cube },
         { to: '/products', label: t`Products`, icon: Box },
         {
@@ -167,15 +170,18 @@ export function useNavItems(me: Me): {
             : {}),
         },
         { to: '/filaments', label: t`Filaments`, icon: CircleDash },
-      ],
-    },
+      ]
+    : [];
+  const production: ProductionNav = {
+    items: productionItems,
+    catalog: { label: t`Catalog`, icon: Catalog, items: catalogItems },
     scheduler: {
       label: t`Scheduler`,
       icon: Roadmap,
-      // Print blocks leave with their feature switch; schedules of others need presence.manage.
+      // Print blocks leave with their feature switch; everyone's schedules need presence.view.
       items: [
         ...(blocks ? [{ to: '/print-blocks' as const, label: t`Print blocks`, icon: Locked }] : []),
-        ...(can(me, 'presence.manage')
+        ...(can(me, 'presence.view')
           ? [{ to: '/schedules' as const, label: t`Schedules`, icon: Calendar }]
           : []),
       ],
@@ -203,6 +209,15 @@ export function useNavItems(me: Me): {
     setup,
     account: { to: '/account', label: t`Account`, icon: User },
   };
+}
+
+/** Whether production has any link for this person, so its heading has something under it. */
+export function hasProduction(production: ProductionNav): boolean {
+  return (
+    production.items.length > 0 ||
+    production.catalog.items.length > 0 ||
+    production.scheduler.items.length > 0
+  );
 }
 
 function useIsAlsoCurrent(item: NavItem): boolean {
@@ -305,7 +320,9 @@ export function Shell({ me }: { me: Me }) {
       label: t`More`,
       icon: OverflowMenuVertical,
       // Production pages with a count of their own show it here, where the phone's menu hides them.
-      badge: (placement) => <NeedsDetailsBadge placement={placement} />,
+      ...(can(me, 'rejects.view')
+        ? { badge: (placement: 'side' | 'corner') => <NeedsDetailsBadge placement={placement} /> }
+        : {}),
       alsoOn: [
         ...production.items.map((item) => item.to as AlsoOn),
         ...production.catalog.items.map((item) => item.to as AlsoOn),
@@ -354,19 +371,21 @@ export function Shell({ me }: { me: Me }) {
                 <SideLink key={item.to} item={item} />
               ))}
             </nav>
-            <nav aria-labelledby={productionTitleId} className="flex flex-col gap-0.5">
-              <h2
-                id={productionTitleId}
-                className="m-0 mb-1 px-2.5 font-medium text-meta text-muted"
-              >
-                <Trans>Production</Trans>
-              </h2>
-              {production.items.map((item) => (
-                <SideLink key={item.to} item={item} />
-              ))}
-              <SideFold fold={production.catalog} />
-              {production.scheduler.items.length > 0 && <SideFold fold={production.scheduler} />}
-            </nav>
+            {hasProduction(production) && (
+              <nav aria-labelledby={productionTitleId} className="flex flex-col gap-0.5">
+                <h2
+                  id={productionTitleId}
+                  className="m-0 mb-1 px-2.5 font-medium text-meta text-muted"
+                >
+                  <Trans>Production</Trans>
+                </h2>
+                {production.items.map((item) => (
+                  <SideLink key={item.to} item={item} />
+                ))}
+                {production.catalog.items.length > 0 && <SideFold fold={production.catalog} />}
+                {production.scheduler.items.length > 0 && <SideFold fold={production.scheduler} />}
+              </nav>
+            )}
             {setup.length > 0 && (
               <nav aria-labelledby={setupTitleId} className="flex flex-col gap-0.5">
                 <h2 id={setupTitleId} className="m-0 mb-1 px-2.5 font-medium text-meta text-muted">

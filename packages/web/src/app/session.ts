@@ -1,3 +1,4 @@
+import { INCLUDED_VIEWS } from '@plastic-barrel/core';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Api, ApiError, type Me, useApi } from './api.ts';
 
@@ -57,7 +58,10 @@ export function useSignOut() {
   };
 }
 
-/** Whether the user holds a permission. The server enforces it; the UI only hides what would fail. */
+/**
+ * Whether the user holds a permission. The server enforces it; the UI only hides what would fail. A
+ * permission that changes a production page also shows it (spec 6.2c), as on the server.
+ */
 export function can(me: Me, permission: string): boolean {
-  return me.permissions.includes(permission);
+  return me.permissions.some((held) => held === permission || INCLUDED_VIEWS[held] === permission);
 }

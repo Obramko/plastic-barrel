@@ -2578,7 +2578,8 @@ export class FarmRuntime {
    * Stores and publishes a notification about the farm rather than one printer, such as a printer
    * database refusing an import. Without `audience` it goes to everyone and the group chats; a
    * print block names its recipients (H10). Private chats get it unless `toPrivateChats` is false;
-   * one about a printer that names no one, only those of the people on shift at its location.
+   * one about a printer that names no one, or names its people with `followShifts`, only those of
+   * the people on shift at its location.
    */
   async announce(
     kind: NotificationKind,
@@ -2587,6 +2588,7 @@ export class FarmRuntime {
       recipientIds: string[] | null;
       toGroupChats: boolean;
       toPrivateChats?: boolean;
+      followShifts?: boolean;
     } = {
       recipientIds: null,
       toGroupChats: true,
@@ -2610,7 +2612,9 @@ export class FarmRuntime {
       toGroupChats: audience.toGroupChats,
       toPrivateChats,
       privateChatIds:
-        toPrivateChats && audience.recipientIds === null && locationId !== undefined
+        toPrivateChats &&
+        (audience.recipientIds === null || audience.followShifts === true) &&
+        locationId !== undefined
           ? await this.#privateChatIds(locationId)
           : null,
       createdAt: this.#deps.clock.now(),
@@ -2627,16 +2631,21 @@ export class FarmRuntime {
 
   /**
    * Raises a notification about a printer unless one of the same kind is open about it already, so
-   * a state that several things can cause is told once. Answers whether it raised.
+   * a state that several things can cause is told once. Answers whether it raised. Everyone and the
+   * group chats are told unless `audience` names the people.
    */
   async announceOnce(
     kind: NotificationKind,
     printer: { id: string; name: string },
     reason: string | null = null,
+    audience: { recipientIds: string[] | null; toGroupChats: boolean; followShifts?: boolean } = {
+      recipientIds: null,
+      toGroupChats: true,
+    },
   ): Promise<boolean> {
     const open = this.#openNotifications.get(printer.id) ?? [];
     if (open.some((notification) => notification.kind === kind)) return false;
-    await this.announce(kind, reason, { recipientIds: null, toGroupChats: true }, { printer });
+    await this.announce(kind, reason, audience, { printer });
     return true;
   }
 

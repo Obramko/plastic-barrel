@@ -1,4 +1,4 @@
-import type { Clock } from '@plastic-barrel/core';
+import { type Clock, withIncludedViews } from '@plastic-barrel/core';
 import type { AccountRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { fail } from '../errors.ts';
@@ -80,8 +80,11 @@ async function resolvePrincipal(
       userId: owner.id,
       username: owner.username,
       roles: owner.roles,
-      // A token never has more rights than its owner has right now.
-      permissions: new Set(token.permissions.filter((p) => ownerPermissions.has(p))),
+      // A token never has more rights than its owner has right now. A write permission it holds
+      // includes its view, as on a role (spec 6.2c).
+      permissions: new Set(
+        withIncludedViews(token.permissions).filter((p) => ownerPermissions.has(p)),
+      ),
       via: 'token',
       tokenName: token.name,
       sessionHash: null,

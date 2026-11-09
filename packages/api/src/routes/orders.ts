@@ -285,7 +285,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
   api.get(
     '/api/orders',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'orders.view' },
       schema: {
         tags,
         description:
@@ -363,7 +363,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
   api.get(
     '/api/orders/:id',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'orders.view' },
       schema: {
         tags,
         description:
@@ -456,7 +456,7 @@ export function orderRoutes(app: FastifyInstance, deps: OrderRouteDeps): void {
   api.get(
     '/api/orders/:id/settings',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'orders.view' },
       schema: {
         tags,
         description:

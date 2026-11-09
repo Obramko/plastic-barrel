@@ -19,9 +19,15 @@ describe('AccountRepository', () => {
   it('ships the default roles', async () => {
     const roles = await accounts.listRoles();
     expect(roles.map((role) => role.name)).toEqual(['admin', 'operator', 'viewer']);
+    // Migration 0079 gave every role the five production views.
     expect(roles.find((role) => role.name === 'viewer')?.permissions).toEqual([
+      'catalog.view',
       'notifications.view',
+      'orders.view',
       'printers.view',
+      'queues.view',
+      'rejects.view',
+      'stock.view',
     ]);
   });
 
@@ -34,15 +40,41 @@ describe('AccountRepository', () => {
     const loaded = await accounts.getUser(user.id);
     expect(loaded?.roles).toEqual(['feeder', 'viewer']);
     expect(loaded?.permissions).toEqual([
+      'catalog.view',
       'notifications.view',
+      'orders.view',
       'printers.operate',
       'printers.view',
+      'queues.view',
+      'rejects.view',
+      'stock.view',
     ]);
     expect(await accounts.findUserByUsername('whiskers')).toMatchObject({
       id: user.id,
       passwordHash: 'hash',
     });
     expect(JSON.stringify(loaded)).not.toContain('hash');
+  });
+
+  it('adds the view a held permission includes (spec 6.2c)', async () => {
+    const known = () => ['orders.manage', 'stock.adjust'];
+    const keepers = new AccountRepository(test.db, known);
+    await keepers.createRole('wand_keepers', {
+      labels: { en: 'Wand keepers' },
+      permissions: ['orders.manage', 'stock.adjust'],
+    });
+    const user = await keepers.createUser('tabby', 'hash', ['wand_keepers']);
+    expect((await keepers.getUser(user.id))?.permissions).toEqual([
+      'orders.manage',
+      'orders.view',
+      'stock.adjust',
+      'stock.view',
+    ]);
+    const listed = (await keepers.listUsers()).find((entry) => entry.id === user.id);
+    expect(listed?.permissions).toContain('stock.view');
+    // The role itself keeps the list it stores, so the role editor never saves an included view.
+    const role = (await keepers.listRoles()).find((entry) => entry.name === 'wand_keepers');
+    expect(role?.permissions).toEqual(['orders.manage', 'stock.adjust']);
   });
 
   it('expires sessions by the given time', async () => {

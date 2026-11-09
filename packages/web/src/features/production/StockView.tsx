@@ -51,7 +51,8 @@ export function StockView() {
   const parts = useQuery(partsQuery(api));
   const stock = useQuery(stockQuery(api));
   const lots = useQuery(allLotsQuery(api));
-  const orders = useQuery(ordersQuery(api));
+  // Without orders.view the counts and batch names are left out (spec 6.2c).
+  const orders = useQuery({ ...ordersQuery(api), enabled: me != null && can(me, 'orders.view') });
   const batchName = useBatchName(orders.data);
   const [search, setSearch] = useState('');
   const [hideEmpty, setHideEmpty] = useState(true);

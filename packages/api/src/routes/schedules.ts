@@ -153,7 +153,7 @@ export function scheduleRoutes(
   api.get(
     '/api/schedules/users/:userId/:locationId',
     {
-      config: { permission: 'presence.manage' },
+      config: { permission: 'presence.view' },
       schema: {
         tags,
         description: 'Another person’s weekly schedule at a location; empty when they have none.',
@@ -265,12 +265,12 @@ export function scheduleRoutes(
   api.get(
     '/api/schedules/exceptions',
     {
-      config: { permission: anyOf },
+      config: { permission: [...anyOf, 'presence.view'] },
       schema: {
         tags,
         description:
           'Date exceptions at a location on the local dates from `from` to `to`, both inclusive. ' +
-          'With `presence.manage` or `locations.manage` every row is listed, the staffed hours’ ' +
+          'With `presence.view` or `locations.manage` every row is listed, the staffed hours’ ' +
           'too; otherwise only your own.',
         querystring: Type.Object({
           locationId: Type.String({ format: 'uuid' }),
@@ -295,7 +295,7 @@ export function scheduleRoutes(
       if ((await deps.locations.get(locationId)) === null) {
         return reply.code(404).send(LocationNotFound);
       }
-      const all = holds(principal, 'presence.manage') || holds(principal, 'locations.manage');
+      const all = holds(principal, 'presence.view') || holds(principal, 'locations.manage');
       const rows = await deps.schedules.exceptions(locationId, from, to);
       return rows
         .filter((row) => all || row.userId === principal.userId)

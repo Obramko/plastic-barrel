@@ -5,6 +5,7 @@ import {
   LANGUAGES,
   type Labels,
   planDelivery,
+  withIncludedViews,
 } from '@plastic-barrel/core';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import type { Database } from './database.ts';
@@ -70,10 +71,16 @@ export class AccountRepository {
     this.#knownPermissions = knownPermissions;
   }
 
-  /** The permissions a holder of these roles has. */
+  /** The permissions a holder of these roles has, with the views they include (spec 6.2c). */
   #permissionsOf(roles: { permissions: string[]; is_admin: boolean }[]): string[] {
     if (roles.some((role) => role.is_admin)) return [...this.#knownPermissions()].sort();
-    return [...new Set(roles.flatMap((role) => role.permissions))].sort();
+    return withIncludedViews(roles.flatMap((role) => role.permissions));
+  }
+
+  /** The permissions a role stores, every known one for the admin role. */
+  #storedPermissionsOf(role: { permissions: string[]; is_admin: boolean }): string[] {
+    if (role.is_admin) return [...this.#knownPermissions()].sort();
+    return [...new Set(role.permissions)].sort();
   }
 
   async createUser(username: string, passwordHash: string, roles: string[]): Promise<UserRecord> {
@@ -400,7 +407,7 @@ export class AccountRepository {
   }): RoleRecord {
     return {
       name: row.name,
-      permissions: this.#permissionsOf([row]),
+      permissions: this.#storedPermissionsOf(row),
       labels: cleanLabels((row.labels ?? {}) as Labels),
       isAdmin: row.is_admin,
       userCount: Number(row.user_count ?? 0),

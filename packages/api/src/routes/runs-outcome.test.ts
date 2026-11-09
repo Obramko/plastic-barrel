@@ -176,6 +176,11 @@ beforeAll(async () => {
   await farm.t.createUser('whiskers', 'purr-purr', ['admin']);
   await farm.t.createUser('mittens', 'mew-mew-mew', ['operator']);
   await farm.t.createUser('luna', 'nap-nap-nap', ['viewer']);
+  await farm.t.accounts.createRole('watchers', {
+    labels: { en: 'Watchers' },
+    permissions: ['printers.view', 'notifications.view'],
+  });
+  await farm.t.createUser('stray', 'hiss-hiss-hiss', ['watchers']);
   admin = await farm.t.login('whiskers', 'purr-purr');
   operator = await farm.t.login('mittens', 'mew-mew-mew');
   viewer = await farm.t.login('luna', 'nap-nap-nap');
@@ -351,7 +356,19 @@ describe('changing the rejects of a settled run', () => {
     await until('the mark', async () => (await detailsOf(created.id)) === 'needs_details');
     expect(await countIn(batchId)).toBe(0);
     const open = await farm.t.notifications.open(['run_needs_details']);
-    expect(open.filter((notification) => notification.printerId === mittens)).toHaveLength(1);
+    const notice = open.filter((notification) => notification.printerId === mittens);
+    expect(notice).toHaveLength(1);
+    // Only people who see the "Needs details" list are told; the group chats are told as before.
+    const ids = new Map(
+      (await farm.t.accounts.listUsers()).map((user) => [user.username, user.id]),
+    );
+    expect(notice[0]?.recipientIds).toEqual(
+      expect.arrayContaining([ids.get('whiskers'), ids.get('mittens'), ids.get('luna')]),
+    );
+    expect(notice[0]?.recipientIds).not.toContain(ids.get('stray'));
+    expect(notice[0]?.toGroupChats).toBe(true);
+    // Private chats follow the shifts as for any printer notification: nobody here has a schedule.
+    expect(notice[0]?.privateChatIds).toEqual([]);
     const count = await send('GET', '/api/print-runs/details-count', viewer);
     expect(count.json().count).toBeGreaterThanOrEqual(1);
     const listed = await send('GET', '/api/print-runs?details=any', viewer);

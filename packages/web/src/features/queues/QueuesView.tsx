@@ -131,7 +131,8 @@ export function QueuesView() {
   const canSeePrinters = me != null && can(me, 'printers.view');
   const queues = useQuery(queuesQuery(api));
   const printers = useQuery({ ...printersQuery(api), enabled: canSeePrinters });
-  const orders = useQuery(ordersQuery(api));
+  // Without orders.view the counts and batch names are left out (spec 6.2c).
+  const orders = useQuery({ ...ordersQuery(api), enabled: me != null && can(me, 'orders.view') });
   const [dialog, setDialog] = useState<Queue | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Queue | null>(null);
   const [moving, setMoving] = useState(false);

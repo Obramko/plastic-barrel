@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, PRODUCTION_VIEWS, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -26,8 +26,11 @@ const BATCH_3 = '00000000-0000-4000-8000-00000000f103';
 const FREE_LOT = '00000000-0000-4000-8000-0000000a0001';
 const HELD_LOT = '00000000-0000-4000-8000-0000000a0002';
 
-const manager = me({ username: 'tabby', permissions: ['printers.view', 'stock.adjust'] });
-const viewer = me({ username: 'tom', permissions: ['printers.view'] });
+const manager = me({
+  username: 'tabby',
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'stock.adjust'],
+});
+const viewer = me({ username: 'tom', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
 
 const parts = [HANDLE, CLIP_A, CLIP_B].map((id, i) => ({
   id,

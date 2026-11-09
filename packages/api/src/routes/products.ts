@@ -121,7 +121,7 @@ export function productRoutes(app: FastifyInstance, deps: { products: ProductRep
   api.get(
     '/api/products/:id',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'catalog.view' },
       schema: { tags, params: IdParams, response: { 200: ProductSchema, 404: ErrorBody } },
     },
     async (request, reply) => {

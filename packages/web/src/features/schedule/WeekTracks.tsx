@@ -105,7 +105,8 @@ export interface TrackDayProps {
   /** What a screen reader hears and the tooltip shows: the day and its hours. */
   label: string;
   hours: string;
-  onOpen: () => void;
+  /** Opens the day; without it the day only shows its hours. */
+  onOpen?: () => void;
   children: ReactNode;
   /** A thin lane among several: a 24 px target instead of 44 px. */
   compact?: boolean;
@@ -120,8 +121,8 @@ export function TrackDay({ label, hours, onOpen, children, compact = false }: Tr
     <TooltipTrigger delay={300}>
       <AriaButton
         aria-label={`${label}: ${hours}`}
-        onPress={onOpen}
-        className={`flex w-full cursor-pointer flex-col justify-center gap-1 rounded-control border border-transparent bg-transparent px-1 outline-brass-hi hover:border-rule data-[focus-visible]:outline-2 ${compact ? 'min-h-6' : 'min-h-11'}`}
+        {...(onOpen === undefined ? {} : { onPress: onOpen })}
+        className={`flex w-full ${onOpen === undefined ? '' : 'cursor-pointer '}flex-col justify-center gap-1 rounded-control border border-transparent bg-transparent px-1 outline-brass-hi hover:border-rule data-[focus-visible]:outline-2 ${compact ? 'min-h-6' : 'min-h-11'}`}
       >
         {children}
       </AriaButton>

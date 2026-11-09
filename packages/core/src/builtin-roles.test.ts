@@ -27,6 +27,7 @@ describe('built-in roles', () => {
   it('lists the default permissions of operator and viewer', () => {
     expect(builtinRole('operator')?.permissions).toEqual([
       'batches.close',
+      'catalog.view',
       'filaments.map',
       'files.confirm',
       'files.distribute',
@@ -34,17 +35,27 @@ describe('built-in roles', () => {
       'lights.control',
       'lights.use',
       'notifications.view',
+      'orders.view',
+      'presence.view',
       'printers.operate',
       'printers.view',
       'prints.reject',
       'prints.start',
+      'queues.view',
+      'rejects.view',
       'stock.adjust',
+      'stock.view',
       'tokens.own',
     ]);
     expect(builtinRole('viewer')?.permissions).toEqual([
+      'catalog.view',
       'lights.use',
       'notifications.view',
+      'orders.view',
       'printers.view',
+      'queues.view',
+      'rejects.view',
+      'stock.view',
     ]);
     expect(builtinRole('admin')?.permissions).toEqual([]);
   });

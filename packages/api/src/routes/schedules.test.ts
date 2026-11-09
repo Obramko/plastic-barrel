@@ -19,7 +19,12 @@ const weekly = [
 beforeAll(async () => {
   t = await createTestApp();
   await t.createUser('whiskers', 'purr-purr', ['admin']);
-  tigerId = (await t.createUser('tiger', 'roar-roar', ['operator'])).id;
+  // Tiger operates printers and sees no one else's week; the operator role has presence.view now.
+  await t.accounts.createRole('feeders', {
+    labels: { en: 'Feeders' },
+    permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+  });
+  tigerId = (await t.createUser('tiger', 'roar-roar', ['feeders'])).id;
   socksId = (await t.createUser('socks', 'meow-meow', ['viewer'])).id;
   await t.createUser('stray', 'hiss-hiss', []);
   admin = await t.login('whiskers', 'purr-purr');

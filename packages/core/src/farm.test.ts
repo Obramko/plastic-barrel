@@ -916,6 +916,26 @@ describe('FarmRuntime', () => {
       expect(aboutTheFarm.privateChatIds).toBeNull();
     });
 
+    it('names them for a printer notification that names its people and follows the shifts', async () => {
+      const { farm, store } = await shifts({ annex: ['u-nala'] });
+      const cat = { id: 'b', name: 'cat-b' };
+      await farm.announceOnce('run_needs_details', cat, null, {
+        recipientIds: ['u-nala', 'u-socks'],
+        toGroupChats: true,
+        followShifts: true,
+      });
+      const named = await farm.announce(
+        'print_start_failed',
+        null,
+        { recipientIds: ['u-socks'], toGroupChats: false, followShifts: true },
+        { printer: cat },
+      );
+      expect(store.notifications.filter((n) => n.kind === 'run_needs_details')).toMatchObject([
+        { recipientIds: ['u-nala', 'u-socks'], privateChatIds: ['u-nala'], toGroupChats: true },
+      ]);
+      expect(named.privateChatIds).toEqual(['u-nala']);
+    });
+
     it('leaves private chats to everyone without a way to tell who is on shift', async () => {
       const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
       fakeAdapter(adapters, 'a').push(online('printing'));

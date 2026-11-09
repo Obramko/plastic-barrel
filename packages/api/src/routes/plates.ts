@@ -154,7 +154,7 @@ export function plateRoutes(app: FastifyInstance, deps: { plates: PlateRepositor
   api.get(
     '/api/plates/:id',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'catalog.view' },
       schema: { tags, params: IdParams, response: { 200: PlateSchema, 404: ErrorBody } },
     },
     async (request, reply) => {

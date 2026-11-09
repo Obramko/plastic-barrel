@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, PRODUCTION_VIEWS, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -30,8 +30,11 @@ const KITTEN = printerProfile({
 });
 const BASIC = '00000000-0000-4000-8000-00000000d001';
 
-const manager = me({ username: 'tabby', permissions: ['printers.view', 'catalog.manage'] });
-const viewer = me({ username: 'tom', permissions: ['printers.view'] });
+const manager = me({
+  username: 'tabby',
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'catalog.manage'],
+});
+const viewer = me({ username: 'tom', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
 
 const parts = [
   {

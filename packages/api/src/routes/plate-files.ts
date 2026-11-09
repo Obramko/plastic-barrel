@@ -77,7 +77,7 @@ export function plateFileRoutes(app: FastifyInstance, deps: PlateFileDeps): void
   api.get(
     '/api/plate-versions/:id/files',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'catalog.view' },
       schema: {
         tags,
         description:

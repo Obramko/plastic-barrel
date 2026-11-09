@@ -18,7 +18,8 @@ export function StockHistory({ partId }: { partId: string }) {
   const me = useMe().data;
   const parts = useQuery(partsQuery(api));
   const movements = useQuery(stockMovementsQuery(api, partId));
-  const orders = useQuery(ordersQuery(api));
+  // Without orders.view the counts and batch names are left out (spec 6.2c).
+  const orders = useQuery({ ...ordersQuery(api), enabled: me != null && can(me, 'orders.view') });
   // Names of other people need the right to see users; without it only your own name shows.
   const users = useQuery({ ...usersQuery(api), enabled: me != null && can(me, 'users.manage') });
   const batchName = useBatchName(orders.data);

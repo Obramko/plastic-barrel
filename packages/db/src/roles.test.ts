@@ -8,6 +8,7 @@ import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.
 /** The core's permissions in this version; the db package cannot import the api's list. */
 const KNOWN = [
   'batches.close',
+  'catalog.view',
   'channels.link',
   'clearing.hold',
   'filaments.map',
@@ -19,6 +20,8 @@ const KNOWN = [
   'lights.use',
   'notifications.manage',
   'notifications.view',
+  'orders.view',
+  'presence.view',
   'printers.archive',
   'printers.delete',
   'printers.manage',
@@ -28,10 +31,13 @@ const KNOWN = [
   'prints.reject',
   'prints.start',
   'queues.manage',
+  'queues.view',
+  'rejects.view',
   'roles.manage',
   'settings.manage',
   'slicer.keys',
   'stock.adjust',
+  'stock.view',
   'tokens.own',
   'users.manage',
 ];
@@ -86,9 +92,15 @@ describe('the built-in roles migration', () => {
     expect(roles.find((r) => r.name === 'admin')?.isAdmin).toBe(true);
     expect(roles.filter((r) => r.isAdmin).map((r) => r.name)).toEqual(['admin']);
     expect((await accounts.getUser(mina.id))?.permissions).toEqual(KNOWN);
+    // Migration 0079 gave every role the five production views.
     expect(roles.find((r) => r.name === 'operator')?.permissions).toEqual([
+      'catalog.view',
       'notifications.view',
+      'orders.view',
       'printers.view',
+      'queues.view',
+      'rejects.view',
+      'stock.view',
       'tokens.own',
     ]);
     const { rows } = await sql<{
@@ -102,13 +114,21 @@ describe('the built-in roles migration', () => {
       'viewer',
     ]);
     expect(await ruleCode(accounts.setUserRoles(mina.id, ['viewer']))).toBe('last_admin');
+    const nightShift = [
+      'catalog.view',
+      'orders.view',
+      'printers.view',
+      'queues.view',
+      'rejects.view',
+      'stock.view',
+    ];
     expect(roles.find((r) => r.name === 'night-shift')).toMatchObject({
-      permissions: ['printers.view'],
+      permissions: nightShift,
       labels: {},
       isAdmin: false,
       userCount: 1,
     });
-    expect((await accounts.getUser(socks))?.permissions).toEqual(['printers.view']);
+    expect((await accounts.getUser(socks))?.permissions).toEqual(nightShift);
   });
 
   it('migrating says which permissions admin holds again', async () => {
@@ -168,7 +188,7 @@ describe('migration 0043-archive-permissions', () => {
       test.db,
     );
 
-    await migrateToLatest(test.db);
+    await migrateTo(test.db, '0043-archive-permissions');
 
     expect(await rolePermissions(test, 'print-shop')).toEqual([
       'printers.view',
@@ -201,7 +221,7 @@ describe('migration 0043-archive-permissions', () => {
     await sql`insert into api_tokens (user_id, name, token_hash, permissions, created_at)
       values (${mina}, 'viewer-bot', 'hash-viewer', '{printers.operate}', now())`.execute(test.db);
 
-    await migrateToLatest(test.db);
+    await migrateTo(test.db, '0043-archive-permissions');
 
     expect(await rolePermissions(test, 'watchers')).toEqual(['printers.view']);
     expect(await tokenPermissions(test, 'viewer-bot')).toEqual(['printers.operate']);
@@ -217,7 +237,7 @@ describe('migration 0043-archive-permissions', () => {
       test.db,
     );
 
-    await migrateToLatest(test.db);
+    await migrateTo(test.db, '0043-archive-permissions');
 
     expect(await rolePermissions(test, 'print-shop')).toEqual([
       'printers.manage',

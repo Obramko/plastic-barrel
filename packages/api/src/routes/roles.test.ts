@@ -1,3 +1,4 @@
+import { builtinRole } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PERMISSIONS } from '../permissions.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -185,7 +186,7 @@ describe('roles API', () => {
       name: 'viewer',
       builtin: true,
       labels: {},
-      permissions: ['lights.use', 'notifications.view', 'printers.view'],
+      permissions: builtinRole('viewer')?.permissions,
     });
     expect((await list()).some((role) => role.name === 'viewer')).toBe(true);
   });

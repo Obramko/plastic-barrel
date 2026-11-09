@@ -1237,6 +1237,38 @@ creates the role again with the default permissions and labels. Every other buil
 has "Restore defaults", which replaces its permissions with the defaults and clears its stored labels.
 Restoring needs `roles.manage` and does not give the role back to the people who held it.
 
+{6.2c} Seeing production needs a permission of its own. `orders.view` shows orders, `queues.view`
+queues, `catalog.view` the catalog (parts, products, plates, filaments and customers), `stock.view`
+stock, `rejects.view` the "Needs details" list (print runs whose rejects wait for their numbers or for a
+check), and `presence.view` the schedules page with everyone's week. The permission that changes a thing
+also shows it: `orders.manage`, `queues.manage`, `catalog.manage`, `stock.adjust`, `prints.reject` and
+`presence.manage`. In the role editor the view box of such a role is ticked and locked, with a hint that
+the other permission includes it. The built-in `operator` has all six; `viewer` has all but
+`presence.view`. Without the permission the menu has no link to the page, and its address shows the page
+title and the permission it needs.
+
+On the server, orders, stock, the "Needs details" list with its count, someone else's weekly schedule and
+everyone's week are refused without the permission. Queues and the catalog are different: the rest of the
+farm reads them as a dictionary. An order names its products, parts and queue, a spool its colour, a
+printer the plate it prints. So the lists of parts, products, plates, named colours, filament profiles,
+customers and queues stay open to everyone signed in, and so does downloading a plate version's file,
+which the print dialog shows. `catalog.view` closes the catalog pages and what only they read: the page
+of a part, a product or a plate, the list of a plate version's files and the colour rule preview, which
+the order form also reads with `orders.manage`. `queues.view` closes the queues page. Other pages keep showing what they already show: a printer's page
+still names the order a run prints for. The list of print runs stays open; only its `details=any` filter
+and the count need `rejects.view`, and who is at a location now stays with `printers.view`. The
+notification that a printer's runs wait for reject numbers goes to people with `rejects.view` or
+`prints.reject`, and to group chats as before. Their private chats get it only while they are on shift
+at the printer's location, as with every notification about a printer.
+
+Before this change everyone signed in saw orders, queues, the catalog, stock and the "Needs details"
+list. A migration gives `orders.view`, `queues.view`, `catalog.view`, `stock.view` and `rejects.view` to
+every role and every API token, so nobody loses a page. `presence.view` needs no migration: whoever saw
+everyone's week had `presence.manage`, which includes it, and the built-in operator gets it through
+6.2b. A user with no role at all loses these pages. Example: a custom role "Packers" has only
+`printers.view`. After the update it also has the five view permissions, and the packer Ginger sees what
+they saw the day before. Taking orders away from the role is one unticked box.
+
 {6.3} MVP has local accounts with argon2 password hashes. OIDC comes later.
 
 {6.3a} A signed-in person changes their own password on the account page, from a browser session; an API

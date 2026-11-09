@@ -444,6 +444,19 @@ describe('access', () => {
       expect(screen.getByRole('checkbox', { name: 'Viewer: View printers' })).toBeEnabled();
     });
 
+    it('ticks and locks a view that a held permission includes', async () => {
+      const keepers = role({ name: 'wand_keepers', permissions: ['orders.manage'] });
+      renderAccess(serve(admin, [], [keepers]));
+
+      const included = await screen.findByRole('checkbox', {
+        name: 'wand_keepers: View orders, included in Manage orders',
+      });
+      expect(included).toBeChecked();
+      expect(included).toBeDisabled();
+      expect(screen.getByRole('checkbox', { name: 'Viewer: View orders' })).toBeEnabled();
+      expect(screen.getByRole('checkbox', { name: 'Viewer: View orders' })).not.toBeChecked();
+    });
+
     it('marks a permission the farm no longer knows, and only lets its ticks be removed', async () => {
       const fetch = serve(
         admin,

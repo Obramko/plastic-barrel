@@ -75,7 +75,16 @@ describe('channel links', () => {
       expect.objectContaining({
         address: '1001',
         username: 'socks',
-        permissions: ['lights.use', 'notifications.view', 'printers.view'],
+        permissions: [
+          'catalog.view',
+          'lights.use',
+          'notifications.view',
+          'orders.view',
+          'printers.view',
+          'queues.view',
+          'rejects.view',
+          'stock.view',
+        ],
       }),
     ]);
   });

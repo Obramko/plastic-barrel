@@ -17,6 +17,7 @@ export * from './health.ts';
 export * from './hold.ts';
 export * from './hooks.ts';
 export * from './host.ts';
+export * from './included-views.ts';
 export * from './left-on.ts';
 export * from './light/camera-light.ts';
 export * from './light/engine.ts';

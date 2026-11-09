@@ -63,7 +63,7 @@ beside the clearing duration in Account > Visits (`account-visits`).
   phone one row with "I'm going" and a "Presence" menu (`quick-main`, `quick-menu`). The "Dropping by" dialog
   asks when and for how long (default the farm's 20 minutes); "Staying until" asks a time (`quick-dropin`,
   `quick-stay`).
-- *Schedules page* (its own sidebar item under the Scheduler group, needs `presence.manage`): a graphic week
+- *Schedules page* (its own sidebar item under the Scheduler group, needs `presence.view`; changing a week needs `presence.manage`): a graphic week
   like the personal one with several people on one day row (a thin lane each, plus a lane for the staffed
   hours), a hideable legend, week switch back and forward with "This week", a location switch, exceptions
   marked on the day, a people list with "Change", and "Nobody tomorrow…" (`sched-admin`, `sched-nobody`).

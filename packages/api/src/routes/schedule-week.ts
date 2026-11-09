@@ -79,7 +79,7 @@ export function scheduleWeekRoutes(
   api.get(
     '/api/schedules/week',
     {
-      config: { permission: 'presence.manage' },
+      config: { permission: 'presence.view' },
       schema: {
         tags: ['schedules'],
         description:

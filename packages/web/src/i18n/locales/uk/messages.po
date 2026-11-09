@@ -2316,6 +2316,10 @@ msgstr "Також написати в груповий чат ферми"
 msgid "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
 msgstr "Завжди друкувати плиту з найвищим рангом. Простій ніколи не висуває нижчий пріоритет уперед."
 
+#: src/features/access/RequireView.tsx
+msgid "An administrator can give you a role with it."
+msgstr "Адміністратор може надати вам роль із цим дозволом."
+
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
@@ -4391,6 +4395,10 @@ msgstr "Кожен зарезервований друк чекає підтве
 msgid "Each thin line is one person. Point at a line to see the hours; click it to change the week. Exceptions and announced changes are included."
 msgstr "Кожна тонка смужка — одна людина. Наведіть на смужку, щоб побачити години; клацніть, щоб змінити тиждень. Винятки й оголошені зміни враховано."
 
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "Each thin line is one person. Point at a line to see the hours. Exceptions and announced changes are included."
+msgstr "Кожна тонка смужка — одна людина. Наведіть на смужку, щоб побачити години. Винятки й оголошені зміни враховано."
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
 msgstr "Раніше"
@@ -4683,6 +4691,10 @@ msgstr "Усіх, хто працює в цій локації"
 msgid "Everyone who works here is marked not coming, and so are the staffed hours. The scheduler then plans for a farm nobody visits that day."
 msgstr "Усі, хто тут працює, позначаються як «не буде», так само й години з людьми. Планувальник тоді розраховує на ферму, яку в цей день ніхто не відвідує."
 
+#: src/features/access/permissions.ts
+msgid "everyone's week on the Schedules page; Manage presence includes it"
+msgstr "тиждень усіх людей на сторінці «Розклади»; входить у «Керувати присутністю»"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Exact filaments"
 msgstr "Конкретні філаменти"
@@ -4878,6 +4890,7 @@ msgstr "Тип філаменту: {0}"
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/pages/FilamentsPage.tsx
 msgid "Filaments"
 msgstr "Філаменти"
 
@@ -5908,6 +5921,10 @@ msgstr "У слайсері додайте фізичний принтер із 
 #: src/features/farm/HoldDialog.tsx
 msgid "In your time zone."
 msgstr "У вашому часовому поясі."
+
+#: src/features/access/RolesPanel.tsx
+msgid "included in {includerLabel}"
+msgstr "входить у «{includerLabel}»"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/CameraAccessField.tsx
@@ -7273,6 +7290,7 @@ msgstr "Потрібна перевірка: сервер несподівано
 
 #: src/app/Shell.tsx
 #: src/features/printing/NeedsDetails.tsx
+#: src/pages/NeedsDetailsPage.tsx
 msgid "Needs details"
 msgstr "Потребує уточнення"
 
@@ -8659,6 +8677,7 @@ msgstr "Порядок черг"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
 #: src/features/queues/QueuesView.tsx
+#: src/pages/OrderPages.tsx
 msgid "Orders"
 msgstr "Замовлення"
 
@@ -8805,6 +8824,7 @@ msgstr "шт."
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
+#: src/pages/CatalogPages.tsx
 msgid "Parts"
 msgstr "Деталі"
 
@@ -9126,6 +9146,7 @@ msgstr "Плита: {name} ×{count}"
 #: src/app/Shell.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
+#: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Плити"
 
@@ -9672,6 +9693,7 @@ msgstr "вироби"
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
+#: src/pages/CatalogPages.tsx
 msgid "Products"
 msgstr "Вироби"
 
@@ -9730,6 +9752,7 @@ msgstr "Черга {queue}"
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/queues/QueueServing.tsx
 #: src/features/queues/QueuesView.tsx
+#: src/pages/QueuesPage.tsx
 msgid "Queues"
 msgstr "Черги"
 
@@ -10477,12 +10500,24 @@ msgid "Sections"
 msgstr "Розділи"
 
 #: src/features/access/permissions.ts
+msgid "see orders and their batches; Manage orders includes it"
+msgstr "перегляд замовлень і їхніх партій; входить у «Керувати замовленнями»"
+
+#: src/features/access/permissions.ts
 msgid "see printers"
 msgstr "перегляд принтерів"
+
+#: src/features/access/permissions.ts
+msgid "see stock, its lots and its history; Adjust stock includes it"
+msgstr "перегляд складу, його лотів та історії; входить у «Виправляти склад»"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "See the printer models"
 msgstr "До моделей принтерів"
+
+#: src/features/access/permissions.ts
+msgid "see the Queues page; Manage queues includes it"
+msgstr "перегляд сторінки «Черги»; входить у «Керувати чергами»"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
@@ -11217,6 +11252,7 @@ msgstr "Ще бракує: {0}. Для неї їх не друкуватимут
 #: src/features/production/StockView.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/texts.ts
+#: src/pages/OrderPages.tsx
 msgid "Stock"
 msgstr "Склад"
 
@@ -12056,6 +12092,10 @@ msgstr "Модель і її профілі буде видалено. Цьог�
 msgid "The model’s value: {value}"
 msgstr "Значення моделі: {value}"
 
+#: src/features/access/permissions.ts
+msgid "the Needs details list and its count; Reject parts of a print includes it"
+msgstr "список «Потребує уточнення» і його лічильник; входить у «Відбраковувати деталі друку»"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "The new part of another row."
 msgstr "Нова деталь з іншого рядка."
@@ -12131,6 +12171,10 @@ msgstr "Стан замовлення цього не дозволяє. Пере
 #: src/app/api.ts
 msgid "The other printer is printing from this spool, so it cannot be taken off."
 msgstr "Інший принтер друкує з цієї котушки, тому її не можна зняти."
+
+#: src/features/access/permissions.ts
+msgid "the pages of parts, products, plates and filaments; Manage the catalog includes it"
+msgstr "сторінки деталей, виробів, плит і філаментів; входить у «Керувати каталогом»"
 
 #: src/features/production/PlateDetail.tsx
 msgid "The part {partName} got a new colour, “{colour}”, after version {last}."
@@ -12578,10 +12622,6 @@ msgstr "Тоді планувальник вважає, що вистачить.
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "Планувальник вважає закінчення філаменту без людей на місці крайнім варіантом."
-
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "The schedules page needs the presence.manage permission."
-msgstr "Сторінка розкладів потребує дозволу presence.manage."
 
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
@@ -13242,6 +13282,10 @@ msgstr "Цей названий колір містить філаменти і�
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "Для цього сопла свій розмір столу"
+
+#: src/features/access/RequireView.tsx
+msgid "This page needs the “{label}” permission."
+msgstr "Цю сторінку видно з дозволом «{label}»."
 
 #: src/app/api.ts
 msgid "This part is archived. Restore it before you add it to a product."
@@ -13966,12 +14010,36 @@ msgid "View"
 msgstr "Вигляд"
 
 #: src/features/access/permissions.ts
+msgid "View everyone’s schedules"
+msgstr "Переглядати розклади всіх"
+
+#: src/features/access/permissions.ts
 msgid "View notifications"
 msgstr "Переглядати сповіщення"
 
 #: src/features/access/permissions.ts
+msgid "View orders"
+msgstr "Переглядати замовлення"
+
+#: src/features/access/permissions.ts
 msgid "View printers"
 msgstr "Переглядати принтери"
+
+#: src/features/access/permissions.ts
+msgid "View prints that need details"
+msgstr "Переглядати друки, що потребують уточнення"
+
+#: src/features/access/permissions.ts
+msgid "View queues"
+msgstr "Переглядати черги"
+
+#: src/features/access/permissions.ts
+msgid "View stock"
+msgstr "Переглядати склад"
+
+#: src/features/access/permissions.ts
+msgid "View the catalog"
+msgstr "Переглядати каталог"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "visit {at}"

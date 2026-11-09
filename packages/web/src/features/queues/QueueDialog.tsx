@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { printersQuery } from '../../app/printers.ts';
+import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
@@ -324,7 +325,12 @@ export function DeleteQueueDialog({
   const api = useApi();
   const queryClient = useQueryClient();
   const names = useNames();
-  const orders = useQuery(ordersQuery(api)).data;
+  const me = useMe().data;
+  // Without orders.view the dialog leaves out how many orders move (spec 6.2c).
+  const orders = useQuery({
+    ...ordersQuery(api),
+    enabled: me != null && can(me, 'orders.view'),
+  }).data;
   const printers = useQuery(printersQuery(api)).data;
   const others = queues.filter((candidate) => candidate.id !== queue.id);
   const [moveTo, setMoveTo] = useState<string | null>(null);

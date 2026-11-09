@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import type { Me } from './api.ts';
 import { PageHeader } from './PageHeader.tsx';
-import { type NavFold, type NavItem, useNavItems } from './Shell.tsx';
+import { hasProduction, type NavFold, type NavItem, useNavItems } from './Shell.tsx';
 import { useMe } from './session.ts';
 
 export function MoreView() {
@@ -60,18 +60,20 @@ function MoreList({ me }: { me: Me }) {
   return (
     <>
       <PageHeader title={t`Menu`} />
-      <nav aria-labelledby={productionId} className="flex max-w-[40rem] flex-col gap-1">
-        <h2 id={productionId} className="m-0 px-1 font-medium text-meta text-muted">
-          <Trans>Production</Trans>
-        </h2>
-        <ul className="m-0 list-none p-0">
-          {production.items.map((item) => (
-            <Row key={item.to} item={item} />
-          ))}
-          <Fold fold={production.catalog} />
-          {production.scheduler.items.length > 0 && <Fold fold={production.scheduler} />}
-        </ul>
-      </nav>
+      {hasProduction(production) && (
+        <nav aria-labelledby={productionId} className="flex max-w-[40rem] flex-col gap-1">
+          <h2 id={productionId} className="m-0 px-1 font-medium text-meta text-muted">
+            <Trans>Production</Trans>
+          </h2>
+          <ul className="m-0 list-none p-0">
+            {production.items.map((item) => (
+              <Row key={item.to} item={item} />
+            ))}
+            {production.catalog.items.length > 0 && <Fold fold={production.catalog} />}
+            {production.scheduler.items.length > 0 && <Fold fold={production.scheduler} />}
+          </ul>
+        </nav>
+      )}
       {setup.length > 0 && (
         <nav aria-labelledby={setupId} className="flex max-w-[40rem] flex-col gap-1">
           <h2 id={setupId} className="m-0 px-1 font-medium text-meta text-muted">

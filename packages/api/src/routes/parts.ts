@@ -107,7 +107,7 @@ export function partRoutes(
   api.get(
     '/api/parts/:id',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'catalog.view' },
       schema: { tags, params: IdParams, response: { 200: PartSchema, 404: ErrorBody } },
     },
     async (request, reply) => {

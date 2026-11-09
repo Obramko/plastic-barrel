@@ -68,7 +68,7 @@ export interface StockRouteDeps {
 export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['stock'];
-  const read = { permission: 'authenticated' } as const;
+  const read = { permission: 'stock.view' } as const;
   const adjust = { permission: 'stock.adjust' } as const;
   const operate = { permission: 'printers.operate' } as const;
   const Touched = Type.Object({
@@ -337,7 +337,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
   api.post(
     '/api/allocations/proposal',
     {
-      config: read,
+      config: { permission: 'authenticated' },
       schema: {
         tags,
         description:

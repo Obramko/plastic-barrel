@@ -243,14 +243,18 @@ function PartName({ part, onChange }: { part: Part; onChange: (part: Part) => vo
   );
 }
 
-/** The part's lots: their colours, counts and who holds them; nothing with the stock feature off. */
+/**
+ * The part's lots: their colours, counts and who holds them; nothing with the stock feature off or
+ * without `stock.view`, and no batch names without `orders.view` (spec 6.2c).
+ */
 function PartStock({ part }: { part: Part }) {
   const { t } = useLingui();
   const api = useApi();
-  const stockOn = useStockFeature();
+  const me = useMe().data;
+  const stockOn = useStockFeature() && me != null && can(me, 'stock.view');
   const lots = useQuery({ ...stockLotsQuery(api, part.id), enabled: stockOn });
   const held = (lots.data ?? []).some((lot) => lot.batchId !== null);
-  const orders = useOrders(stockOn && held);
+  const orders = useOrders(stockOn && held && me != null && can(me, 'orders.view'));
   if (!stockOn) return null;
   const batchName = (batchId: string): string => {
     for (const order of orders.data ?? []) {

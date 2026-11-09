@@ -26,7 +26,10 @@ export function PartsView() {
   const stockOn = useStockFeature();
   const parts = useQuery(partsQuery(api));
   const products = useQuery(productsQuery(api));
-  const stock = useQuery({ ...stockQuery(api), enabled: stockOn });
+  const stock = useQuery({
+    ...stockQuery(api),
+    enabled: stockOn && me != null && can(me, 'stock.view'),
+  });
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [archived, setArchived] = useState(false);

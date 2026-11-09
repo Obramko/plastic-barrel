@@ -502,7 +502,8 @@ export function colourRoutes(
   api.post(
     '/api/colour-rules/preview',
     {
-      config: read,
+      // The order form previews its colour rules too.
+      config: { permission: ['catalog.view', 'orders.manage'] },
       schema: {
         tags,
         description:

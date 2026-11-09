@@ -1,0 +1,27 @@
+/**
+ * The permission that changes a production page also shows it (spec 6.2c): whoever may change orders
+ * sees them without holding `orders.view` as well. Keyed by the permission that includes the view.
+ */
+export const INCLUDED_VIEWS: Readonly<Record<string, string>> = {
+  'orders.manage': 'orders.view',
+  'queues.manage': 'queues.view',
+  'catalog.manage': 'catalog.view',
+  'stock.adjust': 'stock.view',
+  'prints.reject': 'rejects.view',
+  'presence.manage': 'presence.view',
+};
+
+/** The permissions held plus the views they include, each once, sorted by name. */
+export function withIncludedViews(permissions: Iterable<string>): string[] {
+  const held = new Set(permissions);
+  for (const permission of [...held]) {
+    const view = INCLUDED_VIEWS[permission];
+    if (view !== undefined) held.add(view);
+  }
+  return [...held].sort();
+}
+
+/** The permission that includes this view, or null when none does. */
+export function includedBy(view: string): string | null {
+  return Object.entries(INCLUDED_VIEWS).find(([, included]) => included === view)?.[0] ?? null;
+}

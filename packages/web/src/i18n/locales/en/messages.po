@@ -2316,6 +2316,10 @@ msgstr "Also post in the farm’s group chat"
 msgid "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
 msgstr "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
 
+#: src/features/access/RequireView.tsx
+msgid "An administrator can give you a role with it."
+msgstr "An administrator can give you a role with it."
+
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "An administrator can give you a role with the printers.view permission."
@@ -4391,6 +4395,10 @@ msgstr "Each reserved print waits for a start confirmation"
 msgid "Each thin line is one person. Point at a line to see the hours; click it to change the week. Exceptions and announced changes are included."
 msgstr "Each thin line is one person. Point at a line to see the hours; click it to change the week. Exceptions and announced changes are included."
 
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "Each thin line is one person. Point at a line to see the hours. Exceptions and announced changes are included."
+msgstr "Each thin line is one person. Point at a line to see the hours. Exceptions and announced changes are included."
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
 msgstr "Earlier"
@@ -4683,6 +4691,10 @@ msgstr "Everyone who works at this location"
 msgid "Everyone who works here is marked not coming, and so are the staffed hours. The scheduler then plans for a farm nobody visits that day."
 msgstr "Everyone who works here is marked not coming, and so are the staffed hours. The scheduler then plans for a farm nobody visits that day."
 
+#: src/features/access/permissions.ts
+msgid "everyone's week on the Schedules page; Manage presence includes it"
+msgstr "everyone's week on the Schedules page; Manage presence includes it"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Exact filaments"
 msgstr "Exact filaments"
@@ -4878,6 +4890,7 @@ msgstr "Filament type: {0}"
 #: src/app/Shell.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
+#: src/pages/FilamentsPage.tsx
 msgid "Filaments"
 msgstr "Filaments"
 
@@ -5908,6 +5921,10 @@ msgstr "In your slicer, add a physical printer with host type OctoPrint and past
 #: src/features/farm/HoldDialog.tsx
 msgid "In your time zone."
 msgstr "In your time zone."
+
+#: src/features/access/RolesPanel.tsx
+msgid "included in {includerLabel}"
+msgstr "included in {includerLabel}"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/CameraAccessField.tsx
@@ -7273,6 +7290,7 @@ msgstr "Needs a check: the server stopped unexpectedly"
 
 #: src/app/Shell.tsx
 #: src/features/printing/NeedsDetails.tsx
+#: src/pages/NeedsDetailsPage.tsx
 msgid "Needs details"
 msgstr "Needs details"
 
@@ -8659,6 +8677,7 @@ msgstr "Order of the queues"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
 #: src/features/queues/QueuesView.tsx
+#: src/pages/OrderPages.tsx
 msgid "Orders"
 msgstr "Orders"
 
@@ -8805,6 +8824,7 @@ msgstr "parts"
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PartsView.tsx
+#: src/pages/CatalogPages.tsx
 msgid "Parts"
 msgstr "Parts"
 
@@ -9126,6 +9146,7 @@ msgstr "Plate: {name} ×{count}"
 #: src/app/Shell.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
+#: src/pages/CatalogPages.tsx
 msgid "Plates"
 msgstr "Plates"
 
@@ -9672,6 +9693,7 @@ msgstr "products"
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/production/ProductsView.tsx
+#: src/pages/CatalogPages.tsx
 msgid "Products"
 msgstr "Products"
 
@@ -9730,6 +9752,7 @@ msgstr "Queue {queue}"
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/queues/QueueServing.tsx
 #: src/features/queues/QueuesView.tsx
+#: src/pages/QueuesPage.tsx
 msgid "Queues"
 msgstr "Queues"
 
@@ -10477,12 +10500,24 @@ msgid "Sections"
 msgstr "Sections"
 
 #: src/features/access/permissions.ts
+msgid "see orders and their batches; Manage orders includes it"
+msgstr "see orders and their batches; Manage orders includes it"
+
+#: src/features/access/permissions.ts
 msgid "see printers"
 msgstr "see printers"
+
+#: src/features/access/permissions.ts
+msgid "see stock, its lots and its history; Adjust stock includes it"
+msgstr "see stock, its lots and its history; Adjust stock includes it"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "See the printer models"
 msgstr "See the printer models"
+
+#: src/features/access/permissions.ts
+msgid "see the Queues page; Manage queues includes it"
+msgstr "see the Queues page; Manage queues includes it"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
@@ -11217,6 +11252,7 @@ msgstr "Still missing: {0}. They will not be printed for it."
 #: src/features/production/StockView.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/texts.ts
+#: src/pages/OrderPages.tsx
 msgid "Stock"
 msgstr "Stock"
 
@@ -12056,6 +12092,10 @@ msgstr "The model and its profiles are removed. This cannot be undone."
 msgid "The model’s value: {value}"
 msgstr "The model’s value: {value}"
 
+#: src/features/access/permissions.ts
+msgid "the Needs details list and its count; Reject parts of a print includes it"
+msgstr "the Needs details list and its count; Reject parts of a print includes it"
+
 #: src/features/files/LinkFileDialog.tsx
 msgid "The new part of another row."
 msgstr "The new part of another row."
@@ -12131,6 +12171,10 @@ msgstr "The order’s state does not allow this. Reload the page."
 #: src/app/api.ts
 msgid "The other printer is printing from this spool, so it cannot be taken off."
 msgstr "The other printer is printing from this spool, so it cannot be taken off."
+
+#: src/features/access/permissions.ts
+msgid "the pages of parts, products, plates and filaments; Manage the catalog includes it"
+msgstr "the pages of parts, products, plates and filaments; Manage the catalog includes it"
 
 #: src/features/production/PlateDetail.tsx
 msgid "The part {partName} got a new colour, “{colour}”, after version {last}."
@@ -12578,10 +12622,6 @@ msgstr "The scheduler then assumes there is enough."
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "The scheduler treats a runout with nobody there as a last resort."
-
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "The schedules page needs the presence.manage permission."
-msgstr "The schedules page needs the presence.manage permission."
 
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
@@ -13242,6 +13282,10 @@ msgstr "This named colour holds filaments of another colour combination. A named
 #: src/features/models/ProfileDialog.tsx
 msgid "This nozzle has its own bed size"
 msgstr "This nozzle has its own bed size"
+
+#: src/features/access/RequireView.tsx
+msgid "This page needs the “{label}” permission."
+msgstr "This page needs the “{label}” permission."
 
 #: src/app/api.ts
 msgid "This part is archived. Restore it before you add it to a product."
@@ -13966,12 +14010,36 @@ msgid "View"
 msgstr "View"
 
 #: src/features/access/permissions.ts
+msgid "View everyone’s schedules"
+msgstr "View everyone’s schedules"
+
+#: src/features/access/permissions.ts
 msgid "View notifications"
 msgstr "View notifications"
 
 #: src/features/access/permissions.ts
+msgid "View orders"
+msgstr "View orders"
+
+#: src/features/access/permissions.ts
 msgid "View printers"
 msgstr "View printers"
+
+#: src/features/access/permissions.ts
+msgid "View prints that need details"
+msgstr "View prints that need details"
+
+#: src/features/access/permissions.ts
+msgid "View queues"
+msgstr "View queues"
+
+#: src/features/access/permissions.ts
+msgid "View stock"
+msgstr "View stock"
+
+#: src/features/access/permissions.ts
+msgid "View the catalog"
+msgstr "View the catalog"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "visit {at}"

@@ -24,6 +24,7 @@ import {
   settlement,
 } from '@plastic-barrel/core';
 import {
+  type AccountRepository,
   type ColourRepository,
   OpenRunError,
   type PartRepository,
@@ -54,6 +55,7 @@ const UNFINISHED_STARTS: ReadonlySet<RunState> = new Set([
 
 export interface RunTrackerDeps {
   farm: FarmRuntime;
+  accounts: AccountRepository;
   hooks: FarmHooks;
   runs: PrintRunRepository;
   stock: StockRepository;
@@ -646,13 +648,20 @@ export class RunTracker {
     const orderIds = new Set(touched.orderIds);
     for (const line of lines) if (line.orderId !== null) orderIds.add(line.orderId);
     await announceTouched(hooks, { ...touched, orderIds: [...orderIds] }, onHookError);
-    // One notification per printer says some runs wait for numbers; entering them closes it.
+    // One notification per printer says some runs wait for numbers; entering them closes it. It
+    // goes to the people who see the "Needs details" list (spec 6.2c), to the private chats of
+    // those of them on shift at the printer's location, and to the group chats.
     if (details === 'needs_details' && run.printerId !== null) {
       try {
-        await this.#deps.farm.announceOnce('run_needs_details', {
-          id: run.printerId,
-          name: run.printerName,
-        });
+        const recipientIds = (await this.#deps.accounts.listUsers())
+          .filter((user) => user.permissions.includes('rejects.view'))
+          .map((user) => user.id);
+        await this.#deps.farm.announceOnce(
+          'run_needs_details',
+          { id: run.printerId, name: run.printerName },
+          null,
+          { recipientIds, toGroupChats: true, followShifts: true },
+        );
       } catch (error) {
         onHookError(error, TAP);
       }

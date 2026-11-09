@@ -150,12 +150,31 @@ export function visitResponse(plan: VisitPlan = visitPlan()): VisitResponse {
   return { locations: [{ location: FARM_LOCATION, plan }] };
 }
 
+/** The views of the production pages, which every role got on the update (spec 6.2c). */
+export const PRODUCTION_VIEWS = [
+  'catalog.view',
+  'orders.view',
+  'queues.view',
+  'rejects.view',
+  'stock.view',
+];
+
 export function me(overrides: Partial<Me> = {}): Me {
   return {
     id: '00000000-0000-4000-8000-0000000000aa',
     username: 'whiskers',
     roles: ['operator'],
-    permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+    // An operator's: production views came to every role with the view permissions (spec 6.2c).
+    permissions: [
+      'catalog.view',
+      'notifications.view',
+      'orders.view',
+      'printers.operate',
+      'printers.view',
+      'queues.view',
+      'rejects.view',
+      'stock.view',
+    ],
     ...overrides,
   };
 }

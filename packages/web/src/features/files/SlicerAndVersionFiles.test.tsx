@@ -5,7 +5,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, printerModel, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
+import {
+  fakeFetch,
+  me,
+  PRODUCTION_VIEWS,
+  printerModel,
+  printerProfile,
+  TEST_NOW,
+} from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -18,10 +25,13 @@ class SilentSocket {
 
 const admin = me({
   username: 'whiskers',
-  permissions: ['printers.view', 'printers.manage', 'slicer.keys'],
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'printers.manage', 'slicer.keys'],
 });
-const manager = me({ username: 'mittens', permissions: ['printers.view', 'printers.manage'] });
-const viewer = me({ username: 'socks', permissions: ['printers.view'] });
+const manager = me({
+  username: 'mittens',
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'printers.manage'],
+});
+const viewer = me({ username: 'socks', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
 
 const TOWER = printerProfile({ id: '00000000-0000-4000-8000-0000000000e1', name: 'Cat Tower 0.4' });
 const MINI = printerProfile({

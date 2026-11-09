@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, PRODUCTION_VIEWS, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -33,13 +33,14 @@ const manager = me({
   username: 'tabby',
   permissions: [
     'printers.view',
+    ...PRODUCTION_VIEWS,
     'catalog.manage',
     'filaments.map',
     'settings.manage',
     'presence.manage',
   ],
 });
-const viewer = me({ username: 'tom', permissions: ['printers.view'] });
+const viewer = me({ username: 'tom', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
 
 function parts() {
   return [
@@ -761,7 +762,7 @@ describe('catalog screens', () => {
   it('deleting a profile needs catalog.manage', async () => {
     renderAt(
       '/filaments?section=profiles',
-      serve({ user: me({ permissions: ['printers.view', 'filaments.map'] }) }),
+      serve({ user: me({ permissions: ['printers.view', ...PRODUCTION_VIEWS, 'filaments.map'] }) }),
     );
     await screen.findByRole('heading', { name: 'Cat PETG Basic' });
     expect(screen.queryByRole('button', { name: /^Delete / })).toBeNull();
@@ -770,7 +771,9 @@ describe('catalog screens', () => {
   it('linking a filament needs filaments.map', async () => {
     renderAt(
       '/filaments?section=profiles',
-      serve({ user: me({ permissions: ['printers.view', 'catalog.manage'] }) }),
+      serve({
+        user: me({ permissions: ['printers.view', ...PRODUCTION_VIEWS, 'catalog.manage'] }),
+      }),
     );
     await screen.findByRole('heading', { name: 'Cat PETG Basic' });
     expect(screen.queryByRole('button', { name: 'Link filaments' })).toBeNull();

@@ -1,6 +1,7 @@
 import { Add, Checkmark, Locked, Reset, Subtract, TrashCan, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { includedBy } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useApi } from '../../app/api.ts';
@@ -260,6 +261,8 @@ export function RolesPanel() {
                 const restricted = RESTRICTED.includes(permission);
                 const stale = isStale(permission);
                 const { label: name, hint } = permissionLabel(permission);
+                const includer = includedBy(permission);
+                const includerLabel = includer === null ? '' : permissionLabel(includer).label;
                 return (
                   <tr
                     key={permission}
@@ -306,12 +309,19 @@ export function RolesPanel() {
                           </td>
                         ) : null;
                       }
+                      // A view that a held permission includes is ticked and locked (spec 6.2c).
+                      const included = includer !== null && role.permissions.includes(includer);
                       return (
                         <td key={role.name} className="px-1 text-center">
                           <Checkbox
-                            aria-label={`${roleLabel(role)}: ${name}`}
-                            isSelected={role.permissions.includes(permission)}
+                            aria-label={
+                              included
+                                ? `${roleLabel(role)}: ${name}, ${t`included in ${includerLabel}`}`
+                                : `${roleLabel(role)}: ${name}`
+                            }
+                            isSelected={included || role.permissions.includes(permission)}
                             isDisabled={
+                              included ||
                               pending.has(`${role.name}:${permission}`) ||
                               (stale && !role.permissions.includes(permission))
                             }

@@ -176,7 +176,7 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
       schema: {
         tags,
         description:
-          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId`, `orderId` and `batchId`; a run counts for an order or a batch when a line of its allocation does. `open=true` gives the runs not yet ended instead; `waiting=true` gives, for each printer, the run whose plate waits to be cleared (its newest ended run, whatever its outcome, while it has not settled), whose id a clear names (`POST /api/printers/plate-cleared`). `details=any` gives the runs that carry a `details` mark, newest first: those that wait for the numbers of their rejects (`needs_details`) and those whose recovered rejects wait for a check (`check_rejects`).',
+          'Print runs, newest first, narrowed by `printerId`, `versionId`, `plateId`, `orderId` and `batchId`; a run counts for an order or a batch when a line of its allocation does. `open=true` gives the runs not yet ended instead; `waiting=true` gives, for each printer, the run whose plate waits to be cleared (its newest ended run, whatever its outcome, while it has not settled), whose id a clear names (`POST /api/printers/plate-cleared`). `details=any` gives the runs that carry a `details` mark, newest first: those that wait for the numbers of their rejects (`needs_details`) and those whose recovered rejects wait for a check (`check_rejects`); it needs `rejects.view`.',
         querystring: Type.Object({
           printerId: Type.Optional(Type.String({ format: 'uuid' })),
           versionId: Type.Optional(Type.String({ format: 'uuid' })),
@@ -188,11 +188,15 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
           details: Type.Optional(Type.Literal('any')),
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })),
         }),
-        response: { 200: Type.Array(RunSchema) },
+        response: { 200: Type.Array(RunSchema), 403: ErrorBody },
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const { open, waiting, details, limit, ...filter } = request.query;
+      // The "Needs details" list has a permission of its own (spec 6.2c); the rest stays open.
+      if (details === 'any' && request.principal?.permissions.has('rejects.view') !== true) {
+        return reply.code(403).send(fail('missing_permission', 'Missing permission rejects.view'));
+      }
       const runs =
         open === true
           ? await deps.runs.openRuns()

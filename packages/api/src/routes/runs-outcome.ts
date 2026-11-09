@@ -78,12 +78,11 @@ const BindOptionsSchema = Type.Object({
 export function runOutcomeRoutes(app: FastifyInstance, deps: RunOutcomeRouteDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const reject = { permission: 'prints.reject' } as const;
-  const signedIn = { permission: 'authenticated' } as const;
 
   api.get(
     '/api/print-runs/details-count',
     {
-      config: signedIn,
+      config: { permission: 'rejects.view' },
       schema: {
         tags,
         description: 'How many runs carry a `details` mark of either kind: the menu badge.',

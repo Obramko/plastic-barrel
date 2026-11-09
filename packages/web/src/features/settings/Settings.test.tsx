@@ -5,7 +5,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { BED_DEFAULTS, fakeFetch, LIGHT_DEFAULTS, me, TEST_NOW } from '../../test/fixtures.ts';
+import {
+  BED_DEFAULTS,
+  fakeFetch,
+  LIGHT_DEFAULTS,
+  me,
+  PRODUCTION_VIEWS,
+  TEST_NOW,
+} from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -47,6 +54,7 @@ const admin = me({
   username: 'tom',
   roles: ['admin'],
   permissions: [
+    ...PRODUCTION_VIEWS,
     'notifications.view',
     'printers.manage',
     'printers.operate',

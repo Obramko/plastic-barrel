@@ -104,18 +104,34 @@ describe('the camera light permissions', () => {
         name: 'operator',
         permissions: [
           'batches.close',
+          'catalog.view',
           'filaments.map',
           'files.confirm',
           'files.distribute',
           'files.upload',
           'lights.control',
           'lights.use',
+          'orders.view',
+          'presence.view',
           'prints.reject',
           'prints.start',
+          'queues.view',
+          'rejects.view',
           'stock.adjust',
+          'stock.view',
         ],
       },
-      { name: 'viewer', permissions: ['lights.use'] },
+      {
+        name: 'viewer',
+        permissions: [
+          'catalog.view',
+          'lights.use',
+          'orders.view',
+          'queues.view',
+          'rejects.view',
+          'stock.view',
+        ],
+      },
     ]);
     expect(plan.record.operator).toContain('lights.control');
     expect(plan.record.viewer).toContain('lights.use');
@@ -125,11 +141,12 @@ describe('the camera light permissions', () => {
 describe('the files and printing permissions', () => {
   it('an install delivered before M2b gets files.upload, files.confirm and prints.start for operators', () => {
     const operator = BUILTIN_ROLES.find((role) => role.name === 'operator')?.permissions ?? [];
+    const viewer = BUILTIN_ROLES.find((role) => role.name === 'viewer')?.permissions ?? [];
     const added = ['files.confirm', 'files.upload', 'prints.start'];
     const record: DeliveryRecord = {
       admin: [],
       operator: operator.filter((name) => !added.includes(name)),
-      viewer: ['lights.use', 'notifications.view', 'printers.view'],
+      viewer: [...viewer],
     };
     const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
     expect(plan.add).toEqual([{ name: 'operator', permissions: added }]);
@@ -139,17 +156,45 @@ describe('the files and printing permissions', () => {
 describe('the catalog permissions', () => {
   it('an install delivered before the catalog gets the operator’s three catalog permissions', () => {
     const operator = BUILTIN_ROLES.find((role) => role.name === 'operator')?.permissions ?? [];
+    const viewer = BUILTIN_ROLES.find((role) => role.name === 'viewer')?.permissions ?? [];
     const before = operator.filter(
       (name) => !['batches.close', 'filaments.map', 'stock.adjust'].includes(name),
     );
     const record: DeliveryRecord = {
       admin: [],
       operator: [...before],
-      viewer: ['lights.use', 'notifications.view', 'printers.view'],
+      viewer: [...viewer],
     };
     const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
     expect(plan.add).toEqual([
       { name: 'operator', permissions: ['batches.close', 'filaments.map', 'stock.adjust'] },
+    ]);
+  });
+});
+
+describe('the production view permissions', () => {
+  it('an install delivered before them gets the operator’s six views and the viewer’s five', () => {
+    const views = [
+      'catalog.view',
+      'orders.view',
+      'presence.view',
+      'queues.view',
+      'rejects.view',
+      'stock.view',
+    ];
+    const without = (name: string) =>
+      (BUILTIN_ROLES.find((role) => role.name === name)?.permissions ?? []).filter(
+        (permission) => !views.includes(permission),
+      );
+    const record: DeliveryRecord = {
+      admin: [],
+      operator: without('operator'),
+      viewer: without('viewer'),
+    };
+    const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
+    expect(plan.add).toEqual([
+      { name: 'operator', permissions: views },
+      { name: 'viewer', permissions: views.filter((name) => name !== 'presence.view') },
     ]);
   });
 });

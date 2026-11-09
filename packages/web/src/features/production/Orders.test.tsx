@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, PRODUCTION_VIEWS, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -33,7 +33,13 @@ const BATCH_3 = '00000000-0000-4000-8000-00000000f103';
 
 const manager = me({
   username: 'tabby',
-  permissions: ['printers.view', 'orders.manage', 'batches.close', 'stock.adjust'],
+  permissions: [
+    'printers.view',
+    ...PRODUCTION_VIEWS,
+    'orders.manage',
+    'batches.close',
+    'stock.adjust',
+  ],
 });
 
 const parts = [

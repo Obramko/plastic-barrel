@@ -199,9 +199,20 @@ describe('quick changes', () => {
 });
 
 describe('the schedules page', () => {
-  it('needs presence.manage', async () => {
+  it('needs presence.view', async () => {
     renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(TABBY) });
-    expect(await screen.findByText(/needs the presence\.manage permission/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('This page needs the “View everyone’s schedules” permission.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows everyone’s week without ways to change it to someone with presence.view only', async () => {
+    const watcher = me({ ...TABBY, permissions: [...TABBY.permissions, 'presence.view'] });
+    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(watcher) });
+    const people = await screen.findByRole('region', { name: 'People' });
+    expect(await within(people).findByText('tabby')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Change .*week$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Nobody tomorrow/ })).toBeNull();
   });
 
   it('shows everyone’s week with the staffed hours and a people list', async () => {

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
 import { messages as ukrainian } from '../../i18n/locales/uk/messages.po';
-import { fakeFetch, me, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, PRODUCTION_VIEWS, printerProfile, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -33,13 +33,19 @@ const SLICED = '00000000-0000-4000-8000-00000000f002';
 
 const confirmer = me({
   username: 'mittens',
-  permissions: ['printers.view', 'files.upload', 'files.confirm'],
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'files.upload', 'files.confirm'],
 });
 const manager = me({
   username: 'tiger',
-  permissions: ['printers.view', 'files.upload', 'files.confirm', 'catalog.manage'],
+  permissions: [
+    'printers.view',
+    ...PRODUCTION_VIEWS,
+    'files.upload',
+    'files.confirm',
+    'catalog.manage',
+  ],
 });
-const viewer = me({ username: 'socks', permissions: ['printers.view'] });
+const viewer = me({ username: 'socks', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
 
 const handles = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ name: `handle_${i + 1}`, outline: null }));
