@@ -152,12 +152,15 @@ function viewOf(
  *
  * The reminder carries an "I'm going" button (spec 4.8.6a). While someone is on the way, a chat the
  * core marks `quiet` gets no new reminder, and every poll edits the reminders sent so far to say who
- * is coming; a new reminder or one no longer due loses its buttons. Message ids are kept in memory
- * only, so after a restart older reminders are not edited.
+ * is coming; a new reminder or one no longer due loses its buttons. A quiet chat also gets one new
+ * message per answer saying who is on the way and that it need not go, since an edit rings no
+ * phone. Message ids are kept in memory only, so after a restart older reminders are not edited.
  */
 export class VisitReminders {
   readonly #options: VisitRemindersOptions;
   readonly #sent = new Map<string, Sent>();
+  /** When the answer each chat and location was last told of began, by the key of `#sent`. */
+  readonly #toldWays = new Map<string, string>();
   #primed = false;
   #timer: ReturnType<typeof setInterval> | null = null;
   #running: Promise<void> | null = null;
@@ -246,6 +249,19 @@ export class VisitReminders {
         entry.message.location = locationName(reminder);
         const view = viewOf(entry.message.names, entry.message.location, language, link, reminder);
         if (!(await this.#show(entry.message, link, view))) entry.message = null;
+      }
+      const way = reminder.onMyWay;
+      if (reminder.quiet && way !== null && this.#toldWays.get(key) !== way.since) {
+        this.#toldWays.set(key, way.since);
+        if (primed) {
+          const since = endTime(language, link.timeZone, way.since, way.since);
+          const notice = text(language).onTheWayNotice(way.username, since, locationName(reminder));
+          try {
+            await this.#options.send(link.address, notice, []);
+          } catch (error) {
+            this.#options.onError?.(error);
+          }
+        }
       }
     }
     for (const [key, entry] of this.#sent) {

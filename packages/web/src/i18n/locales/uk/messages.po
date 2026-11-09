@@ -6958,6 +6958,10 @@ msgid "Menu"
 msgstr "Меню"
 
 #: src/features/settings/texts.ts
+msgid "Message about the next visit after (minutes)"
+msgstr "Повідомлення про наступний обхід через (хвилини)"
+
+#: src/features/settings/texts.ts
 msgid "Messages already sent"
 msgstr "Уже надіслані повідомлення"
 
@@ -8228,6 +8232,7 @@ msgstr "Від роботи, що лишилась у замовленні; по
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/texts.ts
 msgid "off"
 msgstr "вимкнено"
 
@@ -13224,6 +13229,10 @@ msgstr "У цієї локації ще немає джерел живлення
 msgid "This location still has places. Move or delete them first."
 msgstr "У цій локації ще є місця. Спершу перенесіть або видаліть їх."
 
+#: src/features/settings/texts.ts
+msgid "This long after the last visit or print start at a location, the chats get a message with the next visit, once the new prints have settled. 0 turns the message off."
+msgstr "Через стільки хвилин після останнього обходу чи старту друку на локації чати отримують повідомлення про наступний обхід, коли час закінчення нових друків уже відомий точніше. 0 вимикає це повідомлення."
+
 #: src/features/access/RoleDialog.tsx
 msgid "This machine name is already taken."
 msgstr "Таке машинне ім’я вже зайняте."
@@ -13767,6 +13776,10 @@ msgstr "Використати мову ферми"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s longest clearing time"
 msgstr "Використати найдовший час зняття ферми"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s message delay"
+msgstr "Брати затримку ферми"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s minimum interval"

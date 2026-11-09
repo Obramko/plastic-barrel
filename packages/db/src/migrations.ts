@@ -80,6 +80,7 @@ import * as m0074 from './migrations/0074-run-rejects-untaken.ts';
 import * as m0075 from './migrations/0075-service-files.ts';
 import * as m0076 from './migrations/0076-bound-printer-files.ts';
 import * as m0077 from './migrations/0077-service-file-repair.ts';
+import * as m0078 from './migrations/0078-shift-notices.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -170,6 +171,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0075-service-files': m0075,
   '0076-bound-printer-files': m0076,
   '0077-service-file-repair': m0077,
+  '0078-shift-notices': m0078,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

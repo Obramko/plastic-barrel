@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { VisitForecast } from './events-client.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
-import { plainOutbox, VisitAnnouncer } from './visits.ts';
+import { plainOutbox, VisitAnnouncer, type VisitNotice } from './visits.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;
@@ -53,6 +53,46 @@ function forecast(computedAt: string, ...visits: ForecastVisit[]): VisitForecast
     advice: {},
     onHold: false,
     computedAt: at(computedAt),
+  };
+}
+
+/**
+ * What the core says a chat should hear at `computedAt` after the work at `workAt`: the visit, or
+ * none with the printers that wait.
+ */
+function notice(
+  chatId: number,
+  computedAt: string,
+  workAt: string,
+  next: ForecastVisit | null,
+  waiting: string[] = [],
+  location: { id: string; name: string; several: boolean } = {
+    id: farmId,
+    name: 'Farm',
+    several: false,
+  },
+): VisitNotice {
+  return {
+    channel: 'telegram',
+    address: String(chatId),
+    chatKind: chatId < 0 ? 'group' : 'private',
+    language: 'en',
+    location: { id: location.id, name: location.name },
+    severalLocations: location.several,
+    workAt: at(workAt),
+    computedAt: at(computedAt),
+    visit:
+      next === null
+        ? null
+        : {
+            at: next.at,
+            printers: next.printers.map((printer) => ({
+              id: printer.printerId,
+              name: CAT_NAMES.find((name) => ids[name] === printer.printerId) ?? '',
+              action: printer.action,
+            })),
+          },
+    waiting: waiting.map((name) => ({ id: ids[name] as string, name })),
   };
 }
 
@@ -170,42 +210,65 @@ afterAll(async () => {
 });
 
 describe('VisitAnnouncer', () => {
-  it('a visit is announced once', async () => {
+  const people = () => [ids.socks as string];
+  const lunaAt = (time: string) => visit(farmId, time, people(), [['Luna', 'clear']]);
+
+  it('sends a chat the next visit once for each work at the printers', async () => {
     const first = lastId();
     const visits = announcer();
-    const next = forecast(
-      '12:00',
-      visit(
-        farmId,
-        '13:30',
-        [ids.socks as string],
-        [
-          ['Luna', 'clear'],
-          ['Mittens', 'clear'],
-          ['Tiger', 'spool_change'],
-        ],
-      ),
-    );
-    await visits.announce(next);
-    await visits.announce(next);
-    await visits.announce({ ...next, computedAt: at('12:05') });
+    const next = visit(farmId, '13:30', people(), [
+      ['Luna', 'clear'],
+      ['Mittens', 'clear'],
+      ['Tiger', 'spool_change'],
+    ]);
+    const due = [notice(SOCKS, '12:15', '12:00', next), notice(GROUP, '12:15', '12:00', next)];
+    await visits.notify(due);
+    await visits.notify(due);
     const text = 'Visit at 14:30: Luna, Mittens (2 printers), change the spool on Tiger';
     expect(shown(SOCKS, first)).toEqual([text]);
     expect(shown(GROUP, first)).toEqual([text]);
-    // Ginger is not on shift.
     expect(shown(GINGER, first)).toEqual([]);
+    // A print started at 12:10 brings a new message.
+    await visits.notify([notice(SOCKS, '12:25', '12:10', next)]);
+    expect(shown(SOCKS, first)).toEqual([text, text]);
     expect(telegram.edits.filter((edit) => edit.messageId > first)).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  it('sends a message that failed again at the next poll, and only once', async () => {
+    const first = lastId();
+    const outbox = plainOutbox(api);
+    let failures = 1;
+    const visits = new VisitAnnouncer({
+      client,
+      links: new LinkCache(client, 0),
+      ...outbox,
+      send: async (address, message) => {
+        if (failures-- > 0) throw new Error('Telegram is not answering');
+        return outbox.send(address, message);
+      },
+      onError: () => {},
+    });
+    const due = [notice(SOCKS, '12:15', '12:00', lunaAt('13:30'))];
+    await visits.notify(due);
+    expect(shown(SOCKS, first)).toEqual([]);
+    await visits.notify(due);
+    await visits.notify(due);
+    expect(shown(SOCKS, first)).toEqual(['Visit at 14:30: Luna (1 printer)']);
+  });
+
+  it('a forecast alone sends nothing new', async () => {
+    const first = lastId();
+    await announcer().announce(forecast('12:00', lunaAt('13:30')));
+    expect(telegram.sent.filter((message) => message.messageId > first)).toEqual([]);
   });
 
   it('a visit due now says so and is not edited as the minutes pass', async () => {
     const first = lastId();
     const visits = announcer();
-    const dueAt = (time: string) =>
-      forecast(time, visit(farmId, time, [ids.socks as string], [['Luna', 'clear']]));
-    await visits.announce(dueAt('13:30'));
-    await visits.announce(dueAt('13:31'));
-    await visits.announce(dueAt('13:45'));
+    await visits.notify([notice(SOCKS, '13:30', '13:15', lunaAt('13:30'))]);
+    await visits.announce(forecast('13:31', lunaAt('13:31')));
+    await visits.announce(forecast('13:45', lunaAt('13:45')));
     expect(shown(SOCKS, first)).toEqual(['Visit now: Luna (1 printer)']);
     expect(telegram.edits.filter((edit) => edit.messageId > first)).toEqual([]);
     expect(errors).toEqual([]);
@@ -214,35 +277,30 @@ describe('VisitAnnouncer', () => {
   it('a visit that comes due edits its message once', async () => {
     const first = lastId();
     const visits = announcer();
-    const people = [ids.socks as string];
-    await visits.announce(forecast('13:00', visit(farmId, '13:30', people, [['Luna', 'clear']])));
-    await visits.announce(forecast('13:30', visit(farmId, '13:30', people, [['Luna', 'clear']])));
-    await visits.announce(forecast('13:31', visit(farmId, '13:31', people, [['Luna', 'clear']])));
+    await visits.notify([notice(SOCKS, '13:00', '12:45', lunaAt('13:30'))]);
+    await visits.announce(forecast('13:30', lunaAt('13:30')));
+    await visits.announce(forecast('13:31', lunaAt('13:31')));
     expect(shown(SOCKS, first)).toEqual(['Visit now: Luna (1 printer)']);
-    expect(telegram.edits.filter((edit) => edit.messageId > first)).toHaveLength(2);
+    expect(telegram.edits.filter((edit) => edit.messageId > first)).toHaveLength(1);
     expect(errors).toEqual([]);
   });
 
   it('a drifted visit edits the message', async () => {
     const first = lastId();
     const visits = announcer();
-    const people = [ids.socks as string];
-    await visits.announce(
-      forecast(
-        '12:00',
-        visit(farmId, '13:30', people, [
-          ['Luna', 'clear'],
-          ['Mittens', 'clear'],
-        ]),
-      ),
-    );
-    expect(telegram.sent.filter((message) => message.messageId > first)).toHaveLength(2);
-
+    const next = visit(farmId, '13:30', people(), [
+      ['Luna', 'clear'],
+      ['Mittens', 'clear'],
+    ]);
+    await visits.notify([
+      notice(SOCKS, '12:00', '11:45', next),
+      notice(GROUP, '12:00', '11:45', next),
+    ]);
     // The visit moves a quarter of an hour and Nala joins it.
     await visits.announce(
       forecast(
         '12:10',
-        visit(farmId, '13:45', people, [
+        visit(farmId, '13:45', people(), [
           ['Luna', 'clear'],
           ['Mittens', 'clear'],
           ['Nala', 'clear'],
@@ -257,77 +315,67 @@ describe('VisitAnnouncer', () => {
     expect(errors).toEqual([]);
   });
 
-  it('a clearing hold calls the visit off and announces none, until it ends', async () => {
+  it('a clearing hold calls the visit off until it ends', async () => {
     const first = lastId();
     const visits = announcer();
-    const next = forecast(
-      '12:00',
-      visit(farmId, '13:30', [ids.socks as string], [['Luna', 'clear']]),
-    );
-    await visits.announce(next);
-    await visits.announce({ ...next, onHold: true });
+    await visits.notify([notice(SOCKS, '12:00', '11:45', lunaAt('13:30'))]);
+    await visits.announce({ ...forecast('12:05', lunaAt('13:30')), onHold: true });
     const off = 'Visit called off: clearing is on hold. Leave finished prints on the beds.';
     expect(shown(SOCKS, first)).toEqual([off]);
-    expect(shown(GROUP, first)).toEqual([off]);
-
-    // A hold already in force: a new visit sends nothing.
-    const quiet = announcer();
-    const before = lastId();
-    await quiet.announce({ ...next, onHold: true });
-    expect(telegram.sent.filter((message) => message.messageId > before)).toEqual([]);
-
     // The hold ends: the message shows the visit again.
-    await visits.announce({ ...next, computedAt: at('12:10') });
+    await visits.announce(forecast('12:10', lunaAt('13:30')));
     expect(shown(SOCKS, first)).toEqual(['Visit at 14:30: Luna (1 printer)']);
     expect(errors).toEqual([]);
   });
 
-  it('a visit of nobody goes to the group chats only', async () => {
-    const first = lastId();
-    await announcer().announce(
-      forecast('12:00', visit(farmId, '14:00', [], [['Smokey', 'clear']])),
-    );
-    expect(shown(GROUP, first)).toEqual(['Visit at 15:00: Smokey (1 printer)']);
-    expect(shown(SOCKS, first)).toEqual([]);
-    expect(shown(GINGER, first)).toEqual([]);
-  });
-
-  it('a visit that has passed is forgotten and the next one is announced', async () => {
+  it('a visit that has passed is left as it is, and a forecast sends no next one', async () => {
     const first = lastId();
     const visits = announcer();
-    const people = [ids.socks as string];
+    const mittens = visit(farmId, '16:00', people(), [['Mittens', 'clear']]);
+    await visits.notify([notice(SOCKS, '14:00', '13:45', mittens)]);
+    // The visit at 17:00 passes and its printer is cleared.
     await visits.announce(
-      forecast(
-        '14:00',
-        visit(farmId, '13:30', people, [['Luna', 'clear']]),
-        visit(farmId, '16:00', people, [['Mittens', 'clear']]),
-      ),
+      forecast('16:30', visit(farmId, '18:00', people(), [['Tiger', 'clear']])),
     );
     expect(shown(SOCKS, first)).toEqual(['Visit at 17:00: Mittens (1 printer)']);
+    expect(telegram.edits.filter((edit) => edit.messageId > first)).toEqual([]);
+  });
 
-    // The visit at 17:00 passes and its printer is cleared: the next visit is a new message.
-    await visits.announce(forecast('16:30', visit(farmId, '18:00', people, [['Tiger', 'clear']])));
+  it('says no visit is planned, and edits in the visit once one is', async () => {
+    const first = lastId();
+    const visits = announcer();
+    await visits.notify([notice(SOCKS, '22:15', '22:00', null, ['Mittens', 'Socks'])]);
+    await visits.notify([notice(GINGER, '22:15', '22:00', null, ['Mittens'])]);
     expect(shown(SOCKS, first)).toEqual([
-      'Visit at 17:00: Mittens (1 printer)',
-      'Visit at 19:00: Tiger (1 printer)',
+      'No visit planned yet: nobody is on shift. Mittens, Socks will wait.',
     ]);
-    await visits.announce(forecast('19:30'));
-    expect(shown(SOCKS, first)).toHaveLength(2);
+    expect(shown(GINGER, first)).toEqual([
+      'Наступного обходу поки нема: ніхто не на зміні. Mittens чекатиме.',
+    ]);
+    await visits.announce(forecast('22:20'));
+    expect(telegram.edits.filter((edit) => edit.messageId > first)).toEqual([]);
+    await visits.announce(
+      forecast(
+        '22:30',
+        visit(farmId, '23:00', people(), [
+          ['Mittens', 'clear'],
+          ['Socks', 'clear'],
+        ]),
+      ),
+    );
+    expect(shown(SOCKS, first)).toEqual(['Visit at 1 Nov, 00:00: Mittens, Socks (2 printers)']);
+    expect(errors).toEqual([]);
   });
 
   it('lists a few printers and counts the rest', async () => {
     const first = lastId();
-    await announcer().announce(
-      forecast(
-        '12:00',
-        visit(
-          farmId,
-          '13:30',
-          [ids.socks as string],
-          CAT_NAMES.map((name): Need => [name, 'clear']),
-        ),
-      ),
+    const all = visit(
+      farmId,
+      '13:30',
+      people(),
+      CAT_NAMES.map((name): Need => [name, 'clear']),
     );
+    await announcer().notify([notice(SOCKS, '12:00', '11:45', all)]);
     expect(shown(SOCKS, first)).toEqual([
       'Visit at 14:30: Luna, Mittens, Socks, Tiger, Ginger, Nala and 2 more (8 printers)',
     ]);
@@ -335,40 +383,32 @@ describe('VisitAnnouncer', () => {
 
   it('writes Ukrainian in a chat whose user reads it', async () => {
     const first = lastId();
-    await announcer().announce(
-      forecast(
-        '12:00',
-        visit(
-          farmId,
-          '13:30',
-          [ids.ginger as string],
-          [
-            ['Luna', 'clear'],
-            ['Mittens', 'clear'],
-            ['Tiger', 'spool_change'],
-          ],
-        ),
-      ),
+    const next = visit(
+      farmId,
+      '13:30',
+      [ids.ginger as string],
+      [
+        ['Luna', 'clear'],
+        ['Mittens', 'clear'],
+        ['Tiger', 'spool_change'],
+      ],
     );
+    await announcer().notify([notice(GINGER, '12:00', '11:45', next)]);
     expect(shown(GINGER, first)).toEqual([
       'Обхід о 14:30: Luna, Mittens (2 принтери), змініть котушку на Tiger',
-    ]);
-    expect(shown(GROUP, first)).toEqual([
-      'Visit at 14:30: Luna, Mittens (2 printers), change the spool on Tiger',
     ]);
   });
 
   it('sends a new message when the old one cannot be edited', async () => {
     const first = lastId();
     const visits = announcer();
-    const people = [ids.socks as string];
-    await visits.announce(forecast('12:00', visit(farmId, '13:30', people, [['Luna', 'clear']])));
+    await visits.notify([notice(SOCKS, '12:00', '11:45', lunaAt('13:30'))]);
     const old = telegram.sent.find((m) => m.messageId > first && m.chatId === SOCKS);
     telegram.uneditable.set(old?.messageId as number, "Bad Request: message can't be edited");
     await visits.announce(
       forecast(
         '12:10',
-        visit(farmId, '13:40', people, [
+        visit(farmId, '13:40', people(), [
           ['Luna', 'clear'],
           ['Nala', 'clear'],
         ]),
@@ -379,37 +419,76 @@ describe('VisitAnnouncer', () => {
     expect(errors).toEqual([]);
   });
 
-  it('collects forecasts for the notification window and announces the latest', async () => {
+  it('collects forecasts for the notification window and applies the latest', async () => {
     await setFarm({ notificationGroupS: 0 });
     const first = lastId();
     const visits = announcer();
-    const people = [ids.socks as string];
-    void visits.push(forecast('12:00', visit(farmId, '13:30', people, [['Luna', 'clear']])));
-    void visits.push(forecast('12:01', visit(farmId, '13:35', people, [['Luna', 'clear']])));
-    await waitFor(() => shown(SOCKS, first).length > 0, 'the announcement');
+    await visits.notify([notice(SOCKS, '11:50', '11:35', lunaAt('13:30'))]);
+    void visits.push(forecast('12:00', lunaAt('13:30')));
+    void visits.push(forecast('12:01', lunaAt('13:35')));
+    await waitFor(() => shown(SOCKS, first)[0]?.includes('14:35') === true, 'the edit');
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(shown(SOCKS, first)).toEqual(['Visit at 14:35: Luna (1 printer)']);
+    expect(telegram.edits.filter((edit) => edit.messageId > first)).toHaveLength(1);
     await visits.stop();
   });
 
-  it('names the location only when the farm has several', async () => {
-    const homeId = (await t.locations.create({ name: 'Home', timeZone: null })).id;
+  it('asks the core what is due and sends none of what was due at the first poll', async () => {
+    const waiting = async (name: string) => {
+      await t.printers.updateRuntime(ids[name] as string, {
+        mode: 'auto',
+        needsCheck: { reason: 'print_failed' },
+        everConnected: true,
+        plateCleared: true,
+        lastJobState: null,
+        lastKlippy: null,
+        finishedAt: null,
+        pause: null,
+      });
+      await t.farm.reload(ids[name] as string);
+    };
+    await waiting('Luna');
+    await waiting('Mittens');
+    await waiting('Nala');
     const first = lastId();
     const visits = announcer();
-    const people = [ids.socks as string];
-    await visits.announce(
-      forecast(
+    await t.farm.clearNeedsCheck([ids.Mittens as string]);
+    t.clock.advance(15 * 60_000);
+    await visits.poll();
+    expect(telegram.sent.filter((message) => message.messageId > first)).toEqual([]);
+    await t.farm.clearNeedsCheck([ids.Nala as string]);
+    t.clock.advance(15 * 60_000);
+    await visits.poll();
+    await visits.poll();
+    // Nobody has a schedule: the group chat alone hears of it.
+    expect(shown(GROUP, first)).toEqual([
+      'No visit planned yet: nobody is on shift. Luna will wait.',
+    ]);
+    expect(shown(SOCKS, first)).toEqual([]);
+    await t.farm.clearNeedsCheck([ids.Luna as string]);
+    expect(errors).toEqual([]);
+  });
+
+  it('names the location only when the farm has several', async () => {
+    const first = lastId();
+    const home = { id: 'home', name: 'Home', several: true };
+    await announcer().notify([
+      notice(
+        SOCKS,
         '12:00',
-        visit(farmId, '13:30', people, [['Luna', 'clear']]),
-        visit(homeId, '14:00', people, [
+        '11:45',
+        visit(farmId, '14:00', people(), [
           ['Smokey', 'clear'],
           ['Tiger', 'spool_change'],
         ]),
+        [],
+        home,
       ),
-    );
+      notice(SOCKS, '12:00', '11:45', null, ['Luna'], { ...home, id: 'annex', name: 'Annex' }),
+    ]);
     expect(shown(SOCKS, first)).toEqual([
-      'Visit at 14:30 at Farm: Luna (1 printer)',
       'Visit at 15:00 at Home: Smokey (1 printer), change the spool on Tiger',
+      'No visit planned at Annex yet: nobody is on shift. Luna will wait.',
     ]);
     expect(errors).toEqual([]);
   });

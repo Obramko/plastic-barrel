@@ -16,7 +16,10 @@ import { plainOutbox, VisitAnnouncer } from './visits.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
 const LINKS_TTL_MS = 60_000;
-/** How often the core is asked which visit reminders are due; a reminder is at most this late. */
+/**
+ * How often the core is asked which visit reminders and next-visit messages are due; one is at most
+ * this late.
+ */
 const REMINDERS_POLL_MS = 30_000;
 
 let config: TelegramConfig;
@@ -92,6 +95,7 @@ const announcer = new VisitAnnouncer({
   client,
   links,
   ...plainOutbox(bot.api),
+  pollMs: REMINDERS_POLL_MS,
   onError: (error) => log('could not announce a visit', error),
 });
 const events = new EventsClient({
@@ -109,7 +113,7 @@ const events = new EventsClient({
   },
   // Someone said they are on the way, maybe on the web: the reminders sent so far say so at once.
   onOnMyWay: () => void reminders.refresh(),
-  // The forecast of the visits changed (and once on every connect): announce or edit the next visits.
+  // The forecast of the visits changed (and once on every connect): edit the next-visit messages.
   onVisits: (forecast) => void announcer.push(forecast),
   onError: (error) => log('event stream problem', error),
 });
@@ -163,3 +167,4 @@ links
   .then((chats) => setChatMenus(bot.api, chats, { log }))
   .catch((error: unknown) => log('could not read the linked chats for their menus', error));
 await reminders.start();
+await announcer.start();

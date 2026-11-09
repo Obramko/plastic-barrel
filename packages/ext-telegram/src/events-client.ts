@@ -50,6 +50,11 @@ export interface FarmEvent {
   toGroupChats?: boolean;
   /** Whether private chats get it; missing from older servers means yes. */
   toPrivateChats?: boolean;
+  /**
+   * The people whose private chats get it, out of those it is for: those on shift when it was
+   * created (spec 4.8.9). Null or missing means all of them.
+   */
+  privateChatIds?: string[] | null;
   createdAt: string;
   /** When it closed because its state ended; null or missing while it is open. */
   closedAt?: string | null;

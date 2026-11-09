@@ -218,6 +218,12 @@ in the group chats only, and so is every reminder of a location without presence
 chat" means every group chat whose binding covers the printers concerned; until chats are bound to
 locations or printers (backlog), every group chat is bound to the farm.
 
+The same shift decides two more messages (D11). A notification about a printer that names no one
+reaches a private chat only while its user is on shift at the printer's location, with their own
+tolerance after the shift ends (spec 4.8.9). The announcement of the next planned visit goes out some
+minutes after the last work at a location, to the group chats and to the people on shift then, not to
+the people of that visit (spec 4.8.10).
+
 {4.10} A plate cleared by someone outside their presence is only an event. The printer is ready, the
 loop decides for it as usual, and the clear creates no presence and no extra visit (SQ16). Check-in and
 check-out stay out of M3 (spec 4.3.11).
@@ -831,6 +837,12 @@ allowed (9.7); a lower-ranked plate at risk replaces a higher one only by saving
 ranking key: cost, same-part visits and surplus decide between plates of one priority (9.6).
 
 {D10} On 5 November 2026 the owner replaced rounds with planned visits (ADR 0017, the rounds review).
+
+{D11} On 9 November 2026 the owner decided that private chats follow shifts: printer notifications
+that name no one reach a private chat only while its user is on shift, while the app and the group
+chats keep everything (spec 4.8.9). The announcement of the next planned visit waits for the last
+work at the printers plus a delay and goes to the people on shift then (spec 4.8.10). Answering "I'm
+going" sends the others a new message, not only an edit (spec 4.8.6a).
 
 ## 16. Left to the builder
 

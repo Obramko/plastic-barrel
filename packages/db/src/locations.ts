@@ -8,6 +8,8 @@ import { liftBlocksOn } from './print-blocks.ts';
 export interface LocationRecord extends Location {
   /** The source of the location's printers that have none of their own or of their place; null for none. */
   powerSourceId: string | null;
+  /** When a print last started on a printer in service there (spec 4.8.10); null before the first. */
+  lastPrintStartAt: Date | null;
 }
 
 export interface NewLocation {
@@ -44,6 +46,7 @@ function toLocation(row: Selectable<LocationsTable>): LocationRecord {
     sort: row.sort,
     lastVisitAt: row.last_visit_at,
     powerSourceId: row.power_source_id,
+    lastPrintStartAt: row.last_print_start_at,
   };
 }
 
@@ -174,6 +177,14 @@ export class LocationRepository {
       await trx.deleteFrom('locations').where('id', '=', id).execute();
       return lifted;
     });
+  }
+
+  async saveLastPrintStartAt(id: string, at: Date): Promise<void> {
+    await this.#db
+      .updateTable('locations')
+      .set({ last_print_start_at: at })
+      .where('id', '=', id)
+      .execute();
   }
 
   async saveLastVisitAt(id: string, at: Date): Promise<void> {

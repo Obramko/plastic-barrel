@@ -97,6 +97,7 @@ export interface LocationsTable {
   is_default: Generated<boolean>;
   sort: Generated<number>;
   last_visit_at: Date | null;
+  last_print_start_at: Date | null;
   power_source_id: Generated<string | null>;
   created_at: Generated<Date>;
 }
@@ -494,6 +495,7 @@ export interface NotificationsTable {
   recipient_ids: string[] | null;
   to_group_chats: Generated<boolean>;
   to_private_chats: Generated<boolean>;
+  private_chat_ids: string[] | null;
   created_at: Date;
   closed_at: Date | null;
   closed_reason: string | null;

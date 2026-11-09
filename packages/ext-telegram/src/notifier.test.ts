@@ -233,6 +233,19 @@ describe('Notifier', () => {
     expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: print finished']);
   });
 
+  it('sends a printer notification to the private chats of the people on shift only', async () => {
+    const tiger = await linkedChat();
+    const nala = await linkedChat();
+    const group = nextChat++;
+    await link(nala.cookie, group, 'group');
+    const n = notifier();
+    await n.push({ ...event('Mittens'), privateChatIds: [tiger.userId] });
+    await n.stop();
+    expect(sentTo(tiger.chatId).map((m) => m.text)).toEqual(['Mittens: print finished']);
+    expect(sentTo(nala.chatId)).toEqual([]);
+    expect(sentTo(group).map((m) => m.text)).toEqual(['Mittens: print finished']);
+  });
+
   it('sends to private chats when an older server leaves the flag out', async () => {
     const { chatId, cookie } = await linkedChat();
     const group = nextChat++;

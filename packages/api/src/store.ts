@@ -57,6 +57,14 @@ export function createFarmStore(deps: {
       return visits;
     },
     saveLastVisitAt: (locationId, at) => deps.locations.saveLastVisitAt(locationId, at),
+    async lastPrintStarts() {
+      const starts = new Map<string, Date>();
+      for (const location of await deps.locations.list()) {
+        if (location.lastPrintStartAt !== null) starts.set(location.id, location.lastPrintStartAt);
+      }
+      return starts;
+    },
+    saveLastPrintStartAt: (locationId, at) => deps.locations.saveLastPrintStartAt(locationId, at),
     listLocations: () => deps.locations.list(),
     openWarnings: () => deps.printerLog.open(),
     addWarning: (printerId, warning, raisedAt) => deps.printerLog.add(printerId, warning, raisedAt),
@@ -87,6 +95,7 @@ export function createFarmStore(deps: {
         recipientIds: notification.recipientIds,
         toGroupChats: notification.toGroupChats,
         toPrivateChats: notification.toPrivateChats,
+        privateChatIds: notification.privateChatIds ?? null,
         createdAt: notification.createdAt,
       });
       return {
@@ -101,6 +110,7 @@ export function createFarmStore(deps: {
         recipientIds: stored.recipientIds,
         toGroupChats: stored.toGroupChats,
         toPrivateChats: stored.toPrivateChats,
+        privateChatIds: stored.privateChatIds,
         createdAt: stored.createdAt,
         closedAt: null,
         closedReason: null,
@@ -118,6 +128,7 @@ export function createFarmStore(deps: {
         recipientIds: stored.recipientIds,
         toGroupChats: stored.toGroupChats,
         toPrivateChats: stored.toPrivateChats,
+        privateChatIds: stored.privateChatIds,
         createdAt: stored.createdAt,
         closedAt: stored.closedAt,
         closedReason: stored.closedReason as CloseReason | null,

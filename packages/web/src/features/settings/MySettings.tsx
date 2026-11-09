@@ -27,7 +27,11 @@ type SetDraft = <K extends UserSettingKey>(key: K, value: Draft[K]) => void;
 
 const GENERAL_KEYS: UserSettingKey[] = ['language', 'timeZone'];
 const LIGHT_KEYS: UserSettingKey[] = ['lightAuto', 'lightIdleMin'];
-const NOTIFICATION_KEYS: UserSettingKey[] = ['notificationGroupS', 'closedMessages'];
+const NOTIFICATION_KEYS: UserSettingKey[] = [
+  'notificationGroupS',
+  'closedMessages',
+  'visitNoticeDelayMin',
+];
 const VISIT_KEYS: UserSettingKey[] = [
   'visitToleranceMin',
   'visitIntervalMin',
@@ -374,6 +378,31 @@ function NotificationFields({ settings, draft, set }: FieldsProps) {
             options={closedOptions}
             description={`${texts.closedHelp} ${source}`}
             labelAside={<SettingLevels setting="closedMessages" editing="user" />}
+          />
+        )}
+      />
+      <Personal
+        own={draft.visitNoticeDelayMin !== null}
+        farmValue={
+          farm.visitNoticeDelayMin === 0 ? texts.noticeOff : texts.minutes(farm.visitNoticeDelayMin)
+        }
+        resetLabel={t`Use the farm’s message delay`}
+        onReset={() => set('visitNoticeDelayMin', null)}
+        control={(source) => (
+          <NumberField
+            label={texts.noticeLabel}
+            value={draft.visitNoticeDelayMin ?? farm.visitNoticeDelayMin}
+            onChange={(value) => set('visitNoticeDelayMin', value)}
+            {...bounds('visitNoticeDelayMin')}
+            labelAside={<SettingLevels setting="visitNoticeDelayMin" editing="user" />}
+            incrementLabel={t`A minute more`}
+            decrementLabel={t`A minute less`}
+            description={
+              <>
+                <span>{texts.noticeHelp}</span>
+                <span>{source}</span>
+              </>
+            }
           />
         )}
       />

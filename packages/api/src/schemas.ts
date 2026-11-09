@@ -779,6 +779,16 @@ export const Notification = Type.Object({
       'Whether the bots send it to the private chats of the people it is for. False keeps it to ' +
       'the app and the group chats.',
   }),
+  privateChatIds: Type.Optional(
+    Nullable(
+      Type.Array(Type.String(), {
+        description:
+          'The people whose private chats get it, out of those it is for: the people on shift ' +
+          'at the printer’s location when it was created (spec 4.8.9). Missing or null means all ' +
+          'of them. The centre and its badge do not follow it.',
+      }),
+    ),
+  ),
   createdAt: DateTime,
   readAt: Nullable(
     Type.Unsafe<Date>({

@@ -29,6 +29,7 @@ const FARM = {
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   onMyWayTimeoutMin: 30,
+  visitNoticeDelayMin: 15,
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
   fileBackendImage: 'disk',
@@ -213,6 +214,63 @@ describe('settings', () => {
         body: { closedMessages: 'mark' },
       }),
     );
+  });
+
+  it('sets for the farm how long after the last work the next visit is told', async () => {
+    const fetch = serve();
+    renderAt('/settings', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Farm settings' });
+    const delay = within(form).getByRole('textbox', {
+      name: 'Message about the next visit after (minutes)',
+    });
+    await waitFor(() => expect(delay).toHaveValue('15'));
+    expect(delay).toHaveAccessibleDescription(/0 turns the message off\./);
+    await user.clear(delay);
+    await user.type(delay, '0');
+    await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/farm',
+        body: { visitNoticeDelayMin: 0 },
+      }),
+    );
+  }, 15_000);
+
+  it('lets me time the next-visit message myself and go back to the farm’s', async () => {
+    const fetch = serve({ farm: { visitNoticeDelayMin: 0 }, mine: { visitNoticeDelayMin: 5 } });
+    renderAt('/account?tab=notifications', fetch);
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Notification settings' });
+    const delay = within(form).getByRole('textbox', {
+      name: 'Message about the next visit after (minutes)',
+    });
+    await waitFor(() => expect(delay).toHaveValue('5'));
+    expect(form).toHaveTextContent('The farm’s value: off');
+    await user.click(within(form).getByRole('button', { name: 'Use the farm’s message delay' }));
+    expect(delay).toHaveValue('0');
+    await user.click(within(form).getByRole('button', { name: 'Save my settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/settings/mine',
+        body: { visitNoticeDelayMin: null },
+      }),
+    );
+  });
+
+  it('names the next-visit message in Ukrainian', async () => {
+    renderAt('/account?tab=notifications', serve({ mine: { language: 'uk' } }));
+    const form = await screen.findByRole('form', { name: 'Налаштування сповіщень' });
+    expect(
+      within(form).getByRole('textbox', {
+        name: 'Повідомлення про наступний обхід через (хвилини)',
+      }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(form).toHaveTextContent('Як на фермі: 15 хвилин'));
   });
 
   it('names the closed message choice in Ukrainian', async () => {

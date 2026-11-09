@@ -91,6 +91,8 @@ const TEXT = {
     goingButton: 'I’m going',
     notGoingButton: 'Not going',
     onTheWay: (name: string, since: string) => `${name} is on the way (since ${since}).`,
+    onTheWayNotice: (name: string, since: string, location: string | null) =>
+      `${name} is on the way${location === null ? '' : ` to ${location}`} (since ${since}), no need to go.`,
     youAreOnYourWay: (until: string) =>
       `You are on your way. If nobody confirms a check or clears a plate by ${until}, everyone is reminded again.`,
     goingAnswer: 'Everyone else now sees that you are on your way.',
@@ -195,6 +197,8 @@ const TEXT = {
     goingButton: 'Я йду',
     notGoingButton: 'Не йду',
     onTheWay: (name: string, since: string) => `${name} уже в дорозі (з ${since}).`,
+    onTheWayNotice: (name: string, since: string, location: string | null) =>
+      `${name} уже в дорозі${location === null ? '' : ` на локацію ${location}`} (з ${since}), йти не треба.`,
     youAreOnYourWay: (until: string) =>
       `Ви в дорозі. Якщо до ${until} ніхто не підтвердить перевірку і не зніме друк, нагадування отримають усі знову.`,
     goingAnswer: 'Усі інші тепер бачать, що ви в дорозі.',
@@ -718,6 +722,32 @@ export function visitText(language: Language, parts: VisitParts): string {
     ...(spoolCount === 0 ? [] : [texts.spool(texts.list(parts.spool), spoolCount)]),
   ];
   return `${texts.head(parts.time, parts.location)}${what.length === 0 ? '' : `: ${what.join(', ')}`}`;
+}
+
+const NO_VISIT = {
+  en: {
+    head: (location: string | null) =>
+      `No visit planned${location === null ? '' : ` at ${location}`} yet: nobody is on shift.`,
+    list: ({ names, more }: VisitNames) =>
+      `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
+    wait: (list: string) => `${list} will wait.`,
+  },
+  uk: {
+    head: (location: string | null) =>
+      `Наступного обходу${location === null ? '' : ` на локації ${location}`} поки нема: ніхто не на зміні.`,
+    list: ({ names, more }: VisitNames) => `${names.join(', ')}${more > 0 ? ` і ще ${more}` : ''}`,
+    wait: (list: string, count: number) => `${list} ${count === 1 ? 'чекатиме' : 'чекатимуть'}.`,
+  },
+} as const;
+
+/**
+ * The message about the next visit when none is planned (spec 4.8.10), naming the printers that
+ * print or wait.
+ */
+export function noVisitText(language: Language, location: string | null, waiting: VisitNames) {
+  const texts = NO_VISIT[language];
+  const count = waiting.names.length + waiting.more;
+  return `${texts.head(location)} ${texts.wait(texts.list(waiting), count)}`;
 }
 
 const VISIT_OFF = {

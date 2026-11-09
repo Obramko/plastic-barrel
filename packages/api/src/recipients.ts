@@ -1,13 +1,16 @@
-import type {
-  AudienceResolver,
-  Clock,
-  FarmRuntime,
-  Location,
-  RecipientContext,
+import {
+  type AudienceResolver,
+  type Clock,
+  type FarmRuntime,
+  type Location,
+  onShift,
+  type RecipientContext,
+  type ShiftResolver,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
 import { presenceAt, WORKED_WITHIN_MS } from './presence.ts';
 import { BLOCK_HORIZON_MS } from './print-blocks.ts';
+import type { SchedulerInputs } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
 
 interface RecipientDeps {
@@ -91,4 +94,28 @@ export function holdAudience(deps: RecipientDeps & { farm: Pick<FarmRuntime, 'lo
     return context;
   };
   return resolve;
+}
+
+/**
+ * The people on shift at a location at a moment (spec 4.8.9), counted as the visit reminders count
+ * them: inside a stretch of their presence, or past its end by no more than their own
+ * `visitToleranceMin`. Nobody is on shift at a location without presence data (H5), and the
+ * staffed hours are nobody's shift (H33).
+ */
+export function shiftResolver(deps: {
+  schedulerInputs: Pick<SchedulerInputs, 'recentPresence'>;
+  settings: Pick<SettingsService, 'effective'>;
+}): ShiftResolver {
+  return async (locationId, at) => {
+    const presence = (await deps.schedulerInputs.recentPresence()).filter(
+      (stretch) => stretch.locationId === locationId,
+    );
+    const people = new Set(presence.flatMap((stretch) => stretch.userId ?? []));
+    const onShiftNow: string[] = [];
+    for (const userId of people) {
+      const { visitToleranceMin } = await deps.settings.effective(userId);
+      if (onShift(presence, userId, at, visitToleranceMin * 60)) onShiftNow.push(userId);
+    }
+    return onShiftNow;
+  };
 }

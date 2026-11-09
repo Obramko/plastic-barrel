@@ -107,6 +107,12 @@ const USER_FIELDS = {
     description:
       'How long notifications for one chat or app are collected into one message, in seconds; 0 sends each at once.',
   },
+  visitNoticeDelayMin: {
+    type: 'integer',
+    ...bounds('visitNoticeDelayMin'),
+    description:
+      'How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing.',
+  },
   closedMessages: {
     type: 'string',
     enum: choices('closedMessages'),
@@ -709,6 +715,7 @@ const AllSettings = Type.Object({
   hostTemperatureLimitC: field('hostTemperatureLimitC'),
   mcuTemperatureLimitC: field('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
+  visitNoticeDelayMin: field('visitNoticeDelayMin'),
   configBackupIntervalH: field('configBackupIntervalH'),
   configBackupKeepVersions: field('configBackupKeepVersions'),
   fileBackendImage: field('fileBackendImage'),
@@ -901,6 +908,7 @@ const AllChanges = Type.Object({
   hostTemperatureLimitC: nullable('hostTemperatureLimitC'),
   mcuTemperatureLimitC: nullable('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),
+  visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
   configBackupIntervalH: nullable('configBackupIntervalH'),
   configBackupKeepVersions: nullable('configBackupKeepVersions'),
   fileBackendImage: nullable('fileBackendImage'),

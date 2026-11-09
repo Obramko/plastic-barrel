@@ -59,7 +59,12 @@ async function waitingPrinter(name: string): Promise<void> {
   await t.farm.reload(created.id);
 }
 
-const sentTo = (chatId: number) => telegram.sent.filter((m) => m.chatId === chatId);
+/** The new messages that tell a chat someone is on the way, apart from the reminders. */
+const ON_THE_WAY = /no need to go\.$|йти не треба\.$/;
+const onTheWay = (chatId: number) =>
+  telegram.sent.filter((m) => m.chatId === chatId && ON_THE_WAY.test(m.text)).map((m) => m.text);
+const sentTo = (chatId: number) =>
+  telegram.sent.filter((m) => m.chatId === chatId && !ON_THE_WAY.test(m.text));
 const lastSent = (chatId: number) => sentTo(chatId).at(-1);
 /** The message as the chat sees it now: the last text and buttons sent or edited into it. */
 function shown(chatId: number) {
@@ -220,6 +225,16 @@ describe('"I’m going" on visit reminders', () => {
       buttons: [],
     });
     expect(shown(PUMPKIN)).toBeUndefined();
+  });
+
+  it('sends everyone else a new message that someone is on the way, once', async () => {
+    expect(onTheWay(MITTENS)).toEqual(['socks уже в дорозі (з 03:00), йти не треба.']);
+    expect(onTheWay(GROUP)).toEqual(['socks is on the way (since 03:00), no need to go.']);
+    // The person on the way, and a chat that was not reminded, get none.
+    expect(onTheWay(SOCKS)).toEqual([]);
+    expect(onTheWay(PUMPKIN)).toEqual([]);
+    await reminders.refresh();
+    expect(onTheWay(MITTENS)).toHaveLength(1);
   });
 
   it('names a printer that joins the same visit in every reminder, without a new message', async () => {

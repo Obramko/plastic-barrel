@@ -111,6 +111,13 @@ describe('LocationRepository', () => {
     expect((await locations.default()).lastVisitAt).toEqual(new Date('2026-10-31T08:00:00Z'));
   });
 
+  it('saves the last print start per location', async () => {
+    const farm = await locations.default();
+    expect(farm.lastPrintStartAt).toBeNull();
+    await locations.saveLastPrintStartAt(farm.id, new Date('2026-10-31T08:05:00Z'));
+    expect((await locations.default()).lastPrintStartAt).toEqual(new Date('2026-10-31T08:05:00Z'));
+  });
+
   it('refuses to delete the default', async () => {
     const farm = await locations.default();
     await expect(locations.remove(farm.id, now)).rejects.toThrow(

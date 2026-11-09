@@ -88,18 +88,19 @@ type Forecast = {
 describe('GET /api/visits/forecast', () => {
   it('returns the visits of two locations, each from its own presence', async () => {
     // The clock stands at Monday 2026-10-26T03:00:00Z; both locations use the farm's zone, UTC.
-    await t.schedules.setPersonSchedule(
-      tigerId,
-      farmId,
-      [{ day: 1, from: '08:00', to: '16:00' }],
-      t.clock.now(),
-    );
-    await t.schedules.setPersonSchedule(
-      tigerId,
-      homeId,
-      [{ day: 1, from: '18:00', to: '22:00' }],
-      t.clock.now(),
-    );
+    // Through the API, which drops the scheduler inputs read so far, as a person would set it.
+    for (const [locationId, from, to] of [
+      [farmId, '08:00', '16:00'],
+      [homeId, '18:00', '22:00'],
+    ]) {
+      const set = await t.app.inject({
+        method: 'PUT',
+        url: `/api/schedules/me/${locationId}`,
+        cookies: { pb_session: tiger },
+        payload: { weekly: [{ day: 1, from, to }] },
+      });
+      expect(set.statusCode).toBe(200);
+    }
     // Luna ends at 04:00, before the shift: the shift's start clears it. Smokey needs nobody.
     await t.farm.clearNeedsCheck([lunaId, smokeyId]);
     lunaSim.setFileMetadata('laser-mouse.gcode', { estimated_time: 3660 });

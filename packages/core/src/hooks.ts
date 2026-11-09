@@ -292,6 +292,12 @@ export interface FarmNotification {
    * app and the group chats, for news only the people who look after printers need (spec 4.8.8).
    */
   toPrivateChats: boolean;
+  /**
+   * The people whose private chats get it, out of those it is for: the people on shift at the
+   * printer's location when it was created (spec 4.8.9). Missing or null means all of them, as for a
+   * notification about the farm or one that names its people.
+   */
+  privateChatIds?: string[] | null;
   createdAt: Date;
   /**
    * When the state it describes ended and it closed by itself (notification cleanup spec 1.2); null

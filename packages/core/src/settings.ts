@@ -122,6 +122,11 @@ export interface Settings {
    * reminded again (spec 4.8.6a).
    */
   onMyWayTimeoutMin: number;
+  /**
+   * How many minutes after the last work at a location's printers (a visit or a print start) a chat
+   * hears of the next visit there (spec 4.8.10); 0 sends nothing.
+   */
+  visitNoticeDelayMin: number;
   /** How often each printer's configuration files are backed up, in hours (spec 4.15). */
   configBackupIntervalH: number;
   /** How many versions of each configuration file the backups keep (spec 4.15). */
@@ -368,6 +373,7 @@ export type UserSettingKey =
   | 'clearMaxS'
   | 'notificationGroupS'
   | 'closedMessages'
+  | 'visitNoticeDelayMin'
   | 'spoolChangeMinS'
   | 'spoolChangeMaxS'
   | 'displayStyleComputer'
@@ -495,6 +501,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   closedMessages: {
     type: { kind: 'choice', values: CLOSED_MESSAGES },
     default: 'leave',
+    scopes: BOTH,
+  },
+  visitNoticeDelayMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 15,
     scopes: BOTH,
   },
   hostTemperatureLimitC: {

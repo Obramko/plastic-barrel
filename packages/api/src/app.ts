@@ -75,7 +75,7 @@ import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterFileService } from './printer-files.ts';
-import { holdAudience } from './recipients.ts';
+import { holdAudience, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
 import { archiveRoutes } from './routes/archive.ts';
@@ -131,6 +131,7 @@ import { tokenRoutes } from './routes/tokens.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
+import { visitNoticeRoutes } from './routes/visit-notices.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
 import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
@@ -433,6 +434,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
   );
   deps.farm.setAudienceResolver(holdAudience({ ...deps, settings }));
+  deps.farm.setShiftResolver(shiftResolver({ schedulerInputs, settings }));
 
   app.get(
     '/api/health',
@@ -576,6 +578,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   settingOverrideRoutes(app, { ...deps, settings });
   visitRoutes(app, { ...deps, settings, blocks, schedulerInputs });
   visitForecastRoutes(app, { schedulerInputs, farm: deps.farm, blocks, settings });
+  visitNoticeRoutes(app, {
+    ...deps,
+    settings,
+    blocks,
+    forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
+    onShiftAt: shiftResolver({ schedulerInputs, settings }),
+  });
   const tracker = new RunTracker({ ...deps, onHookError });
   // The service files are made further down; until then their names alone tell a job of one.
   let servicePaths: (printerId: string) => ReadonlyMap<string, unknown> = () => new Map();

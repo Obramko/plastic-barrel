@@ -6958,6 +6958,10 @@ msgid "Menu"
 msgstr "Menu"
 
 #: src/features/settings/texts.ts
+msgid "Message about the next visit after (minutes)"
+msgstr "Message about the next visit after (minutes)"
+
+#: src/features/settings/texts.ts
 msgid "Messages already sent"
 msgstr "Messages already sent"
 
@@ -8228,6 +8232,7 @@ msgstr "Of the work still left on the order; it absorbs a printer failing on the
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/texts.ts
 msgid "off"
 msgstr "off"
 
@@ -13224,6 +13229,10 @@ msgstr "This location has no power sources yet; add them on the Power tab."
 msgid "This location still has places. Move or delete them first."
 msgstr "This location still has places. Move or delete them first."
 
+#: src/features/settings/texts.ts
+msgid "This long after the last visit or print start at a location, the chats get a message with the next visit, once the new prints have settled. 0 turns the message off."
+msgstr "This long after the last visit or print start at a location, the chats get a message with the next visit, once the new prints have settled. 0 turns the message off."
+
 #: src/features/access/RoleDialog.tsx
 msgid "This machine name is already taken."
 msgstr "This machine name is already taken."
@@ -13767,6 +13776,10 @@ msgstr "Use the farm’s language"
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s longest clearing time"
 msgstr "Use the farm’s longest clearing time"
+
+#: src/features/settings/MySettings.tsx
+msgid "Use the farm’s message delay"
+msgstr "Use the farm’s message delay"
 
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s minimum interval"

@@ -67,6 +67,24 @@ describe('NotificationRepository', () => {
     ]);
   });
 
+  it('keeps whose private chats get it, and lists it for everyone it is for', async () => {
+    const accounts = new AccountRepository(test.db, () => []);
+    const nala = (await accounts.createUser('nala', 'hash', ['viewer'])).id;
+    const added = await notifications.add({
+      kind: 'print_finished',
+      printerId: null,
+      printerName: 'Mittens',
+      reason: null,
+      privateChatIds: [socks],
+      createdAt: at('02:30'),
+    });
+    expect(added).toMatchObject({ recipientIds: null, privateChatIds: [socks] });
+    expect(await notifications.list({ userId: nala, limit: 10, unreadOnly: false })).toEqual([
+      expect.objectContaining({ id: added.id, privateChatIds: [socks] }),
+    ]);
+    expect((await add('Socks', '02:40')).privateChatIds).toBeNull();
+  });
+
   it('a notification for two people is listed and counted for them only', async () => {
     const accounts = new AccountRepository(test.db, () => []);
     const tiger = (await accounts.createUser('tiger', 'hash', ['viewer'])).id;

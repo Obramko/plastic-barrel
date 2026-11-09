@@ -153,6 +153,14 @@ class MemoryStore implements FarmStore {
   async saveLastVisitAt(locationId: string, at: Date): Promise<void> {
     this.visits.set(locationId, at);
   }
+  /** The last print start of each location, by location id. */
+  starts = new Map<string, Date>();
+  async lastPrintStarts(): Promise<Map<string, Date>> {
+    return new Map(this.starts);
+  }
+  async saveLastPrintStartAt(locationId: string, at: Date): Promise<void> {
+    this.starts.set(locationId, at);
+  }
   filaments = new Map<string, ManualFilament | null>();
   async saveManualFilament(printerId: string, filament: ManualFilament | null): Promise<void> {
     this.filaments.set(printerId, filament);
@@ -845,6 +853,90 @@ describe('FarmRuntime', () => {
     await farm.whenIdle();
     expect(store.notifications.map((n) => n.kind)).toEqual(['print_finished']);
     expect(farm.view('a')?.state).toBe('awaiting_clear');
+  });
+
+  describe('private chats on shift', () => {
+    /** A farm whose people on shift are `people` at each location, with the questions it got. */
+    async function shifts(people: Record<string, string[]>) {
+      const setup_ = await setup([
+        printer('a', { everConnected: true }),
+        printer('b', { everConnected: true, location: ANNEX }),
+      ]);
+      const asked: Array<[string, Date]> = [];
+      setup_.farm.setShiftResolver(async (locationId, at) => {
+        asked.push([locationId, at]);
+        return people[locationId] ?? [];
+      });
+      return { ...setup_, asked };
+    }
+
+    it('names the people on shift at the printer’s location when it is created', async () => {
+      const { store, adapters, farm, asked } = await shifts({ farm: ['u-tiger'], annex: [] });
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('complete'));
+      fakeAdapter(adapters, 'b').push(online('printing'));
+      fakeAdapter(adapters, 'b').push(online('complete'));
+      await farm.whenIdle();
+      expect(
+        store.notifications.map((n) => [n.printerId, n.recipientIds, n.privateChatIds]),
+      ).toEqual([
+        ['a', null, ['u-tiger']],
+        ['b', null, []],
+      ]);
+      expect(asked).toEqual([
+        [FARM.id, new Date('2026-10-26T01:00:00Z')],
+        [ANNEX.id, new Date('2026-10-26T01:00:00Z')],
+      ]);
+    });
+
+    it('asks nothing for a notification that stays out of private chats', async () => {
+      const { store, adapters, farm, asked } = await shifts({ farm: ['u-tiger'] });
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('paused'));
+      await farm.whenIdle();
+      expect(store.notifications).toMatchObject([
+        { kind: 'print_paused', toPrivateChats: false, privateChatIds: null },
+      ]);
+      expect(asked).toEqual([]);
+    });
+
+    it('names them for an announcement about a printer that names no one', async () => {
+      const { farm } = await shifts({ annex: ['u-nala'] });
+      const cat = { id: 'b', name: 'cat-b' };
+      const everyone = await farm.announce('print_start_failed', null, undefined, { printer: cat });
+      const named = await farm.announce(
+        'print_start_failed',
+        null,
+        { recipientIds: ['u-socks'], toGroupChats: false },
+        { printer: cat },
+      );
+      const aboutTheFarm = await farm.announce('catalog_rate_limited', 'token');
+      expect(everyone.privateChatIds).toEqual(['u-nala']);
+      expect(named.privateChatIds).toBeNull();
+      expect(aboutTheFarm.privateChatIds).toBeNull();
+    });
+
+    it('leaves private chats to everyone without a way to tell who is on shift', async () => {
+      const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('complete'));
+      await farm.whenIdle();
+      expect(store.notifications).toMatchObject([{ kind: 'print_finished', privateChatIds: null }]);
+    });
+
+    it('leaves private chats to everyone when the shifts cannot be read', async () => {
+      const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+      const errors: string[] = [];
+      farm.setHookErrorHandler((_error, tap) => errors.push(tap));
+      farm.setShiftResolver(async () => {
+        throw new Error('schedules are down');
+      });
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('complete'));
+      await farm.whenIdle();
+      expect(store.notifications).toMatchObject([{ kind: 'print_finished', privateChatIds: null }]);
+      expect(errors).toEqual(['on-shift']);
+    });
   });
 
   describe('pauses', () => {
@@ -2268,6 +2360,62 @@ describe('FarmRuntime', () => {
       expect(farm.view('a')?.warnings.map((warning) => warning.condition)).toEqual([
         'host_overheating',
       ]);
+    });
+  });
+
+  describe('the last work at the printers', () => {
+    const t0 = new Date('2026-10-26T01:00:00Z');
+    const later = (min: number) => new Date(t0.getTime() + min * 60_000);
+
+    it('remembers when a print last started at each location, and keeps it', async () => {
+      const { store, adapters, farm, clock } = await setup([
+        printer('a', { everConnected: true }),
+        printer('b', { everConnected: true, location: ANNEX }),
+      ]);
+      fakeAdapter(adapters, 'a').push(online('standby'));
+      await farm.whenIdle();
+      expect(farm.lastPrintStartAt(FARM.id)).toBeNull();
+      clock.advance(5 * 60_000);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.lastPrintStartAt(FARM.id)).toEqual(later(5));
+      expect(farm.lastPrintStartAt(ANNEX.id)).toBeNull();
+      expect(store.starts.get(FARM.id)).toEqual(later(5));
+      // Still printing, or printing again after a pause, is no new start.
+      clock.advance(5 * 60_000);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      fakeAdapter(adapters, 'a').push(online('paused'));
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.lastPrintStartAt(FARM.id)).toEqual(later(5));
+      await farm.stop();
+      const again = await setup([], (next) => {
+        next.starts = store.starts;
+      });
+      expect(again.farm.lastPrintStartAt(FARM.id)).toEqual(later(5));
+    });
+
+    it('does not count a print on a printer out of service', async () => {
+      const { adapters, farm } = await setup([
+        printer('a', { everConnected: true, mode: 'out_of_service' }),
+      ]);
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.lastPrintStartAt(FARM.id)).toBeNull();
+    });
+
+    it('is the later of the last visit and the last print start', async () => {
+      const { adapters, farm, clock } = await setup([
+        printer('a', { everConnected: true, plateCleared: false, lastJobState: 'complete' }),
+        printer('b', { everConnected: true }),
+      ]);
+      expect(farm.lastWorkAt(FARM.id)).toBeNull();
+      await farm.clearPlates(['a']);
+      expect(farm.lastWorkAt(FARM.id)).toEqual(t0);
+      clock.advance(3 * 60_000);
+      fakeAdapter(adapters, 'b').push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.lastWorkAt(FARM.id)).toEqual(later(3));
     });
   });
 

@@ -213,6 +213,7 @@ erDiagram
     timestamptz last_visit_at
     timestamptz created_at
     uuid power_source_id FK
+    timestamptz last_print_start_at
   }
   named_colours {
     uuid id PK
@@ -242,6 +243,7 @@ erDiagram
     text closed_reason
     jsonb upload
     boolean to_private_chats
+    uuid__ private_chat_ids
   }
   on_my_way {
     uuid id PK
@@ -1240,6 +1242,7 @@ Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedul
 | `last_visit_at` | `timestamp with time zone` | yes |  | The last time a person acted at this location (spec 2.1.8); null before the first visit. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the location was created. |
 | `power_source_id` | `uuid` | yes |  | The power source of every printer at the location that has none of its own and stands in no place with one; null for none. It must be one of the location’s sources. |
+| `last_print_start_at` | `timestamp with time zone` | yes |  | When a print last started on a printer in service at the location; null before the first. With the last visit it times the message about the next visit (spec 4.8.10). |
 
 - Primary key: `id`
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
@@ -1296,6 +1299,7 @@ Events shown in the notification centre and sent to channels.
 | `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, resumed, print_ended, printer_removed, printer_archived or details_entered; null while open. |
 | `upload` | `jsonb` | yes |  | The file, for `upload_waiting` and `plate_version_added`, as JSON: the upload, the file name, the plate, the version it became, the slicer, the reasons it waits and whether the slicer asked to print it; null for every other kind. |
 | `to_private_chats` | `boolean` | no | `true` | Whether the bots send it to private chats too: each recipient's own linked chat. False keeps it to the app and the group chats (spec 4.8.8). True for every notification stored before it was recorded. |
+| `private_chat_ids` | `uuid[]` | yes |  | The people whose private chats get it, out of those it is for: the people on shift at the printer's location when it was created (spec 4.8.9). Null means all of them, as for every notification stored before it was recorded. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)

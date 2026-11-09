@@ -492,7 +492,8 @@ else's needs a permission of its own. Parsing such phrases from free text is wel
 need an LLM. There is no check-in or check-out in MVP.
 
 {4.3.12} Bots announce planned visits ("visit at 14:30: 5 printers") and update them when ETAs drift.
-The planner accounts for finish times shifted by staggered starts (4.4).
+The announcement goes out a while after the last work at the printers, once the new prints have
+settled (4.8.10). The planner accounts for finish times shifted by staggered starts (4.4).
 
 {4.3.13} Batches are not strictly sequential. When prints in progress already cover the rest of batch k,
 the scheduler starts on batch k+1, so printers do not idle at the end of each batch.
@@ -735,6 +736,10 @@ across a restart.
 
 - While someone is on the way, nobody else gets a new reminder for that visit: they were told. The
   person on the way still gets theirs. The visit plan does not change; it says who is coming.
+- Every other chat that was reminded of the visit, or would be reminded now, gets one new message,
+  "<name> is on the way (since 17:12), no need to go", so a person who read the reminder
+  and is about to leave hears of it. An edit alone would not ring the phone. The chat gets it once
+  per answer; the person on the way gets none.
 - If the time runs out, or the person takes the answer back, every chat is reminded again while the
   visit is still due. Taking it back within two minutes of answering reminds nobody, and everyone
   is reminded again at most once in five minutes.
@@ -771,6 +776,51 @@ matter to the people who look after the printers, not to an operator who now and
 and starts a print; whoever wants every event on their phone turns on the group chat's
 notifications. Once a permission to control printers online exists, these go to the people who hold
 it instead ({12.4bg}). Planned in `docs/superpowers/plans/2026-11-03-group-chat-only-notifications.md`.
+
+{4.8.9} Private chats follow shifts. A notification about a printer that names no one, such as "print
+finished", "needs check", "offline", "online", a warning, a filament change or a printer database
+mismatch, reaches a person's private chat only while that person is on shift at the printer's
+location: from the start of a stretch of their presence (scheduler design 4.1) to its end plus their
+own `visitToleranceMin`, the rule the visit reminders use. With a shift until 20:00 and a tolerance of
+20 minutes, "Tiger: print finished" at 20:10 reaches the chat and one at 20:25 does not. The farm
+works out who is on shift when it creates the notification and stores it with the notification, and
+a channel extension sends to those private chats only.
+
+- The app is not affected: the centre and the badge still show the notification to everyone it is for.
+  Group chats get it as before.
+- A person without a schedule is not on shift and gets none of these in a private chat. At a location
+  without presence data, or with staffed hours alone (scheduler design 4.1a), they reach the group
+  chats only.
+- Notifications that name their people keep them, such as a refused start told to the person who
+  pressed "Print". Farm-wide notifications, such as clearing holds and print blocks, keep their own
+  choice of recipients, and the notifications of 4.8.8 stay out of private chats.
+
+{4.8.10} The next visit after work at the printers. Some minutes after the last work at a location,
+each chat gets a new message with the next planned visit there (4.3.12), for example "Visit at 16:40:
+Mittens, Socks (2 printers)". Work means a visit (a confirmed check or a cleared plate on a printer in
+service, 2.1.8) or a print that starts on a printer in service, from the manager, the scheduler or the
+printer itself; a print that resumes after a pause does not count. Every such event starts the delay
+again, so a person who clears three plates and starts three prints between 14:00 and 14:12 gets one
+message at 14:27, once every new print has an end time worth telling. A print started remotely at
+16:00 brings another message at 16:15.
+
+- The visit is the planned visit, which knows the shifts: prints started at 23:00 that end at 02:00
+  are announced as "Visit at 08:00" when the next shift starts then.
+- When no visit is planned while printers print or wait, the message says so: "No visit planned yet:
+  nobody is on shift. Mittens, Socks will wait". When nothing prints or waits, no message goes out.
+- During a clearing hold (4.2.15) no message goes out.
+- After it is sent, the message is edited in place as the planned visit changes, without a sound,
+  until that visit is over. The next message comes after the next work at the printers.
+- The delay is the setting `visitNoticeDelayMin` (15 minutes by default, 0 to 120), farm-wide with a
+  personal override, as the other visit settings. 0 turns the message off. A group chat uses the farm
+  value, a private chat its user's.
+- It goes to the group chats and to the private chats of the people on shift at the location when it
+  is due (4.8.9), not to the people of the visit: whoever just started the prints learns when to come
+  back, and the next shift is not woken at 23:15; it gets its reminder at the should-go time (4.8.6).
+- It does not go into the notification centre. The farm page shows the next visit anyway.
+- The farm keeps the time of the last work at each location across a restart. The server works out
+  which messages are due (`GET /api/channel-links/visit-notices`); a channel extension asks for them
+  and sends each once.
 
 ### 4.9 Cameras
 

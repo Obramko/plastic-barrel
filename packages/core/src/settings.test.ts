@@ -41,6 +41,7 @@ describe('settings registry', () => {
       hostTemperatureLimitC: 80,
       mcuTemperatureLimitC: 80,
       onMyWayTimeoutMin: 30,
+      visitNoticeDelayMin: 15,
       configBackupIntervalH: 24,
       configBackupKeepVersions: 50,
       fileBackendImage: 'disk',
@@ -229,6 +230,15 @@ describe('settings registry', () => {
     expect(isValidSetting('leftOnWarnMin', -1)).toBe(false);
   });
 
+  it('times the next-visit message for the farm and each person, up to 2 hours, 0 for none', () => {
+    expect(SETTINGS.visitNoticeDelayMin.scopes).toEqual(['farm', 'user']);
+    expect(SETTINGS.visitNoticeDelayMin.default).toBe(15);
+    expect(isValidSetting('visitNoticeDelayMin', 0)).toBe(true);
+    expect(isValidSetting('visitNoticeDelayMin', 120)).toBe(true);
+    expect(isValidSetting('visitNoticeDelayMin', 121)).toBe(false);
+    expect(isValidSetting('visitNoticeDelayMin', -1)).toBe(false);
+  });
+
   it('keeps the on-my-way timeout for the farm, from 5 minutes to 4 hours', () => {
     expect(SETTINGS.onMyWayTimeoutMin.scopes).toEqual(['farm']);
     expect(isValidSetting('onMyWayTimeoutMin', 4)).toBe(false);
@@ -329,6 +339,7 @@ describe('settings registry', () => {
       'clearMaxS',
       'notificationGroupS',
       'closedMessages',
+      'visitNoticeDelayMin',
       'displayStyleComputer',
       'displayPlacesComputer',
       'displaySortComputer',

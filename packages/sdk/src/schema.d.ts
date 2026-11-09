@@ -17450,6 +17450,7 @@ export interface paths {
                             toGroupChats: boolean;
                             /** @description Whether the bots send it to the private chats of the people it is for. False keeps it to the app and the group chats. */
                             toPrivateChats: boolean;
+                            privateChatIds?: string[] | null;
                             /** Format: date-time */
                             createdAt: string;
                             readAt: string | null;
@@ -18183,6 +18184,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
                                 configBackupIntervalH: number;
                                 /** @description How many versions of each configuration file the backups keep; the next backup deletes older ones. */
@@ -18478,6 +18481,8 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 closedMessages?: "leave" | "mark";
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin?: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -18579,6 +18584,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
                                 configBackupIntervalH: number;
                                 /** @description How many versions of each configuration file the backups keep; the next backup deletes older ones. */
@@ -18926,6 +18933,8 @@ export interface paths {
                         mcuTemperatureLimitC?: number | null;
                         /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                         onMyWayTimeoutMin?: number | null;
+                        /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                        visitNoticeDelayMin?: number | null;
                         /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
                         configBackupIntervalH?: number | null;
                         /** @description How many versions of each configuration file the backups keep; the next backup deletes older ones. */
@@ -19232,6 +19241,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
                                 configBackupIntervalH: number;
                                 /** @description How many versions of each configuration file the backups keep; the next backup deletes older ones. */
@@ -19527,6 +19538,8 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 closedMessages?: "leave" | "mark";
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin?: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -19628,6 +19641,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
                                 configBackupIntervalH: number;
                                 /** @description How many versions of each configuration file the backups keep; the next backup deletes older ones. */
@@ -19985,6 +20000,8 @@ export interface paths {
                          * @enum {string|null}
                          */
                         closedMessages?: "leave" | "mark" | null;
+                        /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                        visitNoticeDelayMin?: number | null;
                         /**
                          * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                          * @enum {string|null}
@@ -20091,6 +20108,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
                                 configBackupIntervalH: number;
                                 /** @description How many versions of each configuration file the backups keep; the next backup deletes older ones. */
@@ -20386,6 +20405,8 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 closedMessages?: "leave" | "mark";
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin?: number;
                                 /**
                                  * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
                                  * @enum {string}
@@ -20487,6 +20508,8 @@ export interface paths {
                                 mcuTemperatureLimitC: number;
                                 /** @description How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes. */
                                 onMyWayTimeoutMin: number;
+                                /** @description How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing. */
+                                visitNoticeDelayMin: number;
                                 /** @description How often each connected printer's configuration files are backed up, in hours. A printer is also backed up whenever it connects. */
                                 configBackupIntervalH: number;
                                 /** @description How many versions of each configuration file the backups keep; the next backup deletes older ones. */
@@ -25810,6 +25833,82 @@ export interface paths {
                             /** Format: date-time */
                             computedAt: string;
                         };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-links/visit-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The chats of a channel that should hear of the next visit at a location now (spec 4.8.10). A chat is listed once `visitNoticeDelayMin` minutes have passed since the last work at the location’s printers (`workAt`: its last visit or print start); a private chat uses its user’s value, a group chat the farm’s, and 0 lists nothing. Every group chat is listed; a private chat only when its user was on shift at the location when the message fell due, by the rule of the visit reminders. The visit is the next planned one; without one, the message names the printers that print or wait, and with none of those nothing is listed. During a clearing hold the list is empty. Chats whose user cannot see printers are left out. The list says what is due; the extension sends each message once, keyed by the chat, the location and `workAt`. */
+        get: {
+            parameters: {
+                query: {
+                    channel: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            channel: string;
+                            address: string;
+                            chatKind: "private" | "group";
+                            /** @description The chat’s language, as for visit reminders. */
+                            language: string;
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            /** @description Whether the farm has several locations, so the message names this one. */
+                            severalLocations: boolean;
+                            /**
+                             * Format: date-time
+                             * @description The last work at the location’s printers that the message follows: its last visit or its last print start. A chat gets one message per location and `workAt`.
+                             */
+                            workAt: string;
+                            /**
+                             * Format: date-time
+                             * @description When the list was worked out; a visit at or before it is due now.
+                             */
+                            computedAt: string;
+                            /** @description The next planned visit at the location (`GET /api/visits/forecast`); null when none is planned, as when nobody is on shift before the prints end. */
+                            visit: {
+                                /** Format: date-time */
+                                at: string;
+                                /** @description What each printer needs, in the order a person walks them. */
+                                printers: {
+                                    id: string;
+                                    name: string;
+                                    action: "clear" | "spool_change";
+                                }[];
+                            } | null;
+                            /** @description The printers that print or wait for a person at the location; the message names them when no visit is planned. */
+                            waiting: {
+                                id: string;
+                                name: string;
+                            }[];
+                        }[];
                     };
                 };
             };

@@ -152,6 +152,16 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         labelAside={<SettingLevels setting="closedMessages" editing="farm" />}
       />
       <NumberField
+        label={texts.noticeLabel}
+        value={draft.visitNoticeDelayMin}
+        onChange={(value) => set('visitNoticeDelayMin', value)}
+        {...bounds('visitNoticeDelayMin')}
+        labelAside={<SettingLevels setting="visitNoticeDelayMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.noticeHelp}
+      />
+      <NumberField
         label={texts.hostLimitLabel}
         value={draft.hostTemperatureLimitC}
         onChange={(value) => set('hostTemperatureLimitC', value)}

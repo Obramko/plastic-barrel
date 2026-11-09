@@ -197,6 +197,10 @@ export interface FarmStore {
   lastVisits(): Promise<Map<string, Date>>;
   /** Keeps the last visit of a location across restarts. */
   saveLastVisitAt(locationId: string, at: Date): Promise<void>;
+  /** When a print last started at each location, by location id; none for a location without one. */
+  lastPrintStarts(): Promise<Map<string, Date>>;
+  /** Keeps the last print start of a location across restarts. */
+  saveLastPrintStartAt(locationId: string, at: Date): Promise<void>;
   addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification>;
   /** The notifications of the kinds that can close (`CLOSING_KINDS`) that are still open. */
   openNotifications(): Promise<FarmNotification[]>;
@@ -292,6 +296,13 @@ export type AudienceResolver = (
   announcement: Announcement,
   window: HoldWindow,
 ) => Promise<RecipientContext>;
+
+/**
+ * Works out the people on shift at a location at a moment (spec 4.8.9): each from the start of a
+ * stretch of their presence to its end plus their own tolerance; nobody at a location without
+ * presence data. The server supplies it, since the farm knows no schedules.
+ */
+export type ShiftResolver = (locationId: string, at: Date) => Promise<string[]>;
 
 /** How long after a hold ends "on shift" looks ahead, in milliseconds. */
 const HOLD_ENDED_WINDOW_MS = 60_000;
@@ -608,9 +619,11 @@ export class FarmRuntime {
   readonly #exclusive = new Map<string, Promise<void>>();
   #onHookError: ((error: unknown, tapName: string) => void) | undefined;
   #audience: AudienceResolver | undefined;
+  #onShift: ShiftResolver | undefined;
   #spoolman: SpoolmanDirectory | null = null;
   /** The last visit of each location, by location id. */
   #lastVisits = new Map<string, Date>();
+  #lastPrintStarts = new Map<string, Date>();
   /** The farm values of the settings a model and a printer may override. */
   #farmSettings: PrinterSettings = INITIAL_FARM_SETTINGS;
   /** The hold not ended yet; it may have run out by the clock before `expireHold` records that. */
@@ -647,6 +660,7 @@ export class FarmRuntime {
       this.#rememberOpen(notification);
     }
     this.#lastVisits = await this.#deps.store.lastVisits();
+    this.#lastPrintStarts = await this.#deps.store.lastPrintStarts();
     this.#hold = await this.#deps.store.openHold();
     await this.expireHold();
     this.#locations = await this.#deps.store.listLocations();
@@ -1027,6 +1041,23 @@ export class FarmRuntime {
       if (latest === null || at.getTime() > latest.getTime()) latest = at;
     }
     return latest;
+  }
+
+  /** When a print last started on a printer in service at the location (spec 4.8.10). */
+  lastPrintStartAt(locationId: string): Date | null {
+    return this.#lastPrintStarts.get(locationId) ?? null;
+  }
+
+  /**
+   * The last work at the printers of a location: its last visit or its last print start, whichever
+   * came later. The message about the next visit waits for it plus a delay (spec 4.8.10).
+   */
+  lastWorkAt(locationId: string): Date | null {
+    const times = [this.lastVisitAt(locationId), this.lastPrintStartAt(locationId)];
+    return times.reduce<Date | null>(
+      (latest, at) => (at !== null && (latest === null || at > latest) ? at : latest),
+      null,
+    );
   }
 
   /**
@@ -2026,6 +2057,16 @@ export class FarmRuntime {
     // ends "on my way" (4.8.6a), as pressing "Cleared" would.
     const visit = !previous.plateCleared && next.plateCleared && next.mode !== 'out_of_service';
     if (visit) await this.#recordVisit([entry.printer.location.id]);
+    // A print that resumes after a pause is no new start (spec 4.8.10).
+    const started =
+      next.lastJobState === 'printing' &&
+      previous.lastJobState !== 'printing' &&
+      previous.lastJobState !== 'paused' &&
+      next.mode !== 'out_of_service';
+    if (started) {
+      this.#lastPrintStarts.set(entry.printer.location.id, now);
+      await this.#deps.store.saveLastPrintStartAt(entry.printer.location.id, now);
+    }
     const raised = await this.#trackWarnings(entry, snapshot);
     if (!entry.retired) await this.#stepLeftOn(entry);
     await this.#publish(entry);
@@ -2493,6 +2534,9 @@ export class FarmRuntime {
       recipientIds: null,
       toGroupChats: true,
       toPrivateChats: audience.toPrivateChats,
+      privateChatIds: audience.toPrivateChats
+        ? await this.#privateChatIds(entry.printer.location.id)
+        : null,
       createdAt: this.#deps.clock.now(),
       closedAt: null,
       closedReason: null,
@@ -2517,9 +2561,24 @@ export class FarmRuntime {
   }
 
   /**
+   * The people on shift at a location now, whose private chats get a notification about one of its
+   * printers that names no one (spec 4.8.9); null, for everyone's, without a way to tell.
+   */
+  async #privateChatIds(locationId: string): Promise<string[] | null> {
+    if (this.#onShift === undefined) return null;
+    try {
+      return await this.#onShift(locationId, this.#deps.clock.now());
+    } catch (error) {
+      this.#hookError(error, 'on-shift');
+      return null;
+    }
+  }
+
+  /**
    * Stores and publishes a notification about the farm rather than one printer, such as a printer
    * database refusing an import. Without `audience` it goes to everyone and the group chats; a
-   * print block names its recipients (H10). Private chats get it unless `toPrivateChats` is false.
+   * print block names its recipients (H10). Private chats get it unless `toPrivateChats` is false;
+   * one about a printer that names no one, only those of the people on shift at its location.
    */
   async announce(
     kind: NotificationKind,
@@ -2534,6 +2593,11 @@ export class FarmRuntime {
     },
     about: { upload?: UploadNotice; printer?: { id: string; name: string } } = {},
   ): Promise<FarmNotification> {
+    const toPrivateChats = audience.toPrivateChats ?? true;
+    const locationId =
+      about.printer === undefined
+        ? undefined
+        : this.#entries.get(about.printer.id)?.printer.location.id;
     const notification = await this.#deps.store.addNotification({
       kind,
       printerId: about.printer?.id ?? null,
@@ -2544,7 +2608,11 @@ export class FarmRuntime {
       upload: about.upload ?? null,
       recipientIds: audience.recipientIds,
       toGroupChats: audience.toGroupChats,
-      toPrivateChats: audience.toPrivateChats ?? true,
+      toPrivateChats,
+      privateChatIds:
+        toPrivateChats && audience.recipientIds === null && locationId !== undefined
+          ? await this.#privateChatIds(locationId)
+          : null,
       createdAt: this.#deps.clock.now(),
       closedAt: null,
       closedReason: null,
@@ -2706,6 +2774,11 @@ export class FarmRuntime {
   /** Sets who works out the people a hold's announcement names; see `AudienceResolver`. */
   setAudienceResolver(resolver: AudienceResolver): void {
     this.#audience = resolver;
+  }
+
+  /** Sets who works out the people on shift at a location; see `ShiftResolver`. */
+  setShiftResolver(resolver: ShiftResolver): void {
+    this.#onShift = resolver;
   }
 
   /** Where errors from hook listeners go; usually the server log. */

@@ -18,6 +18,7 @@ const DEFAULTS = {
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   onMyWayTimeoutMin: 30,
+  visitNoticeDelayMin: 15,
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
   fileBackendImage: 'disk',
