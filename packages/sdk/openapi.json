@@ -110579,7 +110579,7 @@
                         },
                         "printerFileNamesUtf8": {
                           "type": "string",
-                          "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
+                          "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
                           "enum": [
                             "on",
                             "off"
@@ -113392,7 +113392,7 @@
                         },
                         "printerFileNamesUtf8": {
                           "type": "string",
-                          "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
+                          "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
                           "enum": [
                             "on",
                             "off"
@@ -115793,7 +115793,7 @@
                         },
                         "printerFileNamesUtf8": {
                           "type": "string",
-                          "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
+                          "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
                           "enum": [
                             "on",
                             "off"
@@ -119846,7 +119846,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
+                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "printerPathPrefix": {
                       "type": "object",
@@ -121296,7 +121296,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -124328,7 +124328,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
+                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "printerPathPrefix": {
                       "type": "object",
@@ -127232,7 +127232,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
+                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "printerPathPrefix": {
                       "type": "object",
@@ -128271,7 +128271,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -129907,7 +129907,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
+                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "printerPathPrefix": {
                       "type": "object",
@@ -132978,7 +132978,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
+                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "printerPathPrefix": {
                       "type": "object",
@@ -134207,7 +134207,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
+                    "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
                     "enum": [
                       "on",
                       "off",
@@ -136390,7 +136390,7 @@
                           ]
                         }
                       },
-                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
+                      "description": "Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "printerPathPrefix": {
                       "type": "object",

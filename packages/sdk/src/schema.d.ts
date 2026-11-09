@@ -18808,7 +18808,7 @@ export interface paths {
                                 /** @description Where a version’s file goes under the printer’s `gcodes` root, without `.gcode`, which the manager adds. Tokens: `{plate}`, `{version}`, `{profile}`, `{customer}`, `{product}`, `{material}` (joined with `+`) and `{date}` (`YYYY-MM-DD`); `/` makes folders. A template that gives an empty path or names another token is refused (`invalid_setting`). */
                                 printerPathTemplate: string;
                                 /**
-                                 * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
                                  * @enum {string}
                                  */
                                 printerFileNamesUtf8: "on" | "off";
@@ -19865,7 +19865,7 @@ export interface paths {
                                 /** @description Where a version’s file goes under the printer’s `gcodes` root, without `.gcode`, which the manager adds. Tokens: `{plate}`, `{version}`, `{profile}`, `{customer}`, `{product}`, `{material}` (joined with `+`) and `{date}` (`YYYY-MM-DD`); `/` makes folders. A template that gives an empty path or names another token is refused (`invalid_setting`). */
                                 printerPathTemplate: string;
                                 /**
-                                 * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
                                  * @enum {string}
                                  */
                                 printerFileNamesUtf8: "on" | "off";
@@ -20732,7 +20732,7 @@ export interface paths {
                                 /** @description Where a version’s file goes under the printer’s `gcodes` root, without `.gcode`, which the manager adds. Tokens: `{plate}`, `{version}`, `{profile}`, `{customer}`, `{product}`, `{material}` (joined with `+`) and `{date}` (`YYYY-MM-DD`); `/` makes folders. A template that gives an empty path or names another token is refused (`invalid_setting`). */
                                 printerPathTemplate: string;
                                 /**
-                                 * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
                                  * @enum {string}
                                  */
                                 printerFileNamesUtf8: "on" | "off";
@@ -21419,7 +21419,7 @@ export interface paths {
                                 profile: ("server" | "direct") | null;
                                 printer: ("server" | "direct") | null;
                             };
-                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                             printerFileNamesUtf8: {
                                 /**
                                  * @description What applies to the printer.
@@ -21703,7 +21703,7 @@ export interface paths {
                          */
                         cameraAccess?: "server" | "direct" | null;
                         /**
-                         * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         printerFileNamesUtf8?: "on" | "off" | null;
@@ -22166,7 +22166,7 @@ export interface paths {
                                 profile: ("server" | "direct") | null;
                                 printer: ("server" | "direct") | null;
                             };
-                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                             printerFileNamesUtf8: {
                                 /**
                                  * @description What applies to the printer.
@@ -22716,7 +22716,7 @@ export interface paths {
                                 farm: "server" | "direct";
                                 model: ("server" | "direct") | null;
                             };
-                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                             printerFileNamesUtf8: {
                                 /**
                                  * @description What applies.
@@ -22971,7 +22971,7 @@ export interface paths {
                          */
                         cameraAccess?: "server" | "direct" | null;
                         /**
-                         * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         printerFileNamesUtf8?: "on" | "off" | null;
@@ -23335,7 +23335,7 @@ export interface paths {
                                 farm: "server" | "direct";
                                 model: ("server" | "direct") | null;
                             };
-                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                             printerFileNamesUtf8: {
                                 /**
                                  * @description What applies.
@@ -23893,7 +23893,7 @@ export interface paths {
                                 model: ("server" | "direct") | null;
                                 profile: ("server" | "direct") | null;
                             };
-                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                             printerFileNamesUtf8: {
                                 /**
                                  * @description What applies to the profile.
@@ -24158,7 +24158,7 @@ export interface paths {
                          */
                         cameraAccess?: "server" | "direct" | null;
                         /**
-                         * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
                         printerFileNamesUtf8?: "on" | "off" | null;
@@ -24550,7 +24550,7 @@ export interface paths {
                                 model: ("server" | "direct") | null;
                                 profile: ("server" | "direct") | null;
                             };
-                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            /** @description Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
                             printerFileNamesUtf8: {
                                 /**
                                  * @description What applies to the profile.

@@ -11,6 +11,7 @@ import {
   modelSettingsQuery,
   ownChanges,
   ownValues,
+  takesUtf8,
 } from '../../app/ownSettings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -258,6 +259,7 @@ function ModelForm({
               values={own}
               inherited={inheritedValues(levels, 'model')}
               language={language}
+              utf8={takesUtf8(own, inheritedValues(levels, 'model'))}
               onChange={(changes) => setOwn({ ...own, ...changes })}
             />
             <MaintenanceGroup>

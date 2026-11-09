@@ -2395,10 +2395,6 @@ msgstr "Будь-який колір"
 msgid "Any filament"
 msgstr "Будь-який філамент"
 
-#: src/features/settings/OwnSettingsFields.tsx
-msgid "Any letters"
-msgstr "Будь-які літери"
-
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any material"
 msgstr "Будь-який матеріал"
@@ -4908,10 +4904,6 @@ msgstr "Файл є"
 msgid "File deleted"
 msgstr "Файл видалено"
 
-#: src/features/settings/OwnSettingsFields.tsx
-msgid "File names"
-msgstr "Назви файлів"
-
 #: src/features/production/RenamePlateDialog.tsx
 msgid "file of version {number}"
 msgstr "файл версії {number}"
@@ -5924,8 +5916,8 @@ msgid "Inherit"
 msgstr "Успадкувати"
 
 #: src/features/settings/OwnSettingsFields.tsx
-msgid "Inherited: {inheritedNames}"
-msgstr "Успадковано: {inheritedNames}"
+msgid "Inherited: {inheritedUtf8}"
+msgstr "Успадковано: {inheritedUtf8}"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Inherited: {value}, {source}"
@@ -6132,10 +6124,6 @@ msgstr "Останній друк"
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
 msgstr "Останній обхід"
-
-#: src/features/settings/OwnSettingsFields.tsx
-msgid "Latin letters only"
-msgstr "Лише латинські літери"
 
 #: src/features/settings/texts.ts
 msgid "Leave as sent"
@@ -8258,6 +8246,14 @@ msgstr "Пауза перед вимкненням, с"
 msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
 msgstr "Вимкнено: сопло лишається холодним. Деякі принтери міряють гарячим соплом, наприклад ті, у яких щупом править саме сопло."
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "off, the manager transliterates"
+msgstr "вимкнено, менеджер транслітерує"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Off, the manager transliterates"
+msgstr "Вимкнено, менеджер транслітерує"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Off: no automatic measurement while the block is in force."
 msgstr "Вимкнено: жодного автоматичного виміру, поки блокування діє."
@@ -8291,6 +8287,7 @@ msgstr "Старші версії"
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "on"
 msgstr "увімкнено"
@@ -8299,6 +8296,7 @@ msgstr "увімкнено"
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "On"
@@ -10874,8 +10872,8 @@ msgid "Some parts are over the required count:"
 msgstr "Деяких деталей більше, ніж потрібно:"
 
 #: src/features/settings/OwnSettingsFields.tsx
-msgid "Some printer screens show only Latin letters; the manager then spells the path in them."
-msgstr "Деякі екрани принтерів показують лише латинські літери; тоді менеджер пише шлях ними."
+msgid "Some printer screens show only Latin letters. With UTF-8 off, the manager writes the paths of prints and the names of service files in them."
+msgstr "Деякі екрани принтерів показують лише латиницю. Коли UTF-8 вимкнено, менеджер записує нею шляхи друків і назви службових файлів."
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Some printers switch their own light. Say who is in charge."
@@ -13873,6 +13871,10 @@ msgstr "Використовує філамент, введений вручну
 #: src/features/settings/ExternalServices.tsx
 msgid "Uses another Spoolman"
 msgstr "Користується іншим Spoolman"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "UTF-8 in file names"
+msgstr "UTF-8 у назвах файлів"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "vendor"

@@ -11,6 +11,7 @@ import {
   type ProfileSettingLevels,
   profileSettingsKey,
   profileSettingsQuery,
+  takesUtf8,
 } from '../../app/ownSettings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -275,6 +276,7 @@ function ProfileForm({
               values={own}
               inherited={inheritedValues(levels, 'profile')}
               language={language}
+              utf8={takesUtf8(own, inheritedValues(levels, 'profile'))}
               onChange={(changes) => setOwn({ ...own, ...changes })}
             />
             <MaintenanceGroup>

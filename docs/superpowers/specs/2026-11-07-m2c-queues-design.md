@@ -222,6 +222,9 @@ There are six files, each with its own thumbnail and its own switch. **[owner]**
   file is on by default; the owner changed this on 8 November 2026, after "Repair" alone was on. Turned on, the manager puts the file on the printer whenever it is online. Turned off, it removes its own
   file and never touches anyone else's. **[owner]**
 - File names are in the farm's language, such as `Cleared.gcode` or `Знято.gcode`. **[default]**
+- A printer without UTF-8 in file names (`printerFileNamesUtf8` off, M2b spec 3.1) gets the names
+  transliterated the way print paths are, such as `Zniato.gcode`. Changing the setting renames the files on the
+  next sync. In a shared folder the owner's setting decides, as it does for print paths. **[default]**
 - Moonraker runs a service file as a print. The manager knows it by its path in `printer_files`: it raises the
   action, does not move the printer to "awaiting clear", and keeps the job out of print history ({4.2.8}).
 - A service file run for no reason, such as "Cleared" with nothing waiting, does nothing. It stays in the printer's

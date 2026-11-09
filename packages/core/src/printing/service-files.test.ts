@@ -7,6 +7,7 @@ import {
   macrosText,
   macroText,
   SERVICE_ACTIONS,
+  serviceActionNamed,
   serviceFileCommands,
   serviceFileName,
   serviceThumbnailLabel,
@@ -48,6 +49,26 @@ describe('service file names', () => {
     ]);
   });
 
+  it('are transliterated for a printer that takes no UTF-8 in file names', () => {
+    expect(SERVICE_ACTIONS.map((action) => serviceFileName(action, 'uk', false))).toEqual([
+      'Zniato.gcode',
+      'Use v brak.gcode',
+      'Chastkovyi brak.gcode',
+      'Zniato, povtor.gcode',
+      'Kotushku zamineno.gcode',
+      'Remont.gcode',
+    ]);
+    expect(serviceFileName('cleared_repeat', 'en', false)).toBe('Cleared, repeat.gcode');
+  });
+
+  it('are recognised in either language, with UTF-8 or transliterated', () => {
+    expect(serviceActionNamed('Cleared, repeat.gcode')).toBe('cleared_repeat');
+    expect(serviceActionNamed('Котушку замінено.gcode')).toBe('spool_replaced');
+    expect(serviceActionNamed('Kotushku zamineno.gcode')).toBe('spool_replaced');
+    expect(serviceActionNamed('Zniato.gcode')).toBe('cleared');
+    expect(serviceActionNamed('Laser mouse.gcode')).toBeUndefined();
+  });
+
   it('keep the labels of the thumbnails in the farm language', () => {
     expect(serviceThumbnailLabel('cleared_all_rejected', 'en')).toBe('All rejected');
     expect(serviceThumbnailLabel('cleared_some_rejected', 'uk')).toBe('Частковий брак');
@@ -57,8 +78,10 @@ describe('service file names', () => {
 
   it('are all different, so no file replaces another', () => {
     for (const language of ['en', 'uk'] as const) {
-      const names = SERVICE_ACTIONS.map((action) => serviceFileName(action, language));
-      expect(new Set(names).size).toBe(SERVICE_ACTIONS.length);
+      for (const utf8 of [true, false]) {
+        const names = SERVICE_ACTIONS.map((action) => serviceFileName(action, language, utf8));
+        expect(new Set(names).size).toBe(SERVICE_ACTIONS.length);
+      }
     }
   });
 

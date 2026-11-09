@@ -549,7 +549,7 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('printerFileNamesUtf8'),
     description:
-      'Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate the path it puts there to ASCII. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+      'Whether the printer takes UTF-8 in file names: `on` or `off`. Off makes the manager transliterate to ASCII the paths and the service file names it puts there. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
   },
   printerPathPrefix: {
     type: 'string',

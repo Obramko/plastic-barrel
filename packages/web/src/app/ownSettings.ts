@@ -188,6 +188,11 @@ export function inheritedValues(
   return Object.fromEntries(entries) as OwnInherited;
 }
 
+/** Whether a level's printers take UTF-8 in file names, its own value first. */
+export function takesUtf8(values: OwnValues, inherited: OwnInherited): boolean {
+  return (values.printerFileNamesUtf8 ?? inherited.printerFileNamesUtf8.value) === 'on';
+}
+
 /** What a save sends: each value that changed, null to clear one. */
 export function ownChanges(draft: OwnValues, stored: OwnValues): Partial<OwnValues> {
   const changes: Record<string, unknown> = {};

@@ -83,9 +83,8 @@ export function OwnSettingsFields({
       description={help === undefined ? inheritance(key) : `${inheritance(key)} ${help}`}
     />
   );
-  const anyLetters = t`Any letters`;
-  const latinLetters = t`Latin letters only`;
-  const inheritedNames = inherited.printerFileNamesUtf8.value === 'off' ? latinLetters : anyLetters;
+  const inheritedUtf8 =
+    inherited.printerFileNamesUtf8.value === 'off' ? t`off, the manager transliterates` : t`on`;
   const minute = [t`A minute more`, t`A minute less`] as const;
   const degree = [t`A degree more`, t`A degree less`] as const;
   return (
@@ -111,7 +110,8 @@ export function OwnSettingsFields({
           t`How much of its power source the printer takes while its bed heats; a big printer may take 2.`,
         )}
       <Select
-        label={t`File names`}
+        label={t`UTF-8 in file names`}
+        layout="stacked"
         value={values.printerFileNamesUtf8 ?? INHERITED}
         onChange={(value) =>
           onChange({
@@ -120,11 +120,11 @@ export function OwnSettingsFields({
           })
         }
         options={[
-          { id: INHERITED, label: t`Inherited: ${inheritedNames}` },
-          { id: 'on', label: anyLetters },
-          { id: 'off', label: latinLetters },
+          { id: INHERITED, label: t`Inherited: ${inheritedUtf8}` },
+          { id: 'on', label: t`On` },
+          { id: 'off', label: t`Off, the manager transliterates` },
         ]}
-        description={t`Some printer screens show only Latin letters; the manager then spells the path in them.`}
+        description={t`Some printer screens show only Latin letters. With UTF-8 off, the manager writes the paths of prints and the names of service files in them.`}
         labelAside={<SettingLevels setting="printerFileNamesUtf8" editing={level} />}
       />
       <TextField

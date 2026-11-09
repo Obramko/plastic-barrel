@@ -41,7 +41,7 @@ of Luna** and press **Save**; this needs `printers.manage`. Leave the printer th
 
 A file then goes to the folder once and counts for all of these printers. The **Files** tab, **Import
 from a printer** and the path on the settings page show the same folder on each of them and say that it
-is shared. The owner's **Path prefix** and **File names** apply to the whole folder.
+is shared. The owner's **Path prefix** and **UTF-8 in file names** apply to the whole folder.
 
 The manager does not replace or move a file that any of these printers is printing. If you archive the
 owner, the oldest printer that shares its folder takes it over.

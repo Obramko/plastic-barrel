@@ -12,6 +12,7 @@ import {
   type PrinterSettingLevels,
   printerSettingsKey,
   printerSettingsQuery,
+  takesUtf8,
 } from '../../app/ownSettings.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Section } from '../../ui/Section.tsx';
@@ -113,6 +114,7 @@ function OwnSettingsForm({
           values={draft}
           inherited={inherited}
           language={language}
+          utf8={takesUtf8(draft, inherited)}
           withoutTitle
           onChange={(values) => {
             setDraft((previous) => ({ ...previous, ...values }));

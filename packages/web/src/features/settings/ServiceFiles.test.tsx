@@ -124,6 +124,7 @@ function openProfile(
 function settingsAnswer(
   answer: 'model' | 'profile' | 'printer',
   levels: Parameters<typeof serviceLevels>[0] = {},
+  timing: Parameters<typeof timingLevels>[0] = {},
 ) {
   const level = (value: number) => ({
     value,
@@ -136,7 +137,7 @@ function settingsAnswer(
   return {
     ...bedLevels({}, answer),
     ...lightLevels({}, answer),
-    ...timingLevels({}, answer),
+    ...timingLevels(timing, answer),
     ...serviceLevels(levels, answer),
     coolingMin: level(20),
     offlineNotifyMin: level(5),
@@ -145,7 +146,11 @@ function settingsAnswer(
 }
 
 /** A fake server for the three places that edit own settings; `puts` records what was saved. */
-function ownServer(levels: Parameters<typeof serviceLevels>[0] = {}, language: 'en' | 'uk' = 'en') {
+function ownServer(
+  levels: Parameters<typeof serviceLevels>[0] = {},
+  language: 'en' | 'uk' = 'en',
+  timing: Parameters<typeof timingLevels>[0] = {},
+) {
   return fakeFetch((method, path) => {
     if (path === '/api/auth/me')
       return { status: 200, body: me({ permissions: ['settings.manage', 'printers.manage'] }) };
@@ -162,7 +167,7 @@ function ownServer(levels: Parameters<typeof serviceLevels>[0] = {}, language: '
       return { status: 200, body: settingsAnswer('profile', levels) };
     }
     if (path.startsWith('/api/printers/') && path.endsWith('/settings')) {
-      return { status: 200, body: settingsAnswer('printer', levels) };
+      return { status: 200, body: settingsAnswer('printer', levels, timing) };
     }
     if (method === 'PATCH') return { status: 200, body: printerProfile({ name: 'Cat Tower 0.4' }) };
     // Lists the page reads on the side, such as the profiles, are empty.
@@ -186,8 +191,9 @@ function openPrinter(
   part: 'own' | 'service',
   levels: Parameters<typeof serviceLevels>[0] = {},
   language: 'en' | 'uk' = 'en',
+  timing: Parameters<typeof timingLevels>[0] = {},
 ) {
-  const fetch = ownServer(levels, language);
+  const fetch = ownServer(levels, language, timing);
   renderInApp(
     <PrinterOwnSettings
       printerId="00000000-0000-4000-8000-000000000001"
@@ -260,6 +266,27 @@ describe('the service files settings', () => {
     expect(within(repair).getByText('Ремонт.gcode')).toBeInTheDocument();
     expect(repair).toHaveTextContent(/Puts the printer out of service/);
     expect(pictures('repair')[0]?.src).toContain('language=uk');
+  });
+
+  it('names the files in ASCII on a printer without UTF-8 in file names', async () => {
+    openPrinter('service', { farm: { serviceFileRepeat: 'on' } }, 'uk', {
+      model: { printerFileNamesUtf8: 'off' },
+    });
+    const group = await screen.findByRole('region', { name: 'Service files' });
+    expect(await within(group).findByText('Zniato, povtor.gcode')).toBeInTheDocument();
+    expect(within(group).queryByText('Знято, повтор.gcode')).toBeNull();
+  });
+
+  it('the UTF-8 field says so, and that off transliterates', async () => {
+    const user = userEvent.setup();
+    openPrinter('own', {}, 'en', { model: { printerFileNamesUtf8: 'off' } });
+    const field = await screen.findByRole('button', { name: /UTF-8 in file names/ });
+    expect(field).toHaveTextContent('Inherited: off, the manager transliterates');
+    await user.click(field);
+    expect(screen.getByRole('option', { name: 'On' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'Off, the manager transliterates' }),
+    ).toBeInTheDocument();
   });
 
   it('saves a switch, the sizes and the style with the farm settings', async () => {

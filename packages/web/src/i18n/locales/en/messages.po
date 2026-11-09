@@ -2395,10 +2395,6 @@ msgstr "Any colour"
 msgid "Any filament"
 msgstr "Any filament"
 
-#: src/features/settings/OwnSettingsFields.tsx
-msgid "Any letters"
-msgstr "Any letters"
-
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Any material"
 msgstr "Any material"
@@ -4908,10 +4904,6 @@ msgstr "File attached"
 msgid "File deleted"
 msgstr "File deleted"
 
-#: src/features/settings/OwnSettingsFields.tsx
-msgid "File names"
-msgstr "File names"
-
 #: src/features/production/RenamePlateDialog.tsx
 msgid "file of version {number}"
 msgstr "file of version {number}"
@@ -5924,8 +5916,8 @@ msgid "Inherit"
 msgstr "Inherit"
 
 #: src/features/settings/OwnSettingsFields.tsx
-msgid "Inherited: {inheritedNames}"
-msgstr "Inherited: {inheritedNames}"
+msgid "Inherited: {inheritedUtf8}"
+msgstr "Inherited: {inheritedUtf8}"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Inherited: {value}, {source}"
@@ -6132,10 +6124,6 @@ msgstr "Last print"
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
 msgstr "Last visit"
-
-#: src/features/settings/OwnSettingsFields.tsx
-msgid "Latin letters only"
-msgstr "Latin letters only"
 
 #: src/features/settings/texts.ts
 msgid "Leave as sent"
@@ -8258,6 +8246,14 @@ msgstr "Off grace, s"
 msgid "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
 msgstr "Off leaves the nozzle cold. Some printers probe with a hot nozzle, such as one with a nozzle-contact sensor."
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "off, the manager transliterates"
+msgstr "off, the manager transliterates"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Off, the manager transliterates"
+msgstr "Off, the manager transliterates"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Off: no automatic measurement while the block is in force."
 msgstr "Off: no automatic measurement while the block is in force."
@@ -8291,6 +8287,7 @@ msgstr "Older versions"
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "on"
 msgstr "on"
@@ -8299,6 +8296,7 @@ msgstr "on"
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "On"
@@ -10874,8 +10872,8 @@ msgid "Some parts are over the required count:"
 msgstr "Some parts are over the required count:"
 
 #: src/features/settings/OwnSettingsFields.tsx
-msgid "Some printer screens show only Latin letters; the manager then spells the path in them."
-msgstr "Some printer screens show only Latin letters; the manager then spells the path in them."
+msgid "Some printer screens show only Latin letters. With UTF-8 off, the manager writes the paths of prints and the names of service files in them."
+msgstr "Some printer screens show only Latin letters. With UTF-8 off, the manager writes the paths of prints and the names of service files in them."
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Some printers switch their own light. Say who is in charge."
@@ -13873,6 +13871,10 @@ msgstr "Uses a filament entered by hand."
 #: src/features/settings/ExternalServices.tsx
 msgid "Uses another Spoolman"
 msgstr "Uses another Spoolman"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "UTF-8 in file names"
+msgstr "UTF-8 in file names"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "vendor"

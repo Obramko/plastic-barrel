@@ -42,6 +42,11 @@ export interface ServiceFilesSettingsProps {
   onChange: (changes: Partial<ServiceValues>) => void;
   /** The farm's language: the files are named and the pictures worded in it. */
   language: Language;
+  /**
+   * Whether the printers take UTF-8 in file names; without it the names are shown transliterated,
+   * as the manager puts them there. The farm has no such value, so it shows them with UTF-8.
+   */
+  utf8?: boolean;
   /** Leaves out the block's own title, where a heading above already says "Service files". */
   withoutTitle?: boolean;
 }
@@ -218,6 +223,7 @@ function FileRow({
   sizes,
   style,
   language,
+  utf8 = true,
 }: ServiceFilesSettingsProps & { action: ServiceAction; sizes: Size[]; style: Style }) {
   const { t } = useLingui();
   const inheritedLabel = useInheritedLabel();
@@ -257,7 +263,7 @@ function FileRow({
         {title}
       </span>
       <span className="mono text-meta text-muted [overflow-wrap:anywhere]">
-        {serviceFileName(action, language)}
+        {serviceFileName(action, language, utf8)}
       </span>
       <p className="m-0 max-w-prose">{what}</p>
     </div>

@@ -160,6 +160,8 @@ export interface ServiceFilesDeps {
 interface Wanted {
   actions: ServiceAction[];
   language: Language;
+  /** Whether the printer takes UTF-8 in file names; off transliterates the names. */
+  utf8: boolean;
   thumbnails: string;
   style: 'coloured' | 'dark';
 }
@@ -170,9 +172,9 @@ const cacheKey = (action: ServiceAction, wanted: Wanted) =>
 
 /**
  * Keeps the service files on the printers (M2c spec 5.1 and 5.3): the files of the switches that
- * are on lie in the root of the printer's `gcodes`, named in the farm's language and holding the
- * thumbnails the settings ask for; the manager's own files of the switches that are off are taken
- * off. A file the manager did not put there is never touched. It knows its files by `printer_files`
+ * are on lie in the root of the printer's `gcodes`, named in the farm's language (transliterated
+ * for a printer without UTF-8 in file names) and holding the thumbnails the settings ask for; the
+ * manager's own files of the switches that are off are taken off. A file the manager did not put there is never touched. It knows its files by `printer_files`
  * and tells the farm their paths, so a job of one is no print (R9).
  */
 export class ServiceFiles {
@@ -318,6 +320,7 @@ export class ServiceFiles {
     return {
       actions: SERVICE_ACTIONS.filter((action) => (get(SWITCHES[action]) as OnOff) === 'on'),
       language: effectiveSettings(await settings.farm(), {}).language,
+      utf8: (get('printerFileNamesUtf8') as OnOff) === 'on',
       thumbnails: get('serviceThumbnails') as string,
       style: get('serviceThumbnailStyle') as 'coloured' | 'dark',
     };
@@ -329,7 +332,8 @@ export class ServiceFiles {
     if (view === null || !isOnline(view)) return;
     // Nothing is put there, so no name is claimed: a file of that name stays a person's print.
     if (!(await writesAllowed(printerId))) return;
-    // The folder's owner leads: the sizes and the style are its; a file stays while any printer of the folder wants it.
+    // The folder's owner leads: the sizes, the style and UTF-8 in the names are its, as the paths of
+    // prints follow the owner's; a file stays while any printer of the folder wants it.
     const folder = await this.#folder(printerId);
     const wanted = await this.#wanted(folder[0] ?? printerId);
     const actions = new Set(wanted.actions);
@@ -347,12 +351,12 @@ export class ServiceFiles {
     let failure: unknown = null;
     let held = false;
     for (const action of SERVICE_ACTIONS) {
-      const name = serviceFileName(action, wanted.language);
+      const name = serviceFileName(action, wanted.language, wanted.utf8);
       try {
         for (const record of records) {
           if (record.serviceAction !== action) continue;
           if (wanted.actions.includes(action) && record.path === name) continue;
-          // Off, or under the name of another language. A file a job prints now waits.
+          // Off, or under the name of another language or of UTF-8 switched. A file a job prints now waits.
           if ((await files.removeServiceFile(printerId, record.path)) === 'busy') held = true;
         }
         if (wanted.actions.includes(action)) {

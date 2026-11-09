@@ -305,8 +305,9 @@ export interface Settings {
    */
   printerPathTemplate: string;
   /**
-   * Whether the printer takes UTF-8 in file names; off makes the manager transliterate the path to
-   * ASCII (M2b spec 3.1). Set on a model, a profile or a printer; the farm has no value.
+   * Whether the printer takes UTF-8 in file names; off makes the manager transliterate the path and
+   * the service file names to ASCII (M2b spec 3.1, M2c spec 5.1). Set on a model, a profile or a
+   * printer; the farm has no value.
    */
   printerFileNamesUtf8: OnOff;
   /** Folders in front of every path the template gives, under the printer's `gcodes` root (M2b spec 3.1). */

@@ -141,6 +141,7 @@ afterEach(async () => {
       'serviceFileRepair',
       'serviceThumbnails',
       'serviceThumbnailStyle',
+      'printerFileNamesUtf8',
     ]) {
       await send('PUT', `/api/printers/${cat.id}/settings`, { [key]: null });
     }
@@ -151,6 +152,7 @@ afterEach(async () => {
     SERVICE_ACTIONS.flatMap((action) => [
       serviceFileName(action, 'en'),
       serviceFileName(action, 'uk'),
+      serviceFileName(action, 'uk', false),
     ]),
   );
   const roots = () =>
@@ -289,6 +291,35 @@ describe('putting the service files on a printer', () => {
     await until('the Ukrainian name', () => mittens.sim.files.get('Знято.gcode') !== null);
     await until('the English name to go', () => mittens.sim.files.get('Cleared.gcode') === null);
     expect(ROOT_FILES(mittens)).toEqual(['Знято.gcode']);
+  });
+
+  it('names the file in ASCII on a printer without UTF-8 in file names, and renames it when that changes', async () => {
+    await send('PUT', '/api/settings/farm', { language: 'uk' });
+    await switchFile(mittens, 'printerFileNamesUtf8', 'off');
+    await switchFile(mittens, 'serviceFileCleared', 'on');
+    await until('the ASCII name', () => mittens.sim.files.get('Zniato.gcode') !== null);
+    expect(ROOT_FILES(mittens)).toEqual(['Zniato.gcode']);
+    await until('the record', async () =>
+      (await farm.t.printerFiles.forPrinter(mittens.id)).some(
+        (file) => file.path === 'Zniato.gcode' && file.serviceAction === 'cleared',
+      ),
+    );
+
+    await switchFile(mittens, 'printerFileNamesUtf8', 'on');
+    await until('the Ukrainian name', () => mittens.sim.files.get('Знято.gcode') !== null);
+    await until('the ASCII name to go', () => mittens.sim.files.get('Zniato.gcode') === null);
+    expect(ROOT_FILES(mittens)).toEqual(['Знято.gcode']);
+  });
+
+  it('a tap on the ASCII file is a service action, not a print', async () => {
+    await send('PUT', '/api/settings/farm', { language: 'uk' });
+    await switchFile(mittens, 'printerFileNamesUtf8', 'off');
+    await switchFile(mittens, 'serviceFileCleared', 'on');
+    await until('the ASCII name', () => mittens.sim.files.get('Zniato.gcode') !== null);
+    await until('the path known', () => farm.t.serviceFiles.paths(mittens.id).has('Zniato.gcode'));
+    await tap(mittens, 'Zniato.gcode');
+    expect(hookCalls.at(-1)).toMatchObject({ printerId: mittens.id, action: 'cleared' });
+    endService(mittens);
   });
 
   it('does not put a file again when a printer reconnects and nothing changed', async () => {
@@ -792,4 +823,45 @@ describe('a server that may not write to the printer', () => {
       await guarded.close();
     }
   });
+});
+
+describe('service files of a shared folder', () => {
+  it('follow the folder owner’s UTF-8 setting', async () => {
+    const fresh = await printFarm();
+    try {
+      await fresh.t.createUser('tabby', 'purr-purr', ['admin']);
+      const session = await fresh.t.login('tabby', 'purr-purr');
+      const put = async (url: string, payload: Record<string, unknown>) => {
+        const response = await fresh.t.app.inject({
+          method: 'PUT',
+          url,
+          cookies: { pb_session: session },
+          payload,
+        });
+        expect(response.statusCode, response.body).toBe(200);
+      };
+      await put('/api/settings/farm', { language: 'uk', serviceFileCleared: 'on' });
+      const owner = await fresh.addPrinter('Folder owner');
+      const sharer = await fresh.addPrinter('Folder sharer', {}, owner.sim.files);
+      await fresh.t.printers.update(sharer.id, { filesFromPrinterId: owner.id });
+      await until('the UTF-8 name', () => owner.sim.files.get('Знято.gcode') !== null);
+
+      // Only the sharer takes no UTF-8: the owner leads, so the name stays.
+      await put(`/api/printers/${sharer.id}/settings`, { printerFileNamesUtf8: 'off' });
+      await fresh.t.serviceFiles.sync(sharer.id);
+      await fresh.t.serviceFiles.sync(owner.id);
+      expect(owner.sim.files.get('Zniato.gcode')).toBeNull();
+      expect(owner.sim.files.get('Знято.gcode')).not.toBeNull();
+
+      // The owner takes none: the folder's one file is renamed.
+      await put(`/api/printers/${owner.id}/settings`, { printerFileNamesUtf8: 'off' });
+      await until('the ASCII name', () => owner.sim.files.get('Zniato.gcode') !== null);
+      await until('the UTF-8 name to go', () => owner.sim.files.get('Знято.gcode') === null);
+      await fresh.t.serviceFiles.sync(sharer.id);
+      expect(owner.sim.files.all().map((file) => file.path)).toEqual(['Zniato.gcode']);
+    } finally {
+      await fresh.close();
+    }
+    // A whole test server of its own: more than the default five seconds on a loaded machine.
+  }, 30_000);
 });

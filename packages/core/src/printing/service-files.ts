@@ -13,6 +13,8 @@ export const SERVICE_ACTIONS = [
 ] as const;
 export type ServiceAction = (typeof SERVICE_ACTIONS)[number];
 
+import { transliterate } from './transliterate.ts';
+
 /** The farm languages a service file is named and labelled in. */
 type ServiceLanguage = 'en' | 'uk';
 
@@ -36,20 +38,28 @@ const THUMBNAIL_LABELS: Record<ServiceAction, Record<ServiceLanguage, string>> =
 
 /**
  * The name of a service file in the printer's `gcodes` root, in the farm's language, such as
- * `Cleared.gcode` or `Знято.gcode` (M2c spec 5.1).
+ * `Cleared.gcode` or `Знято.gcode` (M2c spec 5.1). A printer without UTF-8 in file names gets it
+ * transliterated, as it gets the paths of prints (M2b spec 3.1): `Zniato.gcode`.
  */
-export function serviceFileName(action: ServiceAction, language: ServiceLanguage): string {
-  return `${FILE_NAMES[action][language]}.gcode`;
+export function serviceFileName(
+  action: ServiceAction,
+  language: ServiceLanguage,
+  utf8 = true,
+): string {
+  const name = `${FILE_NAMES[action][language]}.gcode`;
+  return utf8 ? name : transliterate(name);
 }
 
 /**
  * The action of the service file with this name in the root of a printer's `gcodes`, in either
- * farm language, or undefined for any other file. Only a name: whether the manager put the file
- * there is for the records to say.
+ * farm language and with or without UTF-8, or undefined for any other file. Only a name: whether
+ * the manager put the file there is for the records to say.
  */
 export function serviceActionNamed(path: string): ServiceAction | undefined {
   return SERVICE_ACTIONS.find((action) =>
-    (['en', 'uk'] as const).some((language) => serviceFileName(action, language) === path),
+    (['en', 'uk'] as const).some((language) =>
+      [true, false].some((utf8) => serviceFileName(action, language, utf8) === path),
+    ),
   );
 }
 
