@@ -279,6 +279,35 @@ describe('error codes', () => {
       401,
       'invalid_credentials',
     ],
+    [
+      'a wrong current password',
+      {
+        method: 'POST',
+        url: '/api/auth/password',
+        payload: {
+          currentPassword: 'wrong-pass',
+          newPassword: 'new-pass-1',
+          endOtherSessions: false,
+        },
+      },
+      400,
+      'wrong_current_password',
+    ],
+    [
+      'a password change from a token',
+      {
+        method: 'POST',
+        url: '/api/auth/password',
+        as: 'token',
+        payload: {
+          currentPassword: 'mittens-pass',
+          newPassword: 'new-pass-1',
+          endOtherSessions: false,
+        },
+      },
+      403,
+      'session_required',
+    ],
   ])('answers %s with its code', async (_name, call, status, code) => {
     const answer = await codeOf({ ...call, url: call.url.replace(ADMIN_ID, adminId) });
     expect(answer.status).toBe(status);

@@ -54,6 +54,25 @@ describe('AccountRepository', () => {
     expect(await accounts.findSession('session-hash', now)).toBeNull();
   });
 
+  it('ends a user’s other sessions and keeps the given one and everyone else’s', async () => {
+    const user = await accounts.createUser('pumpkin', 'hash', ['viewer']);
+    const other = await accounts.createUser('pepper', 'hash', ['viewer']);
+    const later = new Date('2026-10-27T00:00:00Z');
+    await accounts.createSession(user.id, 'pumpkin-phone', later);
+    await accounts.createSession(user.id, 'pumpkin-laptop', later);
+    await accounts.createSession(user.id, 'pumpkin-kiosk', later);
+    await accounts.createSession(other.id, 'pepper-phone', later);
+    await accounts.createToken(user.id, 'cat-bot', 'pumpkin-token', ['printers.view'], now);
+
+    expect(await accounts.deleteOtherSessions(user.id, 'pumpkin-phone')).toBe(2);
+
+    expect(await accounts.findSession('pumpkin-phone', now)).not.toBeNull();
+    expect(await accounts.findSession('pumpkin-laptop', now)).toBeNull();
+    expect(await accounts.findSession('pumpkin-kiosk', now)).toBeNull();
+    expect(await accounts.findSession('pepper-phone', now)).not.toBeNull();
+    expect(await accounts.findToken('pumpkin-token')).not.toBeNull();
+  });
+
   it('stores tokens by hash only and scopes deletion to the owner', async () => {
     const owner = await accounts.createUser('tiger', 'hash', ['operator']);
     const other = await accounts.createUser('luna', 'hash', ['operator']);

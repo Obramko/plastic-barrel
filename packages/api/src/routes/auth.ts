@@ -3,11 +3,12 @@ import type { Clock } from '@plastic-barrel/core';
 import type { AccountRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
-import { DUMMY_HASH, verifyPassword } from '../auth/passwords.ts';
+import type { AccountChanges } from '../account-changes.ts';
+import { DUMMY_HASH, hashPassword, verifyPassword } from '../auth/passwords.ts';
 import { type Principal, SESSION_COOKIE } from '../auth/plugin.ts';
 import { newToken } from '../auth/tokens.ts';
 import { fail } from '../errors.ts';
-import { ErrorBody, Me, Password, Username } from '../schemas.ts';
+import { ErrorBody, Me, NewPassword, Password, Username } from '../schemas.ts';
 
 const SESSION_DAYS = 14;
 
@@ -22,7 +23,12 @@ function me(principal: Principal) {
 
 export function authRoutes(
   app: FastifyInstance,
-  deps: { accounts: AccountRepository; clock: Clock; cookieSecure: boolean },
+  deps: {
+    accounts: AccountRepository;
+    accountChanges: AccountChanges;
+    clock: Clock;
+    cookieSecure: boolean;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 
@@ -71,6 +77,50 @@ export function authRoutes(
         await deps.accounts.deleteSession(request.principal.sessionHash);
       }
       reply.clearCookie(SESSION_COOKIE, { path: '/' });
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/auth/password',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags: ['auth'],
+        body: Type.Object({
+          currentPassword: Password,
+          newPassword: NewPassword,
+          /** Signs the person out everywhere but here; API tokens are kept either way. */
+          endOtherSessions: Type.Boolean(),
+        }),
+        response: { 204: Type.Null(), 400: ErrorBody, 403: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const principal = request.principal;
+      // A token may be leaked or narrow; a password is changed by the person in a browser session.
+      if (principal?.via !== 'session' || principal.sessionHash === null) {
+        return reply
+          .code(403)
+          .send(fail('session_required', 'Change your password from a signed-in session'));
+      }
+      const user = await deps.accounts.findUserByUsername(principal.username);
+      // The same full check as signing in, so guessing here is no cheaper than at the sign-in page.
+      const valid = await verifyPassword(
+        request.body.currentPassword,
+        user?.passwordHash ?? DUMMY_HASH,
+      );
+      if (user === null || user.id !== principal.userId || !valid) {
+        return reply
+          .code(400)
+          .send(fail('wrong_current_password', 'The current password is wrong'));
+      }
+      await deps.accounts.setPassword(user.id, await hashPassword(request.body.newPassword));
+      if (request.body.endOtherSessions) {
+        const ended = await deps.accounts.deleteOtherSessions(user.id, principal.sessionHash);
+        // Event streams of the ended sessions close now instead of at their next re-check.
+        if (ended > 0) deps.accountChanges.emit();
+      }
       return reply.code(204).send(null);
     },
   );

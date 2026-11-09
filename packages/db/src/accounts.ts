@@ -428,6 +428,16 @@ export class AccountRepository {
     await this.#db.deleteFrom('sessions').where('id', '=', tokenHash).execute();
   }
 
+  /** Ends every session of the user except the one given; resolves to how many ended. */
+  async deleteOtherSessions(userId: string, keptTokenHash: string): Promise<number> {
+    const result = await this.#db
+      .deleteFrom('sessions')
+      .where('user_id', '=', userId)
+      .where('id', '!=', keptTokenHash)
+      .executeTakeFirst();
+    return Number(result.numDeletedRows);
+  }
+
   async createToken(
     userId: string,
     name: string,

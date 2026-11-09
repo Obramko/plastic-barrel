@@ -6,6 +6,7 @@ export const ACCOUNT_TABS = [
   'lights',
   'notifications',
   'personalisation',
+  'password',
   'tokens',
 ] as const;
 

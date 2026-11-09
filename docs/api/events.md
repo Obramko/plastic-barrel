@@ -9,8 +9,9 @@ site cannot open a stream with the visitor's cookie. Behind a reverse proxy, pas
 `Host` through.
 
 The stream re-checks its session or token every 30 seconds, and at once whenever a user, role or
-token is changed or deleted through the API. When the session has expired, the token was revoked or
-the user was deleted, the server closes the socket with code `4401`. When the user's roles or
+token is changed or deleted through the API, or a password change signs a person out of their other
+sessions. When the session has expired or was ended, the token was revoked or the user was deleted, the
+server closes the socket with code `4401`. When the user's roles or
 permissions changed, the new permissions apply from that check on and the stream sends `me_changed`;
 printer updates and visits still held back by the throttle are dropped when `printers.view` went.
 

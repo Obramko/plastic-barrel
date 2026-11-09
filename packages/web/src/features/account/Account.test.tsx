@@ -183,7 +183,15 @@ describe('account', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['General', 'Visits', 'Schedule', 'Notifications', 'Personalisation', 'Tokens']);
+    ).toEqual([
+      'General',
+      'Visits',
+      'Schedule',
+      'Notifications',
+      'Personalisation',
+      'Password',
+      'Tokens',
+    ]);
     expect(within(tabs).getByRole('tab', { name: 'Notifications' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -351,6 +359,7 @@ describe('account', () => {
       'Lights',
       'Notifications',
       'Personalisation',
+      'Password',
       'Tokens',
     ]);
   });

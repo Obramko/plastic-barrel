@@ -446,7 +446,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     app.swagger(),
   );
 
-  authRoutes(app, deps);
+  authRoutes(app, { ...deps, accountChanges });
   userRoutes(app, { ...deps, accountChanges });
   roleRoutes(app, { ...deps, accountChanges });
   tokenRoutes(app, { ...deps, accountChanges });

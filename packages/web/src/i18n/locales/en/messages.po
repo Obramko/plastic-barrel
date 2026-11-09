@@ -2523,6 +2523,7 @@ msgid "At a time"
 msgstr "At a time"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 msgid "At least 8 characters."
 msgstr "At least 8 characters."
 
@@ -3014,6 +3015,15 @@ msgstr "Change exception"
 #: src/features/printer/SpoolCard.tsx
 msgid "Change filament"
 msgstr "Change filament"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Change password"
+msgstr "Change password"
+
+#: src/features/account/PasswordPanel.tsx
+msgctxt "form name"
+msgid "Change password"
+msgstr "Change password"
 
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "Change printer profile"
@@ -3837,6 +3847,7 @@ msgstr "Could not reach the server."
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
@@ -4025,6 +4036,10 @@ msgstr "create, rename, reorder and delete queues, and choose the printers each 
 #: src/features/files/PlateNameChoice.tsx
 msgid "current name"
 msgstr "current name"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Current password"
+msgstr "Current password"
 
 #: src/features/printer/panels.tsx
 msgid "Current print"
@@ -4582,6 +4597,10 @@ msgstr "Enter the material."
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 msgstr "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Enter your current password."
+msgstr "Enter your current password."
 
 #: src/app/SignIn.tsx
 msgid "Enter your password."
@@ -7323,6 +7342,7 @@ msgid "New part…"
 msgstr "New part…"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 msgid "New password"
 msgstr "New password"
 
@@ -8655,6 +8675,10 @@ msgstr "Orders still use this product. Archive it instead."
 msgid "Original"
 msgstr "Original"
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
+msgstr "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "other material"
 msgstr "other material"
@@ -8811,9 +8835,18 @@ msgstr "parts, products, plates, customers, named colours, filament profiles"
 
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/AccountView.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Password"
 msgstr "Password"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Password changed."
+msgstr "Password changed."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Password changed. Other browsers and devices are signed out."
+msgstr "Password changed. Other browsers and devices are signed out."
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/status.ts
@@ -10014,6 +10047,10 @@ msgstr "Repair"
 msgid "Repeat did not start"
 msgstr "Repeat did not start"
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Repeat the new password"
+msgstr "Repeat the new password"
+
 #: src/features/production/PartDetail.tsx
 msgid "Replace"
 msgstr "Replace"
@@ -10689,6 +10726,10 @@ msgstr "Sign in"
 #: src/app/SignOutButton.tsx
 msgid "Sign out"
 msgstr "Sign out"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Sign out everywhere else"
+msgstr "Sign out everywhere else"
 
 #: src/app/SignIn.tsx
 msgid "Signing in…"
@@ -11634,6 +11675,10 @@ msgid "The counted parts do not fit what the ticked prints made. Check the count
 msgstr "The counted parts do not fit what the ticked prints made. Check the counts."
 
 #: src/app/api.ts
+msgid "The current password is wrong."
+msgstr "The current password is wrong."
+
+#: src/app/api.ts
 msgid "The default location cannot be deleted."
 msgstr "The default location cannot be deleted."
 
@@ -12011,6 +12056,10 @@ msgstr "The model’s value: {value}"
 #: src/features/files/LinkFileDialog.tsx
 msgid "The new part of another row."
 msgstr "The new part of another row."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "The new passwords do not match."
+msgstr "The new passwords do not match."
 
 #: src/app/api.ts
 msgid "The newest version has no file for printers."
@@ -12625,6 +12674,10 @@ msgstr "The server did not change the mode."
 #: src/features/farm/farmChanges.ts
 msgid "The server did not change the order. Try again."
 msgstr "The server did not change the order. Try again."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "The server did not change the password."
+msgstr "The server did not change the password."
 
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
@@ -13651,6 +13704,7 @@ msgid "Use an http or https address without a login. Enter the login and passwor
 msgstr "Use an http or https address without a login. Enter the login and password in their own fields."
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Use at least 8 characters."
 

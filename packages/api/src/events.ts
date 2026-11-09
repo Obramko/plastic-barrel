@@ -173,7 +173,7 @@ function sendThrottled(client: Client, key: string, message: Message): void {
  * their own streams hear `notifications_changed`; when notifications are deleted, everyone does; when
  * one closes because its state ended, the streams it reached hear `notification_closed`. A
  * browser connection must come from this server's own origin. Every `recheckMs`, and at once when
- * users, roles or tokens change, the stream checks its credentials again: revoked access closes it
+ * users, roles, tokens or sessions change, the stream checks its credentials again: revoked access closes it
  * with code 4401, and changed rights apply from then on and send `me_changed`. Messages are
  * documented in docs/api/events.md.
  */

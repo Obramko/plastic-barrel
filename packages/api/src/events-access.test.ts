@@ -37,7 +37,7 @@ async function stream(username: string, password: string) {
     socket.once('open', () => resolve());
     socket.once('error', reject);
   });
-  return { socket, messages, closed };
+  return { socket, messages, closed, cookie };
 }
 
 async function waitFor(check: () => boolean, what: string): Promise<void> {
@@ -144,6 +144,31 @@ describe('event stream access after account changes', () => {
       new Promise((resolve) => setTimeout(() => resolve('still open'), 1000)),
     ]);
     expect(code).toBe(4401);
+  });
+
+  it('closes the streams of the sessions a password change ends at once, and keeps its own', async () => {
+    await t.createUser('biscuit', 'biscuit-tin', ['kitten']);
+    const laptop = await stream('biscuit', 'biscuit-tin');
+    const phone = await stream('biscuit', 'biscuit-tin');
+    const changed = await t.app.inject({
+      method: 'POST',
+      url: '/api/auth/password',
+      cookies: { pb_session: phone.cookie },
+      payload: {
+        currentPassword: 'biscuit-tin',
+        newPassword: 'biscuit-box',
+        endOtherSessions: true,
+      },
+    });
+    expect(changed.statusCode).toBe(204);
+    const code = await Promise.race([
+      laptop.closed,
+      new Promise((resolve) => setTimeout(() => resolve('still open'), 1000)),
+    ]);
+    expect(code).toBe(4401);
+    await settle();
+    expect(phone.socket.readyState).toBe(WebSocket.OPEN);
+    phone.socket.close();
   });
 
   it('keeps the rights of the latest re-check when an older one finishes after it', async () => {

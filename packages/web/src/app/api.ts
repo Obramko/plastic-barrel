@@ -53,6 +53,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   invalid_request: msg`The server did not accept the request. Check the fields.`,
   authentication_required: msg`Your session has ended. Sign in again.`,
   invalid_credentials: msg`Wrong username or password.`,
+  wrong_current_password: msg`The current password is wrong.`,
   missing_permission: msg`You do not have permission to do this.`,
   session_required: msg`This works only from a signed-in browser, not with an API token.`,
   not_found: msg`The server does not know this address. Reload the page.`,

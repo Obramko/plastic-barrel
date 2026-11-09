@@ -201,3 +201,148 @@ describe('API tokens', () => {
     expect(me.statusCode).toBe(401);
   });
 });
+
+describe('changing your own password', () => {
+  async function change(
+    cookie: string,
+    body: { currentPassword: string; newPassword: string; endOtherSessions: boolean },
+  ) {
+    return t.app.inject({
+      method: 'POST',
+      url: '/api/auth/password',
+      cookies: { pb_session: cookie },
+      payload: body,
+    });
+  }
+
+  async function signedIn(cookie: string): Promise<boolean> {
+    const me = await t.app.inject({
+      method: 'GET',
+      url: '/api/auth/me',
+      cookies: { pb_session: cookie },
+    });
+    return me.statusCode === 200;
+  }
+
+  async function tokenFor(cookie: string): Promise<string> {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/tokens',
+      cookies: { pb_session: cookie },
+      payload: { name: 'cat-bot', permissions: ['printers.view'] },
+    });
+    return created.json().token as string;
+  }
+
+  it('changes the password with the right current one', async () => {
+    await t.createUser('pumpkin', 'pumpkin-pie', ['viewer']);
+    const phone = await t.login('pumpkin', 'pumpkin-pie');
+
+    const response = await change(phone, {
+      currentPassword: 'pumpkin-pie',
+      newPassword: 'pumpkin-tart',
+      endOtherSessions: false,
+    });
+
+    expect(response.statusCode).toBe(204);
+    const old = await t.app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { username: 'pumpkin', password: 'pumpkin-pie' },
+    });
+    expect(old.statusCode).toBe(401);
+    expect(await t.login('pumpkin', 'pumpkin-tart')).not.toBe('');
+  });
+
+  it('refuses a wrong current password and keeps the old one', async () => {
+    await t.createUser('pepper', 'pepper-mill', ['viewer']);
+    const phone = await t.login('pepper', 'pepper-mill');
+
+    const response = await change(phone, {
+      currentPassword: 'pepper-pot',
+      newPassword: 'pepper-corn',
+      endOtherSessions: true,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('wrong_current_password');
+    expect(await t.login('pepper', 'pepper-mill')).not.toBe('');
+    expect(await signedIn(phone)).toBe(true);
+  });
+
+  it('refuses an API token', async () => {
+    await t.createUser('ginger', 'ginger-snap', ['operator']);
+    const token = await tokenFor(await t.login('ginger', 'ginger-snap'));
+
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/auth/password',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        currentPassword: 'ginger-snap',
+        newPassword: 'ginger-bread',
+        endOtherSessions: true,
+      },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json().code).toBe('session_required');
+    expect(await t.login('ginger', 'ginger-snap')).not.toBe('');
+  });
+
+  it('refuses a new password shorter than 8 characters', async () => {
+    await t.createUser('nutmeg', 'nutmeg-seed', ['viewer']);
+    const phone = await t.login('nutmeg', 'nutmeg-seed');
+
+    const response = await change(phone, {
+      currentPassword: 'nutmeg-seed',
+      newPassword: 'mew',
+      endOtherSessions: false,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe('invalid_request');
+  });
+
+  it('signs out the other sessions on request, keeping this one and the tokens', async () => {
+    await t.createUser('biscuit', 'biscuit-tin', ['operator']);
+    await t.createUser('cookie', 'cookie-jar', ['viewer']);
+    const laptop = await t.login('biscuit', 'biscuit-tin');
+    const phone = await t.login('biscuit', 'biscuit-tin');
+    const someoneElse = await t.login('cookie', 'cookie-jar');
+    const token = await tokenFor(laptop);
+
+    const response = await change(phone, {
+      currentPassword: 'biscuit-tin',
+      newPassword: 'biscuit-box',
+      endOtherSessions: true,
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(await signedIn(phone)).toBe(true);
+    expect(await signedIn(laptop)).toBe(false);
+    expect(await signedIn(someoneElse)).toBe(true);
+    const viaToken = await t.app.inject({
+      method: 'GET',
+      url: '/api/auth/me',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(viaToken.statusCode).toBe(200);
+  });
+
+  it('keeps the other sessions when asked to', async () => {
+    await t.createUser('mochi', 'mochi-ball', ['viewer']);
+    const laptop = await t.login('mochi', 'mochi-ball');
+    const phone = await t.login('mochi', 'mochi-ball');
+
+    const response = await change(phone, {
+      currentPassword: 'mochi-ball',
+      newPassword: 'mochi-roll',
+      endOtherSessions: false,
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(await signedIn(phone)).toBe(true);
+    expect(await signedIn(laptop)).toBe(true);
+  });
+});

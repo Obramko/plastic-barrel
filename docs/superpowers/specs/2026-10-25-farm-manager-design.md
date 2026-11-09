@@ -1189,6 +1189,17 @@ Restoring needs `roles.manage` and does not give the role back to the people who
 
 {6.3} MVP has local accounts with argon2 password hashes. OIDC comes later.
 
+{6.3a} A signed-in person changes their own password on the account page, from a browser session; an API
+token cannot do it. They type their current password and the new one, which follows the same rule as
+everywhere else: at least 8 characters. A wrong current password is refused and nothing changes. Each try
+costs the server a full password check, as a sign-in does, and no weaker. The form also asks whether to
+sign out everywhere else, ticked by default. Ticked, every other session of the person ends; unticked,
+they stay signed in. The session that made the change always stays, and the person's API tokens are
+never touched, so a chat bot that runs on a token keeps working. Example: signed in on a laptop and a
+phone, a person changes the password from the phone. With the box ticked the laptop is signed out and
+the phone stays signed in; with it unticked both stay. Changing someone else's password needs
+`users.manage`, on the Access page.
+
 {6.4} An API token carries a subset of its owner's permissions. Tokens are stored as hashes, shown once,
 and record when they were last used.
 
@@ -1472,7 +1483,7 @@ are recorded with a person's name instead of the screen's.
 {12.4w} Blocking users. An administrator can block a person without deleting them. The last user with
 the `admin` role cannot be blocked (see `2026-10-29-builtin-roles-design.md`).
 
-{12.4x} Changing your own password in the account page. There is no such screen today.
+{12.4x} Changing your own password in the account page: moved to {6.3a} and built.
 
 {12.4y} Profile fields for reference: first name, last name, display name, phone, email and messenger
 handles.

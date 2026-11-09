@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   'invalid_request',
   'authentication_required',
   'invalid_credentials',
+  'wrong_current_password',
   'missing_permission',
   'session_required',
   'not_found',

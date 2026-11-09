@@ -14,6 +14,7 @@ import {
 } from '../settings/MySettings.tsx';
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
+import { PasswordPanel } from './PasswordPanel.tsx';
 import { TelegramPanel } from './TelegramPanel.tsx';
 import { TokensPanel } from './TokensPanel.tsx';
 
@@ -25,7 +26,7 @@ export interface AccountViewProps {
 
 /**
  * The signed-in user's own account in tabs: language and time zone, how visits are planned for
- * them, how the camera light follows them, where their notifications go, how the farm page looks to them, and their API tokens. Each tab saves on its own.
+ * them, how the camera light follows them, where their notifications go, how the farm page looks to them, their password and their API tokens. Each tab saves on its own.
  */
 export function AccountView({ tab, onTabChange }: AccountViewProps) {
   const { t } = useLingui();
@@ -83,6 +84,9 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
           <Tab id="personalisation" className={PAGE_TAB_CLASS}>
             <Trans>Personalisation</Trans>
           </Tab>
+          <Tab id="password" className={PAGE_TAB_CLASS}>
+            <Trans>Password</Trans>
+          </Tab>
           {tokens && (
             <Tab id="tokens" className={PAGE_TAB_CLASS}>
               <Trans>Tokens</Trans>
@@ -113,6 +117,9 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
         </TabPanel>
         <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
           <MyPersonalisation />
+        </TabPanel>
+        <TabPanel id="password" className={PAGE_TAB_PANEL_CLASS}>
+          <PasswordPanel />
         </TabPanel>
         {tokens && (
           <TabPanel id="tokens" className={PAGE_TAB_PANEL_CLASS}>

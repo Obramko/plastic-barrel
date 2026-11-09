@@ -28,8 +28,9 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `invalid_request` | 400, 413, 415 | The request did not match its schema, or the body was malformed or too large. `error` says which field. |
 | `authentication_required` | 401 | No valid session cookie or API token. |
 | `invalid_credentials` | 401 | Wrong username or password at sign-in. Unknown users get the same answer. |
+| `wrong_current_password` | 400 | Changing your own password (`POST /api/auth/password`) with a current password that is not yours. Nothing changed. |
 | `missing_permission` | 403 | The caller lacks the route's permission (`docs/api/permissions.md`). |
-| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings, marking notifications read, creating chat link codes. |
+| `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, marking notifications read, creating chat link codes. |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `cross_origin` | 403 | A browser opened the event stream from another site. |
 | `unknown_setting` | 400 | A settings body names a key the server does not know. |

@@ -2523,6 +2523,7 @@ msgid "At a time"
 msgstr "У певний час"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 msgid "At least 8 characters."
 msgstr "Щонайменше 8 символів."
 
@@ -3014,6 +3015,15 @@ msgstr "Змінити виняток"
 #: src/features/printer/SpoolCard.tsx
 msgid "Change filament"
 msgstr "Змінити філамент"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Change password"
+msgstr "Змінити пароль"
+
+#: src/features/account/PasswordPanel.tsx
+msgctxt "form name"
+msgid "Change password"
+msgstr "Зміна пароля"
 
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "Change printer profile"
@@ -3837,6 +3847,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
@@ -4025,6 +4036,10 @@ msgstr "створювати, перейменовувати, впорядков
 #: src/features/files/PlateNameChoice.tsx
 msgid "current name"
 msgstr "поточна назва"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Current password"
+msgstr "Поточний пароль"
 
 #: src/features/printer/panels.tsx
 msgid "Current print"
@@ -4582,6 +4597,10 @@ msgstr "Введіть матеріал."
 #: src/features/printer/SpoolCard.tsx
 msgid "Enter what is loaded first, then “Spool replaced” will know what a new spool holds."
 msgstr "Спершу введіть, що заряджено, тоді «Котушку замінено» знатиме, що на новій котушці."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Enter your current password."
+msgstr "Введіть поточний пароль."
 
 #: src/app/SignIn.tsx
 msgid "Enter your password."
@@ -7323,6 +7342,7 @@ msgid "New part…"
 msgstr "Нова деталь…"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 msgid "New password"
 msgstr "Новий пароль"
 
@@ -8655,6 +8675,10 @@ msgstr "Цей виріб ще використовують замовлення
 msgid "Original"
 msgstr "Оригінал"
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
+msgstr "Інші браузери й пристрої, де ви ввійшли, попросять новий пароль. У цьому браузері ви залишитеся в системі, а API-токени працюватимуть і далі."
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "other material"
 msgstr "інший матеріал"
@@ -8811,9 +8835,18 @@ msgstr "деталі, вироби, плити, замовники, назван
 
 #: src/app/SignIn.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/AccountView.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Password"
 msgstr "Пароль"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Password changed."
+msgstr "Пароль змінено."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Password changed. Other browsers and devices are signed out."
+msgstr "Пароль змінено. В інших браузерах і на пристроях вас виведено із системи."
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/status.ts
@@ -10014,6 +10047,10 @@ msgstr "Ремонт"
 msgid "Repeat did not start"
 msgstr "Повтор не почався"
 
+#: src/features/account/PasswordPanel.tsx
+msgid "Repeat the new password"
+msgstr "Повторіть новий пароль"
+
 #: src/features/production/PartDetail.tsx
 msgid "Replace"
 msgstr "Замінити"
@@ -10689,6 +10726,10 @@ msgstr "Увійти"
 #: src/app/SignOutButton.tsx
 msgid "Sign out"
 msgstr "Вийти"
+
+#: src/features/account/PasswordPanel.tsx
+msgid "Sign out everywhere else"
+msgstr "Вийти скрізь, крім цього браузера"
 
 #: src/app/SignIn.tsx
 msgid "Signing in…"
@@ -11634,6 +11675,10 @@ msgid "The counted parts do not fit what the ticked prints made. Check the count
 msgstr "Пораховане не збігається з тим, що зробили позначені друки. Перевірте числа."
 
 #: src/app/api.ts
+msgid "The current password is wrong."
+msgstr "Поточний пароль неправильний."
+
+#: src/app/api.ts
 msgid "The default location cannot be deleted."
 msgstr "Типову локацію не можна видалити."
 
@@ -12011,6 +12056,10 @@ msgstr "Значення моделі: {value}"
 #: src/features/files/LinkFileDialog.tsx
 msgid "The new part of another row."
 msgstr "Нова деталь з іншого рядка."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "The new passwords do not match."
+msgstr "Нові паролі не збігаються."
 
 #: src/app/api.ts
 msgid "The newest version has no file for printers."
@@ -12625,6 +12674,10 @@ msgstr "Сервер не змінив режим."
 #: src/features/farm/farmChanges.ts
 msgid "The server did not change the order. Try again."
 msgstr "Сервер не змінив порядок. Спробуйте ще раз."
+
+#: src/features/account/PasswordPanel.tsx
+msgid "The server did not change the password."
+msgstr "Сервер не змінив пароль."
 
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
@@ -13651,6 +13704,7 @@ msgid "Use an http or https address without a login. Enter the login and passwor
 msgstr "Вкажіть адресу http або https без логіна. Логін і пароль введіть в окремі поля."
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/account/PasswordPanel.tsx
 msgid "Use at least 8 characters."
 msgstr "Використайте щонайменше 8 символів."
 
