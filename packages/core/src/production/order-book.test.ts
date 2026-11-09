@@ -479,7 +479,11 @@ describe('changing an order', () => {
       cover(b);
       b = settled(b, covering);
     }
-    expect(b.batches.map((x) => x.number)).toEqual([1, 2, 4, 5]);
+    expect(b.batches.map((x) => [x.number, x.quantity])).toEqual([
+      [1, 100],
+      [2, 100],
+      [4, 100],
+    ]);
   });
 
   it('a tighter colour distance releases the lots it now refuses', () => {
@@ -519,6 +523,39 @@ describe('changing an order', () => {
     b = applyChanges(b, changeOrder(b, 'wands', { batchSize: 50 }));
     b = fillBatch(b, b.batches[0] as Batch);
     expect(b.batches.map((x) => x.quantity)).toEqual([100, 50]);
+  });
+
+  it('raising the quantity grows the newest open batch up to the batch size', () => {
+    const o = order('wands', {
+      target: { kind: 'product', productId: 'wand', kits: 10 },
+      batchSize: 75,
+    });
+    let b = settled(book([o]));
+    b = settled(applyChanges(b, changeOrder(b, 'wands', { quantity: 750 })));
+    expect(b.batches.map((x) => [x.number, x.quantity, x.state])).toEqual([[1, 75, 'open']]);
+    expect(b.batches[0]?.parts.map((part) => [part.partId, part.required])).toEqual([
+      ['handle', 75],
+      ['clipA', 75],
+      ['clipB', 75],
+    ]);
+    b = fillBatch(b, b.batches[0] as Batch);
+    expect(b.batches.map((x) => [x.number, x.quantity])).toEqual([
+      [1, 75],
+      [2, 75],
+    ]);
+  });
+
+  it('a complete batch that grows opens again', () => {
+    const o = order('wands', {
+      target: { kind: 'product', productId: 'wand', kits: 10 },
+      batchSize: 75,
+    });
+    let b = settled(book([o]));
+    b = fillBatch(b, b.batches[0] as Batch);
+    expect(b.batches[0]?.state).toBe('complete');
+    b = settled(applyChanges(b, changeOrder(b, 'wands', { quantity: 750 })));
+    expect(b.batches.map((x) => [x.number, x.quantity, x.state])).toEqual([[1, 75, 'open']]);
+    expect(have(b, (b.batches[0] as Batch).id, 'handle')).toBe(10);
   });
 });
 

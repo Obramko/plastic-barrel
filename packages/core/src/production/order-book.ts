@@ -667,8 +667,9 @@ export function releaseRefused(before: OrderBook, after: OrderBook, orderId: str
 /**
  * Changes an order (spec 3.6, R12). New rules release the held lots that stop matching. The quantity
  * cannot go below the closed batches (`below_closed`); below what the opened batches hold, the newest
- * unclosed batches shrink first and a batch shrunk to 0 is deleted, its lots released. A new batch
- * size and new margins apply to batches not opened yet.
+ * unclosed batches shrink first and a batch shrunk to 0 is deleted, its lots released. Above it, the
+ * newest unclosed batch grows up to the batch size and settling opens the rest. A new batch size and
+ * new margins apply to batches not opened yet.
  */
 export function changeOrder(
   book: OrderBook,
@@ -725,6 +726,20 @@ export function changeOrder(
           parts: batchParts(book, order, quantity),
         });
       }
+    }
+    const newest = own.find((b) => b.state !== 'closed');
+    const grow =
+      newest === undefined
+        ? 0
+        : Math.min(-excess, (change.batchSize ?? order.batchSize) - newest.quantity);
+    if (newest !== undefined && grow > 0) {
+      const quantity = newest.quantity + grow;
+      changes.push({
+        kind: 'resize_batch',
+        batchId: newest.id,
+        quantity,
+        parts: batchParts(book, order, quantity),
+      });
     }
   }
   return changes;

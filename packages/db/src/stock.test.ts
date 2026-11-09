@@ -331,6 +331,26 @@ describe('stock in the database', () => {
     expect(await sumsAgree()).toBe(true);
   });
 
+  it('a higher quantity grows the open batch up to the batch size', async () => {
+    const order = (
+      await orders.create(
+        {
+          name: 'Growing',
+          priority: 1,
+          deadline: null,
+          target: { kind: 'part', partId: seeded.parts.handle, count: 5 },
+          batchSize: 10,
+          parts: [],
+        },
+        actor,
+      )
+    ).order;
+    await orders.update(order.id, { quantity: 30 }, actor);
+    const after = await orders.get(order.id);
+    expect(after?.batches.map((b) => [b.number, b.quantity])).toEqual([[1, 10]]);
+    expect(after?.batches[0]?.parts.map((p) => p.required)).toEqual([10]);
+  });
+
   it('a batch number is never given twice, also after its batch was deleted', async () => {
     const pom = await new PartRepository(test.db, storage.files).create('Pom-pom');
     const order = (

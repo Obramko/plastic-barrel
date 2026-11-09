@@ -395,8 +395,9 @@ A person may also close a batch that is still open, after a confirmation that sa
 
 Priority, deadline, queue, customer, colour rules and margins can change at any time. A colour rule
 change releases reserved lots that no longer match back to free stock. The quantity can change but
-not below the quantity of the batches already closed. A new batch size applies to batches not opened
-yet. **[default]**
+not below the quantity of the batches already closed. A higher quantity first grows the newest batch
+that is not closed, up to the batch size, and the rest opens as further batches; a complete batch that
+grows opens again. A new batch size applies to batches not opened yet. **[default]**
 
 Cancelling returns every lot held by its open and complete batches to free stock. Running prints are
 not stopped ({4.3.17}); their parts go to free stock when they land. **[default]**
