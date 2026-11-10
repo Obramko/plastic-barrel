@@ -424,11 +424,8 @@ export interface StockLotsTable {
   part_id: string;
   batch_id: string | null;
   count: number;
-  produced_at: Date;
-  /** Record<roleId, LotFilament>, as JSON. */
+  /** Record<roleId, LotFilament>, as JSON, in the form `lotFilaments` writes. */
   filaments: unknown;
-  origin_lot_id: string | null;
-  seq: Generated<string>;
   created_at: Generated<Date>;
 }
 

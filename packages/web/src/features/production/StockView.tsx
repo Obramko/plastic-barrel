@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApi } from '../../app/api.ts';
-import { useDates } from '../../app/dates.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -148,7 +147,6 @@ function PartLots({
   onCorrect: ((lot: StockLot) => void) | undefined;
 }) {
   const { t } = useLingui();
-  const dates = useDates();
   const name = part.name;
   const free = counts?.free ?? 0;
   const held = counts?.reserved ?? 0;
@@ -199,9 +197,6 @@ function PartLots({
                 <th className={TH}>
                   <Trans>Held by</Trans>
                 </th>
-                <th className={`${TH} hidden sm:table-cell`}>
-                  <Trans>Added</Trans>
-                </th>
                 {onCorrect !== undefined && (
                   <th className={TH}>
                     <span className="sr-only">
@@ -224,9 +219,6 @@ function PartLots({
                     ) : (
                       batchName(lot.batchId)
                     )}
-                  </td>
-                  <td className="hidden px-3 py-2 text-muted sm:table-cell">
-                    {dates.format(new Date(lot.producedAt), { day: 'numeric', month: 'short' })}
                   </td>
                   {onCorrect !== undefined && (
                     <td className="px-3 py-2 text-right">

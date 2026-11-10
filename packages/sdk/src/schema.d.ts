@@ -11456,7 +11456,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Lots with parts in them, oldest first, narrowed to a part, a batch, or free or held lots. */
+        /** @description Lots with parts in them, one per part, filaments and holder: free lots first, then lots of batches in the order they opened. Narrowed to a part, a batch, or free or held lots. */
         get: {
             parameters: {
                 query?: {
@@ -11483,8 +11483,6 @@ export interface paths {
                             partId: string;
                             batchId: string | null;
                             count: number;
-                            /** Format: date-time */
-                            producedAt: string;
                             /** @description The filament of each colour of the part, by role id; a colour left out is unknown. */
                             filaments: {
                                 [key: string]: {
@@ -11507,7 +11505,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** @description Adds a free lot by hand, with a note (400 `note_required`); 409 `stock_off` while stock is off. */
+        /** @description Adds parts by hand to the free lot of their filaments, made when missing, with a note (400 `note_required`); 409 `stock_off` while stock is off. */
         post: {
             parameters: {
                 query?: never;

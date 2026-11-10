@@ -2192,7 +2192,6 @@ msgid "add, edit, printer keys"
 msgstr "додавання, зміна, ключі принтерів"
 
 #: src/features/access/UsersPanel.tsx
-#: src/features/production/StockView.tsx
 msgid "Added"
 msgstr "Додано"
 

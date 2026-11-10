@@ -634,10 +634,7 @@ erDiagram
     uuid part_id FK
     uuid batch_id FK
     integer count
-    timestamptz produced_at
     jsonb filaments
-    uuid origin_lot_id FK
-    bigint seq
     timestamptz created_at
   }
   stock_movements {
@@ -790,7 +787,6 @@ erDiagram
   printers |o--o{ shared_lights : "driving_printer_id"
   printer_profiles ||--o{ slicer_endpoints : "printer_profile_id"
   batches |o--o{ stock_lots : "batch_id"
-  stock_lots |o--o{ stock_lots : "origin_lot_id"
   parts ||--o{ stock_lots : "part_id"
   batches |o--o{ stock_movements : "batch_id"
   stock_lots ||--o{ stock_movements : "lot_id"
@@ -2112,26 +2108,22 @@ A slicer endpoint of a printer profile (M2b spec 2.6): its own address under /sl
 
 ## stock_lots
 
-A lot of one part with the filament of each of its colours (M2a spec 2.8). Without a batch it is free stock; with one it is held for that batch. Its count is the sum of its movements; a lot at 0 stays for the history.
+The parts of one part in one set of filaments, free or held by one batch (M2a spec 2.8): one row per part, filaments and holder, which prints, corrections and kits add to. Its count is the sum of its movements; a lot at 0 stays for the history.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `part_id` | `uuid` | no |  | The part. |
-| `batch_id` | `uuid` | yes |  | The batch that holds it; null for free stock. Deleting the batch frees it. |
+| `batch_id` | `uuid` | yes |  | The batch that holds it; null for free stock. Before a batch is deleted, its lots join the free lots of the same filaments. |
 | `count` | `integer` | no |  | How many parts it holds, 0 or more; always the sum of its movements. |
-| `produced_at` | `timestamp with time zone` | no |  | When its parts were printed or entered; older lots are taken first. |
-| `filaments` | `jsonb` | no |  | The filament of each colour of the part, by role id: {"kind":"filaments","filamentIds":[…]}, {"kind":"named","namedColourId":…} or {"kind":"unknown"}. |
-| `origin_lot_id` | `uuid` | yes |  | The lot it was split from when a batch reserved or released part of one; null for none. |
-| `seq` | `bigint` | no |  | The order lots were made in, also within one transaction; taking parts back goes newest first by it. |
+| `filaments` | `jsonb` | no |  | The filament of each colour of the part, by role id: {"kind":"filaments","filamentIds":[…]} with the ids sorted, or {"kind":"named","namedColourId":…}; a colour left out is unknown. Part of the lot’s key. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the lot was made. |
 
 - Primary key: `id`
 - `batch_id` → [`batches`](#batches)`.id` (on delete set null)
-- `origin_lot_id` → [`stock_lots`](#stock_lots)`.id` (on delete no action)
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
 - Check: `CHECK ((count >= 0))`
-- Referenced by: [`stock_lots`](#stock_lots)`.origin_lot_id`, [`stock_movements`](#stock_movements)`.lot_id`
+- Referenced by: [`stock_movements`](#stock_movements)`.lot_id`
 
 ## stock_movements
 

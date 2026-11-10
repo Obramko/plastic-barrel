@@ -3,6 +3,8 @@ import {
   type BookLot,
   type Clock,
   type LotFilament,
+  type LotKey,
+  lotFilaments,
   NO_RUNNING_WORK,
   type OrderBook,
   type RunningWork,
@@ -159,13 +161,10 @@ export async function loadBook(
     batches: orders.flatMap((o) => o.batches),
     lots: lots.map(
       (row): BookLot => ({
-        id: row.id,
         partId: row.part_id,
         batchId: row.batch_id,
         count: row.count,
-        producedAt: row.produced_at,
         filaments: row.filaments as Record<string, LotFilament>,
-        originLotId: row.origin_lot_id,
       }),
     ),
     queuePriority: Object.fromEntries(queues.map((q) => [q.id, q.priority])),
@@ -191,6 +190,66 @@ export async function loadBook(
   };
 }
 
+/**
+ * The id of the lot of `key` (spec 2.8: one per part, filaments and holder). With `create` a missing
+ * lot is made at 0; without, a missing lot is a bug in the rules, which only take from lots they see.
+ */
+async function lotOf(trx: Transaction<Database>, key: LotKey, create: boolean): Promise<string> {
+  const filaments = JSON.stringify(lotFilaments(key.filaments));
+  let query = trx
+    .selectFrom('stock_lots')
+    .select('id')
+    .where('part_id', '=', key.partId)
+    .where('filaments', '=', sql<unknown>`${filaments}::jsonb`);
+  query =
+    key.batchId === null
+      ? query.where('batch_id', 'is', null)
+      : query.where('batch_id', '=', key.batchId);
+  const found = await query.executeTakeFirst();
+  if (found !== undefined) return found.id;
+  if (!create) throw new Error(`No stock lot of part ${key.partId} to take parts from`);
+  const row = await trx
+    .insertInto('stock_lots')
+    .values({ part_id: key.partId, batch_id: key.batchId, count: 0, filaments })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/**
+ * Before a batch is deleted, its lots join the free lots of the same filaments with their movements:
+ * otherwise deleting the batch would leave two free lots of one key.
+ */
+async function foldIntoFree(trx: Transaction<Database>, batchId: string): Promise<void> {
+  const held = await trx
+    .selectFrom('stock_lots')
+    .select(['id', 'part_id', 'count', 'filaments'])
+    .where('batch_id', '=', batchId)
+    .execute();
+  for (const lot of held) {
+    const free = await lotOf(
+      trx,
+      {
+        partId: lot.part_id,
+        batchId: null,
+        filaments: lot.filaments as Record<string, LotFilament>,
+      },
+      true,
+    );
+    await trx
+      .updateTable('stock_movements')
+      .set({ lot_id: free })
+      .where('lot_id', '=', lot.id)
+      .execute();
+    await trx
+      .updateTable('stock_lots')
+      .set({ count: sql`count + ${lot.count}` })
+      .where('id', '=', free)
+      .execute();
+    await trx.deleteFrom('stock_lots').where('id', '=', lot.id).execute();
+  }
+}
+
 /** Writes changes in order, giving `pending:` ids real ones as it goes. */
 async function applyToDatabase(
   trx: Transaction<Database>,
@@ -212,30 +271,14 @@ async function applyToDatabase(
   };
   for (const change of changes) {
     switch (change.kind) {
-      case 'new_lot': {
-        const row = await trx
-          .insertInto('stock_lots')
-          .values({
-            part_id: change.lot.partId,
-            batch_id: real(change.lot.batchId),
-            count: 0,
-            produced_at: change.lot.producedAt,
-            filaments: JSON.stringify(change.lot.filaments),
-            origin_lot_id: real(change.lot.originLotId),
-          })
-          .returning('id')
-          .executeTakeFirstOrThrow();
-        ids.set(change.lot.id, row.id);
-        touched.partIds.add(change.lot.partId);
-        break;
-      }
       case 'move': {
         const batchId = real(change.batchId);
-        for (const [lotId, delta] of [
-          [real(change.fromLotId), -change.count],
-          [real(change.toLotId), change.count],
+        for (const [key, delta] of [
+          [change.from, -change.count],
+          [change.to, change.count],
         ] as const) {
-          if (lotId === null || delta === 0) continue;
+          if (key === null || delta === 0) continue;
+          const lotId = await lotOf(trx, { ...key, batchId: real(key.batchId) }, delta > 0);
           const lot = await trx
             .updateTable('stock_lots')
             .set({ count: sql`count + ${delta}` })
@@ -336,6 +379,7 @@ async function applyToDatabase(
       case 'delete_batch': {
         const batchId = real(change.batchId) ?? change.batchId;
         await orderOfBatch(batchId);
+        await foldIntoFree(trx, batchId);
         await trx.deleteFrom('batches').where('id', '=', batchId).execute();
         break;
       }

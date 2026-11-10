@@ -94,15 +94,12 @@ function settled(start: OrderBook, running = new Map<string, Record<string, numb
   return applyChanges(start, settleBook(start, running, NOW));
 }
 
-function lot(id: string, partId: string, count: number, overrides: Partial<BookLot> = {}): BookLot {
+function lot(partId: string, count: number, overrides: Partial<BookLot> = {}): BookLot {
   return {
-    id,
     partId,
     batchId: null,
     count,
-    producedAt: new Date('2026-10-01T10:00:00Z'),
     filaments: { [`${partId}-c`]: one('f-black') },
-    originLotId: null,
     ...overrides,
   };
 }
@@ -123,7 +120,6 @@ function deliver(
       partId,
       count,
       filaments: { [`${partId}-c`]: one(filament) },
-      producedAt: NOW,
     }),
   );
   return settled(landed);
@@ -131,6 +127,10 @@ function deliver(
 
 const batchOf = (b: OrderBook, orderId: string, number: number) =>
   b.batches.find((x) => x.orderId === orderId && x.number === number);
+const filamentOf = (l: BookLot) => {
+  const entry = l.filaments[`${l.partId}-c`];
+  return entry?.kind === 'filaments' ? entry.filamentIds.join('+') : (entry?.kind ?? 'unknown');
+};
 const freeOf = (b: OrderBook, partId: string) =>
   b.lots.filter((l) => l.batchId === null && l.partId === partId).reduce((s, l) => s + l.count, 0);
 
@@ -181,7 +181,7 @@ describe('opening batches', () => {
   });
 
   it('a paused order takes no free stock and opens no batch', () => {
-    const b = settled(book([order('wands', { state: 'paused' })], [lot('l1', 'handle', 5)]));
+    const b = settled(book([order('wands', { state: 'paused' })], [lot('handle', 5)]));
     expect(b.batches).toEqual([]);
     expect(freeOf(b, 'handle')).toBe(5);
   });
@@ -206,8 +206,8 @@ describe('completing and reopening', () => {
     const rejected = applyChanges(b, [
       {
         kind: 'move',
-        fromLotId: handles?.id ?? '',
-        toLotId: null,
+        from: handles ?? null,
+        to: null,
         count: 1,
         reason: 'corrected',
         batchId: first.id,
@@ -218,8 +218,8 @@ describe('completing and reopening', () => {
     const stillClosed = applyChanges(closed, [
       {
         kind: 'move',
-        fromLotId: null,
-        toLotId: null,
+        from: null,
+        to: null,
         count: 0,
         reason: 'corrected',
         batchId: first.id,
@@ -244,12 +244,12 @@ describe('free stock', () => {
       target: { kind: 'part' as const, partId: 'handle', count: 5 },
       batchSize: 5,
     }));
-    const b = settled(book(orders, [lot('l1', 'handle', 12)]));
+    const b = settled(book(orders, [lot('handle', 12)]));
     const held = (orderId: string) => have(b, batchOf(b, orderId, 1)?.id ?? '', 'handle');
     expect([held('urgent'), held('older'), held('low')]).toEqual([5, 5, 2]);
   });
 
-  it('older lots are taken first and a batch takes no more than need minus have', () => {
+  it('the smallest matching lot is taken first and a batch takes no more than need minus have', () => {
     const o = {
       ...order('wands'),
       target: { kind: 'part' as const, partId: 'handle', count: 3 },
@@ -258,18 +258,28 @@ describe('free stock', () => {
     const b = settled(
       book(
         [o],
-        [
-          lot('new', 'handle', 10, { producedAt: new Date('2026-10-20T00:00:00Z') }),
-          lot('old', 'handle', 2, { producedAt: new Date('2026-09-01T00:00:00Z') }),
-        ],
+        [lot('handle', 10), lot('handle', 2, { filaments: { 'handle-c': one('f-black2') } })],
       ),
     );
     const held = b.lots.filter((l) => l.batchId !== null);
-    expect(held.map((l) => [l.originLotId, l.count])).toEqual([
-      ['old', 2],
-      ['new', 1],
+    expect(held.map((l) => [filamentOf(l), l.count])).toEqual([
+      ['f-black2', 2],
+      ['f-black', 1],
     ]);
     expect(freeOf(b, 'handle')).toBe(9);
+  });
+
+  it('parts going back to free stock join the free lot of the same filaments', () => {
+    const o = {
+      ...order('wands'),
+      target: { kind: 'part' as const, partId: 'handle', count: 3 },
+      batchSize: 3,
+    };
+    const b = settled(book([o], [lot('handle', 5)]));
+    const back = applyChanges(b, cancelOrder(b, 'wands'));
+    expect(back.lots.filter((l) => l.partId === 'handle').map((l) => [l.batchId, l.count])).toEqual(
+      [[null, 5]],
+    );
   });
 });
 
@@ -288,6 +298,33 @@ describe('landing', () => {
     expect(freeOf(b, 'handle')).toBe(4);
   });
 
+  it('prints of the same part, filaments and holder add up in one lot', () => {
+    let b = deliver(settled(book([])), null, 'handle', 2);
+    b = deliver(b, null, 'handle', 3);
+    b = deliver(b, null, 'handle', 1, 'f-black2');
+    expect(b.lots.map((l) => [filamentOf(l), l.count])).toEqual([
+      ['f-black', 5],
+      ['f-black2', 1],
+    ]);
+  });
+
+  it('one lot holds parts whatever the order of mixed filaments, and unknown is no filament', () => {
+    const landing = (b: OrderBook, filaments: Record<string, LotFilament>) =>
+      applyChanges(
+        b,
+        land(b, { batchId: null, orderId: null, partId: 'handle', count: 1, filaments }),
+      );
+    let b = settled(book([]));
+    b = landing(b, { 'handle-c': { kind: 'filaments', filamentIds: ['f-black2', 'f-black'] } });
+    b = landing(b, { 'handle-c': { kind: 'filaments', filamentIds: ['f-black', 'f-black2'] } });
+    b = landing(b, { 'handle-c': { kind: 'unknown' } });
+    b = landing(b, {});
+    expect(b.lots.map((l) => [filamentOf(l), l.count])).toEqual([
+      ['f-black+f-black2', 2],
+      ['unknown', 2],
+    ]);
+  });
+
   it('mixed parts land only where mixing is on and every filament is accepted', () => {
     const rules = (mixing: boolean): OrderPart[] => [
       { partId: 'handle', margin: null, rules: [blackRule({ mixing })] },
@@ -302,7 +339,6 @@ describe('landing', () => {
           partId: 'handle',
           count: 2,
           filaments: { 'handle-c': { kind: 'filaments', filamentIds: ['f-black', 'f-black2'] } },
-          producedAt: NOW,
         }),
       );
     expect(freeOf(mixedLanding(strict), 'handle')).toBe(2);
@@ -320,7 +356,7 @@ describe('landing', () => {
 });
 
 describe('closing and cancelling', () => {
-  it('closing boxes the required parts from the oldest lots and returns extras from the newest', () => {
+  it('closing boxes the required parts from the smallest lots and returns extras from the largest', () => {
     const o = {
       ...order('wands'),
       target: { kind: 'part' as const, partId: 'handle', count: 3 },
@@ -329,7 +365,7 @@ describe('closing and cancelling', () => {
     let b = settled(book([o]));
     const first = b.batches[0];
     if (first === undefined) throw new Error('no batch');
-    b = deliver(b, first.id, 'handle', 2);
+    b = deliver(b, first.id, 'handle', 2, 'f-black2');
     b = deliver(b, first.id, 'handle', 3);
     const changes = closeBatch(b, first.id, {}, NOW);
     const moves = changes.filter(
@@ -340,7 +376,10 @@ describe('closing and cancelling', () => {
       ['boxed', 1],
       ['released', 2],
     ]);
-    expect(freeOf(applyChanges(b, changes), 'handle')).toBe(2);
+    const closed = applyChanges(b, changes);
+    expect(
+      closed.lots.filter((l) => l.batchId === null).map((l) => [filamentOf(l), l.count]),
+    ).toEqual([['f-black', 2]]);
   });
 
   it('closing an open batch boxes what it has and prints nothing more for it', () => {
@@ -383,9 +422,9 @@ describe('changing an order', () => {
       book(
         [o],
         [
-          lot('black', 'handle', 2),
-          lot('pink', 'handle', 2, { filaments: { 'handle-c': one('f-pink') } }),
-          lot('mixed', 'handle', 2, {
+          lot('handle', 2),
+          lot('handle', 2, { filaments: { 'handle-c': one('f-pink') } }),
+          lot('handle', 2, {
             filaments: { 'handle-c': { kind: 'filaments', filamentIds: ['f-black', 'f-black2'] } },
           }),
         ],
@@ -393,11 +432,8 @@ describe('changing an order', () => {
     );
     expect(freeOf(b, 'handle')).toBe(0);
     const narrowed = applyChanges(b, changeOrder(b, 'wands', { parts: rules([BLACK], false) }));
-    const free = narrowed.lots
-      .filter((l) => l.batchId === null && l.count > 0)
-      .map((l) => l.originLotId);
-    const origins = (id: string | null) => b.lots.find((l) => l.id === id)?.originLotId;
-    expect(free.map(origins).sort()).toEqual(['mixed', 'pink']);
+    const free = narrowed.lots.filter((l) => l.batchId === null && l.count > 0).map(filamentOf);
+    expect(free.sort()).toEqual(['f-black+f-black2', 'f-pink']);
     expect(have(narrowed, b.batches[0]?.id ?? '', 'handle')).toBe(2);
   });
 
@@ -427,7 +463,7 @@ describe('changing an order', () => {
       target: { kind: 'part' as const, partId: 'handle', count: 10 },
       batchSize: 10,
     };
-    const b = settled(book([o], [lot('black', 'handle', 5)]));
+    const b = settled(book([o], [lot('handle', 5)]));
     const batchId = (b.batches[0] as Batch).id;
     expect(have(b, batchId, 'handle')).toBe(5);
     const blind: OrderBook = { ...b, world: (id) => ({ ...b.world(id), filaments: null }) };
@@ -448,18 +484,17 @@ describe('changing an order', () => {
       book(
         [o],
         [
-          lot('black', 'handle', 10),
-          lot('pink', 'handle', 5, {
+          lot('handle', 10),
+          lot('handle', 12, {
             filaments: { 'handle-c': one('f-pink') },
-            producedAt: new Date('2026-10-02T10:00:00Z'),
           }),
         ],
       ),
     );
-    expect(have(b, batchOf(b, 'wands', 2)?.id ?? '', 'handle')).toBe(5);
+    expect(have(b, batchOf(b, 'wands', 2)?.id ?? '', 'handle')).toBe(10);
     const saved = applyChanges(b, changeOrder(b, 'wands', { quantity: 10, parts: rules([BLACK]) }));
     expect(saved.lots.every((l) => l.count >= 0)).toBe(true);
-    expect(freeOf(saved, 'handle')).toBe(5);
+    expect(freeOf(saved, 'handle')).toBe(12);
   });
 
   it('batch numbers never repeat after a batch is deleted', () => {
@@ -498,10 +533,7 @@ describe('changing an order', () => {
     const before = settled(
       book(
         [o],
-        [
-          lot('exact', 'handle', 2),
-          lot('near', 'handle', 2, { filaments: { 'handle-c': one('f-black2') } }),
-        ],
+        [lot('handle', 2), lot('handle', 2, { filaments: { 'handle-c': one('f-black2') } })],
       ),
     );
     const batchId = (before.batches[0] as Batch).id;
@@ -653,7 +685,7 @@ describe('allocating a run', () => {
     for (const line of lines) {
       b = applyChanges(
         b,
-        land(b, { ...line, filaments: { [`${line.partId}-c`]: one('f-black') }, producedAt: NOW }),
+        land(b, { ...line, filaments: { [`${line.partId}-c`]: one('f-black') } }),
       );
     }
     expect(have(b, batchOf(b, 'wands', 1)?.id ?? '', 'handle')).toBe(1);
@@ -663,7 +695,7 @@ describe('allocating a run', () => {
 
 describe('the stock switch', () => {
   it('with stock off a new batch takes no free stock and parts no batch wants still land in free stock', () => {
-    const off = { ...book([order('wands')], [lot('l1', 'handle', 5)]), stock: 'off' as const };
+    const off = { ...book([order('wands')], [lot('handle', 5)]), stock: 'off' as const };
     const b = settled(off);
     expect(freeOf(b, 'handle')).toBe(5);
     expect(freeOf(deliver(b, null, 'base', 2), 'base')).toBe(2);
@@ -687,7 +719,7 @@ describe('the stock switch', () => {
   });
 
   it('stock off and on again', () => {
-    const off = { ...book([order('wands')], [lot('l1', 'handle', 5)]), stock: 'off' as const };
+    const off = { ...book([order('wands')], [lot('handle', 5)]), stock: 'off' as const };
     const b = settled(off);
     expect(freeOf(b, 'handle')).toBe(5);
     const on = settled({ ...b, stock: 'on' });

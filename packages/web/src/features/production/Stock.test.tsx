@@ -56,7 +56,6 @@ const lots = [
     partId: HANDLE,
     batchId: null,
     count: 7,
-    producedAt: '2026-10-25T10:00:00.000Z',
     filaments: { 'r-0': { kind: 'named', namedColourId: BLACK } },
   },
   {
@@ -64,7 +63,6 @@ const lots = [
     partId: HANDLE,
     batchId: BATCH_3,
     count: 5,
-    producedAt: '2026-10-26T10:00:00.000Z',
     filaments: {},
   },
 ];
@@ -168,12 +166,13 @@ describe('stock screens', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lists lots per part with their colour and who holds them', async () => {
+  it('lists one row per colour and holder, with no date', async () => {
     renderAt('/stock', serve());
     const handle = await screen.findByRole('region', { name: 'Wand handle' });
     expect(handle).toHaveTextContent('7 free');
     expect(handle).toHaveTextContent('5 held by batches');
     const rows = await within(handle).findAllByRole('row');
+    expect(within(handle).queryByRole('columnheader', { name: 'Added' })).toBeNull();
     expect(rows[1]).toHaveTextContent('black');
     expect(rows[1]).toHaveTextContent('Free');
     await waitFor(() => expect(rows[2]).toHaveTextContent('Batch 3 of “Cat wands”'));

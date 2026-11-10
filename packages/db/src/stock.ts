@@ -1,25 +1,23 @@
-import { randomUUID } from 'node:crypto';
 import {
   type AllocationLine,
   type BookChange,
   BookRuleError,
   type LotFilament,
   land,
+  lotFilaments,
   type MovementReason,
 } from '@plastic-barrel/core';
-import type { Kysely, Transaction } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import type { Database } from './database.ts';
 import type { BookActor, OrderBookStore, Touched } from './order-book-store.ts';
 
-/** A lot as stock pages read it. */
+/** A lot as stock pages read it: how many parts of one part, filaments and holder there are. */
 export interface StockLot {
   id: string;
   partId: string;
   batchId: string | null;
   count: number;
-  producedAt: Date;
   filaments: Record<string, LotFilament>;
-  originLotId: string | null;
 }
 
 /** A movement of a lot, for the history. */
@@ -78,24 +76,42 @@ export class StockRepository {
     return [...byPart.values()].sort((a, b) => a.partId.localeCompare(b.partId));
   }
 
-  /** Lots with parts in them, oldest first; `free` keeps only free or only held lots. */
+  /**
+   * Lots with parts in them: free lots first, then lots of batches in the order the batches opened,
+   * the larger first within each; `free` keeps only free or only held lots.
+   */
   async lots(
     options: { partId?: string; batchId?: string; free?: boolean } = {},
   ): Promise<StockLot[]> {
-    let query = this.#db.selectFrom('stock_lots').selectAll().where('count', '>', 0);
-    if (options.partId !== undefined) query = query.where('part_id', '=', options.partId);
-    if (options.batchId !== undefined) query = query.where('batch_id', '=', options.batchId);
-    if (options.free === true) query = query.where('batch_id', 'is', null);
-    if (options.free === false) query = query.where('batch_id', 'is not', null);
-    const rows = await query.orderBy('produced_at').orderBy('seq').execute();
+    let query = this.#db
+      .selectFrom('stock_lots')
+      .leftJoin('batches', 'batches.id', 'stock_lots.batch_id')
+      .select([
+        'stock_lots.id',
+        'stock_lots.part_id',
+        'stock_lots.batch_id',
+        'stock_lots.count',
+        'stock_lots.filaments',
+      ])
+      .where('stock_lots.count', '>', 0);
+    if (options.partId !== undefined)
+      query = query.where('stock_lots.part_id', '=', options.partId);
+    if (options.batchId !== undefined)
+      query = query.where('stock_lots.batch_id', '=', options.batchId);
+    if (options.free === true) query = query.where('stock_lots.batch_id', 'is', null);
+    if (options.free === false) query = query.where('stock_lots.batch_id', 'is not', null);
+    const rows = await query
+      .orderBy(sql`batches.opened_at nulls first`)
+      .orderBy('batches.number')
+      .orderBy('stock_lots.count', 'desc')
+      .orderBy('stock_lots.id')
+      .execute();
     return rows.map((row) => ({
       id: row.id,
       partId: row.part_id,
       batchId: row.batch_id,
       count: row.count,
-      producedAt: row.produced_at,
       filaments: row.filaments as Record<string, LotFilament>,
-      originLotId: row.origin_lot_id,
     }));
   }
 
@@ -155,7 +171,7 @@ export class StockRepository {
     }));
   }
 
-  /** Adds a free lot by hand (`corrected`), with a note. */
+  /** Adds parts to the free lot of their filaments by hand (`corrected`), with a note. */
   async addLot(
     input: { partId: string; count: number; filaments: Record<string, LotFilament>; note: string },
     actor: BookActor,
@@ -164,7 +180,7 @@ export class StockRepository {
     const { touched } = await this.#store.transaction(
       async (book, apply) => {
         if (book.stock === 'off') throw new BookRuleError('stock_off', 'Stock is switched off');
-        await apply(this.#newFreeLot(input.partId, input.count, input.filaments));
+        await apply(this.#addFree(input.partId, input.count, input.filaments));
       },
       { ...actor, note: input.note },
     );
@@ -179,17 +195,22 @@ export class StockRepository {
         if (book.stock === 'off') throw new BookRuleError('stock_off', 'Stock is switched off');
         const lot = await trx
           .selectFrom('stock_lots')
-          .select(['count', 'batch_id'])
+          .select(['count', 'batch_id', 'part_id', 'filaments'])
           .where('id', '=', lotId)
           .executeTakeFirst();
         if (lot === undefined) throw new BookRuleError('not_found', 'No such lot');
         if (lot.count + delta < 0) {
           throw new BookRuleError('below_zero', `The lot holds ${lot.count}; it cannot go below 0`);
         }
+        const key = {
+          partId: lot.part_id,
+          batchId: lot.batch_id,
+          filaments: lot.filaments as Record<string, LotFilament>,
+        };
         const change: BookChange = {
           kind: 'move',
-          fromLotId: delta < 0 ? lotId : null,
-          toLotId: delta < 0 ? null : lotId,
+          from: delta < 0 ? key : null,
+          to: delta < 0 ? null : key,
           count: Math.abs(delta),
           reason: 'corrected',
           batchId: lot.batch_id,
@@ -202,8 +223,8 @@ export class StockRepository {
   }
 
   /**
-   * Adds kits of a product as free stock (R23): one lot per BOM line of kits × quantity, every
-   * colour unknown or the one named colour given, as `corrected` with the note.
+   * Adds kits of a product as free stock (R23): kits × quantity of each BOM line to the free lot of
+   * its part, every colour unknown or the one named colour given, as `corrected` with the note.
    */
   async addKits(
     productId: string,
@@ -233,17 +254,16 @@ export class StockRepository {
           )
           .execute();
         const changes = lines.flatMap((line) => {
-          const filaments: Record<string, LotFilament> = Object.fromEntries(
-            roles
-              .filter((role) => role.part_id === line.part_id)
-              .map((role) => [
-                role.id,
-                namedColourId === null
-                  ? { kind: 'unknown' as const }
-                  : { kind: 'named' as const, namedColourId },
-              ]),
-          );
-          return this.#newFreeLot(line.part_id, kits * line.quantity, filaments);
+          // An unknown colour is a role left out (spec 2.8).
+          const filaments: Record<string, LotFilament> =
+            namedColourId === null
+              ? {}
+              : Object.fromEntries(
+                  roles
+                    .filter((role) => role.part_id === line.part_id)
+                    .map((role) => [role.id, { kind: 'named' as const, namedColourId }]),
+                );
+          return this.#addFree(line.part_id, kits * line.quantity, filaments);
         });
         await apply(changes);
       },
@@ -281,11 +301,7 @@ export class StockRepository {
         let book = start;
         for (const line of ordered) {
           book = await apply(
-            land(book, {
-              ...line,
-              filaments: input.filaments[line.partId] ?? {},
-              producedAt: this.#store.clock.now(),
-            }),
+            land(book, { ...line, filaments: input.filaments[line.partId] ?? {} }),
           );
         }
       },
@@ -296,9 +312,11 @@ export class StockRepository {
   }
 
   /**
-   * Takes parts of a run back, as for a reject (plan R15): from the run's printed lots and the
-   * lots split from them, newest first, never from boxed parts. Takes what it finds, up to `count`.
-   * With `within` it happens in the caller's transaction, such as the one that changes a run's rejects.
+   * Takes parts of a run back, as for a reject (plan R15, M2a spec 9.2): from lots of the same part
+   * and filaments, first those the run's parts landed in, the latest landing first, then the free
+   * lot, then lots of other batches that are not closed; never boxed parts. Takes what it finds, up
+   * to `count`. With `within` it happens in the caller's transaction, such as the one that changes a
+   * run's rejects.
    */
   async takeBack(
     input: { runId: string; partId: string; count: number },
@@ -311,35 +329,47 @@ export class StockRepository {
         const printed = await trx
           .selectFrom('stock_movements')
           .innerJoin('stock_lots', 'stock_lots.id', 'stock_movements.lot_id')
-          .select('stock_lots.id')
+          .select(['stock_lots.id', 'stock_lots.filaments'])
           .where('stock_movements.run_id', '=', input.runId)
           .where('stock_movements.reason', '=', 'printed')
           .where('stock_lots.part_id', '=', input.partId)
+          .orderBy('stock_movements.seq', 'desc')
           .execute();
-        const family = new Set(printed.map((row) => row.id));
-        for (let grown = true; grown; ) {
-          grown = false;
-          const children = await trx
-            .selectFrom('stock_lots')
-            .select('id')
-            .where('origin_lot_id', 'in', [...family])
-            .execute();
-          for (const child of children) {
-            if (!family.has(child.id)) {
-              family.add(child.id);
-              grown = true;
-            }
-          }
-          if (family.size === 0) break;
-        }
-        if (family.size === 0) return;
+        if (printed.length === 0) return;
+        const landed = [...new Set(printed.map((row) => row.id))];
+        const filaments = [
+          ...new Set(
+            printed.map((row) =>
+              JSON.stringify(lotFilaments(row.filaments as Record<string, LotFilament>)),
+            ),
+          ),
+        ];
         const lots = await trx
           .selectFrom('stock_lots')
-          .select(['id', 'count', 'batch_id'])
-          .where('id', 'in', [...family])
-          .where('count', '>', 0)
-          .orderBy('seq', 'desc')
+          .leftJoin('batches', 'batches.id', 'stock_lots.batch_id')
+          .select([
+            'stock_lots.id',
+            'stock_lots.count',
+            'stock_lots.batch_id',
+            'stock_lots.filaments',
+          ])
+          .where('stock_lots.part_id', '=', input.partId)
+          .where('stock_lots.count', '>', 0)
+          .where((eb) =>
+            eb.or([eb('batches.state', 'is', null), eb('batches.state', '<>', 'closed')]),
+          )
+          .where(
+            'stock_lots.filaments',
+            'in',
+            filaments.map((f) => sql<unknown>`${f}::jsonb`),
+          )
           .execute();
+        const rank = (lot: { id: string; batch_id: string | null }) => {
+          const at = landed.indexOf(lot.id);
+          if (at >= 0) return at;
+          return landed.length + (lot.batch_id === null ? 0 : 1);
+        };
+        lots.sort((a, b) => rank(a) - rank(b));
         let left = input.count;
         const changes: BookChange[] = [];
         for (const lot of lots) {
@@ -347,8 +377,12 @@ export class StockRepository {
           const count = Math.min(left, lot.count);
           changes.push({
             kind: 'move',
-            fromLotId: lot.id,
-            toLotId: null,
+            from: {
+              partId: input.partId,
+              batchId: lot.batch_id,
+              filaments: lot.filaments as Record<string, LotFilament>,
+            },
+            to: null,
             count,
             reason: 'corrected',
             batchId: lot.batch_id,
@@ -364,22 +398,16 @@ export class StockRepository {
     return { ...touched, taken };
   }
 
-  #newFreeLot(partId: string, count: number, filaments: Record<string, LotFilament>): BookChange[] {
-    const id = `pending:lot:${randomUUID()}`;
+  #addFree(partId: string, count: number, filaments: Record<string, LotFilament>): BookChange[] {
     return [
       {
-        kind: 'new_lot',
-        lot: {
-          id,
-          partId,
-          batchId: null,
-          count: 0,
-          producedAt: this.#store.clock.now(),
-          filaments,
-          originLotId: null,
-        },
+        kind: 'move',
+        from: null,
+        to: { partId, batchId: null, filaments: lotFilaments(filaments) },
+        count,
+        reason: 'corrected',
+        batchId: null,
       },
-      { kind: 'move', fromLotId: null, toLotId: id, count, reason: 'corrected', batchId: null },
     ];
   }
 }

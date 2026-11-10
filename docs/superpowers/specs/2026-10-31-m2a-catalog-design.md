@@ -280,9 +280,24 @@ goes back to `open`. A closed batch never reopens.
 
 ### 2.8 Stock
 
-Stock is a set of lots. A lot is a part, the filament of each of its roles, a count and, optionally, the
-batch that holds it. A lot without a batch is free stock; a lot with one is reserved for that batch or
+Stock is a count of parts, one per part, filament of each of its roles and holder. The code calls such
+a count a lot. A lot without a batch is free stock; a lot with one is reserved for that batch or
 printed for it, which are the same thing for counting.
+
+Changed on 2026-11-09 by the owner: there is one lot per part, filaments and holder, never one per
+print. A print, "Add kits" or a hand entry adds its parts to the lot with the same part, filaments and
+holder and makes one only when none exists; a batch taking free parts moves them from the free lot to
+its own lot of the same filaments. Lots carry no production date and no link to the lot they came from:
+the movement history already says which run printed what. Two lots differ by filament, not by colour
+name, because a colour rule may ask for one filament or a hex value (2.6): black filament A and black
+filament B are two lots. A missing role and an `unknown` one are the same, and mixed filament ids are
+compared as a set. The migration that made this change merged the lots of each part, filaments and
+holder into one, moving their movements onto it; a lot at 0 stays only because history refers to it
+and is never shown.
+
+The stock page shows each part with its free and held totals and one row per lot above 0: its colours,
+its count, who holds it and "Correct". Free lots come first, then lots of batches. A correction sets
+one lot to the count really on the shelf, with a note.
 
 The filament of a role is one of:
 
@@ -369,8 +384,9 @@ limit. **[default]**
 
 A batch takes free stock when it opens and whenever free stock that matches its rules appears later (a
 correction, extras returned by another batch, a repeat). It takes no more than its need. When several
-batches want the same lot, they take it by queue priority, then order priority, then the order's age;
-within a batch, older lots go first. **[default]**
+batches want the same lot, they take it by queue priority, then order priority, then the order's age.
+When several free lots match a batch, it takes the one with the fewest parts first, so small leftovers
+go before large piles. (Changed on 2026-11-09; before, older lots went first.)
 
 ### 3.4 Good parts landing
 
@@ -384,8 +400,8 @@ allocated, the lines lose parts as 9.2 says for rejects.
 
 A person closes a complete batch. The closing dialog shows the parts beyond the required count per part
 and offers "in the box" or "back to stock", with stock as the preselected choice. **[default]** The
-required parts leave the system as `boxed`. Extras going back to stock leave from the most recently
-printed lots. **[default]**
+required parts leave the system as `boxed`, from the batch's smallest lots first, so extras going back
+to stock come from its largest. (Changed on 2026-11-09; before, the newest lots went back.)
 
 A person may also close a batch that is still open, after a confirmation that says what is missing
 ("Still missing: 4 feather clips A and 7 feather clips B"). The missing parts are not printed for it.
@@ -672,7 +688,10 @@ Spoolman. Settings at the `order` level and `stockFeature` use the existing `set
   run allocated one part to several batches, a reject takes the part from the batch whose order came
   last in the allocation, so the order that set the plate's rank keeps its parts. **[default]** A reject
   on a run whose batch is closed changes only stock: if the parts went to stock, the lot shrinks; if they
-  went into the box, nothing changes. **[default]**
+  went into the box, nothing changes. **[default]** A reject takes parts of the same part and filaments
+  first from the lots the run's parts landed in, then from the free lot, then from lots of other batches
+  that are not closed; never from the box, and no more than it finds. (Changed on 2026-11-09, when lots
+  stopped keeping the lot they were split from.)
 - Rejects go back into demand by themselves, because a lower `have` raises `remaining` (3.1), unless
   the margin covers them.
 - Changed by M2c 6.1: a repeat allocates its parts like a manual start. The earlier rule: a repeat outside the queue ({4.2.10}) has no batch; its good parts go to free stock and from there to
@@ -728,11 +747,11 @@ changing a plate's printer profile is the owner's own default of 2026-11-04.
 | Stock by named colour | a hand entry may name a colour instead of a filament (2.8) |
 | Stock history | movements with a reason; counters are sums (2.8) |
 | Open batches | no limit beyond the covering rule (3.2) |
-| Who takes free stock first | queue priority, then order priority, then order age; older lots first (3.3) |
+| Who takes free stock first | queue priority, then order priority, then order age; the smallest matching lot first (3.3) |
 | Parts landing on a finished batch | next open batch of the order that accepts them, else free stock (3.4) |
 | A run's allocation | fixed when the run is created; parts no batch takes go to none and land in free stock (3.8) |
 | Rejects on a split run | taken from the batch whose order came last in the allocation (9.2) |
-| Extras choice | preselected "back to stock"; extras leave from the newest lots (3.5) |
+| Extras choice | preselected "back to stock"; extras leave from the batch's largest lots (3.5) |
 | Closing an open batch | allowed after a confirmation (3.5) |
 | Order changes | quantity not below closed batches; batch size applies to unopened batches; a colour change releases lots that no longer match (3.6) |
 | Cancelling | lots return to free stock; running prints finish and go to stock (3.6) |

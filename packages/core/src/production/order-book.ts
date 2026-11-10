@@ -20,18 +20,53 @@ export type MovementReason =
   | 'cancelled'
   | 'untracked';
 
-/** A lot as the order book sees it: a part, its filament per role and the batch holding it. */
-export interface BookLot {
-  id: string;
+/**
+ * What tells one lot from another (spec 2.8): the part, the filament of each role and the holder.
+ * There is one lot per key; parts arriving with the same key add to it.
+ */
+export interface LotKey {
   partId: string;
   /** Null for free stock. */
   batchId: string | null;
-  count: number;
-  producedAt: Date;
   /** The filament of each role of the part, by role id; a missing role is unknown. */
   filaments: Record<string, LotFilament>;
-  /** The lot it was split from; null for a lot that started on its own. */
-  originLotId: string | null;
+}
+
+/** A lot as the order book sees it: its key and how many parts it holds. */
+export interface BookLot extends LotKey {
+  count: number;
+}
+
+/**
+ * The filaments of a lot in the one form lots are compared in: roles by id, no `unknown` entries
+ * (a missing role is unknown), mixed filament ids sorted and without repeats.
+ */
+export function lotFilaments(filaments: Record<string, LotFilament>): Record<string, LotFilament> {
+  const entries: Array<[string, LotFilament]> = [];
+  for (const roleId of Object.keys(filaments).sort()) {
+    const entry = filaments[roleId];
+    if (entry === undefined || entry.kind === 'unknown') continue;
+    entries.push([
+      roleId,
+      entry.kind === 'filaments'
+        ? { kind: 'filaments', filamentIds: [...new Set(entry.filamentIds)].sort() }
+        : entry,
+    ]);
+  }
+  return Object.fromEntries(entries);
+}
+
+/** Whether two keys name the same lot. */
+export function sameLot(a: LotKey, b: LotKey): boolean {
+  return (
+    a.partId === b.partId &&
+    a.batchId === b.batchId &&
+    JSON.stringify(lotFilaments(a.filaments)) === JSON.stringify(lotFilaments(b.filaments))
+  );
+}
+
+function keyOf(lot: LotKey, batchId: string | null = lot.batchId): LotKey {
+  return { partId: lot.partId, batchId, filaments: lotFilaments(lot.filaments) };
 }
 
 /** One snapshot of the order book that the rules of spec section 3 read (plan R8). */
@@ -67,17 +102,17 @@ export const NO_RUNNING_WORK: RunningWork = {
 };
 
 /**
- * A change the rules decide and the store applies, in order. Ids of new batches and lots are
- * placeholders that start with `pending:`; the store gives them real ids as it applies them.
+ * A change the rules decide and the store applies, in order. Ids of new batches are placeholders
+ * that start with `pending:`; the store gives them real ids as it applies them. Lots are named by
+ * key; the store makes a lot the first time parts move into its key.
  */
 export type BookChange =
-  | { kind: 'new_lot'; lot: BookLot }
   | {
       kind: 'move';
       /** The lot parts leave; null when they arrive from outside (printed, corrected). */
-      fromLotId: string | null;
+      from: LotKey | null;
       /** The lot they go to; null when they leave the system (boxed, untracked). */
-      toLotId: string | null;
+      to: LotKey | null;
       count: number;
       reason: MovementReason;
       /** The batch the movement is about, for the history. */
@@ -116,9 +151,17 @@ export class BookRuleError extends Error {
 }
 
 let pending = 0;
-function pendingId(kind: 'lot' | 'batch'): string {
+function pendingId(kind: 'batch'): string {
   pending += 1;
   return `pending:${kind}:${pending}`;
+}
+
+/** Adds `count` parts to the lot of `key`, making it when missing; like the store's book, no lot at 0. */
+function addTo(lots: BookLot[], key: LotKey, count: number): BookLot[] {
+  const next = lots.some((lot) => sameLot(lot, key))
+    ? lots.map((lot) => (sameLot(lot, key) ? { ...lot, count: lot.count + count } : lot))
+    : [...lots, { ...keyOf(key), count }];
+  return next.filter((lot) => lot.count !== 0);
 }
 
 /** Applies changes to a copy of the book, as the store will apply them. */
@@ -126,15 +169,9 @@ export function applyChanges(book: OrderBook, changes: BookChange[]): OrderBook 
   let { orders, batches, lots, lastBatchNumber } = book;
   for (const change of changes) {
     switch (change.kind) {
-      case 'new_lot':
-        lots = [...lots, { ...change.lot }];
-        break;
       case 'move':
-        lots = lots.map((lot) => {
-          if (lot.id === change.fromLotId) return { ...lot, count: lot.count - change.count };
-          if (lot.id === change.toLotId) return { ...lot, count: lot.count + change.count };
-          return lot;
-        });
+        if (change.from !== null) lots = addTo(lots, change.from, -change.count);
+        if (change.to !== null) lots = addTo(lots, change.to, change.count);
         break;
       case 'batch_state':
         batches = batches.map((b) => (b.id === change.batchId ? { ...b, state: change.state } : b));
@@ -154,12 +191,14 @@ export function applyChanges(book: OrderBook, changes: BookChange[]): OrderBook 
           b.id === change.batchId ? { ...b, quantity: change.quantity, parts: change.parts } : b,
         );
         break;
-      case 'delete_batch':
+      case 'delete_batch': {
+        // What the batch still held joins the free lots, as the store folds it.
+        const held = lots.filter((lot) => lot.batchId === change.batchId);
         batches = batches.filter((b) => b.id !== change.batchId);
-        lots = lots.map((lot) =>
-          lot.batchId === change.batchId ? { ...lot, batchId: null } : lot,
-        );
+        lots = lots.filter((lot) => lot.batchId !== change.batchId);
+        for (const lot of held) lots = addTo(lots, keyOf(lot, null), lot.count);
         break;
+      }
       case 'order_state':
         orders = orders.map((o) => (o.id === change.orderId ? { ...o, state: change.state } : o));
         break;
@@ -299,22 +338,33 @@ export function ordersByClaim(book: OrderBook): Order[] {
     );
 }
 
-/** Moves `count` parts of `lot` onto a new lot held by `batchId` (or free), keeping its age (R7). */
-function split(
+/** Moves `count` parts of `lot` to the lot of the same filaments held by `batchId` (or free). */
+function moveLot(
   lot: BookLot,
   batchId: string | null,
   count: number,
   reason: MovementReason,
   movementBatch: string | null,
 ): BookChange[] {
-  const id = pendingId('lot');
   return [
     {
-      kind: 'new_lot',
-      lot: { ...lot, id, batchId, count: 0, originLotId: lot.id },
+      kind: 'move',
+      from: keyOf(lot),
+      to: keyOf(lot, batchId),
+      count,
+      reason,
+      batchId: movementBatch,
     },
-    { kind: 'move', fromLotId: lot.id, toLotId: id, count, reason, batchId: movementBatch },
   ];
+}
+
+/** Smallest lots first, so leftovers go before large piles (spec 3.3); ties by filaments, for a stable order. */
+function smallestFirst(a: BookLot, b: BookLot): number {
+  const byCount = a.count - b.count;
+  if (byCount !== 0) return byCount;
+  const fa = JSON.stringify(lotFilaments(a.filaments));
+  const fb = JSON.stringify(lotFilaments(b.filaments));
+  return fa < fb ? -1 : fa > fb ? 1 : 0;
 }
 
 /** One round of settling; the changes of the first rule that has any. */
@@ -387,9 +437,9 @@ function settleRound(
               l.count > 0 &&
               accepts(book, order, part.partId, l.filaments, roleIdsOf(part.partId)),
           )
-          .sort((a, b) => a.producedAt.getTime() - b.producedAt.getTime())[0];
+          .sort(smallestFirst)[0];
         if (lot === undefined) continue;
-        return split(lot, batch.id, Math.min(want, lot.count), 'reserved', batch.id);
+        return moveLot(lot, batch.id, Math.min(want, lot.count), 'reserved', batch.id);
       }
     }
   }
@@ -444,7 +494,6 @@ export function land(
     partId: string;
     count: number;
     filaments: Record<string, LotFilament>;
-    producedAt: Date;
   },
 ): BookChange[] {
   if (delivery.count <= 0) return [];
@@ -473,25 +522,12 @@ export function land(
       })
       .sort((a, b) => a.number - b.number)[0];
   }
-  const id = pendingId('lot');
   const batchId = target?.id ?? null;
   return [
     {
-      kind: 'new_lot',
-      lot: {
-        id,
-        partId: delivery.partId,
-        batchId,
-        count: 0,
-        producedAt: delivery.producedAt,
-        filaments: delivery.filaments,
-        originLotId: null,
-      },
-    },
-    {
       kind: 'move',
-      fromLotId: null,
-      toLotId: id,
+      from: null,
+      to: keyOf({ partId: delivery.partId, batchId, filaments: delivery.filaments }),
       count: delivery.count,
       reason: 'printed',
       batchId,
@@ -561,8 +597,8 @@ export function allocateRun(
 }
 
 /**
- * Closes a batch (spec 3.5, R13): the required parts leave as `boxed` from the oldest lots; extras
- * go back to free stock from the newest lots, or into the box, as `extras` says per part (stock by
+ * Closes a batch (spec 3.5, R13): the required parts leave as `boxed` from the smallest lots; extras
+ * go back to free stock from the largest lots, or into the box, as `extras` says per part (stock by
  * default). With stock off the extras leave as `untracked` whatever `extras` says (R33). Closing an
  * open batch boxes what it has.
  */
@@ -579,34 +615,27 @@ export function closeBatch(
   for (const part of batch.parts) {
     const lots = book.lots
       .filter((lot) => lot.batchId === batchId && lot.partId === part.partId && lot.count > 0)
-      .sort((a, b) => a.producedAt.getTime() - b.producedAt.getTime());
-    const counts = new Map(lots.map((lot) => [lot.id, lot.count]));
+      .sort(smallestFirst);
+    const counts = lots.map((lot) => lot.count);
     let toBox = part.required;
-    for (const lot of lots) {
-      const count = Math.min(toBox, counts.get(lot.id) ?? 0);
+    for (const [i, lot] of lots.entries()) {
+      const count = Math.min(toBox, counts[i] ?? 0);
       if (count <= 0) break;
-      changes.push({
-        kind: 'move',
-        fromLotId: lot.id,
-        toLotId: null,
-        count,
-        reason: 'boxed',
-        batchId,
-      });
-      counts.set(lot.id, (counts.get(lot.id) ?? 0) - count);
+      changes.push({ kind: 'move', from: keyOf(lot), to: null, count, reason: 'boxed', batchId });
+      counts[i] = (counts[i] ?? 0) - count;
       toBox -= count;
     }
     const choice = book.stock === 'off' ? 'untracked' : (extras[part.partId] ?? 'stock');
-    for (const lot of [...lots].reverse()) {
-      const count = counts.get(lot.id) ?? 0;
+    for (const [i, lot] of [...lots.entries()].reverse()) {
+      const count = counts[i] ?? 0;
       if (count <= 0) continue;
       if (choice === 'stock') {
-        changes.push(...split(lot, null, count, 'released', batchId));
+        changes.push(...moveLot(lot, null, count, 'released', batchId));
       } else {
         changes.push({
           kind: 'move',
-          fromLotId: lot.id,
-          toLotId: null,
+          from: keyOf(lot),
+          to: null,
           count,
           reason: choice === 'box' ? 'boxed' : 'untracked',
           batchId,
@@ -622,7 +651,7 @@ export function closeBatch(
 function releaseBatch(book: OrderBook, batchId: string, reason: MovementReason): BookChange[] {
   return book.lots
     .filter((lot) => lot.batchId === batchId && lot.count > 0)
-    .flatMap((lot) => split(lot, null, lot.count, reason, batchId));
+    .flatMap((lot) => moveLot(lot, null, lot.count, reason, batchId));
 }
 
 /**
@@ -661,7 +690,7 @@ export function releaseRefused(before: OrderBook, after: OrderBook, orderId: str
         !accepts(after, updated, lot.partId, lot.filaments, roles)
       );
     })
-    .flatMap((lot) => split(lot, null, lot.count, 'released', lot.batchId));
+    .flatMap((lot) => moveLot(lot, null, lot.count, 'released', lot.batchId));
 }
 
 /**

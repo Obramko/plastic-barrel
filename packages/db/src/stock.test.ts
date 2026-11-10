@@ -178,7 +178,33 @@ describe('stock in the database', () => {
       expect((after.find((s) => s.partId === part)?.free ?? 0) - was).toBe(10);
     }
     const lots = await stock.lots({ partId: seeded.parts.clipA, free: true });
-    expect(lots.at(-1)?.filaments).toEqual({ [seeded.roles.clipA]: { kind: 'unknown' } });
+    expect(lots.filter((lot) => Object.keys(lot.filaments).length === 0)).toHaveLength(1);
+  });
+
+  it('prints, kits and hand entries of the same part, filaments and holder add up in one lot', async () => {
+    const pom = await new PartRepository(test.db, storage.files).create('Pom-pom tail');
+    const roleId = pom.roles[0]?.id ?? '';
+    const red = { [roleId]: { kind: 'filaments' as const, filamentIds: ['5', '3'] } };
+    await stock.addLot({ partId: pom.id, count: 2, filaments: red, note: 'from a drawer' }, actor);
+    await stock.recordGoodParts(
+      {
+        runId: '55555555-5555-4555-8555-555555555555',
+        lines: [{ orderId: null, batchId: null, partId: pom.id, count: 3 }],
+        filaments: { [pom.id]: { [roleId]: { kind: 'filaments', filamentIds: ['3', '5'] } } },
+      },
+      actor,
+    );
+    await stock.addLot({ partId: pom.id, count: 1, filaments: {}, note: 'colour unknown' }, actor);
+    await stock.addLot(
+      { partId: pom.id, count: 1, filaments: { [roleId]: { kind: 'unknown' } }, note: 'another' },
+      actor,
+    );
+    const lots = await stock.lots({ partId: pom.id });
+    expect(lots.map((lot) => [lot.filaments, lot.count])).toEqual([
+      [{ [roleId]: { kind: 'filaments', filamentIds: ['3', '5'] } }, 5],
+      [{}, 2],
+    ]);
+    expect(await sumsAgree()).toBe(true);
   });
 
   it('a named colour named by a lot cannot be deleted, and a role named by a lot cannot be removed', async () => {
@@ -349,6 +375,32 @@ describe('stock in the database', () => {
     const after = await orders.get(order.id);
     expect(after?.batches.map((b) => [b.number, b.quantity])).toEqual([[1, 10]]);
     expect(after?.batches[0]?.parts.map((p) => p.required)).toEqual([10]);
+  });
+
+  it('a deleted batch’s lots join the free lot of the same filaments', async () => {
+    const bell = await new PartRepository(test.db, storage.files).create('Bell');
+    await stock.addLot({ partId: bell.id, count: 15, filaments: {}, note: 'old bells' }, actor);
+    const order = (
+      await orders.create(
+        {
+          name: 'Bells for Biscuit',
+          priority: 1,
+          deadline: null,
+          target: { kind: 'part', partId: bell.id, count: 20 },
+          batchSize: 10,
+          parts: [],
+        },
+        actor,
+      )
+    ).order;
+    expect((await orders.get(order.id))?.batches.map((b) => b.quantity)).toEqual([10, 10]);
+    await orders.update(order.id, { quantity: 10 }, actor);
+    const lots = await stock.lots({ partId: bell.id });
+    expect(lots.map((lot) => [lot.batchId === null, lot.count])).toEqual([
+      [true, 5],
+      [false, 10],
+    ]);
+    expect(await sumsAgree()).toBe(true);
   });
 
   it('a batch number is never given twice, also after its batch was deleted', async () => {

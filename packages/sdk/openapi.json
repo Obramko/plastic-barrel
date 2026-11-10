@@ -68140,7 +68140,7 @@
         "tags": [
           "stock"
         ],
-        "description": "Lots with parts in them, oldest first, narrowed to a part, a batch, or free or held lots.",
+        "description": "Lots with parts in them, one per part, filaments and holder: free lots first, then lots of batches in the order they opened. Narrowed to a part, a batch, or free or held lots.",
         "parameters": [
           {
             "schema": {
@@ -68183,7 +68183,6 @@
                       "partId",
                       "batchId",
                       "count",
-                      "producedAt",
                       "filaments"
                     ],
                     "properties": {
@@ -68208,10 +68207,6 @@
                       },
                       "count": {
                         "type": "integer"
-                      },
-                      "producedAt": {
-                        "type": "string",
-                        "format": "date-time"
                       },
                       "filaments": {
                         "type": "object",
@@ -68289,7 +68284,7 @@
         "tags": [
           "stock"
         ],
-        "description": "Adds a free lot by hand, with a note (400 `note_required`); 409 `stock_off` while stock is off.",
+        "description": "Adds parts by hand to the free lot of their filaments, made when missing, with a note (400 `note_required`); 409 `stock_off` while stock is off.",
         "requestBody": {
           "required": true,
           "content": {

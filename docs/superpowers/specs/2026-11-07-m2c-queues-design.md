@@ -54,7 +54,8 @@ first (M2b decision 11) and where a run's parts go first ({4.3.18}).
 - A complete batch that falls below its required count reopens; a closed batch never does (M2a 2.7).
 - When a run gave one part to several batches, a reject takes it from the batch whose order came last in the
   allocation. A reject on a closed batch changes only stock (M2a 9.2). `StockRepository.takeBack` already works
-  this way: newest lots first, never boxed parts.
+  this way: the lots the run landed in first, then free and unclosed lots of the same filaments, never boxed
+  parts (M2a 9.2).
 - A cancelled or failed print delivers nothing ({4.2.5}, M2b 4.3).
 - An excluded object is a reject of the part it maps to; an object mapped to "not a part" changes nothing (M2b
   section 13).

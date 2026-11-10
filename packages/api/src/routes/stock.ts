@@ -39,7 +39,6 @@ const LotSchema = Type.Object({
   partId: Type.String({ format: 'uuid' }),
   batchId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
   count: Type.Integer(),
-  producedAt: Type.String({ format: 'date-time' }),
   filaments: Filaments,
 });
 
@@ -115,7 +114,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
       schema: {
         tags,
         description:
-          'Lots with parts in them, oldest first, narrowed to a part, a batch, or free or held lots.',
+          'Lots with parts in them, one per part, filaments and holder: free lots first, then lots of batches in the order they opened. Narrowed to a part, a batch, or free or held lots.',
         querystring: Type.Object({
           partId: Type.Optional(Type.String({ format: 'uuid' })),
           batchId: Type.Optional(Type.String({ format: 'uuid' })),
@@ -126,12 +125,11 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
     },
     async (request) => {
       const { partId, batchId, free } = request.query;
-      const lots = await deps.stock.lots({
+      return deps.stock.lots({
         ...(partId === undefined ? {} : { partId }),
         ...(batchId === undefined ? {} : { batchId }),
         ...(free === undefined ? {} : { free }),
       });
-      return lots.map((lot) => ({ ...lot, producedAt: lot.producedAt.toISOString() }));
     },
   );
 
@@ -188,7 +186,7 @@ export function stockRoutes(app: FastifyInstance, deps: StockRouteDeps): void {
       schema: {
         tags,
         description:
-          'Adds a free lot by hand, with a note (400 `note_required`); 409 `stock_off` while stock is off.',
+          'Adds parts by hand to the free lot of their filaments, made when missing, with a note (400 `note_required`); 409 `stock_off` while stock is off.',
         body: Type.Object({
           partId: Type.String({ format: 'uuid' }),
           count: Type.Integer({ minimum: 1, maximum: 1_000_000 }),
