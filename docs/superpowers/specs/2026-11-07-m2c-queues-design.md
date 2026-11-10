@@ -311,7 +311,7 @@ outcomes in the bot. **[owner]**
   have to know whom it answers. **[default]**
 - "Cleared, repeat" starts the print when nothing stands in the way, and otherwise sends the reason with a link to
   the start dialog (6.2). **[owner]**
-- A grouped message has one row per printer: "Mittens: Cleared" and "Rejects…". **[default]**
+- A grouped message has one row per printer, and every button in it names the printer: "Mittens: Cleared", "Mittens: Cleared, repeat" and "Mittens: Rejects…", so a press in the wrong row is easy to see (changed 2026-11-10: a person pressed "Cleared, repeat" in the wrong row). **[default]**
 - A press acts as the person who pressed, in a group chat too. Someone unlinked, or without the permission, gets a
   short refusal and nothing changes. **[default]**
 - After a clear the buttons go and the text says who did what. A stale button answers "already cleared".

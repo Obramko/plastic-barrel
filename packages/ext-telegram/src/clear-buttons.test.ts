@@ -394,13 +394,13 @@ describe('buttons under print finished', () => {
     expect(shown(SOCKS).rows).toEqual([
       [
         { text: `${first}: Cleared`, data: clearButtonData('c', mittens.runId) },
-        { text: 'Cleared, repeat', data: clearButtonData('r', mittens.runId) },
-        { text: 'Rejects…', data: clearButtonData('x', mittens.runId) },
+        { text: `${first}: Cleared, repeat`, data: clearButtonData('r', mittens.runId) },
+        { text: `${first}: Rejects…`, data: clearButtonData('x', mittens.runId) },
       ],
       [
         { text: `${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
-        { text: 'Cleared, repeat', data: clearButtonData('r', whiskers.runId) },
-        { text: 'Rejects…', data: clearButtonData('x', whiskers.runId) },
+        { text: `${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
+        { text: `${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
       ],
     ]);
     await press(SOCKS, clearButtonData('c', mittens.runId));
@@ -461,8 +461,8 @@ describe('pressing Cleared', () => {
       rows: [
         [
           { text: `${second}: Cleared`, data: clearButtonData('c', whiskers.runId) },
-          { text: 'Cleared, repeat', data: clearButtonData('r', whiskers.runId) },
-          { text: 'Rejects…', data: clearButtonData('x', whiskers.runId) },
+          { text: `${second}: Cleared, repeat`, data: clearButtonData('r', whiskers.runId) },
+          { text: `${second}: Rejects…`, data: clearButtonData('x', whiskers.runId) },
         ],
       ],
     });

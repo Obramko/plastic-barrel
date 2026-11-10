@@ -65,7 +65,10 @@ export interface Control {
   open: ButtonRow[] | null;
 }
 
-/** The rows of buttons for a control; `named` puts the printer's name on the first, for a grouped message. */
+/**
+ * The rows of buttons for a control; `named` puts the printer's name on every button, for a grouped
+ * message, so a press in the wrong row cannot pass for one in the right one.
+ */
 export function controlRows(language: Language, control: Control, named: boolean): ButtonRow[] {
   const texts = text(language);
   const label = (name: string) => (named ? texts.printerButton(control.printerName, name) : name);
@@ -77,9 +80,9 @@ export function controlRows(language: Language, control: Control, named: boolean
     [
       { text: label(texts.clearedButton), data: clearButtonData('c', control.id) },
       ...(control.repeat
-        ? [{ text: texts.clearedRepeatButton, data: clearButtonData('r', control.id) }]
+        ? [{ text: label(texts.clearedRepeatButton), data: clearButtonData('r', control.id) }]
         : []),
-      { text: texts.rejectsButton, data: clearButtonData('x', control.id) },
+      { text: label(texts.rejectsButton), data: clearButtonData('x', control.id) },
     ],
   ];
 }
