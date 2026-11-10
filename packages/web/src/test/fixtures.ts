@@ -10,6 +10,7 @@ import type {
   VisitPlan,
   VisitResponse,
 } from '../app/api.ts';
+import type { PrintRun } from '../features/printing/queries.ts';
 
 /** The time the web tests run at; views built here are as the server sent them at this moment. */
 export const TEST_NOW = new Date('2026-10-26T23:43:00Z');
@@ -120,6 +121,40 @@ export function printing(overrides: Partial<PrinterView> = {}, remainingS = 540)
     },
     remainingS,
     endsAt: new Date(TEST_NOW.getTime() + remainingS * 1000).toISOString(),
+    ...overrides,
+  };
+}
+
+/** A run the manager started of the "Laser mice" plate, as `GET /api/print-runs` lists it. */
+export function printRun(overrides: Partial<PrintRun> = {}): PrintRun {
+  return {
+    id: 'run-1',
+    printerId: '00000000-0000-4000-8000-000000000021',
+    printerName: 'Luna',
+    versionId: 'version-1',
+    plate: { id: 'plate-1', name: 'Laser mice', versionNumber: 2 },
+    source: 'manager',
+    startedBy: 'u',
+    startedByName: 'Tabby',
+    path: 'laser-mouse_x6.gcode',
+    jobId: null,
+    state: 'printing',
+    outcome: null,
+    reason: null,
+    yields: {},
+    rejects: {},
+    excludedParts: {},
+    details: null,
+    allocation: [],
+    slots: [],
+    overrides: { block: null, overBudget: false },
+    reachedAt: { uploading: '2026-10-26T22:40:00.000Z' },
+    changesPassed: 0,
+    spoolChanges: [],
+    pauseChange: null,
+    settledAt: null,
+    createdAt: '2026-10-26T22:40:00.000Z',
+    upload: null,
     ...overrides,
   };
 }

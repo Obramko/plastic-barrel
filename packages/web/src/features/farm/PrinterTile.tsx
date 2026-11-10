@@ -37,16 +37,24 @@ export interface PrinterTileProps {
   now: Date;
 }
 
-/** What adds a third line to a tile: a reason for a pause, or warnings. */
+/**
+ * What adds a third line to a tile: a reason for a pause, the plate a start or a print makes, or
+ * warnings.
+ */
 function useTileExtras(printer: PrinterView) {
   const warnings = useWarningSummary()(printer);
   const reasonable = printer.mode !== 'out_of_service' && printer.needsCheck === null;
-  const change = useOpenRuns().get(printer.id)?.pauseChange ?? null;
+  const run = useOpenRuns().get(printer.id);
+  const change = run?.pauseChange ?? null;
   const atChange = reasonable && change !== null;
   const noFilament = reasonable && change === null && pausedWithoutFilament(printer);
   const stuck = reasonable && change === null && pausedFilamentStuck(printer);
-  const extras = atChange || noFilament || stuck || warnings !== null;
-  return { warnings, noFilament, stuck, change: atChange ? change : null, extras };
+  // A reason to act outranks the name of what prints. A print without a plate has only its file,
+  // which is too technical for a tile (owner, 2026-11-10).
+  const plate =
+    reasonable && !atChange && !noFilament && !stuck ? (run?.plate?.name ?? null) : null;
+  const extras = atChange || noFilament || stuck || plate !== null || warnings !== null;
+  return { warnings, noFilament, stuck, change: atChange ? change : null, plate, extras };
 }
 
 /**
@@ -85,7 +93,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const loadShort = useLoadShort();
   const broken = useOutOfServiceLook();
   const mode = useModeLabel()(printer.mode);
-  const { warnings, noFilament, stuck, change, extras } = useTileExtras(printer);
+  const { warnings, noFilament, stuck, change, plate, extras } = useTileExtras(printer);
   // What to load is too long for the state's line, so it takes the third.
   const look =
     change === null
@@ -188,6 +196,9 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
           <span data-extras="" className="flex min-w-0 items-center gap-3">
             {change !== null && (
               <span className="truncate font-medium text-body text-check">{loadShort(change)}</span>
+            )}
+            {plate !== null && (
+              <span className="min-w-0 truncate font-medium text-body">{plate}</span>
             )}
             {(noFilament || stuck) && (
               <span className="inline-flex min-w-0 shrink-0 items-center gap-1 font-medium text-body text-check">

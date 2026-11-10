@@ -8,7 +8,6 @@ import {
   List,
   Search,
   WarningAlt,
-  ZoomIn,
 } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -28,7 +27,7 @@ import { Select } from '../../ui/Select.tsx';
 import { useDuration } from '../files/describe.tsx';
 import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
 import { printerFolderQuery } from '../files/queries.ts';
-import { ThumbnailZoom } from '../files/ThumbnailZoom.tsx';
+import { ThumbnailZoom, ZoomButton } from '../files/ThumbnailZoom.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
 import {
   applyFilters,
@@ -146,21 +145,11 @@ function useFacts(printerName: string): (choice: PlateChoice) => string {
 const yields = (choice: PlateChoice) =>
   choice.parts.map(({ name, count }) => `${name} ×${count}`).join(', ');
 
-function ZoomButton({ choice, onZoom }: { choice: PlateChoice; onZoom: () => void }) {
+function PlateZoom({ choice, onZoom }: { choice: PlateChoice; onZoom: () => void }) {
   const { t } = useLingui();
   const name = choice.plateName;
   if (choice.thumbnailUrl === null) return null;
-  return (
-    <Button
-      variant="plain"
-      size="icon"
-      onPress={onZoom}
-      aria-label={t`Enlarge the picture of ${name}`}
-      className="absolute z-1 size-7 min-h-7 min-w-7"
-    >
-      <ZoomIn size={14} aria-hidden="true" />
-    </Button>
-  );
+  return <ZoomButton label={t`Enlarge the picture of ${name}`} onPress={onZoom} />;
 }
 
 function PlateRow({
@@ -179,7 +168,7 @@ function PlateRow({
   const given = yields(choice);
   return (
     <li className="relative [&>button:first-child]:top-11 [&>button:first-child]:left-11">
-      <ZoomButton choice={choice} onZoom={onZoom} />
+      <PlateZoom choice={choice} onZoom={onZoom} />
       <Button
         variant="plain"
         onPress={onPick}
@@ -216,7 +205,7 @@ function PlateCard({
 }) {
   return (
     <li className="relative [&>button:first-child]:top-3 [&>button:first-child]:right-3">
-      <ZoomButton choice={choice} onZoom={onZoom} />
+      <PlateZoom choice={choice} onZoom={onZoom} />
       <Button
         variant="plain"
         onPress={onPick}

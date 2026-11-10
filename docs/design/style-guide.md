@@ -214,6 +214,12 @@ Icons come from `@carbon/icons-react`, one set, nothing mixed in.
 - A state never rests on its icon or its colour alone: there is a word too, visible unless there is no room,
   and then in `sr-only` text.
 - The same thing has the same icon everywhere; take it from `states.tsx` or the place that already uses it.
+- Carbon has no nozzle and no heated bed. `ui/heaterIcons.tsx` draws the two on Carbon's 32-unit grid with
+  its stroke weight (owner, 2026-11-10); they are the only icons from outside Carbon. Add another only on
+  the owner's word.
+- A heater is its icon in a ring: the icon in `busy` while the heater has a target and in `faint` without
+  one, the ring's arc its power, roughly. The temperature and the target stand beside it in words; there
+  is no bar.
 
 ## Words
 

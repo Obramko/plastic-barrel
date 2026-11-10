@@ -13,7 +13,6 @@ import {
   PlayOutline,
   Time,
   WarningAlt,
-  ZoomIn,
 } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -39,7 +38,7 @@ import {
   UPLOADS_KEY,
   waitingUploadsQuery,
 } from './queries.ts';
-import { ThumbnailZoom } from './ThumbnailZoom.tsx';
+import { ThumbnailZoom, ZoomButton } from './ThumbnailZoom.tsx';
 import { useSize } from './VersionFiles.tsx';
 
 const VIEW_KEY = 'pb.printerFiles.view';
@@ -314,15 +313,11 @@ function Picture({
         <FileThumb url={file.thumbnailUrl} />
       )}
       {file.thumbnailUrl !== null && (
-        <AriaButton
-          aria-label={t`Zoom ${name}`}
+        <ZoomButton
+          label={t`Zoom ${name}`}
           onPress={onZoom}
-          className={`absolute flex size-11 items-center justify-center outline-none focus-visible:outline-2 ${large ? 'right-0 bottom-0' : '-right-4 -bottom-4'}`}
-        >
-          <span className="flex size-6 items-center justify-center rounded-full border border-control-edge bg-surface text-text">
-            <ZoomIn size={14} aria-hidden="true" />
-          </span>
-        </AriaButton>
+          className={large ? 'right-0 bottom-0' : '-right-4 -bottom-4'}
+        />
       )}
     </span>
   );

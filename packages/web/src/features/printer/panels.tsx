@@ -7,6 +7,7 @@ import {
   MisuseOutline,
   PauseOutline,
   StopOutline,
+  TemperatureHot,
   Time,
   WarningAlt,
 } from '@carbon/icons-react';
@@ -22,6 +23,7 @@ import { useHold, useHoldSummary } from '../../app/hold.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { HeatedBedIcon, NozzleIcon } from '../../ui/heaterIcons.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
@@ -31,6 +33,9 @@ import { secondsUntil, useTimeText } from '../farm/time.ts';
 import { useNotificationText } from '../notifications/kinds.tsx';
 import { recentNotificationsQuery } from '../notifications/notifications.ts';
 import { ClearButton } from '../printing/ClearButton.tsx';
+import { PlateTitle } from '../printing/PlateTitle.tsx';
+import { printerRunsQuery } from '../printing/queries.ts';
+import { runTitle, startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
 import { useHeaterName } from './heaterName.ts';
 
 /** A titled part of the printer page; the title names the region for assistive technology. */
@@ -268,10 +273,23 @@ function RunningProgress({ printer, now }: { printer: PrinterView; now: Date }) 
  */
 export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }) {
   const { t } = useLingui();
+  const api = useApi();
   const time = useTimeText();
   const jobState = useJobStateLook();
   const { job } = printer.snapshot;
   const current = job.state === 'printing' || job.state === 'paused';
+  const open = useOpenRuns().get(printer.id);
+  const last = useQuery(printerRunsQuery(api, printer.id, 1)).data?.[0];
+  // A start under way has its own card above; the print before it would only mislead.
+  if (startUnderWay(open)) return null;
+  // The run behind the job, which names its plate; the job alone knows only the file.
+  const run =
+    current && open !== undefined
+      ? open
+      : last !== undefined && last.path === job.filename
+        ? last
+        : undefined;
+  const title = run === undefined ? null : runTitle(run);
   const result = jobState(job.state);
   const printed = job.printDurationS === null ? null : time.duration(job.printDurationS);
   const estimate = job.estimatedTotalS === null ? null : time.duration(job.estimatedTotalS);
@@ -295,9 +313,19 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
             )
           )}
           <div className="flex flex-wrap gap-x-8 gap-y-3">
-            <Fact label={t`File`}>
-              <span className="mono break-all">{job.filename}</span>
-            </Fact>
+            {title === null || run === undefined ? (
+              <Fact label={t`File`}>
+                <span className="mono break-all">{job.filename}</span>
+              </Fact>
+            ) : (
+              <Fact label={run.plate === null ? t`File` : t`Plate`}>
+                <PlateTitle
+                  name={title}
+                  file={job.filename}
+                  version={run.plate?.versionNumber ?? null}
+                />
+              </Fact>
+            )}
             <Fact label={t`State`}>
               <StatusMark
                 icon={result.icon}
@@ -322,14 +350,77 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
   );
 }
 
-/** Each heater with its temperature, target and power (spec 4.1). */
-export function HeatersPanel({ printer }: { printer: PrinterView }) {
+/** The ring around a heater's icon: its circumference in the 60-unit box, at radius 26. */
+const RING = 2 * Math.PI * 26;
+
+/**
+ * One heater (spec 4.1): its icon in a ring, the temperature and the target. The icon takes the
+ * heating colour while the heater has a target and is grey without one; the ring's arc is the power,
+ * roughly, as the owner asked, so there is no bar that jumps with every reading.
+ */
+function HeaterGauge({ heater }: { heater: PrinterView['snapshot']['heaters'][number] }) {
   const { i18n, t } = useLingui();
-  const heaters = printer.snapshot.heaters;
-  const name = useHeaterName();
+  const name = useHeaterName()(heater);
   const degrees = (value: number, digits: number) =>
     i18n.number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const temperature = degrees(heater.temperature, 1);
+  const target = degrees(heater.target, 0);
+  const heating = heater.target > 0;
+  const share =
+    !heating || heater.power === null || heater.maxPower === null || heater.maxPower === 0
+      ? null
+      : Math.min(1, Math.max(0, heater.power / heater.maxPower));
+  const percent = share === null ? 0 : Math.round(share * 100);
+  const Icon =
+    heater.kind === 'extruder'
+      ? NozzleIcon
+      : heater.kind === 'bed'
+        ? HeatedBedIcon
+        : TemperatureHot;
+  return (
+    <li data-heating={heating} className="flex min-w-0 items-center gap-3">
+      <span
+        className={`relative inline-flex size-15 shrink-0 items-center justify-center ${heating ? 'text-busy' : 'text-faint'}`}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 60 60"
+          className="absolute inset-0 size-full -rotate-90"
+        >
+          <circle cx="30" cy="30" r="26" fill="none" strokeWidth="4" className="stroke-rule" />
+          {share !== null && (
+            <circle
+              data-power={share}
+              cx="30"
+              cy="30"
+              r="26"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="4"
+              strokeLinecap="round"
+              // A sliver stays visible at the lowest power, so a heater that holds still shows its ring.
+              strokeDasharray={`${Math.max(0.04, share) * RING} ${RING}`}
+            />
+          )}
+        </svg>
+        <Icon size={24} aria-hidden="true" />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-muted">{name}</span>
+        <span className="mono font-semibold text-heading">{t`${temperature} °C`}</span>
+        <span className="mono text-meta text-muted">
+          {heating ? t`target ${target} °C` : <Trans>off</Trans>}
+          {share !== null && <span className="sr-only">{`, ${t`power ${percent}%`}`}</span>}
+        </span>
+      </span>
+    </li>
+  );
+}
 
+/** Each heater with its temperature, target and power (spec 4.1). */
+export function HeatersPanel({ printer }: { printer: PrinterView }) {
+  const { t } = useLingui();
+  const heaters = printer.snapshot.heaters;
   return (
     <Panel title={t`Heaters`}>
       {heaters.length === 0 ? (
@@ -337,58 +428,10 @@ export function HeatersPanel({ printer }: { printer: PrinterView }) {
           <Trans>No heaters reported yet.</Trans>
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {heaters.map((heater) => {
-            const temperature = degrees(heater.temperature, 1);
-            const target = degrees(heater.target, 0);
-            const share =
-              heater.power === null || heater.maxPower === null || heater.maxPower === 0
-                ? null
-                : Math.min(1, Math.max(0, heater.power / heater.maxPower));
-            const percent = share === null ? 0 : Math.round(share * 100);
-            const heaterName = name(heater);
-            return (
-              <li key={heater.id} className="flex flex-col gap-1.5">
-                <div className="flex justify-between gap-2">
-                  <span>{heaterName}</span>
-                  <span className="mono text-right">
-                    <span>{t`${temperature} °C`}</span>
-                    <span className="text-muted">
-                      {heater.target > 0 ? (
-                        <>
-                          {', '}
-                          {t`target ${target} °C`}
-                          {share !== null && (
-                            <>
-                              {', '}
-                              {t`power ${percent}%`}
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          {', '}
-                          <Trans>off</Trans>
-                        </>
-                      )}
-                    </span>
-                  </span>
-                </div>
-                {share !== null && (
-                  // The text above already gives the power; the bar is only a picture of it.
-                  <div
-                    aria-hidden="true"
-                    className="field h-1.5 overflow-hidden rounded-full border-0"
-                  >
-                    <span
-                      className="block h-1.5 rounded-full bg-muted"
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                )}
-              </li>
-            );
-          })}
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-4 p-0">
+          {heaters.map((heater) => (
+            <HeaterGauge key={heater.id} heater={heater} />
+          ))}
         </ul>
       )}
     </Panel>

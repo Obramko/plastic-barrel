@@ -240,8 +240,8 @@ msgid "{bedMeasurements, plural, one {# bed measurement} other {# bed measuremen
 msgstr "{bedMeasurements, plural, one {# вимірювання столу} few {# вимірювання столу} many {# вимірювань столу} other {# вимірювання столу}}"
 
 #: src/features/printing/RunStatus.tsx
-msgid "{bedNow} / {bedTarget} °C"
-msgstr "{bedNow} / {bedTarget} °C"
+msgid "{bedNow}/{bedTarget} °C"
+msgstr "{bedNow}/{bedTarget} °C"
 
 #: src/features/printing/BindRun.tsx
 msgid "{bound, plural, one {Bind # run} other {Bind # runs}}"
@@ -875,7 +875,6 @@ msgstr "{plateName}, версія {number}"
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RunHistory.tsx
-#: src/features/printing/RunStatus.tsx
 msgid "{plateName}, version {versionNumber}"
 msgstr "«{plateName}», версія {versionNumber}"
 
@@ -1097,6 +1096,10 @@ msgstr "{slicer}, через адресу {0}, {when}"
 #: src/features/files/VersionFiles.tsx
 msgid "{slicer}, uploaded {when}"
 msgstr "{slicer}, завантажено {when}"
+
+#: src/features/printing/RunStatus.tsx
+msgid "{sourceName} is busy. {printerName} starts by itself when power is free."
+msgstr "Джерело «{sourceName}» зайняте. Друк на {printerName} запуститься сам, коли звільниться живлення."
 
 #: src/features/printing/RunStatus.tsx
 msgid "{speed} MB/s, about {left} s left"
@@ -2667,6 +2670,11 @@ msgstr "стіл"
 msgid "Bed"
 msgstr "Стіл"
 
+#: src/features/printing/RunStatus.tsx
+msgctxt "start step"
+msgid "Bed"
+msgstr "Стіл"
+
 #: src/features/printer/heaterName.ts
 msgid "Bed {zone} zone"
 msgstr "Зона столу {zone}"
@@ -2701,10 +2709,6 @@ msgstr "Виміри стола можуть іти всередині"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Bed pre-heat time (minutes)"
 msgstr "Час нагріву стола (хвилини)"
-
-#: src/features/printing/RunStatus.tsx
-msgid "Bed temperature"
-msgstr "Температура столу"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Bed temperature, first layer, °C"
@@ -4909,10 +4913,15 @@ msgstr "Філаменти, чий колір у межах допуску ві�
 msgid "Filaments without a colour name"
 msgstr "Філаменти без назви кольору"
 
-#: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
+#: src/features/printing/PlateTitle.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/walk/SlideState.tsx
+msgid "File"
+msgstr "Файл"
+
+#: src/features/printing/RunStatus.tsx
+msgctxt "start step"
 msgid "File"
 msgstr "Файл"
 
@@ -4923,6 +4932,10 @@ msgstr "Файл є"
 #: src/features/production/PlateDetail.tsx
 msgid "File deleted"
 msgstr "Файл видалено"
+
+#: src/features/printing/PlateTitle.tsx
+msgid "File of {name}"
+msgstr "Файл для «{name}»"
 
 #: src/features/production/RenamePlateDialog.tsx
 msgid "file of version {number}"
@@ -5515,10 +5528,6 @@ msgstr "Має версію {older}"
 msgid "Have"
 msgstr "Маємо"
 
-#: src/features/printing/RunStatus.tsx
-msgid "Heat the bed"
-msgstr "Нагріти стіл"
-
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
 msgstr "Нагріте"
@@ -5552,7 +5561,6 @@ msgstr "Гріється"
 msgid "Heating now"
 msgstr "Гріються зараз"
 
-#: src/features/printing/RunStatus.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Heating the bed"
 msgstr "Гріє стіл"
@@ -5596,6 +5604,7 @@ msgstr "Найвища"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/ConfigFiles.tsx
+#: src/features/printer/PrinterDetail.tsx
 #: src/features/production/StockHistory.tsx
 msgid "History"
 msgstr "Історія"
@@ -9139,7 +9148,9 @@ msgstr "Планове відключення світла"
 msgid "Planning uses the low end of the estimate."
 msgstr "Планування бере нижню межу оцінки."
 
+#: src/features/farm/display.ts
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/printer/panels.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/PrintForBatch.tsx
@@ -9159,6 +9170,10 @@ msgstr "Назви плит"
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
 msgstr "Треба зняти друк"
+
+#: src/features/printing/PlateTitle.tsx
+msgid "Plate version"
+msgstr "Версія плити"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Plate, part, product or file"
@@ -9193,8 +9208,12 @@ msgstr "Наведіть на день, щоб побачити години. К
 
 #: src/features/power/PrinterPower.tsx
 #: src/features/printer/PrinterSettings.tsx
-#: src/features/printing/RunStatus.tsx
 #: src/features/settings/FarmSettingsView.tsx
+msgid "Power"
+msgstr "Живлення"
+
+#: src/features/printing/RunStatus.tsx
+msgctxt "start step"
 msgid "Power"
 msgstr "Живлення"
 
@@ -10560,10 +10579,6 @@ msgstr "Надсилати кожну нову версію на принтер�
 msgid "Send files to printers"
 msgstr "Надсилати файли на принтери"
 
-#: src/features/printing/RunStatus.tsx
-msgid "Send the file"
-msgstr "Надіслати файл"
-
 #: src/features/printing/useOpenRuns.ts
 msgid "Sending the file"
 msgstr "Надсилає файл"
@@ -10571,10 +10586,6 @@ msgstr "Надсилає файл"
 #: src/features/printing/useOpenRuns.ts
 msgid "Sending the file {percent}%"
 msgstr "Надсилає файл {percent}%"
-
-#: src/features/printing/RunStatus.tsx
-msgid "Sending the file to {printerName}"
-msgstr "Надсилаємо файл на {printerName}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Sending to {name}"
@@ -11128,8 +11139,9 @@ msgid "Stands out among the dark pictures of plates."
 msgstr "Вирізняється серед темних мініатюр плит."
 
 #: src/features/printing/RunStatus.tsx
+msgctxt "start step"
 msgid "Start"
-msgstr "Запуск"
+msgstr "Старт"
 
 #: src/features/access/permissions.ts
 msgid "start a print from the manager, with its batches and spool"
@@ -11226,13 +11238,13 @@ msgstr "запускається"
 msgid "Starting"
 msgstr "Запускається"
 
+#: src/features/printing/RunStatus.tsx
+msgid "Starting a print"
+msgstr "Запуск друку"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Starting at"
 msgstr "Починаючи з"
-
-#: src/features/printing/RunStatus.tsx
-msgid "Starting the print"
-msgstr "Запускаємо друк"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -14099,7 +14111,6 @@ msgstr "чекає {minutes} хв"
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Чекаємо, поки {printerName} повідомить про друк. Тепер друк належить принтеру; за потреби зупиніть його на принтері."
 
-#: src/features/printing/RunStatus.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Чекає на живлення"

@@ -12,6 +12,7 @@ import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { useTimeText } from '../farm/time.ts';
 import { PauseChangeCard } from './PauseChange.tsx';
+import { PlateTitle } from './PlateTitle.tsx';
 import {
   cancelRun,
   PRINT_RUNS_KEY,
@@ -21,17 +22,16 @@ import {
 } from './queries.ts';
 import { useLineText, useRunReason } from './runText.ts';
 import { type UploadReport, uploadRate } from './uploadRate.ts';
-import { bedReading, useOpenRuns, useUploadReports } from './useOpenRuns.ts';
+import {
+  bedReading,
+  runTitle,
+  startUnderWay,
+  useOpenRuns,
+  useUploadReports,
+} from './useOpenRuns.ts';
 
 /** How long a failed start stays on the Overview after it ended; the history keeps it. */
 const FAILED_SHOWN_MS = 60 * 60_000;
-const BEFORE_PRINTING: ReadonlySet<string> = new Set([
-  'waiting_for_power',
-  'uploading',
-  'preheating',
-  'starting',
-  'unclear',
-]);
 const CANCELLABLE: ReadonlySet<string> = new Set(['waiting_for_power', 'uploading', 'preheating']);
 const STEP_ORDER = ['uploading', 'waiting_for_power', 'preheating', 'starting'];
 
@@ -54,14 +54,15 @@ function Step({ mark, title, line }: { mark: StepMark; title: string; line: stri
         : mark === 'trouble'
           ? 'text-check'
           : 'text-faint';
+  // Four in a row on every width: on a phone the icon stands above the words to leave them room.
   return (
     <li
       aria-current={mark === 'now' ? 'step' : undefined}
-      className={`flex min-w-0 items-start gap-2 rounded-control border px-3 py-2 ${mark === 'now' ? 'border-busy' : 'border-rule'}`}
+      className={`flex min-w-0 flex-col items-start gap-1 rounded-control border p-2 desk:flex-row desk:gap-2 desk:px-3 ${mark === 'now' ? 'border-busy' : 'border-rule'}`}
     >
-      <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${tone}`} />
+      <Icon size={16} aria-hidden="true" className={`shrink-0 desk:mt-0.5 ${tone}`} />
       <span className="flex min-w-0 flex-col">
-        <span>{title}</span>
+        <span className={`break-words ${mark === 'later' ? 'text-muted' : ''}`}>{title}</span>
         {line !== null && <span className="text-meta text-muted">{line}</span>}
       </span>
     </li>
@@ -110,12 +111,14 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
   const bed = bedReading(printer);
   const bedNow = bed?.now;
   const bedTarget = bed?.target;
-  const bedText = bed === null ? null : t`${bedNow} / ${bedTarget} °C`;
+  // A no-break space keeps the reading whole in the narrow step of a phone.
+  const bedText = bed === null ? null : t`${bedNow}/${bedTarget} °C`;
   const sentAt = run.reachedAt.starting;
   const sentTime = sentAt === undefined ? '' : time.clock(new Date(sentAt), now);
   const who = run.startedByName ?? '';
   const startedAt = time.clock(new Date(run.createdAt), now);
-  const plateName = run.plate?.name ?? run.path ?? '';
+  const plateName = runTitle(run) ?? '';
+  const sourceName = printer.power?.sourceName ?? null;
   // A printer that keeps a job history is looked at by the manager; only one without it asks a person.
   const hasHistory = printer.capabilities.includes('job_history');
   // The history has had its time: once the printer is back and the run is still unclear, a person
@@ -127,15 +130,15 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
     unclearSince !== undefined &&
     now.getTime() - new Date(unclearSince).getTime() >= HISTORY_GIVE_UP_MS;
   const asksPerson = run.state === 'unclear' && (!hasHistory || givenUp);
-  const versionNumber = run.plate?.versionNumber ?? 0;
-
-  const titles: Record<string, string> = {
-    uploading: t`Sending the file to ${printerName}`,
-    waiting_for_power: t`Waiting for power`,
-    preheating: t`Heating the bed`,
-    starting: t`Starting the print`,
-    unclear: t`We do not know whether ${printerName} started`,
-  };
+  const [pictureFailed, setPictureFailed] = useState(false);
+  const picture =
+    run.versionId === null || pictureFailed
+      ? null
+      : `/api/plate-versions/${run.versionId}/files/thumbnail`;
+  const title =
+    run.state === 'unclear'
+      ? t`We do not know whether ${printerName} started`
+      : t`Starting a print`;
 
   async function act(work: () => Promise<boolean>) {
     setPending(true);
@@ -164,16 +167,14 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
   } else if (run.state === 'waiting_for_power') {
     detail = (
       <p className="m-0 text-muted text-sm">
-        <Trans>{printerName} starts by itself when power is free.</Trans>
+        {sourceName === null ? (
+          <Trans>{printerName} starts by itself when power is free.</Trans>
+        ) : (
+          <Trans>
+            {sourceName} is busy. {printerName} starts by itself when power is free.
+          </Trans>
+        )}
       </p>
-    );
-  } else if (run.state === 'preheating' && bed !== null && bed.target > 0) {
-    detail = (
-      <ProgressBar
-        label={t`Bed temperature`}
-        value={Math.min(1, bed.now / bed.target)}
-        size="medium"
-      />
     );
   } else if (run.state === 'starting') {
     detail = (
@@ -205,29 +206,47 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
   }
 
   return (
-    <Section title={titles[run.state] ?? ''} aside={t`started by ${who}, ${startedAt}`}>
+    <Section title={title} aside={t`started by ${who}, ${startedAt}`}>
       <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex min-w-0 flex-col">
-          <span className="font-medium">
-            {run.plate === null ? plateName : t`${plateName}, version ${versionNumber}`}
-          </span>
-          {run.allocation.map((line) => (
-            <span key={`${line.partId}-${line.batchId}`} className="text-muted text-sm">
-              {lineText(line)}
-            </span>
-          ))}
+        {/* What is being printed comes first: the picture, the plate, what it makes. */}
+        <div className="flex min-w-0 items-start gap-3">
+          {picture !== null && (
+            <img
+              src={picture}
+              alt=""
+              onError={() => setPictureFailed(true)}
+              className="size-20 shrink-0 rounded-control bg-field object-contain desk:size-24"
+            />
+          )}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <PlateTitle
+              name={plateName}
+              file={run.path}
+              version={run.plate?.versionNumber ?? null}
+              className="font-semibold text-label"
+            />
+            {run.allocation.map((line) => (
+              <span key={`${line.partId}-${line.batchId}`} className="text-muted text-sm">
+                {lineText(line)}
+              </span>
+            ))}
+          </div>
         </div>
-        <ol className="m-0 grid list-none gap-2 p-0 desk:grid-cols-4">
+        <ol className="m-0 grid list-none grid-cols-4 gap-1.5 p-0 desk:gap-2">
           <Step
             mark={at(0)}
-            title={t`Send the file`}
+            title={t({ context: 'start step', message: 'File' })}
             line={at(0) === 'done' ? t`on the printer` : null}
           />
-          <Step mark={at(1)} title={t`Power`} line={null} />
-          <Step mark={at(2)} title={t`Heat the bed`} line={at(2) === 'now' ? bedText : null} />
+          <Step mark={at(1)} title={t({ context: 'start step', message: 'Power' })} line={null} />
+          <Step
+            mark={at(2)}
+            title={t({ context: 'start step', message: 'Bed' })}
+            line={at(2) === 'now' ? bedText : null}
+          />
           <Step
             mark={at(3)}
-            title={t`Start`}
+            title={t({ context: 'start step', message: 'Start' })}
             line={sentAt === undefined ? null : t`sent at ${sentTime}`}
           />
         </ol>
@@ -305,7 +324,7 @@ export function RunStatus({ printer }: { printer: PrinterView }) {
   if (open !== undefined && open.pauseChange !== null) {
     return <PauseChangeCard printer={printer} run={open} change={open.pauseChange} />;
   }
-  if (open !== undefined && BEFORE_PRINTING.has(open.state)) {
+  if (startUnderWay(open)) {
     return <RunCard printer={printer} run={open} reports={reports[open.id] ?? []} />;
   }
   const endedAt = last?.reachedAt.ended;

@@ -240,8 +240,8 @@ msgid "{bedMeasurements, plural, one {# bed measurement} other {# bed measuremen
 msgstr "{bedMeasurements, plural, one {# bed measurement} other {# bed measurements}}"
 
 #: src/features/printing/RunStatus.tsx
-msgid "{bedNow} / {bedTarget} °C"
-msgstr "{bedNow} / {bedTarget} °C"
+msgid "{bedNow}/{bedTarget} °C"
+msgstr "{bedNow}/{bedTarget} °C"
 
 #: src/features/printing/BindRun.tsx
 msgid "{bound, plural, one {Bind # run} other {Bind # runs}}"
@@ -875,7 +875,6 @@ msgstr "{plateName}, version {number}"
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RunHistory.tsx
-#: src/features/printing/RunStatus.tsx
 msgid "{plateName}, version {versionNumber}"
 msgstr "{plateName}, version {versionNumber}"
 
@@ -1097,6 +1096,10 @@ msgstr "{slicer}, through the {0} address, {when}"
 #: src/features/files/VersionFiles.tsx
 msgid "{slicer}, uploaded {when}"
 msgstr "{slicer}, uploaded {when}"
+
+#: src/features/printing/RunStatus.tsx
+msgid "{sourceName} is busy. {printerName} starts by itself when power is free."
+msgstr "{sourceName} is busy. {printerName} starts by itself when power is free."
 
 #: src/features/printing/RunStatus.tsx
 msgid "{speed} MB/s, about {left} s left"
@@ -2667,6 +2670,11 @@ msgstr "bed"
 msgid "Bed"
 msgstr "Bed"
 
+#: src/features/printing/RunStatus.tsx
+msgctxt "start step"
+msgid "Bed"
+msgstr "Bed"
+
 #: src/features/printer/heaterName.ts
 msgid "Bed {zone} zone"
 msgstr "Bed {zone} zone"
@@ -2701,10 +2709,6 @@ msgstr "Bed measurements may run inside it"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Bed pre-heat time (minutes)"
 msgstr "Bed pre-heat time (minutes)"
-
-#: src/features/printing/RunStatus.tsx
-msgid "Bed temperature"
-msgstr "Bed temperature"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Bed temperature, first layer, °C"
@@ -4909,10 +4913,15 @@ msgstr "Filaments whose colour is within a tolerance of a hex value."
 msgid "Filaments without a colour name"
 msgstr "Filaments without a colour name"
 
-#: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
+#: src/features/printing/PlateTitle.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/walk/SlideState.tsx
+msgid "File"
+msgstr "File"
+
+#: src/features/printing/RunStatus.tsx
+msgctxt "start step"
 msgid "File"
 msgstr "File"
 
@@ -4923,6 +4932,10 @@ msgstr "File attached"
 #: src/features/production/PlateDetail.tsx
 msgid "File deleted"
 msgstr "File deleted"
+
+#: src/features/printing/PlateTitle.tsx
+msgid "File of {name}"
+msgstr "File of {name}"
 
 #: src/features/production/RenamePlateDialog.tsx
 msgid "file of version {number}"
@@ -5515,10 +5528,6 @@ msgstr "Has version {older}"
 msgid "Have"
 msgstr "Have"
 
-#: src/features/printing/RunStatus.tsx
-msgid "Heat the bed"
-msgstr "Heat the bed"
-
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
 msgstr "Heated"
@@ -5552,7 +5561,6 @@ msgstr "Heating"
 msgid "Heating now"
 msgstr "Heating now"
 
-#: src/features/printing/RunStatus.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Heating the bed"
 msgstr "Heating the bed"
@@ -5596,6 +5604,7 @@ msgstr "Highest"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/ConfigFiles.tsx
+#: src/features/printer/PrinterDetail.tsx
 #: src/features/production/StockHistory.tsx
 msgid "History"
 msgstr "History"
@@ -9139,7 +9148,9 @@ msgstr "Planned power cut"
 msgid "Planning uses the low end of the estimate."
 msgstr "Planning uses the low end of the estimate."
 
+#: src/features/farm/display.ts
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/printer/panels.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/PrintForBatch.tsx
@@ -9159,6 +9170,10 @@ msgstr "Plate names"
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
 msgstr "Plate to clear"
+
+#: src/features/printing/PlateTitle.tsx
+msgid "Plate version"
+msgstr "Plate version"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Plate, part, product or file"
@@ -9193,8 +9208,12 @@ msgstr "Point at a day to see the hours. Click it to change them."
 
 #: src/features/power/PrinterPower.tsx
 #: src/features/printer/PrinterSettings.tsx
-#: src/features/printing/RunStatus.tsx
 #: src/features/settings/FarmSettingsView.tsx
+msgid "Power"
+msgstr "Power"
+
+#: src/features/printing/RunStatus.tsx
+msgctxt "start step"
 msgid "Power"
 msgstr "Power"
 
@@ -10560,10 +10579,6 @@ msgstr "Send every new version to the printers by itself"
 msgid "Send files to printers"
 msgstr "Send files to printers"
 
-#: src/features/printing/RunStatus.tsx
-msgid "Send the file"
-msgstr "Send the file"
-
 #: src/features/printing/useOpenRuns.ts
 msgid "Sending the file"
 msgstr "Sending the file"
@@ -10571,10 +10586,6 @@ msgstr "Sending the file"
 #: src/features/printing/useOpenRuns.ts
 msgid "Sending the file {percent}%"
 msgstr "Sending the file {percent}%"
-
-#: src/features/printing/RunStatus.tsx
-msgid "Sending the file to {printerName}"
-msgstr "Sending the file to {printerName}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Sending to {name}"
@@ -11128,6 +11139,7 @@ msgid "Stands out among the dark pictures of plates."
 msgstr "Stands out among the dark pictures of plates."
 
 #: src/features/printing/RunStatus.tsx
+msgctxt "start step"
 msgid "Start"
 msgstr "Start"
 
@@ -11226,13 +11238,13 @@ msgstr "starting"
 msgid "Starting"
 msgstr "Starting"
 
+#: src/features/printing/RunStatus.tsx
+msgid "Starting a print"
+msgstr "Starting a print"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Starting at"
 msgstr "Starting at"
-
-#: src/features/printing/RunStatus.tsx
-msgid "Starting the print"
-msgstr "Starting the print"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -14099,7 +14111,6 @@ msgstr "waiting {minutes} min"
 msgid "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 msgstr "Waiting for {printerName} to report the print. From here the print is {printerName}’s; stop it on the printer if you must."
 
-#: src/features/printing/RunStatus.tsx
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"

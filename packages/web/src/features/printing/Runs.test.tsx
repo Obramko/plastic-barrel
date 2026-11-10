@@ -96,21 +96,54 @@ describe('a run on the printer’s page', () => {
     expect(screen.getByText('1.1 MB/s, about 7 s left')).toBeInTheDocument();
   });
 
-  it('waiting for power shows Cancel', async () => {
-    renderInApp(
-      <RunCard printer={heating} run={run({ state: 'waiting_for_power' })} reports={[]} />,
-      { fetch: serve([]), clock: clock() },
-    );
-    expect(await screen.findByRole('button', { name: 'Cancel the start' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Waiting for power' })).toBeInTheDocument();
-  });
-
-  it('pre-heating shows 48 of 60 °C', async () => {
+  it('a start leads with what it prints: the plate, its picture and what it makes', async () => {
     renderInApp(<RunCard printer={heating} run={run()} reports={[]} />, {
       fetch: serve([]),
       clock: clock(),
     });
-    expect(await screen.findByText('48 / 60 °C')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Starting a print' })).toBeInTheDocument();
+    expect(screen.getByText('Wand handles x4')).toBeInTheDocument();
+    expect(document.querySelector('img')?.getAttribute('src')).toBe(
+      '/api/plate-versions/v/files/thumbnail',
+    );
+    expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
+  });
+
+  it('the file and the version wait behind the button beside the plate', async () => {
+    const user = userEvent.setup();
+    renderInApp(<RunCard printer={heating} run={run()} reports={[]} />, {
+      fetch: serve([]),
+      clock: clock(),
+    });
+    expect(screen.queryByText('Cat Café/Wand handles x4 v3.gcode')).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'File of Wand handles x4' }));
+    expect(await screen.findByText('Cat Café/Wand handles x4 v3.gcode')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+  });
+
+  it('waiting for power names the power source and shows Cancel', async () => {
+    const plugged = printer({
+      ...heating,
+      power: { sourceId: 's', sourceName: 'Wall socket', cost: 1, from: 'printer' },
+    });
+    renderInApp(
+      <RunCard printer={plugged} run={run({ state: 'waiting_for_power' })} reports={[]} />,
+      { fetch: serve([]), clock: clock() },
+    );
+    expect(await screen.findByRole('button', { name: 'Cancel the start' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Wall socket is busy. Luna starts by itself when power is free.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Power');
+  });
+
+  it('pre-heating shows 48 of 60 °C on the bed’s step', async () => {
+    renderInApp(<RunCard printer={heating} run={run()} reports={[]} />, {
+      fetch: serve([]),
+      clock: clock(),
+    });
+    expect(await screen.findByText('48/60 °C')).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Bed');
     expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
     expect(screen.getByText(/started by Tabby/)).toBeInTheDocument();
   });
@@ -120,7 +153,7 @@ describe('a run on the printer’s page', () => {
       fetch: serve([]),
       clock: clock(),
     });
-    await screen.findByRole('heading', { name: 'Starting the print' });
+    await screen.findByRole('heading', { name: 'Starting a print' });
     expect(screen.queryByRole('button', { name: 'Cancel the start' })).toBeNull();
   });
 

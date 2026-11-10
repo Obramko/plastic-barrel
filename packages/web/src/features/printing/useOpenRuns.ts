@@ -63,6 +63,40 @@ export function useStrayHeat(): (printer: PrinterView) => boolean {
     );
 }
 
+const BEFORE_PRINTING: ReadonlySet<string> = new Set([
+  'waiting_for_power',
+  'uploading',
+  'preheating',
+  'starting',
+  'unclear',
+]);
+
+/** Whether a run is a start that has not reached printing yet. */
+export function startUnderWay(run: PrintRun | undefined): run is PrintRun {
+  return run !== undefined && BEFORE_PRINTING.has(run.state);
+}
+
+/**
+ * What a run prints, in a person's words: the plate's name, or for a print without a plate the
+ * file's name without its folders. Null when the run names neither.
+ */
+export function runTitle(run: PrintRun): string | null {
+  if (run.plate !== null) return run.plate.name;
+  return run.path === null ? null : (run.path.split('/').at(-1) ?? run.path);
+}
+
+/**
+ * The run behind what a printer does or holds now: the run that has not ended, or the one whose
+ * plate waits to be cleared. Undefined when the manager knows of none.
+ */
+export function useCurrentRun(): (printer: PrinterView) => PrintRun | undefined {
+  const open = useOpenRuns();
+  const { runs: waiting } = useWaitingRunList();
+  return (printer) =>
+    open.get(printer.id) ??
+    (printer.state === 'awaiting_clear' ? waiting.get(printer.id) : undefined);
+}
+
 /** The bed's temperature and the target of a start, in whole degrees; null without a bed. */
 export function bedReading(printer: PrinterView): { now: number; target: number } | null {
   const bed = printer.snapshot.heaters.find((heater) => heater.kind === 'bed');

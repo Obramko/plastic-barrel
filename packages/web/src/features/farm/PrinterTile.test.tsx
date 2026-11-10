@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { fakeFetch, me, printer, printing, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, printer, printing, printRun, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrinterTile } from './PrinterTile.tsx';
 
@@ -52,6 +52,51 @@ describe('PrinterTile', () => {
     expect(await within(link).findByText('Getting a file')).toBeVisible();
     expect(within(link).getByText('62%')).toBeVisible();
     expect(within(link).getAllByText('Idle')[0]).toBeVisible();
+  });
+
+  it('names the plate of a start or a print on a third line', async () => {
+    const view = printer();
+    const fetch = fakeFetch((_method, path, _body, query) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/print-runs' && query.get('open') === 'true') {
+        return { status: 200, body: [printRun({ printerId: view.id, state: 'preheating' })] };
+      }
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock, fetch });
+    const link = await screen.findByRole('link', { name: view.name });
+    expect(await within(link).findByText('Laser mice')).toBeVisible();
+    expect(within(link).getAllByText(/Heating the bed/)[0]).toBeVisible();
+    expect(link).toHaveClass('h-24');
+  });
+
+  it('leaves the file of a print without a plate off the tile', async () => {
+    const view = printing();
+    const fetch = fakeFetch((_method, path, _body, query) => {
+      if (path === '/api/auth/me') return { status: 200, body: me() };
+      if (path === '/api/print-runs' && query.get('open') === 'true') {
+        const external = printRun({
+          printerId: view.id,
+          source: 'printer',
+          plate: null,
+          versionId: null,
+        });
+        return { status: 200, body: [external] };
+      }
+      if (path === '/api/settings') {
+        const values = { language: 'en', timeZone: 'UTC' };
+        return { status: 200, body: { farm: values, mine: {}, effective: values } };
+      }
+      return { status: 200, body: [] };
+    });
+    renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock, fetch });
+    const link = await screen.findByRole('link', { name: view.name });
+    await within(link).findByText('62%');
+    expect(link).not.toHaveTextContent('laser-mouse_x6.gcode');
   });
 
   it('shows a printer out of service as broken and nothing else, even mid-print', async () => {

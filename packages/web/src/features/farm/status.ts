@@ -14,7 +14,7 @@ import {
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
-import { useRunStep } from '../printing/useOpenRuns.ts';
+import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
 import { coolingEnd, overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import {
   type StateLook,
@@ -89,7 +89,10 @@ export interface PrinterStatus {
   filamentNote: string | null;
   /** Why a check is needed, "Print failed". */
   checkReason: string | null;
-  /** The file of the print that runs, waits or has just finished. */
+  /**
+   * What the print that starts, runs, waits or has just finished makes: its plate, or its file when
+   * the manager knows no plate for it.
+   */
   file: string | null;
 }
 
@@ -111,8 +114,11 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
   const broken = useOutOfServiceLook();
   const checkReason = useCheckReason();
   const runStep = useRunStep();
+  const currentRun = useCurrentRun();
   return (printer, now) => {
     const key = legendKey(printer, now);
+    // The plate a person knows the print by; the file only when the manager knows no run.
+    const run = key === 'out_of_service' ? undefined : currentRun(printer);
     const { progress, filename } = printer.snapshot.job;
     const over = key === 'overrun' ? overrunS(printer, now) : null;
     const running = key === 'printing' || key === 'overrun';
@@ -164,7 +170,7 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
             ? t({ context: 'printer tile', message: 'Filament stuck' })
             : null,
       checkReason: printer.needsCheck === null ? null : checkReason(printer.needsCheck.reason),
-      file: WITH_FILE.has(key) ? filename : null,
+      file: (run === undefined ? null : runTitle(run)) ?? (WITH_FILE.has(key) ? filename : null),
     };
   };
 }

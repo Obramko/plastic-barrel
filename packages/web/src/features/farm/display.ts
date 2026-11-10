@@ -153,7 +153,7 @@ export function useColumnTexts(): Record<TableSortColumn | 'cell', string> {
     state: t`State`,
     progress: t`Progress`,
     ends: t`Ends`,
-    file: t`File`,
+    file: t`Plate`,
   };
 }
 

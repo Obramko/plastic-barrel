@@ -15,9 +15,11 @@ import {
   pressWhenEnabled,
   printer,
   printing,
+  printRun,
   visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
+import type { PrintRun } from '../printing/queries.ts';
 import { PrinterDetail } from './PrinterDetail.tsx';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
@@ -51,7 +53,12 @@ function serve(
   user: Me,
   start: PrinterView,
   notifications: Notification[] = [],
-  options: { clearFails?: boolean; waitingRunId?: string } = {},
+  options: {
+    clearFails?: boolean;
+    waitingRunId?: string;
+    openRuns?: PrintRun[];
+    history?: PrintRun[];
+  } = {},
 ) {
   let current = start;
   const fetch = fakeFetch((method, path, body, query) => {
@@ -60,9 +67,16 @@ function serve(
       const runId = options.waitingRunId;
       return {
         status: 200,
-        body: runId === undefined ? [] : [{ id: runId, printerId: current.id }],
+        body:
+          runId === undefined
+            ? []
+            : [printRun({ id: runId, printerId: current.id, state: 'ended', outcome: 'complete' })],
       };
     }
+    if (path === '/api/print-runs' && query.get('open') === 'true') {
+      return { status: 200, body: options.openRuns ?? [] };
+    }
+    if (path === '/api/print-runs') return { status: 200, body: options.history ?? [] };
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: [current] };
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [place(), doorway] };
@@ -252,6 +266,43 @@ describe('printer page', () => {
     expect(print.compareDocumentPosition(heaters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('names the current print by its plate; the file waits behind the button beside it', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    const user = userEvent.setup();
+    renderPrinter(serve(operator, base, [], { openRuns: [printRun()] }));
+
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    expect(await within(print).findByText('Laser mice')).toBeInTheDocument();
+    expect(print).not.toHaveTextContent('laser-mouse_x6.gcode');
+    await user.click(within(print).getByRole('button', { name: 'File of Laser mice' }));
+    expect(await screen.findByRole('dialog', { name: 'File of Laser mice' })).toHaveTextContent(
+      'laser-mouse_x6.gcode',
+    );
+  });
+
+  it('while a start runs, the header says its step and the plate, and the last print steps aside', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 0);
+    const idle: PrinterView = {
+      ...base,
+      state: 'idle',
+      endsAt: null,
+      remainingS: null,
+      snapshot: { ...base.snapshot, job: { ...base.snapshot.job, state: 'complete', progress: 1 } },
+    };
+    const start = printRun({
+      state: 'waiting_for_power',
+      plate: { id: 'p', name: 'Wand handles x4', versionNumber: 1 },
+    });
+    renderPrinter(serve(operator, idle, [], { openRuns: [start] }));
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    const header = title.closest('header') as HTMLElement;
+    expect(await within(header).findByText('Waiting for power')).toBeInTheDocument();
+    expect(within(header).getByText('Wand handles x4')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Starting a print' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Last print' })).toBeNull();
+  });
+
   it('says how far a print is past its estimate instead of an end time (review S8)', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 0);
     renderPrinter(
@@ -336,6 +387,14 @@ describe('printer page', () => {
     expect(heaters).toHaveTextContent('power 42%');
     expect(heaters).toHaveTextContent('Nozzle');
     expect(heaters).toHaveTextContent('off');
+    // A heater with a target is drawn in the heating colour, one without in grey, and the ring
+    // around its icon is the power; there are no bars.
+    const [bed, nozzle] = within(heaters).getAllByRole('listitem');
+    expect(bed).toHaveAttribute('data-heating', 'true');
+    expect(bed?.querySelector('[data-power]')).toHaveAttribute('data-power', '0.42');
+    expect(nozzle).toHaveAttribute('data-heating', 'false');
+    expect(nozzle?.querySelector('[data-power]')).toBeNull();
+    expect(within(heaters).queryByRole('progressbar')).toBeNull();
     const events = screen.getByRole('region', { name: 'Recent events' });
     await waitFor(() => expect(events).toHaveTextContent('23:10'));
     // Without a camera only a quiet line, not a block of its own (owner's note on the camera).
@@ -467,11 +526,12 @@ describe('printer page', () => {
     }
   });
 
-  it('shows the bed level panel only while the check is on', async () => {
+  it('shows the bed level on the System tab, only while the check is on', async () => {
     const on: PrinterView = {
       ...luna,
       bedLevel: { ...luna.bedLevel, enabled: true, availability: 'available' },
     };
+    const user = userEvent.setup();
     const { unmount } = render(
       <App
         fetch={serve(viewer, on)}
@@ -479,11 +539,31 @@ describe('printer page', () => {
         history={createMemoryHistory({ initialEntries: [`/printers/${luna.id}`] })}
       />,
     );
-    expect(await screen.findByRole('region', { name: 'Bed level' })).toBeInTheDocument();
-    unmount();
-    renderPrinter(serve(viewer, luna));
     await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    // Measured once in a long while, so it stays off the overview.
     expect(screen.queryByRole('region', { name: 'Bed level' })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'System' }));
+    const panel = screen.getByRole('tabpanel', { name: 'System' });
+    expect(await within(panel).findByRole('region', { name: 'Bed level' })).toBeInTheDocument();
+    unmount();
+    const history = createMemoryHistory({ initialEntries: [`/printers/${luna.id}?tab=system`] });
+    render(<App fetch={serve(viewer, luna)} clock={clock} history={history} />);
+    await screen.findByRole('tabpanel', { name: 'System' });
+    expect(screen.queryByRole('region', { name: 'Bed level' })).toBeNull();
+  });
+
+  it('keeps the prints from the manager on a History tab a link opens', async () => {
+    const finished = printRun({ state: 'ended', outcome: 'complete' });
+    const history = renderPrinter(serve(operator, luna, [], { history: [finished] }));
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    expect(screen.queryByRole('region', { name: 'Prints from the manager' })).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: 'History' }));
+    await waitFor(() => expect(history.location.search).toBe('?tab=history'));
+    const panel = screen.getByRole('tabpanel', { name: 'History' });
+    const prints = await within(panel).findByRole('region', { name: 'Prints from the manager' });
+    expect(prints).toHaveTextContent('Laser mice, version 2');
   });
 
   it('shows a viewer the printer without controls or the address', async () => {

@@ -15,8 +15,10 @@ import {
   printerModel,
   printerProfile,
   printing,
+  printRun,
   TEST_NOW,
 } from '../../test/fixtures.ts';
+import type { PrintRun } from '../printing/queries.ts';
 
 const clock = new FakeClock(TEST_NOW);
 const MIN = 60_000;
@@ -107,13 +109,21 @@ const loki = printer({
 const all = [patches, biscuit, mochi, ginger, loki];
 
 function serve(
-  options: { printers?: PrinterView[]; places?: Place[]; settings?: Record<string, unknown> } = {},
+  options: {
+    printers?: PrinterView[];
+    places?: Place[];
+    settings?: Record<string, unknown>;
+    runs?: PrintRun[];
+  } = {},
 ) {
   const farm: Record<string, unknown> = { ...DEFAULT_SETTINGS };
   let mine: Record<string, unknown> = { ...options.settings };
   const body = () => ({ farm, mine, effective: { ...farm, ...mine } });
-  return fakeFetch((method, path, sent) => {
+  return fakeFetch((method, path, sent, query) => {
     if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === '/api/print-runs') {
+      return { status: 200, body: query.get('open') === 'true' ? (options.runs ?? []) : [] };
+    }
     if (path === '/api/printers') return { status: 200, body: options.printers ?? all };
     if (path === '/api/places') return { status: 200, body: options.places ?? [tower, shelf] };
     if (path === '/api/printer-models') return { status: 200, body: [model] };
@@ -218,6 +228,35 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     expect(within(section).getByRole('link', { name: 'Mochi' })).toHaveTextContent('Print failed');
   });
 
+  it('names the plate instead of the file on large cards and in the table, a start included', async () => {
+    const runs = [
+      printRun({ printerId: patches.id }),
+      printRun({
+        id: 'run-2',
+        printerId: ginger.id,
+        state: 'waiting_for_power',
+        plate: { id: 'p2', name: 'Wand handles x4', versionNumber: 1 },
+      }),
+    ];
+    const { unmount } = renderFarm(serve({ settings: { displayStyleComputer: 'large' }, runs }));
+    const section = await places();
+    const card = await within(section).findByRole('link', { name: 'Patches' });
+    await waitFor(() => expect(card).toHaveTextContent('Laser mice'));
+    expect(card).not.toHaveTextContent('laser-mouse_x6.gcode');
+    const starting = within(section).getByRole('link', { name: 'Ginger' });
+    expect(starting).toHaveTextContent('Waiting for power');
+    expect(starting).toHaveTextContent('Wand handles x4');
+    unmount();
+
+    renderFarm(serve({ settings: { displayStyleComputer: 'table' }, runs }));
+    const table = await within(await places()).findByRole('table');
+    await waitFor(() =>
+      expect(within(table).getByRole('row', { name: /Ginger/ })).toHaveTextContent(
+        'Wand handles x4',
+      ),
+    );
+  });
+
   it('shows small cards with the full state as the name and the tooltip', async () => {
     renderFarm(serve({ settings: { displayStyleComputer: 'small' } }));
     const section = await places();
@@ -263,7 +302,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
       within(rack)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Printer', 'Cell', 'State', 'Progress', 'Ends', 'File']);
+    ).toEqual(['Printer', 'Cell', 'State', 'Progress', 'Ends', 'Plate']);
     expect(within(rack).queryByRole('button')).toBeNull();
     const names = within(rack)
       .getAllByRole('row')
@@ -306,7 +345,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
         body: { displaySortComputer: 'name:desc' },
       }),
     );
-    const fileHeader = within(table).getByRole('columnheader', { name: /File/ });
+    const fileHeader = within(table).getByRole('columnheader', { name: /Plate/ });
     await user.click(within(fileHeader).getByRole('button'));
     expect(fileHeader).toHaveAttribute('aria-sort', 'ascending');
     expect(printerHeader).not.toHaveAttribute('aria-sort');
@@ -376,7 +415,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
         );
     expect(names()).toEqual(['Biscuit', 'Ginger', 'Loki', 'Mochi', 'Patches']);
     await user.click(within(section).getByRole('button', { name: /Sort by/ }));
-    await user.click(await screen.findByRole('option', { name: 'File' }));
+    await user.click(await screen.findByRole('option', { name: 'Plate' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
         method: 'PUT',

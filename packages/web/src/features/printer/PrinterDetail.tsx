@@ -24,7 +24,7 @@ import { RunHistory } from '../printing/RunHistory.tsx';
 import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
 import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
-import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
+import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import { Cameras } from './Cameras.tsx';
 import { ConfigFilesPanel } from './ConfigFiles.tsx';
@@ -51,9 +51,11 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
   const stale = useIsStale();
   const now = useNow();
   const printerLook = usePrinterLook()(printer, now);
+  // A start under way says its step, as the tile does, and what it prints.
   const step = useRunStep()(printer);
-  const atChange = useOpenRuns().get(printer.id)?.pauseChange != null;
-  const look = atChange && step !== null ? step : printerLook;
+  const look = step ?? printerLook;
+  const run = useCurrentRun()(printer);
+  const printTitle = run === undefined ? null : runTitle(run);
   const broken = useOutOfServiceLook();
   const offlineReason = useOfflineReason()(printer);
   const detail =
@@ -82,6 +84,7 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
         <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />
         {detail !== null && <span className="text-muted">({detail})</span>}
       </span>
+      {printTitle !== null && <span className="text-text">{printTitle}</span>}
       {printer.place !== null && (
         <span className="text-text">{placeLine(printer.place, places)}</span>
       )}
@@ -91,7 +94,8 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
 
 /**
  * One printer in full (spec 7.5): its state, the check and the plate it waits for, its mode, job,
- * heaters and filament sensors; its log, host and configuration files on a System tab.
+ * heaters and filament sensors; the prints from the manager on a History tab; its log, host,
+ * configuration files and bed level on a System tab.
  */
 export interface PrinterDetailProps {
   printerId: string;
@@ -228,6 +232,9 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           <Tab id="overview" className={PAGE_TAB_CLASS}>
             <Trans>Overview</Trans>
           </Tab>
+          <Tab id="history" className={PAGE_TAB_CLASS}>
+            <Trans>History</Trans>
+          </Tab>
           <Tab id="files" className={PAGE_TAB_CLASS}>
             <Trans>Files</Trans>
           </Tab>
@@ -253,9 +260,11 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
               </div>
               {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
             </div>
-            <RunHistory printerId={printer.id} />
             <TemperaturePanel printer={printer} canOperate={canOperate} />
-            <BedLevelPanel printer={printer} />
+          </TabPanel>
+          {/* What the printer printed, with the rejects to enter; kept off the overview. */}
+          <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>
+            <RunHistory printerId={printer.id} />
           </TabPanel>
           <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
             <PrinterFileBrowser
@@ -274,6 +283,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
               <HostPanel printerId={printer.id} />
               <ConfigFilesPanel printerId={printer.id} canManage={canManage} />
             </div>
+            <BedLevelPanel printer={printer} />
           </TabPanel>
         </LastKnown>
       </Tabs>
