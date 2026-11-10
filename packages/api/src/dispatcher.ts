@@ -197,10 +197,27 @@ export class MoonrakerDispatcher implements Dispatcher {
     await adapter.setBedTargets(targets);
   }
 
+  /**
+   * Waits for the beds to reach their targets. A printer that drops away waits as long as the farm
+   * waits before it calls a printer offline (`offlineNotifyMin`), since a short loss of the link
+   * leaves the printer heating; one that stays away longer, or whose Klipper shuts down, ends it.
+   */
   async waitForBed(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void> {
     const ours = this.#targets.get(printerId);
-    await this.#until(printerId, signal, (view) => {
-      if (!reachable(view)) throw new PrinterAwayError(`${view.name} went away`);
+    const graceMs =
+      (this.#deps.farm.printerSettings(printerId)?.offlineNotifyMin.value ?? 0) * 60_000;
+    const gone = new AbortController();
+    const grace: { cancel: (() => void) | null } = { cancel: null };
+    const check = (view: PrinterView) => {
+      if (shutDown(view)) throw new PrinterAwayError(`${view.name} shut down`);
+      if (!reachable(view)) {
+        const away = new PrinterAwayError(`${view.name} went away`);
+        if (graceMs === 0) throw away;
+        grace.cancel ??= this.#deps.schedule.after(graceMs, () => gone.abort(away));
+        return false;
+      }
+      grace.cancel?.();
+      grace.cancel = null;
       const beds = view.snapshot.heaters.filter((heater) => heater.kind === 'bed');
       return beds.every((bed) => {
         const target = ours?.get(bed.id) ?? bedTempC;
@@ -210,7 +227,12 @@ export class MoonrakerDispatcher implements Dispatcher {
         }
         return Math.abs(bed.temperature - target) <= BED_TOLERANCE_C;
       });
-    });
+    };
+    try {
+      await this.#until(printerId, AbortSignal.any([signal, gone.signal]), check);
+    } finally {
+      grace.cancel?.();
+    }
   }
 
   /** The printer's own listing of a file, asked now; null when the printer lacks it. */

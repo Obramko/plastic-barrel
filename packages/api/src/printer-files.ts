@@ -145,10 +145,10 @@ class Turns {
 }
 
 /** Work under one key runs one at a time, in the order it came. */
-class Queues {
-  readonly #tails = new Map<string, Promise<void>>();
+class Queues<K = string> {
+  readonly #tails = new Map<K, Promise<void>>();
 
-  async run<T>(key: string, work: () => Promise<T>): Promise<T> {
+  async run<T>(key: K, work: () => Promise<T>): Promise<T> {
     const turn = (this.#tails.get(key) ?? Promise.resolve()).then(work);
     const tail = turn.then(
       () => undefined,
@@ -233,6 +233,11 @@ export class PrinterFileService {
   readonly #turns: Turns;
   /** One at a time per path of a folder, or two printers of it would send the same file. */
   readonly #paths = new Queues();
+  /**
+   * One upload at a time per printer: some printers' Moonraker writes every upload to one temporary
+   * file, and the second of two at once fails with 500. Waiting here holds no farm turn.
+   */
+  readonly #uploads = new Queues<PrinterAdapter>();
   /** What each folder held when last read, so the thumbnails of a folder do not read it again. */
   readonly #listings = new Map<string, { at: number; files: GcodeFolderFile[] }>();
   /** A printer serves few thumbnails at a time, so the folder a person opened need not queue. */
@@ -271,38 +276,77 @@ export class PrinterFileService {
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const signal = new AbortController().signal;
     return this.#oneAtATime(printerId, name, () =>
-      this.#turns.run(signal, async () => {
-        const placement = placeServiceFile({
-          name,
-          action,
-          sha256,
-          listing: await this.#listing(adapter, [name]),
-          records: await this.#deps.printerFiles.forPrinter(printerId),
-          busyPaths: await this.#busyPaths(printerId),
-        });
-        if (placement.kind !== 'upload') return placement.kind;
-        const entry = await (adapter.uploadGcode?.({
-          path: placement.path,
-          open: async function* () {
-            yield bytes;
-          },
-          sizeBytes: bytes.byteLength,
-          sha256,
-          signal,
-        }) ?? Promise.reject(new PrinterUploadError('unavailable', 'This printer takes no files')));
-        await this.#record(printerId, {
-          path: entry.path,
-          versionId: null,
-          plateId: null,
-          sha256,
-          sizeBytes: entry.sizeBytes,
-          modifiedAt: entry.modifiedAt,
-          origin: 'uploaded',
-          serviceAction: action,
-        });
-        return 'upload';
-      }),
+      this.#uploads.run(adapter, () =>
+        this.#turns.run(signal, async () => {
+          const placement = placeServiceFile({
+            name,
+            action,
+            sha256,
+            listing: await this.#listing(adapter, [name]),
+            records: await this.#deps.printerFiles.forPrinter(printerId),
+            busyPaths: await this.#busyPaths(printerId),
+          });
+          if (placement.kind !== 'upload') return placement.kind;
+          const send = () =>
+            adapter.uploadGcode?.({
+              path: placement.path,
+              open: async function* () {
+                yield bytes;
+              },
+              sizeBytes: bytes.byteLength,
+              sha256,
+              signal,
+            }) ??
+            Promise.reject(new PrinterUploadError('unavailable', 'This printer takes no files'));
+          // A damaged transfer is tried once more, as a plate's file is (M2b spec 3.3).
+          let held = await this.#sendAndReadBack(adapter, placement.path, sha256, send);
+          if (held.sha256 !== sha256) {
+            held = await this.#sendAndReadBack(adapter, placement.path, sha256, send);
+          }
+          // The record holds what the printer holds, so a file that stayed wrong is replaced later.
+          if (held.entry !== null) {
+            await this.#record(printerId, {
+              path: held.entry.path,
+              versionId: null,
+              plateId: null,
+              sha256: held.sha256 ?? sha256,
+              sizeBytes: held.entry.sizeBytes,
+              modifiedAt: held.entry.modifiedAt,
+              origin: 'uploaded',
+              serviceAction: action,
+            });
+          }
+          if (held.sha256 !== sha256) {
+            throw new PrinterUploadError('checksum', `The printer holds other bytes for ${name}`);
+          }
+          return 'upload';
+        }),
+      ),
     );
+  }
+
+  /**
+   * Sends a small file, then reads back what the printer holds at its path: a printer that ignores
+   * `checksum` may store other bytes and answer that all went well. The entry is null when the path
+   * holds nothing; the SHA-256 is the one sent when the printer cannot be read back.
+   */
+  async #sendAndReadBack(
+    adapter: PrinterAdapter,
+    path: string,
+    sha256: string,
+    send: () => Promise<GcodeEntry>,
+  ): Promise<{ entry: GcodeEntry | null; sha256: string | null }> {
+    try {
+      await send();
+    } catch (error) {
+      if (!(error instanceof PrinterUploadError && error.code === 'checksum')) throw error;
+    }
+    const entry = (await this.#listing(adapter, [path])).find((e) => e.path === path) ?? null;
+    if (entry === null) return { entry, sha256: null };
+    if (adapter.downloadGcode === undefined) return { entry, sha256 };
+    const hash = createHash('sha256');
+    for await (const chunk of await adapter.downloadGcode(path)) hash.update(chunk);
+    return { entry, sha256: hash.digest('hex') };
   }
 
   /**
@@ -565,7 +609,9 @@ export class PrinterFileService {
       });
       return { path: entry.path, uploaded: true };
     };
-    return this.#oneAtATime(printerId, wanted, () => this.#turns.run(signal, upload));
+    return this.#oneAtATime(printerId, wanted, () =>
+      this.#uploads.run(adapter, () => this.#turns.run(signal, upload)),
+    );
   }
 
   /** One folder of the printer's files, with the plate version the manager knows each as. */

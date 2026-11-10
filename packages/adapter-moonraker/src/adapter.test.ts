@@ -1345,6 +1345,15 @@ describe('the gcode files of a printer', () => {
     });
   });
 
+  it('a file the printer stored at another size than was sent is checksum', async () => {
+    const h = await connect();
+    await h.waitFor(online, 'online');
+    h.sim.files.garbleNextUpload();
+    await expect(adapter?.uploadGcode?.(toPrinter('wand.gcode'))).rejects.toMatchObject({
+      code: 'checksum',
+    });
+  });
+
   it('a printer that cannot be reached is unavailable', async () => {
     const h = await connect();
     await h.waitFor(online, 'online');

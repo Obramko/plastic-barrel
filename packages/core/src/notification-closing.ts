@@ -13,6 +13,7 @@ export const CLOSE_REASONS = [
   'printer_removed',
   'printer_archived',
   'details_entered',
+  'upload_decided',
 ] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
@@ -30,7 +31,8 @@ const HOLD_KINDS: ReadonlySet<NotificationKind> = new Set([
  * The kinds that describe a state and close when it ends. The others tell of something that
  * happened, and a print block's notification names no block, so they never close. A run that
  * needs details closes when the code that raised it says so (`details_entered`); printer state
- * never closes it, only the printer going away does.
+ * never closes it, only the printer going away does. A waiting upload closes the same way once
+ * the upload is confirmed or discarded (`upload_decided`).
  */
 export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...PRINT_KINDS,
@@ -41,6 +43,8 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'printer_warning',
   ...HOLD_KINDS,
   'run_needs_details',
+  'print_start_failed',
+  'upload_waiting',
 ];
 
 /** What the farm knows about one printer now, as far as its notifications care. */
@@ -120,6 +124,8 @@ function ended(
     case 'print_cancelled':
       if (printer.printing || superseded) return 'print_started';
       return printer.plateCleared ? 'plate_cleared' : null;
+    case 'print_start_failed':
+      return printer.printing ? 'print_started' : null;
     case 'print_paused':
     case 'filament_change_needed':
       if (printer.paused) return null;

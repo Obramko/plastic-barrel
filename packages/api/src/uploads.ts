@@ -120,7 +120,7 @@ export interface UploadDeps {
   settings: SettingsRepository;
   clock: Clock;
   accounts: AccountRepository;
-  farm: Pick<FarmRuntime, 'announce'>;
+  farm: Pick<FarmRuntime, 'announce' | 'closeAbout'>;
   hooks: FarmHooks;
   /** Records a confirmed file on the printer it was imported from (R16). */
   adoptFile?: (input: {
@@ -432,7 +432,7 @@ export class UploadService {
     }
     if (filled) this.#deps.profileValuesFilled?.();
     await this.#tellVersionAdded(version.id);
-    await this.#announceWaiting();
+    await this.#decided(uploadId);
     return version;
   }
 
@@ -487,6 +487,14 @@ export class UploadService {
     const upload = await this.#deps.uploads.get(uploadId);
     if (upload === null) throw new UploadNotFoundError(uploadId);
     await this.#deps.uploads.markDiscarded(uploadId, by);
+    await this.#decided(uploadId);
+  }
+
+  /** Closes the upload's waiting notice and tells how many uploads still wait. */
+  async #decided(uploadId: string): Promise<void> {
+    await this.#deps.farm
+      .closeAbout('upload_waiting', null, 'upload_decided', (n) => n.upload?.uploadId === uploadId)
+      .catch((error: unknown) => this.#deps.onHookError?.(error, 'closeAbout'));
     await this.#announceWaiting();
   }
 

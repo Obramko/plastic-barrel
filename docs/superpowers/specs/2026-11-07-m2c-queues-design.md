@@ -222,6 +222,14 @@ There are six files, each with its own thumbnail and its own switch. **[owner]**
 - Each file's switch is a setting on the `catalog` scale of ADR 0013 (farm, model, profile, printer), and every
   file is on by default; the owner changed this on 8 November 2026, after "Repair" alone was on. Turned on, the manager puts the file on the printer whenever it is online. Turned off, it removes its own
   file and never touches anyone else's. **[owner]**
+- Every ten minutes the manager compares the service files of each online printer with its records and
+  puts back a file that is missing or not the one it put there, so a file a person deleted returns without a
+  reconnect. After putting a file it reads the file back and records the SHA-256 of what the printer holds:
+  a printer that ignores the upload's checksum, such as an old Moonraker fork, can store other bytes and
+  still answer that all went well. A file that stays wrong after a second try is recorded as it is, so the
+  next check replaces it. Any upload whose stored size differs from the size sent counts as damaged and is
+  tried again once. (Changed 2026-11-10, after two service files came out holding a plate's G-code.)
+  **[default]**
 - File names are in the farm's language, such as `Cleared.gcode` or `Знято.gcode`. **[default]**
 - A printer without UTF-8 in file names (`printerFileNamesUtf8` off, M2b spec 3.1) gets the names
   transliterated the way print paths are, such as `Zniato.gcode`. Changing the setting renames the files on the

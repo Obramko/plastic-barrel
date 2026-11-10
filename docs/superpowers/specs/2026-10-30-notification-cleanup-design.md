@@ -44,7 +44,12 @@ happened never closes.
 | `printer_warning` | the warning is gone | `warning_cleared` |
 | `print_paused` (main design 4.8.7) | the print resumes, or the job ends | `resumed`, `print_ended` |
 | `clearing_hold_set`, `clearing_hold_changed` | the hold ends | `hold_ended` |
+| `print_start_failed` (M2b design 9) | a print starts on that printer | `print_started` |
+| `upload_waiting` (M2b design 9) | the upload is confirmed or discarded | `upload_decided` |
 | `printer_online`, `clearing_hold_ended`, `catalog_rate_limited` | never | |
+
+The `print_start_failed` and `upload_waiting` rows were added on 2026-11-10: both stayed open after
+they were settled, and a channel then sent them as news.
 
 Example. Whiskers finishes at 10:00 and Socks at 10:05. Someone clears Whiskers at 10:20. Whiskers'
 notification closes; Socks' stays open and unread. A new print starting on a plate that waited counts as

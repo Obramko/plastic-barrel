@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { setFlagsFromString } from 'node:v8';
@@ -191,6 +192,81 @@ describe('PrinterFileService', () => {
     expect(sim.files.get('Queue wand A.gcode')).not.toBeNull();
     expect(sim.files.get('Queue wand B.gcode')).not.toBeNull();
     await t.settings.setFarm({ printerUploadConcurrency: 2 }, t.clock.now());
+  });
+
+  it('one printer takes one upload at a time, whatever the farm allows', async () => {
+    const plate = await versionOf('Lone wand', Buffer.concat([WAND, Buffer.from('; lone\n')]));
+    const release = sim.files.holdUploads();
+    const before = sim.httpRequests.length;
+    // The app's own service, which also keeps the farm's service files on the printer.
+    const files = t.printerFileService;
+    const both = Promise.all([
+      files.ensure(luna, plate.versionId, NEVER),
+      files.putServiceFile(luna, {
+        action: 'repair',
+        name: 'Lone repair.gcode',
+        bytes: new TextEncoder().encode('G28\n'),
+      }),
+    ]);
+    await until('the first upload', () => sim.httpRequests.length > before);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(sim.httpRequests.slice(before)).toEqual(['POST /server/files/upload']);
+    release();
+    await both;
+    expect(sim.files.get('Lone wand.gcode')).not.toBeNull();
+    expect(sim.files.get('Lone repair.gcode')).not.toBeNull();
+  });
+
+  it('two printers take their uploads at the same time', async () => {
+    const plate = await versionOf('Twin wand', Buffer.concat([WAND, Buffer.from('; twin\n')]));
+    const releases = [sim.files.holdUploads(), other.files.holdUploads()];
+    const both = Promise.all([
+      service.ensure(luna, plate.versionId, NEVER),
+      service.ensure(tiger, plate.versionId, NEVER),
+    ]);
+    await until('both uploads', () => sim.files.uploading === 1 && other.files.uploading === 1);
+    for (const release of releases) release();
+    await both;
+  });
+
+  it('a plate file the printer stored with other bytes is sent again', async () => {
+    const { versionId } = await versionOf('Garbled wand', WAND);
+    sim.files.garbleNextUpload();
+    const placed = await service.ensure(luna, versionId, NEVER);
+    expect(sim.files.get(placed.path)).toEqual(new Uint8Array(WAND));
+  });
+
+  describe('a service file the printer stored with other bytes', () => {
+    const bytes = new TextEncoder().encode('; a repair file\nG4 P1000\n');
+    const sha = (data: Uint8Array | null) =>
+      createHash('sha256')
+        .update(data ?? new Uint8Array())
+        .digest('hex');
+    const recorded = async (path: string) =>
+      (await t.printerFiles.forPrinter(luna)).find((record) => record.path === path);
+
+    it('is put again, and recorded once it holds the bytes sent', async () => {
+      sim.files.garbleNextUpload();
+      const placed = await service.putServiceFile(luna, {
+        action: 'repair',
+        name: 'Garbled repair.gcode',
+        bytes,
+      });
+      expect(placed).toBe('upload');
+      expect(sim.files.get('Garbled repair.gcode')).toEqual(bytes);
+      expect((await recorded('Garbled repair.gcode'))?.sha256).toBe(sha(bytes));
+    });
+
+    it('is recorded with the bytes the printer holds when it stays wrong, so the next try replaces it', async () => {
+      const file = { action: 'repair' as const, name: 'Twice garbled repair.gcode', bytes };
+      sim.files.garbleNextUpload();
+      sim.files.garbleNextUpload();
+      await expect(service.putServiceFile(luna, file)).rejects.toMatchObject({ code: 'checksum' });
+      const held = sim.files.get(file.name);
+      expect((await recorded(file.name))?.sha256).toBe(sha(held));
+      expect(await service.putServiceFile(luna, file)).toBe('upload');
+      expect(sim.files.get(file.name)).toEqual(bytes);
+    });
   });
 
   it('a checksum failure is tried again once', async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FarmNotification, NotificationKind } from './hooks.ts';
 import {
   archivePrinter,
+  CLOSING_KINDS,
   type PrinterState,
   settleFarm,
   settlePrinter,
@@ -68,6 +69,14 @@ describe('settlePrinter', () => {
     const finished = notification('print_finished');
     expect(settlePrinter([finished], { ...waiting, plateCleared: true, printing: true })).toEqual([
       { id: finished.id, reason: 'print_started' },
+    ]);
+  });
+
+  it('closes a failed print start once the printer starts a print', () => {
+    const failed = notification('print_start_failed', { reason: 'start_failed' });
+    expect(settlePrinter([failed], waiting)).toEqual([]);
+    expect(settlePrinter([failed], { ...waiting, printing: true })).toEqual([
+      { id: failed.id, reason: 'print_started' },
     ]);
   });
 
@@ -205,13 +214,22 @@ describe('settlePrinter', () => {
   });
 });
 
+describe('CLOSING_KINDS', () => {
+  it('watches failed print starts and waiting uploads', () => {
+    expect(CLOSING_KINDS).toContain('print_start_failed');
+    expect(CLOSING_KINDS).toContain('upload_waiting');
+  });
+});
+
 describe('settleFarm', () => {
   it('closes the hold notifications once no hold is in force', () => {
     const set = notification('clearing_hold_set', { printerId: null, printerName: '' });
     const changed = notification('clearing_hold_changed', { printerId: null, printerName: '' });
     const block = notification('print_block_set', { printerId: null, printerName: '' });
-    expect(settleFarm([set, changed, block], true)).toEqual([]);
-    expect(settleFarm([set, changed, block], false)).toEqual([
+    // A waiting upload closes when the upload is decided, not with the hold.
+    const upload = notification('upload_waiting', { printerId: null, printerName: '' });
+    expect(settleFarm([set, changed, block, upload], true)).toEqual([]);
+    expect(settleFarm([set, changed, block, upload], false)).toEqual([
       { id: set.id, reason: 'hold_ended' },
       { id: changed.id, reason: 'hold_ended' },
     ]);

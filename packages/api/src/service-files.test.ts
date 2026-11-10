@@ -342,6 +342,14 @@ describe('putting the service files on a printer', () => {
     await until('Cleared.gcode again', () => mittens.sim.files.get('Cleared.gcode') !== null);
   });
 
+  it('puts a file that went missing back at the next check, while the printer stays online', async () => {
+    await switchFile(mittens, 'serviceFileCleared', 'on');
+    await until('Cleared.gcode', () => mittens.sim.files.get('Cleared.gcode') !== null);
+    mittens.sim.files.delete('Cleared.gcode');
+    await farm.t.lightSchedule.advance(10 * 60_000);
+    await until('Cleared.gcode again', () => mittens.sim.files.get('Cleared.gcode') !== null);
+  });
+
   it('a file a job holds is taken off after the job', async () => {
     await switchFile(mittens, 'serviceFileCleared', 'on');
     await until('Cleared.gcode', () => mittens.sim.files.get('Cleared.gcode') !== null);

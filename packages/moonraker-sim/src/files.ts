@@ -25,10 +25,13 @@ export class SimFiles {
   inUse: string | null = null;
   /** Every upload received, in order. */
   readonly uploads: SimUpload[] = [];
+  /** How many uploads are in progress now, from their request to their answer. */
+  uploading = 0;
   #files = new Map<string, SimFile>();
   #nextModifiedS = FIRST_MODIFIED_S;
   #failChecksum = 0;
   #failUpload = false;
+  #garble = 0;
   /** Set while uploads wait unread; see `holdUploads`. */
   #held: Promise<void> | null = null;
   /** Set while downloads stop after their start; see `holdDownloads`. */
@@ -125,6 +128,15 @@ export class SimFiles {
     this.#failUpload = true;
   }
 
+  /**
+   * The next upload stores other bytes than it received (the junk of another upload after them) and
+   * answers 201 without checking its checksum, as an old Moonraker that lost its temporary file to a
+   * second upload does; each call adds one.
+   */
+  garbleNextUpload(): void {
+    this.#garble += 1;
+  }
+
   /** Uploads wait unread until the returned function is called, as on a stalled network. */
   holdUploads(): () => void {
     let release = () => {};
@@ -202,6 +214,13 @@ export class SimFiles {
 
   /** Moonraker's `POST /server/files/upload`. */
   async serveUpload(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    // Some printers' Moonraker writes every upload to one temporary file, so an upload that
+    // starts while another is in progress loses that file and answers 500.
+    const overlapping = this.uploading > 0;
+    this.uploading += 1;
+    res.once('close', () => {
+      this.uploading -= 1;
+    });
     await this.#held;
     const fields = new Map<string, string>();
     const chunks: Buffer[] = [];
@@ -225,6 +244,7 @@ export class SimFiles {
         fields,
         Buffer.concat(chunks),
         res,
+        overlapping,
       );
     });
     busboy.on('error', (error: Error) => res.writeHead(400).end(error.message));
@@ -236,6 +256,7 @@ export class SimFiles {
     fields: Map<string, string>,
     bytes: Uint8Array,
     res: ServerResponse,
+    overlapping: boolean,
   ): void {
     const { path, contentLength } = request;
     const checksum = fields.get('checksum') ?? null;
@@ -248,21 +269,32 @@ export class SimFiles {
       res.writeHead(403).end('File is loaded, upload not permitted');
       return;
     }
+    if (overlapping) {
+      res.writeHead(500).end('Upload Write Error: the temporary file is gone');
+      return;
+    }
     if (this.#failUpload) {
       this.#failUpload = false;
       res.writeHead(500).end('The upload broke off');
       return;
     }
-    const failed = this.#failChecksum > 0;
-    this.#failChecksum = Math.max(0, this.#failChecksum - 1);
-    const wrong =
-      checksum !== null && createHash('sha256').update(bytes).digest('hex') !== checksum;
-    if (failed || wrong) {
-      res.writeHead(422).end('File checksum mismatch');
-      return;
+    let stored = bytes;
+    if (this.#garble > 0) {
+      this.#garble -= 1;
+      const junk = new TextEncoder().encode('; the rest of another upload\nG1 X10 Y10 E1\n');
+      stored = Buffer.concat([bytes, junk]);
+    } else {
+      const failed = this.#failChecksum > 0;
+      this.#failChecksum = Math.max(0, this.#failChecksum - 1);
+      const wrong =
+        checksum !== null && createHash('sha256').update(bytes).digest('hex') !== checksum;
+      if (failed || wrong) {
+        res.writeHead(422).end('File checksum mismatch');
+        return;
+      }
     }
     const action = this.#files.has(path) ? 'modify_file' : 'create_file';
-    this.put(path, new Uint8Array(bytes));
+    this.put(path, new Uint8Array(stored));
     res
       .writeHead(201, { 'content-type': 'application/json' })
       .end(JSON.stringify({ item: this.item(path), action }));

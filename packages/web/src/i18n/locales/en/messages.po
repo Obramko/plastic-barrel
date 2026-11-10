@@ -11886,6 +11886,10 @@ msgstr "The file needs {needed}"
 msgid "the file waits to be linked to a plate"
 msgstr "the file waits to be linked to a plate"
 
+#: src/features/notifications/kinds.tsx
+msgid "the file was linked or discarded"
+msgstr "the file was linked or discarded"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not copied."
 msgstr "The file was not copied."

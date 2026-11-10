@@ -600,7 +600,16 @@ class MoonrakerAdapter implements PrinterAdapter {
       throw new PrinterUploadError('unavailable', `The printer answered ${response.status}`);
     }
     // The file is there, so what the printer answered counts even if it can no longer be asked.
-    return answeredGcodeEntry(answer) ?? this.#listedEntry(path);
+    const entry = answeredGcodeEntry(answer) ?? (await this.#listedEntry(path));
+    // A printer that ignores `checksum` can store other bytes and still answer 201, as an old
+    // Moonraker does when a second upload takes its temporary file; the size gives that away.
+    if (entry.sizeBytes !== input.sizeBytes) {
+      throw new PrinterUploadError(
+        'checksum',
+        `The printer stored ${entry.sizeBytes} bytes of ${path}, not ${input.sizeBytes}`,
+      );
+    }
+    return entry;
   }
 
   async bedMesh(): Promise<BedMeshReading | null> {

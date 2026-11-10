@@ -1,5 +1,33 @@
+import { CLOSE_REASONS, type NotificationKind } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import { closedSuffix, doneNote, notificationLine, statusText, text } from './messages.ts';
+
+/** Every kind the server raises; a kind added to the core and missing here fails the typecheck. */
+const EVERY_KIND: Record<NotificationKind, true> = {
+  print_finished: true,
+  print_failed: true,
+  print_cancelled: true,
+  print_paused: true,
+  filament_change_needed: true,
+  needs_check: true,
+  printer_offline: true,
+  printer_online: true,
+  printer_warning: true,
+  catalog_rate_limited: true,
+  clearing_hold_set: true,
+  clearing_hold_changed: true,
+  clearing_hold_ended: true,
+  print_block_set: true,
+  print_block_changed: true,
+  print_block_lifted: true,
+  deadline_at_risk: true,
+  upload_waiting: true,
+  plate_version_added: true,
+  print_start_failed: true,
+  distribution_failed: true,
+  run_needs_details: true,
+  repeat_not_started: true,
+};
 
 const WAITING = {
   uploadId: 'u1',
@@ -14,6 +42,21 @@ const WAITING = {
 };
 
 describe('notificationLine', () => {
+  it.each(['en', 'uk'] as const)('has a text for every kind in %s', (language) => {
+    for (const kind of Object.keys(EVERY_KIND)) {
+      expect(notificationLine(language, kind, 'Tiger'), kind).not.toContain(kind);
+    }
+  });
+
+  it('says a print did not start, and why when the reason is known', () => {
+    expect(notificationLine('en', 'print_start_failed', 'Tiger', 'The printer answered 500')).toBe(
+      'Tiger: the print did not start',
+    );
+    expect(notificationLine('uk', 'print_start_failed', 'Tiger', 'print_writes_off')).toBe(
+      'Tiger: друк не почався: цей сервер не має права писати на принтер',
+    );
+  });
+
   it('names the printers that did not get a version', () => {
     const version = {
       ...WAITING,
@@ -253,21 +296,9 @@ describe('statusText', () => {
 });
 
 describe('closedSuffix', () => {
-  it('says why a notification closed, in both languages', () => {
+  it('says why a notification closed, in both languages, for every reason', () => {
     expect(
-      [
-        'plate_cleared',
-        'print_started',
-        'checked',
-        'online',
-        'warning_cleared',
-        'hold_ended',
-        'resumed',
-        'print_ended',
-        'printer_removed',
-        'printer_archived',
-        'details_entered',
-      ].map((reason) => [closedSuffix('en', reason), closedSuffix('uk', reason)]),
+      CLOSE_REASONS.map((reason) => [closedSuffix('en', reason), closedSuffix('uk', reason)]),
     ).toEqual([
       ['✓ plate cleared', '✓ друк знято'],
       ['✓ a new print started', '✓ почався новий друк'],
@@ -280,6 +311,7 @@ describe('closedSuffix', () => {
       ['✓ printer removed', '✓ принтер вилучено'],
       ['✓ printer archived', '✓ принтер в архіві'],
       ['✓ numbers entered', '✓ числа внесено'],
+      ['✓ file linked or discarded', '✓ файл прив’язано або відкинуто'],
     ]);
   });
 

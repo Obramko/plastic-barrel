@@ -390,6 +390,11 @@ Uploads to printers run at most `printerUploadConcurrency` at a time across the 
 default **[default]**, stream the stored bytes without holding them in memory, and send the SHA-256 as
 Moonraker's `checksum`, so a damaged transfer fails with 422 and is tried again once. **[default]**
 
+One printer takes one upload at a time, whatever the farm allows: a second upload to it waits for the
+first to finish and holds no farm slot while it waits. Service files, distributions and the file of a
+start all queue the same way. Some printers' Moonraker writes every upload to one temporary file, so the
+second of two uploads at once fails with 500; on 2026-11-10 that broke a start. (Changed 2026-11-10.)
+
 The manager never deletes files from printers in M2b (backlog {12.4az}).
 
 ## 4. Print runs
@@ -581,7 +586,11 @@ first, with its allocation (4.1).
    `preheatMin`. Once the bed is within tolerance, release the power slot ({4.4.2}). On timeout switch
    the heaters off, release the slot, end the run as `error` with the reason and mark the printer as
    needing a check ("the bed did not reach 60 °C in 30 min"), so nothing heats it again until a person
-   presses "Checked" (11.1, item 4).
+   presses "Checked" (11.1, item 4). A printer that drops off the link during the wait keeps heating,
+   so the wait goes on for as long as the farm waits before it calls a printer offline
+   (`offlineNotifyMin`, 5 minutes by default; 0 ends the start at once). One that stays away longer
+   ends the run as `error` ("Tiger went away"), and one whose Klipper shuts down ends it at once
+   ("Tiger shut down"). (Changed 2026-11-10: a one-second drop used to end the start.)
 5. Check again that the printer is ready and the file is the one recorded, then send
    `printer.print.start` with the path.
 6. A start whose file names no bed temperature skips steps 3 and 4 and releases its slot once the print
@@ -682,6 +691,10 @@ needs a sign-in, like the rest of the farm. **[default]**
 | `distribution_failed` | printers of a distribution did not get the file; one notification names all that failed together | the person who started it, else people with `files.distribute` |
 
 The person who uploaded a file gets the notification about it too, when there is one.
+
+`upload_waiting` closes once its upload is confirmed or discarded (reason `upload_decided`), and
+`print_start_failed` once that printer starts a print (reason `print_started`); see the notification
+cleanup design, 1.3. (Changed 2026-11-10.)
 
 ## 10. Capabilities
 

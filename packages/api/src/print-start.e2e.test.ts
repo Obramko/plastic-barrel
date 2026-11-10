@@ -298,7 +298,20 @@ describe('the start sequence', () => {
     await farm.t.printStarts.cancel(open?.id ?? '', whiskers);
   });
 
-  it('the printer going offline during pre-heat ends the run error and releases the claim', async () => {
+  it('a short drop of the connection during pre-heat is waited out and the print starts', async () => {
+    const { id, sim } = await farm.addPrinter('Blip');
+    const runId = await farm.t.printStarts.start(request(id));
+    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    sim.dropConnections();
+    await until('Blip away', () => view(id).snapshot.connection !== 'online');
+    await until('Blip back', () => view(id).snapshot.klippy === 'ready');
+    expect((await farm.t.runs.get(runId))?.state).toBe('preheating');
+    sim.tick(1000);
+    await runState(runId, 'printing');
+    expect(await notifications(id)).toEqual([]);
+  });
+
+  it('a printer away for its offline delay during pre-heat ends the run error and releases the claim', async () => {
     const location = await farm.t.locations.default();
     const source = await farm.t.powerSources.create({
       locationId: location.id,
@@ -313,13 +326,35 @@ describe('the start sequence', () => {
     });
     const runId = await farm.t.printStarts.start(request(id));
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
-    sim.dropConnections();
+    sim.setKlippy('disconnected');
+    await until('Felix away', () => view(id).snapshot.klippy !== 'ready');
+    // The farm's offline delay is 5 minutes by default; a minute short of it the start still waits.
+    await farm.t.lightSchedule.advance(4 * 60_000);
+    expect((await farm.t.runs.get(runId))?.state).toBe('preheating');
+    await farm.t.lightSchedule.advance(60_000);
     await runState(runId, 'ended');
-    expect((await farm.t.runs.get(runId))?.outcome).toBe('error');
+    expect(await farm.t.runs.get(runId)).toMatchObject({
+      outcome: 'error',
+      reason: 'Felix went away',
+    });
     await until('the claim to go', () => freed.includes(source.id));
     // The bed still heats to the farm's target when the printer comes back: it is switched off.
+    sim.setKlippy('ready');
     await until('Felix back', () => view(id).snapshot.klippy === 'ready');
     await until('the switch-off', () => sim.sentScripts.at(-1) === BED_OFF);
+  });
+
+  it('a printer that shuts down during pre-heat ends the run at once', async () => {
+    const { id, sim } = await farm.addPrinter('Pepper');
+    const runId = await farm.t.printStarts.start(request(id));
+    await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    sim.setKlippy('shutdown', 'Heater heater_bed not heating at expected rate');
+    await runState(runId, 'ended');
+    expect(await farm.t.runs.get(runId)).toMatchObject({
+      outcome: 'error',
+      reason: 'Pepper shut down',
+    });
+    expect(sim.printStarts).toEqual([]);
   });
 
   it('a printer back without the farm’s targets gets no command', async () => {
@@ -327,9 +362,12 @@ describe('the start sequence', () => {
     const runId = await farm.t.printStarts.start(request(id));
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
     const sent = sim.sentScripts.length;
-    sim.setStatus({ heater_bed: { target: 0 } });
-    sim.dropConnections();
+    sim.setKlippy('disconnected');
+    await until('Patch away', () => view(id).snapshot.klippy !== 'ready');
+    await farm.t.lightSchedule.advance(5 * 60_000);
     await runState(runId, 'ended');
+    sim.setStatus({ heater_bed: { target: 0 } });
+    sim.setKlippy('ready');
     await until('Patch back', () => view(id).snapshot.klippy === 'ready');
     await until('a look at the bed', () => view(id).snapshot.heaters[0]?.target === 0);
     expect(sim.sentScripts).toHaveLength(sent);

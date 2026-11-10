@@ -2647,12 +2647,18 @@ export class FarmRuntime {
   }
 
   /**
-   * Closes the open notifications of one kind about a printer, for the reason given, and tells the
-   * `notificationClosed` listeners. A closing the store fails stays open.
+   * Closes the open notifications of one kind about a printer (null: about the farm) that `matches`
+   * picks, all of them by default, for the reason given, and tells the `notificationClosed`
+   * listeners. A closing the store fails stays open.
    */
-  async closeAbout(kind: NotificationKind, printerId: string, reason: CloseReason): Promise<void> {
+  async closeAbout(
+    kind: NotificationKind,
+    printerId: string | null,
+    reason: CloseReason,
+    matches: (notification: FarmNotification) => boolean = () => true,
+  ): Promise<void> {
     const open = (this.#openNotifications.get(printerId) ?? []).filter(
-      (notification) => notification.kind === kind,
+      (notification) => notification.kind === kind && matches(notification),
     );
     await this.#closeOpen(
       printerId,

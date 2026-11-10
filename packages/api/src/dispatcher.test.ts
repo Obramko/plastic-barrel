@@ -172,14 +172,20 @@ describe('MoonrakerDispatcher', () => {
     await waiting;
   });
 
-  it('waitForBed rejects when the printer goes away', async () => {
+  it('waitForBed rejects when the printer stays away for its offline delay', async () => {
     await dispatcher.openRun(luna, plate, opening());
     await dispatcher.preheat(luna, 60, NEVER);
-    const waiting = expect(dispatcher.waitForBed(luna, 60, NEVER)).rejects.toBeInstanceOf(
-      PrinterAwayError,
-    );
+    let settled = false;
+    const waiting = dispatcher.waitForBed(luna, 60, NEVER).finally(() => {
+      settled = true;
+    });
+    const rejected = expect(waiting).rejects.toBeInstanceOf(PrinterAwayError);
     sim.setKlippy('disconnected');
-    await waiting;
+    await until('Luna away', () => farm.t.farm.view(luna)?.snapshot.klippy !== 'ready');
+    await farm.t.lightSchedule.advance(4 * 60_000);
+    expect(settled).toBe(false);
+    await farm.t.lightSchedule.advance(60_000);
+    await rejected;
     sim.setKlippy('ready');
     await until('Klipper ready', () => farm.t.farm.view(luna)?.snapshot.klippy === 'ready');
   });

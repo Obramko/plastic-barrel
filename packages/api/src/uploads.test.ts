@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { type FarmNotification, markerLine, rectangleBed } from '@plastic-barrel/core';
 import { CatalogRuleError, GCODE_KIND, UploadStateError } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createFarmStore } from './store.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
 import { type ConfirmInput, UploadService } from './uploads.ts';
 
@@ -15,6 +16,7 @@ let mittens: string;
 let catTower: string;
 let kittenMini: string;
 const notifications: FarmNotification[] = [];
+const closed: FarmNotification[] = [];
 const waitingCounts: number[] = [];
 
 function fixture(name: string): Buffer {
@@ -85,6 +87,9 @@ beforeAll(async () => {
   ).id;
   t.hooks.notification.tap('test', (notification) => {
     notifications.push(notification);
+  });
+  t.hooks.notificationClosed.tap('test', (notification) => {
+    closed.push(notification);
   });
   t.hooks.uploadChanged.tap('test', ({ waiting }) => {
     waitingCounts.push(waiting);
@@ -617,6 +622,54 @@ describe('UploadService', () => {
     if (first.kind !== 'waiting' || second.kind !== 'waiting') throw new Error('not waiting');
     expect(second.upload.id).toBe(first.upload.id);
     expect(first.upload.reasons).toEqual(['new_plate', 'unknown_slicer']);
+  });
+
+  describe('the waiting notice closes once the upload is decided', () => {
+    async function waitingNotice(note: string) {
+      notifications.length = 0;
+      const received = await uploads.receive(await store(resliced(WAND, note)), {
+        name: `Decided wand ${note}.gcode`,
+        source: 'api',
+        by: mittens,
+        endpoint: null,
+      });
+      if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+      const notice = notifications.find((n) => n.kind === 'upload_waiting');
+      if (notice === undefined) throw new Error('No notice');
+      return { upload: received.upload, notice };
+    }
+
+    /** Whether the stored notice is still open, and why the farm said it closed. */
+    async function closedAs(id: string) {
+      const open = await t.notifications.open(['upload_waiting']);
+      return {
+        closed: !open.some((n) => n.id === id),
+        reason: closed.find((n) => n.id === id)?.closedReason ?? null,
+      };
+    }
+
+    it('when it is confirmed', async () => {
+      const { upload, notice } = await waitingNotice('confirmed');
+      await uploads.confirm(upload.id, await confirmWand('Decided wand confirmed'), mittens);
+      expect(await closedAs(notice.id)).toEqual({ closed: true, reason: 'upload_decided' });
+    });
+
+    it('a notice read back after a restart still names its upload', async () => {
+      const { upload, notice } = await waitingNotice('restart');
+      const store = createFarmStore({ notifications: t.notifications } as Parameters<
+        typeof createFarmStore
+      >[0]);
+      const open = (await store.openNotifications()).find((n) => n.id === notice.id);
+      expect(open?.upload).toMatchObject({ uploadId: upload.id });
+    });
+
+    it('when it is discarded, and leaves the notices of other uploads open', async () => {
+      const other = await waitingNotice('other');
+      const { upload, notice } = await waitingNotice('discarded');
+      await uploads.discard(upload.id, mittens);
+      expect(await closedAs(notice.id)).toEqual({ closed: true, reason: 'upload_decided' });
+      expect(await closedAs(other.notice.id)).toEqual({ closed: false, reason: null });
+    });
   });
 
   it('discarding releases the file', async () => {

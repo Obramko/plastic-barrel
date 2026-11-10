@@ -125,6 +125,7 @@ export function createFarmStore(deps: {
         reason: stored.reason,
         hold: stored.hold,
         bed: stored.bed,
+        upload: stored.upload,
         recipientIds: stored.recipientIds,
         toGroupChats: stored.toGroupChats,
         toPrivateChats: stored.toPrivateChats,

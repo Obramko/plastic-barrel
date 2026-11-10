@@ -211,6 +211,12 @@ const CLOSED_REASONS = [
   ['printer_removed', 'Tiger', 'the printer was removed', 'принтер вилучено'],
   ['printer_archived', 'Patches', 'the printer was archived', 'принтер в архіві'],
   ['details_entered', 'Whiskers', 'the numbers were entered', 'числа внесено'],
+  [
+    'upload_decided',
+    'Mittens',
+    'the file was linked or discarded',
+    'файл прив’язано або відкинуто',
+  ],
 ] as const;
 
 function closedForEveryReason() {

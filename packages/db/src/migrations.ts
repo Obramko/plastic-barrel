@@ -83,6 +83,7 @@ import * as m0077 from './migrations/0077-service-file-repair.ts';
 import * as m0078 from './migrations/0078-shift-notices.ts';
 import * as m0079 from './migrations/0079-view-permissions.ts';
 import * as m0080 from './migrations/0080-merge-stock-lots.ts';
+import * as m0081 from './migrations/0081-notification-upload-decided.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -176,6 +177,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0078-shift-notices': m0078,
   '0079-view-permissions': m0079,
   '0080-merge-stock-lots': m0080,
+  '0081-notification-upload-decided': m0081,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

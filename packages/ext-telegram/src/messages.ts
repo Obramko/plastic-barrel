@@ -396,6 +396,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     printer_online: (printer) => `${printer}: back online`,
     run_needs_details: (printer) => `${printer}: say how many parts were rejected`,
     repeat_not_started: (printer) => `${printer}: the repeat did not start`,
+    print_start_failed: (printer) => `${printer}: the print did not start`,
   },
   uk: {
     print_finished: (printer) => `${printer}: друк завершено`,
@@ -408,6 +409,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     printer_online: (printer) => `${printer}: знову на зв'язку`,
     run_needs_details: (printer) => `${printer}: вкажіть, скільки деталей у браку`,
     repeat_not_started: (printer) => `${printer}: повтор друку не почався`,
+    print_start_failed: (printer) => `${printer}: друк не почався`,
   },
 };
 
@@ -471,6 +473,14 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     print_block_changed: () => 'A print block was changed.',
     print_block_lifted: () => 'A print block was lifted: prints may start again.',
     deadline_at_risk: () => 'An order may miss its deadline.',
+    // The bot words a hold with its note and end, and a file with its name; these stand in when
+    // the server sends neither.
+    clearing_hold_set: () => 'Clearing on hold. Leave finished prints on the beds.',
+    clearing_hold_changed: () => 'Clearing hold changed.',
+    clearing_hold_ended: () => 'Clearing hold is over. Plates can be cleared again.',
+    upload_waiting: () => 'A file waits to be linked to a plate.',
+    plate_version_added: () => 'A plate got a new version.',
+    distribution_failed: () => 'A plate version did not reach every printer.',
   },
   uk: {
     catalog_rate_limited: (reason) =>
@@ -481,6 +491,12 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     print_block_changed: () => 'Блокування друку змінено.',
     print_block_lifted: () => 'Блокування друку знято: друки знову можуть починатися.',
     deadline_at_risk: () => 'Замовлення може не встигнути до терміну.',
+    clearing_hold_set: () => 'Діє заборона зняття. Готові друки залишайте на столах.',
+    clearing_hold_changed: () => 'Заборону зняття змінено.',
+    clearing_hold_ended: () => 'Заборона зняття закінчилася. Друк знову можна знімати.',
+    upload_waiting: () => 'Файл чекає на прив’язку до плити.',
+    plate_version_added: () => 'Плита отримала нову версію.',
+    distribution_failed: () => 'Версія плити дійшла не до всіх принтерів.',
   },
 };
 
@@ -637,6 +653,13 @@ function repeatLine(language: Language, printer: string, reason: string | null):
   return why === '' ? plain : `${plain}: ${why}`;
 }
 
+/** The line of a print that did not start; a reason that is no known code, such as a printer's error, is left out. */
+function startFailedLine(language: Language, printer: string, reason: string | null): string {
+  const plain = NOTIFICATIONS[language].print_start_failed?.(printer) ?? printer;
+  const why = reason === null ? undefined : REPEAT_REASONS[language][reason];
+  return why === undefined ? plain : `${plain}: ${why}`;
+}
+
 export function notificationLine(
   language: Language,
   kind: string,
@@ -653,6 +676,7 @@ export function notificationLine(
     return `${printer}: ${what}`;
   }
   if (kind === 'repeat_not_started') return repeatLine(language, printer, reason);
+  if (kind === 'print_start_failed') return startFailedLine(language, printer, reason);
   const farm = FARM_NOTIFICATIONS[language][kind];
   if (farm !== undefined) return farm(reason);
   if (kind === 'filament_change_needed' && reason !== null) {
@@ -815,6 +839,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     printer_removed: 'printer removed',
     printer_archived: 'printer archived',
     details_entered: 'numbers entered',
+    upload_decided: 'file linked or discarded',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -828,6 +853,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     printer_removed: 'принтер вилучено',
     printer_archived: 'принтер в архіві',
     details_entered: 'числа внесено',
+    upload_decided: 'файл прив’язано або відкинуто',
   },
 };
 

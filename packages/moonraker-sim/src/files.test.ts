@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { MoonrakerSim } from './sim.ts';
 
@@ -180,6 +180,37 @@ describe('files on the simulated printer', () => {
       extended: true,
     });
     expect(extended).toMatchObject({ files: [{ slicer: 'OrcaSlicer' }] });
+  });
+
+  it('breaks an upload that starts while another is still in progress', async () => {
+    const sim = await startSim();
+    const release = sim.files.holdUploads();
+    const first = upload(sim, { name: 'wand.gcode', bytes: WAND });
+    await vi.waitFor(() => expect(sim.files.uploading).toBe(1));
+    const second = upload(sim, { name: 'mouse.gcode', bytes: WAND });
+    await vi.waitFor(() => expect(sim.files.uploading).toBe(2));
+    release();
+    expect((await first).status).toBe(201);
+    const refused = await second;
+    expect(refused.status).toBe(500);
+    expect(await refused.text()).toContain('Upload Write Error');
+    expect(sim.files.get('mouse.gcode')).toBeNull();
+    expect(sim.files.uploading).toBe(0);
+    expect((await upload(sim, { name: 'mouse.gcode', bytes: WAND })).status).toBe(201);
+  });
+
+  it('a garbled upload stores other bytes and answers as if all were well', async () => {
+    const sim = await startSim();
+    sim.files.garbleNextUpload();
+    const response = await upload(sim, { name: 'wand.gcode', bytes: WAND, checksum: sha256(WAND) });
+    expect(response.status).toBe(201);
+    const stored = sim.files.get('wand.gcode');
+    expect(stored).not.toEqual(WAND);
+    expect(((await response.json()) as { item: { size: number } }).item.size).toBe(
+      stored?.byteLength,
+    );
+    expect((await upload(sim, { name: 'wand.gcode', bytes: WAND })).status).toBe(201);
+    expect(sim.files.get('wand.gcode')).toEqual(WAND);
   });
 
   it('a held download sends its start and waits', async () => {

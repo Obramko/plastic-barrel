@@ -109,6 +109,7 @@ export function useClosedText(): (closedReason: string | null) => string {
     printer_removed: t`the printer was removed`,
     printer_archived: t`the printer was archived`,
     details_entered: t`the numbers were entered`,
+    upload_decided: t`the file was linked or discarded`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];

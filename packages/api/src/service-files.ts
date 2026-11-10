@@ -39,6 +39,11 @@ const TAP = 'service-files';
 
 /** How long a file that a job holds waits before it is put or taken off again. */
 const IN_USE_RETRY_MS = 5_000;
+/**
+ * How often the files on every online printer are checked against the records, so a file a person
+ * deleted or one that came out damaged is put back without waiting for the printer to reconnect.
+ */
+const CHECK_MS = 10 * 60_000;
 
 /** The switch of each service file. */
 const SWITCHES: Record<ServiceAction, SettingKey> = {
@@ -190,6 +195,7 @@ export class ServiceFiles {
   readonly #drawn = new Map<string, Promise<Uint8Array>>();
   readonly #stops: Array<() => void> = [];
   readonly #retries = new Map<string, () => void>();
+  #stopCheck: (() => void) | null = null;
   #stopped = false;
 
   constructor(deps: ServiceFilesDeps) {
@@ -211,7 +217,8 @@ export class ServiceFiles {
 
   /**
    * Reads the records, tells the farm which files are service files, and puts the files on every
-   * printer that is online. It then follows the printers coming online and the settings changing.
+   * printer that is online. It then follows the printers coming online and the settings changing,
+   * and checks every online printer's files every `CHECK_MS`.
    */
   async start(): Promise<void> {
     const { farm, hooks, settings } = this.#deps;
@@ -233,10 +240,21 @@ export class ServiceFiles {
     );
     for (const view of farm.views()) this.#online.set(view.id, isOnline(view));
     this.#syncAll(true);
+    this.#checkLater();
+  }
+
+  /** A forced sync of every online printer every `CHECK_MS`: it reads each root and puts back what is missing or wrong. */
+  #checkLater(): void {
+    if (this.#stopped) return;
+    this.#stopCheck = this.#deps.schedule.after(CHECK_MS, () => {
+      this.#syncAll(true);
+      this.#checkLater();
+    });
   }
 
   async stop(): Promise<void> {
     this.#stopped = true;
+    this.#stopCheck?.();
     for (const stop of this.#stops) stop();
     for (const cancel of this.#retries.values()) cancel();
     this.#retries.clear();

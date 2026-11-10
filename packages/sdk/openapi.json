@@ -106956,7 +106956,8 @@
                               "print_ended",
                               "printer_removed",
                               "printer_archived",
-                              "details_entered"
+                              "details_entered",
+                              "upload_decided"
                             ],
                             "description": "Why it closed, such as `plate_cleared`; null while it is open, and for a reason from a newer core that this server does not know."
                           },
