@@ -26513,7 +26513,7 @@
                       "heating": {
                         "type": "integer",
                         "minimum": 0,
-                        "description": "Units of start cost held now: the sum of the start costs of the printers on this source whose beds draw full power."
+                        "description": "Units of start cost held now: the sum of the start costs of the printers on this source whose beds the manager is heating up and that have not reached their target yet."
                       },
                       "drawing": {
                         "type": "array",

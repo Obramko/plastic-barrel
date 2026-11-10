@@ -30,7 +30,7 @@ priority of the work against the idle time the plate leads to, and against wheth
 to heat the bed now.
 
 {1.4} The scheduler only plans. Nothing starts without a cleared plate (spec 4.1.3), the power budget
-enforces its own limit at run time (spec 4.4.2), and guards can veto any start (spec 4.2.14). The
+enforces its own limit at run time (spec 4.4), and guards can veto any start (spec 4.2.14). The
 scheduler never stops a running print.
 
 ## 2. Inputs and outputs
@@ -486,13 +486,13 @@ deadline.
 
 ## 7. Power budget and staggered starts
 
-{7.1} A printer holds its start cost from the start of pre-heat until its bed stops drawing full power
+{7.1} A printer holds its start cost from the start of its pre-heat until its bed reaches the target
 (spec 4.4.1). For planning, the hold lasts the printer's pre-heat time. A bed measurement holds a slot
 the same way while it heats (bed level 6.4).
 
 {7.2} The earliest slot is the first moment at or after now when the printer's cost fits under the
-source's capacity for the whole pre-heat, counting holds of printers heating outside the scheduler
-(spec 4.4.3) and the slots handed out earlier in the same run.
+source's capacity for the whole pre-heat, counting the farm's heat-ups under way and the slots handed
+out earlier in the same run. Heat the manager did not start is not counted (spec 4.4.3).
 
 {7.3} A staggered start moves the print's end, and with it the visit and the idle time. The scheduler
 plays every candidate forward from the printer's slot, not from now (spec 4.3.12). In section 10 the
@@ -500,7 +500,8 @@ large printers pre-heat ten minutes after the small ones, which is why their pla
 not 21:40.
 
 {7.4} Slots in a plan are a forecast. The power budget still enforces the limit when it is time to heat
-(spec 4.4.2): if a manual print took the slot meanwhile, the printer waits and the next run replans.
+(spec 4.4.1): if a person started a heat-up through the manager meanwhile and it took the slot, the
+printer waits and the next run replans.
 
 ## 8. Spools
 
@@ -787,8 +788,9 @@ between plates while it waits for power.
 runouts that do not happen. That costs a worse choice now and then, never a failed print: the sensor
 still pauses a real runout.
 
-{14.6} Power outside the plan. A manual print heating its bed takes units the plan counted on. The
-budget delays our start (spec 4.4.3) and the next run replans.
+{14.6} Power outside the plan. A start a person sent through the manager takes units the plan counted on.
+The budget delays the planned start (spec 4.4.1) and the next run replans. A print started outside the
+manager takes no units (spec 4.4.3), so the source can carry more than its capacity while it heats.
 
 {14.7} Starvation. A low-priority queue may wait for days behind a large high-priority order. Fair share
 stays out (spec 4.3.10); deadlines are the escape, and the simulation on real history can measure the

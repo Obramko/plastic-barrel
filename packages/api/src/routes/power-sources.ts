@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { drawsFullPower, type FarmRuntime, type PowerSource } from '@plastic-barrel/core';
+import type { FarmRuntime, PowerBudget, PowerSource } from '@plastic-barrel/core';
 import {
   type LocationRepository,
   type PlaceRepository,
@@ -33,7 +33,7 @@ const ListedSource = Type.Object({
     minimum: 0,
     description:
       'Units of start cost held now: the sum of the start costs of the printers on this source ' +
-      'whose beds draw full power.',
+      'whose beds the manager is heating up and that have not reached their target yet.',
   }),
   drawing: Type.Array(Named, {
     description:
@@ -91,6 +91,7 @@ export function powerSourceRoutes(
   app: FastifyInstance,
   deps: {
     farm: FarmRuntime;
+    power: PowerBudget;
     powerSources: PowerSourceRepository;
     locations: LocationRepository;
     places: PlaceRepository;
@@ -122,9 +123,7 @@ export function powerSourceRoutes(
         const drawing = views.filter((view) => view.power?.sourceId === source.id);
         return {
           ...sourceOut(source),
-          heating: drawing
-            .filter((view) => drawsFullPower(view.snapshot))
-            .reduce((sum, view) => sum + (view.power?.cost ?? 0), 0),
+          heating: deps.power.held(source.id),
           drawing: drawing.map((view) => ({ id: view.id, name: view.name })),
           serves: {
             location: locations.some((location) => location.powerSourceId === source.id),
@@ -168,6 +167,7 @@ export function powerSourceRoutes(
         throw error;
       }
       await deps.farm.refreshAll();
+      await deps.farm.announcePowerChanged(created.id);
       return reply.code(201).send(sourceOut(created));
     },
   );
@@ -225,6 +225,7 @@ export function powerSourceRoutes(
         throw error;
       }
       await deps.farm.refreshAll();
+      await deps.farm.announcePowerChanged(request.params.id);
       return reply.code(204).send(null);
     },
   );

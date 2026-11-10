@@ -537,17 +537,24 @@ The scheduler design works this out in its section 9.
 
 ### 4.4 Power budget
 
-{4.4.1} A printer holds its start cost against its power source from the start of pre-heat until the bed
-heaters' draw starts to fall. The signal is the `power` of every bed heater divided by its `max_power`.
-Moonraker sends this value only when it changes, so the manager keeps a time-weighted average and holds
-the last sample between updates. A timeout is the fallback.
+{4.4.1} A printer holds its start cost against its power source only while a heat-up the manager started
+is under way. The manager claims the units before it heats: the pre-heat of a start, or any other heat-up
+it commands, such as a bed measurement. The printer then counts as heating until its bed reaches the
+target, and as not heating from then on. With several beds, the heat-up lasts until every bed it heats
+is within tolerance of its target.
 
-{4.4.2} Units are released only after the new job is confirmed running on that printer. BamDude learned
-this the hard way: stale "finished" states once let 11 beds heat on a farm capped at 2.
+{4.4.2} The units go back as soon as the bed reaches its target; the start sequence waits for that before
+it sends the print (M2b spec 5.7, step 4), and the next start waiting for power goes at once. A heat-up
+that ends early gives its units back too: a start cancelled during pre-heat, a bed that misses its
+target in time, a start the last checks refuse. A start whose file names no bed temperature has no
+heat-up to wait for, so it holds its units until the print is confirmed running.
 
-{4.4.3} Printers heating outside the scheduler (manual mode, external prints, prints started from the
-screen) also count against the budget while they heat. The manager cannot stop them, but it delays its
-own starts. (C3)
+{4.4.3} Heat the manager did not start holds no units: prints started from the printer's screen or by hand,
+manual mode, a heater someone set. The manager does not read bed power or temperatures to guess such
+heat. Some beds hold their temperature in on and off pulses, so their power reading jumps between 0 and
+1 for the whole print; a guess from those readings kept a printing machine holding a unit long after its
+heat-up. Keeping prints started outside the manager within a source is up to the people who start them.
+(C3)
 
 {4.4.4} Printers without a power source have no limit.
 
@@ -1771,7 +1778,8 @@ The designer made these decisions on the owner's behalf. The owner approved all 
 
 {C2} The design target is up to about 50 printers per instance (5.1.3).
 
-{C3} Printers heating outside the scheduler count against the power budget while they heat (4.4.3).
+{C3} Only heat-ups the manager started count against the power budget; heat it did not start holds no
+units (4.4.3). Changed on 10 November 2026: before, printers heating outside the scheduler counted too.
 
 {C4} The designer produces UI mockups with a design MCP and the owner reviews them; M1 builds backend,
 adapter and simulator first (7.8, 11.2).

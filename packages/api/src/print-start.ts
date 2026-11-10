@@ -398,11 +398,15 @@ export class PrinterStarts {
       if (bedTempC !== null) {
         await dispatcher.preheat(printerId, bedTempC, signal, overHeat);
         await this.#waitForBed(printerId, bedTempC, signal);
+        // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
+        open.claim?.release();
+        open.claim = null;
       }
       await this.#lastChecks(request, path);
       signal.throwIfAborted();
       const also = new Set(target.kind === 'file' ? [path] : []);
       await dispatcher.startPath(printerId, path, also, signal, open.halt.signal);
+      // A start without a known bed temperature had no heat-up to wait for; it holds until it prints.
       open.claim?.release();
       open.claim = null;
     } catch (error) {

@@ -4570,7 +4570,7 @@ export interface paths {
                             name: string;
                             /** @description How many units of start cost the printers on this source may hold at once while they heat. */
                             capacity: number;
-                            /** @description Units of start cost held now: the sum of the start costs of the printers on this source whose beds draw full power. */
+                            /** @description Units of start cost held now: the sum of the start costs of the printers on this source whose beds the manager is heating up and that have not reached their target yet. */
                             heating: number;
                             /** @description The printers that draw from the source: their own, through their place or through their location. */
                             drawing: {

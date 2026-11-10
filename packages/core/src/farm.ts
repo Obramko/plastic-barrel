@@ -343,10 +343,7 @@ export interface FarmDeps {
   onHookError?: (error: unknown, tapName: string) => void;
   /** How often a hold and an "on my way" are checked for having run out; 15 s by default. */
   holdCheckMs?: number;
-  /**
-   * Hears every printer snapshot as it arrives, such as the power budget, which counts a bed heating
-   * outside the scheduler against its source (spec 4.4.3).
-   */
+  /** Hears every printer snapshot as it arrives. */
   observeSnapshot?: (printerId: string, snapshot: PrinterSnapshot) => void;
   /**
    * The service files the manager put on a printer, by path under `gcodes` (M2c ruling R9). A job of
@@ -983,8 +980,8 @@ export class FarmRuntime {
   }
 
   /**
-   * Tells the `powerChanged` listeners that a power source got a new capacity. The farm keeps no
-   * capacity itself; whoever plans reads it again when told.
+   * Tells the `powerChanged` listeners that a power source was added, removed or got a new capacity.
+   * The farm keeps no capacity itself; whoever plans reads it again when told.
    */
   async announcePowerChanged(sourceId: string): Promise<void> {
     await callSafely(this.#deps.hooks.powerChanged, { sourceId }, (error, tap) =>

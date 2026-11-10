@@ -47,7 +47,7 @@ export interface OnMyWayChange {
   onMyWay: OnMyWay | null;
 }
 
-/** A power source whose capacity changed (spec 4.4); the plan that counted on the old one is stale. */
+/** A power source that came, went or changed its capacity (spec 4.4); a plan that counted on it is stale. */
 export interface PowerChange {
   sourceId: string;
 }
@@ -341,7 +341,10 @@ export interface FarmHooks {
    * and who is on the way there now, or null.
    */
   onMyWayChanged: AsyncParallelHook<[OnMyWayChange]>;
-  /** The capacity of a power source changed; carries the source. A change of name raises nothing. */
+  /**
+   * A power source was added or removed, or its capacity changed; carries the source. A change of
+   * name raises nothing.
+   */
   powerChanged: AsyncParallelHook<[PowerChange]>;
   /** Units of a power source became free (scheduler spec 3.1 `power_freed`); carries the source. */
   powerFreed: AsyncParallelHook<[PowerChange]>;

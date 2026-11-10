@@ -472,7 +472,7 @@ export interface SchedulerInput {
   /** Spools on hand that a printer could get after a runout (M2a plan R3, R4). */
   spareSpools: SpareSpool[];
   powerSources: PowerSource[];
-  /** Power already held, such as printers heating outside the scheduler (scheduler spec 7.3). */
+  /** Power already held: heat-ups the farm started that are still under way (scheduler spec 7.2). */
   powerHolds: PowerHold[];
   /** Expanded to the replay horizon (I11); people without printers.operate are left out (I13). */
   presence: Presence[];

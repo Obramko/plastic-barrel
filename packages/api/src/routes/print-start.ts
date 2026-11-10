@@ -397,7 +397,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   function powerOf(view: PrinterView) {
     if (view.power === null) return null;
     return {
-      free: deps.power.fits(view.id, deps.clock.now()),
+      free: deps.power.fits(view.id),
       source: view.power.sourceName,
     };
   }

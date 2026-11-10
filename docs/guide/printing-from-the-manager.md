@@ -64,6 +64,9 @@ Two things can hold a start back:
 - **A full power source.** **Start when power is free** lets the printer wait and start by itself. An admin
   can choose **Start now, over the limit**, which is recorded on the print and in the printer's log.
 
+A power source counts only the beds the manager is warming up for a start, and frees each unit as soon
+as that bed reaches its temperature. A print started from the printer's screen takes no units.
+
 ## When a start goes wrong
 
 - **The bed does not heat in time.** After three times the printer's pre-heat time the heaters go off, the

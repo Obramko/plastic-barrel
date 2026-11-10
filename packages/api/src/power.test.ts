@@ -1,5 +1,5 @@
-import { emptySnapshot, type PowerBudget } from '@plastic-barrel/core';
-import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import type { PowerBudget } from '@plastic-barrel/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createFarmPower } from './power.ts';
 import { type PrintFarm, printFarm, until } from './print-test-support.ts';
 
@@ -34,21 +34,22 @@ afterAll(async () => {
 });
 
 describe('the farm’s power budget', () => {
-  it('a bed heating by hand holds the source’s units', async () => {
+  it('a print outside the manager whose bed heats in on and off pulses holds no units', async () => {
     const mittens = await printerOnSource('Mittens', source);
     const socks = await printerOnSource('Socks', source);
     expect(farm.t.farm.view(socks.id)?.power?.cost).toBe(1);
-    mittens.sim.setStatus({ heater_bed: { temperature: 30, target: 60, power: 1 } });
-    await until('the hold', () => power.holds(farm.t.clock.now()).length > 0);
-    expect(power.tryClaim(socks.id, 'preheat', farm.t.clock.now())).toBeNull();
-  });
-
-  it('a snapshot reads only the printer it came from', async () => {
-    const oreo = await printerOnSource('Oreo', source);
-    const views = vi.spyOn(farm.t.farm, 'views');
-    onTestFinished(() => views.mockRestore());
-    power.observe(oreo.id, emptySnapshot('online'));
-    expect(views).not.toHaveBeenCalled();
+    mittens.sim.setStatus({
+      print_stats: { state: 'printing', filename: 'Laser mouse.gcode' },
+      heater_bed: { temperature: 74, target: 75, power: 1 },
+    });
+    await until('the print', () => farm.t.farm.view(mittens.id)?.snapshot.job.state === 'printing');
+    mittens.sim.setStatus({ heater_bed: { temperature: 75.5, target: 75, power: 0 } });
+    mittens.sim.setStatus({ heater_bed: { temperature: 74.5, target: 75, power: 1 } });
+    await until('the pulse', () => farm.t.farm.view(mittens.id)?.snapshot.heaters[0]?.power === 1);
+    expect(power.held(source)).toBe(0);
+    const claim = power.tryClaim(socks.id, 'preheat', farm.t.clock.now());
+    expect(claim).not.toBeNull();
+    claim?.release();
   });
 
   it('a claim is released and powerFreed raised', async () => {

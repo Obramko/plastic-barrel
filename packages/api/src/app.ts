@@ -463,7 +463,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   printBlockRoutes(app, { ...deps, settings, blocks });
   placeRoutes(app, { ...deps, blocks });
   locationRoutes(app, { ...deps, blocks });
-  powerSourceRoutes(app, deps);
+  const onHookError = (error: unknown, tap: string) =>
+    app.log.error({ err: error, tap }, 'hook failed');
+  const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
+  powerSourceRoutes(app, { ...deps, power });
   customerRoutes(app, deps);
   partRoutes(app, deps);
   productRoutes(app, deps);
@@ -490,8 +493,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
     settingsRepository: deps.settings,
   });
-  const onHookError = (error: unknown, tap: string) =>
-    app.log.error({ err: error, tap }, 'hook failed');
   queueRoutes(app, {
     queues: deps.queues,
     printers: deps.printers,
@@ -610,7 +611,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   heatersOff = (printerId) => dispatcher.heatersOff(printerId);
-  const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
   const printStarts = new PrinterStarts({
     ...deps,
     dispatcher,

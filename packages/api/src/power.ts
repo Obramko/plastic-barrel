@@ -17,8 +17,8 @@ export interface FarmPowerDeps {
 }
 
 /**
- * The farm's one power budget (scheduler spec 4.4): it hears every snapshot, reads printers from the
- * farm and reloads its sources when one changes.
+ * The farm's one power budget (spec 4.4): it reads printers from the farm and reloads its sources when
+ * one changes.
  */
 export async function createFarmPower(deps: FarmPowerDeps): Promise<PowerBudget> {
   const { farm, hooks, clock, onHookError } = deps;
@@ -39,7 +39,6 @@ export async function createFarmPower(deps: FarmPowerDeps): Promise<PowerBudget>
       void callSafely(hooks.powerFreed, { sourceId }, onHookError);
     },
   });
-  farm.setSnapshotObserver((printerId, snapshot) => budget.observe(printerId, snapshot));
   hooks.powerChanged.tapPromise('farm-power', async () => {
     sources = await deps.sources.list();
     budget.sourcesChanged();

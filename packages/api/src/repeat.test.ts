@@ -353,10 +353,21 @@ describe('repeating a plate', () => {
     const luna = await farm.addPrinter('Luna', { powerSourceId: source.id });
     await send('PUT', `/api/printers/${luna.id}/filament`, operator, LOADED);
     const runId = await printed(luna);
-    // Another printer's bed heats by hand and holds the socket's only unit.
+    // The farm's own pre-heat on another printer holds the socket's only unit: its bed never warms.
     const heater = await farm.addPrinter('Heater', { powerSourceId: source.id });
-    heater.sim.setStatus({ heater_bed: { temperature: 30, target: 60, power: 1 } });
-    await until('the bed to heat', () => view(heater.id).state === 'heating');
+    heater.sim.setHeatRate('heater_bed', 0);
+    const heating = await farm.t.printStarts.start({
+      printerId: heater.id,
+      target: { kind: 'version', versionId: plate.versionId, lines: [] },
+      slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
+      by: null,
+      power: 'wait',
+      overrideBlock: false,
+    });
+    await until(
+      'the pre-heat',
+      async () => (await farm.t.runs.get(heating))?.state === 'preheating',
+    );
     const cleared = await clearAndRepeat(luna, runId);
     expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['power_busy'] }]);
     expect(await farm.t.runs.open(luna.id)).toBeNull();

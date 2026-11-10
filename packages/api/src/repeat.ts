@@ -155,7 +155,7 @@ export class Repeats {
     reasons.push(...(await this.#checks.versionRefusals(view, version.id)).refusals);
     const now = clock.now();
     if (blocks.schedule.at(printerId, now).blocking.length > 0) reasons.push('print_blocked');
-    if (!power.fits(printerId, now)) reasons.push('power_busy');
+    if (!power.fits(printerId)) reasons.push('power_busy');
 
     // Which spool feeds which tool is a person's word (M2b spec 6.2), so a plate for several tools
     // never repeats in one tap; and a spool the manager does not know cannot be checked.

@@ -28,13 +28,15 @@ async function startOn(id: string): Promise<string> {
   return answer.json().runId;
 }
 
+/** A source of one unit that the farm's own pre-heat on another printer holds: its bed never warms. */
 async function fullSource(name: string): Promise<string> {
   const location = await farm.t.locations.default();
   const source = await farm.t.powerSources.create({ locationId: location.id, name, capacity: 1 });
   await farm.t.farm.announcePowerChanged(source.id);
   const heater = await farm.addPrinter(`${name} heater`, { powerSourceId: source.id });
-  heater.sim.setStatus({ heater_bed: { temperature: 30, target: 60, power: 1 } });
-  await until('the bed to heat', () => farm.t.farm.view(heater.id)?.state === 'heating');
+  heater.sim.setHeatRate('heater_bed', 0);
+  const runId = await startOn(heater.id);
+  await until('the pre-heat', async () => (await farm.t.runs.get(runId))?.state === 'preheating');
   return source.id;
 }
 

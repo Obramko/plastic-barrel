@@ -23,7 +23,7 @@ describe('earliestSlot', () => {
   });
 
   it('does not start a heat-up that would collide with a hold starting later', () => {
-    // Free at 0, but a printer heating outside the scheduler takes the whole source at 5.
+    // Free at 0, but another printer's pre-heat takes the whole source at 5.
     expect(earliestSlot([hold(5, 15, 2)], inverter, 1, at(0), 600)).toEqual(at(15));
   });
 

@@ -43,14 +43,15 @@ async function heatUp(sim: MoonrakerSim, id: string): Promise<void> {
   sim.tick(1000);
 }
 
-/** A source of one unit that a printer heating by hand already holds. */
+/** A source of one unit that the farm's own pre-heat on another printer holds: its bed never warms. */
 async function fullSource(name: string): Promise<{ id: string }> {
   const location = await farm.t.locations.default();
   const source = await farm.t.powerSources.create({ locationId: location.id, name, capacity: 1 });
   await farm.t.farm.announcePowerChanged(source.id);
   const heater = await farm.addPrinter(`${name} heater`, { powerSourceId: source.id });
-  heater.sim.setStatus({ heater_bed: { temperature: 30, target: 60, power: 1 } });
-  await until('the bed to heat', () => view(heater.id).state === 'heating');
+  heater.sim.setHeatRate('heater_bed', 0);
+  const runId = await farm.t.printStarts.start(request(heater.id));
+  await runState(runId, 'preheating');
   return source;
 }
 
@@ -129,7 +130,7 @@ describe('the start sequence', () => {
     expect(owner.sim.files.uploads).toHaveLength(1);
   });
 
-  it('a full power source makes the run wait and it starts on the next power_freed', async () => {
+  it('a full power source makes the run wait; it starts once the other bed reaches its target, before that print is confirmed', async () => {
     const location = await farm.t.locations.default();
     const source = await farm.t.powerSources.create({
       locationId: location.id,
@@ -139,14 +140,56 @@ describe('the start sequence', () => {
     await farm.t.farm.announcePowerChanged(source.id);
     const first = await farm.addPrinter('Tiger', { powerSourceId: source.id });
     const second = await farm.addPrinter('Socks', { powerSourceId: source.id });
+    first.sim.delay('printer.print.start', 2000);
     const firstRun = await farm.t.printStarts.start(request(first.id));
     await runState(firstRun, 'preheating');
     const secondRun = await farm.t.printStarts.start(request(second.id));
     await runState(secondRun, 'waiting_for_power');
     await heatUp(first.sim, first.id);
-    await runState(firstRun, 'printing');
     await runState(secondRun, 'preheating');
+    expect((await farm.t.runs.get(firstRun))?.state).not.toBe('printing');
+    await runState(firstRun, 'printing');
     await farm.t.printStarts.cancel(secondRun, whiskers);
+  });
+
+  it('a source created through the API is known to the power budget at once: a start waits for it', async () => {
+    const location = await farm.t.locations.default();
+    const created = await farm.t.app.inject({
+      method: 'POST',
+      url: '/api/power-sources',
+      cookies: { pb_session: admin },
+      payload: { locationId: location.id, name: 'New socket', capacity: 1 },
+    });
+    expect(created.statusCode).toBe(201);
+    const source = created.json().id;
+    const first = await farm.addPrinter('Pounce', { powerSourceId: source });
+    const second = await farm.addPrinter('Marble', { powerSourceId: source });
+    first.sim.setHeatRate('heater_bed', 0);
+    const firstRun = await farm.t.printStarts.start(request(first.id));
+    await runState(firstRun, 'preheating');
+    const secondRun = await farm.t.printStarts.start(request(second.id));
+    await runState(secondRun, 'waiting_for_power');
+    await farm.t.printStarts.cancel(secondRun, whiskers);
+    await farm.t.printStarts.cancel(firstRun, whiskers);
+  });
+
+  it('the power sources report the units the farm’s pre-heats hold, not a print outside the manager', async () => {
+    const source = await fullSource('Busy socket');
+    const outside = await farm.addPrinter('Biscuit', { powerSourceId: source.id });
+    outside.sim.setStatus({
+      print_stats: { state: 'printing', filename: 'Laser mouse.gcode' },
+      heater_bed: { temperature: 74, target: 75, power: 1 },
+    });
+    await until('the print', () => view(outside.id).snapshot.job.state === 'printing');
+    const listed = await farm.t.app.inject({
+      method: 'GET',
+      url: '/api/power-sources',
+      cookies: { pb_session: admin },
+    });
+    expect(listed.json().find((one: { id: string }) => one.id === source.id)).toMatchObject({
+      capacity: 1,
+      heating: 1,
+    });
   });
 
   it('start now over the budget heats at once and is recorded on the run and in the printer log', async () => {

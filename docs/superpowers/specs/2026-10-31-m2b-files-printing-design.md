@@ -578,12 +578,14 @@ first, with its allocation (4.1).
    to the version's first-layer bed temperature, clamped to each heater's `max_temp`. With several
    slots, the highest first-layer bed temperature among them. **[default]**
 4. Wait until every bed heater is within tolerance, with a timeout of three times the printer's
-   `preheatMin`. On timeout switch the heaters off, release the slot, end the run as `error` with the
-   reason and mark the printer as needing a check ("the bed did not reach 60 °C in 30 min"), so
-   nothing heats it again until a person presses "Checked" (11.1, item 4).
+   `preheatMin`. Once the bed is within tolerance, release the power slot ({4.4.2}). On timeout switch
+   the heaters off, release the slot, end the run as `error` with the reason and mark the printer as
+   needing a check ("the bed did not reach 60 °C in 30 min"), so nothing heats it again until a person
+   presses "Checked" (11.1, item 4).
 5. Check again that the printer is ready and the file is the one recorded, then send
    `printer.print.start` with the path.
-6. Release the power slot once the print is confirmed running ({4.4.2}).
+6. A start whose file names no bed temperature skips steps 3 and 4 and releases its slot once the print
+   is confirmed running ({4.4.2}).
 
 A definite refusal switches off the heaters the farm turned on and ends the run without a latch; an
 unclear outcome leaves the printer held until reconciliation or a person resolves it ({4.2.3}). A
