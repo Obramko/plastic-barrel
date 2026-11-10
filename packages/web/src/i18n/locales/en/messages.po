@@ -3499,6 +3499,10 @@ msgstr "Configuration versions kept per file"
 msgid "connecting"
 msgstr "connecting"
 
+#: src/app/ConnectionBanner.tsx
+msgid "Connecting to the farm…"
+msgstr "Connecting to the farm…"
+
 #: src/app/LiveIndicator.tsx
 msgid "connecting…"
 msgstr "connecting…"

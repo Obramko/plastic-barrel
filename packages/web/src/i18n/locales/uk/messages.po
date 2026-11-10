@@ -3499,6 +3499,10 @@ msgstr "Скільки версій кожного файлу конфігура
 msgid "connecting"
 msgstr "під’єднується"
 
+#: src/app/ConnectionBanner.tsx
+msgid "Connecting to the farm…"
+msgstr "Підключення до ферми…"
+
 #: src/app/LiveIndicator.tsx
 msgid "connecting…"
 msgstr "підключення…"

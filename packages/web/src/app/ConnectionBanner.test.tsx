@@ -79,6 +79,8 @@ describe('ConnectionBanner', () => {
     await settle();
     wait(30_000);
     expect(screen.queryByRole('alert')).toBeNull();
+    // Each page says itself what it loads.
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('says loudly when the connection stays lost, with the time of the last data', async () => {
@@ -103,6 +105,46 @@ describe('ConnectionBanner', () => {
     act(() => setLive({ status: 'live', lastMessageAt: clock.now() }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/ago\)$/)).toBeNull();
+  });
+
+  it('says quietly that it reconnects when the app comes back, instead of the alarm', async () => {
+    // The stream went down while the phone was in a pocket, and the banner went up.
+    show({ status: 'offline', lastMessageAt: LAST });
+    await settle();
+    wait(5000);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    // Back on screen: a new stream is on its way.
+    act(() => setLive({ status: 'connecting', lastMessageAt: LAST }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    wait(1000);
+    expect(screen.getByRole('status')).toHaveTextContent('Connecting to the farm…');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    act(() => setLive({ status: 'live', lastMessageAt: clock.now() }));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('shows nothing when the stream is back within a second', async () => {
+    show({ status: 'live', lastMessageAt: LAST });
+    await settle();
+    act(() => setLive({ status: 'connecting', lastMessageAt: LAST }));
+    wait(900);
+    act(() => setLive({ status: 'live', lastMessageAt: clock.now() }));
+    wait(5000);
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('raises the alarm at once when the reconnect after a return fails', async () => {
+    show({ status: 'live', lastMessageAt: LAST });
+    await settle();
+    act(() => setLive({ status: 'connecting', lastMessageAt: LAST }));
+    wait(5000);
+    // The quiet line already stood for the grace a drop gets.
+    act(() => setLive({ status: 'reconnecting', lastMessageAt: LAST }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No connection to the farm.');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('says it without a time when no data ever came', async () => {

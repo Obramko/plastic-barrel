@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DETAILS_COUNT_KEY, DETAILS_KEY } from '../features/printing/queries.ts';
+import { ORDERS_KEY } from '../features/production/queries.ts';
 import { REPACK_KEY } from '../features/settings/repackQuery.ts';
 import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
 import type { PrinterView, VisitResponse } from './api.ts';
@@ -451,6 +452,154 @@ describe('useEvents', () => {
     act(() => vi.advanceTimersByTime(8000));
     act(() => sockets[4]?.open());
     expect(result.current.status).toBe('live');
+  });
+
+  it('refreshes every answer when the stream comes back, since it missed what changed meanwhile', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(ORDERS_KEY, []);
+    act(() => sockets[0]?.drop());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(queryClient.getQueryState(ORDERS_KEY)?.isInvalidated).toBe(false);
+    act(() => sockets[1]?.open());
+    expect(queryClient.getQueryState(ORDERS_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('gives up an attempt that does not open and tries again', () => {
+    const { result } = mountHook();
+    act(() => vi.advanceTimersByTime(9999));
+    expect(sockets).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(1));
+    expect(sockets[0]?.closed).toBe(true);
+    expect(result.current.status).toBe('reconnecting');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(sockets).toHaveLength(2);
+    // The given-up attempt has no say any more.
+    act(() => sockets[0]?.drop());
+    act(() => sockets[1]?.open());
+    expect(result.current.status).toBe('live');
+  });
+
+  describe('back on screen', () => {
+    let visibility: DocumentVisibilityState;
+
+    beforeEach(() => {
+      visibility = 'visible';
+      vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function setVisibility(state: DocumentVisibilityState) {
+      visibility = state;
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    }
+
+    /** Hides the page for a while, moving the clock and the timers on together. */
+    function away(ms: number) {
+      setVisibility('hidden');
+      act(() => {
+        clock.advance(ms);
+        vi.advanceTimersByTime(ms);
+      });
+      setVisibility('visible');
+    }
+
+    it('opens a new stream at once after the app was away a while, and keeps the data quiet', () => {
+      const { result } = mountHook();
+      act(() => sockets[0]?.open());
+      const last = result.current.lastMessageAt;
+
+      away(10 * 60_000);
+      // The old stream may have died without a word; it is dropped and a new one opens now.
+      expect(sockets[0]?.closed).toBe(true);
+      expect(sockets).toHaveLength(2);
+      expect(result.current).toEqual({ status: 'connecting', lastMessageAt: last });
+
+      // An answer from before the return; an unused one would have been collected while away.
+      queryClient.setQueryData(ORDERS_KEY, []);
+      act(() => sockets[1]?.open());
+      expect(result.current.status).toBe('live');
+      expect(queryClient.getQueryState(ORDERS_KEY)?.isInvalidated).toBe(true);
+    });
+
+    it('keeps a live stream after a short look away', () => {
+      const { result } = mountHook();
+      act(() => sockets[0]?.open());
+      away(5000);
+      expect(sockets).toHaveLength(1);
+      expect(result.current.status).toBe('live');
+    });
+
+    it('does not wait out the backoff of a stream that went down while away', () => {
+      const { result } = mountHook();
+      act(() => sockets[0]?.open());
+      setVisibility('hidden');
+      for (let i = 0; i < 4; i++) {
+        act(() => sockets.at(-1)?.drop());
+        act(() => vi.advanceTimersByTime(backoffMs(i + 1)));
+      }
+      act(() => sockets.at(-1)?.drop());
+      expect(result.current.status).toBe('offline');
+      const before = sockets.length;
+
+      setVisibility('visible');
+      expect(sockets).toHaveLength(before + 1);
+      expect(result.current.status).toBe('connecting');
+      act(() => sockets.at(-1)?.open());
+      expect(result.current.status).toBe('live');
+    });
+
+    it('ignores the old stream once a new one is open', () => {
+      const { result } = mountHook();
+      act(() => sockets[0]?.open());
+      away(60_000);
+      act(() => sockets[1]?.open());
+      act(() => sockets[0]?.drop());
+      expect(result.current.status).toBe('live');
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(sockets).toHaveLength(2);
+    });
+
+    it('keeps retrying quietly for a few seconds before it says the stream is down', () => {
+      const { result } = mountHook();
+      act(() => sockets[0]?.open());
+      away(60_000);
+      act(() => sockets[1]?.drop());
+      expect(result.current.status).toBe('connecting');
+      // The backoff starts over: the next attempt comes a second later.
+      act(() => vi.advanceTimersByTime(1000));
+      expect(sockets).toHaveLength(3);
+      act(() => sockets[2]?.drop());
+      act(() => vi.advanceTimersByTime(3999));
+      expect(result.current.status).toBe('connecting');
+      act(() => vi.advanceTimersByTime(1));
+      expect(result.current.status).toBe('reconnecting');
+    });
+
+    it('reconnects when the browser brings the page back from its cache', () => {
+      const { result } = mountHook();
+      act(() => sockets[0]?.open());
+      const shown = new Event('pageshow');
+      Object.defineProperty(shown, 'persisted', { value: true });
+      act(() => {
+        window.dispatchEvent(shown);
+      });
+      expect(sockets).toHaveLength(2);
+      expect(result.current.status).toBe('connecting');
+    });
+
+    it('stops listening once unmounted', () => {
+      const { unmount } = mountHook();
+      act(() => sockets[0]?.open());
+      unmount();
+      away(60_000);
+      expect(sockets).toHaveLength(1);
+    });
   });
 
   it('closes the stream when unmounted and does not reconnect', () => {

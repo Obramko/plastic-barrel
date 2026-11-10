@@ -1,14 +1,18 @@
 import { ErrorOutline } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNow } from './clock.ts';
 import { useDates } from './dates.ts';
 import { useLive } from './events.ts';
-import { useIsStale } from './LastKnown.tsx';
 
 /** A drop shorter than this says nothing: the stream usually comes back within a second or two. */
 export const BANNER_GRACE_MS = 5000;
+/**
+ * A reconnect after a return that takes longer than this gets a quiet line. A quicker one shows nothing,
+ * so the page does not jump for a moment every time the app comes back.
+ */
+export const QUIET_DELAY_MS = 1000;
 
 /** "less than a minute ago", "12 min ago", "2 h 5 min ago", "5 h ago". */
 function useAgoText(): (ms: number) => string {
@@ -30,23 +34,52 @@ function useAgoText(): (ms: number) => string {
  * A red line at the top of every page while the event stream has been down for a few seconds: what
  * the app shows may be old, and since when. It is announced once when it appears; the age next to it
  * moves on every minute without being read out again. The greyed data under `LastKnown` stays.
+ *
+ * When the app comes back on screen and the stream is being opened again, a quiet line says so instead.
+ * If that reconnect fails, the red line comes at once: the quiet line already stood for its grace.
  */
 export function ConnectionBanner() {
-  const { lastMessageAt } = useLive();
-  const down = useIsStale();
+  const { status, lastMessageAt } = useLive();
+  const down = status === 'reconnecting' || status === 'offline';
+  // Data came before, so this is a reconnect after a return; the first connection says nothing.
+  const returning = status === 'connecting' && lastMessageAt !== null;
   const [shown, setShown] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  /** Whether the stream was reconnecting after a return just before it went down. */
+  const wasReturning = useRef(false);
 
   useEffect(() => {
     if (!down) {
       setShown(false);
       return;
     }
+    if (wasReturning.current) {
+      setShown(true);
+      return;
+    }
     const timer = setTimeout(() => setShown(true), BANNER_GRACE_MS);
     return () => clearTimeout(timer);
   }, [down]);
 
-  if (!down || !shown) return null;
-  return <Banner lastMessageAt={lastMessageAt} />;
+  useEffect(() => {
+    wasReturning.current = returning;
+    if (!returning) {
+      setQuiet(false);
+      return;
+    }
+    const timer = setTimeout(() => setQuiet(true), QUIET_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [returning]);
+
+  if (down && shown) return <Banner lastMessageAt={lastMessageAt} />;
+  if (returning && quiet) {
+    return (
+      <p role="status" className="m-0 text-muted">
+        <Trans>Connecting to the farm…</Trans>
+      </p>
+    );
+  }
+  return null;
 }
 
 function Banner({ lastMessageAt }: { lastMessageAt: Date | null }) {

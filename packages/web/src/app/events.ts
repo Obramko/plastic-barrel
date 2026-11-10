@@ -38,8 +38,9 @@ import { ME_KEY } from './session.ts';
 import { VISIT_FORECAST_KEY, type VisitForecast } from './visits.ts';
 
 /**
- * `connecting`: the first attempt has not opened yet. `live`: the stream is open. `reconnecting`: it
- * dropped a moment ago. `offline`: it stays down.
+ * `connecting`: an attempt is under way and nothing says the stream is down yet: the first one, or the
+ * one made when the app comes back on screen. `live`: the stream is open. `reconnecting`: it dropped a
+ * moment ago. `offline`: it stays down.
  */
 export type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
@@ -129,6 +130,21 @@ const OFFLINE_AFTER = 3;
 const BACKOFF_INITIAL_MS = 1000;
 const BACKOFF_MAX_MS = 30_000;
 /**
+ * An attempt that has not opened by then is given up and counts as a failed one. Without it an attempt
+ * a suspended phone left hanging keeps the stream down until the page is reloaded.
+ */
+const CONNECT_TIMEOUT_MS = 10_000;
+/**
+ * A page hidden at least this long gets a new stream when it comes back: a phone suspends a page in the
+ * background, and its socket can die without a close. A shorter look at another tab keeps a live one.
+ */
+const RESUME_AFTER_HIDDEN_MS = 10_000;
+/**
+ * After the app comes back, the new stream has this long, retries included, before it counts as down.
+ * It is the five seconds the connection banner gives any drop, spent under the quiet line instead.
+ */
+export const RESUME_GRACE_MS = 5000;
+/**
  * While live, the time of the last message reaches the state at most this often; the screen shows
  * minutes, and every state change re-renders the whole signed-in shell.
  */
@@ -200,10 +216,15 @@ export interface UseEventsOptions {
  * notifications_changed and notification_closed messages (someone read or deleted notifications, or
  * the state one was about ended) make `['notifications']` stale, and me_changed (the
  * user's roles or permissions changed) makes everything stale, and light.changed makes the lights of
- * the printers it names stale. Every new connection refetches the
- * printer list, since a printer removed while the stream was down sends nothing. A dropped stream
- * reconnects with backoff and re-checks the session, so an expired one leads back to sign-in. Mount
- * it once, in the signed-in shell.
+ * the printers it names stale. The first connection refetches the printer list, since a printer removed
+ * before it opened sends nothing; every later one makes everything stale, since the messages missed
+ * while the stream was down are gone. A dropped stream reconnects with backoff and re-checks the
+ * session, so an expired one leads back to sign-in.
+ *
+ * When the app comes back on screen after a while away, or from the browser's page cache, the old
+ * stream is dropped and a new one opens at once with the backoff started over. The state says
+ * `connecting` while it does, and turns to `reconnecting` or `offline` only if the stream is not back
+ * within `RESUME_GRACE_MS`. Mount it once, in the signed-in shell.
  */
 export function useEvents(options: UseEventsOptions = {}): LiveState {
   const queryClient = useQueryClient();
@@ -223,19 +244,71 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
   useEffect(() => {
     let socket: EventSocket | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    /** Gives up the attempt in `socket` while it has not opened. */
+    let opening: ReturnType<typeof setTimeout> | null = null;
+    /** Ends the quiet time after a return; set while it runs. */
+    let resuming: ReturnType<typeof setTimeout> | null = null;
     let failures = 0;
+    let opened = false;
     let stopped = false;
+    let hiddenAt: Date | null = document.visibilityState === 'hidden' ? clock.now() : null;
+
+    const downStatus = (): LiveStatus =>
+      failures > OFFLINE_AFTER || navigator.onLine === false ? 'offline' : 'reconnecting';
+
+    const stopOpening = () => {
+      if (opening !== null) clearTimeout(opening);
+      opening = null;
+    };
+
+    const stopResuming = () => {
+      if (resuming !== null) clearTimeout(resuming);
+      resuming = null;
+    };
+
+    /** Lets go of a stream: nothing it does from now on reaches the state. */
+    const forget = (current: EventSocket) => {
+      stopOpening();
+      current.onopen = null;
+      current.onmessage = null;
+      current.onclose = null;
+      current.close(1000, 'Replaced');
+    };
+
+    const fail = () => {
+      socket = null;
+      failures += 1;
+      // After a return the drop is not shown until the quiet time is over, unless the device is offline.
+      if (resuming === null || navigator.onLine === false) {
+        stopResuming();
+        show({ status: downStatus(), lastMessageAt: lastMessageAt.current });
+      }
+      // A refused upgrade looks like any other drop; asking who we are tells an expired session apart.
+      void queryClient.invalidateQueries({ queryKey: ME_KEY });
+      timer = setTimeout(open, backoffMs(failures));
+    };
 
     const open = () => {
       timer = null;
       const current = connect(eventsUrl());
       socket = current;
+      opening = setTimeout(() => {
+        forget(current);
+        fail();
+      }, CONNECT_TIMEOUT_MS);
       current.onopen = () => {
+        stopOpening();
+        stopResuming();
         failures = 0;
         lastMessageAt.current = clock.now();
         show({ status: 'live', lastMessageAt: lastMessageAt.current });
-        void queryClient.invalidateQueries({ queryKey: PRINTERS_KEY });
-        void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+        if (opened) {
+          void queryClient.invalidateQueries();
+        } else {
+          void queryClient.invalidateQueries({ queryKey: PRINTERS_KEY });
+          void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+        }
+        opened = true;
       };
       current.onmessage = (event) => {
         const message = parse(event.data);
@@ -339,16 +412,8 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
       };
       current.onclose = () => {
         if (stopped || socket !== current) return;
-        socket = null;
-        failures += 1;
-        const offline = failures > OFFLINE_AFTER || navigator.onLine === false;
-        show({
-          status: offline ? 'offline' : 'reconnecting',
-          lastMessageAt: lastMessageAt.current,
-        });
-        // A refused upgrade looks like any other drop; asking who we are tells an expired session apart.
-        void queryClient.invalidateQueries({ queryKey: ME_KEY });
-        timer = setTimeout(open, backoffMs(failures));
+        stopOpening();
+        fail();
       };
     };
 
@@ -370,12 +435,49 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
       open();
     };
 
+    /** Back on screen: whatever the stream was doing, a new one opens now. */
+    const resume = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      if (socket !== null) forget(socket);
+      failures = 0;
+      stopResuming();
+      resuming = setTimeout(() => {
+        resuming = null;
+        if (shown.current.status === 'connecting') {
+          show({ status: downStatus(), lastMessageAt: lastMessageAt.current });
+        }
+      }, RESUME_GRACE_MS);
+      show({ status: 'connecting', lastMessageAt: lastMessageAt.current });
+      open();
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt ??= clock.now();
+        return;
+      }
+      const awayMs = hiddenAt === null ? 0 : clock.now().getTime() - hiddenAt.getTime();
+      hiddenAt = null;
+      if (awayMs >= RESUME_AFTER_HIDDEN_MS || shown.current.status !== 'live') resume();
+    };
+
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) resume();
+    };
+
     open();
     window.addEventListener('online', retryNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
     return () => {
       stopped = true;
       window.removeEventListener('online', retryNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
       if (timer !== null) clearTimeout(timer);
+      stopOpening();
+      stopResuming();
       socket?.close(1000, 'Signed out');
     };
   }, []);
