@@ -69,6 +69,9 @@ class StartCancelled extends Error {}
 /** The bed did not reach its temperature in time; the message is the run's reason. */
 class PreheatTimedOut extends Error {}
 
+/** The homing sent while the bed heated failed; the message is the run's reason. */
+class HomingFailed extends Error {}
+
 export interface PrinterStartsDeps {
   farm: FarmRuntime;
   hooks: FarmHooks;
@@ -397,10 +400,12 @@ export class PrinterStarts {
       await this.#claimPower(request, run, open);
       if (bedTempC !== null) {
         await dispatcher.preheat(printerId, bedTempC, signal, overHeat);
-        await this.#waitForBed(printerId, bedTempC, signal);
+        const homing = this.#homeWhileHeating(printerId);
+        await this.#waitForBed(printerId, bedTempC, AbortSignal.any([signal, homing.failed]));
         // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
         open.claim?.release();
         open.claim = null;
+        await homing.done;
       }
       await this.#lastChecks(request, path);
       signal.throwIfAborted();
@@ -448,6 +453,29 @@ export class PrinterStarts {
     await runs.setState(run.id, 'waiting_for_power', clock.now());
     await callSafely(hooks.runChanged, { runId: run.id, printerId }, onHookError);
     open.claim = await power.acquire(printerId, 'preheat', open.control.signal);
+  }
+
+  /**
+   * Step 3: homes the printer while its bed heats, when its settings say so. `failed` aborts with
+   * `HomingFailed` at once, so a failed homing does not wait for the bed; `done` settles with it.
+   */
+  #homeWhileHeating(printerId: string): { failed: AbortSignal; done: Promise<void> } {
+    const { farm, dispatcher } = this.#deps;
+    const failed = new AbortController();
+    if (farm.printerSettings(printerId)?.homeWhileHeating.value !== 'on') {
+      return { failed: failed.signal, done: Promise.resolve() };
+    }
+    const done = dispatcher.home(printerId).catch((error: unknown) => {
+      const failure =
+        error instanceof PrintWritesOffError
+          ? error
+          : new HomingFailed(`homing failed: ${error instanceof Error ? error.message : error}`);
+      failed.abort(failure);
+      throw failure;
+    });
+    // A start that ends for another reason leaves the homing to finish on its own.
+    done.catch(() => {});
+    return { failed: failed.signal, done };
   }
 
   /** Step 4: the bed within tolerance, in at most three times `preheatMin` (spec 11.1, item 4). */
@@ -530,6 +558,9 @@ export class PrinterStarts {
       const reason = this.#reasonOf(error);
       if (error instanceof PreheatTimedOut) {
         await farm.latchNeedsCheck(printerId, 'preheat_timeout');
+      }
+      if (error instanceof HomingFailed) {
+        await farm.latchNeedsCheck(printerId, 'homing_failed');
       }
       await dispatcher.endRun(printerId, 'error', reason);
       await this.#tell(printerId, run.id, reason, by);

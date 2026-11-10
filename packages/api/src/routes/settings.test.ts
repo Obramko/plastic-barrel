@@ -108,6 +108,7 @@ const EFFECTIVE_DEFAULTS = {
   displaySortComputer: 'name:asc',
   displaySortPhone: 'name:asc',
   printerFileNamesUtf8: 'on',
+  homeWhileHeating: 'off',
 };
 
 beforeAll(async () => {

@@ -86,6 +86,7 @@ describe('settings registry', () => {
       deadlineMarginPct: 20,
       preheatMin: 10,
       startMeshMin: 3,
+      homeWhileHeating: 'off',
       startCost: 1,
       dropInMin: 20,
       spoolChangeMinS: 120,
@@ -253,6 +254,13 @@ describe('settings registry', () => {
 
     expect(isValidSetting('hostTemperatureLimitC', 39)).toBe(false);
     expect(isValidSetting('mcuTemperatureLimitC', 150)).toBe(true);
+  });
+
+  it('homing while the bed heats is off until a model, a profile or a printer turns it on', () => {
+    expect(DEFAULT_SETTINGS.homeWhileHeating).toBe('off');
+    expect(SETTINGS.homeWhileHeating.scopes).toEqual(['model', 'profile', 'printer']);
+    expect(isValidSetting('homeWhileHeating', 'on')).toBe(true);
+    expect(isValidSetting('homeWhileHeating', 'yes')).toBe(false);
   });
 
   it('the M2b settings have the spec defaults and levels', () => {
@@ -423,6 +431,7 @@ describe('settings registry', () => {
       'reservationMinSavingMin',
       'preheatMin',
       'startMeshMin',
+      'homeWhileHeating',
       'startCost',
       'lightAuto',
       'lightIdleMin',

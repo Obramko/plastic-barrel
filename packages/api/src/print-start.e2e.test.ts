@@ -55,6 +55,12 @@ async function fullSource(name: string): Promise<{ id: string }> {
   return source;
 }
 
+/** Turns homing while the bed heats on for one printer. */
+async function homeWhileHeating(id: string): Promise<void> {
+  await farm.t.settings.setOverrides('printer', id, { homeWhileHeating: 'on' }, farm.t.clock.now());
+  await farm.t.farm.refresh(id);
+}
+
 async function notifications(printerId: string) {
   return farm.t.database.db
     .selectFrom('notifications')
@@ -84,6 +90,7 @@ describe('the start sequence', () => {
     await heatUp(sim, id);
     await runState(runId, 'printing');
     expect(sim.printStarts).toEqual(['Wand handles x4.gcode']);
+    expect(sim.sentScripts).not.toContain('G28');
     expect(await farm.t.runs.get(runId)).toMatchObject({
       startedBy: whiskers,
       path: 'Wand handles x4.gcode',
@@ -220,6 +227,45 @@ describe('the start sequence', () => {
     expect(view(id).needsCheck).toEqual({ reason: 'preheat_timeout' });
     await until('the notification', async () => (await notifications(id)).length === 1);
     expect((await notifications(id))[0]?.recipient_ids).toEqual([whiskers]);
+    expect(sim.printStarts).toEqual([]);
+  });
+
+  it('a printer set to home while heating homes during the pre-heat, before its bed is warm', async () => {
+    const { id, sim } = await farm.addPrinter('Nutmeg');
+    await homeWhileHeating(id);
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'preheating');
+    await until('the homing', () => sim.sentScripts.includes('G28'));
+    expect(view(id).snapshot.heaters[0]?.temperature).toBeLessThan(59);
+    await heatUp(sim, id);
+    await runState(runId, 'printing');
+    expect(sim.sentScripts.filter((line) => line === 'G28')).toHaveLength(1);
+  });
+
+  it('a printer that is homed already is not homed again', async () => {
+    const { id, sim } = await farm.addPrinter('Paprika');
+    await homeWhileHeating(id);
+    sim.setStatus({ toolhead: { homed_axes: 'xyz' } });
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'preheating');
+    await heatUp(sim, id);
+    await runState(runId, 'printing');
+    expect(sim.sentScripts).not.toContain('G28');
+  });
+
+  it('a homing that fails during the pre-heat ends the start, switches off and latches the printer', async () => {
+    const { id, sim } = await farm.addPrinter('Saffron');
+    await homeWhileHeating(id);
+    sim.failHoming('No trigger on z after full movement');
+    const runId = await farm.t.printStarts.start(request(id));
+    await runState(runId, 'ended');
+    expect(await farm.t.runs.get(runId)).toMatchObject({
+      outcome: 'error',
+      reason: 'homing failed: No trigger on z after full movement',
+    });
+    expect(sim.sentScripts.at(-1)).toBe(BED_OFF);
+    expect(view(id).needsCheck).toEqual({ reason: 'homing_failed' });
+    await until('the notification', async () => (await notifications(id)).length === 1);
     expect(sim.printStarts).toEqual([]);
   });
 

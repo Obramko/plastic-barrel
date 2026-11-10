@@ -1883,6 +1883,10 @@ msgstr "A spool for each tool"
 msgid "A spool that will run out mid-print"
 msgstr "A spool that will run out mid-print"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
+msgstr "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
+
 #: src/features/notifications/kinds.tsx
 msgid "a start is under way"
 msgstr "a start is under way"
@@ -5622,6 +5626,14 @@ msgstr "Hold clearing…"
 msgid "Holds every permission"
 msgstr "Holds every permission"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Home while the bed heats"
+msgstr "Home while the bed heats"
+
+#: src/features/farm/states.tsx
+msgid "Homing failed before a print"
+msgstr "Homing failed before a print"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Host"
 msgstr "Host"
@@ -5934,6 +5946,10 @@ msgstr "included in {includerLabel}"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Inherit"
 msgstr "Inherit"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Inherited: {inheritedHoming}"
+msgstr "Inherited: {inheritedHoming}"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Inherited: {inheritedUtf8}"
@@ -7280,6 +7296,10 @@ msgid "Needs a check: connected for the first time"
 msgstr "Needs a check: connected for the first time"
 
 #: src/features/notifications/kinds.tsx
+msgid "Needs a check: homing failed before a print"
+msgstr "Needs a check: homing failed before a print"
+
+#: src/features/notifications/kinds.tsx
 msgid "Needs a check: the bed did not heat in time"
 msgstr "Needs a check: the bed did not heat in time"
 
@@ -8240,6 +8260,7 @@ msgstr "Of the work still left on the order; it absorbs a printer failing on the
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/texts.ts
 msgid "off"
@@ -8249,6 +8270,7 @@ msgstr "off"
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Off"

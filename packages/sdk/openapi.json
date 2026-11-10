@@ -109967,6 +109967,7 @@
                         "deadlineMarginPct",
                         "preheatMin",
                         "startMeshMin",
+                        "homeWhileHeating",
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
@@ -110310,6 +110311,14 @@
                           "minimum": 0,
                           "maximum": 30,
                           "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                        },
+                        "homeWhileHeating": {
+                          "type": "string",
+                          "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "startCost": {
                           "type": "integer",
@@ -112780,6 +112789,7 @@
                         "deadlineMarginPct",
                         "preheatMin",
                         "startMeshMin",
+                        "homeWhileHeating",
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
@@ -113123,6 +113133,14 @@
                           "minimum": 0,
                           "maximum": 30,
                           "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                        },
+                        "homeWhileHeating": {
+                          "type": "string",
+                          "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "startCost": {
                           "type": "integer",
@@ -115181,6 +115199,7 @@
                         "deadlineMarginPct",
                         "preheatMin",
                         "startMeshMin",
+                        "homeWhileHeating",
                         "startCost",
                         "dropInMin",
                         "fullSpoolG",
@@ -115524,6 +115543,14 @@
                           "minimum": 0,
                           "maximum": 30,
                           "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                        },
+                        "homeWhileHeating": {
+                          "type": "string",
+                          "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "startCost": {
                           "type": "integer",
@@ -116999,6 +117026,7 @@
                     "reservationMinSavingMin",
                     "preheatMin",
                     "startMeshMin",
+                    "homeWhileHeating",
                     "startCost",
                     "lightAuto",
                     "lightIdleMin",
@@ -118932,6 +118960,110 @@
                         }
                       },
                       "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                    },
+                    "homeWhileHeating": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "startCost": {
                       "type": "object",
@@ -121233,6 +121365,18 @@
                     "maximum": 30,
                     "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies."
                   },
+                  "homeWhileHeating": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "startCost": {
                     "type": [
                       "integer",
@@ -121481,6 +121625,7 @@
                     "reservationMinSavingMin",
                     "preheatMin",
                     "startMeshMin",
+                    "homeWhileHeating",
                     "startCost",
                     "lightAuto",
                     "lightIdleMin",
@@ -123414,6 +123559,110 @@
                         }
                       },
                       "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                    },
+                    "homeWhileHeating": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "startCost": {
                       "type": "object",
@@ -125778,6 +126027,7 @@
                     "bedCommand",
                     "preheatMin",
                     "startMeshMin",
+                    "homeWhileHeating",
                     "startCost",
                     "lightAuto",
                     "lightIdleMin",
@@ -126734,6 +126984,66 @@
                         }
                       },
                       "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                    },
+                    "homeWhileHeating": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "startCost": {
                       "type": "object",
@@ -128208,6 +128518,18 @@
                     "maximum": 30,
                     "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies."
                   },
+                  "homeWhileHeating": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "startCost": {
                     "type": [
                       "integer",
@@ -128453,6 +128775,7 @@
                     "bedCommand",
                     "preheatMin",
                     "startMeshMin",
+                    "homeWhileHeating",
                     "startCost",
                     "lightAuto",
                     "lightIdleMin",
@@ -129409,6 +129732,66 @@
                         }
                       },
                       "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                    },
+                    "homeWhileHeating": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "startCost": {
                       "type": "object",
@@ -130977,6 +131360,7 @@
                     "bedCommand",
                     "preheatMin",
                     "startMeshMin",
+                    "homeWhileHeating",
                     "startCost",
                     "lightAuto",
                     "lightIdleMin",
@@ -132283,6 +132667,88 @@
                         }
                       },
                       "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                    },
+                    "homeWhileHeating": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "startCost": {
                       "type": "object",
@@ -134144,6 +134610,18 @@
                     "maximum": 30,
                     "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies."
                   },
+                  "homeWhileHeating": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "startCost": {
                     "type": [
                       "integer",
@@ -134389,6 +134867,7 @@
                     "bedCommand",
                     "preheatMin",
                     "startMeshMin",
+                    "homeWhileHeating",
                     "startCost",
                     "lightAuto",
                     "lightIdleMin",
@@ -135695,6 +136174,88 @@
                         }
                       },
                       "description": "How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less."
+                    },
+                    "homeWhileHeating": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`)."
                     },
                     "startCost": {
                       "type": "object",

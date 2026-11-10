@@ -322,6 +322,17 @@ export class MoonrakerDispatcher implements Dispatcher {
     await this.#switchOff(printerId, false);
   }
 
+  /**
+   * Homes the printer unless it is homed already (M2b spec 5.7, step 3); rejects with the printer's
+   * message when the homing fails.
+   */
+  async home(printerId: string): Promise<void> {
+    const adapter = await this.#writer(printerId);
+    if (adapter.home === undefined)
+      throw new Error('This printer cannot be homed from the manager');
+    await adapter.home();
+  }
+
   /** Switches off every heater of the printer, whoever set it, as a person asked. */
   async everyHeaterOff(printerId: string): Promise<void> {
     const adapter = await this.#writer(printerId);

@@ -24,7 +24,7 @@ const INHERITED = 'inherited';
 /** The value a model, a profile or a printer uses while its own field is empty, and where it comes from. */
 export type InheritedValues = Pick<
   OwnInherited,
-  NumberKey | 'printerFileNamesUtf8' | 'printerPathPrefix' | 'cameraAccess'
+  NumberKey | 'homeWhileHeating' | 'printerFileNamesUtf8' | 'printerPathPrefix' | 'cameraAccess'
 >;
 
 export interface OwnSettingsFieldsProps {
@@ -85,6 +85,7 @@ export function OwnSettingsFields({
   );
   const inheritedUtf8 =
     inherited.printerFileNamesUtf8.value === 'off' ? t`off, the manager transliterates` : t`on`;
+  const inheritedHoming = inherited.homeWhileHeating.value === 'on' ? t`on` : t`off`;
   const minute = [t`A minute more`, t`A minute less`] as const;
   const degree = [t`A degree more`, t`A degree less`] as const;
   return (
@@ -94,6 +95,27 @@ export function OwnSettingsFields({
       {field('leftOnWarnMin', texts.leftOnLabel, ...minute)}
       {field('preheatMin', t`Bed pre-heat time (minutes)`, ...minute)}
       {field('startMeshMin', t`Start mesh time (minutes)`, ...minute)}
+      <Select
+        label={t`Home while the bed heats`}
+        layout="stacked"
+        value={values.homeWhileHeating ?? INHERITED}
+        onChange={(value) =>
+          onChange({
+            ...values,
+            homeWhileHeating: value === INHERITED ? null : (value as 'on' | 'off'),
+          })
+        }
+        options={[
+          {
+            id: INHERITED,
+            label: t`Inherited: ${inheritedHoming}`,
+          },
+          { id: 'on', label: t`On` },
+          { id: 'off', label: t`Off` },
+        ]}
+        description={t`A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check.`}
+        labelAside={<SettingLevels setting="homeWhileHeating" editing={level} />}
+      />
       <FieldGroup
         legend={t`Temperature limits`}
         description={t`A warning appears when the printer’s computer or its control board gets hotter than this.`}

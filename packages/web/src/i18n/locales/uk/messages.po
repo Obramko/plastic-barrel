@@ -1883,6 +1883,10 @@ msgstr "Котушка на кожен інструмент"
 msgid "A spool that will run out mid-print"
 msgstr "Котушка, якої не вистачить на весь друк"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
+msgstr "Під час старту принтер паркує осі (G28), поки гріється стіл. Вмикайте лише там, де стартовий G-код принтера пропускає паркування, якщо осі вже запарковані. Якщо паркування не вдалося, старт завершується, і принтер потребує перевірки."
+
 #: src/features/notifications/kinds.tsx
 msgid "a start is under way"
 msgstr "старт уже триває"
@@ -5622,6 +5626,14 @@ msgstr "Заборонити зняття…"
 msgid "Holds every permission"
 msgstr "Має всі дозволи"
 
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Home while the bed heats"
+msgstr "Паркувати осі, поки гріється стіл"
+
+#: src/features/farm/states.tsx
+msgid "Homing failed before a print"
+msgstr "Паркування осей перед друком не вдалося"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Host"
 msgstr "Хост"
@@ -5934,6 +5946,10 @@ msgstr "входить у «{includerLabel}»"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Inherit"
 msgstr "Успадкувати"
+
+#: src/features/settings/OwnSettingsFields.tsx
+msgid "Inherited: {inheritedHoming}"
+msgstr "Успадковано: {inheritedHoming}"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Inherited: {inheritedUtf8}"
@@ -7280,6 +7296,10 @@ msgid "Needs a check: connected for the first time"
 msgstr "Потрібна перевірка: перше підключення"
 
 #: src/features/notifications/kinds.tsx
+msgid "Needs a check: homing failed before a print"
+msgstr "Потрібна перевірка: паркування осей перед друком не вдалося"
+
+#: src/features/notifications/kinds.tsx
 msgid "Needs a check: the bed did not heat in time"
 msgstr "Потрібна перевірка: стіл не нагрівся вчасно"
 
@@ -8240,6 +8260,7 @@ msgstr "Від роботи, що лишилась у замовленні; по
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/texts.ts
 msgid "off"
@@ -8249,6 +8270,7 @@ msgstr "вимкнено"
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Off"

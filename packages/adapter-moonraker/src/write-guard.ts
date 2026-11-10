@@ -12,6 +12,8 @@ export type GcodeStep =
   | { kind: 'heaters_off' }
   /** Switches the stepper motors off. */
   | { kind: 'motors_off' }
+  /** Homes every axis; Klipper answers once the printer is homed. */
+  | { kind: 'home' }
   /**
    * Sets a Klipper `output_pin` or `pwm_tool` the printer listed, from 0 (off) to 1 (full); a pin
    * without PWM takes only 0 or 1.
@@ -39,6 +41,8 @@ export function stepLine(step: GcodeStep): string {
       return 'TURN_OFF_HEATERS';
     case 'motors_off':
       return 'M84';
+    case 'home':
+      return 'G28';
     case 'set_pin':
       return `SET_PIN PIN=${step.pin} VALUE=${lightNumber(step.value)}`;
     case 'set_led':
@@ -82,8 +86,8 @@ export interface GuardedPrinter {
  */
 export interface WriteGuard {
   /**
-   * Every line must be the line of a typed step, for a heater, a pin, an LED or a macro the printer
-   * listed, within its limits.
+   * Every line must be the line of a typed step: a heater, a pin, an LED or a macro the printer
+   * listed, within its limits, or one of the fixed lines (heaters off, motors off, homing).
    */
   gcode(lines: string[], printer: GuardedPrinter): void;
   /**
@@ -120,7 +124,7 @@ export interface WriteGuard {
 }
 
 const HEATER_LINE = /^SET_HEATER_TEMPERATURE HEATER=([A-Za-z0-9_]+) TARGET=(\d+(?:\.\d+)?)$/;
-const FIXED_LINES: ReadonlySet<string> = new Set(['TURN_OFF_HEATERS', 'M84']);
+const FIXED_LINES: ReadonlySet<string> = new Set(['TURN_OFF_HEATERS', 'M84', 'G28']);
 const NUMBER = '(\\d+(?:\\.\\d+)?)';
 const NAME = '([A-Za-z0-9_]+)';
 const PIN_LINE = new RegExp(`^SET_PIN PIN=${NAME} VALUE=${NUMBER}$`);

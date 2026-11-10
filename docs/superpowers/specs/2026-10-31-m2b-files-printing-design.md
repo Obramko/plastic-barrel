@@ -581,7 +581,14 @@ first, with its allocation (4.1).
 2. Claim the power slot, or wait for one, unless overridden (5.6).
 3. Pre-heat the bed on the farm's side ({4.2.2}): every bed heater, or one when the printer is set so,
    to the version's first-layer bed temperature, clamped to each heater's `max_temp`. With several
-   slots, the highest first-layer bed temperature among them. **[default]**
+   slots, the highest first-layer bed temperature among them. **[default]** On a printer with
+   `homeWhileHeating` on, send `G28` right after the bed targets, unless the printer reports every axis
+   homed, so the homing runs while the bed heats. The print's own start G-code must skip a homing that
+   is done already; the setting is for printers whose start G-code does. A homing that fails ends the
+   start at once: the heaters go off, the run ends as `error` with "homing failed: " and the printer's
+   message, and the printer needs a check (`homing_failed`), as on a pre-heat timeout. A cancel during
+   the homing takes effect when it returns, since Klipper cannot stop a `G28` short of an emergency
+   stop.
 4. Wait until every bed heater is within tolerance, with a timeout of three times the printer's
    `preheatMin`. Once the bed is within tolerance, release the power slot ({4.4.2}). On timeout switch
    the heaters off, release the slot, end the run as `error` with the reason and mark the printer as
@@ -591,10 +598,10 @@ first, with its allocation (4.1).
    (`offlineNotifyMin`, 5 minutes by default; 0 ends the start at once). One that stays away longer
    ends the run as `error` ("Tiger went away"), and one whose Klipper shuts down ends it at once
    ("Tiger shut down"). (Changed 2026-11-10: a one-second drop used to end the start.)
-5. Check again that the printer is ready and the file is the one recorded, then send
-   `printer.print.start` with the path.
-6. A start whose file names no bed temperature skips steps 3 and 4 and releases its slot once the print
-   is confirmed running ({4.4.2}).
+5. Wait for the homing of step 3 to finish. Check again that the printer is ready and the file is the
+   one recorded, then send `printer.print.start` with the path.
+6. A start whose file names no bed temperature skips steps 3 and 4, homing included, and releases its
+   slot once the print is confirmed running ({4.4.2}).
 
 A definite refusal switches off the heaters the farm turned on and ends the run without a latch; an
 unclear outcome leaves the printer held until reconciliation or a person resolves it ({4.2.3}). A
@@ -659,6 +666,7 @@ tool or per multi-material lane, and the scheduler's use of them, are backlog it
 | `filesAutoDistribute` | farm | off | A new version goes to every printer of its profile, as if someone pressed "Distribute to printers" (3.3). |
 | `printerPathTemplate` | farm | `{customer}/{plate} v{version}` | Where a version's file goes under the printer's `gcodes` root, with the tokens of 3.1. **[default]** |
 | `printerFileNamesUtf8` | model, profile, printer | on | The printer takes UTF-8 in file names. Off: the manager transliterates the path to ASCII (3.1). **[default]** |
+| `homeWhileHeating` | model, profile, printer | off | A start homes the printer (`G28`) while its bed heats (5.7, step 3). Only for printers whose start G-code skips a homing that is done already. Added on 10 November 2026. |
 | `printerPathPrefix` | farm, model, profile, printer | empty | Folders in front of every path the template gives, under the printer's `gcodes` root (3.1). **[default]** |
 | `sharedFolderName` | farm | "Shared" | What `{customer}` and `{product}` become when a plate belongs to several or none (3.1). **[default]** |
 | `printerUploadConcurrency` | farm | 2 | How many files go to printers at the same time (3.3). **[default]** |

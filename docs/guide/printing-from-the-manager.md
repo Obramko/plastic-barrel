@@ -67,10 +67,19 @@ Two things can hold a start back:
 A power source counts only the beds the manager is warming up for a start, and frees each unit as soon
 as that bed reaches its temperature. A print started from the printer's screen takes no units.
 
+## Home while the bed heats
+
+A printer model, a profile or a printer can turn on **Home while the bed heats** in its own settings.
+A start then homes the printer (`G28`) as soon as the bed starts heating, so the print's own start
+G-code finds it homed. Turn it on only where that start G-code skips homing when the printer is homed
+already; otherwise the printer homes twice and gains nothing.
+
 ## When a start goes wrong
 
 - **The bed does not heat in time.** After three times the printer's pre-heat time the heaters go off, the
   run ends with the reason, and the printer needs a check before anything heats it again.
+- **Homing fails while the bed heats.** This happens only on printers with **Home while the bed heats**
+  on. The heaters go off, the run ends with the printer's message, and the printer needs a check.
 - **The printer refuses the start.** The heaters go off and the run ends with the reason. The printer does
   not need a check.
 - **The manager does not know whether it started.** The page shows "We do not know whether Luna started".

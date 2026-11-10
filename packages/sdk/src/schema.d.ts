@@ -18667,6 +18667,11 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /**
+                                 * @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                homeWhileHeating: "on" | "off";
                                 /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                                 startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
@@ -19724,6 +19729,11 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /**
+                                 * @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                homeWhileHeating: "on" | "off";
                                 /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                                 startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
@@ -20591,6 +20601,11 @@ export interface paths {
                                 preheatMin: number;
                                 /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. */
                                 startMeshMin: number;
+                                /**
+                                 * @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).
+                                 * @enum {string}
+                                 */
+                                homeWhileHeating: "on" | "off";
                                 /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                                 startCost: number;
                                 /** @description How many minutes a drop-in lasts when the person does not say. */
@@ -21290,6 +21305,24 @@ export interface paths {
                                 profile: number | null;
                                 printer: number | null;
                             };
+                            /** @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            homeWhileHeating: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
                                 /** @description What applies to the printer. */
@@ -21673,6 +21706,11 @@ export interface paths {
                         preheatMin?: number | null;
                         /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
                         startMeshMin?: number | null;
+                        /**
+                         * @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        homeWhileHeating?: "on" | "off" | null;
                         /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         startCost?: number | null;
                         /**
@@ -22036,6 +22074,24 @@ export interface paths {
                                 model: number | null;
                                 profile: number | null;
                                 printer: number | null;
+                            };
+                            /** @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            homeWhileHeating: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
@@ -22606,6 +22662,22 @@ export interface paths {
                                 farm: number;
                                 model: number | null;
                             };
+                            /** @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            homeWhileHeating: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
                                 /** @description What applies. */
@@ -22941,6 +23013,11 @@ export interface paths {
                         preheatMin?: number | null;
                         /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
                         startMeshMin?: number | null;
+                        /**
+                         * @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        homeWhileHeating?: "on" | "off" | null;
                         /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         startCost?: number | null;
                         /**
@@ -23224,6 +23301,22 @@ export interface paths {
                                 /** @description The farm value, or the default. */
                                 farm: number;
                                 model: number | null;
+                            };
+                            /** @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            homeWhileHeating: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
@@ -23774,6 +23867,23 @@ export interface paths {
                                 model: number | null;
                                 profile: number | null;
                             };
+                            /** @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            homeWhileHeating: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {
                                 /** @description What applies to the profile. */
@@ -24128,6 +24238,11 @@ export interface paths {
                         preheatMin?: number | null;
                         /** @description How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less. Null clears the override, so the next level up applies. */
                         startMeshMin?: number | null;
+                        /**
+                         * @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        homeWhileHeating?: "on" | "off" | null;
                         /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         startCost?: number | null;
                         /**
@@ -24430,6 +24545,23 @@ export interface paths {
                                 farm: number;
                                 model: number | null;
                                 profile: number | null;
+                            };
+                            /** @description Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`). */
+                            homeWhileHeating: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
                             };
                             /** @description Units of its power source’s capacity a printer holds while its bed heats; a big printer may take 2. A model, a profile or a printer may have its own value. */
                             startCost: {

@@ -152,7 +152,9 @@ export type NeedsCheckReason =
   | 'restart'
   | 'reconnected'
   /** The bed did not reach the farm's target within three times `preheatMin` (M2b spec 5.7). */
-  | 'preheat_timeout';
+  | 'preheat_timeout'
+  /** The homing a start sent while the bed heated failed (M2b spec 5.7, step 3). */
+  | 'homing_failed';
 
 /**
  * Why the manager could not see the printer before its first snapshot online: the manager started

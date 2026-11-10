@@ -368,6 +368,7 @@ export function bedLevels(
 export const TIMING_DEFAULTS = {
   preheatMin: 10,
   startMeshMin: 3,
+  homeWhileHeating: 'off',
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   startCost: 1,

@@ -123,6 +123,7 @@ export function useCheckReason(): (reason: string) => string {
     restart: t`The server restarted`,
     reconnected: t`Back after a lost connection`,
     preheat_timeout: t`The bed did not heat in time`,
+    homing_failed: t`Homing failed before a print`,
   };
   return (reason) => reasons[reason] ?? reason;
 }

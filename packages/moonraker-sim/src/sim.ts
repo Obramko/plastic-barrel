@@ -434,7 +434,7 @@ function defaultObjects(): ObjectState {
     },
     virtual_sdcard: { progress: 0, is_active: false, file_position: 0, file_size: 0 },
     display_status: { progress: 0, message: null },
-    toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0] },
+    toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0], homed_axes: '' },
     stepper_enable: steppersEnabled(false),
     exclude_object: excludeObjectState(),
     heater_bed: { temperature: 22, target: 0, power: 0 },
@@ -542,6 +542,8 @@ export class MoonrakerSim {
   /** False for a printer whose Moonraker has no `history` component. */
   #hasHistory = true;
   #nextPrintStartFails: 'refuse' | 'silent' | null = null;
+  /** What `G28` answers with instead of homing; null homes. */
+  #homingFailure: string | null = null;
 
   readonly #server: Server;
   readonly #wss: WebSocketServer;
@@ -708,6 +710,11 @@ export class MoonrakerSim {
    */
   failNextPrintStart(kind: 'refuse' | 'silent'): void {
     this.#nextPrintStartFails = kind;
+  }
+
+  /** Every `G28` from now on fails with Klipper's `message`, as a homing with a loose endstop does. */
+  failHoming(message: string): void {
+    this.#homingFailure = message;
   }
 
   #endJob(job: SimJob, status: SimJobStatus): void {
@@ -1609,6 +1616,11 @@ export class MoonrakerSim {
     }
     if (command === 'SET_HEATER_TEMPERATURE') {
       this.#setHeater(args.HEATER ?? '', Number(args.TARGET));
+      return;
+    }
+    if (command === 'G28') {
+      if (this.#homingFailure !== null) throw new RpcError(400, this.#homingFailure);
+      this.#applyStatus({ toolhead: { homed_axes: 'xyz' }, stepper_enable: steppersEnabled(true) });
       return;
     }
     if (command === 'TURN_OFF_HEATERS') {

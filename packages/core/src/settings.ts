@@ -236,6 +236,12 @@ export interface Settings {
   preheatMin: number;
   /** How many minutes the printer's own bed mesh takes at the start of a print (scheduler spec 12.1). */
   startMeshMin: number;
+  /**
+   * Whether a start homes the printer (`G28`) while its bed heats, so the print's own start G-code
+   * finds it homed (spec 5.7 of M2b, step 3). Only for printers whose start G-code skips a homing
+   * that is done already.
+   */
+  homeWhileHeating: OnOff;
   /** How many minutes a drop-in lasts when the person does not say (scheduler spec 4.2). */
   dropInMin: number;
   /** The shortest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
@@ -406,6 +412,7 @@ export type PrinterSettingKey =
   | 'reservationMinSavingMin'
   | 'preheatMin'
   | 'startMeshMin'
+  | 'homeWhileHeating'
   | 'startCost'
   | 'lightAuto'
   | 'lightIdleMin'
@@ -744,6 +751,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'integer', minimum: 0, maximum: 30 },
     default: 3,
     scopes: CATALOG,
+  },
+  homeWhileHeating: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
+    scopes: ['model', 'profile', 'printer'],
   },
   startCost: {
     type: { kind: 'integer', minimum: 1, maximum: 100 },

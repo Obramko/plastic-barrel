@@ -21,11 +21,13 @@ describe('the write guard', () => {
       stepLine({ kind: 'set_heater', heater: 'heater_bed', targetC: 60 }),
       stepLine({ kind: 'heaters_off' }),
       stepLine({ kind: 'motors_off' }),
+      stepLine({ kind: 'home' }),
     ];
     expect(lines).toEqual([
       'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60',
       'TURN_OFF_HEATERS',
       'M84',
+      'G28',
     ]);
     expect(() => guard.gcode(lines, tiger)).not.toThrow();
   });
@@ -36,7 +38,8 @@ describe('the write guard', () => {
     ['RESTART'],
     ['FIRMWARE_RESTART'],
     ['SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60\nSAVE_CONFIG'],
-    ['G28'],
+    ['G28 Z'],
+    ['G1 Z5'],
     ['set_heater_temperature heater=heater_bed target=60'],
   ])('the guard refuses %j inside printer.gcode.script', (line) => {
     expect(() => guard.gcode([line], tiger)).toThrow(WriteRefusedError);

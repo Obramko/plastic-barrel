@@ -417,6 +417,26 @@ describe('printer settings', () => {
     await waitFor(() => expect(cooling).toHaveValue(''));
   });
 
+  it('turns homing while the bed heats on for the printer', async () => {
+    const fetch = serve(manager);
+    renderSettings(fetch);
+    await openSection('Own settings');
+    const user = userEvent.setup();
+    const own = await screen.findByRole('form', { name: 'Own settings' });
+    const field = within(own).getByRole('button', { name: /Home while the bed heats/ });
+    expect(field).toHaveTextContent('Inherited: off');
+    await user.click(field);
+    await user.click(screen.getByRole('option', { name: 'On' }));
+    await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/printers/${luna.id}/settings`,
+        body: { homeWhileHeating: 'on' },
+      }),
+    );
+  });
+
   it('asks before leaving with an own setting not saved', async () => {
     renderSettings(serve(manager));
     await openSection('Own settings');

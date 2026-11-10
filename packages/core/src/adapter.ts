@@ -225,6 +225,12 @@ export interface PrinterAdapter {
   setBedTargets?(targets: Array<{ heater: string; targetC: number }>): Promise<void>;
   /** Switches every heater off, through the write guard. Optional, like `gcodeDirectory`. */
   heatersOff?(): Promise<void>;
+  /**
+   * Homes every axis unless the printer reports them all homed, through the write guard; resolves
+   * once it is homed. Rejects with the printer's message when the homing fails. Optional, like
+   * `gcodeDirectory`.
+   */
+  home?(): Promise<void>;
   /** Takes a paused job on, as Resume on the printer's screen does. */
   resumePrint?(): Promise<void>;
   /**

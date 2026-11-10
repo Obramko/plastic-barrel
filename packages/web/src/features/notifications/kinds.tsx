@@ -289,6 +289,7 @@ export function useNotificationText(): (
     restart: t`Needs a check: the server restarted`,
     reconnected: t`Needs a check: back after a lost connection`,
     preheat_timeout: t`Needs a check: the bed did not heat in time`,
+    homing_failed: t`Needs a check: homing failed before a print`,
   };
   const warnings: Record<string, string> = {
     host_under_voltage: t`Low voltage on the host board`,

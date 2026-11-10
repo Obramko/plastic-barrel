@@ -665,6 +665,13 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'heaters_off' }]);
   }
 
+  async home(): Promise<void> {
+    const objects = { toolhead: ['homed_axes'] };
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    if (record(status.toolhead).homed_axes === 'xyz') return;
+    await this.#runSteps([{ kind: 'home' }]);
+  }
+
   async resumePrint(): Promise<void> {
     this.#guard.rpc('printer.print.resume', {});
     if (this.#rpc === null) throw new RpcError(-1, 'Not connected');

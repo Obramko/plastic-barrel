@@ -425,6 +425,12 @@ const FARM_FIELDS = {
     description:
       'How many minutes the printer’s own bed mesh at the start of a print takes, which the slicer’s estimate leaves out. Added to every plate’s duration. A conservative value the printer is guaranteed to stay within, never less.',
   },
+  homeWhileHeating: {
+    type: 'string',
+    enum: choices('homeWhileHeating'),
+    description:
+      'Whether a start homes the printer (`G28`) while its bed heats: `on` or `off`. Only for a printer whose start G-code skips a homing that is done already. A homing that fails ends the start and the printer needs a check. Set on a printer model, a printer profile or a printer; the farm has no value (`printer_only_setting`).',
+  },
   startCost: {
     type: 'integer',
     ...bounds('startCost'),
@@ -747,6 +753,7 @@ const AllSettings = Type.Object({
   deadlineMarginPct: field('deadlineMarginPct'),
   preheatMin: field('preheatMin'),
   startMeshMin: field('startMeshMin'),
+  homeWhileHeating: field('homeWhileHeating'),
   startCost: field('startCost'),
   dropInMin: field('dropInMin'),
   fullSpoolG: field('fullSpoolG'),
@@ -839,6 +846,7 @@ const FARM_ONLY = [
   'deadlineMarginPct',
   'preheatMin',
   'startMeshMin',
+  'homeWhileHeating',
   'startCost',
   'dropInMin',
   'fullSpoolG',
@@ -882,7 +890,10 @@ const PERSONAL = [
   'displaySortPhone',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a printer model, a profile or a printer has; the farm has no value for them. */
-const PRINTER_ONLY = ['printerFileNamesUtf8'] as const satisfies readonly SettingKey[];
+const PRINTER_ONLY = [
+  'printerFileNamesUtf8',
+  'homeWhileHeating',
+] as const satisfies readonly SettingKey[];
 /** Settings the farm layer has no value for. */
 const NOT_FARM = [...PERSONAL, ...PRINTER_ONLY] as const;
 const FarmSettings = Type.Omit(AllSettings, NOT_FARM);
@@ -940,6 +951,7 @@ const AllChanges = Type.Object({
   deadlineMarginPct: nullable('deadlineMarginPct'),
   preheatMin: nullable('preheatMin'),
   startMeshMin: nullable('startMeshMin'),
+  homeWhileHeating: nullable('homeWhileHeating'),
   startCost: nullable('startCost'),
   dropInMin: nullable('dropInMin'),
   fullSpoolG: nullable('fullSpoolG'),
