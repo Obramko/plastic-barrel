@@ -6,6 +6,7 @@ import {
   Folder,
   Grid,
   List,
+  Repeat,
   Search,
   WarningAlt,
 } from '@carbon/icons-react';
@@ -13,7 +14,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Input, Label, SearchField } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -40,12 +41,17 @@ import {
   searchPlates,
   sortChoices,
 } from './plateGroups.ts';
-import { type PlateChoice, printerPlatesQuery } from './queries.ts';
+import { type PlateChoice, printerPlatesQuery, printerRunsQuery } from './queries.ts';
 import { useRefusalText } from './refusals.ts';
+import { lastPrinted, runPlate } from './runPlate.ts';
+import { useRunResult, useRunTime } from './runText.ts';
+import type { PlateTarget } from './StartDialog.tsx';
 import { useHeatingText } from './StrayHeat.tsx';
 import { useStrayHeat } from './useOpenRuns.ts';
 
 const VIEW_KEY = 'pb.platePickerView';
+/** The runs read for the last print: the History tab's, so both share one read. */
+const LAST_RUNS = 10;
 
 function storedView(): 'list' | 'cards' {
   try {
@@ -62,10 +68,12 @@ export interface PlatePickerProps {
   onPickPlate: (plateId: string) => void;
   onPrintOnce: (file: { path: string; sizeBytes: number; modifiedAt: string }) => void;
   onLinked: (versionId: string) => void;
+  /** Prints the plate this printer printed last again, through the start dialog. */
+  onRepeat: (target: PlateTarget) => void;
   onClose: () => void;
 }
 
-/** A version's thumbnail, or an empty frame for a file without one. */
+/** A version's thumbnail, or an empty frame for a file without one or a picture that fails. */
 export function PlatePicture({
   url,
   className = 'size-11',
@@ -73,13 +81,14 @@ export function PlatePicture({
   url: string | null;
   className?: string;
 }) {
+  const [failed, setFailed] = useState<string | null>(null);
   const frame = `${className} shrink-0 rounded-control border border-rule bg-surface`;
-  return url === null ? (
+  return url === null || failed === url ? (
     <span aria-hidden="true" className={`${frame} flex items-center justify-center text-faint`}>
       <Document size={20} />
     </span>
   ) : (
-    <img src={url} alt="" className={`${frame} object-contain`} />
+    <img src={url} alt="" className={`${frame} object-contain`} onError={() => setFailed(url)} />
   );
 }
 
@@ -224,6 +233,52 @@ function PlateCard({
   );
 }
 
+/**
+ * The plate this printer printed last, offered again above the search: one press opens the start
+ * dialog with that version, so a repeat is always looked at before it starts.
+ */
+function LastPrint({
+  printerId,
+  onRepeat,
+}: {
+  printerId: string;
+  onRepeat: (target: PlateTarget) => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const result = useRunResult();
+  const runTime = useRunTime();
+  const headingId = useId();
+  const runs = useQuery(printerRunsQuery(api, printerId, LAST_RUNS)).data ?? [];
+  const run = lastPrinted(runs);
+  const target = run === undefined ? null : runPlate(run);
+  if (run === undefined || target === null) return null;
+  const { plateName, versionNumber } = target;
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="flex items-center gap-3 border-rule border-b pb-3"
+    >
+      <PlatePicture url={target.thumbnailUrl ?? null} className="size-14" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3 id={headingId} className="m-0 font-medium text-meta text-muted">
+          <Trans>Last print here</Trans>
+        </h3>
+        <span className="[overflow-wrap:anywhere] font-medium">
+          {t`${plateName}, version ${versionNumber}`}
+        </span>
+        <span className="text-muted">
+          {runTime(run)} · {result(run)}
+        </span>
+      </span>
+      <Button className="shrink-0" onPress={() => onRepeat(target)}>
+        <Repeat size={16} aria-hidden="true" />
+        <Trans>Repeat</Trans>
+      </Button>
+    </section>
+  );
+}
+
 /** "Print" on a printer's page: one list of plates, grouped, filtered and sorted (F89). */
 export function PlatePicker({
   printer,
@@ -231,6 +286,7 @@ export function PlatePicker({
   onPickPlate,
   onPrintOnce,
   onLinked,
+  onRepeat,
   onClose,
 }: PlatePickerProps) {
   const { t } = useLingui();
@@ -605,6 +661,7 @@ export function PlatePicker({
           </>
         ) : (
           <>
+            <LastPrint printerId={printer.id} onRepeat={onRepeat} />
             <div className="-mx-4 desk:-mx-6 sticky top-0 z-10 flex flex-col gap-2 border-rule border-b bg-surface px-4 pb-3 desk:px-6">
               <SearchField
                 aria-label={t`Plate, part, product or file`}

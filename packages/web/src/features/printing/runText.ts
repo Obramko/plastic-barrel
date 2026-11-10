@@ -1,7 +1,34 @@
 import { useLingui } from '@lingui/react/macro';
+import { useDates } from '../../app/dates.ts';
 import type { PrintRun } from './queries.ts';
 
 const BED_TIMEOUT = /^the bed did not reach (\d+) °C in (\d+) min$/;
+
+/** How a run ended, or that it is under way: "Finished". */
+export function useRunResult(): (run: PrintRun) => string {
+  const { t } = useLingui();
+  return (run) => {
+    if (run.outcome === 'complete') return t`Finished`;
+    if (run.outcome === 'cancelled') return t`Cancelled`;
+    if (run.outcome === 'error') {
+      return run.reachedAt.printing === undefined ? t`Did not start` : t`Failed`;
+    }
+    return t`Under way`;
+  };
+}
+
+/** When a run was created: "10 Nov, 14:20". */
+export function useRunTime(): (run: PrintRun) => string {
+  const dates = useDates();
+  return (run) =>
+    dates.format(new Date(run.createdAt), {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+}
 
 /** Why a run ended, in the person's language; a printer's own words stay as they came. */
 export function useRunReason(): (reason: string) => string {

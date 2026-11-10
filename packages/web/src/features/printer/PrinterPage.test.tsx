@@ -566,6 +566,59 @@ describe('printer page', () => {
     expect(prints).toHaveTextContent('Laser mice, version 2');
   });
 
+  describe('a print in the History tab', () => {
+    const finished = printRun({
+      state: 'ended',
+      outcome: 'complete',
+      reachedAt: { uploading: '2026-10-26T22:40:00.000Z', printing: '2026-10-26T22:42:00.000Z' },
+    });
+    const once = printRun({
+      id: 'run-2',
+      versionId: null,
+      plate: null,
+      path: 'calibration-cube.gcode',
+      state: 'ended',
+      outcome: 'error',
+    });
+
+    function openHistory(user: Me) {
+      const history = createMemoryHistory({
+        initialEntries: [`/printers/${luna.id}?tab=history`],
+      });
+      render(
+        <App
+          fetch={serve(user, luna, [], { history: [finished, once] })}
+          clock={clock}
+          history={history}
+        />,
+      );
+    }
+
+    it('shows the plate’s picture, and an empty frame for a print with no plate', async () => {
+      openHistory(operator);
+      const prints = await screen.findByRole('region', { name: 'Prints from the manager' });
+      const [plate, file] = await within(prints).findAllByRole('listitem');
+      expect(plate?.querySelector('img')?.getAttribute('src')).toBe(
+        '/api/plate-versions/version-1/files/thumbnail',
+      );
+      expect(file?.querySelector('img')).toBeNull();
+      expect(within(prints).queryByRole('button', { name: /^Repeat/ })).toBeNull();
+    });
+
+    it('Repeat opens the start dialog with that plate, only for a print with one', async () => {
+      const starter = me({ permissions: [...operator.permissions, 'prints.start'] });
+      openHistory(starter);
+      const user = userEvent.setup();
+      const prints = await screen.findByRole('region', { name: 'Prints from the manager' });
+      const repeats = await within(prints).findAllByRole('button', { name: /^Repeat/ });
+      expect(repeats).toHaveLength(1);
+      await user.click(repeats[0] as HTMLElement);
+      expect(
+        await screen.findByRole('heading', { name: 'Print Laser mice on Luna' }),
+      ).toBeInTheDocument();
+    });
+  });
+
   it('shows a viewer the printer without controls or the address', async () => {
     const fetch = serve(viewer, { ...luna, needsCheck: { reason: 'print_cancelled' } });
     renderPrinter(fetch);

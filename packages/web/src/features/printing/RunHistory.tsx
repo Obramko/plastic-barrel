@@ -1,10 +1,9 @@
-import { ChevronRight, Link as LinkIcon, MisuseOutline } from '@carbon/icons-react';
+import { ChevronRight, Link as LinkIcon, MisuseOutline, Repeat } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi } from '../../app/api.ts';
-import { useDates } from '../../app/dates.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
@@ -12,54 +11,90 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
 import { DetailsMark } from './NeedsDetails.tsx';
+import { PlatePicture } from './PlatePicker.tsx';
+import { PrintFlow } from './PrintFlow.tsx';
 import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
 import { usePartNames } from './RejectsDialog.tsx';
-import { useLineText, useRunReason } from './runText.ts';
+import { runPlate } from './runPlate.ts';
+import { useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
 
 const SHOWN = 10;
 
-function useResult(): (run: PrintRun) => string {
-  const { t } = useLingui();
-  return (run) => {
-    if (run.outcome === 'complete') return t`Finished`;
-    if (run.outcome === 'cancelled') return t`Cancelled`;
-    if (run.outcome === 'error') {
-      return run.reachedAt.printing === undefined ? t`Did not start` : t`Failed`;
-    }
-    return t`Under way`;
-  };
+/**
+ * Where the parts of a row sit on a printer's History tab, which leads with the plate's picture and
+ * offers Repeat. On a phone Repeat stands beside the name, away from the buttons under the row, and
+ * the lines below take its width; at the desk it heads the column of buttons. Elsewhere the parts
+ * flow in their columns.
+ */
+const PLACES = {
+  list: {
+    picture: '',
+    name: '',
+    result: '',
+    lines: '',
+    repeat: '',
+    buttons: 'flex flex-col items-stretch gap-2',
+  },
+  printer: {
+    picture: 'col-start-1 row-span-3 row-start-1 desk:row-span-2',
+    name: 'col-start-2 row-start-1 desk:row-span-2',
+    result:
+      'col-start-2 -col-end-1 row-start-2 desk:col-start-3 desk:col-end-auto desk:row-span-2 desk:row-start-1',
+    lines:
+      'col-start-2 -col-end-1 row-start-3 desk:col-start-4 desk:col-end-auto desk:row-span-2 desk:row-start-1',
+    repeat: 'col-start-3 row-start-1 desk:col-start-5',
+    buttons:
+      'col-span-full row-start-4 mt-1.5 flex flex-col gap-2 desk:col-span-1 desk:col-start-5 desk:mt-0',
+  },
+};
+
+/** The columns of a row: by whether it is on a printer's page, has Repeat and has buttons. */
+function rowColumns(onPrinter: boolean, repeat: boolean, buttons: boolean): string {
+  if (!onPrinter) {
+    return buttons
+      ? 'gap-x-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_13.5rem]'
+      : 'gap-x-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]';
+  }
+  const phone = repeat
+    ? 'grid-cols-[3.5rem_minmax(0,1fr)_auto]'
+    : 'grid-cols-[3.5rem_minmax(0,1fr)]';
+  const desk = buttons
+    ? 'desk:grid-cols-[3.5rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_13.5rem]'
+    : 'desk:grid-cols-[3.5rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]';
+  return `gap-x-3 desk:gap-x-4 desk:gap-y-2 ${phone} ${desk}`;
 }
 
-/** One run in a list. `batchId` keeps to what the run gives that batch; `printer` names the printer. */
+/**
+ * One run in a list. `batchId` keeps to what the run gives that batch; `showPrinter` names the
+ * printer; `onPrinter` is a printer's History tab, with the plate's picture and Repeat.
+ */
 function RunRow({
   run,
   batchId,
   showPrinter,
+  onPrinter,
 }: {
   run: PrintRun;
   batchId?: string;
   showPrinter: boolean;
+  onPrinter: boolean;
 }) {
   const { t } = useLingui();
-  const dates = useDates();
   const reasonText = useRunReason();
   const lineText = useLineText();
-  const result = useResult();
+  const result = useRunResult();
+  const runTime = useRunTime();
   const partName = usePartNames(run);
   const me = useMe().data;
   const decide = me != null && can(me, 'prints.reject');
+  const canStart = me != null && can(me, 'prints.start');
   const [changing, setChanging] = useState(false);
   const [binding, setBinding] = useState(false);
+  const [repeating, setRepeating] = useState(false);
   const name = run.path?.slice(run.path.lastIndexOf('/') + 1) ?? '';
   const plateName = run.plate?.name ?? '';
   const versionNumber = run.plate?.versionNumber ?? 0;
-  const when = dates.format(new Date(run.createdAt), {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
+  const when = runTime(run);
   const who = run.startedByName;
   const printerName = run.printerName;
   const lines = run.allocation.filter((line) => batchId === undefined || line.batchId === batchId);
@@ -67,25 +102,36 @@ function RunRow({
   const rejected = Object.entries(run.rejects).filter(([, count]) => count > 0);
   const what =
     run.plate === null ? t`${name}, no plate` : t`${plateName}, version ${versionNumber}`;
+  const target = runPlate(run);
+  const { printerId } = run;
+  const repeat = onPrinter && canStart && target !== null && printerId !== null;
+  const binds = decide && canBind(run);
+  const changes = decide && canChangeRejects(run);
+  const places = onPrinter ? PLACES.printer : PLACES.list;
+  // A column of buttons on a computer for anyone who may press one, so the rows line up.
+  const buttonColumn = decide || (onPrinter && canStart);
   return (
     <li
-      className={`grid gap-x-4 gap-y-0.5 border-rule border-t py-2 first:border-t-0 ${decide ? 'desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_13.5rem]' : 'desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]'}`}
+      className={`grid gap-y-0.5 border-rule border-t py-2 first:border-t-0 ${rowColumns(onPrinter, repeat, buttonColumn)}`}
     >
-      <span className="flex min-w-0 flex-col">
+      {onPrinter && (
+        <PlatePicture url={target?.thumbnailUrl ?? null} className={`size-14 ${places.picture}`} />
+      )}
+      <span className={`flex min-w-0 flex-col ${places.name}`}>
         <span className="[overflow-wrap:anywhere] font-medium">
           {showPrinter ? run.printerName : what}
         </span>
         {showPrinter && <span className="[overflow-wrap:anywhere] text-sm">{what}</span>}
         <span className="text-muted text-sm">{who === null ? when : t`${when}, ${who}`}</span>
       </span>
-      <span className="flex min-w-0 flex-col">
+      <span className={`flex min-w-0 flex-col ${places.result}`}>
         <span>{result(run)}</span>
         {run.reason !== null && run.outcome !== 'complete' && (
           <span className="text-muted text-sm">{reasonText(run.reason)}</span>
         )}
         <DetailsMark run={run} />
       </span>
-      <span className="flex min-w-0 flex-col text-muted text-sm">
+      <span className={`flex min-w-0 flex-col text-muted text-sm ${places.lines}`}>
         {lines.map((line) => (
           <span key={`${line.partId}-${line.batchId}`}>{lineText(line)}</span>
         ))}
@@ -112,41 +158,60 @@ function RunRow({
           </span>
         )}
       </span>
-      {decide && canBind(run) && (
-        <span className="flex items-start desk:justify-end">
+      {repeat && (
+        <span className={`flex items-start ${places.repeat}`}>
           <Button
-            className="w-full"
-            aria-label={t`Bind to a plate: ${name}, ${when}`}
-            onPress={() => setBinding(true)}
+            className="desk:w-full"
+            aria-label={t`Repeat ${what}, ${when}`}
+            onPress={() => setRepeating(true)}
           >
-            <LinkIcon size={16} aria-hidden="true" />
-            <Trans>Bind to a plate</Trans>
+            <Repeat size={16} aria-hidden="true" />
+            <Trans>Repeat</Trans>
           </Button>
         </span>
       )}
-      {decide && canChangeRejects(run) && (
-        <span className="flex items-start desk:justify-end">
-          <Button
-            className="w-full"
-            aria-label={
-              run.details === 'needs_details'
-                ? t`Enter rejects of ${printerName}, ${when}`
+      {(binds || changes) && (
+        <span className={`${places.buttons} ${repeat ? 'desk:row-start-2' : 'desk:row-start-1'}`}>
+          {binds && (
+            <Button
+              className="w-full"
+              aria-label={t`Bind to a plate: ${name}, ${when}`}
+              onPress={() => setBinding(true)}
+            >
+              <LinkIcon size={16} aria-hidden="true" />
+              <Trans>Bind to a plate</Trans>
+            </Button>
+          )}
+          {changes && (
+            <Button
+              className="w-full"
+              aria-label={
+                run.details === 'needs_details'
+                  ? t`Enter rejects of ${printerName}, ${when}`
+                  : run.details === 'check_rejects'
+                    ? t`Check rejects of ${printerName}, ${when}`
+                    : t`Rejects of ${printerName}, ${when}`
+              }
+              onPress={() => setChanging(true)}
+            >
+              {run.details === 'needs_details'
+                ? t`Enter rejects`
                 : run.details === 'check_rejects'
-                  ? t`Check rejects of ${printerName}, ${when}`
-                  : t`Rejects of ${printerName}, ${when}`
-            }
-            onPress={() => setChanging(true)}
-          >
-            {run.details === 'needs_details'
-              ? t`Enter rejects`
-              : run.details === 'check_rejects'
-                ? t`Check rejects`
-                : t`Rejects`}
-          </Button>
+                  ? t`Check rejects`
+                  : t`Rejects`}
+            </Button>
+          )}
         </span>
       )}
       {changing && <ChangeRejectsDialog run={run} onClose={() => setChanging(false)} />}
       {binding && <BindRunDialog run={run} onClose={() => setBinding(false)} />}
+      {repeating && target !== null && printerId !== null && (
+        <PrintFlow
+          printerId={printerId}
+          startWithPlate={target}
+          onClose={() => setRepeating(false)}
+        />
+      )}
     </li>
   );
 }
@@ -155,10 +220,12 @@ function RunRows({
   runs,
   batchId,
   showPrinter = false,
+  onPrinter = false,
 }: {
   runs: PrintRun[];
   batchId?: string;
   showPrinter?: boolean;
+  onPrinter?: boolean;
 }) {
   return (
     <ul className="m-0 flex list-none flex-col p-0">
@@ -167,6 +234,7 @@ function RunRows({
           key={run.id}
           run={run}
           showPrinter={showPrinter}
+          onPrinter={onPrinter}
           {...(batchId === undefined ? {} : { batchId })}
         />
       ))}
@@ -174,7 +242,7 @@ function RunRows({
   );
 }
 
-/** "Prints from the manager": the printer's last runs (decision 9). */
+/** "Prints from the manager": the printer's last runs (decision 9), each with Repeat. */
 export function RunHistory({ printerId }: { printerId: string }) {
   const { t } = useLingui();
   const api = useApi();
@@ -182,7 +250,7 @@ export function RunHistory({ printerId }: { printerId: string }) {
   if (runs.length === 0) return null;
   return (
     <Section title={t`Prints from the manager`}>
-      <RunRows runs={runs} />
+      <RunRows runs={runs} onPrinter />
     </Section>
   );
 }

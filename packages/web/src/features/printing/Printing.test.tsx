@@ -3,7 +3,14 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fakeFetch, me, pressWhenEnabled, printer, TEST_NOW } from '../../test/fixtures.ts';
+import {
+  fakeFetch,
+  me,
+  pressWhenEnabled,
+  printer,
+  printRun,
+  TEST_NOW,
+} from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { PrintFlow, type PrintFlowProps } from './PrintFlow.tsx';
 import { PrintOnPrinter } from './PrintOnPrinter.tsx';
@@ -44,6 +51,8 @@ const linked = { ...choice, plateName: 'Bell', versionId: LINKED, onPrinter: fal
 
 /** The `orderId` of each start preview read. */
 const previewOrders: Array<string | null> = [];
+/** The `versionId` of each start preview read. */
+const previewVersions: Array<string | null> = [];
 
 const PICKER = { needs: [], visits: [], customers: [], withoutPlates: [], elsewhere: [] };
 
@@ -112,6 +121,7 @@ function open(
     view?: Parameters<typeof printer>[0];
     refused?: Record<string, unknown>[];
     plates?: Record<string, unknown>;
+    runs?: ReturnType<typeof printRun>[];
   } = {},
 ) {
   let view = printer({ id: LUNA, name: 'Luna', ...options.view });
@@ -139,6 +149,7 @@ function open(
     }
     if (path === `/api/printers/${LUNA}/start-preview`) {
       previewOrders.push(query.get('orderId'));
+      previewVersions.push(query.get('versionId'));
       return {
         status: 200,
         body:
@@ -160,7 +171,7 @@ function open(
       return { status: 202, body: { runId: 'run-1' } };
     }
     if (path === `/api/printers/${LUNA}/heaters-off`) return { status: 204 };
-    if (path === '/api/print-runs') return { status: 200, body: [] };
+    if (path === '/api/print-runs') return { status: 200, body: options.runs ?? [] };
     if (path === `/api/printers/${LUNA}/gcode-files`) {
       return {
         status: 200,
@@ -209,6 +220,7 @@ const printBody = (fetch: ReturnType<typeof open>['fetch']) =>
 
 beforeEach(() => {
   localStorage.clear();
+  previewVersions.length = 0;
 });
 
 const heater = (id: string, kind: 'bed' | 'extruder', target: number) => ({
@@ -398,6 +410,46 @@ describe('printing from a printer’s page', () => {
       path: 'calibration-cube.gcode',
       sizeBytes: 400_000,
       modifiedAt: '2026-11-02T10:00:00.000Z',
+    });
+  });
+
+  describe('the last plate printed here', () => {
+    const OLD = '00000000-0000-4000-8000-00000000ccc9';
+    const printed = printRun({
+      id: 'run-old',
+      printerId: LUNA,
+      versionId: OLD,
+      plate: { id: WANDS_PLATE, name: 'Handle and base', versionNumber: 3 },
+      state: 'ended',
+      outcome: 'complete',
+      reachedAt: { uploading: '2026-10-26T22:40:00.000Z', printing: '2026-10-26T22:42:00.000Z' },
+    });
+    const failed = printRun({
+      id: 'run-failed',
+      printerId: LUNA,
+      versionId: LINKED,
+      plate: { id: 'bell', name: 'Bell', versionNumber: 1 },
+      state: 'ended',
+      outcome: 'error',
+    });
+
+    it('Repeat opens the start dialog for the version that printed, and nothing starts yet', async () => {
+      const user = userEvent.setup();
+      const { fetch } = open({ runs: [failed, printed] });
+      const last = await screen.findByRole('region', { name: 'Last print here' });
+      expect(last).toHaveTextContent('Handle and base, version 3');
+      await user.click(within(last).getByRole('button', { name: 'Repeat' }));
+      expect(
+        await screen.findByRole('heading', { name: 'Print Handle and base on Luna' }),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(previewVersions).toContain(OLD));
+      expect(printBody(fetch)).toBeUndefined();
+    });
+
+    it('is left out when the last print has no plate', async () => {
+      open({ runs: [{ ...printed, versionId: null, plate: null }] });
+      await screen.findByText('Bell');
+      expect(screen.queryByRole('region', { name: 'Last print here' })).toBeNull();
     });
   });
 

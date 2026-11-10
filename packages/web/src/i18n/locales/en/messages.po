@@ -873,6 +873,7 @@ msgid "{plateName}, version {number}"
 msgstr "{plateName}, version {number}"
 
 #: src/features/printing/ChangeRejectsDialog.tsx
+#: src/features/printing/PlatePicker.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "{plateName}, version {versionNumber}"
@@ -2899,7 +2900,7 @@ msgid "Cancel this order?"
 msgstr "Cancel this order?"
 
 #: src/features/printer/panels.tsx
-#: src/features/printing/RunHistory.tsx
+#: src/features/printing/runText.ts
 msgid "Cancelled"
 msgstr "Cancelled"
 
@@ -4286,7 +4287,7 @@ msgstr "Deviation, mm"
 msgid "Diameter, mm"
 msgstr "Diameter, mm"
 
-#: src/features/printing/RunHistory.tsx
+#: src/features/printing/runText.ts
 msgid "Did not start"
 msgstr "Did not start"
 
@@ -4758,7 +4759,7 @@ msgid "Extra parts are not counted: {0}."
 msgstr "Extra parts are not counted: {0}."
 
 #: src/features/printer/panels.tsx
-#: src/features/printing/RunHistory.tsx
+#: src/features/printing/runText.ts
 msgid "Failed"
 msgstr "Failed"
 
@@ -5001,7 +5002,7 @@ msgid "Finish ahead of the deadline by, %"
 msgstr "Finish ahead of the deadline by, %"
 
 #: src/features/printer/panels.tsx
-#: src/features/printing/RunHistory.tsx
+#: src/features/printing/runText.ts
 msgid "Finished"
 msgstr "Finished"
 
@@ -6165,6 +6166,10 @@ msgstr "Last known at {time}"
 #: src/features/printer/panels.tsx
 msgid "Last print"
 msgstr "Last print"
+
+#: src/features/printing/PlatePicker.tsx
+msgid "Last print here"
+msgstr "Last print here"
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
@@ -10113,6 +10118,15 @@ msgstr "Repacking runs in the background, one file at a time. Printing and uploa
 msgid "Repair"
 msgstr "Repair"
 
+#: src/features/printing/PlatePicker.tsx
+#: src/features/printing/RunHistory.tsx
+msgid "Repeat"
+msgstr "Repeat"
+
+#: src/features/printing/RunHistory.tsx
+msgid "Repeat {what}, {when}"
+msgstr "Repeat {what}, {when}"
+
 #: src/features/printing/clearing.tsx
 msgid "Repeat did not start"
 msgstr "Repeat did not start"
@@ -13663,7 +13677,7 @@ msgstr "Turns on the camera light of the printers on each side of the one on scr
 msgid "Type {name} to confirm"
 msgstr "Type {name} to confirm"
 
-#: src/features/printing/RunHistory.tsx
+#: src/features/printing/runText.ts
 msgid "Under way"
 msgstr "Under way"
 

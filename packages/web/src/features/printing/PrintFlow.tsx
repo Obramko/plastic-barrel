@@ -10,7 +10,7 @@ import { CheckWindow } from './CheckWindow.tsx';
 import { PlatePicker } from './PlatePicker.tsx';
 import { PRINT_START_KEY, printerPlatesQuery, type RefusedPlate } from './queries.ts';
 import { useRefusalText } from './refusals.ts';
-import { type OnceFile, type StartChoice, StartDialog } from './StartDialog.tsx';
+import { type OnceFile, type PlateTarget, type StartChoice, StartDialog } from './StartDialog.tsx';
 
 export interface PrintFlowProps {
   printerId: string;
@@ -19,6 +19,11 @@ export interface PrintFlowProps {
   startWithFile?: OnceFile;
   /** Goes straight to this version's start dialog, as after linking a file. */
   startWithVersion?: string;
+  /**
+   * Goes straight to the start dialog of a version that printed before, such as a repeat from the
+   * History tab; unlike `startWithVersion` it need not be the plate's newest version.
+   */
+  startWithPlate?: PlateTarget;
   /** Puts this order first in the start dialog, for a start from an order's page. */
   orderId?: string;
 }
@@ -68,6 +73,7 @@ export function PrintFlow({
   onClose,
   startWithFile,
   startWithVersion,
+  startWithPlate,
   orderId,
 }: PrintFlowProps) {
   const api = useApi();
@@ -75,7 +81,11 @@ export function PrintFlow({
   const printer = useQuery(printersQuery(api)).data?.find((view) => view.id === printerId);
   const plates = useQuery(printerPlatesQuery(api, printerId));
   const [target, setTarget] = useState<StartChoice | null>(
-    startWithFile === undefined ? null : { kind: 'file', file: startWithFile },
+    startWithFile !== undefined
+      ? { kind: 'file', file: startWithFile }
+      : startWithPlate !== undefined
+        ? { kind: 'plate', choice: startWithPlate }
+        : null,
   );
   const [wanted, setWanted] = useState<{ versionId?: string; plateId?: string } | null>(
     startWithVersion === undefined ? null : { versionId: startWithVersion },
@@ -147,6 +157,10 @@ export function PrintFlow({
       onPrintOnce={(file) => {
         setWanted(null);
         setTarget({ kind: 'file', file });
+      }}
+      onRepeat={(choice) => {
+        setWanted(null);
+        setTarget({ kind: 'plate', choice });
       }}
       onLinked={(versionId) => {
         setWanted({ versionId });
