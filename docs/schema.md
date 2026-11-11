@@ -557,6 +557,7 @@ erDiagram
     uuid files_from_printer_id FK
     timestamptz paused_at
     text pause_cause
+    text last_job_file
   }
   products {
     uuid id PK
@@ -1923,6 +1924,7 @@ A printer the farm manages, reached through one adapter.
 | `files_from_printer_id` | `uuid` | yes |  | The printer that owns the gcodes folder this printer shares; its printer_files rows count for both. Null for a printer with a folder of its own. The owner itself never has one, so there are no chains. |
 | `paused_at` | `timestamp with time zone` | yes |  | When the manager saw the printer's current pause begin, so the wait counts from it after a restart (spec 4.8.7); null while the job is not paused, and for a pause that began before it was recorded. |
 | `pause_cause` | `text` | yes |  | Why the current pause happened, as the readings showed it while it lasted: `runout` or `jam`; null when unknown or not paused. |
+| `last_job_file` | `text` | yes |  | The file of the job the manager last saw while Klipper was ready; null when it saw none. After an unclean shutdown a printer still printing or paused this file is adopted without a check (spec 4.7.4). |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`

@@ -166,6 +166,7 @@ async function waitingPlate(
     everConnected: true,
     plateCleared: false,
     lastJobState: 'complete',
+    lastJobFile: null,
     lastKlippy: null,
     finishedAt: null,
     pause: null,

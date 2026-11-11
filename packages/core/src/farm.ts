@@ -150,6 +150,7 @@ export interface StoredPrinter {
   everConnected: boolean;
   plateCleared: boolean;
   lastJobState: JobState | null;
+  lastJobFile: string | null;
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
   pause: CurrentPause | null;
@@ -583,6 +584,7 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.everConnected === b.everConnected &&
     a.plateCleared === b.plateCleared &&
     a.lastJobState === b.lastJobState &&
+    a.lastJobFile === b.lastJobFile &&
     a.lastKlippy === b.lastKlippy &&
     a.finishedAt?.getTime() === b.finishedAt?.getTime() &&
     a.pause?.since.getTime() === b.pause?.since.getTime() &&
@@ -671,21 +673,15 @@ export class FarmRuntime {
       open.set(printerId, [...(open.get(printerId) ?? []), warning]);
     }
     const startedAt = this.#deps.clock.now();
+    // After an unclean shutdown only a printer still on the job it had is adopted (spec 4.7.4).
+    const reason = previousRunUnclean ? 'unclean_shutdown' : 'restart';
     for (const printer of await this.#deps.store.listPrinters()) {
-      const entry = await this.#open(
+      await this.#open(
         printer,
-        { reason: 'restart', since: null, before: null },
+        { reason, since: null, before: null },
         null,
         new WarningTracker(open.get(printer.id) ?? [], startedAt),
       );
-      const latched = previousRunUnclean
-        ? latchNeedsCheck(entry.runtime, 'unclean_shutdown')
-        : entry.runtime;
-      if (latched !== entry.runtime) {
-        entry.runtime = latched;
-        this.#trackWaiting(entry);
-        await this.#deps.store.saveRuntime(printer.id, storedRuntime(entry.runtime));
-      }
     }
     // A state may have ended while the manager was off; a printer gone since takes its own along.
     for (const id of this.#entries.keys()) await this.#settlePrinterNotifications(id);
@@ -706,7 +702,13 @@ export class FarmRuntime {
     this.#holdTimer = null;
     await this.#stateQueue;
     await this.whenIdle();
-    await Promise.all([...this.#entries.values()].map((entry) => this.#close(entry)));
+    // A printer that will not close is reported; the stop is still clean, the farm saw it to the end.
+    const closed = await Promise.allSettled(
+      [...this.#entries.values()].map((entry) => this.#close(entry)),
+    );
+    for (const result of closed) {
+      if (result.status === 'rejected') this.#hookError(result.reason, 'farm-runtime');
+    }
     this.#entries.clear();
     await this.#deps.store.markStopped();
   }
@@ -1824,6 +1826,7 @@ export class FarmRuntime {
         everConnected: printer.everConnected,
         plateCleared: printer.plateCleared,
         lastJobState: printer.lastJobState,
+        lastJobFile: printer.lastJobFile,
         lastKlippy: printer.lastKlippy,
         finishedAt: printer.finishedAt,
         pause: printer.pause,

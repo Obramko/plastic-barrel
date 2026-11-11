@@ -21,6 +21,7 @@ export interface PrintersTable {
   ever_connected: Generated<boolean>;
   plate_cleared: Generated<boolean>;
   last_job_state: string | null;
+  last_job_file: string | null;
   last_klippy: string | null;
   finished_at: Date | null;
   paused_at: Date | null;
@@ -821,8 +822,17 @@ export interface Database {
   print_blocks: PrintBlocksTable;
 }
 
-export function createDatabase(connectionString: string, maxConnections = 10): Kysely<Database> {
-  return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: maxConnections }) }),
-  });
+/**
+ * `onConnectionLost` hears of an idle connection the server ended, as a stopping or restarting
+ * database ends every one. The pool drops that connection and opens a new one on the next query;
+ * without a listener the error would end the process.
+ */
+export function createDatabase(
+  connectionString: string,
+  maxConnections = 10,
+  onConnectionLost: (error: Error) => void = () => {},
+): Kysely<Database> {
+  const pool = new pg.Pool({ connectionString, max: maxConnections });
+  pool.on('error', onConnectionLost);
+  return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
 }

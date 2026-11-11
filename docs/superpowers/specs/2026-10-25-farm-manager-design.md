@@ -236,6 +236,15 @@ may have rebooted, so that printer is latched. After a restart of the manager, a
 change, an idle printer is latched. The owner chose these rules and the 1 and 10 minute limits on
 2 November 2026; the limits become settings later.
 
+After an unclean shutdown of the manager (4.7.4) the same first snapshot decides, by a stricter rule.
+A printer is adopted only when it prints, or holds paused, the file it was printing or holding paused
+when the manager last saw Klipper ready. Every other printer is latched with `unclean_shutdown`: a job
+that finished, failed or was cancelled meanwhile, another file, a print running on a printer that was
+idle or held a plate, and an idle printer. The manager does not know how long it was down, so it cannot
+tell a job that kept running from the same file started again after it finished; as after a clean
+restart, the farm takes that risk. A print start does not clear `unclean_shutdown`. The owner chose
+this on 11 November 2026, after every redeploy of the farm latched every printer.
+
 While a printer is out of service, a Klipper error or shutdown and a failed or cancelled print set nothing: it
 is switched off, repaired and test-printed on purpose, and leaving that mode sets the latch with its own reason.
 A check set before the printer went out of service stays.
@@ -675,7 +684,11 @@ runs that ended, and adopts whatever is printing now (4.2.12).
 {4.7.3} Parts from runs reconstructed this way count as good, flagged "recovered after downtime, check
 rejects". (C7)
 
-{4.7.4} After an unclean manager shutdown, new starts wait until an operator confirms recovery.
+{4.7.4} After an unclean manager shutdown, new starts on a printer wait until an operator confirms
+recovery, unless the printer is still on the job it had (4.1.4). The last step of a stop records it as
+clean in the database, so a stop that loses the database before that counts as unclean. The compose
+stack therefore stops the server before it recreates the database
+([docker-compose.md](../../deployment/docker-compose.md)).
 
 {4.7.5} When Moonraker restarts during a print, its history marks the job "interrupted" while Klipper
 keeps printing. The adapter must not treat that as a failure.

@@ -71,8 +71,8 @@ first (M2b decision 11) and where a run's parts go first ({4.3.18}).
   clears a needs-check latch (M3 plan H11).
 - Parts of reconstructed runs count as good with the flag "check rejects" ({4.7.3}).
 - Moonraker's `interrupted` job status is not a failure ({4.7.5}).
-- After an unclean shutdown every printer is latched `unclean_shutdown`, so new starts wait for a person
-  ({4.7.4}). The code has done this since M1, so M2c adds no farm-wide "confirm recovery" button.
+- After an unclean shutdown every printer not still on its job is latched `unclean_shutdown`, so new
+  starts wait for a person ({4.7.4}). The code has done this since M1, so M2c adds no farm-wide "confirm recovery" button.
 
 ## 3. Queues
 

@@ -19,3 +19,20 @@ export async function closeApp(app: FastifyInstance, limitMs = STOP_REQUESTS_MS)
     clearTimeout(drop);
   }
 }
+
+/**
+ * Runs the steps of a stop one after another. A step that fails goes to `onError` and the next one
+ * runs anyway: a printer that would not close must not keep the database from recording the stop.
+ */
+export async function stopInOrder(
+  steps: Array<[name: string, run: () => Promise<void>]>,
+  onError: (step: string, error: unknown) => void,
+): Promise<void> {
+  for (const [name, run] of steps) {
+    try {
+      await run();
+    } catch (error) {
+      onError(name, error);
+    }
+  }
+}

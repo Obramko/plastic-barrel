@@ -9,6 +9,7 @@ import {
   emergencyStopRefusal,
   heatersOffRefusal,
   initialRuntime,
+  type JobState,
   type LostSight,
   type NeedsCheckReason,
   type PrinterRuntime,
@@ -160,6 +161,77 @@ describe('needs check latch', () => {
       expect(
         applySnapshot(stuck, snapshot({ klippy: null }), unseen('restart')).needsCheck,
       ).toEqual({ reason: 'reconnected' });
+    });
+  });
+
+  describe('after an unclean shutdown of the manager', () => {
+    const printing = apply(connected, snapshot({ job: job('printing') }));
+    const paused = apply(printing, snapshot({ job: job('paused') }));
+    const other = (state: JobState) => ({ ...job(state), filename: 'laser-mouse-shell.gcode' });
+
+    it('remembers the file of the job it saw', () => {
+      expect(printing.lastJobFile).toBe('cat-wand-handle.gcode');
+      expect(apply(printing, snapshot({ job: job('complete') })).lastJobFile).toBe(
+        'cat-wand-handle.gcode',
+      );
+      expect(
+        apply(printing, snapshot({ klippy: 'startup', job: other('printing') })).lastJobFile,
+      ).toBe('cat-wand-handle.gcode');
+    });
+
+    it('adopts a printer printing or paused the same file it was before', () => {
+      for (const before of [printing, paused]) {
+        for (const state of ['printing', 'paused'] as const) {
+          const seen = applySnapshot(
+            before,
+            snapshot({ job: job(state) }),
+            unseen('unclean_shutdown'),
+          );
+          expect(seen.needsCheck).toBeNull();
+        }
+      }
+    });
+
+    it('drops a check kept from an earlier lost sight when it adopts', () => {
+      const stuck = { ...printing, needsCheck: { reason: 'restart' as const } };
+      expect(
+        applySnapshot(stuck, snapshot({ job: job('printing') }), unseen('unclean_shutdown'))
+          .needsCheck,
+      ).toBeNull();
+    });
+
+    it('latches a printer whose job changed meanwhile', () => {
+      const changed: Array<[PrinterRuntime, PrinterSnapshot]> = [
+        [printing, snapshot({ job: job('complete') })],
+        [printing, snapshot({ job: job('error') })],
+        [printing, snapshot({ job: job('cancelled') })],
+        [printing, snapshot({ job: other('printing') })],
+        [paused, snapshot({ job: other('paused') })],
+        [printing, snapshot()],
+        // Idle with a plate before: the print now running was started while nobody watched.
+        [apply(printing, snapshot({ job: job('complete') })), snapshot({ job: job('printing') })],
+        [connected, snapshot({ job: job('printing') })],
+      ];
+      // A failed, cancelled or vanished print latches for its own reason first.
+      for (const [before, seen] of changed) {
+        expect(applySnapshot(before, seen, unseen('unclean_shutdown')).needsCheck).not.toBeNull();
+      }
+      expect(
+        applySnapshot(printing, snapshot({ job: job('complete') }), unseen('unclean_shutdown'))
+          .needsCheck,
+      ).toEqual({ reason: 'unclean_shutdown' });
+    });
+
+    it('waits for a snapshot from a ready Klipper', () => {
+      const seen = snapshot({ klippy: 'startup', job: job('printing') });
+      expect(applySnapshot(printing, seen, unseen('unclean_shutdown')).needsCheck).toBeNull();
+    });
+
+    it('keeps the check when a print starts later', () => {
+      const latched = applySnapshot(connected, snapshot(), unseen('unclean_shutdown'));
+      expect(apply(latched, snapshot({ job: job('printing') })).needsCheck).toEqual({
+        reason: 'unclean_shutdown',
+      });
     });
   });
 

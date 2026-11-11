@@ -52,6 +52,7 @@ async function waitingPrinter(name: string): Promise<void> {
     everConnected: true,
     plateCleared: true,
     lastJobState: null,
+    lastJobFile: null,
     lastKlippy: null,
     finishedAt: null,
     pause: null,

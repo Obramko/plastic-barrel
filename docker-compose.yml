@@ -34,7 +34,9 @@ services:
     volumes:
       - files:/data/files
     depends_on:
-      db: { condition: service_healthy }
+      # restart: a redeploy that recreates db stops app first, while the database still takes its
+      # clean stop. Without it the old database goes first and every printer needs a check.
+      db: { condition: service_healthy, restart: true }
     healthcheck:
       # The image has no curl.
       test:

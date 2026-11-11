@@ -85,6 +85,7 @@ import * as m0079 from './migrations/0079-view-permissions.ts';
 import * as m0080 from './migrations/0080-merge-stock-lots.ts';
 import * as m0081 from './migrations/0081-notification-upload-decided.ts';
 import * as m0082 from './migrations/0082-homing-failed-reason.ts';
+import * as m0083 from './migrations/0083-printer-last-job-file.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -180,6 +181,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0080-merge-stock-lots': m0080,
   '0081-notification-upload-decided': m0081,
   '0082-homing-failed-reason': m0082,
+  '0083-printer-last-job-file': m0083,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

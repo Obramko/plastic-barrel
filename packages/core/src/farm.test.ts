@@ -352,6 +352,7 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     everConnected: false,
     plateCleared: true,
     lastJobState: null,
+    lastJobFile: null,
     lastKlippy: null,
     finishedAt: null,
     pause: null,
@@ -574,21 +575,67 @@ describe('FarmRuntime', () => {
     ]);
   });
 
-  it('latches every printer after an unclean shutdown', async () => {
-    const { store, farm } = await setup(
+  it('latches every idle printer after an unclean shutdown', async () => {
+    const { store, adapters, farm } = await setup(
       [printer('a', { everConnected: true }), printer('b', { everConnected: true })],
       (s) => {
         s.previousRunUnclean = true;
       },
     );
+    adapters.get('a')?.push(online());
+    adapters.get('b')?.push(online());
+    await farm.whenIdle();
     expect(store.saved.get('a')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
     expect(farm.view('b')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
   });
 
+  it('adopts a printer still on its job after an unclean shutdown, and latches a changed one', async () => {
+    const wand = (lastJobState: JobState) => ({
+      everConnected: true,
+      lastKlippy: 'ready' as const,
+      lastJobState,
+      lastJobFile: 'cat-wand-handle.gcode',
+    });
+    const { store, adapters, farm } = await setup(
+      [
+        printer('a', wand('printing')),
+        printer('b', wand('paused')),
+        printer('c', wand('printing')),
+        printer('d', wand('complete')),
+      ],
+      (s) => {
+        s.previousRunUnclean = true;
+      },
+    );
+    const running = (state: JobState, filename: string): PrinterSnapshot => {
+      const snapshot = online(state);
+      return { ...snapshot, job: { ...snapshot.job, filename } };
+    };
+    adapters.get('a')?.push(running('printing', 'cat-wand-handle.gcode'));
+    adapters.get('b')?.push(running('paused', 'cat-wand-handle.gcode'));
+    adapters.get('c')?.push(running('printing', 'laser-mouse-shell.gcode'));
+    adapters.get('d')?.push(running('printing', 'cat-wand-handle.gcode'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.needsCheck).toBeNull();
+    expect(farm.view('b')?.needsCheck).toBeNull();
+    expect(farm.view('c')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
+    expect(farm.view('d')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
+    expect(store.saved.get('c')).toMatchObject({
+      needsCheck: { reason: 'unclean_shutdown' },
+      lastJobFile: 'laser-mouse-shell.gcode',
+    });
+    expect(store.notifications.map((n) => [n.kind, n.printerId])).toEqual([
+      ['needs_check', 'c'],
+      ['needs_check', 'd'],
+    ]);
+  });
+
   it('names an unclean shutdown over a check kept from a lost sight', async () => {
-    const { farm } = await setup([printer('a', awaitingCheck)], (s) => {
+    const { adapters, farm } = await setup([printer('a', awaitingCheck)], (s) => {
       s.previousRunUnclean = true;
     });
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
     expect(farm.view('a')?.needsCheck).toEqual({ reason: 'unclean_shutdown' });
   });
 
@@ -809,6 +856,20 @@ describe('FarmRuntime', () => {
     await farm.stop();
     expect(store.stoppedCleanly).toBe(true);
     expect(adapters.get('a')?.stopped).toBe(true);
+  });
+
+  it('marks a clean stop when a printer will not close, and reports it', async () => {
+    const { store, adapters, farm } = await setup([printer('a'), printer('b')]);
+    const stuck = new Error('the laser mouse will not let go');
+    fakeAdapter(adapters, 'a').stop = async () => {
+      throw stuck;
+    };
+    const reported: Array<[unknown, string]> = [];
+    farm.setHookErrorHandler((error, tap) => reported.push([error, tap]));
+    await farm.stop();
+    expect(store.stoppedCleanly).toBe(true);
+    expect(adapters.get('b')?.stopped).toBe(true);
+    expect(reported).toEqual([[stuck, 'farm-runtime']]);
   });
 
   it('changes modes and clears checks in bulk', async () => {

@@ -228,7 +228,12 @@ docker compose logs app
 docker compose stop
 ```
 
-The server stops cleanly on `SIGTERM`, which `docker compose stop` sends.
+The server stops cleanly on `SIGTERM`, which `docker compose stop` sends. A clean stop needs the
+database until the end: the server records it there, and a start that finds no record asks for a check
+of every printer that is not still printing the same file (spec 4.7.4). An update that recreates the
+containers, such as `docker compose up -d --force-recreate` or a Portainer redeploy, would stop the old
+database first. `restart: true` on the `db` dependency of `app` makes Compose stop `app` before it
+recreates `db`; keep it when you change the file.
 
 Never run `docker compose down -v` on a farm: it deletes the database and the stored files.
 

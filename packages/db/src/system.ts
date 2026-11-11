@@ -4,8 +4,9 @@ import type { Database } from './database.ts';
 const RUNNING = 'running';
 
 /**
- * Facts about the manager itself: whether it stopped cleanly, so the next start can latch every
- * printer (spec 4.7.4). The last visit is kept per location (`locations.last_visit_at`).
+ * Facts about the manager itself: whether it stopped cleanly, so the next start can latch the
+ * printers it cannot vouch for (spec 4.7.4). The last visit is kept per location
+ * (`locations.last_visit_at`).
  */
 export class SystemStateRepository {
   readonly #db: Kysely<Database>;

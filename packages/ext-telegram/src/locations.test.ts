@@ -45,6 +45,7 @@ async function waitingPrinter(name: string, placeId: string | null): Promise<voi
     everConnected: true,
     plateCleared: true,
     lastJobState: null,
+    lastJobFile: null,
     lastKlippy: null,
     finishedAt: null,
     pause: null,

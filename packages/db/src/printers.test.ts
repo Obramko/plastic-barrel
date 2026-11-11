@@ -146,6 +146,7 @@ describe('PrinterRepository', () => {
       everConnected: true,
       plateCleared: true,
       lastJobState: 'paused',
+      lastJobFile: 'cat-wand-handle.gcode',
       lastKlippy: 'ready',
       finishedAt: null,
     } as const;
@@ -181,18 +182,21 @@ describe('PrinterRepository', () => {
       apiKey: null,
     });
     expect((await printers.get(created.id))?.finishedAt).toBeNull();
+    expect((await printers.get(created.id))?.lastJobFile).toBeNull();
     await printers.updateRuntime(created.id, {
       mode: 'manual',
       needsCheck: { reason: 'print_cancelled' },
       everConnected: true,
       plateCleared: false,
       lastJobState: 'cancelled',
+      lastJobFile: 'scratching-post-base.gcode',
       lastKlippy: 'ready',
       finishedAt: new Date('2026-10-26T01:10:00Z'),
       pause: null,
     });
     expect(await printers.get(created.id)).toMatchObject({
       lastJobState: 'cancelled',
+      lastJobFile: 'scratching-post-base.gcode',
       lastKlippy: 'ready',
       finishedAt: new Date('2026-10-26T01:10:00Z'),
       mode: 'manual',
@@ -215,6 +219,7 @@ describe('PrinterRepository', () => {
       everConnected: true,
       plateCleared: true,
       lastJobState: 'standby',
+      lastJobFile: null,
       lastKlippy: 'ready',
       finishedAt: null,
       pause: null,
@@ -673,6 +678,7 @@ describe('archiving printers', () => {
       everConnected: true,
       plateCleared: true,
       lastJobState: null,
+      lastJobFile: null,
       lastKlippy: 'ready',
       finishedAt: null,
       pause: null,

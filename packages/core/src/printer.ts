@@ -158,9 +158,10 @@ export type NeedsCheckReason =
 
 /**
  * Why the manager could not see the printer before its first snapshot online: the manager started
- * again, or the connection to the printer was lost (spec 4.1.4, H11).
+ * again after a clean stop or after an unclean one, or the connection to the printer was lost
+ * (spec 4.1.4, 4.7.4, H11).
  */
-export type SightRegained = 'restart' | 'reconnected';
+export type SightRegained = 'restart' | 'unclean_shutdown' | 'reconnected';
 
 /**
  * What the manager knows of the time it could not see a printer, handed to the snapshot that decides
@@ -210,6 +211,11 @@ export interface PrinterRuntime {
   everConnected: boolean;
   plateCleared: boolean;
   lastJobState: JobState | null;
+  /**
+   * The file of the job the farm last saw while Klipper was ready; null when it saw none. After an
+   * unclean shutdown it tells the job still running from one started while nobody watched (4.7.4).
+   */
+  lastJobFile: string | null;
   lastKlippy: KlippyState | null;
   /**
    * When the farm saw the last print end and leave its plate to clear (spec 4.1.8), or null when no
@@ -226,6 +232,7 @@ export const initialRuntime: PrinterRuntime = {
   everConnected: false,
   plateCleared: true,
   lastJobState: null,
+  lastJobFile: null,
   lastKlippy: null,
   finishedAt: null,
   pause: null,
@@ -347,9 +354,9 @@ export function decidesSight(snapshot: { connection: string; klippy: string | nu
  * the plate is cleared (spec 4.2.5, 4.2.12). Snapshots taken while offline carry stale data and change
  * nothing, so a network or Moonraker drop never looks like a job transition. `lost` is set while the
  * manager has not seen the printer since it lost sight of it, and only a snapshot that `decidesSight`
- * acts on it. A printer found printing or paused after a loss of at most `ADOPT_PRINTING_MAX_MS`, or
- * after a restart of the manager, is adopted as it is, and a check kept from an earlier lost sight
- * goes. An idle printer is let be after a loss of at most `IDLE_UNCHANGED_MAX_MS` when nothing changed
+ * acts on it. A printer found printing or paused after a loss of at most `ADOPT_PRINTING_MAX_MS`,
+ * after a restart of the manager, or after an unclean shutdown with the job it had before, is adopted
+ * as it is, and a check kept from an earlier lost sight goes. An idle printer is let be after a loss of at most `IDLE_UNCHANGED_MAX_MS` when nothing changed
  * meanwhile. Any other printer is latched, since someone may have printed on it, cleared it or taken
  * it apart while the manager could not see it.
  */
@@ -361,11 +368,25 @@ export function applySnapshot(
   const next = foldSnapshot(runtime, snapshot);
   if (lost === null || !decidesSight(snapshot)) return next;
   if (plateInUse(snapshot)) {
-    if (lost.lostMs === null || lost.lostMs <= ADOPT_PRINTING_MAX_MS) return clearLostSight(next);
+    if (lost.reason === 'unclean_shutdown') {
+      if (sameJob(runtime, snapshot)) return clearLostSight(next);
+    } else if (lost.lostMs === null || lost.lostMs <= ADOPT_PRINTING_MAX_MS) {
+      return clearLostSight(next);
+    }
   } else if (unchangedAfterShortLoss(lost, snapshot)) {
     return next;
   }
   return latchEvent(next, lost.reason);
+}
+
+/**
+ * Whether the printer runs the job the farm saw last: it was printing or paused that file then.
+ * A finished, failed or cancelled job, another file, or a plate that waited means someone may have
+ * acted while the manager was down.
+ */
+function sameJob(runtime: PrinterRuntime, snapshot: PrinterSnapshot): boolean {
+  const active = runtime.lastJobState === 'printing' || runtime.lastJobState === 'paused';
+  return active && runtime.lastJobFile !== null && runtime.lastJobFile === snapshot.job.filename;
 }
 
 /** Drops a check that only says the manager could not see the printer. */
@@ -439,6 +460,9 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
       next = { ...next, plateCleared: true, needsCheck: checked ? null : next.needsCheck };
     }
     next = { ...next, lastJobState: jobState };
+  }
+  if (snapshot.job.filename !== next.lastJobFile) {
+    next = { ...next, lastJobFile: snapshot.job.filename };
   }
   return next;
 }

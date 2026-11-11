@@ -56,12 +56,15 @@ import { hashPassword } from './auth/passwords.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
-import { closeApp } from './stop.ts';
+import { closeApp, stopInOrder } from './stop.ts';
 import { createFarmStore } from './store.ts';
 import { VERSION } from './version.ts';
 
 const config = loadConfig(process.env);
-const db = createDatabase(config.databaseUrl);
+// The server's log does not exist yet when the database first answers; stderr until it does.
+let warnLostConnection = (error: Error) =>
+  console.warn(`Lost a database connection, connecting again: ${error.message}`);
+const db = createDatabase(config.databaseUrl, undefined, (error) => warnLostConnection(error));
 // The server's log does not exist yet; a migration's warning goes to stderr as one line.
 await migrateToLatest(db, { warn: (message) => console.warn(message), filesDir: config.filesDir });
 const disk = new DiskBackend({ dir: config.filesDir, accelPrefix: config.filesAccelPrefix });
@@ -186,6 +189,8 @@ const app = await buildApp({
   logger: true,
   webDist: webBuilt ? webDist : null,
 });
+warnLostConnection = (error) =>
+  app.log.warn({ err: error }, 'Lost a database connection, connecting again');
 if (!webBuilt) app.log.warn({ webDist }, 'web app is not built, serving the API only');
 if (config.allowPublicLightAddresses) {
   app.log.warn(
@@ -206,9 +211,15 @@ async function shutdown(signal: string): Promise<void> {
   stopping = true;
   app.log.info({ signal }, 'shutting down');
   stopFileCleanup();
-  await closeApp(app);
-  await farm.stop();
-  await db.destroy();
+  // farm.stop records the clean stop (spec 4.7.4), so a step before it must not keep it from running.
+  await stopInOrder(
+    [
+      ['requests', () => closeApp(app)],
+      ['farm', () => farm.stop()],
+      ['database', () => db.destroy()],
+    ],
+    (step, error) => app.log.error({ err: error, step }, 'A step of the shutdown failed'),
+  );
   process.exit(0);
 }
 process.on('SIGINT', () => void shutdown('SIGINT'));

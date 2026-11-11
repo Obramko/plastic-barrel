@@ -2,7 +2,7 @@ import { connect, type Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import { closeApp } from './stop.ts';
+import { closeApp, stopInOrder } from './stop.ts';
 
 const LIMIT_MS = 50;
 
@@ -52,5 +52,28 @@ describe('closeApp', () => {
     await delay(LIMIT_MS / 5);
     client.write('x'.repeat(7));
     await expect(closed).resolves.toBeUndefined();
+  });
+});
+
+describe('stopInOrder', () => {
+  it('runs every step after one that fails and reports the failure by name', async () => {
+    const ran: string[] = [];
+    const failed: Array<[string, unknown]> = [];
+    const lost = new Error('the database went away');
+    await stopInOrder(
+      [
+        ['requests', async () => void ran.push('requests')],
+        [
+          'printers',
+          async () => {
+            throw lost;
+          },
+        ],
+        ['database', async () => void ran.push('database')],
+      ],
+      (step, error) => failed.push([step, error]),
+    );
+    expect(ran).toEqual(['requests', 'database']);
+    expect(failed).toEqual([['printers', lost]]);
   });
 });

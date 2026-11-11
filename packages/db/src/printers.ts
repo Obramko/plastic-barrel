@@ -63,6 +63,7 @@ export interface PrinterRecord {
   everConnected: boolean;
   plateCleared: boolean;
   lastJobState: JobState | null;
+  lastJobFile: string | null;
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
   pause: CurrentPause | null;
@@ -152,6 +153,7 @@ function toRecord(row: PrinterRow): PrinterRecord {
     everConnected: row.ever_connected,
     plateCleared: row.plate_cleared,
     lastJobState: row.last_job_state as JobState | null,
+    lastJobFile: row.last_job_file,
     lastKlippy: row.last_klippy as KlippyState | null,
     finishedAt: row.finished_at,
     pause:
@@ -671,6 +673,7 @@ export class PrinterRepository {
         ever_connected: runtime.everConnected,
         plate_cleared: runtime.plateCleared,
         last_job_state: runtime.lastJobState,
+        last_job_file: runtime.lastJobFile,
         last_klippy: runtime.lastKlippy,
         finished_at: runtime.finishedAt,
         paused_at: runtime.pause?.since ?? null,
