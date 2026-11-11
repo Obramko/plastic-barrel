@@ -415,6 +415,10 @@ msgstr "{count, plural, one {Зберегти брак для # друку} few 
 msgid "{count, plural, one {Send to # printer} other {Send to # printers}}"
 msgstr "{count, plural, one {Надіслати на # принтер} few {Надіслати на # принтери} many {Надіслати на # принтерів} other {Надіслати на # принтера}}"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "{count, plural, one {Start on # printer} other {Start on # printers}}"
+msgstr "{count, plural, one {Запустити на # принтері} few {Запустити на # принтерах} many {Запустити на # принтерах} other {Запустити на # принтерах}}"
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
 msgstr "{count, plural, one {Використовує # принтер} few {Використовують # принтери} many {Використовують # принтерів} other {Використовують # принтера}}"
@@ -2234,10 +2238,6 @@ msgstr "Лише адміністраторів"
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Лише для адміністраторів; записується в друк і в журнал {printerName}."
 
-#: src/features/printing/PrinterChooser.tsx
-msgid "After a look at the printer"
-msgstr "Після огляду принтера"
-
 #: src/features/printer/KlipperRestart.tsx
 msgid "After a restart, look the printer over and mark it as checked."
 msgstr "Після перезапуску огляньте принтер і позначте його перевіреним."
@@ -2837,10 +2837,6 @@ msgstr "Камери, затримка, пауза, хто керує, ріве�
 msgid "Can go"
 msgstr "Можна йти"
 
-#: src/features/printing/PrinterChooser.tsx
-msgid "Can print now"
-msgstr "Можуть друкувати зараз"
-
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TokensPanel.tsx
@@ -2938,10 +2934,6 @@ msgstr "Недоступний"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Cannot delete {name} yet"
 msgstr "Поки що не можна видалити {name}"
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "Cannot print it now"
-msgstr "Зараз не можуть"
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Capacity, start-cost units"
@@ -3218,6 +3210,10 @@ msgstr "Оберіть…"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Choosing the plate"
 msgstr "Вибір плити"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Clear all"
+msgstr "Зняти всі"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Clear the bot"
@@ -4342,6 +4338,7 @@ msgstr "не вказано, який слот друкує новий колі�
 
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Done"
 msgstr "Готово"
@@ -5469,10 +5466,6 @@ msgstr "Дає"
 #: src/features/farm/NextVisit.tsx
 msgid "Go now"
 msgstr "Йти зараз"
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "Go on"
-msgstr "Далі"
 
 #: src/features/printing/CheckWindow.tsx
 msgid "Go on to print"
@@ -8070,6 +8063,10 @@ msgstr "Не задано. У цій локації немає обходів."
 msgid "Not started"
 msgstr "Не почато"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Not started: the spool does not match the file."
+msgstr "Не запущено: котушка не відповідає файлу."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "not supported"
 msgstr "не підтримується"
@@ -8426,10 +8423,6 @@ msgstr "На диску"
 #: src/features/printing/RunStatus.tsx
 msgid "on the printer"
 msgstr "на принтері"
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "On to {pickedName}"
-msgstr "Далі на {pickedName}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
@@ -9441,6 +9434,10 @@ msgstr "{subject} продовжує друк"
 msgid "Print start"
 msgstr "Початок друку"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Print started"
+msgstr "Друк запущено"
+
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
 msgid "Print time"
@@ -9477,7 +9474,6 @@ msgstr "Надруковані деталі, що чекають на замов
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
-#: src/features/printing/PrinterChooser.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Принтер"
@@ -10621,6 +10617,10 @@ msgstr "перегляд сторінки «Черги»; входить у «К
 msgid "See why it paused"
 msgstr "З'ясувати, чому пауза"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Select all"
+msgstr "Вибрати всі"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Надішліть <0>{command}</0> боту ферми до <1>{until}</1>."
@@ -11196,10 +11196,18 @@ msgstr "Нержавна сталь"
 msgid "Stands out among the dark pictures of plates."
 msgstr "Вирізняється серед темних мініатюр плит."
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Start"
+msgstr "Запустити"
+
 #: src/features/printing/RunStatus.tsx
 msgctxt "start step"
 msgid "Start"
 msgstr "Старт"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Start {name} by hand"
+msgstr "Запустити {name} вручну"
 
 #: src/features/access/permissions.ts
 msgid "start a print from the manager, with its batches and spool"
@@ -11208,6 +11216,10 @@ msgstr "запускати друк із менеджера, з партіями
 #: src/features/printing/StartOverrides.tsx
 msgid "Start anyway, during the block"
 msgstr "Все одно запустити під час блокування"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Start by hand"
+msgstr "Запустити вручну"
 
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/PowerSettings.tsx
@@ -11303,6 +11315,10 @@ msgstr "Запуск друку"
 #: src/features/schedule/QuickChange.tsx
 msgid "Starting at"
 msgstr "Починаючи з"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Starting…"
+msgstr "Запускається…"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -12210,14 +12226,6 @@ msgstr "Найновіша версія не має файлу для принт
 #: src/app/api.ts
 msgid "The newest version keeps its file."
 msgstr "Найновіша версія зберігає свій файл."
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "The next step is the start dialog, with this order first."
-msgstr "Далі буде діалог старту, це замовлення в ньому перше."
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "The next step is the start dialog."
-msgstr "Далі буде діалог старту."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"

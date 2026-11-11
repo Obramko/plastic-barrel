@@ -45,6 +45,7 @@ export function PrintForPart({
   const choices = platesForPart(plates.data ?? [], part.id).map(({ plate, versionId, gives }) => ({
     plateId: plate.id,
     versionId,
+    profileId: plate.printerProfileId,
     label: t`${plate.name}: ${gives} per print`,
   }));
   return (

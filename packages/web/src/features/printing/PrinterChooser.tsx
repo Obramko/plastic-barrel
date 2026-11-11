@@ -1,23 +1,35 @@
+import { CheckmarkOutline, MisuseOutline, WarningAlt } from '@carbon/icons-react';
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { printableVersion } from '@plastic-barrel/core';
-import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
-import { Radio, RadioGroup } from 'react-aria-components';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type ReactNode, useId, useState } from 'react';
 import { type PrinterView, useApi } from '../../app/api.ts';
+import { profilesQuery } from '../../app/models.ts';
 import { printersQuery } from '../../app/printers.ts';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
-import { Cameras } from '../printer/Cameras.tsx';
 import type { Plate } from '../production/queries.ts';
 import { PrintFlow } from './PrintFlow.tsx';
-import { type PlatePrinter, platePrintersQuery } from './queries.ts';
+import {
+  type BedOverrun,
+  type PlatePrinter,
+  PRINT_RUNS_KEY,
+  PRINT_START_KEY,
+  platePrintersQuery,
+  startPreviewQuery,
+  startPrint,
+} from './queries.ts';
 import { useRefusalText } from './refusals.ts';
 
 /** A plate a person may print, with the version a start would use. */
 export interface PlateChoice {
   plateId: string;
   versionId: string;
+  /** The printer profile the plate was sliced for; each profile chooses its own plate. */
+  profileId: string;
   /** The plate as the field lists it, such as its name and what one print gives. */
   label: string;
 }
@@ -29,14 +41,42 @@ export function versionToPrint(plate: Plate) {
   );
 }
 
-function PrinterChoice({
+/** What became of a ticked printer once Start was pressed. */
+type Outcome =
+  | { kind: 'starting' }
+  | { kind: 'started' }
+  | { kind: 'refused'; code: string; overrun: BedOverrun }
+  /** Not started: the spool does not match the file, which only the start dialog can settle. */
+  | { kind: 'held' };
+
+/** Spool warnings a start without its dialog does not go past (M2b spec 5.5). */
+const HOLDING_WARNINGS = new Set(['not_linked', 'colour_refused']);
+
+function Status({ tone, icon, children }: { tone: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className={`flex items-start gap-1.5 text-meta ${tone}`}>
+      {icon}
+      <span className="min-w-0 text-text">{children}</span>
+    </span>
+  );
+}
+
+function PrinterRow({
   entry,
   view,
-  isDisabled,
+  ticked,
+  canTick,
+  onTick,
+  outcome,
+  onByHand,
 }: {
   entry: PlatePrinter;
   view: PrinterView | undefined;
-  isDisabled: boolean;
+  ticked: boolean;
+  canTick: boolean;
+  onTick: (ticked: boolean) => void;
+  outcome: Outcome | undefined;
+  onByHand: () => void;
 }) {
   const { t } = useLingui();
   const refusalText = useRefusalText(entry.name);
@@ -46,6 +86,7 @@ function PrinterChoice({
     not_cleared: t`The plate is not cleared`,
   };
   const file = entry.onPrinter ? t`The file is on the printer` : t`Gets the file at the start`;
+  const ready = entry.refusals.length === 0 && entry.hurdles.length === 0;
   const line =
     entry.refusals.length > 0
       ? refusalText(entry.refusals[0] ?? '', entry.bedOverrun)
@@ -54,36 +95,164 @@ function PrinterChoice({
         : filament === null
           ? file
           : `${file}, ${filament}`;
+  const name = entry.name;
   return (
-    <Radio
-      value={entry.id}
-      isDisabled={isDisabled}
-      className="flex min-h-14 cursor-pointer flex-col justify-center gap-0.5 rounded-control border border-transparent px-3 py-2 outline-brass-hi hover:bg-surface-hover data-[disabled]:cursor-not-allowed data-[selected]:border-brass/60 data-[selected]:bg-brass-tint data-[focus-visible]:outline-2 data-[disabled]:hover:bg-transparent"
-    >
-      <span className="font-medium">{entry.name}</span>
-      <span className="text-meta text-muted">{line}</span>
-    </Radio>
+    <li className={`flex flex-col rounded-control px-2 ${ticked ? 'bg-brass-tint' : ''}`}>
+      <Checkbox
+        isSelected={ticked}
+        isDisabled={!ready || !canTick}
+        onChange={onTick}
+        className="min-w-0 py-1"
+      >
+        <span className="flex min-w-0 flex-col gap-0.5 break-words">
+          <span className="font-medium">{name}</span>
+          <span className="text-meta text-muted">{line}</span>
+        </span>
+      </Checkbox>
+      {outcome !== undefined && (
+        <div className="flex flex-wrap items-center gap-x-2 pb-2 pl-7">
+          {outcome.kind === 'starting' && (
+            <span role="status" className="text-meta text-muted">
+              <Trans>Starting…</Trans>
+            </span>
+          )}
+          {outcome.kind === 'started' && (
+            <Status
+              tone="text-done"
+              icon={<CheckmarkOutline size={14} aria-hidden="true" className="mt-px shrink-0" />}
+            >
+              <Trans>Print started</Trans>
+            </Status>
+          )}
+          {outcome.kind === 'refused' && (
+            <Status
+              tone="text-err"
+              icon={<MisuseOutline size={14} aria-hidden="true" className="mt-px shrink-0" />}
+            >
+              {refusalText(outcome.code, outcome.overrun)}
+            </Status>
+          )}
+          {outcome.kind === 'held' && (
+            <>
+              <Status
+                tone="text-check"
+                icon={<WarningAlt size={14} aria-hidden="true" className="mt-px shrink-0" />}
+              >
+                <Trans>Not started: the spool does not match the file.</Trans>
+              </Status>
+              <Button variant="quiet" aria-label={t`Start ${name} by hand`} onPress={onByHand}>
+                <Trans>Start by hand</Trans>
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+/** One printer profile: its plate and its printers, those that can print it first. */
+function ProfileSection({
+  name,
+  plates,
+  plate,
+  plateFixed,
+  onPlate,
+  ticked,
+  canTick,
+  onTick,
+  outcomes,
+  onByHand,
+}: {
+  name: string;
+  plates: readonly PlateChoice[];
+  plate: PlateChoice;
+  plateFixed: boolean;
+  onPlate: (plateId: string) => void;
+  ticked: ReadonlySet<string>;
+  canTick: boolean;
+  onTick: (printerIds: string[], ticked: boolean) => void;
+  outcomes: Readonly<Record<string, Outcome>>;
+  onByHand: (printerId: string) => void;
+}) {
+  const { t } = useLingui();
+  const api = useApi();
+  const headingId = useId();
+  const views = useQuery(printersQuery(api)).data ?? [];
+  const printers = useQuery(platePrintersQuery(api, plate.plateId));
+  const list = (printers.data?.printers ?? []).filter(
+    (entry) => !entry.refusals.includes('other_profile'),
+  );
+  const ready = list
+    .filter((entry) => entry.refusals.length === 0 && entry.hurdles.length === 0)
+    .map((entry) => entry.id);
+  const allTicked = ready.length > 0 && ready.every((id) => ticked.has(id));
   return (
-    <section className="flex flex-col gap-0.5">
-      <h3 className="m-0 mt-2 font-semibold text-meta text-muted">{title}</h3>
-      {children}
-    </section>
+    <fieldset aria-labelledby={headingId} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+        <h3 id={headingId} className="m-0 font-semibold">
+          {name}
+        </h3>
+        {canTick && ready.length > 0 && (
+          <Button variant="quiet" onPress={() => onTick(ready, !allTicked)}>
+            {allTicked ? <Trans>Clear all</Trans> : <Trans>Select all</Trans>}
+          </Button>
+        )}
+      </div>
+      {!plateFixed &&
+        (plates.length > 1 && canTick ? (
+          <Select
+            label={t`Plate`}
+            layout="stacked"
+            labelSize="small"
+            value={plate.plateId}
+            onChange={onPlate}
+            options={plates.map((entry) => ({ id: entry.plateId, label: entry.label }))}
+          />
+        ) : (
+          <p className="m-0 break-words text-muted">{plate.label}</p>
+        ))}
+      {printers.data === undefined ? (
+        <p role={printers.isError ? 'alert' : 'status'} className="m-0 text-muted">
+          {printers.isError ? (
+            <Trans>Could not load the printers.</Trans>
+          ) : (
+            <Trans>Loading the printers…</Trans>
+          )}
+        </p>
+      ) : list.length === 0 ? (
+        <p className="m-0 text-muted">
+          <Trans>No printer has this plate’s profile.</Trans>
+        </p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {list.map((entry) => (
+            <PrinterRow
+              key={entry.id}
+              entry={entry}
+              view={views.find((view) => view.id === entry.id)}
+              ticked={ticked.has(entry.id)}
+              canTick={canTick}
+              onTick={(on) => onTick([entry.id], on)}
+              outcome={outcomes[entry.id]}
+              onByHand={() => onByHand(entry.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </fieldset>
   );
 }
 
 export interface PrinterChooserProps {
   title: string;
-  /** The plates to choose from, in the order the field lists them. */
+  /** The plates to choose from, in the order the fields list them. */
   plates: readonly PlateChoice[];
-  /** The plate chosen first; the first of `plates` without it. */
+  /** The plate chosen first in its profile; the first of the profile's plates without it. */
   plateId?: string | undefined;
   /** Hides the plate field, for a chooser that only ever prints one plate. */
   plateFixed?: boolean;
-  /** Puts this order first in the start dialog that follows. */
+  /** Puts this order first in each start. */
   orderId?: string | undefined;
   /** Shown above the choice, such as why there is no plate to choose. */
   notice?: ReactNode;
@@ -91,8 +260,10 @@ export interface PrinterChooserProps {
 }
 
 /**
- * A plate, then the printers that can print it first, each with why it can or cannot, and the
- * picked printer's camera; then the usual start (M2b spec 5.1).
+ * Starts a plate on several printers at once (M2b spec 5.1): one section per printer profile with
+ * its own plate, a tick for each printer that can print it now, then one Start for all. Each start
+ * takes the preview's allocation and the spool on the printer; a printer whose spool does not match
+ * the file waits for the usual start dialog.
  */
 export function PrinterChooser({
   title,
@@ -105,119 +276,157 @@ export function PrinterChooser({
 }: PrinterChooserProps) {
   const { t } = useLingui();
   const api = useApi();
-  const views = useQuery(printersQuery(api)).data ?? [];
-  const [plateId, setPlateId] = useState<string | null>(firstPlateId ?? null);
-  const chosen = plates.find((entry) => entry.plateId === plateId) ?? plates[0];
-  const printers = useQuery({
-    ...platePrintersQuery(api, chosen?.plateId ?? ''),
-    enabled: chosen !== undefined,
-  });
-  const list = printers.data?.printers ?? [];
-  const ready = list.filter((entry) => entry.refusals.length === 0 && entry.hurdles.length === 0);
-  const waiting = list.filter((entry) => entry.refusals.length === 0 && entry.hurdles.length > 0);
-  const refused = list.filter((entry) => entry.refusals.length > 0);
-  const [printerId, setPrinterId] = useState<string | null>(null);
-  const [going, setGoing] = useState(false);
-  const picked =
-    [...ready, ...waiting].find((entry) => entry.id === printerId) ?? ready[0] ?? waiting[0];
-  const pickedView = views.find((view) => view.id === picked?.id);
-  const pickedName = picked?.name ?? '';
+  const client = useQueryClient();
+  const profiles = useQuery(profilesQuery(api)).data ?? [];
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  /** Ticked printers, by id, with the profile whose plate they print. */
+  const [ticked, setTicked] = useState<Map<string, string>>(new Map());
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome> | null>(null);
+  const [running, setRunning] = useState(false);
+  const [byHand, setByHand] = useState<{ printerId: string; versionId: string } | null>(null);
 
-  if (going && picked !== undefined && chosen !== undefined) {
+  const groups: Array<{ profileId: string; plates: PlateChoice[] }> = [];
+  for (const entry of plates) {
+    const group = groups.find((candidate) => candidate.profileId === entry.profileId);
+    if (group === undefined) groups.push({ profileId: entry.profileId, plates: [entry] });
+    else group.plates.push(entry);
+  }
+  const plateOf = (group: { profileId: string; plates: PlateChoice[] }): PlateChoice =>
+    group.plates.find((entry) => entry.plateId === chosen[group.profileId]) ??
+    group.plates.find((entry) => entry.plateId === firstPlateId) ??
+    (group.plates[0] as PlateChoice);
+
+  if (byHand !== null) {
     return (
       <PrintFlow
-        printerId={picked.id}
-        startWithVersion={chosen.versionId}
+        printerId={byHand.printerId}
+        startWithVersion={byHand.versionId}
         {...(orderId === undefined ? {} : { orderId })}
         onClose={onClose}
       />
     );
   }
 
-  const row = (entry: PlatePrinter, isDisabled = false) => (
-    <PrinterChoice
-      key={entry.id}
-      entry={entry}
-      view={views.find((view) => view.id === entry.id)}
-      isDisabled={isDisabled}
-    />
-  );
+  const count = ticked.size;
+  const started = outcomes !== null;
+  const tickedIds = new Set(ticked.keys());
+
+  function tick(profileId: string, printerIds: string[], on: boolean) {
+    setTicked((was) => {
+      const next = new Map(was);
+      for (const id of printerIds) {
+        if (on) next.set(id, profileId);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  async function start() {
+    setRunning(true);
+    const queue = [...ticked].flatMap(([printerId, profileId]) => {
+      const group = groups.find((candidate) => candidate.profileId === profileId);
+      return group === undefined ? [] : [{ printerId, versionId: plateOf(group).versionId }];
+    });
+    const done: Record<string, Outcome> = Object.fromEntries(
+      queue.map(({ printerId }) => [printerId, { kind: 'starting' } as Outcome]),
+    );
+    setOutcomes({ ...done });
+    // One after the other, so each preview counts the parts the starts before it took.
+    for (const { printerId, versionId } of queue) {
+      done[printerId] = await startOne(printerId, versionId);
+      setOutcomes({ ...done });
+    }
+    void client.invalidateQueries({ queryKey: PRINT_RUNS_KEY });
+    void client.invalidateQueries({ queryKey: PRINT_START_KEY });
+    setRunning(false);
+  }
+
+  async function startOne(printerId: string, versionId: string): Promise<Outcome> {
+    try {
+      const preview = await client.fetchQuery({
+        ...startPreviewQuery(
+          api,
+          printerId,
+          orderId === undefined ? { versionId } : { versionId, orderId },
+        ),
+        staleTime: 0,
+      });
+      const refusal = preview.refusals[0] ?? preview.hurdles[0];
+      if (refusal !== undefined) {
+        return { kind: 'refused', code: refusal, overrun: preview.bedOverrun };
+      }
+      if (preview.warnings.some((warning) => HOLDING_WARNINGS.has(warning.kind))) {
+        return { kind: 'held' };
+      }
+      const answer = await startPrint(api, printerId, {
+        versionId,
+        allocation: preview.allocation,
+        spool: null,
+        overrideBlock: false,
+        power: 'wait',
+      });
+      return 'refused' in answer
+        ? { kind: 'refused', code: answer.refused, overrun: null }
+        : { kind: 'started' };
+    } catch {
+      return { kind: 'refused', code: 'unknown', overrun: null };
+    }
+  }
+
   return (
     <Modal title={title} isOpen wide onOpenChange={(open) => !open && onClose()}>
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         {notice}
-        {chosen !== undefined && (
-          <div className="flex flex-wrap-reverse gap-6">
-            <div className="flex min-w-0 flex-[2_1_20rem] flex-col gap-3">
-              {!plateFixed && (
-                <Select
-                  label={t`Plate`}
-                  layout="stacked"
-                  labelSize="small"
-                  value={chosen.plateId}
-                  onChange={(id) => {
-                    setPlateId(id);
-                    setPrinterId(null);
-                  }}
-                  options={plates.map((entry) => ({ id: entry.plateId, label: entry.label }))}
-                />
-              )}
-              {printers.data === undefined ? (
-                <p role={printers.isError ? 'alert' : 'status'} className="m-0 text-muted">
-                  {printers.isError ? (
-                    <Trans>Could not load the printers.</Trans>
-                  ) : (
-                    <Trans>Loading the printers…</Trans>
-                  )}
-                </p>
-              ) : list.length === 0 ? (
-                <p className="m-0 text-muted">
-                  <Trans>No printer has this plate’s profile.</Trans>
-                </p>
-              ) : (
-                <RadioGroup
-                  aria-label={t`Printer`}
-                  value={picked?.id ?? null}
-                  onChange={setPrinterId}
-                  className="flex flex-col gap-1"
-                >
-                  {ready.length > 0 && (
-                    <Group title={t`Can print now`}>{ready.map((entry) => row(entry))}</Group>
-                  )}
-                  {waiting.length > 0 && (
-                    <Group title={t`After a look at the printer`}>
-                      {waiting.map((entry) => row(entry))}
-                    </Group>
-                  )}
-                  {refused.length > 0 && (
-                    <Group title={t`Cannot print it now`}>
-                      {refused.map((entry) => row(entry, true))}
-                    </Group>
-                  )}
-                </RadioGroup>
-              )}
-            </div>
-            {pickedView !== undefined && (
-              <div className="flex min-w-0 flex-[1_1_15rem] flex-col gap-3">
-                <Cameras printer={pickedView} compact />
-                <p className="m-0 text-meta text-muted">
-                  {orderId === undefined ? (
-                    <Trans>The next step is the start dialog.</Trans>
-                  ) : (
-                    <Trans>The next step is the start dialog, with this order first.</Trans>
-                  )}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="quiet" onPress={onClose}>
-            <Trans>Cancel</Trans>
-          </Button>
-          <Button variant="brass" isDisabled={picked === undefined} onPress={() => setGoing(true)}>
-            {picked === undefined ? <Trans>Go on</Trans> : <Trans>On to {pickedName}</Trans>}
-          </Button>
+        {groups.map((group) => {
+          const plate = plateOf(group);
+          return (
+            <ProfileSection
+              key={group.profileId}
+              name={profiles.find((entry) => entry.id === group.profileId)?.name ?? '…'}
+              plates={group.plates}
+              plate={plate}
+              plateFixed={plateFixed}
+              onPlate={(plateId) => {
+                setChosen((was) => ({ ...was, [group.profileId]: plateId }));
+                setTicked((was) => new Map([...was].filter(([, id]) => id !== group.profileId)));
+              }}
+              ticked={tickedIds}
+              canTick={!started}
+              onTick={(ids, on) => tick(group.profileId, ids, on)}
+              outcomes={outcomes ?? {}}
+              onByHand={(printerId) => setByHand({ printerId, versionId: plate.versionId })}
+            />
+          );
+        })}
+        <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 border-rule border-t bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] desk:-mx-6 desk:-mb-6 desk:px-6 desk:pb-6">
+          {started && !running ? (
+            <Button variant="brass" className="grow desk:grow-0" onPress={onClose}>
+              <Trans>Done</Trans>
+            </Button>
+          ) : (
+            <>
+              <Button variant="quiet" isDisabled={running} onPress={onClose}>
+                <Trans>Cancel</Trans>
+              </Button>
+              <Button
+                variant="brass"
+                className="grow desk:grow-0"
+                isDisabled={count === 0}
+                isPending={running}
+                onPress={() => void start()}
+              >
+                {count === 0
+                  ? t`Start`
+                  : t({
+                      message: plural(count, {
+                        one: 'Start on # printer',
+                        other: 'Start on # printers',
+                      }),
+                    })}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </Modal>

@@ -415,6 +415,10 @@ msgstr "{count, plural, one {Save rejects for # print} other {Save rejects for #
 msgid "{count, plural, one {Send to # printer} other {Send to # printers}}"
 msgstr "{count, plural, one {Send to # printer} other {Send to # printers}}"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "{count, plural, one {Start on # printer} other {Start on # printers}}"
+msgstr "{count, plural, one {Start on # printer} other {Start on # printers}}"
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "{count, plural, one {Used by # printer} other {Used by # printers}}"
 msgstr "{count, plural, one {Used by # printer} other {Used by # printers}}"
@@ -2234,10 +2238,6 @@ msgstr "Admins only"
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Admins only; recorded on the print and in {printerName}’s log."
 
-#: src/features/printing/PrinterChooser.tsx
-msgid "After a look at the printer"
-msgstr "After a look at the printer"
-
 #: src/features/printer/KlipperRestart.tsx
 msgid "After a restart, look the printer over and mark it as checked."
 msgstr "After a restart, look the printer over and mark it as checked."
@@ -2837,10 +2837,6 @@ msgstr "Cameras, delay, grace, who controls, level"
 msgid "Can go"
 msgstr "Can go"
 
-#: src/features/printing/PrinterChooser.tsx
-msgid "Can print now"
-msgstr "Can print now"
-
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TokensPanel.tsx
@@ -2938,10 +2934,6 @@ msgstr "Cannot be reached"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Cannot delete {name} yet"
 msgstr "Cannot delete {name} yet"
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "Cannot print it now"
-msgstr "Cannot print it now"
 
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "Capacity, start-cost units"
@@ -3218,6 +3210,10 @@ msgstr "Choose…"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Choosing the plate"
 msgstr "Choosing the plate"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Clear all"
+msgstr "Clear all"
 
 #: src/features/settings/TelegramBot.tsx
 msgid "Clear the bot"
@@ -4342,6 +4338,7 @@ msgstr "does not say which slot prints a new colour"
 
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Done"
 msgstr "Done"
@@ -5469,10 +5466,6 @@ msgstr "Gives"
 #: src/features/farm/NextVisit.tsx
 msgid "Go now"
 msgstr "Go now"
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "Go on"
-msgstr "Go on"
 
 #: src/features/printing/CheckWindow.tsx
 msgid "Go on to print"
@@ -8070,6 +8063,10 @@ msgstr "Not set. This location has no visits."
 msgid "Not started"
 msgstr "Not started"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Not started: the spool does not match the file."
+msgstr "Not started: the spool does not match the file."
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "not supported"
 msgstr "not supported"
@@ -8426,10 +8423,6 @@ msgstr "On the disk"
 #: src/features/printing/RunStatus.tsx
 msgid "on the printer"
 msgstr "on the printer"
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "On to {pickedName}"
-msgstr "On to {pickedName}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
@@ -9441,6 +9434,10 @@ msgstr "Print resumed by {subject}"
 msgid "Print start"
 msgstr "Print start"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Print started"
+msgstr "Print started"
+
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printer/panels.tsx
 msgid "Print time"
@@ -9477,7 +9474,6 @@ msgstr "Printed parts waiting for an order, and parts held for one"
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
-#: src/features/printing/PrinterChooser.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Printer"
@@ -10621,6 +10617,10 @@ msgstr "see the Queues page; Manage queues includes it"
 msgid "See why it paused"
 msgstr "See why it paused"
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Select all"
+msgstr "Select all"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
@@ -11196,10 +11196,18 @@ msgstr "Stainless steel"
 msgid "Stands out among the dark pictures of plates."
 msgstr "Stands out among the dark pictures of plates."
 
+#: src/features/printing/PrinterChooser.tsx
+msgid "Start"
+msgstr "Start"
+
 #: src/features/printing/RunStatus.tsx
 msgctxt "start step"
 msgid "Start"
 msgstr "Start"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Start {name} by hand"
+msgstr "Start {name} by hand"
 
 #: src/features/access/permissions.ts
 msgid "start a print from the manager, with its batches and spool"
@@ -11208,6 +11216,10 @@ msgstr "start a print from the manager, with its batches and spool"
 #: src/features/printing/StartOverrides.tsx
 msgid "Start anyway, during the block"
 msgstr "Start anyway, during the block"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Start by hand"
+msgstr "Start by hand"
 
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/PowerSettings.tsx
@@ -11303,6 +11315,10 @@ msgstr "Starting a print"
 #: src/features/schedule/QuickChange.tsx
 msgid "Starting at"
 msgstr "Starting at"
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "Starting…"
+msgstr "Starting…"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "starts by itself after"
@@ -12210,14 +12226,6 @@ msgstr "The newest version has no file for printers."
 #: src/app/api.ts
 msgid "The newest version keeps its file."
 msgstr "The newest version keeps its file."
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "The next step is the start dialog, with this order first."
-msgstr "The next step is the start dialog, with this order first."
-
-#: src/features/printing/PrinterChooser.tsx
-msgid "The next step is the start dialog."
-msgstr "The next step is the start dialog."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"

@@ -149,19 +149,20 @@ describe('print for this batch', () => {
       { fetch: serve(previews), clock: new FakeClock(TEST_NOW) },
     );
 
-  it('a printer that cannot print shows why and cannot be picked', async () => {
+  it('a printer that cannot print shows why and cannot be ticked', async () => {
     open();
-    const tiger = await screen.findByRole('radio', { name: /Tiger/ });
+    const tiger = await screen.findByRole('checkbox', { name: /Tiger/ });
     expect(tiger).toBeDisabled();
-    expect(screen.getByText('Cannot print it now')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Luna/ })).toBeChecked();
+    expect(tiger).toHaveAccessibleName(/Tiger is printing\./);
+    expect(screen.getByRole('checkbox', { name: /Luna/ })).not.toBeChecked();
   });
 
-  it('the order’s batch is proposed first in the start that follows', async () => {
+  it('each start puts the order’s batch first', async () => {
     const previews: Array<string | null> = [];
     const user = userEvent.setup();
     open(previews);
-    await user.click(await screen.findByRole('button', { name: 'On to Luna' }));
+    await user.click(await screen.findByRole('checkbox', { name: /Luna/ }));
+    await user.click(screen.getByRole('button', { name: 'Start on 1 printer' }));
     await waitFor(() => expect(previews).toContain(ORDER));
   });
 });

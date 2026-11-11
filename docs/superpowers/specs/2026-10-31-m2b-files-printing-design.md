@@ -465,13 +465,13 @@ When a print starts without the manager, the adapter sees the file name in `prin
 ### 5.1 Where a start begins
 
 - On a printer's page: "Print", then a plate.
-- On an order's page: "Print for this batch", then a printer.
-- On a part's page: "Print", then a plate that gives the part and a printer. (Added on 2026-11-11.)
+- On an order's page: "Print for this batch", then printers.
+- On a part's page: "Print", then a plate per printer profile and printers. (Added on 2026-11-11.)
   The plates are those not archived whose newest printable version yields the part, the most of the
   part per print first, then by name, each with how many one print gives. A plate under "Where it is
-  used" that is among them opens the same dialog on that plate. No order comes first: the start
-  dialog allocates as usual.
-- On a plate's page: "Print", then a printer. (Added on 2026-11-11.) The button is off, with the
+  used" that is among them opens the same dialog on that plate. No order comes first: each start
+  allocates as usual.
+- On a plate's page: "Print", then printers. (Added on 2026-11-11.) The button is off, with the
   reason beside it, when the plate is archived or has no printable version.
 - From the notification about an upload, through its "Print" link (2.6).
 - On a printer's page, on a file of that printer that no plate version holds: "Print once". (Revised on
@@ -492,12 +492,18 @@ Revised on 2026-11-07: the picker groups the plates by what is needed now, by pr
 filters and a sort by how close a print comes to a planned visit (F89 in the same README).
 
 The printer picker lists printers that can print the plate first, then the rest with the reason they
-cannot. The order's page, the part's page and the plate's page share one picker: the plate field (absent
-on a plate's page), the printers in three groups ("Can print now", "After a look at the printer",
-"Cannot print it now"), the picked printer's camera and "On to <printer>", which opens the start dialog
-of the plate's newest printable version. A suggestion for the mockups, not a requirement: the picker as
-a dialog with the list on the left and the selected printer's camera on the right. The start dialog
-shows the printer's camera either way (decision 13).
+cannot. Revised on 2026-11-11, after the owner tried the first picker on a phone: the order's page, the
+part's page and the plate's page share one dialog that starts a plate on many printers at once, up to
+the whole farm. It has one section per printer profile, one under the other, each with its own plate
+field (absent on a plate's page, and a plain line when the profile has one plate) and a tick for each
+printer of that profile; "Select all" ticks every printer of the section that can print now. Printers
+that need a check or cannot print stay in the list, greyed, with the reason. The button at the bottom
+stays in view and counts the ticks across sections ("Start on 4 printers"). There is no camera and no
+start dialog: the printers start one after the other, each with its start preview's allocation (this
+order first on an order's page), the spool it has and the power wait. A printer whose spool is not
+linked to the file's filament profile, or whose colour the order refuses, is not started: its row says
+so and offers the usual start dialog ("Start by hand"). Every row then says whether its printer started
+or why not.
 
 ### 5.2 What the start dialog chooses
 

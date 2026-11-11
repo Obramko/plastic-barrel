@@ -218,7 +218,18 @@ function PrintThisPlate({ plate, onClose }: { plate: Plate; onClose: () => void 
   return (
     <PrinterChooser
       title={t`Print ${name}`}
-      plates={version === null ? [] : [{ plateId: plate.id, versionId: version.id, label: name }]}
+      plates={
+        version === null
+          ? []
+          : [
+              {
+                plateId: plate.id,
+                versionId: version.id,
+                profileId: plate.printerProfileId,
+                label: name,
+              },
+            ]
+      }
       plateFixed
       onClose={onClose}
     />

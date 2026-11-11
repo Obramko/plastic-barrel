@@ -50,6 +50,7 @@ export function PrintForBatch({
   const choices = platesForBatch(plates.data ?? [], batch).map(({ plate, versionId, gives }) => ({
     plateId: plate.id,
     versionId,
+    profileId: plate.printerProfileId,
     label: t`${plate.name}: gives ${gives} of what the batch lacks`,
   }));
   return (
