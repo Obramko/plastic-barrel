@@ -157,6 +157,13 @@ describe('print for this batch', () => {
     expect(screen.getByRole('checkbox', { name: /Luna/ })).not.toBeChecked();
   });
 
+  it('the plate says first how much of the batch one print gives', async () => {
+    open();
+    expect(
+      await screen.findByText('Gives 4 of what the batch lacks · Wand handles x4'),
+    ).toBeInTheDocument();
+  });
+
   it('each start puts the order’s batch first', async () => {
     const previews: Array<string | null> = [];
     const user = userEvent.setup();

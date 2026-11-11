@@ -420,13 +420,13 @@ function PartUses({
           {inProducts.map((product) => {
             const name = product.name;
             return (
-              <li key={product.id}>
+              <li key={product.id} className="min-w-0 max-w-full">
                 <Link
                   to="/products/$productId"
                   params={{ productId: product.id }}
                   className="no-underline"
                 >
-                  <Chip>{t`Product: ${name}`}</Chip>
+                  <Chip wrap>{t`Product: ${name}`}</Chip>
                 </Link>
               </li>
             );
@@ -435,20 +435,20 @@ function PartUses({
             const name = plate.name;
             const label = t`Plate: ${name} ×${count}`;
             return (
-              <li key={plate.id}>
+              <li key={plate.id} className="min-w-0 max-w-full">
                 {onPrint !== undefined && printable.has(plate.id) ? (
                   <AriaButton
                     aria-label={t`Print: ${label}`}
                     onPress={() => onPrint(plate.id)}
                     className="flex min-h-11 max-w-full cursor-pointer items-center rounded-full border-0 bg-transparent p-0 outline-brass-hi hover:[&>span]:border-control-edge hover:[&>span]:text-text data-[focus-visible]:outline-2"
                   >
-                    <Chip>
+                    <Chip wrap>
                       <Play size={14} aria-hidden="true" className="shrink-0" />
                       {label}
                     </Chip>
                   </AriaButton>
                 ) : (
-                  <Chip>{label}</Chip>
+                  <Chip wrap>{label}</Chip>
                 )}
               </li>
             );

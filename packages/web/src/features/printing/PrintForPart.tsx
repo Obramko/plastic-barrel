@@ -46,7 +46,8 @@ export function PrintForPart({
     plateId: plate.id,
     versionId,
     profileId: plate.printerProfileId,
-    label: t`${plate.name}: ${gives} per print`,
+    // The count comes first: a long plate name is cut at the end of the field.
+    label: t`${gives} per print · ${plate.name}`,
   }));
   return (
     <PrinterChooser

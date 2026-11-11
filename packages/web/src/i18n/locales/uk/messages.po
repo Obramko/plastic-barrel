@@ -192,16 +192,6 @@ msgstr "{0}, по ядрах {1}"
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#. placeholder {0}: plate.name
-#: src/features/printing/PrintForPart.tsx
-msgid "{0}: {gives} per print"
-msgstr "{0}: {gives} за друк"
-
-#. placeholder {0}: plate.name
-#: src/features/printing/PrintForBatch.tsx
-msgid "{0}: gives {gives} of what the batch lacks"
-msgstr "{0}: дає {gives} з потрібного партії"
-
 #: src/features/production/PartsView.tsx
 msgid "{active, plural, one {# part} other {# parts}}"
 msgstr "{active, plural, one {# деталь} few {# деталі} many {# деталей} other {# деталі}}"
@@ -538,6 +528,11 @@ msgstr "{file} чекає на прив’язку до плити: {why}"
 #: src/features/production/StockView.tsx
 msgid "{free} free"
 msgstr "{free} вільних"
+
+#. placeholder {0}: plate.name
+#: src/features/printing/PrintForPart.tsx
+msgid "{gives} per print · {0}"
+msgstr "{gives} за друк · {0}"
 
 #: src/features/printing/RejectsDialog.tsx
 msgid "{good} of {total} are good, {rejected} rejected."
@@ -5462,6 +5457,11 @@ msgstr "Дайте токену назву."
 #: src/features/printing/Recount.tsx
 msgid "Gives"
 msgstr "Дає"
+
+#. placeholder {0}: plate.name
+#: src/features/printing/PrintForBatch.tsx
+msgid "Gives {gives} of what the batch lacks · {0}"
+msgstr "Дає {gives} з потрібного партії · {0}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Go now"

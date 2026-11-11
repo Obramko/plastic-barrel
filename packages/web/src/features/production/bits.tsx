@@ -30,17 +30,22 @@ export function PartThumb({
   );
 }
 
-/** A small rounded label, such as a colour of a part or a product a part goes into. */
+/**
+ * A small rounded label, such as a colour of a part or a product a part goes into. A long label is
+ * cut with an ellipsis, or with `wrap` goes on to more lines, for names that must stay whole.
+ */
 export function Chip({
   children,
   tone = 'plain',
+  wrap = false,
 }: {
   children: ReactNode;
   tone?: 'plain' | 'brass';
+  wrap?: boolean;
 }) {
   return (
     <span
-      className={`inline-flex min-h-6 max-w-full items-center gap-1.5 truncate rounded-full border px-2.5 text-meta ${tone === 'brass' ? 'border-brass/40 bg-brass-tint text-brass-hi' : 'border-rule text-muted'}`}
+      className={`inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-meta ${wrap ? 'break-words py-0.5 text-left' : 'truncate'} ${tone === 'brass' ? 'border-brass/40 bg-brass-tint text-brass-hi' : 'border-rule text-muted'}`}
     >
       {children}
     </span>

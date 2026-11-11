@@ -192,16 +192,6 @@ msgstr "{0}, per core {1}"
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#. placeholder {0}: plate.name
-#: src/features/printing/PrintForPart.tsx
-msgid "{0}: {gives} per print"
-msgstr "{0}: {gives} per print"
-
-#. placeholder {0}: plate.name
-#: src/features/printing/PrintForBatch.tsx
-msgid "{0}: gives {gives} of what the batch lacks"
-msgstr "{0}: gives {gives} of what the batch lacks"
-
 #: src/features/production/PartsView.tsx
 msgid "{active, plural, one {# part} other {# parts}}"
 msgstr "{active, plural, one {# part} other {# parts}}"
@@ -538,6 +528,11 @@ msgstr "{file} waits to be linked to a plate: {why}"
 #: src/features/production/StockView.tsx
 msgid "{free} free"
 msgstr "{free} free"
+
+#. placeholder {0}: plate.name
+#: src/features/printing/PrintForPart.tsx
+msgid "{gives} per print · {0}"
+msgstr "{gives} per print · {0}"
 
 #: src/features/printing/RejectsDialog.tsx
 msgid "{good} of {total} are good, {rejected} rejected."
@@ -5462,6 +5457,11 @@ msgstr "Give the token a name."
 #: src/features/printing/Recount.tsx
 msgid "Gives"
 msgstr "Gives"
+
+#. placeholder {0}: plate.name
+#: src/features/printing/PrintForBatch.tsx
+msgid "Gives {gives} of what the batch lacks · {0}"
+msgstr "Gives {gives} of what the batch lacks · {0}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Go now"

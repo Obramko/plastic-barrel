@@ -51,7 +51,8 @@ export function PrintForBatch({
     plateId: plate.id,
     versionId,
     profileId: plate.printerProfileId,
-    label: t`${plate.name}: gives ${gives} of what the batch lacks`,
+    // The count comes first: a long plate name is cut at the end of the field.
+    label: t`Gives ${gives} of what the batch lacks · ${plate.name}`,
   }));
   return (
     <PrinterChooser

@@ -235,7 +235,7 @@ describe('printing from a part’s page', () => {
     });
     const small = await waitFor(() => group(dialog, 'Cat 220 0.4'));
     const field = within(small).getByRole('button', { name: /Plate/ });
-    expect(field).toHaveTextContent('Wand handles x4: 4 per print');
+    expect(field).toHaveTextContent('4 per print · Wand handles x4');
     expect(await within(small).findByRole('checkbox', { name: /Luna/ })).toBeEnabled();
     expect(within(small).getByRole('checkbox', { name: /Felix/ })).not.toBeChecked();
     const tiger = within(small).getByRole('checkbox', { name: /Tiger/ });
@@ -244,14 +244,14 @@ describe('printing from a part’s page', () => {
     expect(within(small).queryByRole('checkbox', { name: /Simba/ })).not.toBeInTheDocument();
 
     const large = group(dialog, 'Cat 300 0.6');
-    expect(within(large).getByText('Big wand handles: 10 per print')).toBeInTheDocument();
+    expect(within(large).getByText('10 per print · Big wand handles')).toBeInTheDocument();
     expect(await within(large).findByRole('checkbox', { name: /Simba/ })).toBeEnabled();
 
     await user.click(field);
     const options = await screen.findAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([
-      'Wand handles x4: 4 per print',
-      'One wand handle: 1 per print',
+      '4 per print · Wand handles x4',
+      '1 per print · One wand handle',
     ]);
   });
 
@@ -335,7 +335,7 @@ describe('printing from a part’s page', () => {
     await user.click(await screen.findByRole('button', { name: /One wand handle/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Print Wand handle' });
     expect(within(dialog).getByRole('button', { name: /Plate/ })).toHaveTextContent(
-      'One wand handle: 1 per print',
+      '1 per print · One wand handle',
     );
     expect(await within(dialog).findByRole('checkbox', { name: /Tiger/ })).toBeEnabled();
   });
