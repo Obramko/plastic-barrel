@@ -190,9 +190,10 @@ printable and never reaches M3. **[default]**
 
 The plate page in M2a shows the plate's versions read-only: per version its yields, its slots with
 filament profile and grams (never a colour), its print time and whether it has a file. A person can
-rename the plate, change its tags, change its printer profile and archive it. When a part gained a
-colour after some versions were made, the page says which versions do not map it and that the
-scheduler ignores them (plan R19).
+rename the plate, change its tags, change its printer profile and archive it. A person who may start
+prints starts one from the plate's page, and from a part's page through the plates that give the part
+(M2b 5.1). When a part gained a colour after some versions were made, the page says which versions do
+not map it and that the scheduler ignores them (plan R19).
 
 Changing the printer profile of a plate asks for a confirmation first. The dialog says how many
 versions the plate has and that their files were sliced for the old printer profile. On confirm, each

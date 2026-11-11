@@ -1,4 +1,4 @@
-import { Add, Close, Edit } from '@carbon/icons-react';
+import { Add, Close, Edit, Play } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ import { Select } from '../../ui/Select.tsx';
 import { printersWithFilesQuery } from '../files/distribution.ts';
 import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
+import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
 import { PlateRuns } from '../printing/RunHistory.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
@@ -43,6 +44,8 @@ export function PlateDetail({ plateId }: { plateId: string }) {
   const queryClient = useQueryClient();
   const me = useMe().data;
   const manage = me != null && can(me, 'catalog.manage');
+  const starter = me != null && can(me, 'prints.start');
+  const [printing, setPrinting] = useState(false);
   const plates = useQuery(platesQuery(api));
   const parts = useQuery(partsQuery(api));
   const printerProfiles = useQuery(profilesQuery(api));
@@ -102,16 +105,21 @@ export function PlateDetail({ plateId }: { plateId: string }) {
         title={plate.name}
         summary={plate.archived && <Chip>{t`Archived`}</Chip>}
         actions={
-          manage && (
+          (starter || manage) && (
             <div className="flex flex-wrap items-start gap-2">
-              <Button variant="quiet" onPress={() => setRenaming(true)}>
-                <Edit size={16} aria-hidden="true" />
-                <Trans>Rename</Trans>
-              </Button>
-              <ArchiveButton
-                archived={plate.archived}
-                onPress={(archived) => patch({ archived })}
-              />
+              {starter && <PrintPlate plate={plate} onPress={() => setPrinting(true)} />}
+              {manage && (
+                <>
+                  <Button variant="quiet" onPress={() => setRenaming(true)}>
+                    <Edit size={16} aria-hidden="true" />
+                    <Trans>Rename</Trans>
+                  </Button>
+                  <ArchiveButton
+                    archived={plate.archived}
+                    onPress={(archived) => patch({ archived })}
+                  />
+                </>
+              )}
             </div>
           )
         }
@@ -158,6 +166,7 @@ export function PlateDetail({ plateId }: { plateId: string }) {
         onClose={() => setTarget(null)}
         onChanged={replace}
       />
+      {printing && <PrintThisPlate plate={plate} onClose={() => setPrinting(false)} />}
       {renaming && (
         <RenamePlateDialog
           plate={plate}
@@ -166,6 +175,53 @@ export function PlateDetail({ plateId }: { plateId: string }) {
         />
       )}
     </>
+  );
+}
+
+/**
+ * "Print" on a plate's page, off with the reason when the plate cannot print. Plain, since
+ * "Distribute to printers" is the page's brass button.
+ */
+function PrintPlate({ plate, onPress }: { plate: Plate; onPress: () => void }) {
+  const reasonId = useId();
+  const reason = plate.archived ? (
+    <Trans>An archived plate does not print.</Trans>
+  ) : versionToPrint(plate) !== null ? null : plate.versions.some((version) => version.hasFile) ? (
+    <Trans>No version file gives the print time and bed temperature.</Trans>
+  ) : (
+    <Trans>No version has a file to print.</Trans>
+  );
+  return (
+    <div className="flex flex-col items-start gap-1.5 desk:items-end">
+      <Button
+        isDisabled={reason !== null}
+        {...(reason === null ? {} : { 'aria-describedby': reasonId })}
+        onPress={onPress}
+      >
+        <Play size={16} aria-hidden="true" />
+        <Trans>Print</Trans>
+      </Button>
+      {reason !== null && (
+        <span id={reasonId} className="max-w-60 text-meta text-muted desk:text-right">
+          {reason}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Only the printer to choose: the plate is this one, at its newest printable version. */
+function PrintThisPlate({ plate, onClose }: { plate: Plate; onClose: () => void }) {
+  const { t } = useLingui();
+  const version = versionToPrint(plate);
+  const name = plate.name;
+  return (
+    <PrinterChooser
+      title={t`Print ${name}`}
+      plates={version === null ? [] : [{ plateId: plate.id, versionId: version.id, label: name }]}
+      plateFixed
+      onClose={onClose}
+    />
   );
 }
 

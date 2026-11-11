@@ -466,6 +466,13 @@ When a print starts without the manager, the adapter sees the file name in `prin
 
 - On a printer's page: "Print", then a plate.
 - On an order's page: "Print for this batch", then a printer.
+- On a part's page: "Print", then a plate that gives the part and a printer. (Added on 2026-11-11.)
+  The plates are those not archived whose newest printable version yields the part, the most of the
+  part per print first, then by name, each with how many one print gives. A plate under "Where it is
+  used" that is among them opens the same dialog on that plate. No order comes first: the start
+  dialog allocates as usual.
+- On a plate's page: "Print", then a printer. (Added on 2026-11-11.) The button is off, with the
+  reason beside it, when the plate is archived or has no printable version.
 - From the notification about an upload, through its "Print" link (2.6).
 - On a printer's page, on a file of that printer that no plate version holds: "Print once". (Revised on
   2026-11-05.) The start dialog has no allocation and says that the print has no plate and no parts. The
@@ -485,9 +492,12 @@ Revised on 2026-11-07: the picker groups the plates by what is needed now, by pr
 filters and a sort by how close a print comes to a planned visit (F89 in the same README).
 
 The printer picker lists printers that can print the plate first, then the rest with the reason they
-cannot. A suggestion for the mockups, not a requirement: the picker as a dialog with the list on the
-left and the selected printer's camera on the right. The start dialog shows the printer's camera
-either way (decision 13).
+cannot. The order's page, the part's page and the plate's page share one picker: the plate field (absent
+on a plate's page), the printers in three groups ("Can print now", "After a look at the printer",
+"Cannot print it now"), the picked printer's camera and "On to <printer>", which opens the start dialog
+of the plate's newest printable version. A suggestion for the mockups, not a requirement: the picker as
+a dialog with the list on the left and the selected printer's camera on the right. The start dialog
+shows the printer's camera either way (decision 13).
 
 ### 5.2 What the start dialog chooses
 

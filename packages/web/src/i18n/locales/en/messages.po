@@ -193,6 +193,11 @@ msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
 #. placeholder {0}: plate.name
+#: src/features/printing/PrintForPart.tsx
+msgid "{0}: {gives} per print"
+msgstr "{0}: {gives} per print"
+
+#. placeholder {0}: plate.name
 #: src/features/printing/PrintForBatch.tsx
 msgid "{0}: gives {gives} of what the batch lacks"
 msgstr "{0}: gives {gives} of what the batch lacks"
@@ -2229,7 +2234,7 @@ msgstr "Admins only"
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Admins only; recorded on the print and in {printerName}’s log."
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "After a look at the printer"
 msgstr "After a look at the printer"
 
@@ -2330,6 +2335,10 @@ msgstr "An administrator can give you a role with it."
 #: src/features/farm/NoPrinterAccess.tsx
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "An administrator can give you a role with the printers.view permission."
+
+#: src/features/production/PlateDetail.tsx
+msgid "An archived plate does not print."
+msgstr "An archived plate does not print."
 
 #: src/app/api.ts
 msgid "An archived product or part cannot go in a new order."
@@ -2828,7 +2837,7 @@ msgstr "Cameras, delay, grace, who controls, level"
 msgid "Can go"
 msgstr "Can go"
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "Can print now"
 msgstr "Can print now"
 
@@ -2857,7 +2866,7 @@ msgstr "Can print now"
 #: src/features/printing/ChangeRejectsDialog.tsx
 #: src/features/printing/CheckWindow.tsx
 #: src/features/printing/PlatePicker.tsx
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/printing/PrintOnPrinter.tsx
 #: src/features/printing/RejectsDialog.tsx
 #: src/features/printing/StartDialog.tsx
@@ -2930,7 +2939,7 @@ msgstr "Cannot be reached"
 msgid "Cannot delete {name} yet"
 msgstr "Cannot delete {name} yet"
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "Cannot print it now"
 msgstr "Cannot print it now"
 
@@ -3767,6 +3776,7 @@ msgstr "Could not load the printer’s own settings."
 #: src/features/farm/FarmOverview.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/walk/WalkScreen.tsx
 msgid "Could not load the printers."
 msgstr "Could not load the printers."
@@ -3916,6 +3926,7 @@ msgstr "Could not reach the server. Try again."
 
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrintForPart.tsx
 msgid "Could not read the plates."
 msgstr "Could not read the plates."
 
@@ -5346,7 +5357,7 @@ msgstr "Get a one-time code and send it to the farm’s bot. The chat then recei
 msgid "gets printed"
 msgstr "gets printed"
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "Gets the file at the start"
 msgstr "Gets the file at the start"
 
@@ -5459,7 +5470,7 @@ msgstr "Gives"
 msgid "Go now"
 msgstr "Go now"
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "Go on"
 msgstr "Go on"
 
@@ -6604,6 +6615,7 @@ msgid "Loading the plate…"
 msgstr "Loading the plate…"
 
 #: src/features/printing/BindRun.tsx
+#: src/features/printing/PrintForPart.tsx
 #: src/features/production/PlatesView.tsx
 msgid "Loading the plates…"
 msgstr "Loading the plates…"
@@ -6635,6 +6647,7 @@ msgid "Loading the printer’s own settings…"
 msgstr "Loading the printer’s own settings…"
 
 #: src/features/farm/FarmOverview.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/walk/WalkScreen.tsx
 msgid "Loading the printers…"
 msgstr "Loading the printers…"
@@ -7273,7 +7286,7 @@ msgstr "Needs {left} more."
 #: src/features/farm/status.ts
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/panels.tsx
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "Needs a check"
 msgstr "Needs a check"
 
@@ -7740,6 +7753,10 @@ msgstr "No plate can print on {printerName} now."
 msgid "No plate fits these filters"
 msgstr "No plate fits these filters"
 
+#: src/features/printing/PrintForPart.tsx
+msgid "No plate gives this part."
+msgstr "No plate gives this part."
+
 #: src/features/printing/PrintForBatch.tsx
 msgid "No plate gives what this batch lacks."
 msgstr "No plate gives what this batch lacks."
@@ -7793,6 +7810,7 @@ msgstr "No print, but a heater or the motors are on"
 msgid "No printer has this plate’s profile yet."
 msgstr "No printer has this plate’s profile yet."
 
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/printing/PrintOnPrinter.tsx
 msgid "No printer has this plate’s profile."
 msgstr "No printer has this plate’s profile."
@@ -7909,6 +7927,14 @@ msgstr "No tokens yet. Scripts and extensions such as a chat bot use them."
 #: src/features/models/OrcaPicker.tsx
 msgid "No vendor or model matches the search."
 msgstr "No vendor or model matches the search."
+
+#: src/features/production/PlateDetail.tsx
+msgid "No version file gives the print time and bed temperature."
+msgstr "No version file gives the print time and bed temperature."
+
+#: src/features/production/PlateDetail.tsx
+msgid "No version has a file to print."
+msgstr "No version has a file to print."
 
 #: src/features/production/PlateDetail.tsx
 msgid "No versions yet."
@@ -8401,7 +8427,7 @@ msgstr "On the disk"
 msgid "on the printer"
 msgstr "on the printer"
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "On to {pickedName}"
 msgstr "On to {pickedName}"
 
@@ -9158,7 +9184,7 @@ msgstr "Planning uses the low end of the estimate."
 #: src/features/printer/panels.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/NeedsDetails.tsx
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/printing/Recount.tsx
 #: src/features/production/PlatesView.tsx
 msgid "Plate"
@@ -9282,6 +9308,8 @@ msgid "Previous printer: {name}"
 msgstr "Previous printer: {name}"
 
 #: src/features/printer/PrinterDetail.tsx
+#: src/features/production/PartDetail.tsx
+#: src/features/production/PlateDetail.tsx
 #: src/features/walk/SlidePrint.tsx
 msgid "Print"
 msgstr "Print"
@@ -9291,9 +9319,17 @@ msgctxt "a print in a table"
 msgid "Print"
 msgstr "Print"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Print {name}"
+msgstr "Print {name}"
+
 #: src/features/printing/StartDialog.tsx
 msgid "Print {name} once on {printerName}"
 msgstr "Print {name} once on {printerName}"
+
+#: src/features/printing/PrintForPart.tsx
+msgid "Print {partName}"
+msgstr "Print {partName}"
 
 #: src/features/printing/StartDialog.tsx
 msgid "Print {plateName} on {printerName}"
@@ -9414,6 +9450,10 @@ msgstr "Print time"
 msgid "Print time, minutes"
 msgstr "Print time, minutes"
 
+#: src/features/production/PartDetail.tsx
+msgid "Print: {label}"
+msgstr "Print: {label}"
+
 #: src/features/printing/Recount.tsx
 #: src/features/production/StockHistory.tsx
 msgid "Printed"
@@ -9437,7 +9477,7 @@ msgstr "Printed parts waiting for an order, and parts held for one"
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Printer"
@@ -11914,7 +11954,7 @@ msgstr "The file is larger than the server accepts here."
 msgid "The file is not a PNG, JPEG or WebP picture."
 msgstr "The file is not a PNG, JPEG or WebP picture."
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "The file is on the printer"
 msgstr "The file is on the printer"
 
@@ -12171,9 +12211,13 @@ msgstr "The newest version has no file for printers."
 msgid "The newest version keeps its file."
 msgstr "The newest version keeps its file."
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "The next step is the start dialog, with this order first."
 msgstr "The next step is the start dialog, with this order first."
+
+#: src/features/printing/PrinterChooser.tsx
+msgid "The next step is the start dialog."
+msgstr "The next step is the start dialog."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"
@@ -12299,7 +12343,7 @@ msgstr "the plate is for another printer profile"
 msgid "the plate is not cleared"
 msgstr "the plate is not cleared"
 
-#: src/features/printing/PrintForBatch.tsx
+#: src/features/printing/PrinterChooser.tsx
 msgid "The plate is not cleared"
 msgstr "The plate is not cleared"
 

@@ -1,9 +1,10 @@
-import { Archive, Renew, TrashCan } from '@carbon/icons-react';
+import { Archive, Play, Renew, TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
+import { Button as AriaButton } from 'react-aria-components';
 import { ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { pictureBody } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
@@ -15,6 +16,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { PictureUpload } from '../../ui/PictureUpload.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { PrintForPart, platesForPart } from '../printing/PrintForPart.tsx';
 import { BackLink, Chip, hexOf, LoadState, PartThumb, ROW, Swatch, TH } from './bits.tsx';
 import { PartColoursEditor } from './PartColoursEditor.tsx';
 import {
@@ -53,6 +55,9 @@ export function PartDetail({ partId }: { partId: string }) {
   const queryClient = useQueryClient();
   const me = useMe().data;
   const manage = me != null && can(me, 'catalog.manage');
+  const starter = me != null && can(me, 'prints.start');
+  // The plate to print the part from: `null` lets the person choose, `undefined` is no dialog.
+  const [printing, setPrinting] = useState<string | null | undefined>(undefined);
   const parts = useQuery(partsQuery(api));
   const part = parts.data?.find((candidate) => candidate.id === partId);
 
@@ -99,13 +104,25 @@ export function PartDetail({ partId }: { partId: string }) {
       <PageHeader
         title={part.name}
         summary={part.archived && <Chip>{t`Archived`}</Chip>}
-        actions={manage && <ArchiveButton archived={part.archived} onPress={setArchived} />}
+        actions={
+          (starter || manage) && (
+            <div className="flex flex-wrap items-start gap-2">
+              {starter && (
+                <Button variant="brass" onPress={() => setPrinting(null)}>
+                  <Play size={16} aria-hidden="true" />
+                  <Trans>Print</Trans>
+                </Button>
+              )}
+              {manage && <ArchiveButton archived={part.archived} onPress={setArchived} />}
+            </div>
+          )
+        }
       />
       <div className="grid max-w-[80rem] gap-8 desk:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-8">
           <PartColoursEditor part={part} manage={manage} onChange={replace} />
           <PartStock part={part} />
-          <PartUses part={part} />
+          <PartUses part={part} onPrint={starter ? setPrinting : undefined} />
           {manage && <DeletePart part={part} onArchive={() => setArchived(true)} />}
         </div>
         <aside className="order-first flex flex-col gap-6 desk:order-none">
@@ -113,6 +130,13 @@ export function PartDetail({ partId }: { partId: string }) {
           {manage && <PartName part={part} onChange={replace} />}
         </aside>
       </div>
+      {printing !== undefined && (
+        <PrintForPart
+          part={part}
+          plateId={printing ?? undefined}
+          onClose={() => setPrinting(undefined)}
+        />
+      )}
     </>
   );
 }
@@ -361,8 +385,17 @@ export function LotColours({ part, lot }: { part: Part; lot: StockLot }) {
   );
 }
 
-/** The products and plates that use the part. */
-function PartUses({ part }: { part: Part }) {
+/**
+ * The products and plates that use the part. With `onPrint`, a plate that can print the part is a
+ * button that starts a print from it.
+ */
+function PartUses({
+  part,
+  onPrint,
+}: {
+  part: Part;
+  onPrint?: ((plateId: string) => void) | undefined;
+}) {
   const { t } = useLingui();
   const api = useApi();
   const products = useQuery(productsQuery(api));
@@ -375,6 +408,7 @@ function PartUses({ part }: { part: Part }) {
     const count = (newest?.yields as Record<string, number> | undefined)?.[part.id];
     return count === undefined ? [] : [{ plate, count }];
   });
+  const printable = new Set(platesForPart(plates.data ?? [], part.id).map(({ plate }) => plate.id));
   return (
     <Section title={t`Where it is used`}>
       {inProducts.length === 0 && onPlates.length === 0 ? (
@@ -382,7 +416,7 @@ function PartUses({ part }: { part: Part }) {
           <Trans>No product or plate uses this part yet.</Trans>
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
           {inProducts.map((product) => {
             const name = product.name;
             return (
@@ -399,9 +433,23 @@ function PartUses({ part }: { part: Part }) {
           })}
           {onPlates.map(({ plate, count }) => {
             const name = plate.name;
+            const label = t`Plate: ${name} ×${count}`;
             return (
               <li key={plate.id}>
-                <Chip>{t`Plate: ${name} ×${count}`}</Chip>
+                {onPrint !== undefined && printable.has(plate.id) ? (
+                  <AriaButton
+                    aria-label={t`Print: ${label}`}
+                    onPress={() => onPrint(plate.id)}
+                    className="flex min-h-11 max-w-full cursor-pointer items-center rounded-full border-0 bg-transparent p-0 outline-brass-hi hover:[&>span]:border-control-edge hover:[&>span]:text-text data-[focus-visible]:outline-2"
+                  >
+                    <Chip>
+                      <Play size={14} aria-hidden="true" className="shrink-0" />
+                      {label}
+                    </Chip>
+                  </AriaButton>
+                ) : (
+                  <Chip>{label}</Chip>
+                )}
               </li>
             );
           })}
