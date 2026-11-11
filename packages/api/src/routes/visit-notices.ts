@@ -45,7 +45,11 @@ const VisitNoticeSchema = Type.Object({
           Type.Object({
             id: Type.String(),
             name: Type.String(),
-            action: Type.Union([Type.Literal('clear'), Type.Literal('spool_change')]),
+            action: Type.Union([
+              Type.Literal('clear'),
+              Type.Literal('spool_change'),
+              Type.Literal('look'),
+            ]),
           }),
           { description: 'What each printer needs, in the order a person walks them.' },
         ),

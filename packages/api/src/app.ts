@@ -620,7 +620,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   deps.onPrintStarts?.(printStarts);
-  const repeats = new Repeats({ ...deps, printStarts, power, blocks, writesAllowed, spoolman });
+  const repeats = new Repeats({ ...deps, printStarts, blocks, writesAllowed, spoolman });
   const clearing = new PlateClearing({ ...deps, repeats, onHookError });
   deps.onClearing?.(clearing);
   const serviceActions = new ServiceActions({

@@ -67,7 +67,7 @@ describe('nextVisits', () => {
       [
         view('Luna', 'idle', { needsCheck: { reason: 'print_cancelled' } }),
         view('Ginger', 'awaiting_clear'),
-        view('Nala', 'paused'),
+        view('Nala', 'paused', { pauseCause: 'runout' }),
         view('Smokey', 'idle'),
       ],
       now,
@@ -80,6 +80,47 @@ describe('nextVisits', () => {
       'check',
       'clear',
       'spool_change',
+    ]);
+  });
+
+  it('changes the spool only on a print paused for a runout or with its spool empty; any other pause gets a look', () => {
+    const plan = nextVisits(
+      [
+        view('Nala', 'paused', { pauseCause: 'runout' }),
+        view('Tiger', 'paused', {
+          spool: {
+            id: null,
+            filamentId: null,
+            material: 'PLA',
+            colour: 'black',
+            remainingG: 0,
+            initialG: 1000,
+            source: 'manual',
+          },
+        }),
+        // Paused by its own firmware, for no reason it reports, with plenty of filament left.
+        view('Simba', 'paused', {
+          pauseCause: null,
+          spool: {
+            id: null,
+            filamentId: null,
+            material: 'PLA',
+            colour: 'black',
+            remainingG: 1695,
+            initialG: 3000,
+            source: 'manual',
+          },
+        }),
+        view('Cleo', 'paused', { pauseCause: 'jam' }),
+      ],
+      now,
+      tolerance,
+    );
+    expect(plan.next?.printers.map((entry) => [entry.printer.name, entry.action])).toEqual([
+      ['Nala', 'spool_change'],
+      ['Tiger', 'spool_change'],
+      ['Simba', 'look'],
+      ['Cleo', 'look'],
     ]);
   });
 
@@ -752,7 +793,7 @@ describe('readyEntriesOf', () => {
     );
     expect(ready.map((entry) => [entry.id, entry.action])).toEqual([
       ['Ginger', 'clear'],
-      ['Nala', 'spool_change'],
+      ['Nala', 'look'],
       ['Smokey', 'check'],
       ['Luna', 'clear'],
     ]);

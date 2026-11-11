@@ -14,6 +14,8 @@ import { cannotEdit } from './reminders.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 type Visit = VisitForecast['locations'][number]['visits'][number];
+/** What a person does at a printer on a visit, as the forecast names it. */
+type WalkAction = Visit['printers'][number]['action'];
 /** A message about the next visit due to a chat (`GET /api/channel-links/visit-notices`). */
 export type VisitNotice =
   paths['/api/channel-links/visit-notices']['get']['responses'][200]['content']['application/json'][number];
@@ -196,6 +198,7 @@ export class VisitAnnouncer {
               location,
               clear: namesOf(named(visit.printers, 'clear')),
               spool: namesOf(named(visit.printers, 'spool_change')),
+              look: namesOf(named(visit.printers, 'look')),
             });
       try {
         const messageId = await this.#options.send(link.address, message);
@@ -305,7 +308,7 @@ export class VisitAnnouncer {
     printerNames: Map<string, string>,
     location: string | null,
   ): string {
-    const named = (action: 'clear' | 'spool_change') =>
+    const named = (action: WalkAction) =>
       visit.printers
         .filter((printer) => printer.action === action)
         .flatMap((printer) => printerNames.get(printer.printerId) ?? []);
@@ -319,6 +322,7 @@ export class VisitAnnouncer {
         location,
         clear: namesOf(named('clear')),
         spool: namesOf(named('spool_change')),
+        look: namesOf(named('look')),
       }),
       ...adviceLines(forecast, visit, link.language),
     ];
@@ -361,8 +365,8 @@ function mayHear(link: TelegramLink): boolean {
 }
 
 function named(
-  printers: Array<{ name: string; action: 'clear' | 'spool_change' }>,
-  action: 'clear' | 'spool_change',
+  printers: Array<{ name: string; action: WalkAction }>,
+  action: WalkAction,
 ): string[] {
   return printers.filter((printer) => printer.action === action).map((printer) => printer.name);
 }

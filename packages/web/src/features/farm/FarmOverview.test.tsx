@@ -533,6 +533,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
             printers: [
               { id: felix.id, name: 'Felix', action: 'check', readyAt: ago(31) },
               { id: patches.id, name: 'Patches', action: 'spool_change', readyAt: at(12) },
+              { id: 'c', name: 'Tiger', action: 'look', readyAt: at(20) },
               { id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) },
             ],
           },
@@ -544,6 +545,7 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'FelixCheck the printerwaiting since 23:12',
       'PatchesChange the spoolready at 23:55',
+      'TigerSee why it pausedready at 00:03',
       'LunaClear the plateready at 00:23',
     ]);
   });

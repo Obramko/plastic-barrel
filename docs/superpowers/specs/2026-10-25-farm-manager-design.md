@@ -494,6 +494,11 @@ need an LLM. There is no check-in or check-out in MVP.
 {4.3.12} Bots announce planned visits ("visit at 14:30: 5 printers") and update them when ETAs drift.
 The announcement goes out a while after the last work at the printers, once the new prints have
 settled (4.8.10). The planner accounts for finish times shifted by staggered starts (4.4).
+It names what each printer needs: the plates to clear, the spools to change and the paused prints to
+look at. "Change the spool" is only for a print the farm knows waits for one: it paused for a runout or a
+filament change, or its spool has nothing left. A print paused for any other reason, or for one the
+printer did not report, is "see why it paused" (scheduler spec 4.13), for example "Visit at 14:30:
+Luna, Mittens (2 printers), change the spool on Tiger, see why Simba is paused".
 
 {4.3.13} Batches are not strictly sequential. When prints in progress already cover the rest of batch k,
 the scheduler starts on batch k+1, so printers do not idle at the end of each batch.

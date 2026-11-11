@@ -712,6 +712,8 @@ export interface VisitParts {
   location: string | null;
   clear: VisitNames;
   spool: VisitNames;
+  /** The printers paused for a reason the farm does not know as a runout: someone looks at them. */
+  look: VisitNames;
 }
 
 const VISIT = {
@@ -722,6 +724,7 @@ const VISIT = {
       `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
     clear: (list: string, count: number) => `${list} (${printers('en', count)})`,
     spool: (list: string) => `change the spool on ${list}`,
+    look: (list: string, count: number) => `see why ${list} ${count === 1 ? 'is' : 'are'} paused`,
   },
   uk: {
     head: (time: string | null, location: string | null) =>
@@ -730,20 +733,24 @@ const VISIT = {
     clear: (list: string, count: number) => `${list} (${printers('uk', count)})`,
     spool: (list: string, count: number) =>
       `${count === 1 ? 'змініть котушку' : 'змініть котушки'} на ${list}`,
+    look: (list: string) => `подивіться, чому на паузі ${list}`,
   },
 } as const;
 
 /**
  * The announcement of one visit (spec 4.3.12): when and where, the printers to clear in walk order
- * with their count, and the printers that need a spool change, named apart.
+ * with their count, the printers that need a spool change, named apart, and the paused printers
+ * someone should look at, named apart too.
  */
 export function visitText(language: Language, parts: VisitParts): string {
   const texts = VISIT[language];
   const clearCount = parts.clear.names.length + parts.clear.more;
   const spoolCount = parts.spool.names.length + parts.spool.more;
+  const lookCount = parts.look.names.length + parts.look.more;
   const what = [
     ...(clearCount === 0 ? [] : [texts.clear(texts.list(parts.clear), clearCount)]),
     ...(spoolCount === 0 ? [] : [texts.spool(texts.list(parts.spool), spoolCount)]),
+    ...(lookCount === 0 ? [] : [texts.look(texts.list(parts.look), lookCount)]),
   ];
   return `${texts.head(parts.time, parts.location)}${what.length === 0 ? '' : `: ${what.join(', ')}`}`;
 }

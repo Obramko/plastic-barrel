@@ -74,6 +74,7 @@ function Moment({ at, now, className = '' }: { at: Date; now: Date; className?: 
 function ActionLabel({ action }: { action: Visit['printers'][number]['action'] }) {
   if (action === 'spool_change') return <Trans>Change the spool</Trans>;
   if (action === 'check') return <Trans>Check the printer</Trans>;
+  if (action === 'look') return <Trans>See why it paused</Trans>;
   return <Trans>Clear the plate</Trans>;
 }
 

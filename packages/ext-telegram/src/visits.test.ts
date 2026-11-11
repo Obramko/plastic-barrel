@@ -20,7 +20,7 @@ const GROUP = -1103;
 const CAT_NAMES = ['Luna', 'Mittens', 'Socks', 'Tiger', 'Ginger', 'Nala', 'Pumpkin', 'Smokey'];
 
 type ForecastVisit = VisitForecast['locations'][number]['visits'][number];
-type Need = [name: string, action: 'clear' | 'spool_change'];
+type Need = [name: string, action: 'clear' | 'spool_change' | 'look'];
 
 /** UTC times of Saturday 2026-10-31; Paris is UTC+1 then, so 13:30Z is 14:30 on the wall. */
 const at = (time: string) => `2026-10-31T${time}:00.000Z`;
@@ -233,6 +233,24 @@ describe('VisitAnnouncer', () => {
     expect(shown(SOCKS, first)).toEqual([text, text]);
     expect(telegram.edits.filter((edit) => edit.messageId > first)).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  it('asks for a look at a printer paused for a reason the farm does not know, not a spool change', async () => {
+    const first = lastId();
+    const next = visit(farmId, '13:30', people(), [
+      ['Luna', 'clear'],
+      ['Tiger', 'spool_change'],
+      ['Nala', 'look'],
+      ['Smokey', 'look'],
+    ]);
+    await announcer().notify([notice(SOCKS, '12:15', '12:00', next)]);
+    expect(shown(SOCKS, first)).toEqual([
+      'Visit at 14:30: Luna (1 printer), change the spool on Tiger, see why Nala, Smokey are paused',
+    ]);
+    const one = visit(farmId, '13:30', [ids.ginger as string], [['Nala', 'look']]);
+    const ginger = lastId();
+    await announcer().notify([notice(GINGER, '12:15', '12:00', one)]);
+    expect(shown(GINGER, ginger)).toEqual(['Обхід о 14:30: подивіться, чому на паузі Nala']);
   });
 
   it('sends a message that failed again at the next poll, and only once', async () => {

@@ -30,7 +30,7 @@ import type {
 } from './model.ts';
 import { earliestSlot } from './power.ts';
 import { localDate } from './time.ts';
-import { clearedAt, visitsFor } from './visits.ts';
+import { clearedAt, pauseAction, visitsFor } from './visits.ts';
 
 const MS = 1000;
 const MINUTE_MS = 60_000;
@@ -664,8 +664,8 @@ function measurementSlot(
 
 /**
  * When a busy printer's print is expected to end. A paused print waits for the visit that swaps
- * its spool, then runs what is left (H13): its `endsAt` is read as the end if it resumed now.
- * Without a visit to swap it, it ends after the horizon.
+ * its spool, or looks at it when it does not wait for a spool, then runs what is left (H13): its
+ * `endsAt` is read as the end if it resumed now. Without such a visit, it ends after the horizon.
  */
 export function busyEnd(printer: SchedulerPrinter, input: SchedulerInput): Date {
   const { state } = printer;
@@ -675,17 +675,18 @@ export function busyEnd(printer: SchedulerPrinter, input: SchedulerInput): Date 
       : input.now;
   }
   const now = ms(input.now);
+  const action = pauseAction(state);
   const swap = clearedAt(
     printer.id,
     visitsFor({
       presence: presenceAt(input, printer.locationId),
       farmValues: input.farmValues,
       people: input.people,
-      ready: [swapOf(printer, now)],
+      ready: [{ id: printer.id, readyAt: input.now, action }],
       lastVisitAt: input.lastVisitAt[printer.locationId] ?? null,
       now: input.now,
     }),
-    'spool_change',
+    action,
   );
   if (swap === null) return date(Math.max(ms(state.endsAt), now) + VISIT_HORIZON_MS);
   return date(ms(swap.doneAt) + Math.max(0, ms(state.endsAt) - now));

@@ -2400,12 +2400,21 @@ export class FarmRuntime {
       remainingS,
       endsAt: remainingS === null ? null : new Date(now + remainingS * 1000),
       waitingSince: entry.waitingSince,
+      pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,
       warnings: entry.warnings.list(),
       bedLevel: this.#bedLevelView(entry),
       spool: spoolOf(entry),
     };
+  }
+
+  /** Why the print is paused: a filament change it waits for, else the cause kept for the pause. */
+  #pauseCauseOf(entry: Entry): PauseCause | 'filament_change' | null {
+    if (entry.runtime.pause === null) return null;
+    const open = this.#openNotifications.get(entry.printer.id) ?? [];
+    if (open.some(({ kind }) => kind === 'filament_change_needed')) return 'filament_change';
+    return entry.runtime.pause.cause;
   }
 
   #bedLevelView(entry: Entry): BedLevelView {

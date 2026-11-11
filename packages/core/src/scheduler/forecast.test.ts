@@ -26,12 +26,13 @@ function withState(
   };
 }
 
-const busy = (endsAt: Date, paused = false): SchedulerPrinterState => ({
+const busy = (endsAt: Date, paused = false, needsSpool = false): SchedulerPrinterState => ({
   kind: 'busy',
   endsAt,
   plateId: 'handles',
   parts: ['handle'],
   paused,
+  needsSpool,
 });
 
 describe('visitForecast', () => {
@@ -79,10 +80,10 @@ describe('visitForecast', () => {
     expect(luna?.action).toBe('clear');
   });
 
-  it('a paused printer is a spool change in the walk', () => {
+  it('a printer paused for its spool is a spool change in the walk', () => {
     // Paused at some time before: `endsAt` reads as the end if it resumed now, three hours off.
     const now = exampleTime('20:30');
-    const input = withState(workedExample(now), 'luna', busy(exampleTime('23:30'), true));
+    const input = withState(workedExample(now), 'luna', busy(exampleTime('23:30'), true, true));
     const forecast = visitForecast(input, []);
     const night = forecast.locations[0]?.visits.find(
       (v) => v.at.getTime() === exampleTime('22:00').getTime(),
@@ -98,9 +99,21 @@ describe('visitForecast', () => {
   });
 
   it('a paused printer without an estimate still needs its spool', () => {
-    const input = withState(workedExample(), 'luna', busy(new Date(Number.NaN), true));
+    const input = withState(workedExample(), 'luna', busy(new Date(Number.NaN), true, true));
     const [luna] = visitForecast(input, []).locations[0]?.visits.flatMap((v) => v.printers) ?? [];
     expect(luna?.action).toBe('spool_change');
+  });
+
+  it('a printer paused for a reason the farm does not know is a look in the walk, not a spool change', () => {
+    // Its own firmware paused it and said nothing; its spool has plenty left.
+    const now = exampleTime('20:30');
+    const input = withState(workedExample(now), 'luna', busy(exampleTime('23:30'), true));
+    const values = { ...input.farmValues, clearMaxS: 90 };
+    const forecast = visitForecast({ ...input, farmValues: values }, []);
+    const [luna] = forecast.locations[0]?.visits.flatMap((v) => v.printers) ?? [];
+    expect(luna).toMatchObject({ printerId: 'luna', action: 'look', readyAt: now });
+    // A look takes as long as a clear.
+    expect(luna?.doneAt).toEqual(new Date(exampleTime('22:00').getTime() + 90_000));
   });
 
   it('a plate that waits to be cleared goes in the walk, and a check with it', () => {

@@ -102,8 +102,11 @@ export interface Span {
   to: Date;
 }
 
-/** What a person does at a printer on a visit. */
-export type ReadyAction = 'clear' | 'spool_change' | 'check';
+/**
+ * What a person does at a printer on a visit: clear its plate, change the spool of a print paused
+ * for one, check it, or look at a print paused for a reason the farm does not know as a runout.
+ */
+export type ReadyAction = 'clear' | 'spool_change' | 'check' | 'look';
 
 /** One time a printer needs a person. */
 export interface ReadyEntry {
@@ -208,10 +211,24 @@ export function waitingReadyAt(
   return new Date(Math.max(since, printer.coolingUntil?.getTime() ?? since));
 }
 
+/**
+ * Whether a paused print waits for a spool (scheduler spec 4.13): it paused for a runout or for a
+ * filament change, or the spool the farm knows on it has nothing left. A pause for any other reason,
+ * or none the farm knows, needs a person to look rather than a spool.
+ */
+export function pausedForSpool(printer: Pick<PrinterView, 'pauseCause' | 'spool'>): boolean {
+  if (printer.pauseCause === 'runout' || printer.pauseCause === 'filament_change') return true;
+  const remainingG = printer.spool?.remainingG ?? null;
+  return remainingG !== null && remainingG <= 0;
+}
+
 /** What the printer needs from a person now that it waits for one. */
-function actionOf(printer: Pick<PrinterView, 'needsCheck' | 'state'>): ReadyAction {
+function actionOf(
+  printer: Pick<PrinterView, 'needsCheck' | 'state' | 'pauseCause' | 'spool'>,
+): ReadyAction {
   if (printer.needsCheck !== null) return 'check';
-  return printer.state === 'paused' ? 'spool_change' : 'clear';
+  if (printer.state !== 'paused') return 'clear';
+  return pausedForSpool(printer) ? 'spool_change' : 'look';
 }
 
 /**
@@ -239,7 +256,7 @@ export function leftOutByBlock(
  * A printer under a print block (`blocks`, spec 5.12) does not count while the block is in force
  * unless `blockedPrintsCall` is set: a plate to clear or a check, which could not start a print
  * before the block ends anyway, is listed in `blocked` instead, and a printing one only comes back
- * once its block has ended. A paused print still counts: it is a running print waiting for a spool,
+ * once its block has ended. A paused print still counts: it is a running print waiting for a person,
  * which a block leaves alone (5.11). A block that has ended changes nothing.
  */
 export function readyEntriesOf(
@@ -259,7 +276,7 @@ export function readyEntriesOf(
         readyAt: waitingReadyAt(printer, now),
         action: actionOf(printer),
       };
-      // A paused print is a running one waiting for a spool, which a block leaves alone (5.11).
+      // A paused print is a running one waiting for a person, which a block leaves alone (5.11).
       (leftOut && printer.state !== 'paused' ? blocked : ready).push(entry);
     } else if (printRuns(printer) && printer.remainingS !== null && !leftOut) {
       const end = now.getTime() + printer.remainingS * 1000;

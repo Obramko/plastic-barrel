@@ -8,16 +8,17 @@ import type {
   SchedulerInput,
   SchedulerOrder,
   SchedulerVisit,
+  WalkKind,
 } from './model.ts';
 import { runoutAdvice, runoutAt } from './spools.ts';
 import { localDate } from './time.ts';
-import { clearedAt, visitsFor } from './visits.ts';
+import { clearedAt, pauseAction, visitsFor } from './visits.ts';
 
 /** What a person does at one printer on a visit, and when it is done (scheduler spec 4.13). */
 export interface ForecastPrinter {
   printerId: string;
   readyAt: Date;
-  action: 'clear' | 'spool_change';
+  action: WalkKind;
   /** When the person finishes this action in the visit's walk. */
   doneAt: Date;
   /** The plate the printer would take next; the loop fills it in, so the forecast leaves it null. */
@@ -38,8 +39,9 @@ export interface VisitForecast {
 
 /**
  * The ready times of every printer (scheduler spec 4.3, 4.13): printing and reserved printers and
- * printers about to start are cleared once their plate ends and cools; a paused printer needs its
- * spool now (`endsAt` reads as the end if it resumed now, H13); a plate or a check that waits needs
+ * printers about to start are cleared once their plate ends and cools; a paused printer needs a
+ * person now (`endsAt` reads as the end if it resumed now, H13), to change its spool when it waits
+ * for one and to look at it otherwise; a plate or a check that waits needs
  * a person since `readyAt`. Printers that measure or sit out are left, and so is a busy printer
  * whose end is unknown, and a printer a print block leaves out, as in the next visit (spec 5.12).
  */
@@ -70,7 +72,7 @@ function readyOf(
     if (starting.has(printer.id)) continue;
     const { state } = printer;
     if (state.kind === 'busy' && state.paused) {
-      add(printer.locationId, { id: printer.id, action: 'spool_change', readyAt: input.now });
+      add(printer.locationId, { id: printer.id, action: pauseAction(state), readyAt: input.now });
       continue;
     }
     if (leftOutByBlock(printer.id, input.now, options)) continue;

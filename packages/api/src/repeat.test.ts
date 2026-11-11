@@ -342,7 +342,7 @@ describe('repeating a plate', () => {
     await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
   });
 
-  it('a power budget with no slot now stops the repeat', async () => {
+  it('a power budget with no slot now does not stop the repeat: it waits for power like any start', async () => {
     const location = await farm.t.locations.default();
     const source = await farm.t.powerSources.create({
       locationId: location.id,
@@ -369,8 +369,20 @@ describe('repeating a plate', () => {
       async () => (await farm.t.runs.get(heating))?.state === 'preheating',
     );
     const cleared = await clearAndRepeat(luna, runId);
-    expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['power_busy'] }]);
-    expect(await farm.t.runs.open(luna.id)).toBeNull();
+    const [repeat] = cleared.json().repeats;
+    expect(repeat).toMatchObject({ started: true });
+    await until(
+      'the wait for power',
+      async () => (await farm.t.runs.get(repeat.runId))?.state === 'waiting_for_power',
+    );
+    // The other bed reaches its target, the unit comes free, and the repeat heats up by itself.
+    heater.sim.setHeatRate('heater_bed', 100);
+    heater.sim.tick(1000);
+    await until(
+      'the pre-heat of the repeat',
+      async () => (await farm.t.runs.get(repeat.runId))?.state === 'preheating',
+    );
+    expect(await repeatNotifications(luna.id)).toEqual([]);
   });
 
   it('a plate with no version is cleared all the same, and the others in the request with it', async () => {

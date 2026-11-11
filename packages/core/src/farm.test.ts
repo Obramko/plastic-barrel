@@ -1044,6 +1044,32 @@ describe('FarmRuntime', () => {
       expect(change?.closedReason ?? store.notifications[0]?.closedReason).toBe('resumed');
     });
 
+    it('shows why a print is paused: the cause it kept, a filament change, or nothing known', async () => {
+      const { adapters, farm, hooks } = await setup([
+        printer('a', awaitingCheck),
+        printer('b', awaitingCheck),
+        printer('c', awaitingCheck),
+      ]);
+      hooks.pauseChange.tapPromise('test', async ({ printer: view }) =>
+        view.id === 'b' ? { load: 'Cat PLA Pink (ears)' } : undefined,
+      );
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      // A PAUSE macro that switched its sensor off: the readings stop showing the runout.
+      fakeAdapter(adapters, 'a').push(paused('runout'));
+      fakeAdapter(adapters, 'a').push(paused(null));
+      fakeAdapter(adapters, 'b').push(online('printing'));
+      fakeAdapter(adapters, 'b').push(paused(null));
+      fakeAdapter(adapters, 'c').push(online('printing'));
+      fakeAdapter(adapters, 'c').push(paused(null));
+      await farm.whenIdle();
+      expect(farm.view('a')?.pauseCause).toBe('runout');
+      expect(farm.view('b')?.pauseCause).toBe('filament_change');
+      expect(farm.view('c')?.pauseCause).toBeNull();
+      fakeAdapter(adapters, 'a').push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.pauseCause).toBeNull();
+    });
+
     it('closes it as ended when the print is cancelled while paused', async () => {
       const { store, adapters, farm } = await setup([printer('a', awaitingCheck)]);
       const adapter = fakeAdapter(adapters, 'a');

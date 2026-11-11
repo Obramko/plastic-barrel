@@ -3,7 +3,6 @@ import {
   type FarmRuntime,
   loadedSlots,
   type PlateVersion,
-  type PowerBudget,
   type PrinterView,
   proposeAllocation,
   rolesAtPause,
@@ -30,7 +29,7 @@ export type RepeatSource = 'web' | 'printer' | 'bot';
 /**
  * What a repeat did: it started, or something stood in the way and nothing started. `reasons` are
  * codes: a start refusal (`bed_too_small`, `printing`, ...), `needs_check`, `not_cleared`,
- * `print_blocked`, `power_busy`, `spool_unknown` (no spool is known on the printer),
+ * `print_blocked`, `spool_unknown` (no spool is known on the printer),
  * `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning
  * (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the run has no plate version) or
  * `start_failed` (an unexpected error). `versionId` is null when no version could be named.
@@ -65,7 +64,6 @@ export interface RepeatsDeps {
   bookStore: OrderBookStore;
   spoolman: SpoolmanDirectory;
   printStarts: PrinterStarts;
-  power: PowerBudget;
   blocks: PrintBlocks;
   clock: Clock;
   writesAllowed: (printerId: string) => Promise<boolean>;
@@ -75,8 +73,9 @@ export interface RepeatsDeps {
  * Prints the plate that just printed again (M2c spec 6): an ordinary start of the run's version,
  * with the allocation a manual start would propose now. A repeat starts a real print, so it starts
  * only when nothing stands in the way, and never with an override: a refusal of the start, a
- * warning about the spool, a power budget with no slot now, a print block or a check the printer
- * waits for each stop it, and the reasons come back instead.
+ * warning about the spool, a print block or a check the printer waits for each stop it, and the
+ * reasons come back instead. A power source with no free unit now does not: the repeat waits for
+ * power like any start.
  */
 export class Repeats {
   readonly #deps: RepeatsDeps;
@@ -149,13 +148,12 @@ export class Repeats {
 
   /** What would start now and what stands in the way, read in the order a person reads the dialog. */
   async #plan(view: PrinterView, version: PlateVersion) {
-    const { runs, bookStore, colours, power, blocks, clock } = this.#deps;
+    const { runs, bookStore, colours, blocks, clock } = this.#deps;
     const printerId = view.id;
     const reasons: string[] = [...startHurdles(view)];
     reasons.push(...(await this.#checks.versionRefusals(view, version.id)).refusals);
     const now = clock.now();
     if (blocks.schedule.at(printerId, now).blocking.length > 0) reasons.push('print_blocked');
-    if (!power.fits(printerId)) reasons.push('power_busy');
 
     // Which spool feeds which tool is a person's word (M2b spec 6.2), so a plate for several tools
     // never repeats in one tap; and a spool the manager does not know cannot be checked.

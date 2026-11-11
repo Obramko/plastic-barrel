@@ -48,6 +48,23 @@ describe('the scheduler state of a printer', () => {
     }
   });
 
+  it('a paused print needs a spool only when it paused for a runout or its spool is empty', () => {
+    const paused = view('paused', 'standby');
+    expect(stateOf(paused, now)).toMatchObject({ kind: 'busy', paused: true, needsSpool: false });
+    expect(stateOf({ ...paused, pauseCause: 'runout' }, now)).toMatchObject({ needsSpool: true });
+    expect(stateOf({ ...paused, pauseCause: 'jam' }, now)).toMatchObject({ needsSpool: false });
+    const empty = {
+      id: null,
+      filamentId: null,
+      material: 'PLA',
+      colour: 'black',
+      remainingG: 0,
+      initialG: 1000,
+      source: 'manual' as const,
+    };
+    expect(stateOf({ ...paused, spool: empty }, now)).toMatchObject({ needsSpool: true });
+  });
+
   it('says since when a plate or a check waits for a person', () => {
     const since = new Date('2026-10-31T11:00:00Z');
     const waiting = { ...view('awaiting_clear', 'standby'), waitingSince: since };

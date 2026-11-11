@@ -80,6 +80,14 @@ describe('settlePrinter', () => {
     ]);
   });
 
+  it('closes a repeat that did not start once the printer starts a print', () => {
+    const refused = notification('repeat_not_started', { reason: 'print_blocked' });
+    expect(settlePrinter([refused], waiting)).toEqual([]);
+    expect(settlePrinter([refused], { ...waiting, printing: true })).toEqual([
+      { id: refused.id, reason: 'print_started' },
+    ]);
+  });
+
   it('closes an older print notification when a newer one exists, and keeps the newer', () => {
     const older = notification('print_finished');
     const newer = notification('print_failed');
@@ -215,8 +223,9 @@ describe('settlePrinter', () => {
 });
 
 describe('CLOSING_KINDS', () => {
-  it('watches failed print starts and waiting uploads', () => {
+  it('watches failed print starts, repeats that did not start and waiting uploads', () => {
     expect(CLOSING_KINDS).toContain('print_start_failed');
+    expect(CLOSING_KINDS).toContain('repeat_not_started');
     expect(CLOSING_KINDS).toContain('upload_waiting');
   });
 });

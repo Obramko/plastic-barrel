@@ -242,6 +242,13 @@ export type EngineValues = VisitValues & {
   spoolChangeMaxS: number;
 };
 
+/**
+ * What a person does at a printer in the walk of a visit (scheduler spec 4.13): clear its plate (or
+ * check it), change the spool of a print paused for one, or look at a print paused for a reason the
+ * farm does not know as a runout.
+ */
+export type WalkKind = 'clear' | 'spool_change' | 'look';
+
 /** A planned visit at one location (spec 3.12, scheduler spec 4.3). */
 export interface SchedulerVisit {
   locationId: string;
@@ -256,7 +263,7 @@ export interface SchedulerVisit {
   /** What the person does, in walk order. */
   printers: Array<{
     printerId: string;
-    action: 'clear' | 'spool_change';
+    action: WalkKind;
     readyAt: Date;
     doneAt: Date;
   }>;
@@ -390,8 +397,19 @@ export interface MeasurementNeed {
 export type SchedulerPrinterState =
   /** In auto, idle and cleared (spec 4.1.3): the engine may give it a plate. */
   | { kind: 'ready' }
-  /** Printing, or paused for a spool swap (H13). `parts` are what the plate on it yields. */
-  | { kind: 'busy'; endsAt: Date; plateId: string | null; parts: string[]; paused: boolean }
+  /**
+   * Printing, or paused (H13). `parts` are what the plate on it yields. A paused print waits for the
+   * next visit: one that changes its spool when `needsSpool` is set (it paused for a runout, or for a
+   * filament change), else one that looks at it, since nothing says a spool would help.
+   */
+  | {
+      kind: 'busy';
+      endsAt: Date;
+      plateId: string | null;
+      parts: string[];
+      paused: boolean;
+      needsSpool?: boolean;
+    }
   /** A bed measurement runs (bed level): busy for the visits, never ready. */
   | { kind: 'measuring'; endsAt: Date }
   /**

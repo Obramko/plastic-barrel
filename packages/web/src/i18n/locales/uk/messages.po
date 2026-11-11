@@ -10577,6 +10577,10 @@ msgstr "До моделей принтерів"
 msgid "see the Queues page; Manage queues includes it"
 msgstr "перегляд сторінки «Черги»; входить у «Керувати чергами»"
 
+#: src/features/farm/NextVisit.tsx
+msgid "See why it paused"
+msgstr "З'ясувати, чому пауза"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "Send <0>{command}</0> to the farm’s bot by <1>{until}</1>."
 msgstr "Надішліть <0>{command}</0> боту ферми до <1>{until}</1>."

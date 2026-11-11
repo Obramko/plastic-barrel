@@ -6,7 +6,13 @@ import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
 import type { OnMyWay } from './on-my-way.ts';
-import type { NeedsCheckReason, PrinterMode, PrinterSnapshot, TechnicalState } from './printer.ts';
+import type {
+  NeedsCheckReason,
+  PauseCause,
+  PrinterMode,
+  PrinterSnapshot,
+  TechnicalState,
+} from './printer.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { PresenceChange, Spool } from './scheduler/model.ts';
@@ -142,6 +148,13 @@ export interface PrinterView {
    */
   waitingSince: Date | null;
   /**
+   * Why the print is paused, as far as the farm knows: the cause the readings showed during this
+   * pause, even after they stopped showing it (spec 4.8.7), or `filament_change` for a pause the
+   * print makes to load another filament (M2b spec 6.1). Null while the print is not paused or
+   * nothing is known; missing reads as null.
+   */
+  pauseCause?: PauseCause | 'filament_change' | null;
+  /**
    * When the plate of a finished print is cool enough to clear (spec 4.1.8): the end of the print
    * plus the printer's cooling time (`coolingS`). The printer cools while this is in the future; its state stays
    * `awaiting_clear`. Null without a cooling time, when no plate waits, while a check is latched (a
@@ -204,7 +217,7 @@ export type NotificationKind =
   /**
    * A repeat of the last print did not start (M2c spec 6). `reason` lists why as codes joined by
    * commas, such as `needs_check,may_run_short`: a start refusal, `needs_check`, `not_cleared`,
-   * `print_blocked`, `power_busy`, `spool_unknown`, `several_tools`, a spool warning (`not_linked`,
+   * `print_blocked`, `spool_unknown`, `several_tools`, a spool warning (`not_linked`,
    * `colour_refused`, `may_run_short`), `no_version` or `start_failed`.
    */
   | 'repeat_not_started';

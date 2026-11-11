@@ -6,6 +6,7 @@ import {
   type FarmRuntime,
   type Presence,
   type PrinterView,
+  pausedForSpool,
   printRuns,
   type SchedulerInput,
   type SchedulerPrinter,
@@ -75,6 +76,7 @@ export function stateOf(view: PrinterView, now: Date): SchedulerPrinterState {
     plateId: null,
     parts: [],
     paused,
+    needsSpool: paused && pausedForSpool(view),
   });
   /** The printer sits out, and a plate to clear or a check needs a person since then. */
   const waits = (reason: 'manual' | 'needs_check' | 'not_cleared'): SchedulerPrinterState => ({

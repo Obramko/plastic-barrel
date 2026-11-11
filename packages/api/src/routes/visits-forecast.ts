@@ -15,7 +15,12 @@ import type { SettingsService } from '../settings.ts';
 const ForecastPrinterSchema = Type.Object({
   printerId: Type.String(),
   readyAt: DateTime,
-  action: Type.Union([Type.Literal('clear'), Type.Literal('spool_change')]),
+  action: Type.Union([Type.Literal('clear'), Type.Literal('spool_change'), Type.Literal('look')], {
+    description:
+      'What the person does there: clear the plate (or check the printer), change the spool of a ' +
+      'print paused for one, or look at a print paused for a reason the farm does not know as a ' +
+      'runout (scheduler spec 4.13).',
+  }),
   doneAt: DateTime,
   likelyNext: Type.Union(
     [

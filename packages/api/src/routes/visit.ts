@@ -38,9 +38,20 @@ const VisitPrinterSchema = Type.Object({
       'cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends ' +
       '(`coolingUntil`), and a running print at its end plus the cooling time.',
   }),
-  action: Type.Union([Type.Literal('clear'), Type.Literal('spool_change'), Type.Literal('check')], {
-    description: 'What the printer needs from the person.',
-  }),
+  action: Type.Union(
+    [
+      Type.Literal('clear'),
+      Type.Literal('spool_change'),
+      Type.Literal('check'),
+      Type.Literal('look'),
+    ],
+    {
+      description:
+        'What the printer needs from the person. `spool_change` is for a print paused for a ' +
+        'runout or a filament change, or with an empty spool; `look` for a print paused for any ' +
+        'other reason, or one the farm does not know.',
+    },
+  ),
 });
 
 const VisitSchema = Type.Object({

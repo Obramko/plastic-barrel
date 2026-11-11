@@ -25382,8 +25382,8 @@ export interface paths {
                                      * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                      */
                                     readyAt: string;
-                                    /** @description What the printer needs from the person. */
-                                    action: "clear" | "spool_change" | "check";
+                                    /** @description What the printer needs from the person. `spool_change` is for a print paused for a runout or a filament change, or with an empty spool; `look` for a print paused for any other reason, or one the farm does not know. */
+                                    action: "clear" | "spool_change" | "check" | "look";
                                 }[];
                             };
                             onMyWay: {
@@ -25463,8 +25463,8 @@ export interface paths {
                                              * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                              */
                                             readyAt: string;
-                                            /** @description What the printer needs from the person. */
-                                            action: "clear" | "spool_change" | "check";
+                                            /** @description What the printer needs from the person. `spool_change` is for a print paused for a runout or a filament change, or with an empty spool; `look` for a print paused for any other reason, or one the farm does not know. */
+                                            action: "clear" | "spool_change" | "check" | "look";
                                         }[];
                                     } | null;
                                     after: {
@@ -25483,8 +25483,8 @@ export interface paths {
                                              * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                              */
                                             readyAt: string;
-                                            /** @description What the printer needs from the person. */
-                                            action: "clear" | "spool_change" | "check";
+                                            /** @description What the printer needs from the person. `spool_change` is for a print paused for a runout or a filament change, or with an empty spool; `look` for a print paused for any other reason, or one the farm does not know. */
+                                            action: "clear" | "spool_change" | "check" | "look";
                                         }[];
                                     } | null;
                                     /** @description The caller’s own tolerance, in minutes. */
@@ -25532,8 +25532,8 @@ export interface paths {
                                          * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                          */
                                         readyAt: string;
-                                        /** @description What the printer needs from the person. */
-                                        action: "clear" | "spool_change" | "check";
+                                        /** @description What the printer needs from the person. `spool_change` is for a print paused for a runout or a filament change, or with an empty spool; `look` for a print paused for any other reason, or one the farm does not know. */
+                                        action: "clear" | "spool_change" | "check" | "look";
                                     }[];
                                     /** @description The printers that wait for a person but are left out of the visits because a print block is in force and the farm setting `blockedPrintsCall` is off; each `readyAt` says since when it waits. Empty without blocks. Once a block ends these printers are ordinary ready printers. */
                                     blocked: {
@@ -25544,8 +25544,8 @@ export interface paths {
                                          * @description When the printer needs a person: since when it waits, or when its print ends. With a cooling time (`coolingS` on the printer) a finished plate is ready when cooling ends (`coolingUntil`), and a running print at its end plus the cooling time.
                                          */
                                         readyAt: string;
-                                        /** @description What the printer needs from the person. */
-                                        action: "clear" | "spool_change" | "check";
+                                        /** @description What the printer needs from the person. `spool_change` is for a print paused for a runout or a filament change, or with an empty spool; `look` for a print paused for any other reason, or one the farm does not know. */
+                                        action: "clear" | "spool_change" | "check" | "look";
                                     }[];
                                     /** @description A clearing hold is in force (`GET /api/hold`): nobody is called, so every `shouldGoAt` is `null`, while `canGoAt` still says when the printers are ready. */
                                     onHold: boolean;
@@ -25937,7 +25937,8 @@ export interface paths {
                                         printerId: string;
                                         /** Format: date-time */
                                         readyAt: string;
-                                        action: "clear" | "spool_change";
+                                        /** @description What the person does there: clear the plate (or check the printer), change the spool of a print paused for one, or look at a print paused for a reason the farm does not know as a runout (scheduler spec 4.13). */
+                                        action: "clear" | "spool_change" | "look";
                                         /** Format: date-time */
                                         doneAt: string;
                                         /** @description The plate the printer would take next; `null` until queued work exists. */
@@ -26030,7 +26031,7 @@ export interface paths {
                                 printers: {
                                     id: string;
                                     name: string;
-                                    action: "clear" | "spool_change";
+                                    action: "clear" | "spool_change" | "look";
                                 }[];
                             } | null;
                             /** @description The printers that print or wait for a person at the location; the message names them when no visit is planned. */
@@ -29141,7 +29142,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`); a repeat never overrides a block, the power budget or a warning. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
+        /** @description Says that a person took the prints off these printers, so their plates are clear (spec 4.2.5), and what of the parts (M2c spec 4): `good` (the default) lands every part but the rejects already known, `all_rejected` lands none, `some_rejected` lands none yet and marks the run `needs_details`, `rejects` names how many of each part failed (`rejects`, by part id, the full count with skipped objects included) and lands the rest, `repeat` lands every part like `good`, then prints the plate again when nothing stands in the way (M2c spec 6) and needs `prints.start` besides (403 `missing_permission`, nothing cleared). `all_rejected` and `rejects` need `prints.reject` instead (403 `missing_permission`, and one such plate refuses the whole request); `some_rejected` gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: `started` with the new run, or not started with the `reasons` that stood in the way (a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` when no spool is known on the printer, `several_tools` for a plate that needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, `may_run_short`); a repeat never overrides a block or a warning, and with no free power it starts and waits for power like any start. A plate whose waiting run has no plate version is cleared all the same and its repeat answers `no_version`; an unexpected error answers `start_failed`. Either way the other plates of the request are cleared as usual. `runId` is the run the person saw waiting (`GET /api/print-runs?waiting=true`), and the outcome goes to that run; older unsettled runs land as good. When another run waits now, the answer is 409 `stale_clear` naming the printers. A plate with no run waiting clears without one. More rejects of a part than the run made is 400 `reject_above_yield`. A check a printer waits for stays. It counts as a visit (`lastVisitAt` of `GET /api/visit`) when at least one plate waited to be cleared. A clearing hold (`GET /api/hold`) does not refuse it: the hold asks people not to clear, but a plate that was cleared anyway is recorded. When any printer is printing or paused, nothing is cleared and the answer is 409 naming those printers. Every refusal clears nothing. */
         post: {
             parameters: {
                 query?: never;
@@ -29373,7 +29374,7 @@ export interface paths {
                                 started: false;
                                 /** Format: uuid */
                                 printerId: string;
-                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come. */
+                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come. */
                                 reasons: string[];
                                 versionId: string | null;
                             })[];
@@ -29695,7 +29696,7 @@ export interface paths {
                                 started: false;
                                 /** Format: uuid */
                                 printerId: string;
-                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come. */
+                                /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come. */
                                 reasons: string[];
                                 versionId: string | null;
                             }) | null;
@@ -30873,7 +30874,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the allocation a manual start would propose now (open batches that need the parts first, the rest to free stock) and the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block, the power budget or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). Answers 200 either way; `started` tells which. 409 `repeat_needs_check` when the printer waits for a check, and `repeat_no_version` when the last print has no plate version, such as one started elsewhere. 404 `printer_not_found`. */
+        /** @description Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the allocation a manual start would propose now (open batches that need the parts first, the rest to free stock) and the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. 409 `repeat_needs_check` when the printer waits for a check, and `repeat_no_version` when the last print has no plate version, such as one started elsewhere. 404 `printer_not_found`. */
         post: {
             parameters: {
                 query?: never;
@@ -30901,7 +30902,7 @@ export interface paths {
                             started: false;
                             /** Format: uuid */
                             printerId: string;
-                            /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come. */
+                            /** @description Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come. */
                             reasons: string[];
                             versionId: string | null;
                         };

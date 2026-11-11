@@ -1,5 +1,5 @@
 import { planVisits, type ReadyEntry, type Span } from '../visit.ts';
-import type { EngineValues, Presence, SchedulerVisit } from './model.ts';
+import type { EngineValues, Presence, SchedulerVisit, WalkKind } from './model.ts';
 
 /** What `visitsFor` plans the visits of one location from (scheduler spec 4.3 to 4.8). */
 export interface VisitsInput {
@@ -60,9 +60,14 @@ export function valuesInForce(
 /** Something a person does at a printer during a visit (scheduler spec 4.13, H13). */
 export interface WalkAction {
   printerId: string;
-  kind: 'clear' | 'spool_change';
-  /** When the printer needs the person: its print ended and cooled, or it paused for a spool. */
+  kind: WalkKind;
+  /** When the printer needs the person: its print ended and cooled, or it paused. */
   readyAt: Date;
+}
+
+/** What the visit does at a paused print: change its spool when it waits for one, else look. */
+export function pauseAction(state: { needsSpool?: boolean }): 'spool_change' | 'look' {
+  return state.needsSpool === true ? 'spool_change' : 'look';
 }
 
 /**
@@ -80,7 +85,8 @@ export function walk(
   return [...actions]
     .sort((a, b) => a.readyAt.getTime() - b.readyAt.getTime())
     .map((action) => {
-      const durationS = action.kind === 'clear' ? values.clearMaxS : values.spoolChangeMaxS;
+      // A look at a paused print takes about as long as a clear.
+      const durationS = action.kind === 'spool_change' ? values.spoolChangeMaxS : values.clearMaxS;
       cursor = Math.max(cursor, action.readyAt.getTime()) + durationS * 1000;
       return { ...action, doneAt: new Date(cursor) };
     });
@@ -110,7 +116,7 @@ export function visitsFor(input: VisitsInput): SchedulerVisit[] | null {
     const actions = visit.printers.map(
       ({ id, action, readyAt }): WalkAction => ({
         printerId: id,
-        kind: action === 'spool_change' ? 'spool_change' : 'clear',
+        kind: action === 'check' ? 'clear' : action,
         readyAt,
       }),
     );
@@ -135,13 +141,13 @@ export function visitsFor(input: VisitsInput): SchedulerVisit[] | null {
 }
 
 /**
- * When the visit that takes a printer's clear, or its spool change, is done with it and when that
- * visit is called; null when no visit takes it.
+ * When the visit that takes a printer's clear, its spool change or its look, is done with it and
+ * when that visit is called; null when no visit takes it.
  */
 export function clearedAt(
   printerId: string,
   visits: SchedulerVisit[] | null,
-  action: 'clear' | 'spool_change' = 'clear',
+  action: WalkKind = 'clear',
 ): { doneAt: Date; visitAt: Date; latestAt: Date } | null {
   for (const visit of visits ?? []) {
     const printer = visit.printers.find(

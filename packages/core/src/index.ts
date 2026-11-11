@@ -48,6 +48,7 @@ export {
   type PlannedPrinter,
   type PlannedVisit,
   type PlanOptions,
+  pausedForSpool,
   planVisits,
   printRuns,
   type ReadyAction,

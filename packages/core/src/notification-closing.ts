@@ -44,6 +44,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...HOLD_KINDS,
   'run_needs_details',
   'print_start_failed',
+  'repeat_not_started',
   'upload_waiting',
 ];
 
@@ -125,6 +126,7 @@ function ended(
       if (printer.printing || superseded) return 'print_started';
       return printer.plateCleared ? 'plate_cleared' : null;
     case 'print_start_failed':
+    case 'repeat_not_started':
       return printer.printing ? 'print_started' : null;
     case 'print_paused':
     case 'filament_change_needed':

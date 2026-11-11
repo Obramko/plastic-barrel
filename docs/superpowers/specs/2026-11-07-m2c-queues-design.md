@@ -302,10 +302,17 @@ gives 2 to the batch and 4 to stock, and Whiskers no longer prints the clip, sin
 - When nothing stands in the way, one tap clears the plate and starts the print with no dialog, through the start
   sequence of M2b 5.7. **[owner]**
 - When something does, the plate is cleared and the print does not start. The start dialog opens with the plate and
-  printer chosen and shows why: too little filament, the wrong filament, a print block, no free power, a check
-  waiting. **[owner]**
+  printer chosen and shows why: too little filament, the wrong filament, a print block, a check waiting. **[owner]**
+- No free power is not in the way. A repeat whose power source has no free unit now starts like any start from the
+  dialog: the run waits for power and heats up once a unit comes free (M2b 5.7). This was changed on 2026-11-11;
+  before, a repeat refused with `power_busy`. **[owner]**
 - After a cancelled or failed print, repeat is not offered until a person presses "Checked". **[owner]**
 - A repeat needs `prints.start`, like any start. **[owner]**
+
+Example. Mittens, Whiskers, Socks, Tiger and Luna share a power source of four units. Ann clears all five with
+"Cleared, repeat" within a few seconds. Four start heating. Luna's run waits for power and starts heating two
+minutes later, when the first bed reaches its target. Before the change Luna refused, and the bot said the
+repeat did not start.
 
 ## 7. Telegram
 

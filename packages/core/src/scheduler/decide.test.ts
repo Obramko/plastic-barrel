@@ -421,9 +421,25 @@ describe('decide with cooling, pauses, locations and presence', () => {
         plateId: 'handles',
         parts: ['handle'],
         paused: true,
+        needsSpool: true,
       },
     });
     expect(time(busyEnd(input.printers[0] as SchedulerPrinter, input))).toBe('23:05');
+  });
+
+  it('a printer paused for a reason the farm does not know ends after the look in the walk', () => {
+    // The 22:00 visit looks at Tiger, which takes a clear's time, and it runs its last hour.
+    const input = withPrinter(only(workedExample(exampleTime('20:30')), ['tiger']), 'tiger', {
+      state: {
+        kind: 'busy',
+        endsAt: exampleTime('21:30'),
+        plateId: 'handles',
+        parts: ['handle'],
+        paused: true,
+      },
+    });
+    const values = { ...input, farmValues: { ...input.farmValues, clearMaxS: 120 } };
+    expect(time(busyEnd(values.printers[0] as SchedulerPrinter, values))).toBe('23:02');
   });
 
   it('two locations keep their own visits', () => {

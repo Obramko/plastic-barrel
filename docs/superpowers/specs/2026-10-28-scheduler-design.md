@@ -148,7 +148,7 @@ saying "I'll drop by" should ask for how long. Parsing such phrases from free te
 
 {4.3} Visits come from the union of everyone's presence. Stretches that overlap or touch merge first into
 windows, so two people on site at 14:00 share one window. A visit exists only when something is ready: a
-plate that cooled, a print paused for a spool, a predicted finish. No visit is made for a window's start,
+plate that cooled, a paused print, a predicted finish. No visit is made for a window's start,
 for its end or for the minimum interval, and there is no fixed grid. A visit opens at the first ready time
 no visit has taken yet, or at the window's start when that time lies before the window: that is the
 arrival that clears the overnight prints. It takes every ready time within the tolerance after its
@@ -249,6 +249,14 @@ the next visit. A printer paused for a spool swap (4.5.7) is an action of the wa
 its own duration: the spool change time per person, a range like the clearing duration
 (`spoolChangeMinS` and `spoolChangeMaxS`, 2 and 5 minutes by default). The paused print resumes at its
 place in the walk, not at the visit's time.
+
+A paused print is a spool change only when the farm knows it waits for a spool: the pause was a runout
+(the cause the farm kept for it, even after a PAUSE macro switched the sensor off), a filament change the
+print asked for (M2b 6.1), or the spool the farm knows on it has nothing left. Any other pause, a jam or
+one the printer gave no reason for, is a look: an action of the walk that takes a clearing time and says
+the printer is paused and needs a person to see why. The paused print is planned to resume after the look,
+as after a swap. Added on 2026-11-11, after a printer paused by its own firmware with no reason and more
+than half of its spool left was announced as "change the spool".
 
 ## 5. Print blocks
 

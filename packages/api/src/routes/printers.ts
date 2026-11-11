@@ -637,10 +637,11 @@ export function printerRoutes(
           '`missing_permission`, and one such plate refuses the whole request); `some_rejected` ' +
           'gives no number and needs only `printers.operate`. `repeats` answers each plate cleared with `repeat`, in request order: ' +
           '`started` with the new run, or not started with the `reasons` that stood in the way ' +
-          '(a start refusal, `needs_check`, `not_cleared`, `print_blocked`, `power_busy`, ' +
+          '(a start refusal, `needs_check`, `not_cleared`, `print_blocked`, ' +
           '`spool_unknown` when no spool is known on the printer, `several_tools` for a plate that ' +
           'needs a person to pick the spools, or a spool warning: `not_linked`, `colour_refused`, ' +
-          '`may_run_short`); a repeat never overrides a block, the power budget or a warning. A ' +
+          '`may_run_short`); a repeat never overrides a block or a warning, and with no free power ' +
+          'it starts and waits for power like any start. A ' +
           'plate whose waiting run has no plate version is cleared all the same and its repeat ' +
           'answers `no_version`; an unexpected error answers `start_failed`. Either way the other ' +
           'plates of the request are cleared as usual. `runId` is the run the ' +
