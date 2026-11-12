@@ -187,6 +187,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   mixed_combination: msg`This named colour holds filaments of another colour combination. A named colour holds either single colours or one combination.`,
   material_mismatch: msg`This printer profile already has a filament profile with that name for another material.`,
   unknown_filament: msg`Spoolman does not list this filament. Reload the page.`,
+  density_changed: msg`The used-up spools now give another density. Reload the page and check the new value.`,
+  density_not_correctable: msg`The used-up spools no longer offer a correction. Reload the page.`,
   materials_required: msg`Choose at least one material, or Any material.`,
   plate_not_found: msg`That plate no longer exists. Reload the page.`,
   plate_has_versions: msg`This plate has versions. Archive it instead.`,

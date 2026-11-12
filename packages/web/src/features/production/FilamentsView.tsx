@@ -24,6 +24,7 @@ import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Chip, hexOf, LoadState, makerAndMaterial, ROW, SearchBox, Swatch, TH } from './bits.tsx';
 import { FarmColourChooser } from './FarmColourChooser.tsx';
+import { FilamentDensity } from './FilamentDensity.tsx';
 import type { FilamentSection } from './filamentSections.ts';
 import { filamentHexes, LinkFilamentsDialog } from './LinkFilamentsDialog.tsx';
 import {
@@ -46,8 +47,9 @@ export interface FilamentsViewProps {
 }
 
 /**
- * The Filaments page (decision 18): named colours and filament profiles as a list of sections on the
- * left. Creating colours and profiles needs `catalog.manage`; linking filaments needs `filaments.map`.
+ * The Filaments page (decision 18): named colours, filament profiles and filament density as a list
+ * of sections on the left. Creating colours and profiles needs `catalog.manage`; linking filaments
+ * needs `filaments.map`; writing a density to Spoolman needs `filaments.density`.
  */
 export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) {
   const { t } = useLingui();
@@ -58,6 +60,7 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
   const sections: { id: FilamentSection; label: string }[] = [
     { id: 'colours', label: t`Named colours` },
     { id: 'profiles', label: t`Filament profiles` },
+    { id: 'density', label: t`Density` },
   ];
 
   return (
@@ -65,7 +68,8 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
       <PageHeader
         title={t`Filaments`}
         actions={
-          manage && (
+          manage &&
+          section !== 'density' && (
             <Button variant="brass" onPress={() => setAdding(true)}>
               <Add size={16} aria-hidden="true" />
               {section === 'colours' ? <Trans>Add a colour</Trans> : <Trans>Add a profile</Trans>}
@@ -91,7 +95,9 @@ export function FilamentsView({ section, onSectionChange }: FilamentsViewProps) 
           </ul>
         </nav>
         <div className="flex min-w-0 flex-col gap-6">
-          {section === 'colours' ? (
+          {section === 'density' ? (
+            <FilamentDensity />
+          ) : section === 'colours' ? (
             <NamedColours
               map={map}
               manage={manage}

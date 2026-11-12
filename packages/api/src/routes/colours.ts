@@ -42,7 +42,7 @@ const FilamentId = Type.String({
   description: "A filament's id in the farm's Spoolman.",
 });
 const Material = Type.String({ minLength: 1, maxLength: 60 });
-const SpoolmanStatusSchema = Type.Union(
+export const SpoolmanStatusSchema = Type.Union(
   [
     Type.Literal('available'),
     Type.Literal('unavailable'),

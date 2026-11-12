@@ -22,6 +22,7 @@ export type NamedColour = Ok<'/api/named-colours', 'get'>[number];
 export type FilamentProfile = Ok<'/api/filament-profiles', 'get'>[number];
 export type SpoolmanFilaments = Ok<'/api/spoolman/filaments', 'get'>;
 export type SpoolmanFilament = SpoolmanFilaments['filaments'][number];
+export type FilamentDensity = Ok<'/api/spoolman/filament-density', 'get'>['filaments'][number];
 export type SpoolList = Ok<'/api/spools', 'get'>;
 export type SpoolRow = SpoolList['linked']['spools'][number];
 export type Order = Ok<'/api/orders', 'get'>[number];
@@ -44,6 +45,7 @@ export const PLATES_KEY = ['plates'] as const;
 export const NAMED_COLOURS_KEY = ['named-colours'] as const;
 export const FILAMENT_PROFILES_KEY = ['filament-profiles'] as const;
 export const SPOOLMAN_FILAMENTS_KEY = ['spoolman-filaments'] as const;
+export const FILAMENT_DENSITY_KEY = ['filament-density'] as const;
 export const SPOOLS_KEY = ['spools'] as const;
 export const ORDERS_KEY = ['orders'] as const;
 export const QUEUES_KEY = ['queues'] as const;
@@ -194,6 +196,15 @@ export function spoolmanFilamentsQuery(api: Api, search: FilamentSearch = {}) {
         'GET /api/spoolman/filaments',
         api.GET('/api/spoolman/filaments', { params: { query } }),
       ),
+  });
+}
+
+/** Each Spoolman filament with its density in Spoolman and the one its used-up spools give. */
+export function filamentDensityQuery(api: Api) {
+  return queryOptions({
+    queryKey: FILAMENT_DENSITY_KEY,
+    queryFn: () =>
+      read('GET /api/spoolman/filament-density', api.GET('/api/spoolman/filament-density')),
   });
 }
 

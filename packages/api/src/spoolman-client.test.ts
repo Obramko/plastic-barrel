@@ -55,6 +55,9 @@ async function spoolman(): Promise<SimSpoolmanServer> {
         initialG: 1000,
         registered: '2026-09-01T10:00:00Z',
         archived: true,
+        usedG: 950,
+        firstUsed: '2026-09-02T08:00:00Z',
+        lastUsed: '2026-09-20T18:00:00Z',
       },
     ],
   }).start();
@@ -156,6 +159,7 @@ describe('createSpoolmanClient', () => {
       colourHex: '#1a1a1a',
       multiColourHexes: null,
       multiColourKind: null,
+      density: 1.24,
     });
     expect(filaments[2]).toMatchObject({ id: '3', vendor: null, colourHex: null });
   });
@@ -188,6 +192,39 @@ describe('createSpoolmanClient', () => {
         registeredAt: new Date('2026-10-02T10:00:00Z'),
       },
     ]);
+  });
+
+  it('archived spools say what they held and what Spoolman counted as used', async () => {
+    const server = await spoolman();
+    const client = createSpoolmanClient({ url: server.url });
+    expect(await client.archivedSpools()).toEqual([
+      {
+        id: '13',
+        filamentId: '1',
+        initialG: 1000,
+        usedG: 950,
+        firstUsedAt: new Date('2026-09-02T08:00:00Z'),
+        lastUsedAt: new Date('2026-09-20T18:00:00Z'),
+      },
+    ]);
+    expect(server.requests.at(-1)).toEqual({
+      method: 'GET',
+      path: '/api/v1/spool?allow_archived=true',
+    });
+  });
+
+  it('writes a filament density with PATCH and nothing else of the filament', async () => {
+    const server = await spoolman();
+    const client = createSpoolmanClient({ url: server.url });
+    await client.setFilamentDensity('1', 1.305);
+    expect(server.requests.at(-1)).toEqual({ method: 'PATCH', path: '/api/v1/filament/1' });
+    expect(server.bodies.at(-1)).toEqual({ density: 1.305 });
+    expect((await client.filaments())[0]).toMatchObject({ name: 'Cat PLA Black', density: 1.305 });
+  });
+
+  it('a refused density write fails the call', async () => {
+    const client = createSpoolmanClient({ url: (await spoolman()).url });
+    await expect(client.setFilamentDensity('99', 1.3)).rejects.toThrow(/404/);
   });
 
   it('a Spoolman that is down fails the call', async () => {

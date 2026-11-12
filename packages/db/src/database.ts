@@ -598,6 +598,15 @@ export interface ClearingHoldsTable {
   ended_by_name: string | null;
 }
 
+export interface FilamentDensityCorrectionsTable {
+  id: Generated<string>;
+  spoolman_filament_id: string;
+  from_density: number;
+  to_density: number;
+  corrected_at: Date;
+  corrected_by: string;
+}
+
 export interface OnMyWayTable {
   id: Generated<string>;
   location_id: string;
@@ -810,6 +819,7 @@ export interface Database {
   printer_profiles: PrinterProfilesTable;
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
+  filament_density_corrections: FilamentDensityCorrectionsTable;
   on_my_way: OnMyWayTable;
   config_versions: ConfigVersionsTable;
   stored_files: StoredFilesTable;

@@ -91,6 +91,7 @@ import { configBackupRoutes } from './routes/config-backups.ts';
 import { customerRoutes } from './routes/customers.ts';
 import { distributionRoutes } from './routes/distributions.ts';
 import { externalServiceRoutes } from './routes/external-services.ts';
+import { type DensityCorrectionLog, filamentDensityRoutes } from './routes/filament-density.ts';
 import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
@@ -183,6 +184,8 @@ export interface AppDeps {
   slicerEndpoints: SlicerEndpointRepository;
   /** Named colours and filament profiles with their Spoolman filaments (M2a spec 2.4). */
   colours: ColourRepository;
+  /** The filament densities the farm wrote to Spoolman (spec 12.3). */
+  densityCorrections: DensityCorrectionLog;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
   externalServices: ExternalServiceRepository;
   printBlocks: PrintBlockRepository;
@@ -538,6 +541,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     })().catch((error: unknown) => onHookError(error, 'stock-feature'));
   });
   spoolListRoutes(app, { farm: deps.farm, colours: deps.colours, spoolman });
+  filamentDensityRoutes(app, {
+    spoolman,
+    corrections: deps.densityCorrections,
+    clock: deps.clock,
+  });
   cameraLeaseRoutes(app, { lights });
   const cameraProxy = new CameraProxy({ clock: deps.clock });
   app.addHook('onClose', async () => cameraProxy.close());

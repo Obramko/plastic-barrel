@@ -41,6 +41,7 @@ export {
 } from './config-backups.ts';
 export { CustomerRepository } from './customers.ts';
 export { createDatabase, type Database } from './database.ts';
+export { DensityCorrectionRepository } from './density-corrections.ts';
 export {
   DistributionRepository,
   type DistributionTarget,

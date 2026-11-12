@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   'catalog.view',
   'channels.link',
   'clearing.hold',
+  'filaments.density',
   'filaments.map',
   'files.confirm',
   'files.distribute',

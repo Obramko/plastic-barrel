@@ -158,6 +158,10 @@ saves the new link, or saves nothing when the person chooses "this time only".
 A manual filament (one entered on a printer without Spoolman, I18 of the M3 plan) has no Spoolman id.
 It never appears in the maps and counts as an unknown filament everywhere below. **[default]**
 
+The Filaments page has a third section, "Density": every Spoolman filament with its density in
+Spoolman, the density its used-up spools give and how many spools that is, and a "Correct" button
+that writes the history's density to Spoolman. The rules are in the main spec, 4.5.12.
+
 ### 2.5 Plates and plate versions
 
 A plate is one sliced file with the parts it prints. It has a name, the printer profile it was sliced
@@ -482,6 +486,7 @@ as 3.3 says. **[default]**
 |---|---|---|
 | `catalog.manage` | parts, products, a plate's name, tags, printer profile and archiving, customers, named colours, filament profiles | admin |
 | `filaments.map` | saving a filament profile link or a filament's named colour, also from the spool picker | admin, operator |
+| `filaments.density` | writing the density a filament's used-up spools give to Spoolman (main spec 4.5.12) | admin |
 | `orders.manage` | creating, changing, pausing and cancelling orders | admin |
 | `batches.close` | closing a batch and choosing where extras go | admin, operator |
 | `stock.adjust` | correcting stock by hand | admin, operator |
@@ -501,6 +506,8 @@ The API names capabilities, not screens. Each one is a route in the public API a
   Spoolman filaments to a profile or unlink one.
 - List Spoolman filaments with search and filters (material, maker, colour, not yet linked to a given
   profile), each with its named colour.
+- List Spoolman filaments with their density in Spoolman and the density their used-up spools give;
+  write that density to Spoolman where it is offered (main spec 4.5.12).
 - Given a filament profile and a Spoolman filament, say whether they are linked, not linked, or unknown
   because the profile has no links at all.
 - Preview a colour rule before saving it: the filaments it accepts and the spools of them on hand, for

@@ -1,7 +1,12 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isIPv4 } from 'node:net';
-import { parseHex, type SpoolmanFilament, type SpoolmanStockSpool } from '@plastic-barrel/core';
+import {
+  type ArchivedSpool,
+  parseHex,
+  type SpoolmanFilament,
+  type SpoolmanStockSpool,
+} from '@plastic-barrel/core';
 
 /** A Spoolman reply larger than this is dropped; 200 spools with their filaments fit easily. */
 export const SPOOLMAN_MAX_REPLY_BYTES = 4 * 1024 * 1024;
@@ -24,12 +29,16 @@ export interface SpoolmanClientOptions {
   timeoutMs?: number;
 }
 
-/** The three reads the farm makes of its Spoolman, and nothing else. */
+/** What the farm reads from its Spoolman, and the one thing it writes: a filament's density. */
 export interface SpoolmanClient {
   info(): Promise<{ version: string }>;
   filaments(): Promise<SpoolmanFilament[]>;
   /** Spools that are not archived. */
   spools(): Promise<SpoolmanStockSpool[]>;
+  /** Archived spools, the used-up ones. */
+  archivedSpools(): Promise<ArchivedSpool[]>;
+  /** Writes a filament's density in g/cm³ (`PATCH /api/v1/filament/{id}`), no other field. */
+  setFilamentDensity(filamentId: string, density: number): Promise<void>;
 }
 
 /** Reads the address: `http` or `https`, a host, maybe a port and a path; no user name. */
@@ -81,11 +90,22 @@ export function sendsLoginInClear(url: string, username: string | null): boolean
   }
 }
 
-async function get(base: URL, path: string, options: SpoolmanClientOptions): Promise<unknown> {
+async function call(
+  base: URL,
+  method: 'GET' | 'PATCH',
+  path: string,
+  options: SpoolmanClientOptions,
+  body?: unknown,
+): Promise<unknown> {
   const host = base.hostname;
   const prefix = base.pathname.replace(/\/+$/, '');
   const request = base.protocol === 'https:' ? httpsRequest : httpRequest;
+  const payload = body === undefined ? null : Buffer.from(JSON.stringify(body), 'utf8');
   const headers: Record<string, string> = { accept: 'application/json' };
+  if (payload !== null) {
+    headers['content-type'] = 'application/json';
+    headers['content-length'] = String(payload.length);
+  }
   if (options.username !== undefined && options.username !== null) {
     const pair = `${options.username}:${options.password ?? ''}`;
     headers.authorization = `Basic ${Buffer.from(pair, 'utf8').toString('base64')}`;
@@ -95,7 +115,7 @@ async function get(base: URL, path: string, options: SpoolmanClientOptions): Pro
       {
         host,
         port: base.port === '' ? undefined : Number(base.port),
-        method: 'GET',
+        method,
         path: `${prefix}${path}`,
         agent: false,
         headers,
@@ -137,9 +157,12 @@ async function get(base: URL, path: string, options: SpoolmanClientOptions): Pro
     );
     outgoing.on('error', reject);
     outgoing.on('close', () => clearTimeout(timer));
-    outgoing.end();
+    outgoing.end(payload ?? undefined);
   });
 }
+
+const get = (base: URL, path: string, options: SpoolmanClientOptions) =>
+  call(base, 'GET', path, options);
 
 function fields(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
@@ -155,6 +178,13 @@ function numberOf(value: unknown): number | null {
 
 function textOf(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
+}
+
+function dateOf(value: unknown): Date | null {
+  const text = textOf(value);
+  if (text === null) return null;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function list(reply: unknown): unknown[] {
@@ -181,6 +211,7 @@ export function filamentFrom(raw: unknown): SpoolmanFilament | null {
     colourHex: isMulti ? null : parseHex(textOf(filament.color_hex) ?? ''),
     multiColourHexes: isMulti ? multi : null,
     multiColourKind: isMulti ? (direction === 'longitudinal' ? 'longitudinal' : 'coaxial') : null,
+    density: numberOf(filament.density),
   };
 }
 
@@ -190,23 +221,42 @@ export function stockSpoolFrom(raw: unknown): SpoolmanStockSpool | null {
   const id = idOf(spool.id);
   const filamentId = idOf(fields(spool.filament).id);
   if (id === null || filamentId === null) return null;
-  const registered = textOf(spool.registered);
-  const registeredAt = registered === null ? null : new Date(registered);
   return {
     id,
     filamentId,
     remainingG: numberOf(spool.remaining_weight),
     usedG: numberOf(spool.used_weight) ?? 0,
-    registeredAt:
-      registeredAt === null || Number.isNaN(registeredAt.getTime()) ? null : registeredAt,
+    registeredAt: dateOf(spool.registered),
+  };
+}
+
+/**
+ * An archived spool of Spoolman's `GET /api/v1/spool?allow_archived=true`, or null when it is not
+ * archived or lacks its id or its filament's. Its initial weight falls back to the filament's, as
+ * Spoolman's own does.
+ */
+export function archivedSpoolFrom(raw: unknown): ArchivedSpool | null {
+  const spool = fields(raw);
+  const id = idOf(spool.id);
+  const filament = fields(spool.filament);
+  const filamentId = idOf(filament.id);
+  if (spool.archived !== true || id === null || filamentId === null) return null;
+  return {
+    id,
+    filamentId,
+    initialG: numberOf(spool.initial_weight) ?? numberOf(filament.weight),
+    usedG: numberOf(spool.used_weight) ?? 0,
+    firstUsedAt: dateOf(spool.first_used),
+    lastUsedAt: dateOf(spool.last_used),
   };
 }
 
 /**
  * Reads a Spoolman over HTTP (M2a plan, Task 6): `GET /api/v1/info`, `/api/v1/filament` and
- * `/api/v1/spool`, nothing else; 3 s per request, no redirects, at most 4 MB per reply, with HTTP
- * Basic credentials when a login is given. Any address the farm's admin set is allowed (owner,
- * 4 November 2026).
+ * `/api/v1/spool`; 3 s per request, no redirects, at most 4 MB per reply, with HTTP Basic
+ * credentials when a login is given. Any address the farm's admin set is allowed (owner,
+ * 4 November 2026). The one write is a filament's density (spec 12.3), and only when a person with
+ * `filaments.density` asks for it.
  */
 export function createSpoolmanClient(options: SpoolmanClientOptions): SpoolmanClient {
   const base = parseSpoolmanUrl(options.url);
@@ -227,6 +277,17 @@ export function createSpoolmanClient(options: SpoolmanClientOptions): SpoolmanCl
         const spool = stockSpoolFrom(raw);
         return spool === null ? [] : [spool];
       });
+    },
+    async archivedSpools() {
+      const reply = await get(base, '/api/v1/spool?allow_archived=true', options);
+      return list(reply).flatMap((raw) => {
+        const spool = archivedSpoolFrom(raw);
+        return spool === null ? [] : [spool];
+      });
+    },
+    async setFilamentDensity(filamentId, density) {
+      if (!/^\d+$/.test(filamentId)) throw new SpoolmanError(`${filamentId} is not a filament id`);
+      await call(base, 'PATCH', `/api/v1/filament/${filamentId}`, options, { density });
     },
   };
 }

@@ -152,6 +152,8 @@ export const ERROR_CODES = [
   'mixed_combination',
   'material_mismatch',
   'unknown_filament',
+  'density_changed',
+  'density_not_correctable',
   'materials_required',
   // Plates
   'plate_not_found',

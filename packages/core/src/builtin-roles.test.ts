@@ -88,6 +88,10 @@ describe('built-in roles', () => {
     }
   });
 
+  it('only admin writes filament densities to Spoolman', () => {
+    for (const role of BUILTIN_ROLES) expect(role.permissions).not.toContain('filaments.density');
+  });
+
   it('operators get files.upload, files.confirm and prints.start, not prints.override or slicer.keys', () => {
     const held = builtinRole('operator')?.permissions ?? [];
     expect(held).toEqual(expect.arrayContaining(['files.upload', 'files.confirm', 'prints.start']));

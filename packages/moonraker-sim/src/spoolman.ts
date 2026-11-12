@@ -14,6 +14,8 @@ export interface SimFilament {
   /** The colours of a multi-colour filament in order, hex digits without `#`. */
   multiColourHexes?: string[];
   multiColourDirection?: 'coaxial' | 'longitudinal';
+  /** g/cm³; 1.24 when left out. */
+  density?: number;
 }
 
 /** A spool in the simulated Spoolman. */
@@ -25,6 +27,11 @@ export interface SimStockSpool {
   /** When the spool was registered, as Spoolman's ISO time. */
   registered: string;
   archived?: boolean;
+  /** Grams Spoolman counted as used; `initialG - remainingG` when left out. */
+  usedG?: number;
+  /** Spoolman's `first_used` and `last_used` as ISO times; a fixed day when left out and used. */
+  firstUsed?: string;
+  lastUsed?: string;
 }
 
 /** What one request asked for. */
@@ -35,11 +42,14 @@ export interface SimSpoolmanRequest {
 
 /**
  * A Spoolman server for tests and development: `GET /api/v1/info`, `/api/v1/filament` and
- * `/api/v1/spool` (without archived spools), answered from the lists it was given. It records every
- * request, can be taken down (503) and can answer every request with a redirect.
+ * `/api/v1/spool` (archived spools only with `allow_archived=true`), answered from the lists it was
+ * given, and `PATCH /api/v1/filament/{id}` for the density. It records every request and every
+ * body, can be taken down (503) and can answer every request with a redirect.
  */
 export class SimSpoolmanServer {
   readonly requests: SimSpoolmanRequest[] = [];
+  /** The JSON body of each request that had one, in order. */
+  readonly bodies: unknown[] = [];
   readonly filaments: Map<number, SimFilament>;
   readonly spools: Map<number, SimStockSpool>;
   #server: Server | null = null;
@@ -83,6 +93,26 @@ export class SimSpoolmanServer {
         response.writeHead(503).end();
         return;
       }
+      if (request.method === 'PATCH') {
+        const chunks: Buffer[] = [];
+        request.on('data', (chunk: Buffer) => chunks.push(chunk));
+        request.on('end', () => {
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          } catch {
+            response.writeHead(400).end();
+            return;
+          }
+          this.bodies.push(parsed);
+          const changed = this.patch(path, parsed);
+          response.writeHead(changed === undefined ? 404 : 200, {
+            'content-type': 'application/json',
+          });
+          response.end(JSON.stringify(changed ?? { message: 'Not found' }));
+        });
+        return;
+      }
       const body = request.method === 'GET' ? this.answer(path) : undefined;
       if (body === undefined) {
         response.writeHead(404, { 'content-type': 'application/json' });
@@ -120,7 +150,11 @@ export class SimSpoolmanServer {
     if (bare === '/api/v1/filament')
       return [...this.filaments.values()].map((f) => this.#filament(f));
     if (bare === '/api/v1/spool') {
-      return [...this.spools.values()].filter((s) => s.archived !== true).map((s) => this.spool(s));
+      const archived =
+        new URLSearchParams(path.split('?')[1] ?? '').get('allow_archived') === 'true';
+      return [...this.spools.values()]
+        .filter((s) => archived || s.archived !== true)
+        .map((s) => this.spool(s));
     }
     const one = /^\/api\/v1\/spool\/(\d+)$/.exec(bare);
     if (one !== null) {
@@ -128,6 +162,16 @@ export class SimSpoolmanServer {
       return spool === undefined ? undefined : this.spool(spool);
     }
     return undefined;
+  }
+
+  /** Applies `PATCH path` with a JSON body; the changed filament, or undefined for an unknown one. */
+  patch(path: string, body: unknown): unknown {
+    const one = /^\/api\/v1\/filament\/(\d+)$/.exec(path.split('?')[0] ?? path);
+    const filament = one === null ? undefined : this.filaments.get(Number(one[1]));
+    if (filament === undefined) return undefined;
+    const density = (body as { density?: unknown } | null)?.density;
+    if (typeof density === 'number') filament.density = density;
+    return this.#filament(filament);
   }
 
   /**
@@ -154,12 +198,13 @@ export class SimSpoolmanServer {
 
   /** A spool as Spoolman answers it, with its filament. */
   spool(spool: SimStockSpool): Record<string, unknown> {
-    const used = Math.max(0, spool.initialG - spool.remainingG);
+    const used = spool.usedG ?? Math.max(0, spool.initialG - spool.remainingG);
     const filament = this.filaments.get(spool.filamentId);
     return {
       id: spool.id,
       registered: spool.registered,
-      first_used: used > 0 ? '2026-10-20T08:00:00Z' : null,
+      first_used: used > 0 ? (spool.firstUsed ?? '2026-10-20T08:00:00Z') : null,
+      last_used: used > 0 ? (spool.lastUsed ?? '2026-10-20T08:00:00Z') : null,
       remaining_weight: spool.remainingG,
       initial_weight: spool.initialG,
       used_weight: used,
@@ -177,6 +222,8 @@ export class SimSpoolmanServer {
           ? null
           : { id: 1, name: filament.vendor },
       material: filament.material,
+      density: filament.density ?? 1.24,
+      diameter: 1.75,
       ...(filament.colourHex === null ? {} : { color_hex: filament.colourHex }),
       ...(filament.multiColourHexes === undefined
         ? {}

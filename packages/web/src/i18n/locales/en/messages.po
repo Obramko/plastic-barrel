@@ -64,6 +64,11 @@ msgstr "{0, plural, one {# file, {bytes}, differs from these settings.} other {#
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# file} other {# files}}"
 
+#. placeholder {0}: row.discarded
+#: src/features/production/FilamentDensity.tsx
+msgid "{0, plural, one {# left out} other {# left out}}"
+msgstr "{0, plural, one {# left out} other {# left out}}"
+
 #. placeholder {0}: hits.length
 #: src/features/printing/PlatePicker.tsx
 msgid "{0, plural, one {# plate} other {# plates}}"
@@ -75,7 +80,9 @@ msgstr "{0, plural, one {# plate} other {# plates}}"
 msgid "{0, plural, one {# printer} other {# printers}}"
 msgstr "{0, plural, one {# printer} other {# printers}}"
 
+#. placeholder {0}: row.spools
 #. placeholder {0}: row.spools.length
+#: src/features/production/FilamentDensity.tsx
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {# spool} other {# spools}}"
 msgstr "{0, plural, one {# spool} other {# spools}}"
@@ -2631,6 +2638,10 @@ msgstr "Badge on the tab icon"
 msgid "Balanced kits"
 msgstr "Balanced kits"
 
+#: src/features/production/FilamentDensity.tsx
+msgid "Based on"
+msgstr "Based on"
+
 #: src/ui/ColourChooser.tsx
 msgid "Basic colours"
 msgstr "Basic colours"
@@ -3601,9 +3612,18 @@ msgstr "Copy token"
 msgid "Copy your new token now"
 msgstr "Copy your new token now"
 
+#: src/features/production/FilamentDensity.tsx
 #: src/features/production/StockView.tsx
 msgid "Correct"
 msgstr "Correct"
+
+#: src/features/production/FilamentDensity.tsx
+msgid "Correct {name}"
+msgstr "Correct {name}"
+
+#: src/features/access/permissions.ts
+msgid "Correct filament density"
+msgstr "Correct filament density"
 
 #: src/features/access/permissions.ts
 msgid "correct stock by hand"
@@ -3612,6 +3632,10 @@ msgstr "correct stock by hand"
 #: src/features/production/LotCorrection.tsx
 msgid "Correct stock: {name}"
 msgstr "Correct stock: {name}"
+
+#: src/features/production/FilamentDensity.tsx
+msgid "Correct the density of {correctingName}?"
+msgstr "Correct the density of {correctingName}?"
 
 #: src/features/production/StockHistory.tsx
 msgid "Corrected"
@@ -4269,6 +4293,11 @@ msgstr "Delete user"
 msgid "Deleted built-in roles"
 msgstr "Deleted built-in roles"
 
+#: src/features/production/FilamentDensity.tsx
+#: src/features/production/FilamentsView.tsx
+msgid "Density"
+msgstr "Density"
+
 #: src/features/models/ModelDialog.tsx
 msgid "Depth, mm"
 msgstr "Depth, mm"
@@ -4831,6 +4860,7 @@ msgstr "Fewer seconds"
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/StartDialog.tsx
+#: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
 msgid "Filament"
 msgstr "Filament"
@@ -5247,6 +5277,14 @@ msgstr "From {name} {release} ({license})"
 #: src/features/printer/HealthPanel.tsx
 msgid "From {raised} to {cleared}"
 msgstr "From {raised} to {cleared}"
+
+#: src/features/production/FilamentDensity.tsx
+msgid "From history, g/cm³"
+msgstr "From history, g/cm³"
+
+#: src/features/production/FilamentDensity.tsx
+msgid "From history, g/cm³:"
+msgstr "From history, g/cm³:"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "from the farm"
@@ -5923,6 +5961,14 @@ msgstr "In line"
 msgid "in no queue"
 msgstr "in no queue"
 
+#: src/features/production/FilamentDensity.tsx
+msgid "In Spoolman, g/cm³"
+msgstr "In Spoolman, g/cm³"
+
+#: src/features/production/FilamentDensity.tsx
+msgid "In Spoolman, g/cm³:"
+msgstr "In Spoolman, g/cm³:"
+
 #: src/features/production/PartDetail.tsx
 msgid "In stock"
 msgstr "In stock"
@@ -6520,6 +6566,7 @@ msgstr "Loading the farm…"
 msgid "Loading the filament profiles…"
 msgstr "Loading the filament profiles…"
 
+#: src/features/production/FilamentDensity.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "Loading the filaments…"
@@ -11137,9 +11184,21 @@ msgstr "Spoolman cannot be reached, so the list may be out of date."
 msgid "Spoolman did not answer: {reason}"
 msgstr "Spoolman did not answer: {reason}"
 
+#: src/features/production/FilamentDensity.tsx
+msgid "Spoolman does not answer. These are the last lists it gave."
+msgstr "Spoolman does not answer. These are the last lists it gave."
+
 #: src/app/api.ts
 msgid "Spoolman does not list this filament. Reload the page."
 msgstr "Spoolman does not list this filament. Reload the page."
+
+#: src/features/production/FilamentDensity.tsx
+msgid "Spoolman gets {correctingTo} g/cm³ instead of {correctingFrom}. Grams already counted stay; what printers use from now on is counted with the new density."
+msgstr "Spoolman gets {correctingTo} g/cm³ instead of {correctingFrom}. Grams already counted stay; what printers use from now on is counted with the new density."
+
+#: src/features/production/FilamentDensity.tsx
+msgid "Spoolman has no filaments."
+msgstr "Spoolman has no filaments."
 
 #: src/app/api.ts
 msgid "Spoolman has no unused spool of this filament left. Add one in Spoolman."
@@ -11168,6 +11227,10 @@ msgstr "Spoolman refused the login or password. The farm keeps working with the 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Spoolman tends to count high; the filament sensor pauses {printerName} if it runs out."
 msgstr "Spoolman tends to count high; the filament sensor pauses {printerName} if it runs out."
+
+#: src/features/production/FilamentDensity.tsx
+msgid "Spoolman turns the length a printer uses into grams with the filament’s density, so a wrong density makes every spool weigh wrong. A used-up spool shows the real one: the grams it held over the length it gave. Spools more than 15 % off are left out as bad data, such as a spool archived before it was empty."
+msgstr "Spoolman turns the length a printer uses into grams with the filament’s density, so a wrong density makes every spool weigh wrong. A used-up spool shows the real one: the grams it held over the length it gave. Spools more than 15 % off are left out as bad data, such as a spool archived before it was empty."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman's http or https address. The farm only reads from it."
@@ -11852,6 +11915,10 @@ msgstr "The farm has never reached it. Nothing is read until Spoolman answers."
 #: src/features/production/RulePreview.tsx
 msgid "The farm has no Spoolman"
 msgstr "The farm has no Spoolman"
+
+#: src/features/production/FilamentDensity.tsx
+msgid "The farm has no Spoolman. Add it on the External services page."
+msgstr "The farm has no Spoolman. Add it on the External services page."
 
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/features/spools/SpoolPicker.tsx
@@ -13134,6 +13201,14 @@ msgstr "The two versions are the same."
 #: src/features/printer/ConfigHistory.tsx
 msgid "The two versions differ too much to compare here."
 msgstr "The two versions differ too much to compare here."
+
+#: src/app/api.ts
+msgid "The used-up spools no longer offer a correction. Reload the page."
+msgstr "The used-up spools no longer offer a correction. Reload the page."
+
+#: src/app/api.ts
+msgid "The used-up spools now give another density. Reload the page and check the new value."
+msgstr "The used-up spools now give another density. Reload the page and check the new value."
 
 #: src/features/production/PlateDetail.tsx
 msgid "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
@@ -14482,6 +14557,10 @@ msgstr "Write each nozzle diameter in millimetres, such as 0.4."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Write sizes as 32x32/PNG, separated by commas. Each side is 1 to 1024 pixels."
 msgstr "Write sizes as 32x32/PNG, separated by commas. Each side is 1 to 1024 pixels."
+
+#: src/features/access/permissions.ts
+msgid "write the density used-up spools give to Spoolman"
+msgstr "write the density used-up spools give to Spoolman"
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx

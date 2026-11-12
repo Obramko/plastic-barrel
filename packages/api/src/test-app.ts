@@ -18,6 +18,7 @@ import {
   ColourRepository,
   ConfigBackupRepository,
   CustomerRepository,
+  DensityCorrectionRepository,
   type DiskBackend,
   DistributionRepository,
   ExternalServiceRepository,
@@ -116,6 +117,7 @@ export interface TestApp {
   stock: StockRepository;
   externalServices: ExternalServiceRepository;
   colours: ColourRepository;
+  densityCorrections: DensityCorrectionRepository;
   lights: LightRepository;
   /** The lights' timers, on the test clock: `advance` moves both. */
   lightSchedule: FakeScheduler;
@@ -207,6 +209,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const stock = new StockRepository(database.db, bookStore);
   const externalServices = new ExternalServiceRepository(database.db);
   const colours = new ColourRepository(database.db);
+  const densityCorrections = new DensityCorrectionRepository(database.db);
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
@@ -278,6 +281,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     stock,
     externalServices,
     colours,
+    densityCorrections,
     lights,
     lightSchedule,
     onDistributions: (distributions, files) => {
@@ -345,6 +349,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     stock,
     externalServices,
     colours,
+    densityCorrections,
     lights,
     lightSchedule,
     get distributionService(): PrinterDistributions {

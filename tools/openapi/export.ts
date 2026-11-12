@@ -72,6 +72,7 @@ const app = await buildApp({
   stock: unused,
   externalServices: unused,
   colours: unused,
+  densityCorrections: unused,
   printBlocks: { listOpen: async () => [] } as never,
   schedules: unused,
   // The lights load while the app is built.

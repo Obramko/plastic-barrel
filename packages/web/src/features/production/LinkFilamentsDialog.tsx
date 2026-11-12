@@ -32,7 +32,9 @@ export interface LinkFilamentsDialogProps {
 }
 
 /** What a filament's swatch shows: its colour, or each colour of a filament of several. */
-export function filamentHexes(filament: SpoolmanFilament): string[] {
+export function filamentHexes(
+  filament: Pick<SpoolmanFilament, 'colourHex' | 'multiColourHexes'>,
+): string[] {
   const hexes = filament.multiColourHexes ?? [filament.colourHex];
   return hexes.flatMap((hex) => {
     const value = hexOf(hex);

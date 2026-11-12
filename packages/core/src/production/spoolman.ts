@@ -12,6 +12,8 @@ export interface SpoolmanFilament {
   multiColourHexes: string[] | null;
   /** Spoolman's `multi_color_direction`; null for a single colour. */
   multiColourKind: 'coaxial' | 'longitudinal' | null;
+  /** g/cm³; null when Spoolman has none. Left out by lists that do not carry it. */
+  density?: number | null;
 }
 
 /** A spool as the farm's Spoolman lists it. */

@@ -596,7 +596,8 @@ from gcode metadata are a fallback for adapters that cannot report live usage.
 {4.5.4} Remaining weight is an estimate with an error band. Spoolman tends to over-count usage: a 3000 g
 spool typically shows 3100 to 3300 g used. When Spoolman says 0 g but the filament sensor sees filament,
 the state is "remaining unknown", not empty. The sensor decides whether filament is present. A manual
-correction factor covers the gap until density calibration exists (backlog).
+correction factor covers the gap until density calibration exists. Its first step, a filament's density
+from its used-up spools, is 4.5.12; a correction per printer is backlog 12.3.
 
 {4.5.5} "Spool replaced" (from the UI, a bot, a macro or a service file) binds a new, full spool of the
 same filament from Spoolman. Moonraker and Spoolman write `last_used` only when a print starts, so when
@@ -635,6 +636,33 @@ printing shows nothing, whatever its sensor says.
 
 {4.5.11} Spoolman is an external service (5.4). A farm may use several Spoolman instances, and each
 printer is bound to one of them.
+
+{4.5.12} Filament density from used-up spools (step 1 of density calibration, owner, 12 November 2026).
+Moonraker reports to Spoolman the length a printer pulled, and Spoolman turns it into grams with the
+filament's density of that moment; it stores only the grams. A density that is only nominal therefore
+makes every spool of that filament weigh wrong. A used-up spool shows the real density: the grams it
+held over the length it gave times the filament's cross-section. Since Spoolman keeps that length as
+grams, the farm computes initial weight × the density the spool was counted at ÷ the grams Spoolman
+counted as used; the diameter cancels out.
+
+- Used-up spools are Spoolman's archived spools. The initial weight is the spool's, or the
+  filament's when the spool has none, as Spoolman does.
+- A spool more than 15 % away from the filament's density in Spoolman is left out as bad data, such
+  as a spool archived before it was empty; so is a spool without an initial weight or any use.
+- The spools left are combined by their median, to three decimals. A spool archived with some
+  filament still on it can stay inside 15 % and pull a mean; with three spools or more the median
+  ignores one such spool, and with two it equals the mean.
+- The Filaments page lists every Spoolman filament with its density in Spoolman, the density from
+  history and how many spools it comes from. "Correct" is offered where at least 2 spools remain and
+  the two densities differ by 2 % or more. It asks first, then writes the density to Spoolman
+  (`PATCH /api/v1/filament/{id}`, only `density`) and reads Spoolman again. This is the only write the
+  farm makes to Spoolman; it needs the permission `filaments.density`, which only admin has by default.
+- The farm records every density it writes (filament, old and new density, when, who). Spoolman
+  recomputes a spool's length from its grams with the current density, so after a correction the old
+  spools would show a new density again and again. The farm instead reads each spool at the density in
+  effect when it was last used, and leaves out a spool that was in use while the density changed. A
+  density changed by hand in Spoolman is not known to the farm; until it writes one itself, the farm
+  takes Spoolman's current density as the one the spools were counted at.
 
 ### 4.6 Files
 
@@ -1499,8 +1527,10 @@ capacity.
 {12.2} Energy and metrics: smart-plug watts with kWh and cost per print; MQTT and Prometheus export.
 `/metrics` may come early.
 
-{12.3} Spools: analysis of Spoolman drift and filament density calibration; plate ranking that uses up
-spools; showing spool advice (4.5.7) on the printer's own screen.
+{12.3} Spools: filament density calibration per printer from the farm's own spool history (the
+second step; the first, a filament's density from its used-up spools, is 4.5.12); analysis of
+Spoolman drift; plate ranking that uses up spools; showing spool advice (4.5.7) on the printer's own
+screen.
 
 {12.4} Platform: horizontal scaling beyond one instance (for farms past about 50 printers), maintenance
 log plugin, OIDC, per-location permissions, SQLite, 3MF, YAML config

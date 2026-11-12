@@ -152,6 +152,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `mixed_combination` | 409 | A named colour holds either filaments of one colour or filaments of one combination of colours and kind (coextruded or one after another), never a mix; this filament differs from those it already holds. |
 | `material_mismatch` | 409 | The printer profile already has a filament profile with that name, for another material. |
 | `unknown_filament` | 400 | The farm's Spoolman lists no filament with that id. |
+| `density_changed` | 409 | The filament's used-up spools now give another density than the one sent, because Spoolman's lists changed since the page was read. Nothing was written; read the density again and confirm the new value. |
+| `density_not_correctable` | 409 | The filament's used-up spools offer no correction: fewer than 2 spools are left, or their density is less than 2 % away from Spoolman's. Nothing was written. |
 | `materials_required` | 400 | A colour rule names no materials: send one or more, or null for "Any material". The `filament` mode needs none. |
 | `plate_not_found` | 404 | No plate with that id. |
 | `plate_has_versions` | 409 | A plate with versions cannot be deleted; archive it instead. |

@@ -116,6 +116,7 @@ describe('access control', () => {
       stock: t.stock,
       externalServices: t.externalServices,
       colours: t.colours,
+      densityCorrections: t.densityCorrections,
       lights: t.lights,
       lightSchedule: t.lightSchedule,
       printBlocks: t.printBlocks,

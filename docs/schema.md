@@ -153,6 +153,14 @@ erDiagram
     jsonb value
     timestamptz updated_at
   }
+  filament_density_corrections {
+    uuid id PK
+    text spoolman_filament_id
+    double_precision from_density
+    double_precision to_density
+    timestamptz corrected_at
+    text corrected_by
+  }
   filament_profile_filaments {
     uuid profile_id PK,FK
     text filament_id PK
@@ -1106,6 +1114,21 @@ Farm-wide setting values; a missing key means the default from code.
 | `updated_at` | `timestamp with time zone` | no |  | When the value was last changed. |
 
 - Primary key: `key`
+
+## filament_density_corrections
+
+A filament density the farm wrote to Spoolman from the filament's used-up spools (spec 12.3). Spoolman keeps a spool's use as grams turned from length at the density of that moment, so the history needs to know which density was in effect when.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `spoolman_filament_id` | `text` | no |  | Spoolman's id of the filament, as text. |
+| `from_density` | `double precision` | no |  | The density Spoolman had before, g/cm³. |
+| `to_density` | `double precision` | no |  | The density the farm wrote, g/cm³. |
+| `corrected_at` | `timestamp with time zone` | no |  | When it was written. |
+| `corrected_by` | `text` | no |  | The username of the person who pressed Correct, as it was then. |
+
+- Primary key: `id`
 
 ## filament_profile_filaments
 

@@ -1,4 +1,5 @@
 import type {
+  ArchivedSpool,
   Clock,
   SpoolmanDirectory,
   SpoolmanFilament,
@@ -26,6 +27,13 @@ export interface ServerSpoolmanDirectory extends SpoolmanDirectory {
   /** Reads the configured address again and drops the cached lists; call it after a change. */
   reload(): Promise<void>;
   lastRead(): SpoolmanReadInfo;
+  /** Archived spools, cached like the other lists; null as for them. They leave the status alone. */
+  archivedSpools(): Promise<ArchivedSpool[] | null>;
+  /**
+   * Writes a filament's density to Spoolman and drops the cached lists, so the next read shows it.
+   * Throws when the farm has no Spoolman or the write fails.
+   */
+  setFilamentDensity(filamentId: string, density: number): Promise<void>;
 }
 
 export interface SpoolmanDirectoryOptions {
@@ -71,6 +79,7 @@ export function createSpoolmanDirectory(
   let loaded = false;
   let filaments = empty<SpoolmanFilament[]>();
   let spools = empty<SpoolmanStockSpool[]>();
+  let archived = empty<ArchivedSpool[]>();
   let readAt: Date | null = null;
 
   async function ensureLoaded(): Promise<void> {
@@ -87,6 +96,7 @@ export function createSpoolmanDirectory(
     }
     filaments = empty();
     spools = empty();
+    archived = empty();
     readAt = null;
   }
 
@@ -136,6 +146,18 @@ export function createSpoolmanDirectory(
         () => spools,
         (c) => c.spools(),
       ),
+    archivedSpools: () =>
+      read(
+        () => archived,
+        (c) => c.archivedSpools(),
+      ),
+    async setFilamentDensity(filamentId, density) {
+      await ensureLoaded();
+      if (client === null) throw new Error('The farm has no Spoolman it can reach');
+      await client.setFilamentDensity(filamentId, density);
+      // Keep the status and the last lists, but ask Spoolman again on the next read.
+      for (const entry of [filaments, spools, archived]) entry.askedAt = null;
+    },
     reload,
     lastRead: () => ({
       at: readAt,

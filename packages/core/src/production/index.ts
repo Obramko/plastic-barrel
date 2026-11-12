@@ -1,5 +1,6 @@
 export * from './colour.ts';
 export * from './colour-rules.ts';
+export * from './filament-density.ts';
 export * from './filament-maps.ts';
 export * from './margins.ts';
 export * from './model.ts';
