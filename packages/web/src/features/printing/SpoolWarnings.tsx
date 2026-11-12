@@ -1,6 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useNow } from '../../app/clock.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
+import { useTimeText } from '../farm/time.ts';
 import { useBatchName } from './AllocationLines.tsx';
 import type { AllocationLine, StartPreview } from './queries.ts';
 
@@ -81,6 +83,13 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
         }
         return null;
       })}
+      {preview.runout.map((runout) => (
+        <RunoutAdvice
+          key={`runout-${runout.slot}`}
+          runout={runout}
+          tool={severalTools ? `T${runout.slot}: ` : ''}
+        />
+      ))}
       {refused.map(({ line, batch }) => {
         const name = preview.names.parts[line.partId] ?? '';
         const label = batchName(batch);
@@ -94,5 +103,43 @@ export function SpoolWarnings(props: SpoolWarningsProps) {
         );
       })}
     </>
+  );
+}
+
+/**
+ * When a spool of the start runs out, and whether to use it up or change it first (scheduler spec
+ * 17.6, main design 4.5.14): "It runs out between 20:50 and 21:20, nobody comes until 08:00: a pause
+ * of about 11 h. Change the spool now."
+ */
+function RunoutAdvice({ runout, tool }: { runout: StartPreview['runout'][number]; tool: string }) {
+  const { t } = useLingui();
+  const now = useNow();
+  const time = useTimeText();
+  const from = time.clock(new Date(runout.from), now);
+  const to = time.clock(new Date(runout.to), now);
+  const when = runout.untilEnd
+    ? t`The spool may run out after ${from}, or last to the end.`
+    : t`The spool runs out between ${from} and ${to}.`;
+  const swap = runout.swapAt === null ? null : time.clock(new Date(runout.swapAt), now);
+  const idle = time.duration(runout.idleS);
+  const wait =
+    swap === null
+      ? t`No visit is planned after it.`
+      : runout.idleS < 60
+        ? t`Someone is there to change it.`
+        : t`Nobody comes until ${swap}: a pause of about ${idle}.`;
+  if (runout.advice === 'change_now') {
+    return (
+      <Alert tone="warning">
+        {tool}
+        {when} {wait} <strong>{t`Change the spool now.`}</strong>
+      </Alert>
+    );
+  }
+  return (
+    <Alert tone="info">
+      {tool}
+      {when} {wait} <strong>{t`Use the spool up.`}</strong>
+    </Alert>
   );
 }

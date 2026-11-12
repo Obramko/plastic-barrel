@@ -1910,6 +1910,64 @@ describe('FarmRuntime', () => {
     expect(farm.view('a')?.historyTotalS).toBeNull();
   });
 
+  it('places the spool runout it was told in time, sliding with a pause', async () => {
+    const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    clock.advance(30 * 60_000);
+    const snapshot = online('printing');
+    const at = (printDurationS: number, state: 'printing' | 'paused' = 'printing') => ({
+      ...snapshot,
+      job: { ...snapshot.job, state, printDurationS, estimatedTotalS: 7200, progress: null },
+    });
+    adapters.get('a')?.push(at(600));
+    await farm.whenIdle();
+    expect(farm.view('a')?.spoolRunout).toBeNull();
+
+    await farm.noteSpoolRunout('a', {
+      atPrintS: 600,
+      fromS: 1200,
+      toS: 1800,
+      untilEnd: false,
+      tool: null,
+    });
+    expect(farm.view('a')?.spoolRunout).toEqual({
+      from: new Date('2026-10-26T01:50:00Z'),
+      to: new Date('2026-10-26T02:00:00Z'),
+      untilEnd: false,
+      tool: null,
+    });
+
+    // Ten minutes later the print has printed five of them and paused: the rest moves on with now.
+    clock.advance(10 * 60_000);
+    adapters.get('a')?.push(at(900, 'paused'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.spoolRunout?.from).toEqual(new Date('2026-10-26T01:55:00Z'));
+
+    // A period past the print's end ends with it; one that begins after it is none.
+    await farm.noteSpoolRunout('a', {
+      atPrintS: 900,
+      fromS: 6000,
+      toS: 7000,
+      untilEnd: false,
+      tool: null,
+    });
+    expect(farm.view('a')?.spoolRunout).toMatchObject({
+      to: farm.view('a')?.endsAt,
+      untilEnd: true,
+    });
+    await farm.noteSpoolRunout('a', {
+      atPrintS: 900,
+      fromS: 7000,
+      toS: 7200,
+      untilEnd: false,
+      tool: null,
+    });
+    expect(farm.view('a')?.spoolRunout).toBeNull();
+
+    adapters.get('a')?.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.spoolRunout).toBeNull();
+  });
+
   it('says nothing comes from history while no print has an end', async () => {
     const { farm } = await setup([printer('a', { everConnected: true })]);
     await farm.notePrintTime('a', 1200);

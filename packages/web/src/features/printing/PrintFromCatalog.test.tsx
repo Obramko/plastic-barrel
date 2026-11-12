@@ -112,6 +112,7 @@ function startPreview(change: Record<string, unknown> = {}) {
     spool: null,
     tools: [],
     warnings: [],
+    runout: [],
     block: null,
     power: null,
     hurdles: [],

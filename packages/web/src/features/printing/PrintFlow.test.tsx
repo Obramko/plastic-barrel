@@ -39,6 +39,7 @@ const preview = {
   allocation: [],
   spool: null,
   warnings: [],
+  runout: [],
   block: null,
   power: null,
   hurdles: [],

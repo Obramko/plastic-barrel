@@ -974,6 +974,11 @@ Example: Socks has 12 g on its spool at 20:37, and the night plate needs 350 g. 
 21:05, and nobody comes until 08:00. Eleven hours of pause is over a limit of 2 hours, so the advice is
 to change the spool now and keep the 12 g as a stub.
 
+The start dialog gives this advice for the start a person is about to make (main design 4.5.14): the
+runout comes from the plate's recorded filament use as a period, and the advice weighs the start of
+that period against the visit that would swap the spool. The scheduler's own plan still spreads a
+plate's grams evenly over its print time.
+
 {17.7} Print times from history. The slicer's estimate is wrong in a way that repeats for the same plate
 on the same printer profile. In the replay, prints on one profile took about 14% less time than the
 slicer said, so an evening print was planned to end at 21:28, after the last visit, and really ended

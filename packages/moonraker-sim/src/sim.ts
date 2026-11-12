@@ -432,8 +432,10 @@ function defaultObjects(): ObjectState {
       filename: '',
       print_duration: 0,
       total_duration: 0,
+      filament_used: 0,
       message: '',
     },
+    gcode_move: { extrude_factor: 1 },
     virtual_sdcard: { progress: 0, is_active: false, file_position: 0, file_size: 0 },
     display_status: { progress: 0, message: null },
     toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0], homed_axes: '' },
@@ -759,7 +761,7 @@ export class MoonrakerSim {
       job.pauses.shift();
       job.printedS = stop.time * job.lengthS;
       this.#applyStatus({
-        print_stats: { print_duration: job.printedS },
+        print_stats: { print_duration: job.printedS, filament_used: this.#filamentUsed(job) },
         virtual_sdcard: { progress: stop.file },
       });
       this.setStatus({ print_stats: { state: 'paused' } });
@@ -770,9 +772,19 @@ export class MoonrakerSim {
       return;
     }
     this.#applyStatus({
-      print_stats: { print_duration: job.printedS },
+      print_stats: { print_duration: job.printedS, filament_used: this.#filamentUsed(job) },
       virtual_sdcard: { progress: job.printedS / job.lengthS },
     });
+  }
+
+  /**
+   * The file's filament extruded so far: its `filament_total` (else 2 mm a second of its length)
+   * spread evenly over the job, as `print_stats.filament_used` counts it.
+   */
+  #filamentUsed(job: SimJob): number {
+    const total = this.#metadata.get(job.filename)?.filament_total;
+    const totalMm = typeof total === 'number' ? total : job.lengthS * 2;
+    return job.lengthS <= 0 ? 0 : Math.round((totalMm * job.printedS * 10) / job.lengthS) / 10;
   }
 
   /** Klipper leaves, and whatever the printer was doing goes with it; `tick` brings it back. */
@@ -828,7 +840,13 @@ export class MoonrakerSim {
       });
     }
     this.setStatus({
-      print_stats: { state: 'printing', filename, print_duration: 0, message: '' },
+      print_stats: {
+        state: 'printing',
+        filename,
+        print_duration: 0,
+        filament_used: 0,
+        message: '',
+      },
       virtual_sdcard: { progress: 0, is_active: true },
     });
   }

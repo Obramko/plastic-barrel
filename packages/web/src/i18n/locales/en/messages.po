@@ -1125,6 +1125,16 @@ msgstr "{sourceName} is busy. {printerName} starts by itself when power is free.
 msgid "{speed} MB/s, about {left} s left"
 msgstr "{speed} MB/s, about {left} s left"
 
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "{spool} {from}–{to}"
+msgstr "{spool} {from}–{to}"
+
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "{spool} from {from}"
+msgstr "{spool} from {from}"
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "{spoolName} is not linked to {profile}, the file’s profile."
 msgstr "{spoolName} is not linked to {profile}, the file’s profile."
@@ -3130,6 +3140,7 @@ msgid "Change the spool"
 msgstr "Change the spool"
 
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
 msgstr "Change the spool now."
 
@@ -8071,6 +8082,10 @@ msgstr "No version has a file to print."
 msgid "No versions yet."
 msgstr "No versions yet."
 
+#: src/features/printing/SpoolWarnings.tsx
+msgid "No visit is planned after it."
+msgstr "No visit is planned after it."
+
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "No weekly hours"
 msgstr "No weekly hours"
@@ -8079,6 +8094,10 @@ msgstr "No weekly hours"
 #: src/features/farm/HoldDialog.tsx
 msgid "Nobody"
 msgstr "Nobody"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "Nobody comes until {swap}: a pause of about {idle}."
+msgstr "Nobody comes until {swap}: a pause of about {idle}."
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Nobody has visited yet"
@@ -11186,6 +11205,10 @@ msgstr "Someone else already cleared a plate on this list, so nothing changed. L
 msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
 msgstr "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
 
+#: src/features/printing/SpoolWarnings.tsx
+msgid "Someone is there to change it."
+msgstr "Someone is there to change it."
+
 #: src/app/api.ts
 msgid "Someone linked or discarded this file already."
 msgstr "Someone linked or discarded this file already."
@@ -11221,6 +11244,11 @@ msgstr "Spare"
 #: src/features/production/OrderForm.tsx
 msgid "Spare parts against rejects"
 msgstr "Spare parts against rejects"
+
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "spool"
+msgstr "spool"
 
 #: src/features/spools/SpoolFilters.tsx
 #: src/features/spools/SpoolPicker.tsx
@@ -11634,6 +11662,11 @@ msgstr "Switches a camera’s light on while you look at it. Your choice also wi
 #: src/features/printer/PrinterDetail.tsx
 msgid "System"
 msgstr "System"
+
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "T{tool} spool"
+msgstr "T{tool} spool"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Table"
@@ -13248,9 +13281,22 @@ msgstr "The source was not deleted."
 msgid "The spool inventory the farm reads."
 msgstr "The spool inventory the farm reads."
 
+#: src/features/farm/spoolRunout.tsx
+#: src/features/printing/SpoolWarnings.tsx
+msgid "The spool may run out after {from}, or last to the end."
+msgstr "The spool may run out after {from}, or last to the end."
+
+#: src/features/farm/spoolRunout.tsx
+msgid "The spool may run out between {from} and {to}."
+msgstr "The spool may run out between {from} and {to}."
+
 #: src/features/notifications/kinds.tsx
 msgid "the spool may run short"
 msgstr "the spool may run short"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "The spool runs out between {from} and {to}."
+msgstr "The spool runs out between {from} and {to}."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "The spool was not taken."
@@ -14175,6 +14221,10 @@ msgstr "Use the model’s value"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Use the profile’s value"
 msgstr "Use the profile’s value"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "Use the spool up."
+msgstr "Use the spool up."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Use this spool"

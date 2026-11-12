@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exampleTime, workedExample } from './fixtures/worked-example.ts';
-import { visitForecast } from './forecast.ts';
+import { runoutAdviceAt, visitForecast } from './forecast.ts';
 import type {
   Decision,
   SchedulerInput,
@@ -294,5 +294,33 @@ describe('runout advice in the visit forecast', () => {
       idleS: 8.5 * 3600 + 300,
       runoutAt: exampleTime('23:30'),
     });
+  });
+});
+
+describe('runoutAdviceAt', () => {
+  it('says change the spool now for a start whose spool runs out with nobody coming for long', () => {
+    const input = workedExample(exampleTime('21:30'));
+    const advice = runoutAdviceAt(input, 'tiger', exampleTime('23:30'), {
+      runoutIdleMaxS: 2 * 3600,
+    });
+    expect(advice).toEqual({
+      advice: 'change_now',
+      idleS: 8.5 * 3600 + 300,
+      runoutAt: exampleTime('23:30'),
+      swapAt: exampleTime('08:05', 1),
+    });
+  });
+
+  it('says leave it when someone swaps the spool within the limit', () => {
+    const input = workedExample(exampleTime('21:30'));
+    const advice = runoutAdviceAt(input, 'tiger', exampleTime('23:30'), {
+      runoutIdleMaxS: 12 * 3600,
+    });
+    expect(advice?.advice).toBe('leave_it');
+  });
+
+  it('gives nothing for a printer it does not know', () => {
+    const input = workedExample(exampleTime('21:30'));
+    expect(runoutAdviceAt(input, 'nobody', exampleTime('23:30'), {})).toBeNull();
   });
 });

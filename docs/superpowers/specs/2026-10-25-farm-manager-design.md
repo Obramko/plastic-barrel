@@ -371,7 +371,8 @@ print time the progress shown is the time printed over that time, so the bar and
 stays full when the print runs past it. Without one it is the printer's own progress through the file.
 A print under way reads its version's real time again whenever finished times change: a run of the
 version completes, or a printer's job history is read back. Objects excluded with `exclude_object`
-count as rejects of their mapped parts.
+count as rejects of their mapped parts. Next to the end, the farm tile and the printer page show when
+the spool may run out during the print, as a period (4.5.14).
 
 {4.2.5} End. A finished, cancelled or failed print moves the printer to awaiting clear, and nothing
 starts until the plate is cleared. A cancelled print rejects every part on the plate. A failed or
@@ -690,6 +691,60 @@ filament density per printer or replaying the scheduler over past starts.
   by hand is not, and neither is anything while the printer uses another Spoolman than the farm's.
 - `GET /api/spool-history` lists the stretches, of one printer or all, that overlap a time span. There
   is no screen for it yet.
+
+{4.5.14} When the spool runs out (owner, 13 November 2026). The farm estimates when the loaded spool
+runs out during a print and shows it as a period, not a minute.
+
+- Each run records its filament use: points of Moonraker's `print_duration` (pauses left out) and
+  `print_stats.filament_used` with the active tool, about one a minute of printing, one at each change
+  of tool and one when the print completes (`print_runs.filament_curve`). `print_duration` also counts
+  heating, homing and the bed mesh of the file's start G-code, and those extrude nothing, so the record
+  starts once the file has extruded 60 mm: past a purge line (about 10 to 30 mm; KAMP's default is
+  30 mm), while the first layer has barely begun. That moment is the run's time zero.
+- Klipper divides the flow multiplier (`M221`) out of `filament_used`, so the record counts the file's
+  filament and stays the same whatever the multiplier was. The spool's length is real filament: the
+  estimate divides it by the printer's `gcode_move.extrude_factor`.
+- A plate version's consumption is the median of the records of its last five complete runs that
+  skipped no object, the same runs as its print time from history (4.2.4): at each extrusion, the
+  median of the times the runs reached it. It answers how long the plate takes from one extrusion to
+  another. A record that began past 120 mm missed its start, as when the manager was down, and does
+  not count. A version without a record spreads the slicer's grams of the slot, turned into length,
+  evenly over its print time from history, else the slicer's.
+- The spool's length left is Spoolman's remaining weight over the filament's density and the
+  cross-section of its diameter (1.75 mm when Spoolman gives none), with the density as Spoolman has
+  it, corrected or not (4.5.12); nothing else is added. The farm reads the remaining weight from its
+  own Spoolman each minute, because the printer's reading changes only when its spool does. A filament
+  entered by hand, or one without a density, gets no estimate.
+- While a print runs at extrusion u with length L left, the spool runs out at extrusion u + L. Past
+  the plate's total the spool lasts and nothing is shown. Otherwise the runout comes as long after now
+  as the consumption takes from u to u + L. The current run's own pace does not scale it. Before a
+  start the same is counted from u = 0 and from the moment the print begins, after the printer's
+  pre-heat and start mesh.
+- The length between the filament sensor and the nozzle is left out; it is small next to the rest.
+- On a plate of one filament every tool counts. On a plate whose slots are all tools, each tool has
+  its own consumption: what a run extrudes between two points belongs to the tool of the first. The
+  farm tile and the printer page show the spool of the tool printing now, the only one the printer
+  reports live; the start dialog shows each tool. A plate that changes filament at pauses or through a
+  unit gets no estimate.
+- The period is the runout of L less and L more a width: the largest miss among the latest ten runouts
+  of the same filament, else of the same material, at least 3 % and at most 50 % of L; 10 % with fewer
+  than three such runouts. It is at least 10 g of filament either way, as Spoolman counts in whole
+  grams and a spool's own weight is rarely known closer. A miss is measured on each run: when it can
+  first estimate, it keeps the tool's extrusion, the length left and the spool
+  (`print_runs.runout_check`); when a runout pauses the print with that spool, it keeps the extrusion
+  then. The miss is the extrusion the spool really gave over the length predicted, less one.
+- The farm tile shows the period beside the plate's name under the print's progress and end, as "spool
+  20:50–21:20" in the warning tone, or "spool from 20:50" when its end reaches the print's end. The
+  printer page says it in a sentence under the end. Nothing is shown when the spool lasts. The period
+  never passes the end shown beside it, which may come from another estimate: one that would begin
+  after the end is not shown, one that would end after it ends there. A pause moves the period on with
+  the clock, as it does the end. Notifications show no print end time today, so they
+  carry no runout either.
+- The start dialog, and the start dialog a repeat opens when the spool may run short, show the period
+  with the advice of scheduler spec 17.6: use the spool up or change it first, by the pause from the
+  start of the period to the visit that would swap the spool and the limit `runoutIdleMaxMin` (the
+  order's limit first). Example: "The spool runs out between 20:50 and 21:20. Nobody comes until
+  08:00: a pause of about 11 h. Change the spool now."
 
 ### 4.6 Files
 

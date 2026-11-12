@@ -153,40 +153,81 @@ export function visitForecast(
       { durationS: leftS, filamentG: print.filamentRemainingG },
       printer.spool?.remainingG ?? null,
     );
-    const swap =
-      runout === null
-        ? null
-        : clearedAt(
-            printer.id,
-            visitsAt(input, printer.locationId, [
-              ...(ready.get(printer.locationId) ?? []).filter((entry) => entry.id !== printer.id),
-              { id: printer.id, action: 'spool_change', readyAt: runout },
-            ]),
-            'spool_change',
-          );
-    const zone = input.zones[printer.locationId] ?? input.farmZone;
-    const given = runoutAdvice({
-      runoutAt: runout,
-      swapAt: swap?.doneAt ?? null,
-      now: input.now,
-      maxIdleS: options.runoutIdleMaxS ?? 0,
-      avoidRunouts: (input.avoidRunoutsOn[printer.locationId] ?? []).includes(
-        localDate(input.now, zone),
-      ),
-    });
-    // With no visit after the runout the idle has no end the forecast sees: count it to the horizon.
-    const idleS = Number.isFinite(given.idleS)
-      ? given.idleS
-      : runout === null
-        ? 0
-        : Math.max(0, (input.now.getTime() + ADVICE_HORIZON_MS - runout.getTime()) / 1000);
-    advice[printer.id] = { ...given, idleS };
+    const given = adviceFor(input, printer, runout, ready, options.runoutIdleMaxS ?? 0);
+    const { swapAt: _, ...rest } = given;
+    advice[printer.id] = rest;
   }
   return { locations, advice, computedAt: input.now };
 }
 
 /** How far the runout advice counts idle time when no visit follows a runout (R20). */
 const ADVICE_HORIZON_MS = 48 * 3_600_000;
+
+/**
+ * The runout advice for one printer whose spool runs out at `runout`: the visit that would swap it
+ * is played with the other printers' ready times. With no visit after the runout the idle has no
+ * end the forecast sees, so it counts to the horizon.
+ */
+function adviceFor(
+  input: SchedulerInput,
+  printer: SchedulerInput['printers'][number],
+  runout: Date | null,
+  ready: Map<string, ReadyEntry[]>,
+  maxIdleS: number,
+): RunoutAdvice & { swapAt: Date | null } {
+  const swap =
+    runout === null
+      ? null
+      : clearedAt(
+          printer.id,
+          visitsAt(input, printer.locationId, [
+            ...(ready.get(printer.locationId) ?? []).filter((entry) => entry.id !== printer.id),
+            { id: printer.id, action: 'spool_change', readyAt: runout },
+          ]),
+          'spool_change',
+        );
+  const zone = input.zones[printer.locationId] ?? input.farmZone;
+  const given = runoutAdvice({
+    runoutAt: runout,
+    swapAt: swap?.doneAt ?? null,
+    now: input.now,
+    maxIdleS,
+    avoidRunouts: (input.avoidRunoutsOn[printer.locationId] ?? []).includes(
+      localDate(input.now, zone),
+    ),
+  });
+  const idleS = Number.isFinite(given.idleS)
+    ? given.idleS
+    : runout === null
+      ? 0
+      : Math.max(0, (input.now.getTime() + ADVICE_HORIZON_MS - runout.getTime()) / 1000);
+  return { ...given, idleS, swapAt: swap?.doneAt ?? null };
+}
+
+/**
+ * Whether to use the spool up or change it before a start (scheduler spec 17.6, main design
+ * 4.5.14): the advice for a spool that runs out at `runout` on the printer, with the visit that
+ * would swap it (`swapAt`, null when no visit comes within the forecast). `runoutIdleMaxS` is the
+ * longest pause allowed; without one the spool is always used up. Null for a printer the input
+ * does not hold.
+ */
+export function runoutAdviceAt(
+  input: SchedulerInput,
+  printerId: string,
+  runout: Date | null,
+  options: { runoutIdleMaxS?: number } & Pick<VisitOptions, 'blocks' | 'blockedPrintsCall'>,
+): (RunoutAdvice & { swapAt: Date | null }) | null {
+  const printer = input.printers.find((candidate) => candidate.id === printerId);
+  if (printer === undefined) return null;
+  const ready = readyOf(input, [], options);
+  return adviceFor(
+    input,
+    printer,
+    runout,
+    ready,
+    options.runoutIdleMaxS ?? printer.settings.runoutIdleMaxS ?? Number.POSITIVE_INFINITY,
+  );
+}
 
 /** An order's verdict in the deadline forecast (scheduler spec 6.8, H16). */
 export interface DeadlineVerdict {

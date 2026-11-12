@@ -1,0 +1,189 @@
+import {
+  type CurvePoint,
+  createFarmHooks,
+  emptySnapshot,
+  FakeClock,
+  type JobSnapshot,
+  type PlateVersion,
+  type PrinterView,
+  type SpoolRunoutNote,
+} from '@plastic-barrel/core';
+import type { StoredRunoutCheck } from '@plastic-barrel/db';
+import { describe, expect, it } from 'vitest';
+import { runoutTool, SpoolRunouts } from './spool-runout.ts';
+
+const version: PlateVersion = {
+  id: 'v1',
+  number: 1,
+  createdAt: new Date('2026-11-01T00:00:00Z'),
+  durationS: 3600,
+  historyS: null,
+  bedTempC: 60,
+  yields: { handle: 4 },
+  slots: [{ slot: 0, filamentProfileId: 'pla', grams: 100, feed: 'tool' }],
+  roles: [],
+  hasFile: true,
+};
+
+const spool = {
+  id: '57',
+  filamentId: '7',
+  material: 'PLA',
+  colour: 'Pink',
+  remainingG: 20,
+  initialG: 1000,
+  source: 'spoolman' as const,
+};
+
+function view(job: Partial<JobSnapshot>, extra: Partial<PrinterView> = {}): PrinterView {
+  const snapshot = emptySnapshot('online');
+  return {
+    id: 'socks',
+    snapshot: {
+      ...snapshot,
+      klippy: 'ready',
+      job: { ...snapshot.job, filename: 'handles.gcode', ...job },
+    },
+    spool,
+    pauseCause: null,
+    ...extra,
+  } as unknown as PrinterView;
+}
+
+function setup() {
+  const hooks = createFarmHooks();
+  const notes: Array<SpoolRunoutNote | null> = [];
+  let current: PrinterView | null = null;
+  const points = new Map<string, CurvePoint[]>();
+  const checks = new Map<string, StoredRunoutCheck>();
+  const runouts = new SpoolRunouts({
+    farm: {
+      view: () => current,
+      noteSpoolRunout: async (_id, note) => {
+        notes.push(note);
+      },
+    },
+    hooks,
+    runs: {
+      open: async () =>
+        ({ id: 'run-1', path: 'handles.gcode', versionId: 'v1' }) as Awaited<
+          ReturnType<SpoolRunoutDepsRuns['open']>
+        >,
+    },
+    plates: { version: async () => version as never },
+    curves: {
+      curve: async (id) => points.get(id) ?? [],
+      addPoint: async (id, point) => {
+        points.set(id, [...(points.get(id) ?? []), point]);
+      },
+      versionCurves: async () => [],
+      check: async (id) => checks.get(id) ?? null,
+      setCheck: async (id, check) => {
+        checks.set(id, { ...check });
+      },
+      runoutChecks: async () => [],
+    },
+    spoolman: {
+      filaments: async () => [
+        {
+          id: '7',
+          name: 'Cat PLA Pink',
+          vendor: null,
+          material: 'PLA',
+          colourHex: '#ff88aa',
+          multiColourHexes: null,
+          multiColourKind: null,
+          density: 1.24,
+          diameterMm: 1.75,
+        },
+      ],
+      spools: async () => [
+        { id: '57', filamentId: '7', remainingG: 20, usedG: 980, registeredAt: null },
+      ],
+    },
+    clock: new FakeClock(new Date('2026-11-12T20:00:00Z')),
+    onHookError: (error) => {
+      throw error;
+    },
+  });
+  runouts.start();
+  const show = async (next: PrinterView) => {
+    current = next;
+    await hooks.printerUpdated.promise(next);
+    // Let the tracker's own line of work finish.
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  };
+  return { runouts, notes, points, checks, show };
+}
+
+type SpoolRunoutDepsRuns = ConstructorParameters<typeof SpoolRunouts>[0]['runs'];
+
+describe('SpoolRunouts', () => {
+  it('records the run, places the runout on the slicer filament and checks it at the runout', async () => {
+    const { runouts, notes, points, checks, show } = setup();
+
+    // Heating: nothing extruded yet, nothing recorded.
+    await show(view({ state: 'printing', printDurationS: 120, filamentUsedMm: 0 }));
+    expect(points.get('run-1')).toBeUndefined();
+
+    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
+    expect(points.get('run-1')).toEqual([{ s: 600, mm: 1000, tool: null }]);
+    // 100 g over an hour is 9.31 mm/s; 20 g left ±10 g (the minimum width) run out 360 to 1080 s on.
+    const note = notes.at(-1);
+    expect(note?.atPrintS).toBe(600);
+    expect(note?.fromS).toBeCloseTo(360, 0);
+    expect(note?.toS).toBeCloseTo(1080, 0);
+    expect(note?.untilEnd).toBe(false);
+    expect(checks.get('run-1')).toMatchObject({ spoolId: '57', fromMm: 1000, runoutMm: null });
+    expect(checks.get('run-1')?.leftMm).toBeCloseTo(6705.8, 0);
+
+    await show(
+      view(
+        { state: 'paused', printDurationS: 1300, filamentUsedMm: 7500, pauseCause: 'runout' },
+        { pauseCause: 'runout' },
+      ),
+    );
+    expect(checks.get('run-1')?.runoutMm).toBe(7500);
+
+    await show(view({ state: 'complete', printDurationS: 3700, filamentUsedMm: 33_000 }));
+    expect(points.get('run-1')?.at(-1)).toEqual({ s: 3700, mm: 33_000, tool: null });
+    expect(notes.at(-1)).toBeNull();
+    await runouts.stop();
+  });
+
+  it('places the runout of a start from when it prints', async () => {
+    const { runouts } = setup();
+    const printAt = new Date('2026-11-12T20:10:00Z');
+    const out = await runouts.forStart({
+      printerId: 'socks',
+      version,
+      spools: new Map([[0, spool]]),
+      printAt,
+      extrudeFactor: 1,
+    });
+    // From 0 mm: 20 g ±10 g run out 360 to 1080 s after the print begins.
+    expect(out).toEqual([
+      {
+        slot: 0,
+        from: new Date(printAt.getTime() + 360_000),
+        to: new Date(printAt.getTime() + 1_080_000),
+        untilEnd: false,
+      },
+    ]);
+  });
+});
+
+describe('runoutTool', () => {
+  const slot = (n: number, feed: 'tool' | 'pause' | 'unit') => ({
+    slot: n,
+    filamentProfileId: 'pla',
+    grams: 10,
+    feed,
+  });
+
+  it('counts a plate of one filament on all tools, a plate of tools per tool, and none at pauses', () => {
+    expect(runoutTool({ slots: [slot(0, 'tool')] }, 1)).toBeNull();
+    expect(runoutTool({ slots: [slot(0, 'tool'), slot(1, 'tool')] }, 1)).toBe(1);
+    expect(runoutTool({ slots: [slot(0, 'tool'), slot(1, 'pause')] }, 0)).toBeUndefined();
+  });
+});

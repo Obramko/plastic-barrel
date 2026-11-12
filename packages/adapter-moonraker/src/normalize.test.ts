@@ -82,7 +82,21 @@ describe('toSnapshot', () => {
       pauseCause: null,
       message: null,
       excludedObjects: null,
+      filamentUsedMm: null,
+      extrudeFactor: null,
     });
+  });
+
+  it('reads the filament the file used so far and the flow multiplier', () => {
+    const job = toSnapshot(
+      {
+        print_stats: { state: 'printing', filament_used: 1234.5 },
+        gcode_move: { extrude_factor: 1.05 },
+      },
+      meta,
+    ).job;
+    expect(job.filamentUsedMm).toBe(1234.5);
+    expect(job.extrudeFactor).toBe(1.05);
   });
 
   it('reports the objects the printer was told to skip', () => {

@@ -28,6 +28,7 @@ import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { overrunS, printProgress } from '../farm/attention.ts';
+import { SpoolRunoutMark } from '../farm/spoolRunout.tsx';
 import { useCheckReason } from '../farm/states.tsx';
 import { secondsUntil, useTimeText } from '../farm/time.ts';
 import { useNotificationText } from '../notifications/kinds.tsx';
@@ -264,6 +265,7 @@ function RunningProgress({ printer, now }: { printer: PrinterView; now: Date }) 
           </span>
         )}
       </div>
+      <SpoolRunoutMark printer={printer} now={now} wide />
     </div>
   );
 }

@@ -14247,6 +14247,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -14819,6 +14841,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -86293,6 +86357,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -86865,6 +86951,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -88411,6 +88539,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -88983,6 +89133,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -148769,6 +148961,28 @@
                                   }
                                 ]
                               },
+                              "filamentUsedMm": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "extrudeFactor": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "pauseCause": {
                                 "anyOf": [
                                   {
@@ -149341,6 +149555,48 @@
                           {
                             "type": "number",
                             "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "spoolRunout": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "from",
+                              "to",
+                              "untilEnd",
+                              "tool"
+                            ],
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "to": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "untilEnd": {
+                                "type": "boolean",
+                                "description": "The period reaches the end of the print: the spool may also last."
+                              },
+                              "tool": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                           },
                           {
                             "type": "null"
@@ -150171,6 +150427,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -150743,6 +151021,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -152185,6 +152505,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -152757,6 +153099,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -153832,6 +154216,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -154404,6 +154810,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -159279,6 +159727,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -159851,6 +160321,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -161766,6 +162278,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -162338,6 +162872,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -163343,6 +163919,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -163915,6 +164513,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -164909,6 +165549,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -165481,6 +166143,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -166475,6 +167179,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -167047,6 +167773,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -168030,6 +168798,28 @@
                                   }
                                 ]
                               },
+                              "filamentUsedMm": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "extrudeFactor": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "pauseCause": {
                                 "anyOf": [
                                   {
@@ -168602,6 +169392,48 @@
                           {
                             "type": "number",
                             "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "spoolRunout": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "from",
+                              "to",
+                              "untilEnd",
+                              "tool"
+                            ],
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "to": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "untilEnd": {
+                                "type": "boolean",
+                                "description": "The period reaches the end of the print: the spool may also last."
+                              },
+                              "tool": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                           },
                           {
                             "type": "null"
@@ -169648,6 +170480,28 @@
                                       }
                                     ]
                                   },
+                                  "filamentUsedMm": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "extrudeFactor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "pauseCause": {
                                     "anyOf": [
                                       {
@@ -170220,6 +171074,48 @@
                               {
                                 "type": "number",
                                 "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "spoolRunout": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "from",
+                                  "to",
+                                  "untilEnd",
+                                  "tool"
+                                ],
+                                "properties": {
+                                  "from": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "to": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "untilEnd": {
+                                    "type": "boolean",
+                                    "description": "The period reaches the end of the print: the spool may also last."
+                                  },
+                                  "tool": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                               },
                               {
                                 "type": "null"
@@ -172055,6 +172951,28 @@
                                     }
                                   ]
                                 },
+                                "filamentUsedMm": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "extrudeFactor": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "pauseCause": {
                                   "anyOf": [
                                     {
@@ -172627,6 +173545,48 @@
                             {
                               "type": "number",
                               "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "spoolRunout": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "from",
+                                "to",
+                                "untilEnd",
+                                "tool"
+                              ],
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "untilEnd": {
+                                  "type": "boolean",
+                                  "description": "The period reaches the end of the print: the spool may also last."
+                                },
+                                "tool": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                             },
                             {
                               "type": "null"
@@ -174399,6 +175359,28 @@
                                 }
                               ]
                             },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "pauseCause": {
                               "anyOf": [
                                 {
@@ -174971,6 +175953,48 @@
                         {
                           "type": "number",
                           "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
                         },
                         {
                           "type": "null"
@@ -177503,6 +178527,7 @@
                     "spool",
                     "tools",
                     "warnings",
+                    "runout",
                     "block",
                     "power",
                     "hurdles",
@@ -177777,6 +178802,79 @@
                         },
                         "description": "What to say about the spool (M2b spec 5.5); it never refuses a start."
                       }
+                    },
+                    "runout": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "slot",
+                          "from",
+                          "to",
+                          "untilEnd",
+                          "advice",
+                          "idleS",
+                          "swapAt"
+                        ],
+                        "properties": {
+                          "slot": {
+                            "type": "integer",
+                            "description": "The slot, from 0."
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "untilEnd": {
+                            "type": "boolean",
+                            "description": "The period reaches the end of the print: the spool may also last."
+                          },
+                          "advice": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "change_now"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "leave_it"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "none"
+                                ]
+                              }
+                            ],
+                            "description": "`change_now` when the pause from the earliest runout to the visit that swaps the spool is longer than the limit (`runoutIdleMaxMin`, the order’s first), or on a day that avoids runouts; `leave_it` to use the spool up."
+                          },
+                          "idleS": {
+                            "type": "number",
+                            "description": "The pause from the earliest runout to that visit, in seconds."
+                          },
+                          "swapAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the visit is done with the spool; null when none comes in the next 48 hours."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "description": "When each slot’s spool may run out if the print starts now (spec 4.5.14): a period from the plate’s recorded filament use, else the slicer’s, and Spoolman’s remaining weight, with the advice of scheduler spec 17.6. A slot whose spool lasts or is not known is left out."
                     },
                     "block": {
                       "anyOf": [

@@ -483,6 +483,18 @@ export const PrinterView = Type.Object({
       progress: Nullable(Type.Number()),
       printDurationS: Nullable(Type.Number()),
       estimatedTotalS: Nullable(Type.Number()),
+      filamentUsedMm: Type.Optional(
+        Nullable(
+          Type.Number({
+            description:
+              'Millimetres of filament the file extruded so far, all tools together (Klipper’s ' +
+              '`print_stats.filament_used`, without the flow multiplier).',
+          }),
+        ),
+      ),
+      extrudeFactor: Type.Optional(
+        Nullable(Type.Number({ description: 'The flow multiplier (`M221`), 1 for 100 %.' })),
+      ),
       pauseCause: Nullable(
         Type.Union([Type.Literal('runout'), Type.Literal('jam')], {
           description:
@@ -624,6 +636,32 @@ export const PrinterView = Type.Object({
           'seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s ' +
           'estimate; null or missing when they count with the slicer’s, or there is no end.',
       }),
+    ),
+  ),
+  spoolRunout: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          from: DateTime,
+          to: DateTime,
+          untilEnd: Type.Boolean({
+            description: 'The period reaches the end of the print: the spool may also last.',
+          }),
+          tool: Nullable(
+            Type.Integer({
+              description:
+                'The tool whose spool runs out, from 0; null for a plate of one filament.',
+            }),
+          ),
+        },
+        {
+          description:
+            'When the loaded spool may run out during the print (spec 4.5.14): a period from the ' +
+            'plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock ' +
+            'like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or ' +
+            'nothing prints.',
+        },
+      ),
     ),
   ),
   waitingSince: Nullable(DateTime),

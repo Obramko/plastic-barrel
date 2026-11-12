@@ -65,6 +65,7 @@ export {
   otherConnections,
 } from './farm-backup.ts';
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
+export { FilamentCurveRepository, type StoredRunoutCheck } from './filament-curves.ts';
 export * from './files/index.ts';
 export { HoldRepository } from './holds.ts';
 export {

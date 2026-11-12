@@ -14,6 +14,8 @@ export interface SpoolmanFilament {
   multiColourKind: 'coaxial' | 'longitudinal' | null;
   /** g/cm³; null when Spoolman has none. Left out by lists that do not carry it. */
   density?: number | null;
+  /** The filament's diameter in millimetres; null when Spoolman has none. Left out by lists that do not carry it. */
+  diameterMm?: number | null;
 }
 
 /** A spool as the farm's Spoolman lists it. */

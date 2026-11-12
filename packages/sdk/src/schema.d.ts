@@ -2397,6 +2397,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -2473,6 +2475,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -14327,6 +14338,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -14403,6 +14416,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -14624,6 +14646,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -14700,6 +14724,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -26582,6 +26615,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -26658,6 +26693,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -26812,6 +26856,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -26888,6 +26934,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -27086,6 +27141,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -27162,6 +27219,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -27393,6 +27459,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -27469,6 +27537,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28147,6 +28224,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -28223,6 +28302,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28444,6 +28532,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -28520,6 +28610,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28690,6 +28789,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -28766,6 +28867,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28939,6 +29049,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -29015,6 +29127,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -29188,6 +29309,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -29264,6 +29387,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -29435,6 +29567,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -29511,6 +29645,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -29694,6 +29837,8 @@ export interface paths {
                                         progress: number | null;
                                         printDurationS: number | null;
                                         estimatedTotalS: number | null;
+                                        filamentUsedMm?: number | null;
+                                        extrudeFactor?: number | null;
                                         pauseCause: ("runout" | "jam") | null;
                                         message: string | null;
                                     };
@@ -29770,6 +29915,15 @@ export interface paths {
                                 remainingS: number | null;
                                 endsAt: string | null;
                                 historyTotalS?: number | null;
+                                spoolRunout?: {
+                                    /** Format: date-time */
+                                    from: string;
+                                    /** Format: date-time */
+                                    to: string;
+                                    /** @description The period reaches the end of the print: the spool may also last. */
+                                    untilEnd: boolean;
+                                    tool: number | null;
+                                } | null;
                                 waitingSince: string | null;
                                 coolingUntil: string | null;
                                 /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -30017,6 +30171,8 @@ export interface paths {
                                         progress: number | null;
                                         printDurationS: number | null;
                                         estimatedTotalS: number | null;
+                                        filamentUsedMm?: number | null;
+                                        extrudeFactor?: number | null;
                                         pauseCause: ("runout" | "jam") | null;
                                         message: string | null;
                                     };
@@ -30093,6 +30249,15 @@ export interface paths {
                                 remainingS: number | null;
                                 endsAt: string | null;
                                 historyTotalS?: number | null;
+                                spoolRunout?: {
+                                    /** Format: date-time */
+                                    from: string;
+                                    /** Format: date-time */
+                                    to: string;
+                                    /** @description The period reaches the end of the print: the spool may also last. */
+                                    untilEnd: boolean;
+                                    tool: number | null;
+                                } | null;
                                 waitingSince: string | null;
                                 coolingUntil: string | null;
                                 /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -30328,6 +30493,8 @@ export interface paths {
                                     progress: number | null;
                                     printDurationS: number | null;
                                     estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -30404,6 +30571,15 @@ export interface paths {
                             remainingS: number | null;
                             endsAt: string | null;
                             historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -30865,6 +31041,22 @@ export interface paths {
                                 roleId?: string;
                                 remainingG?: number;
                                 neededG?: number;
+                            }[];
+                            /** @description When each slot’s spool may run out if the print starts now (spec 4.5.14): a period from the plate’s recorded filament use, else the slicer’s, and Spoolman’s remaining weight, with the advice of scheduler spec 17.6. A slot whose spool lasts or is not known is left out. */
+                            runout: {
+                                /** @description The slot, from 0. */
+                                slot: number;
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                /** @description `change_now` when the pause from the earliest runout to the visit that swaps the spool is longer than the limit (`runoutIdleMaxMin`, the order’s first), or on a day that avoids runouts; `leave_it` to use the spool up. */
+                                advice: "change_now" | "leave_it" | "none";
+                                /** @description The pause from the earliest runout to that visit, in seconds. */
+                                idleS: number;
+                                swapAt: string | null;
                             }[];
                             block: {
                                 id: string;

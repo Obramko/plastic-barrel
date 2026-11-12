@@ -484,6 +484,8 @@ erDiagram
     text details
     jsonb rejects_untaken
     integer printed_s
+    jsonb filament_curve
+    jsonb runout_check
   }
   printer_files {
     uuid printer_id PK,FK
@@ -1822,12 +1824,16 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `details` | `text` | yes |  | Why the run still waits for a person: needs_details (some parts were said to be rejected, numbers missing) or check_rejects (numbers were recovered and need a look); null when nothing is pending. |
 | `rejects_untaken` | `jsonb` | no | `'{}'::jsonb` | How many of the recorded rejects took no parts out of stock, as part id to count, because the parts were not found, such as boxed ones. Lowering the rejects of that part forgives these first and lands only the rest. Empty until a change of rejects after the settle finds fewer parts than it should take back. |
 | `printed_s` | `integer` | yes |  | How long the printer printed the job, in seconds, pauses left out (Moonraker's print_duration). Kept when a run ends complete, from the printer's state or its job history, and read back once from the history for runs that ended before it was kept; null when unknown. The median of a version's last five complete runs that skipped no object is its print time from history. |
+| `filament_curve` | `jsonb` | yes |  | The run's filament use over its print, as [print_duration_s, filament_used_mm, tool] points: the first once the file has extruded 60 mm (past the purge), then one a minute of printing, one at each change of tool and one at the end. Moonraker's print_duration leaves pauses out; filament_used is the file's filament of all tools, without the flow multiplier; tool is from 0, null when the printer does not say. Null before the first point and for runs from before it was kept. The median of a version's last five complete runs that skipped no object is its consumption, which places a spool's runout. |
+| `runout_check` | `jsonb` | yes |  | The spool runout the run predicted when it first could, to measure later estimates by: {spoolId, filamentId, material, tool, fromMm, leftMm, runoutMm}. fromMm is the tool's extrusion then and leftMm the spool's length left in the file's millimetres (Spoolman's remaining weight over density and cross-section, divided by the flow multiplier); runoutMm is the extrusion at which a runout paused the print with that spool, null while none did. Null when nothing was predicted. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - `started_by` → [`users`](#users)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete restrict)
 - Check: `CHECK ((details = ANY (ARRAY['needs_details'::text, 'check_rejects'::text])))`
+- Check: `CHECK ((jsonb_typeof(filament_curve) = 'array'::text))`
+- Check: `CHECK ((jsonb_typeof(runout_check) = 'object'::text))`
 - Check: `CHECK ((outcome = ANY (ARRAY['complete'::text, 'cancelled'::text, 'error'::text])))`
 - Check: `CHECK ((printed_s >= 0))`
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`

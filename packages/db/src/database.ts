@@ -274,6 +274,8 @@ export interface PrintRunsTable {
   excluded_objects: NullableJson;
   details: Generated<string | null>;
   printed_s: Generated<number | null>;
+  filament_curve: NullableJson;
+  runout_check: NullableJson;
 }
 
 export interface PrintRunAllocationsTable {

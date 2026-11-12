@@ -96,6 +96,14 @@ export interface JobSnapshot {
    * `exclude_object`); null when the printer does not report them.
    */
   excludedObjects: string[] | null;
+  /**
+   * Millimetres of filament the file has extruded so far, all tools together (Klipper's
+   * `print_stats.filament_used`). Klipper divides the flow multiplier out, so it is the file's
+   * filament, not what left the spool. Null or missing when the printer does not say.
+   */
+  filamentUsedMm?: number | null;
+  /** The flow multiplier (`M221`, Klipper's `gcode_move.extrude_factor`), 1 for 100 %; null or missing when unknown. */
+  extrudeFactor?: number | null;
 }
 
 /** The rectangle a printer's toolhead may reach, in G-code coordinates and millimetres. */

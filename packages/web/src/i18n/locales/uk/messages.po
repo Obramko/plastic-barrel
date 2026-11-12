@@ -1125,6 +1125,16 @@ msgstr "Джерело «{sourceName}» зайняте. Друк на {printerNa
 msgid "{speed} MB/s, about {left} s left"
 msgstr "{speed} МБ/с, ще близько {left} с"
 
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "{spool} {from}–{to}"
+msgstr "{spool} {from}–{to}"
+
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "{spool} from {from}"
+msgstr "{spool} з {from}"
+
 #: src/features/printing/SpoolWarnings.tsx
 msgid "{spoolName} is not linked to {profile}, the file’s profile."
 msgstr "{spoolName} не привʼязаний до {profile}, профілю файлу."
@@ -3130,6 +3140,7 @@ msgid "Change the spool"
 msgstr "Змінити котушку"
 
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
 msgstr "Змініть котушку зараз."
 
@@ -8071,6 +8082,10 @@ msgstr "Жодна версія не має файлу для друку."
 msgid "No versions yet."
 msgstr "Версій ще нема."
 
+#: src/features/printing/SpoolWarnings.tsx
+msgid "No visit is planned after it."
+msgstr "Обходу після цього не заплановано."
+
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "No weekly hours"
 msgstr "Без тижневих годин"
@@ -8079,6 +8094,10 @@ msgstr "Без тижневих годин"
 #: src/features/farm/HoldDialog.tsx
 msgid "Nobody"
 msgstr "Нікого"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "Nobody comes until {swap}: a pause of about {idle}."
+msgstr "До {swap} ніхто не прийде: пауза близько {idle}."
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Nobody has visited yet"
@@ -11186,6 +11205,10 @@ msgstr "Хтось інший уже зняв одну з плит у цьому
 msgid "Someone is at the farm during these hours, we do not say who. People’s own schedules add to them."
 msgstr "У ці години хтось є на фермі, ми не уточнюємо хто. Власні розклади людей додаються до них."
 
+#: src/features/printing/SpoolWarnings.tsx
+msgid "Someone is there to change it."
+msgstr "Хтось буде на місці, щоб її замінити."
+
 #: src/app/api.ts
 msgid "Someone linked or discarded this file already."
 msgstr "Хтось уже прив’язав або відкинув цей файл."
@@ -11221,6 +11244,11 @@ msgstr "Запас"
 #: src/features/production/OrderForm.tsx
 msgid "Spare parts against rejects"
 msgstr "Запас на брак"
+
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "spool"
+msgstr "котушка"
 
 #: src/features/spools/SpoolFilters.tsx
 #: src/features/spools/SpoolPicker.tsx
@@ -11634,6 +11662,11 @@ msgstr "Вмикає світло камери, поки ви на неї див
 #: src/features/printer/PrinterDetail.tsx
 msgid "System"
 msgstr "Система"
+
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
+msgid "T{tool} spool"
+msgstr "котушка T{tool}"
 
 #: src/features/farm/PlaceDialog.tsx
 msgid "Table"
@@ -13248,9 +13281,22 @@ msgstr "Джерело не видалено."
 msgid "The spool inventory the farm reads."
 msgstr "Облік котушок, який читає ферма."
 
+#: src/features/farm/spoolRunout.tsx
+#: src/features/printing/SpoolWarnings.tsx
+msgid "The spool may run out after {from}, or last to the end."
+msgstr "Котушка може закінчитися після {from} або дотягнути до кінця."
+
+#: src/features/farm/spoolRunout.tsx
+msgid "The spool may run out between {from} and {to}."
+msgstr "Котушка може закінчитися між {from} і {to}."
+
 #: src/features/notifications/kinds.tsx
 msgid "the spool may run short"
 msgstr "котушки може не вистачити"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "The spool runs out between {from} and {to}."
+msgstr "Котушка закінчиться між {from} і {to}."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "The spool was not taken."
@@ -14175,6 +14221,10 @@ msgstr "Використати значення моделі"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Use the profile’s value"
 msgstr "Використати значення профілю"
+
+#: src/features/printing/SpoolWarnings.tsx
+msgid "Use the spool up."
+msgstr "Використайте котушку до кінця."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Use this spool"

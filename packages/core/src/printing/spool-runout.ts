@@ -1,0 +1,292 @@
+/**
+ * When a spool runs out during a print (main design 4.5.14). A run records how much filament it
+ * had extruded at each minute of real printing; the median of a plate version's last complete runs
+ * says how long the plate takes from one extrusion to another. The spool's length left, from
+ * Spoolman's remaining weight, then places the runout on that curve.
+ */
+
+/**
+ * The extrusion, in millimetres of the file's filament, after which a run counts as printing: its
+ * time zero. Heating, homing and a bed mesh extrude nothing, and a purge line or a prime blob takes
+ * about 10 to 30 mm (KAMP's default purge is 30 mm), so 60 mm lies past the purge while the first
+ * layer has only just begun.
+ */
+export const CURVE_START_MM = 60;
+
+/** How often a running print records a point, in seconds of printing. */
+export const CURVE_STEP_S = 60;
+
+/** A run that began its record past this extrusion missed its start, as when the manager was down. */
+const LATE_START_MM = CURVE_START_MM * 2;
+
+/** How many points the median of several curves is laid on. */
+const MEDIAN_STEPS = 200;
+
+/**
+ * One point of a run's record: Moonraker's `print_duration` (seconds, pauses left out), its
+ * `filament_used` (millimetres of the file's filament, all tools together) and the tool printing
+ * then, from 0; null when the printer does not say.
+ */
+export interface CurvePoint {
+  s: number;
+  mm: number;
+  tool: number | null;
+}
+
+/**
+ * How a plate uses filament: seconds of printing since time zero at each extrusion, in millimetres
+ * of the file's filament, both never decreasing. `totalMm` is the extrusion when the plate ends.
+ */
+export interface Consumption {
+  points: Array<{ s: number; mm: number }>;
+  totalMm: number;
+}
+
+/** The point a printing job adds to its run's record now, or null when it is not due. */
+export function nextCurvePoint(
+  points: readonly CurvePoint[],
+  job: { state: string; printDurationS: number | null; filamentUsedMm?: number | null },
+  activeTool: number | null,
+): CurvePoint | null {
+  const { printDurationS: s, filamentUsedMm: mm } = job;
+  if (job.state !== 'printing' || s === null || mm === null || mm === undefined) return null;
+  const last = points.at(-1);
+  if (last === undefined) return mm >= CURVE_START_MM ? { s, mm, tool: activeTool } : null;
+  if (s - last.s >= CURVE_STEP_S || activeTool !== last.tool) return { s, mm, tool: activeTool };
+  return null;
+}
+
+/**
+ * A tool's extrusion at each point of a record. What a run extrudes between two points belongs to
+ * the tool of the first: a change of tool takes a point at once. `tool` null counts every tool.
+ */
+function toolExtrusion(points: readonly CurvePoint[], tool: number | null): number[] {
+  const first = points[0];
+  if (first === undefined) return [];
+  const own = (p: CurvePoint) => tool === null || (p.tool ?? 0) === tool;
+  const extruded = [own(first) ? first.mm : 0];
+  for (let i = 1; i < points.length; i += 1) {
+    const before = points[i - 1] as CurvePoint;
+    const delta = (points[i] as CurvePoint).mm - before.mm;
+    extruded.push((extruded[i - 1] as number) + (own(before) ? delta : 0));
+  }
+  return extruded;
+}
+
+/**
+ * A tool's consumption from one run's record: time from the record's first point, the extrusion
+ * never going back (a retraction is put back by the next move). Null for a record that began late
+ * or has no points. `tool` null counts every tool, as for a plate of one slot.
+ */
+export function consumptionOf(
+  points: readonly CurvePoint[],
+  tool: number | null,
+): Consumption | null {
+  const first = points[0];
+  if (first === undefined || first.mm > LATE_START_MM) return null;
+  const extruded = toolExtrusion(points, tool);
+  let top = 0;
+  const out = points.map((p, i) => {
+    top = Math.max(top, extruded[i] as number);
+    return { s: p.s - first.s, mm: top };
+  });
+  return { points: out, totalMm: top };
+}
+
+/** What a tool has extruded in the run so far: its record, plus since the last point when it prints. */
+export function usedByTool(
+  points: readonly CurvePoint[],
+  tool: number | null,
+  filamentUsedMm: number,
+): number {
+  const last = points.at(-1);
+  if (last === undefined) return filamentUsedMm;
+  const extruded = toolExtrusion(points, tool).at(-1) ?? 0;
+  const own = tool === null || (last.tool ?? 0) === tool;
+  return extruded + (own ? Math.max(0, filamentUsedMm - last.mm) : 0);
+}
+
+/** The first time the curve reaches `mm`; null past its end. */
+function firstTimeAt(consumption: Consumption, mm: number): number | null {
+  const { points } = consumption;
+  const first = points[0];
+  if (first === undefined) return null;
+  if (mm <= first.mm) return first.s;
+  const j = points.findIndex((p) => p.mm >= mm);
+  if (j < 1) return null;
+  return between(
+    points[j - 1] as { s: number; mm: number },
+    points[j] as { s: number; mm: number },
+    mm,
+  );
+}
+
+/** The last time the curve still stands at `mm` or below: the end of a stretch the tool waits. */
+function lastTimeAt(consumption: Consumption, mm: number): number {
+  const { points } = consumption;
+  const j = points.findIndex((p) => p.mm > mm);
+  if (j === -1) return points.at(-1)?.s ?? 0;
+  if (j === 0) return points[0]?.s ?? 0;
+  return between(
+    points[j - 1] as { s: number; mm: number },
+    points[j] as { s: number; mm: number },
+    mm,
+  );
+}
+
+function between(a: { s: number; mm: number }, b: { s: number; mm: number }, mm: number): number {
+  if (b.mm === a.mm) return a.s;
+  return a.s + ((mm - a.mm) / (b.mm - a.mm)) * (b.s - a.s);
+}
+
+function median(values: number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] as number)
+    : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
+}
+
+/**
+ * The median of several runs' consumption: at each extrusion from 0 to the median total, the median
+ * of the times the runs reached it. Null without a curve.
+ */
+export function medianConsumption(curves: readonly Consumption[]): Consumption | null {
+  if (curves.length === 0) return null;
+  if (curves.length === 1) return curves[0] as Consumption;
+  const totalMm = median(curves.map((curve) => curve.totalMm));
+  const points: Array<{ s: number; mm: number }> = [];
+  let top = 0;
+  for (let step = 0; step <= MEDIAN_STEPS; step += 1) {
+    const mm = (totalMm * step) / MEDIAN_STEPS;
+    const times = curves.map((curve) => firstTimeAt(curve, mm) ?? curve.points.at(-1)?.s ?? 0);
+    top = Math.max(top, median(times));
+    points.push({ s: top, mm });
+  }
+  return { points, totalMm };
+}
+
+/**
+ * The consumption of a plate no run has finished: the slicer's filament spread evenly over the
+ * print time.
+ */
+export function slicerConsumption(totalMm: number, printS: number): Consumption {
+  return {
+    points: [
+      { s: 0, mm: 0 },
+      { s: printS, mm: totalMm },
+    ],
+    totalMm,
+  };
+}
+
+/**
+ * Millimetres of filament in `grams`: grams over the density (g/cm³, so g per 1000 mm³) times the
+ * cross-section of the diameter.
+ */
+export function spoolLengthMm(grams: number, densityGcm3: number, diameterMm: number): number {
+  const area = Math.PI * (diameterMm / 2) ** 2;
+  return Math.max(0, grams) / ((densityGcm3 / 1000) * area);
+}
+
+/** How wide the runout period is: a share of the spool's length left, and at least `minMm`. */
+export interface RunoutSpread {
+  share: number;
+  minMm: number;
+}
+
+/**
+ * When the spool runs out, in seconds of printing from now: the period between the low and the high
+ * end of the spool's length, `untilEnd` when the high end lies past the plate's end. Null when even
+ * the low end lasts the plate.
+ *
+ * The print stands at `usedMm` of the tool's extrusion; it is placed on the curve there, or, for a
+ * tool that waits while others print, where `elapsedS` (print time since time zero) puts it within
+ * that wait. `spoolMm` is real filament; the printer's flow multiplier (`extrudeFactor`, M221) makes
+ * it last that much less of the file's filament, which `filament_used` counts.
+ */
+export function runoutWindow(input: {
+  consumption: Consumption;
+  usedMm: number;
+  elapsedS: number;
+  spoolMm: number;
+  width: RunoutSpread;
+  extrudeFactor?: number | null;
+}): { fromS: number; toS: number; untilEnd: boolean } | null {
+  const { consumption, usedMm, elapsedS, spoolMm, width } = input;
+  const factor =
+    input.extrudeFactor !== undefined && input.extrudeFactor !== null && input.extrudeFactor > 0
+      ? input.extrudeFactor
+      : 1;
+  const half = Math.max(width.share * spoolMm, width.minMm);
+  const lowMm = usedMm + Math.max(0, spoolMm - half) / factor;
+  const highMm = usedMm + (spoolMm + half) / factor;
+  const lowAt = firstTimeAt(consumption, lowMm);
+  if (lowMm >= consumption.totalMm || lowAt === null) return null;
+  const from = firstTimeAt(consumption, usedMm) ?? 0;
+  const now = Math.min(Math.max(elapsedS, from), Math.max(from, lastTimeAt(consumption, usedMm)));
+  const endS = consumption.points.at(-1)?.s ?? 0;
+  const untilEnd = highMm >= consumption.totalMm;
+  const highAt = untilEnd ? endS : (firstTimeAt(consumption, highMm) ?? endS);
+  const fromS = Math.max(0, lowAt - now);
+  return { fromS, toS: Math.max(fromS, highAt - now), untilEnd };
+}
+
+/**
+ * A past prediction checked by a runout: the extrusion of the tool when the run first estimated,
+ * the spool's length left then (millimetres of the file's filament) and the extrusion at which the
+ * filament sensor paused the print.
+ */
+export interface RunoutCheck {
+  filamentId: string | null;
+  material: string;
+  fromMm: number;
+  leftMm: number;
+  runoutMm: number;
+}
+
+/** With fewer runouts of a filament or a material than this, the default width is used. */
+export const RUNOUT_MIN_CHECKS = 3;
+/** How many of the latest runouts of a kind the width looks at. */
+const RUNOUT_CHECKS_USED = 10;
+/** The width without enough history: 10 % of the length left either way. */
+export const RUNOUT_DEFAULT_SHARE = 0.1;
+/** The narrowest width history may give. */
+const RUNOUT_MIN_SHARE = 0.03;
+/** The widest. */
+const RUNOUT_MAX_SHARE = 0.5;
+/**
+ * The period is at least this many grams of filament either way: Spoolman counts whole grams, and a
+ * spool's own weight is rarely known closer.
+ */
+export const RUNOUT_MIN_WIDTH_G = 10;
+
+/**
+ * How wide to make the period for a spool: the largest miss among the latest runouts of the same
+ * filament, else of the same material, at least 3 % and at most 50 % of the length left; 10 % with
+ * fewer than three runouts of either. `checks` come newest first.
+ */
+export function runoutWidth(
+  checks: readonly RunoutCheck[],
+  spool: { filamentId: string | null; material: string },
+): { share: number; basis: 'filament' | 'material' | 'default'; checks: number } {
+  const material = spool.material.trim().toLowerCase();
+  const kinds = [
+    {
+      basis: 'filament' as const,
+      of: checks.filter((c) => spool.filamentId !== null && c.filamentId === spool.filamentId),
+    },
+    {
+      basis: 'material' as const,
+      of: checks.filter((c) => material !== '' && c.material.trim().toLowerCase() === material),
+    },
+  ];
+  for (const { basis, of } of kinds) {
+    const used = of.filter((c) => c.leftMm > 0).slice(0, RUNOUT_CHECKS_USED);
+    if (used.length < RUNOUT_MIN_CHECKS) continue;
+    const misses = used.map((c) => Math.abs((c.runoutMm - c.fromMm) / c.leftMm - 1));
+    const share = Math.min(RUNOUT_MAX_SHARE, Math.max(RUNOUT_MIN_SHARE, ...misses));
+    return { share, basis, checks: used.length };
+  }
+  return { share: RUNOUT_DEFAULT_SHARE, basis: 'default', checks: 0 };
+}

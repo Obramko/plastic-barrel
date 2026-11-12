@@ -378,6 +378,8 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       pauseCause: rawState === 'paused' ? pauseCauseOf(status, meta.ranOut) : null,
       message: said(printStats.message),
       excludedObjects: namesIn(status.exclude_object?.excluded_objects),
+      filamentUsedMm: num(printStats.filament_used),
+      extrudeFactor: num(status.gcode_move?.extrude_factor),
     },
     heaters,
     sensors,

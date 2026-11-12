@@ -26,6 +26,7 @@ import {
   type DistributionRepository,
   type ExternalServiceRepository,
   type FarmSecretRepository,
+  type FilamentCurveRepository,
   type FileStore,
   IMAGE_MEDIA_TYPES,
   type LightRepository,
@@ -143,6 +144,7 @@ import { SchedulerInputs } from './scheduler-input.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
+import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { registerWebApp } from './static.ts';
@@ -191,6 +193,8 @@ export interface AppDeps {
   densityCorrections: DensityCorrectionLog;
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
   spoolHistory: SpoolHistoryLog;
+  /** Each run's filament use over its print and the runout it predicted (spec 4.5.14). */
+  filamentCurves: FilamentCurveRepository;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
   externalServices: ExternalServiceRepository;
   printBlocks: PrintBlockRepository;
@@ -620,6 +624,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   deps.onReconciler?.(reconciler);
   new PrintTimeBackfill({ ...deps, onHookError }).start(tracker);
   await tracker.start();
+  const spoolRunouts = new SpoolRunouts({
+    ...deps,
+    curves: deps.filamentCurves,
+    spoolman,
+    onHookError,
+  });
+  spoolRunouts.start();
   const dispatcher = new MoonrakerDispatcher({
     ...deps,
     files: printerFileService,
@@ -674,6 +685,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     writesAllowed,
     spoolman,
     forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
+    startRunouts: (start) =>
+      startRunouts(
+        {
+          runouts: spoolRunouts,
+          input: () => schedulerInputs.build(),
+          visitOptions: async () => ({
+            blocks: blocks.inForce(),
+            blockedPrintsCall:
+              effectiveSettings(await settings.farm(), {}).blockedPrintsCall === 'on',
+          }),
+          clock: deps.clock,
+        },
+        start,
+      ),
   });
   const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
   printRunRoutes(app, printRunDeps);
@@ -687,6 +712,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await distributions.stop();
     await printStarts.stop();
     await tracker.stop();
+    await spoolRunouts.stop();
   });
   await registerEvents(app, {
     ...deps,

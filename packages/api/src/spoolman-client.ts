@@ -212,6 +212,7 @@ export function filamentFrom(raw: unknown): SpoolmanFilament | null {
     multiColourHexes: isMulti ? multi : null,
     multiColourKind: isMulti ? (direction === 'longitudinal' ? 'longitudinal' : 'coaxial') : null,
     density: numberOf(filament.density),
+    diameterMm: numberOf(filament.diameter),
   };
 }
 

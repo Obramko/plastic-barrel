@@ -193,6 +193,20 @@ describe('PrinterTile', () => {
     expect(within(link).getByText('Time from finished prints')).toHaveClass('sr-only');
   });
 
+  it('shows when the spool may run out beside the print, and nothing when it lasts', async () => {
+    const runout = {
+      from: '2026-10-27T00:20:00.000Z',
+      to: '2026-10-27T00:35:00.000Z',
+      untilEnd: false,
+      tool: null,
+    };
+    const link = await tile(printing({ spoolRunout: runout }, 72 * 60));
+    expect(link).toHaveTextContent('spool 00:20–00:35');
+    expect(within(link).getByText('The spool may run out between 00:20 and 00:35.')).toHaveClass(
+      'sr-only',
+    );
+  });
+
   it('takes the end time from the server, however old the view is', async () => {
     const link = await tile(printing({}, 72 * 60), new Date('2026-10-27T00:13:00Z'));
     expect(link).toHaveTextContent('00:55');

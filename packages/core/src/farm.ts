@@ -76,6 +76,7 @@ import {
   clearNeedsCheck,
   clearPlate,
   decidesSight,
+  type JobSnapshot,
   type JobState,
   type KlippyState,
   latchNeedsCheck,
@@ -399,6 +400,8 @@ interface Entry {
   startEndsAt: Date | null;
   /** The print time from history of the plate version the printer's open run prints; see `notePrintTime`. */
   printTimeS: number | null;
+  /** When the spool runs out, as last estimated; see `noteSpoolRunout`. */
+  spoolRunout: SpoolRunoutNote | null;
   /**
    * Why and since when the manager has not seen the printer online with Klipper ready since it last
    * could; null while it can. A snapshot that `decidesSight` settles it (spec 4.1.4).
@@ -613,6 +616,44 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
  * Owns one adapter per printer, folds their snapshots into the printer runtime, persists what must
  * survive a restart and publishes views and notifications through the hooks.
  */
+/**
+ * When a spool runs out, as estimated in seconds of printing from a print time of the job (main
+ * design 4.5.14). The tool, and whether the end of the period is the end of the print, go with it.
+ */
+export interface SpoolRunoutNote {
+  atPrintS: number;
+  fromS: number;
+  toS: number;
+  untilEnd: boolean;
+  tool: number | null;
+}
+
+/**
+ * The runout note as times from now: the printing done since the estimate comes off. The period
+ * never passes the print's end as the view shows it (`endsAtMs`): a period that would begin after
+ * it is none, one that would end after it ends there and the spool may last.
+ */
+function runoutView(
+  note: SpoolRunoutNote | null,
+  job: JobSnapshot,
+  nowMs: number,
+  endsAtMs: number | null,
+) {
+  if (note === null || (job.state !== 'printing' && job.state !== 'paused')) return null;
+  const doneS = Math.max(0, (job.printDurationS ?? note.atPrintS) - note.atPrintS);
+  const from = nowMs + Math.max(0, note.fromS - doneS) * 1000;
+  let to = Math.max(from, nowMs + (note.toS - doneS) * 1000);
+  let { untilEnd } = note;
+  if (endsAtMs !== null) {
+    if (from >= endsAtMs) return null;
+    if (to >= endsAtMs) {
+      to = endsAtMs;
+      untilEnd = true;
+    }
+  }
+  return { from: new Date(from), to: new Date(to), untilEnd, tool: note.tool };
+}
+
 export class FarmRuntime {
   readonly #deps: FarmDeps;
   #observeSnapshot: FarmDeps['observeSnapshot'];
@@ -765,6 +806,20 @@ export class FarmRuntime {
     if (entry === undefined || entry.printTimeS === printTimeS) return;
     await this.#enqueue(entry, async () => {
       entry.printTimeS = printTimeS;
+      await this.#publish(entry);
+    });
+  }
+
+  /**
+   * Records when the spool of the printer's print runs out (main design 4.5.14), in seconds of
+   * printing counted from `atPrintS` of the job's print time; null when it lasts or is unknown. The
+   * view turns it into times: a pause moves them on with the clock, as it does the end.
+   */
+  async noteSpoolRunout(id: string, runout: SpoolRunoutNote | null): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined) return;
+    await this.#enqueue(entry, async () => {
+      entry.spoolRunout = runout;
       await this.#publish(entry);
     });
   }
@@ -1936,6 +1991,7 @@ export class FarmRuntime {
       leftOnSince: null,
       startEndsAt: null,
       printTimeS: null,
+      spoolRunout: null,
       sightLost,
       waitingSince,
       temperatures: new TemperatureHistory(),
@@ -2513,6 +2569,12 @@ export class FarmRuntime {
       remainingS,
       endsAt: remainingS === null ? null : new Date(now + remainingS * 1000),
       historyTotalS: remainingS === null ? null : entry.printTimeS,
+      spoolRunout: runoutView(
+        entry.spoolRunout,
+        entry.snapshot.job,
+        now,
+        remainingS === null ? null : now + remainingS * 1000,
+      ),
       waitingSince: entry.waitingSince,
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,

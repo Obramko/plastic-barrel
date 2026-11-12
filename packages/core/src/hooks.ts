@@ -101,6 +101,16 @@ export interface BedLevelView {
   latest: { quick: BedSummary | null; controlled: BedSummary | null };
 }
 
+/** The period a spool may run out in, while a print runs (main design 4.5.14). */
+export interface SpoolRunoutView {
+  from: Date;
+  to: Date;
+  /** The end of the period is the end of the print: the spool may also last. */
+  untilEnd: boolean;
+  /** The tool whose spool runs out, from 0; null for a plate of one filament. */
+  tool: number | null;
+}
+
 /** Everything a client needs to show one printer. Contains no secrets. */
 export interface PrinterView {
   id: string;
@@ -147,6 +157,11 @@ export interface PrinterView {
    * missing when they count with the slicer's, or there is no end.
    */
   historyTotalS?: number | null;
+  /**
+   * When the loaded spool may run out during the print (main design 4.5.14), by the server's clock
+   * like `endsAt`; null or missing when it lasts, is unknown or nothing prints.
+   */
+  spoolRunout?: SpoolRunoutView | null;
   /**
    * When the printer began to wait for a person (a check, a plate to clear or a pause), or null when
    * it does not wait. Kept in memory, except for a pause, which counts from when it began (spec

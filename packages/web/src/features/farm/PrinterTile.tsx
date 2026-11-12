@@ -17,6 +17,7 @@ import {
   printProgress,
 } from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
+import { SpoolRunoutMark } from './spoolRunout.tsx';
 import {
   OUT_OF_SERVICE_TILE,
   useModeLabel,
@@ -59,8 +60,11 @@ function useTileExtras(printer: PrinterView) {
   // which is too technical for a tile (owner, 2026-11-10).
   const plate =
     reasonable && !atChange && !noFilament && !stuck ? (run?.plate?.name ?? null) : null;
-  const extras = atChange || noFilament || stuck || plate !== null || warnings !== null;
-  return { warnings, noFilament, stuck, change: atChange ? change : null, plate, extras };
+  // When the spool may run out, beside the print it runs out in (main design 4.5.14).
+  const runout =
+    reasonable && printer.state === 'printing' && (printer.spoolRunout ?? null) !== null;
+  const extras = atChange || noFilament || stuck || plate !== null || runout || warnings !== null;
+  return { warnings, noFilament, stuck, change: atChange ? change : null, plate, runout, extras };
 }
 
 /**
@@ -99,7 +103,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const loadShort = useLoadShort();
   const broken = useOutOfServiceLook();
   const mode = useModeLabel()(printer.mode);
-  const { warnings, noFilament, stuck, change, plate, extras } = useTileExtras(printer);
+  const { warnings, noFilament, stuck, change, plate, runout, extras } = useTileExtras(printer);
   // What to load is too long for the state's line, so it takes the third.
   const look =
     change === null
@@ -209,6 +213,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
             {plate !== null && (
               <span className="min-w-0 truncate font-medium text-body">{plate}</span>
             )}
+            {runout && <SpoolRunoutMark printer={printer} now={now} />}
             {(noFilament || stuck) && (
               <span className="inline-flex min-w-0 shrink-0 items-center gap-1 font-medium text-body text-check">
                 <WarningAlt size={16} aria-hidden="true" className="shrink-0" />

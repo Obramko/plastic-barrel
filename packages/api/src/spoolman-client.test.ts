@@ -160,6 +160,7 @@ describe('createSpoolmanClient', () => {
       multiColourHexes: null,
       multiColourKind: null,
       density: 1.24,
+      diameterMm: 1.75,
     });
     expect(filaments[2]).toMatchObject({ id: '3', vendor: null, colourHex: null });
   });

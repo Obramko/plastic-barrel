@@ -84,6 +84,7 @@ function preview(change: Record<string, unknown> = {}) {
     },
     tools: [],
     warnings: [],
+    runout: [],
     block: null,
     power: { free: true, source: 'Cat room socket' },
     hurdles: [],
@@ -660,6 +661,30 @@ describe('printing from a printer’s page', () => {
     });
     await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
     expect(await screen.findByText(/About 30 g left, the plate needs 45 g/)).toBeInTheDocument();
+  });
+
+  it('a spool that runs out says when, who comes and to change it now', async () => {
+    const user = userEvent.setup();
+    const at = (iso: string) => new Date(iso).toISOString();
+    open({
+      preview: {
+        runout: [
+          {
+            slot: 0,
+            from: at('2026-11-12T18:50:00Z'),
+            to: at('2026-11-12T19:20:00Z'),
+            untilEnd: false,
+            advice: 'change_now',
+            idleS: 11 * 3600,
+            swapAt: at('2026-11-13T06:00:00Z'),
+          },
+        ],
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: /^Handle and base/ }));
+    expect(await screen.findByText(/The spool runs out between/)).toBeInTheDocument();
+    expect(screen.getByText(/a pause of about 11 h/)).toBeInTheDocument();
+    expect(screen.getByText('Change the spool now.')).toBeInTheDocument();
   });
 
   it('a batch whose rules refuse the filament warns once it is picked', async () => {

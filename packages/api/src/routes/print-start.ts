@@ -56,6 +56,7 @@ import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import type { PrinterFileService } from '../printer-files.ts';
 import { RepeatError, type Repeats } from '../repeat.ts';
 import { RepeatResult } from '../schemas.ts';
+import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
   noVersion,
   profileOf,
@@ -91,6 +92,13 @@ interface PrintStartDeps {
   spoolman: SpoolmanDirectory;
   /** The planned visits as of now. */
   forecast: () => Promise<ForecastOut>;
+  /** When the spools of a start run out and what to do about it (spec 4.5.14, scheduler 17.6). */
+  startRunouts: (start: {
+    view: PrinterView;
+    version: PlateVersion;
+    spools: ReadonlyMap<number, RunoutSpool>;
+    orderId: string | null;
+  }) => Promise<StartRunout[]>;
 }
 
 const tags = ['print runs'];
@@ -256,6 +264,37 @@ const Preview = Type.Object({
     },
   ),
   warnings: Type.Array(Warning),
+  runout: Type.Array(
+    Type.Object({
+      slot: Type.Integer({ description: 'The slot, from 0.' }),
+      from: Type.String({ format: 'date-time' }),
+      to: Type.String({ format: 'date-time' }),
+      untilEnd: Type.Boolean({
+        description: 'The period reaches the end of the print: the spool may also last.',
+      }),
+      advice: Type.Union(
+        [Type.Literal('change_now'), Type.Literal('leave_it'), Type.Literal('none')],
+        {
+          description:
+            '`change_now` when the pause from the earliest runout to the visit that swaps the spool is longer than the limit (`runoutIdleMaxMin`, the order’s first), or on a day that avoids runouts; `leave_it` to use the spool up.',
+        },
+      ),
+      idleS: Type.Number({
+        description: 'The pause from the earliest runout to that visit, in seconds.',
+      }),
+      swapAt: Nullable(
+        Type.String({
+          format: 'date-time',
+          description:
+            'When the visit is done with the spool; null when none comes in the next 48 hours.',
+        }),
+      ),
+    }),
+    {
+      description:
+        'When each slot’s spool may run out if the print starts now (spec 4.5.14): a period from the plate’s recorded filament use, else the slicer’s, and Spoolman’s remaining weight, with the advice of scheduler spec 17.6. A slot whose spool lasts or is not known is left out.',
+    },
+  ),
   block: Nullable(
     Type.Object({
       id: Type.String(),
@@ -780,6 +819,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           tools: [],
           allocation: [],
           warnings: [],
+          runout: [],
           batches: [],
           names: { parts: {}, profiles: {} },
           refusals: await printerRefusals(view),
@@ -870,6 +910,14 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         }),
         allocation,
         warnings,
+        runout: (await deps.startRunouts({ view, version, spools, orderId: orderId ?? null })).map(
+          (runout) => ({
+            ...runout,
+            from: runout.from.toISOString(),
+            to: runout.to.toISOString(),
+            swapAt: runout.swapAt?.toISOString() ?? null,
+          }),
+        ),
         batches,
         names: {
           parts: Object.fromEntries(parts.map((part) => [part.id, part.name])),

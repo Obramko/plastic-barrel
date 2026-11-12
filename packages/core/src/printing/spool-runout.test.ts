@@ -1,0 +1,248 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type Consumption,
+  CURVE_START_MM,
+  type CurvePoint,
+  consumptionOf,
+  medianConsumption,
+  nextCurvePoint,
+  type RunoutCheck,
+  runoutWidth,
+  runoutWindow,
+  slicerConsumption,
+  spoolLengthMm,
+  usedByTool,
+} from './spool-runout.ts';
+
+const point = (s: number, mm: number, tool: number | null = 0): CurvePoint => ({ s, mm, tool });
+
+/** A steady print: 2 mm a second from t0 at 100 s of print time, 60 mm in. */
+function steady(totalMm: number, rate = 2): CurvePoint[] {
+  const points: CurvePoint[] = [];
+  for (let mm = CURVE_START_MM; mm < totalMm; mm += rate * 60) {
+    points.push(point(100 + (mm - CURVE_START_MM) / rate, mm));
+  }
+  points.push(point(100 + (totalMm - CURVE_START_MM) / rate, totalMm));
+  return points;
+}
+
+describe('spoolLengthMm', () => {
+  it('turns grams into millimetres of filament by density and diameter', () => {
+    // 1.75 mm PLA at 1.24 g/cm³ weighs about 2.98 g a metre.
+    expect(spoolLengthMm(100, 1.24, 1.75)).toBeCloseTo(33_532, -1);
+  });
+
+  it('counts nothing below zero grams', () => {
+    expect(spoolLengthMm(-5, 1.24, 1.75)).toBe(0);
+  });
+});
+
+describe('consumptionOf', () => {
+  it('counts time from the first point and keeps the extrusion as the printer reports it', () => {
+    const curve = consumptionOf([point(100, 61), point(160, 200), point(220, 400)], null);
+    expect(curve).toEqual({
+      points: [
+        { s: 0, mm: 61 },
+        { s: 60, mm: 200 },
+        { s: 120, mm: 400 },
+      ],
+      totalMm: 400,
+    });
+  });
+
+  it('leaves out a run whose record began late, as after the manager was down', () => {
+    expect(consumptionOf([point(900, CURVE_START_MM * 2 + 1), point(960, 300)], null)).toBeNull();
+  });
+
+  it('never goes back on a retraction', () => {
+    const curve = consumptionOf([point(0, 61), point(60, 100), point(120, 98)], null);
+    expect(curve?.points.map((p) => p.mm)).toEqual([61, 100, 100]);
+  });
+
+  it('gives each tool what it extruded between one point and the next', () => {
+    // Tool 0 prints to 200 mm, tool 1 takes over and prints 100 mm, tool 0 another 50.
+    const points = [point(0, 61, 0), point(60, 200, 1), point(120, 300, 0), point(180, 350, 0)];
+    expect(consumptionOf(points, 0)?.points.map((p) => p.mm)).toEqual([61, 200, 200, 250]);
+    expect(consumptionOf(points, 1)?.points.map((p) => p.mm)).toEqual([0, 0, 100, 100]);
+  });
+});
+
+describe('usedByTool', () => {
+  it('adds what the active tool extruded since the last point', () => {
+    const points = [point(0, 61, 0), point(60, 200, 1)];
+    expect(usedByTool(points, 1, 260)).toBe(60);
+    expect(usedByTool(points, 0, 260)).toBe(200);
+    expect(usedByTool(points, null, 260)).toBe(260);
+  });
+
+  it('is all the extrusion before the first point', () => {
+    expect(usedByTool([], 0, 30)).toBe(30);
+  });
+});
+
+describe('nextCurvePoint', () => {
+  const job = (printDurationS: number, filamentUsedMm: number) => ({
+    state: 'printing' as const,
+    printDurationS,
+    filamentUsedMm,
+  });
+
+  it('starts once the extrusion passes the purge threshold', () => {
+    expect(nextCurvePoint([], job(300, 30), 0)).toBeNull();
+    expect(nextCurvePoint([], job(310, CURVE_START_MM), 0)).toEqual(point(310, CURVE_START_MM));
+  });
+
+  it('takes a point once a minute of printing, or at a change of tool', () => {
+    const points = [point(310, 61, 0)];
+    expect(nextCurvePoint(points, job(360, 150), 0)).toBeNull();
+    expect(nextCurvePoint(points, job(370, 160), 0)).toEqual(point(370, 160, 0));
+    expect(nextCurvePoint(points, job(320, 70), 1)).toEqual(point(320, 70, 1));
+  });
+
+  it('takes nothing while paused', () => {
+    expect(nextCurvePoint([], { ...job(310, 100), state: 'paused' }, 0)).toBeNull();
+  });
+});
+
+describe('medianConsumption', () => {
+  it('takes the median time at each extrusion', () => {
+    const curves = [2, 1, 4].map((rate) => consumptionOf(steady(1260, rate), null) as Consumption);
+    const median = medianConsumption(curves);
+    expect(median?.totalMm).toBe(1260);
+    // The middle rate is 2 mm/s: 1200 mm after t0 take 600 s.
+    expect(median?.points.at(-1)?.s).toBeCloseTo(600, 0);
+  });
+
+  it('is null without curves', () => {
+    expect(medianConsumption([])).toBeNull();
+  });
+});
+
+describe('runoutWindow', () => {
+  const curve = consumptionOf(steady(10_060), null) as Consumption;
+  const width = { share: 0.1, minMm: 0 };
+
+  it('is null when the spool lasts the whole plate, even at the low end', () => {
+    expect(
+      runoutWindow({ consumption: curve, usedMm: 0, elapsedS: 0, spoolMm: 12_000, width }),
+    ).toBeNull();
+  });
+
+  it('gives the period from the curve, counted from where the print is now', () => {
+    // At 2060 mm (1000 s after t0), 4000 mm left on the spool, ±400 mm: out at 5660 to 6460 mm.
+    const window = runoutWindow({
+      consumption: curve,
+      usedMm: 2060,
+      elapsedS: 1000,
+      spoolMm: 4000,
+      width,
+    });
+    expect(window).toEqual({ fromS: 1800, toS: 2200, untilEnd: false });
+  });
+
+  it('reaches the end of the plate when the high end is past it', () => {
+    const window = runoutWindow({
+      consumption: curve,
+      usedMm: 9000,
+      elapsedS: 4470,
+      spoolMm: 1050,
+      width,
+    });
+    expect(window?.untilEnd).toBe(true);
+    // The low end, 945 mm on, comes 472.5 s later; the plate ends at 5000 s.
+    expect(window?.fromS).toBeCloseTo(472.5, 3);
+    expect(window?.toS).toBeCloseTo(530, 3);
+  });
+
+  it('lets a flow multiplier over 100 % use the spool up sooner', () => {
+    const window = runoutWindow({
+      consumption: curve,
+      usedMm: 2060,
+      elapsedS: 1000,
+      spoolMm: 4400,
+      width: { share: 0, minMm: 0 },
+      extrudeFactor: 1.1,
+    });
+    // 4400 mm of real filament is 4000 mm of the file's at 110 %.
+    expect(window?.fromS).toBeCloseTo(2000, 6);
+  });
+
+  it('places a tool that waits on the curve by the print time', () => {
+    // Tool 1 extrudes nothing until 600 s, then 1 mm/s.
+    const waiting: Consumption = {
+      points: [
+        { s: 0, mm: 0 },
+        { s: 600, mm: 0 },
+        { s: 1600, mm: 1000 },
+      ],
+      totalMm: 1000,
+    };
+    const window = runoutWindow({
+      consumption: waiting,
+      usedMm: 0,
+      elapsedS: 300,
+      spoolMm: 500,
+      width: { share: 0, minMm: 0 },
+    });
+    expect(window).toEqual({ fromS: 800, toS: 800, untilEnd: false });
+  });
+
+  it('takes the stated minimum width when the share gives less', () => {
+    const window = runoutWindow({
+      consumption: curve,
+      usedMm: 2060,
+      elapsedS: 1000,
+      spoolMm: 4000,
+      width: { share: 0.01, minMm: 1000 },
+    });
+    expect(window).toEqual({ fromS: 1500, toS: 2500, untilEnd: false });
+  });
+});
+
+describe('slicerConsumption', () => {
+  it('spreads the slicer filament evenly over the print time', () => {
+    expect(slicerConsumption(3000, 1500)).toEqual({
+      points: [
+        { s: 0, mm: 0 },
+        { s: 1500, mm: 3000 },
+      ],
+      totalMm: 3000,
+    });
+  });
+});
+
+describe('runoutWidth', () => {
+  const check = (filamentId: string | null, material: string, ratio: number): RunoutCheck => ({
+    filamentId,
+    material,
+    fromMm: 1000,
+    leftMm: 10_000,
+    runoutMm: 1000 + 10_000 * ratio,
+  });
+
+  it('falls back to the default with fewer than three runouts of the kind', () => {
+    expect(runoutWidth([check('7', 'PLA', 1.2)], { filamentId: '7', material: 'PLA' })).toEqual({
+      share: 0.1,
+      basis: 'default',
+      checks: 0,
+    });
+  });
+
+  it('takes the largest miss of the same filament', () => {
+    const checks = [check('7', 'PLA', 1.05), check('7', 'PLA', 0.92), check('7', 'PLA', 1.01)];
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' })).toEqual({
+      share: expect.closeTo(0.08, 6),
+      basis: 'filament',
+      checks: 3,
+    });
+  });
+
+  it('takes the material when the filament has too few', () => {
+    const checks = [check('7', 'PLA', 1.01), check('8', 'pla', 1.02), check('9', 'PLA', 0.99)];
+    expect(runoutWidth(checks, { filamentId: '5', material: 'PLA' })).toEqual({
+      share: 0.03,
+      basis: 'material',
+      checks: 3,
+    });
+  });
+});
