@@ -3,33 +3,30 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
-import {
-  hoursKey,
-  hoursQuery,
-  type LocationView,
-  type WeeklyStretch,
-} from '../../app/locations.ts';
+import { hoursKey, hoursQuery, type LocationView, type WeekSchedule } from '../../app/locations.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { BreaksEditor } from '../schedule/BreaksEditor.tsx';
 import { ExceptionsList } from '../schedule/ExceptionsList.tsx';
 import { WeeklyEditor } from '../schedule/WeeklyEditor.tsx';
 
 function HoursForm({
   location,
   zone,
-  weekly,
+  stored,
   onDone,
 }: {
   location: LocationView;
   zone: string;
-  weekly: WeeklyStretch[];
+  stored: WeekSchedule;
   onDone: () => void;
 }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(weekly);
+  const [draft, setDraft] = useState(stored.weekly);
+  const [breaks, setBreaks] = useState(stored.breaks);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +36,7 @@ function HoursForm({
     try {
       const { data, error: refused } = await api.PUT('/api/locations/{id}/hours', {
         params: { path: { id: location.id } },
-        body: { weekly: draft },
+        body: { weekly: draft, breaks },
       });
       if (data === undefined) {
         setError(errorMessage(refused) ?? t`The server did not take the hours.`);
@@ -69,6 +66,7 @@ function HoursForm({
         </span>
       </Alert>
       <WeeklyEditor label={t`Staffed hours`} value={draft} onChange={setDraft} />
+      <BreaksEditor label={t`Staffed hours`} value={breaks} onChange={setBreaks} weekly={draft} />
       <ExceptionsList locationId={location.id} zone={zone} owner={{ kind: 'hours' }} />
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
@@ -110,7 +108,7 @@ export function StaffedHoursDialog({ location, zone, onClose }: StaffedHoursDial
             <Trans>Loading the hours…</Trans>
           </p>
         ) : (
-          <HoursForm location={location} zone={zone} weekly={hours.data} onDone={onClose} />
+          <HoursForm location={location} zone={zone} stored={hours.data} onDone={onClose} />
         ))}
     </Modal>
   );

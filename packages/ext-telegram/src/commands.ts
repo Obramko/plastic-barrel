@@ -11,6 +11,7 @@ const DESCRIPTIONS: Record<Language, Record<string, string>> = {
   en: {
     status: 'Printer states',
     leaving: 'I am leaving the farm: /leaving or /leaving 18:00',
+    break: 'I take a break until a time: /break 14:00',
     staying: 'I stay until a time: /staying 23:00',
     coming: 'I come at a time: /coming tomorrow 10:00-20:00',
     dropby: 'I drop by: /dropby 20:00-20:45',
@@ -22,6 +23,7 @@ const DESCRIPTIONS: Record<Language, Record<string, string>> = {
   uk: {
     status: 'Стан принтерів',
     leaving: 'Я йду з ферми: /leaving або /leaving 18:00',
+    break: 'У мене перерва до певного часу: /break 14:00',
     staying: 'Я лишаюся до певного часу: /staying 23:00',
     coming: 'Я прийду: /coming tomorrow 10:00-20:00',
     dropby: 'Я загляну: /dropby 20:00-20:45',
@@ -34,7 +36,18 @@ const DESCRIPTIONS: Record<Language, Record<string, string>> = {
 
 /** The presence commands answer only in a private chat (scheduler spec 4.2), so a group lists none. */
 const COMMANDS = {
-  private: ['status', 'leaving', 'staying', 'coming', 'dropby', 'skip', 'link', 'unlink', 'help'],
+  private: [
+    'status',
+    'leaving',
+    'break',
+    'staying',
+    'coming',
+    'dropby',
+    'skip',
+    'link',
+    'unlink',
+    'help',
+  ],
   group: ['status', 'link', 'unlink', 'help'],
 } as const;
 

@@ -64,6 +64,13 @@ It will be folded into the design spec and ADRs; until then this file is the sou
   "tomorrow I'll be here from H to M" (possibly as free-text in chat). Configurable clearing slack
   (e.g. 15 min). Schedule belongs to the location; printers, power sources and schedule hang off it.
   No check-in/check-out for now (easy to add later as another override source).
+- Breaks (owner, 12 November 2026). A weekly schedule, a person's or the staffed hours', holds a list
+  of breaks such as lunch every weekday 12:40 to 13:40, so a new lunch time is one edit instead of
+  seven. A break cuts only the weekly stretches: a day added by hand keeps its hours, and an announced
+  change wins over it. It is a pause inside the shift, so "leaving now" before lunch ends the whole
+  day and "staying until 20:00" keeps the lunch. A one-off break ("lunch, back at 14:00") is
+  `not_coming` from now to that time, said with "Break until…" in the web app or `/break 14:00` in
+  the bot. Scheduler spec 4.1b and 4.2.
 
 ## Products, parts, plates (in discussion)
 
@@ -137,9 +144,6 @@ It will be folded into the design spec and ADRs; until then this file is the sou
 - OIDC login.
 - A screen to correct stock counts to what is on the shelf. Nothing records kits that leave the farm, so
   the farm's stock only grows (owner, 12 November 2026).
-- A quick way in the web app and the bots to announce a break, such as "lunch, back at 14:00", so the
-  scheduler fits prints before or after it. The scheduler already handles a break as `not_coming` for
-  that span; only the convenient way to say it is missing (owner, 12 November 2026).
 
 ## Extensions architecture
 

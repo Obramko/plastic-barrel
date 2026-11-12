@@ -238,6 +238,19 @@ export interface WeeklyStretch {
 }
 
 /**
+ * A pause that repeats every week inside a weekly schedule, such as lunch (scheduler spec 4.1b). It
+ * cuts the weekly stretches on its days, and nothing else.
+ */
+export interface WeeklyBreak {
+  /** ISO weekdays it falls on: 1 is Monday, 7 is Sunday. */
+  days: Array<WeeklyStretch['day']>;
+  /** Local start, "HH:MM". */
+  from: string;
+  /** Local end, "HH:MM", later than `from` on the same day. */
+  to: string;
+}
+
+/**
  * A span during which someone is at a location and can clear plates (scheduler spec 4.1). `userId`
  * null is the location's staffed hours: "someone", with the farm's visit values (H3).
  */

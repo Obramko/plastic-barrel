@@ -2,7 +2,7 @@ import { Add } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { ReactNode } from 'react';
 import { Button as AriaButton, Tooltip, TooltipTrigger } from 'react-aria-components';
-import type { WeeklyStretch } from '../../app/locations.ts';
+import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
 import { Button } from '../../ui/Button.tsx';
 import { endsNextDay, ISO_DAYS, type IsoDay } from './WeeklyEditor.tsx';
 
@@ -23,8 +23,34 @@ function minutes(hhmm: string): number {
   return hours * 60 + mins;
 }
 
-/** Each day's pieces of a weekly schedule; a stretch past midnight carries into the next day. */
-export function weeklyPieces(weekly: WeeklyStretch[]): Record<IsoDay, TrackPiece[]> {
+/** What is left of `pieces` once the breaks of `day` are taken out of them. */
+function withoutBreaks(pieces: TrackPiece[], breaks: WeeklyBreak[], day: IsoDay): TrackPiece[] {
+  let left = pieces;
+  for (const one of breaks) {
+    if (!one.days.includes(day)) continue;
+    const from = minutes(one.from);
+    const to = minutes(one.to);
+    // A break that ends before it starts is refused on save; until then it cuts nothing.
+    if (to <= from) continue;
+    left = left.flatMap((piece) => {
+      if (piece.to <= from || piece.from >= to) return [piece];
+      return [
+        ...(piece.from < from ? [{ ...piece, to: from }] : []),
+        ...(to < piece.to ? [{ ...piece, from: to }] : []),
+      ];
+    });
+  }
+  return left;
+}
+
+/**
+ * Each day's pieces of a weekly schedule; a stretch past midnight carries into the next day. The
+ * breaks are gaps in the pieces of their days (scheduler spec 4.1b).
+ */
+export function weeklyPieces(
+  weekly: WeeklyStretch[],
+  breaks: WeeklyBreak[] = [],
+): Record<IsoDay, TrackPiece[]> {
   const pieces = Object.fromEntries(ISO_DAYS.map((day) => [day, [] as TrackPiece[]])) as Record<
     IsoDay,
     TrackPiece[]
@@ -45,6 +71,7 @@ export function weeklyPieces(weekly: WeeklyStretch[]): Record<IsoDay, TrackPiece
       pieces[next].push({ from: 0, to: minutes(stretch.to), tone: 'carried' });
     }
   }
+  for (const day of ISO_DAYS) pieces[day] = withoutBreaks(pieces[day], breaks, day);
   return pieces;
 }
 
@@ -138,6 +165,8 @@ export function TrackDay({ label, hours, onOpen, children, compact = false }: Tr
 
 export interface WeekTracksProps {
   weekly: WeeklyStretch[];
+  /** Drawn as gaps, and named with the hours of their days. */
+  breaks?: WeeklyBreak[];
   dayNames: Record<IsoDay, string>;
   longNames: Record<IsoDay, string>;
   onOpenDay: (day: IsoDay) => void;
@@ -145,12 +174,25 @@ export interface WeekTracksProps {
 }
 
 /** A person's week as one track per day (README decision 4, "Tracks"). */
-export function WeekTracks({ weekly, dayNames, longNames, onOpenDay, onAdd }: WeekTracksProps) {
+export function WeekTracks({
+  weekly,
+  breaks = [],
+  dayNames,
+  longNames,
+  onOpenDay,
+  onAdd,
+}: WeekTracksProps) {
   const { t } = useLingui();
-  const pieces = weeklyPieces(weekly);
+  const pieces = weeklyPieces(weekly, breaks);
   const hoursOf = (day: IsoDay) => {
     const own = weekly.filter((stretch) => stretch.day === day);
-    return own.length === 0 ? t`not here` : own.map((s) => `${s.from}–${s.to}`).join(', ');
+    if (own.length === 0) return t`not here`;
+    const hours = own.map((s) => `${s.from}–${s.to}`).join(', ');
+    const pauses = breaks
+      .filter((one) => one.days.includes(day))
+      .map((one) => `${one.from}–${one.to}`)
+      .join(', ');
+    return pauses === '' ? hours : t`${hours}, break ${pauses}`;
   };
   return (
     <div className="flex flex-col gap-1">

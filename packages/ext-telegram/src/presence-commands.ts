@@ -17,7 +17,7 @@ type Day = 'today' | 'tomorrow';
 /** A command as typed, before it is placed in a location's time zone. */
 type Parsed =
   | { kind: 'leaving'; time: string | null }
-  | { kind: 'staying'; time: string }
+  | { kind: 'staying' | 'break'; time: string }
   | { kind: 'skip'; day: Day; part: 'all' | 'morning' | 'afternoon' }
   | { kind: 'coming' | 'dropby'; day: Day; from: string; to: string };
 
@@ -36,7 +36,7 @@ function rangeOf(words: string[]): { from: string; to: string } | null {
 }
 
 /**
- * The words after the command, in a fixed grammar: `/leaving [time]`, `/staying time`,
+ * The words after the command, in a fixed grammar: `/leaving [time]`, `/staying time`, `/break time`,
  * `/skip today|tomorrow [morning|afternoon]`, `/coming [today|tomorrow] from-to` and the same for
  * `/dropby`. Null when they do not fit.
  */
@@ -55,9 +55,10 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
       const time = timeOf(rest[0]);
       return rest.length === 1 && time !== null ? { kind: 'leaving', time } : null;
     }
-    case 'staying': {
+    case 'staying':
+    case 'break': {
       const time = timeOf(rest[0]);
-      return rest.length === 1 && time !== null ? { kind: 'staying', time } : null;
+      return rest.length === 1 && time !== null ? { kind: command, time } : null;
     }
     case 'skip': {
       const skipped = day();
@@ -100,6 +101,9 @@ function bodyOf(parsed: Parsed, zone: string, now: Date): Body {
       return { kind: 'leave_at', at: parsed.time === null ? now.toISOString() : next(parsed.time) };
     case 'staying':
       return { kind: 'stay_until', until: next(parsed.time) };
+    // A break is away from now until its end (scheduler spec 4.2).
+    case 'break':
+      return { kind: 'not_coming', from: now.toISOString(), to: next(parsed.time) };
     case 'skip': {
       const date = parsed.day === 'today' ? today : addDays(today, 1);
       const parts = {
@@ -198,9 +202,9 @@ function keyboard(options: Option[]) {
 
 /**
  * Presence commands of a private chat (scheduler spec 4.2): the chat's user says when they leave,
- * stay, skip a day or come, at a location. Times are read in the location's time zone and echoed in
- * the person's too when it writes them differently. With several locations the location name is
- * the last word; with one it is implied.
+ * take a break, stay, skip a day or come, at a location. Times are read in the location's time zone
+ * and echoed in the person's too when it writes them differently. With several locations the
+ * location name is the last word; with one it is implied.
  *
  * A command without its time asks for it: buttons for the usual answers (now, in an hour, today,
  * the person's hours from their schedule) and "Other time…", after which the next message in the
@@ -268,7 +272,9 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
         case 'leave_at':
           return texts.atTime(time(body.at));
         default:
-          return texts.span(time(body.from), time(body.to));
+          return parsed.kind === 'break'
+            ? texts.until(time(body.to))
+            : texts.span(time(body.from), time(body.to));
       }
     };
     const there = clause(zone);
@@ -278,6 +284,7 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
       leaving: (when: string) =>
         texts.leaving(parsed.kind === 'leaving' && parsed.time === null ? null : when),
       staying: texts.staying,
+      break: texts.onBreak,
       skip: texts.skipping,
       coming: texts.coming,
       dropby: texts.droppingBy,
@@ -305,6 +312,15 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
             { label: texts.optionNow, words: ['now'] },
             { label: texts.optionIn30, words: [later(30)] },
             { label: texts.optionIn60, words: [later(60)] },
+            { label: texts.optionOther, typed: [] },
+          ],
+        };
+      case 'break':
+        return {
+          text: texts.askBreak,
+          options: [
+            { label: texts.optionFor30, words: [later(30)] },
+            { label: texts.optionFor60, words: [later(60)] },
             { label: texts.optionOther, typed: [] },
           ],
         };
@@ -453,7 +469,7 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
     return ctx.reply(await record(chat, texts, location, found.zoneOf(location), several, parsed));
   };
 
-  for (const command of ['leaving', 'staying', 'skip', 'coming', 'dropby'] as const) {
+  for (const command of ['leaving', 'break', 'staying', 'skip', 'coming', 'dropby'] as const) {
     bot.command(command, (ctx) => run(ctx, command));
   }
 

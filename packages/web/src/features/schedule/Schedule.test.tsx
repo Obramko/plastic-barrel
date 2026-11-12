@@ -40,7 +40,9 @@ function serve(
       return answer as { status: number; body?: unknown };
     if (path === '/api/auth/me') return { status: 200, body: who };
     if (path === '/api/locations') return { status: 200, body: [CAT_ROOM, ATTIC] };
-    if (path.startsWith('/api/schedules/me/')) return { status: 200, body: { weekly: [] } };
+    if (path.startsWith('/api/schedules/me/')) {
+      return { status: 200, body: { weekly: [], breaks: [] } };
+    }
     if (path === '/api/schedules/exceptions') return { status: 200, body: [] };
     if (path === '/api/presence') return { status: 200, body: [] };
     if (path === '/api/schedules/week') {
@@ -52,14 +54,16 @@ function serve(
           from: '2026-10-26',
           to: '2026-11-01',
           hours: [{ day: 1, from: '08:00', to: '18:00' }],
+          hoursBreaks: [],
           people: [
             {
               userId: TABBY.id,
               username: 'tabby',
               weekly: [{ day: 1, from: '13:00', to: '21:30' }],
+              breaks: [{ days: [1], from: '17:00', to: '17:30' }],
               upcomingExceptions: 2,
             },
-            { userId: PEPPER, username: 'pepper', weekly: [], upcomingExceptions: 0 },
+            { userId: PEPPER, username: 'pepper', weekly: [], breaks: [], upcomingExceptions: 0 },
           ],
           exceptions: [],
           presence: [
@@ -109,9 +113,55 @@ describe('my week', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: `/api/schedules/me/${ATTIC.id}`,
-        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }] },
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [] },
       }),
     );
+  });
+
+  it('adds a break on the days with hours and saves it with the week', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path, body) =>
+      method === 'PUT' && path.startsWith('/api/schedules/me/') ? { status: 200, body } : null,
+    );
+    renderInApp(<MySchedulePanel />, { clock, fetch });
+    await user.click(await screen.findByRole('radio', { name: 'Rows' }));
+    await user.click(await screen.findByRole('button', { name: 'Add hours on Monday' }));
+    await user.click(screen.getByRole('button', { name: 'Copy Monday to every day' }));
+    await user.click(screen.getByRole('button', { name: 'Add a break' }));
+    const days = screen.getByRole('group', { name: 'Days of break 1' });
+    expect(within(days).getByRole('button', { name: 'Sunday' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(days).getByRole('button', { name: 'Saturday' }));
+    await user.click(within(days).getByRole('button', { name: 'Sunday' }));
+    fireEvent.change(screen.getByLabelText('Break 1, from'), { target: { value: '12.40' } });
+    fireEvent.change(screen.getByLabelText('Break 1, to'), { target: { value: '13:40' } });
+    await user.click(screen.getByRole('radio', { name: 'Tracks' }));
+    expect(
+      screen.getByRole('button', { name: /Monday: 09:00–17:00, break 12:40–13:40/ }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual(
+        expect.objectContaining({
+          method: 'PUT',
+          body: expect.objectContaining({
+            breaks: [{ days: [1, 2, 3, 4, 5], from: '12:40', to: '13:40' }],
+          }),
+        }),
+      ),
+    );
+  });
+
+  it('says so under a break that ends before it starts', async () => {
+    const user = userEvent.setup();
+    renderInApp(<MySchedulePanel />, { clock, fetch: serve() });
+    await user.click(await screen.findByRole('button', { name: 'Add a break' }));
+    fireEvent.change(screen.getByLabelText('Break 1, to'), { target: { value: '11:00' } });
+    expect(
+      screen.getByText('A break must end after it starts, on the same day.'),
+    ).toBeInTheDocument();
   });
 
   it('does not show a week it could not read as an empty one', async () => {
@@ -236,6 +286,34 @@ describe('quick changes', () => {
     );
   });
 
+  it('a break is not_coming from now to the typed time', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Break until…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Break until' });
+    const until = within(dialog).getByRole('textbox', { name: /Back at/ });
+    await user.type(until, '0.30');
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: {
+          kind: 'not_coming',
+          locationId: CAT_ROOM.id,
+          from: TEST_NOW.toISOString(),
+          to: '2026-10-27T00:30:00.000Z',
+        },
+      }),
+    );
+    expect(await screen.findByText('You are on a break until 00:30.')).toBeInTheDocument();
+  });
+
   it('a drop-in asks how long, with the farm’s drop-in as the default', async () => {
     const user = userEvent.setup();
     renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch: serve() });
@@ -268,6 +346,7 @@ describe('the schedules page', () => {
     const people = await screen.findByRole('region', { name: 'People' });
     expect(await within(people).findByText('tabby')).toBeInTheDocument();
     expect(within(people).getByText('2 exceptions')).toBeInTheDocument();
+    expect(within(people).getByText('Mon 13:00–21:30 · break Mon 17:00–17:30')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /tabby, Mon, Oct 26: 13:00–21:30/ }),
     ).toBeInTheDocument();

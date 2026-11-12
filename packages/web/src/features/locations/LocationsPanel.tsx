@@ -134,12 +134,12 @@ function LocationCard({
       >
         {hours.data === undefined ? (
           <span className="text-muted">…</span>
-        ) : hours.data.length === 0 ? (
+        ) : hours.data.weekly.length === 0 ? (
           <span className="text-muted">
             <Trans>Not set. This location has no visits.</Trans>
           </span>
         ) : (
-          summary(hours.data)
+          summary(hours.data.weekly, hours.data.breaks)
         )}
       </Row>
       <Row label={t`Places and printers`}>

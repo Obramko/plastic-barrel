@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { FarmHooks, WeeklyStretch } from '@plastic-barrel/core';
+import type { FarmHooks, WeeklyBreak, WeeklyStretch } from '@plastic-barrel/core';
 import type { AccountRepository, LocationRepository, ScheduleRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -11,6 +11,10 @@ import { ErrorBody, IdParams } from '../schemas.ts';
 const LocationNotFound = fail('location_not_found', 'No such location');
 const UserNotFound = fail('user_not_found', 'No such user');
 const ExceptionNotFound = fail('exception_not_found', 'No such schedule exception');
+const BreakOutOfOrder = fail(
+  'break_ends_before_start',
+  'A break must end after it starts, on the same day',
+);
 
 const HHMM = '^([01][0-9]|2[0-3]):[0-5][0-9]$';
 
@@ -38,13 +42,48 @@ export const Stretch = Type.Object({
   }),
 });
 
-/** Weekly stretches as the API sends and takes them (scheduler spec 4.1). */
+export const Break = Type.Object({
+  days: Type.Array(
+    Type.Unsafe<WeeklyBreak['days'][number]>({ type: 'integer', minimum: 1, maximum: 7 }),
+    {
+      minItems: 1,
+      maxItems: 7,
+      uniqueItems: true,
+      description: 'The ISO weekdays the break falls on: 1 is Monday, 7 is Sunday.',
+    },
+  ),
+  from: Hhmm,
+  to: Type.String({
+    pattern: HHMM,
+    description: 'A local time, "HH:MM", later than `from`: a break ends the day it starts.',
+  }),
+});
+
+export const Breaks = Type.Array(Break, {
+  maxItems: 28,
+  description:
+    'Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly ' +
+    'stretches on their days, not the exceptions or the announced changes.',
+});
+
+/** A week as the API sends it (scheduler spec 4.1, 4.1b). */
 const Weekly = Type.Object({
   weekly: Type.Array(Stretch, {
     maxItems: 56,
     description: 'The stretches of a week; an empty list means none.',
   }),
+  breaks: Breaks,
 });
+
+/** A week as the API takes it: without `breaks`, the stored breaks stay. */
+const WeeklyBody = Type.Object({
+  weekly: Weekly.properties.weekly,
+  breaks: Type.Optional(Breaks),
+});
+
+/** Whether every break ends after it starts. */
+const inOrder = (breaks: WeeklyBreak[] | undefined) =>
+  (breaks ?? []).every((one) => one.to > one.from);
 
 const UserLocationParams = Type.Object({
   userId: Type.String({ format: 'uuid' }),
@@ -79,7 +118,8 @@ export function isRealDate(date: string): boolean {
 const holds = (principal: Principal, permission: string) => principal.permissions.has(permission);
 
 /**
- * Weekly schedules, staffed hours and date exceptions (scheduler spec 4.1, 4.1a). Everyone who can
+ * Weekly schedules with their breaks, staffed hours and date exceptions (scheduler spec 4.1, 4.1a,
+ * 4.1b). Everyone who can
  * operate printers edits their own schedule and exceptions; `presence.manage` edits anyone's, and
  * `locations.manage` the staffed hours of a location.
  */
@@ -115,7 +155,7 @@ export function scheduleRoutes(
         return reply.code(404).send(LocationNotFound);
       }
       const userId = request.principal?.userId ?? '';
-      return { weekly: await deps.schedules.personSchedule(userId, locationId) };
+      return await deps.schedules.personWeek(userId, locationId);
     },
   );
 
@@ -126,11 +166,12 @@ export function scheduleRoutes(
       schema: {
         tags,
         description:
-          'Sets your weekly schedule at a location, replacing the old one. Only people who can ' +
-          'operate printers make presence, so the schedule of anyone else has no effect.',
+          'Sets your weekly schedule at a location, replacing the old one; without `breaks` the ' +
+          'stored breaks stay. Only people who can operate printers make presence, so the ' +
+          'schedule of anyone else has no effect.',
         params: LocationParams,
-        body: Weekly,
-        response: { 200: Weekly, 404: ErrorBody },
+        body: WeeklyBody,
+        response: { 200: Weekly, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -138,15 +179,17 @@ export function scheduleRoutes(
       if ((await deps.locations.get(locationId)) === null) {
         return reply.code(404).send(LocationNotFound);
       }
+      if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
       const userId = request.principal?.userId ?? '';
       await deps.schedules.setPersonSchedule(
         userId,
         locationId,
         request.body.weekly,
         deps.clock.now(),
+        request.body.breaks,
       );
       await announce(locationId);
-      return { weekly: request.body.weekly };
+      return await deps.schedules.personWeek(userId, locationId);
     },
   );
 
@@ -167,7 +210,7 @@ export function scheduleRoutes(
         return reply.code(404).send(LocationNotFound);
       }
       if ((await deps.accounts.getUser(userId)) === null) return reply.code(404).send(UserNotFound);
-      return { weekly: await deps.schedules.personSchedule(userId, locationId) };
+      return await deps.schedules.personWeek(userId, locationId);
     },
   );
 
@@ -177,10 +220,12 @@ export function scheduleRoutes(
       config: { permission: 'presence.manage' },
       schema: {
         tags,
-        description: 'Sets another person’s weekly schedule at a location, replacing the old one.',
+        description:
+          'Sets another person’s weekly schedule at a location, replacing the old one; without ' +
+          '`breaks` the stored breaks stay.',
         params: UserLocationParams,
-        body: Weekly,
-        response: { 200: Weekly, 404: ErrorBody },
+        body: WeeklyBody,
+        response: { 200: Weekly, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -189,14 +234,16 @@ export function scheduleRoutes(
         return reply.code(404).send(LocationNotFound);
       }
       if ((await deps.accounts.getUser(userId)) === null) return reply.code(404).send(UserNotFound);
+      if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
       await deps.schedules.setPersonSchedule(
         userId,
         locationId,
         request.body.weekly,
         deps.clock.now(),
+        request.body.breaks,
       );
       await announce(locationId);
-      return { weekly: request.body.weekly };
+      return await deps.schedules.personWeek(userId, locationId);
     },
   );
 
@@ -217,7 +264,7 @@ export function scheduleRoutes(
       if ((await deps.locations.get(request.params.id)) === null) {
         return reply.code(404).send(LocationNotFound);
       }
-      return { weekly: await deps.schedules.locationHours(request.params.id) };
+      return await deps.schedules.locationWeek(request.params.id);
     },
   );
 
@@ -227,23 +274,27 @@ export function scheduleRoutes(
       config: { permission: 'locations.manage' },
       schema: {
         tags,
-        description: 'Sets the staffed hours of a location, replacing the old ones.',
+        description:
+          'Sets the staffed hours of a location, replacing the old ones; without `breaks` the ' +
+          'stored breaks stay.',
         params: IdParams,
-        body: Weekly,
-        response: { 200: Weekly, 404: ErrorBody },
+        body: WeeklyBody,
+        response: { 200: Weekly, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
       if ((await deps.locations.get(request.params.id)) === null) {
         return reply.code(404).send(LocationNotFound);
       }
+      if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
       await deps.schedules.setLocationHours(
         request.params.id,
         request.body.weekly,
         deps.clock.now(),
+        request.body.breaks,
       );
       await announce(request.params.id);
-      return { weekly: request.body.weekly };
+      return await deps.schedules.locationWeek(request.params.id);
     },
   );
 

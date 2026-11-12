@@ -54,12 +54,13 @@ function printers(language: Language, count: number): string {
 }
 
 /** The presence commands of a private chat (scheduler spec 4.2). */
-export type PresenceCommand = 'leaving' | 'staying' | 'skip' | 'coming' | 'dropby';
+export type PresenceCommand = 'leaving' | 'break' | 'staying' | 'skip' | 'coming' | 'dropby';
 
 /** What each presence command takes, as the answer to a command that was not understood. */
 const USAGE: Record<Language, Record<PresenceCommand, string>> = {
   en: {
     leaving: 'Say when you leave: /leaving or /leaving 18:00.',
+    break: 'Say when your break ends: /break 14:00.',
     staying: 'Say how long you stay: /staying 23:00.',
     skip: 'Say which part of a day you skip: /skip tomorrow, /skip tomorrow morning or /skip tomorrow afternoon.',
     coming: 'Say when you come: /coming tomorrow 10:00-20:00.',
@@ -67,6 +68,7 @@ const USAGE: Record<Language, Record<PresenceCommand, string>> = {
   },
   uk: {
     leaving: 'Скажіть, коли ви йдете: /leaving або /leaving 18:00.',
+    break: 'Скажіть, до котрої у вас перерва: /break 14:00.',
     staying: 'Скажіть, до котрої ви залишаєтеся: /staying 23:00.',
     skip: 'Скажіть, яку частину дня вас не буде: /skip tomorrow, /skip tomorrow morning або /skip tomorrow afternoon.',
     coming: 'Скажіть, коли ви прийдете: /coming tomorrow 10:00-20:00.',
@@ -146,6 +148,7 @@ const TEXT = {
     span: (from: string, to: string) => `from ${from} to ${to}`,
     staying: (when: string) => `you stay ${when}`,
     leaving: (when: string | null) => (when === null ? 'you are leaving now' : `you leave ${when}`),
+    onBreak: (when: string) => `you are on a break ${when}`,
     skipping: (when: string) => `you are not coming ${when}`,
     coming: (when: string) => `you are coming ${when}`,
     droppingBy: (when: string) => `you drop by ${when}`,
@@ -154,6 +157,7 @@ const TEXT = {
     askLocation: 'Which location?',
     askLeaving: 'When do you leave?',
     askStaying: 'Until when do you stay?',
+    askBreak: 'Until when is your break?',
     askSkip: 'When are you not coming?',
     askComingDay: 'Which day do you come?',
     askDropbyDay: 'Which day do you drop by?',
@@ -161,6 +165,8 @@ const TEXT = {
     optionNow: 'Now',
     optionIn30: 'In 30 minutes',
     optionIn60: 'In an hour',
+    optionFor30: 'For 30 minutes',
+    optionFor60: 'For an hour',
     optionMore60: 'One more hour',
     optionMore120: 'Two more hours',
     optionUntil: (time: string) => `Until ${time}`,
@@ -177,7 +183,9 @@ const TEXT = {
         ? 'Write the time, for example 18:00-21:00.'
         : command === 'staying'
           ? 'Write until when you stay, for example 23:00.'
-          : 'Write when you leave, for example 18:00.',
+          : command === 'break'
+            ? 'Write when your break ends, for example 14:00.'
+            : 'Write when you leave, for example 18:00.',
     questionExpired: 'This question has expired. Send the command again.',
     linkPrompt: 'Send the link code from plastic-barrel.',
   },
@@ -253,6 +261,7 @@ const TEXT = {
     span: (from: string, to: string) => `з ${from} до ${to}`,
     staying: (when: string) => `ви залишаєтеся ${when}`,
     leaving: (when: string | null) => (when === null ? 'ви йдете зараз' : `ви йдете ${when}`),
+    onBreak: (when: string) => `у вас перерва ${when}`,
     skipping: (when: string) => `вас не буде ${when}`,
     coming: (when: string) => `ви будете ${when}`,
     droppingBy: (when: string) => `ви заглянете ${when}`,
@@ -261,6 +270,7 @@ const TEXT = {
     askLocation: 'Яка локація?',
     askLeaving: 'Коли ви йдете?',
     askStaying: 'До котрої ви лишаєтеся?',
+    askBreak: 'До котрої у вас перерва?',
     askSkip: 'Коли вас не буде?',
     askComingDay: 'Коли ви прийдете?',
     askDropbyDay: 'Коли ви заглянете?',
@@ -268,6 +278,8 @@ const TEXT = {
     optionNow: 'Зараз',
     optionIn30: 'Через 30 хв',
     optionIn60: 'Через годину',
+    optionFor30: 'На 30 хв',
+    optionFor60: 'На годину',
     optionMore60: 'Ще годину',
     optionMore120: 'Ще 2 години',
     optionUntil: (time: string) => `До ${time}`,
@@ -284,7 +296,9 @@ const TEXT = {
         ? 'Напишіть час, наприклад 18:00-21:00.'
         : command === 'staying'
           ? 'Напишіть, до котрої ви лишаєтеся, наприклад 23:00.'
-          : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
+          : command === 'break'
+            ? 'Напишіть, до котрої у вас перерва, наприклад 14:00.'
+            : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
     questionExpired: 'Це питання вже застаріло. Надішліть команду ще раз.',
     linkPrompt: "Надішліть код прив'язки з plastic-barrel.",
   },

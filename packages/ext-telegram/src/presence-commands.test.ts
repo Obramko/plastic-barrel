@@ -142,6 +142,12 @@ describe('presence commands with one location', () => {
     expect(change).toMatchObject({ kind: 'stay_until', until: iso('26T22:00') });
   });
 
+  it('/break 14:00 says you are on a break, away from now until then', async () => {
+    const { answer, change } = await say(SOCKS, '/break 14:00');
+    expect(answer).toBe('Noted: you are on a break until 14:00.');
+    expect(change).toMatchObject({ kind: 'not_coming', from: t.clock.now(), to: iso('26T13:00') });
+  });
+
   it('/skip tomorrow, with morning or afternoon, says you do not come', async () => {
     const day = await say(SOCKS, '/skip tomorrow');
     expect(day.answer).toBe('Noted: you are not coming from 27 Oct, 00:00 to 28 Oct, 00:00.');
@@ -183,6 +189,7 @@ describe('presence commands with one location', () => {
     for (const [text, usage] of [
       ['/leaving soon', 'Say when you leave: /leaving or /leaving 18:00.'],
       ['/staying 25:00', 'Say how long you stay: /staying 23:00.'],
+      ['/break soon', 'Say when your break ends: /break 14:00.'],
       ['/coming 10:00', 'Say when you come: /coming tomorrow 10:00-20:00.'],
       ['/dropby tomorrow', 'Say when you drop by'],
     ] as const) {
@@ -211,6 +218,7 @@ describe('presence commands with one location', () => {
 
   it('answers in the language of the chat', async () => {
     expect((await say(GINGER, '/staying 23:00')).answer).toBe('Прийнято: ви залишаєтеся до 23:00.');
+    expect((await say(GINGER, '/break 14:00')).answer).toBe('Прийнято: у вас перерва до 14:00.');
   });
 });
 
@@ -281,6 +289,21 @@ describe('presence commands without their time ask for it', () => {
     expect(change).toMatchObject({ kind: 'stay_until', until: iso('26T21:00') });
     // Answered: the next text gets the help text again.
     expect(await ask(SOCKS, '21:00')).toMatch(/\/link/);
+  });
+
+  it('/break offers half an hour, an hour and "Other time…"', async () => {
+    const asked = await question(SOCKS, '/break');
+    expect(asked.text).toBe('Until when is your break?');
+    expect(labels(asked)).toEqual(['For 30 minutes', 'For an hour', 'Other time…']);
+    const written = await changesSince();
+    const done = await choose(SOCKS, asked, 'For an hour');
+    expect(done.text).toBe('Noted: you are on a break until 05:00.');
+    expect(await written()).toMatchObject([
+      { kind: 'not_coming', from: t.clock.now(), to: iso('26T04:00') },
+    ]);
+    const again = await question(SOCKS, '/break');
+    const prompt = await choose(SOCKS, again, 'Other time…');
+    expect(prompt.text).toBe('Write when your break ends, for example 14:00.');
   });
 
   it('/skip offers the parts of today and tomorrow', async () => {

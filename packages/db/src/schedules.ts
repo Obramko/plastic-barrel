@@ -1,6 +1,12 @@
-import type { PresenceChange, WeeklyStretch } from '@plastic-barrel/core';
+import type { PresenceChange, WeeklyBreak, WeeklyStretch } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, PresenceChangesTable } from './database.ts';
+
+/** A weekly schedule: its stretches and the breaks inside them (scheduler spec 4.1, 4.1b). */
+export interface WeekSchedule {
+  weekly: WeeklyStretch[];
+  breaks: WeeklyBreak[];
+}
 
 /** A date exception of one person or, with `userId` null, of the location's staffed hours. */
 export interface ScheduleException {
@@ -38,24 +44,30 @@ export class ScheduleRepository {
     this.#db = db;
   }
 
-  /** A person's weekly stretches at a location; empty when they have none. */
-  async personSchedule(userId: string, locationId: string): Promise<WeeklyStretch[]> {
+  /** A person's week at a location; empty when they have none. */
+  async personWeek(userId: string, locationId: string): Promise<WeekSchedule> {
     const row = await this.#db
       .selectFrom('person_schedules')
-      .select('weekly')
+      .select(['weekly', 'breaks'])
       .where('user_id', '=', userId)
       .where('location_id', '=', locationId)
       .executeTakeFirst();
-    return row === undefined ? [] : (row.weekly as WeeklyStretch[]);
+    return weekOf(row);
   }
 
+  /** Sets a person's week; without `breaks` the stored ones stay. */
   async setPersonSchedule(
     userId: string,
     locationId: string,
     weekly: WeeklyStretch[],
     now: Date,
+    breaks?: WeeklyBreak[],
   ): Promise<void> {
-    const values = { weekly: JSON.stringify(weekly), updated_at: now };
+    const values = {
+      weekly: JSON.stringify(weekly),
+      ...(breaks === undefined ? {} : { breaks: JSON.stringify(breaks) }),
+      updated_at: now,
+    };
     await this.#db
       .insertInto('person_schedules')
       .values({ user_id: userId, location_id: locationId, ...values })
@@ -63,18 +75,28 @@ export class ScheduleRepository {
       .execute();
   }
 
-  /** The staffed hours of a location; empty when none are set. */
-  async locationHours(locationId: string): Promise<WeeklyStretch[]> {
+  /** The staffed hours of a location and their breaks; empty when none are set. */
+  async locationWeek(locationId: string): Promise<WeekSchedule> {
     const row = await this.#db
       .selectFrom('location_hours')
-      .select('weekly')
+      .select(['weekly', 'breaks'])
       .where('location_id', '=', locationId)
       .executeTakeFirst();
-    return row === undefined ? [] : (row.weekly as WeeklyStretch[]);
+    return weekOf(row);
   }
 
-  async setLocationHours(locationId: string, weekly: WeeklyStretch[], now: Date): Promise<void> {
-    const values = { weekly: JSON.stringify(weekly), updated_at: now };
+  /** Sets the staffed hours; without `breaks` the stored ones stay. */
+  async setLocationHours(
+    locationId: string,
+    weekly: WeeklyStretch[],
+    now: Date,
+    breaks?: WeeklyBreak[],
+  ): Promise<void> {
+    const values = {
+      weekly: JSON.stringify(weekly),
+      ...(breaks === undefined ? {} : { breaks: JSON.stringify(breaks) }),
+      updated_at: now,
+    };
     await this.#db
       .insertInto('location_hours')
       .values({ location_id: locationId, ...values })
@@ -244,6 +266,12 @@ export class ScheduleRepository {
       order by user_id`.execute(this.#db);
     return result.rows.map((row) => row.user_id);
   }
+}
+
+function weekOf(row: { weekly: unknown; breaks: unknown } | undefined): WeekSchedule {
+  return row === undefined
+    ? { weekly: [], breaks: [] }
+    : { weekly: row.weekly as WeeklyStretch[], breaks: row.breaks as WeeklyBreak[] };
 }
 
 function toChange(row: Selectable<PresenceChangesTable>): ScheduleChange {

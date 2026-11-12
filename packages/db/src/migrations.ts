@@ -89,6 +89,7 @@ import * as m0083 from './migrations/0083-printer-last-job-file.ts';
 import * as m0084 from './migrations/0084-filament-density-corrections.ts';
 import * as m0085 from './migrations/0085-print-run-printed-time.ts';
 import * as m0086 from './migrations/0086-printer-spool-history.ts';
+import * as m0087 from './migrations/0087-schedule-breaks.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -188,6 +189,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0084-filament-density-corrections': m0084,
   '0085-print-run-printed-time': m0085,
   '0086-printer-spool-history': m0086,
+  '0087-schedule-breaks': m0087,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

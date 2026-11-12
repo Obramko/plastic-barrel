@@ -65,6 +65,9 @@ function farmFetch(extra: (method: string, path: string, body: unknown) => unkno
           weekly: path.includes(CAT_ROOM.id)
             ? [1, 2, 3, 4, 5].map((day) => ({ day, from: '08:00', to: '18:00' }))
             : [],
+          breaks: path.includes(CAT_ROOM.id)
+            ? [{ days: [1, 2, 3, 4, 5], from: '12:40', to: '13:40' }]
+            : [],
         },
       };
     }
@@ -79,7 +82,9 @@ describe('the locations tab', () => {
     const room = await screen.findByRole('region', { name: 'Cat room' });
     expect(within(room).getByText('Default')).toBeInTheDocument();
     expect(within(room).getByText('Follows the farm’s zone: Europe/Paris')).toBeInTheDocument();
-    expect(await within(room).findByText('Mon–Fri 08:00–18:00')).toBeInTheDocument();
+    expect(
+      await within(room).findByText('Mon–Fri 08:00–18:00 · break Mon–Fri 12:40–13:40'),
+    ).toBeInTheDocument();
     expect(within(room).getByText('1 place, 1 printer')).toBeInTheDocument();
     const attic = screen.getByRole('region', { name: 'Attic' });
     expect(within(attic).getByText('Time zone Europe/London')).toBeInTheDocument();
@@ -97,7 +102,9 @@ describe('the locations tab', () => {
   it('saves a stretch past midnight in the staffed hours', async () => {
     const user = userEvent.setup();
     const fetch = farmFetch((method, path) =>
-      method === 'PUT' && path.endsWith('/hours') ? { status: 200, body: { weekly: [] } } : null,
+      method === 'PUT' && path.endsWith('/hours')
+        ? { status: 200, body: { weekly: [], breaks: [] } }
+        : null,
     );
     renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
     const attic = await screen.findByRole('region', { name: 'Attic' });
@@ -115,7 +122,33 @@ describe('the locations tab', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: `/api/locations/${ATTIC.id}/hours`,
-        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }] },
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [] },
+      }),
+    );
+  });
+
+  it('saves a break with the staffed hours, on the days that have hours', async () => {
+    const user = userEvent.setup();
+    const fetch = farmFetch((method, path) =>
+      method === 'PUT' && path.endsWith('/hours')
+        ? { status: 200, body: { weekly: [], breaks: [] } }
+        : null,
+    );
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const attic = await screen.findByRole('region', { name: 'Attic' });
+    await user.click(within(attic).getByRole('button', { name: 'Staffed hours' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Staffed hours: Attic' });
+    await user.click(within(dialog).getByRole('button', { name: 'Add hours on Saturday' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add a break' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/locations/${ATTIC.id}/hours`,
+        body: {
+          weekly: [{ day: 6, from: '09:00', to: '17:00' }],
+          breaks: [{ days: [6], from: '12:00', to: '13:00' }],
+        },
       }),
     );
   });

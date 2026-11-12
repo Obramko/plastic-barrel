@@ -607,6 +607,10 @@ msgstr "{hours} h {padded} min left"
 msgid "{hours} h {rest} min"
 msgstr "{hours} h {rest} min"
 
+#: src/features/schedule/WeekTracks.tsx
+msgid "{hours}, break {pauses}"
+msgstr "{hours}, break {pauses}"
+
 #: src/features/farm/NextVisit.tsx
 msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
 msgstr "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
@@ -630,6 +634,10 @@ msgstr "{kioskCount, plural, one {# kiosk has this role.} other {# kiosks have t
 #: src/features/access/RolesPanel.tsx
 msgid "{kioskCount, plural, one {# kiosk} other {# kiosks}}"
 msgstr "{kioskCount, plural, one {# kiosk} other {# kiosks}}"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "{label}: breaks"
+msgstr "{label}: breaks"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "{language}, linked on {date}"
@@ -1370,6 +1378,11 @@ msgstr "A batch"
 msgid "A block stops new prints from starting. Running prints are never stopped."
 msgstr "A block stops new prints from starting. Running prints are never stopped."
 
+#: src/app/api.ts
+#: src/features/schedule/BreaksEditor.tsx
+msgid "A break must end after it starts, on the same day."
+msgstr "A break must end after it starts, on the same day."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
 msgstr "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
@@ -2022,6 +2035,10 @@ msgstr "Active"
 msgid "Add"
 msgstr "Add"
 
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Add a break"
+msgstr "Add a break"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/production/ColourRuleEditor.tsx
 #: src/features/production/FilamentsView.tsx
@@ -2579,6 +2596,10 @@ msgstr "Avoid runouts this day"
 msgid "Back after a lost connection"
 msgstr "Back after a lost connection"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Back at"
+msgstr "Back at"
+
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
 msgstr "Back from out of service"
@@ -2787,6 +2808,30 @@ msgstr "Boxed"
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Brass"
+
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "break {days} {hours}"
+msgstr "break {days} {hours}"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Break {number}, from"
+msgstr "Break {number}, from"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Break {number}, to"
+msgstr "Break {number}, to"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Break until"
+msgstr "Break until"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Break until…"
+msgstr "Break until…"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Breaks"
+msgstr "Breaks"
 
 #: src/features/printer/LightControl.tsx
 msgid "Brightness"
@@ -4142,6 +4187,10 @@ msgstr "Dashed: target"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Date"
 msgstr "Date"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Days of break {number}"
+msgstr "Days of break {number}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Days of stretch {number}"
@@ -7568,6 +7617,10 @@ msgstr "No blocks. Printers start whenever the scheduler sends a plate."
 msgid "No bot has connected to the server. It is not running or not set up."
 msgstr "No bot has connected to the server. It is not running or not set up."
 
+#: src/features/schedule/BreaksEditor.tsx
+msgid "No breaks."
+msgstr "No breaks."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "No chat is linked yet."
@@ -9063,6 +9116,10 @@ msgstr "Paused: filament stuck"
 msgid "Paused: out of filament"
 msgstr "Paused: out of filament"
 
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Pauses that repeat every week, such as lunch. A break counts as away: no visit reminders then, and prints are planned to finish before or after it."
+msgstr "Pauses that repeat every week, such as lunch. A break counts as away: no visit reminders then, and prints are planned to finish before or after it."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"
 msgstr "pellets"
@@ -9127,6 +9184,10 @@ msgstr "Pick a PNG, JPEG or WebP picture."
 #: src/features/printing/PauseChange.tsx
 msgid "Pick another spool"
 msgstr "Pick another spool"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Pick at least one day."
+msgstr "Pick at least one day."
 
 #: src/features/settings/LightsTab.tsx
 msgid "Pick at least one printer."
@@ -10105,6 +10166,10 @@ msgstr "Remove {revoked} from {label}?"
 #: src/features/access/permissions.ts
 msgid "remove archived printers for good"
 msgstr "remove archived printers for good"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Remove break {number}"
+msgstr "Remove break {number}"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour"
@@ -14614,6 +14679,10 @@ msgid "you"
 msgstr "you"
 
 #: src/features/schedule/QuickChange.tsx
+msgid "You are away until then: no visit reminders, and prints are planned to finish before or after the break."
+msgstr "You are away until then: no visit reminders, and prints are planned to finish before or after the break."
+
+#: src/features/schedule/QuickChange.tsx
 msgid "You are dropping by at {time}."
 msgstr "You are dropping by at {time}."
 
@@ -14632,6 +14701,10 @@ msgstr "You are not coming tomorrow."
 #: src/app/api.ts
 msgid "You are not on your way right now."
 msgstr "You are not on your way right now."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "You are on a break until {time}."
+msgstr "You are on a break until {time}."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "You are staying until {time}."

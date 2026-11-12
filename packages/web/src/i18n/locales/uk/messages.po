@@ -607,6 +607,10 @@ msgstr "ще {hours} год {padded} хв"
 msgid "{hours} h {rest} min"
 msgstr "{hours} год {rest} хв"
 
+#: src/features/schedule/WeekTracks.tsx
+msgid "{hours}, break {pauses}"
+msgstr "{hours}, перерва {pauses}"
+
 #: src/features/farm/NextVisit.tsx
 msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
 msgstr "{idle, plural, one {Нікого не кличемо: # принтер простоює, у межах дозволеного} few {Нікого не кличемо: # принтери простоюють, у межах дозволеного} many {Нікого не кличемо: # принтерів простоюють, у межах дозволеного} other {Нікого не кличемо: # принтера простоюють, у межах дозволеного}}"
@@ -630,6 +634,10 @@ msgstr "{kioskCount, plural, one {# кіоск має цю роль.} few {# к�
 #: src/features/access/RolesPanel.tsx
 msgid "{kioskCount, plural, one {# kiosk} other {# kiosks}}"
 msgstr "{kioskCount, plural, one {# кіоск} few {# кіоски} many {# кіосків} other {# кіоска}}"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "{label}: breaks"
+msgstr "{label}: перерви"
 
 #: src/features/account/TelegramPanel.tsx
 msgid "{language}, linked on {date}"
@@ -1370,6 +1378,11 @@ msgstr "Партія"
 msgid "A block stops new prints from starting. Running prints are never stopped."
 msgstr "Блокування зупиняє запуск нових друків. Друки, що вже йдуть, не зупиняються."
 
+#: src/app/api.ts
+#: src/features/schedule/BreaksEditor.tsx
+msgid "A break must end after it starts, on the same day."
+msgstr "Перерва має закінчуватися пізніше, ніж починається, того самого дня."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A change applies to files sent from now on. Files already on printers keep their paths, and the manager still knows them."
 msgstr "Зміна діє для файлів, надісланих відтепер. Файли, що вже на принтерах, лишаються на своїх шляхах, і менеджер досі їх знає."
@@ -2022,6 +2035,10 @@ msgstr "Активне"
 msgid "Add"
 msgstr "Додати"
 
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Add a break"
+msgstr "Додати перерву"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/production/ColourRuleEditor.tsx
 #: src/features/production/FilamentsView.tsx
@@ -2579,6 +2596,10 @@ msgstr "Уникати закінчення філаменту в цей ден�
 msgid "Back after a lost connection"
 msgstr "Повернувся після втрати зв’язку"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Back at"
+msgstr "Повернуся о"
+
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
 msgstr "Повернуто в роботу"
@@ -2787,6 +2808,30 @@ msgstr "У коробку"
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Латунь"
+
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "break {days} {hours}"
+msgstr "перерва {days} {hours}"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Break {number}, from"
+msgstr "Перерва {number}, з"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Break {number}, to"
+msgstr "Перерва {number}, до"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Break until"
+msgstr "Перерва до"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Break until…"
+msgstr "Перерва до…"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Breaks"
+msgstr "Перерви"
 
 #: src/features/printer/LightControl.tsx
 msgid "Brightness"
@@ -4142,6 +4187,10 @@ msgstr "Пунктир: ціль"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Date"
 msgstr "Дата"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Days of break {number}"
+msgstr "Дні перерви {number}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Days of stretch {number}"
@@ -7568,6 +7617,10 @@ msgstr "Блокувань немає. Принтери стартують, що
 msgid "No bot has connected to the server. It is not running or not set up."
 msgstr "Жоден бот не підключився до сервера. Він не запущений або не налаштований."
 
+#: src/features/schedule/BreaksEditor.tsx
+msgid "No breaks."
+msgstr "Перерв немає."
+
 #: src/features/account/TelegramPanel.tsx
 msgid "No chat is linked yet."
 msgstr "Жоден чат ще не прив’язано."
@@ -9063,6 +9116,10 @@ msgstr "На паузі: філамент застряг"
 msgid "Paused: out of filament"
 msgstr "На паузі: закінчився філамент"
 
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Pauses that repeat every week, such as lunch. A break counts as away: no visit reminders then, and prints are planned to finish before or after it."
+msgstr "Паузи, що повторюються щотижня, як-от обід. Перерва рахується як відсутність: нагадувань про обходи тоді немає, а друк плануватиметься так, щоб закінчитися до або після неї."
+
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"
 msgstr "гранули"
@@ -9127,6 +9184,10 @@ msgstr "Виберіть зображення PNG, JPEG чи WebP."
 #: src/features/printing/PauseChange.tsx
 msgid "Pick another spool"
 msgstr "Вибрати іншу котушку"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Pick at least one day."
+msgstr "Виберіть хоча б один день."
 
 #: src/features/settings/LightsTab.tsx
 msgid "Pick at least one printer."
@@ -10105,6 +10166,10 @@ msgstr "Прибрати «{revoked}» з ролі {label}?"
 #: src/features/access/permissions.ts
 msgid "remove archived printers for good"
 msgstr "остаточне видалення архівних принтерів"
+
+#: src/features/schedule/BreaksEditor.tsx
+msgid "Remove break {number}"
+msgstr "Прибрати перерву {number}"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour"
@@ -14614,6 +14679,10 @@ msgid "you"
 msgstr "ви"
 
 #: src/features/schedule/QuickChange.tsx
+msgid "You are away until then: no visit reminders, and prints are planned to finish before or after the break."
+msgstr "До цього часу вас немає на місці: нагадувань про обходи не буде, а друк плануватиметься так, щоб закінчитися до або після перерви."
+
+#: src/features/schedule/QuickChange.tsx
 msgid "You are dropping by at {time}."
 msgstr "Ви заскочите о {time}."
 
@@ -14632,6 +14701,10 @@ msgstr "Завтра вас не буде."
 #: src/app/api.ts
 msgid "You are not on your way right now."
 msgstr "Зараз ви не в дорозі."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "You are on a break until {time}."
+msgstr "У вас перерва до {time}."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "You are staying until {time}."

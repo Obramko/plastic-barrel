@@ -4,13 +4,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useDevice } from '../../app/device.ts';
-import { locationsQuery, type WeeklyStretch } from '../../app/locations.ts';
+import { locationsQuery, type WeekSchedule } from '../../app/locations.ts';
 import { useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { BreaksEditor } from './BreaksEditor.tsx';
 import { ExceptionsList } from './ExceptionsList.tsx';
 import { type IsoDay, useDayNames, WeeklyEditor } from './WeeklyEditor.tsx';
 import { WeekTracks } from './WeekTracks.tsx';
@@ -41,34 +42,37 @@ export function myScheduleKey(locationId: string) {
   return ['schedules', 'me', locationId] as const;
 }
 
-function WeekForm({ locationId, stored }: { locationId: string; stored: WeeklyStretch[] }) {
+function WeekForm({ locationId, stored }: { locationId: string; stored: WeekSchedule }) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
   const device = useDevice();
   const short = useDayNames('short');
   const long = useDayNames();
-  const [draft, setDraft] = useState(stored);
+  const [draft, setDraft] = useState(stored.weekly);
+  const [breaks, setBreaks] = useState(stored.breaks);
   const [view, setView] = useState<View>(
     () => storedView() ?? (device === 'phone' ? 'rows' : 'tracks'),
   );
   const [day, setDay] = useState<IsoDay | null>(null);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<'idle' | 'saved' | string>('idle');
-  const dirty = JSON.stringify(draft) !== JSON.stringify(stored);
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(stored.weekly) ||
+    JSON.stringify(breaks) !== JSON.stringify(stored.breaks);
 
   async function save() {
     setPending(true);
     try {
       const { data, error } = await api.PUT('/api/schedules/me/{locationId}', {
         params: { path: { locationId } },
-        body: { weekly: draft },
+        body: { weekly: draft, breaks },
       });
       if (data === undefined) {
         setState(errorMessage(error) ?? t`The server did not take your week.`);
         return;
       }
-      queryClient.setQueryData(myScheduleKey(locationId), data.weekly);
+      queryClient.setQueryData(myScheduleKey(locationId), data);
       setState('saved');
     } catch {
       setState(t`Could not reach the server. Try again in a moment.`);
@@ -132,6 +136,7 @@ function WeekForm({ locationId, stored }: { locationId: string; stored: WeeklySt
         <>
           <WeekTracks
             weekly={draft}
+            breaks={breaks}
             dayNames={short}
             longNames={long}
             onOpenDay={setDay}
@@ -152,6 +157,15 @@ function WeekForm({ locationId, stored }: { locationId: string; stored: WeeklySt
           </p>
         </>
       )}
+      <BreaksEditor
+        label={t`My week`}
+        value={breaks}
+        onChange={(next) => {
+          setBreaks(next);
+          setState('idle');
+        }}
+        weekly={draft}
+      />
       {state === 'saved' && !dirty && (
         <p role="status" className="m-0 text-done">
           <Trans>Your week is saved.</Trans>
@@ -215,7 +229,7 @@ export function MySchedulePanel() {
         params: { path: { locationId: location?.id ?? '' } },
       });
       if (data === undefined) throw new ApiError('GET /api/schedules/me', response.status);
-      return data.weekly;
+      return data;
     },
   });
   if (location === undefined || me == null) {

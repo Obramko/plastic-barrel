@@ -507,6 +507,159 @@ describe('presenceFor', () => {
     expect(result).toHaveLength(1);
     expect((result[0]?.to.getTime() ?? 0) - (result[0]?.from.getTime() ?? 0)).toBe(7 * 3600_000);
   });
+
+  it('a change keeps the time it was said', () => {
+    const luna = { userId: 'luna', mayOperate: true, weekly: hoursWeek('09:00', '17:00') };
+    // Said at 16:00, inside the stretch: it stretches that one rather than opening one at 20:00.
+    const stay = {
+      kind: 'stay_until' as const,
+      userId: 'luna',
+      locationId: 'farm',
+      until: at('22:00'),
+      saidAt: at('16:00'),
+    };
+    const result = presenceFor(
+      input({ people: [luna], changes: [stay] }),
+      at('00:00'),
+      at('23:59'),
+      at('20:00'),
+    );
+    expect(result).toEqual([stretch('luna', at('09:00'), at('22:00'))]);
+  });
+});
+
+describe('presenceFor with weekly breaks (spec 4.1b)', () => {
+  const lunch = { days: [1, 2, 3, 4, 5] as Array<1 | 2 | 3 | 4 | 5>, from: '12:40', to: '13:40' };
+  const luna = {
+    userId: 'luna',
+    mayOperate: true,
+    weekly: hoursWeek('09:00', '18:00'),
+    breaks: [lunch],
+  };
+  const day = (changes: ScheduleInput['changes'] = [], extra: Partial<ScheduleInput> = {}) =>
+    presenceFor(input({ people: [luna], changes, ...extra }), at('00:00'), at('23:59'), NOW);
+
+  it("a break cuts the person's weekly stretches on its days", () => {
+    expect(day()).toEqual([
+      stretch('luna', at('09:00'), at('12:40')),
+      stretch('luna', at('13:40'), at('18:00')),
+    ]);
+  });
+
+  it('a break leaves the days it does not name alone', () => {
+    const result = presenceFor(
+      input({ people: [{ ...luna, breaks: [{ ...lunch, days: [1] }] }] }),
+      at('00:00'),
+      at('23:59'),
+      NOW,
+    );
+    expect(result).toEqual([stretch('luna', at('09:00'), at('18:00'))]);
+  });
+
+  it('a break cuts the staffed hours', () => {
+    const result = presenceFor(
+      input({ hours: hoursWeek('08:00', '18:00'), hoursBreaks: [lunch] }),
+      at('00:00'),
+      at('23:59'),
+      NOW,
+    );
+    expect(result).toEqual([
+      stretch(null, at('08:00'), at('12:40')),
+      stretch(null, at('13:40'), at('18:00')),
+    ]);
+  });
+
+  it('a break leaves a present exception whole', () => {
+    // Saturday is not in the week; the extra Saturday keeps its lunch hour.
+    const saturday = '2026-11-07';
+    const result = presenceFor(
+      input({
+        people: [{ ...luna, breaks: [{ ...lunch, days: [1, 2, 3, 4, 5, 6, 7] }] }],
+        exceptions: [
+          { userId: 'luna', date: saturday, kind: 'present', from: '10:00', to: '16:00' },
+        ],
+      }),
+      at('00:00', saturday),
+      at('23:59', saturday),
+      NOW,
+    );
+    expect(result).toEqual([stretch('luna', at('10:00', saturday), at('16:00', saturday))]);
+  });
+
+  it('a break outside the hours changes nothing', () => {
+    const result = presenceFor(
+      input({ people: [{ ...luna, breaks: [{ ...lunch, from: '19:00', to: '20:00' }] }] }),
+      at('00:00'),
+      at('23:59'),
+      NOW,
+    );
+    expect(result).toEqual([stretch('luna', at('09:00'), at('18:00'))]);
+  });
+
+  it('leaving before the break ends the whole day', () => {
+    const leave: PresenceChange = {
+      kind: 'leave_at',
+      userId: 'luna',
+      locationId: 'farm',
+      at: at('11:00'),
+    };
+    expect(day([{ ...leave, saidAt: at('11:00') }])).toEqual([
+      stretch('luna', at('09:00'), at('11:00')),
+    ]);
+  });
+
+  it('leaving during the break ends the day at its start', () => {
+    const leave: PresenceChange = {
+      kind: 'leave_at',
+      userId: 'luna',
+      locationId: 'farm',
+      at: at('13:00'),
+    };
+    expect(day([{ ...leave, saidAt: at('13:00') }])).toEqual([
+      stretch('luna', at('09:00'), at('12:40')),
+    ]);
+  });
+
+  it('staying before the break moves the end of the day and keeps the break', () => {
+    const stay: PresenceChange = {
+      kind: 'stay_until',
+      userId: 'luna',
+      locationId: 'farm',
+      until: at('20:00'),
+    };
+    expect(day([{ ...stay, saidAt: at('10:00') }])).toEqual([
+      stretch('luna', at('09:00'), at('12:40')),
+      stretch('luna', at('13:40'), at('20:00')),
+    ]);
+  });
+
+  it('a coming over the break wins over it', () => {
+    const coming: PresenceChange = {
+      kind: 'coming',
+      userId: 'luna',
+      locationId: 'farm',
+      from: at('12:00'),
+      to: at('14:00'),
+    };
+    expect(day([{ ...coming, saidAt: at('08:00') }])).toEqual([
+      stretch('luna', at('09:00'), at('18:00')),
+    ]);
+  });
+
+  it('a one-off break is not_coming from now to its end', () => {
+    const away: PresenceChange = {
+      kind: 'not_coming',
+      userId: 'luna',
+      locationId: 'farm',
+      from: at('15:00'),
+      to: at('15:30'),
+    };
+    expect(day([{ ...away, saidAt: at('15:00') }])).toEqual([
+      stretch('luna', at('09:00'), at('12:40')),
+      stretch('luna', at('13:40'), at('15:00')),
+      stretch('luna', at('15:30'), at('18:00')),
+    ]);
+  });
 });
 
 describe('onShift', () => {

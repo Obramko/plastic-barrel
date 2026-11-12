@@ -2,7 +2,7 @@ import { Add, Close, Copy } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
 import { readClockTime } from '../../app/clockTime.ts';
-import type { WeeklyStretch } from '../../app/locations.ts';
+import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
 import { Button } from '../../ui/Button.tsx';
 
 /** An ISO weekday: 1 is Monday, 7 is Sunday. */
@@ -25,11 +25,31 @@ export function endsNextDay(stretch: Pick<WeeklyStretch, 'from' | 'to'>): boolea
   return stretch.to <= stretch.from;
 }
 
-/** "Mon–Fri 08:00–18:00, Sat 10:00–14:00": days with the same hours run together. */
-export function useWeekSummary(): (weekly: WeeklyStretch[]) => string {
-  const { i18n } = useLingui();
+/** "Mon–Fri", "Sat, Sun", "Mon, Wed": days in a row run together. */
+function dayRuns(days: readonly IsoDay[], short: Record<IsoDay, string>): string {
+  const runs: string[] = [];
+  let start = 0;
+  while (start < days.length) {
+    let end = start;
+    while (end + 1 < days.length && days[end + 1] === (days[end] as number) + 1) end++;
+    const first = short[days[start] as IsoDay];
+    const last = short[days[end] as IsoDay];
+    if (end === start) runs.push(first);
+    else if (end === start + 1) runs.push(first, last);
+    else runs.push(`${first}–${last}`);
+    start = end + 1;
+  }
+  return runs.join(', ');
+}
+
+/**
+ * "Mon–Fri 08:00–18:00, Sat 10:00–14:00 · break Mon–Fri 12:40–13:40": days with the same hours run
+ * together, and the breaks follow.
+ */
+export function useWeekSummary(): (weekly: WeeklyStretch[], breaks?: WeeklyBreak[]) => string {
+  const { i18n, t } = useLingui();
   const short = useDayNames('short');
-  return (weekly) => {
+  return (weekly, breaks = []) => {
     const byDay = ISO_DAYS.map((day) =>
       weekly
         .filter((stretch) => stretch.day === day)
@@ -43,15 +63,22 @@ export function useWeekSummary(): (weekly: WeeklyStretch[]) => string {
       while (end + 1 < 7 && byDay[end + 1] === byDay[start]) end++;
       const hours = byDay[start];
       if (hours !== '') {
-        const first = short[ISO_DAYS[start] as IsoDay];
-        const last = short[ISO_DAYS[end] as IsoDay];
-        const days =
-          end === start ? first : end === start + 1 ? `${first}, ${last}` : `${first}–${last}`;
+        const days = dayRuns(ISO_DAYS.slice(start, end + 1), short);
         parts.push(`${days} ${hours}`);
       }
       start = end + 1;
     }
-    return new Intl.ListFormat(i18n.locale, { type: 'unit', style: 'short' }).format(parts);
+    const list = (items: string[]) =>
+      new Intl.ListFormat(i18n.locale, { type: 'unit', style: 'short' }).format(items);
+    const pauses = breaks.map((one) => {
+      const days = dayRuns(
+        ISO_DAYS.filter((day) => one.days.includes(day)),
+        short,
+      );
+      const hours = `${one.from}–${one.to}`;
+      return t`break ${days} ${hours}`;
+    });
+    return [list(parts), ...(pauses.length > 0 ? [list(pauses)] : [])].join(' · ');
   };
 }
 

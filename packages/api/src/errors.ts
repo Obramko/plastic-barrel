@@ -93,6 +93,7 @@ export const ERROR_CODES = [
   'unknown_power_source',
   // Schedules
   'exception_not_found',
+  'break_ends_before_start',
   // Print blocks
   'block_not_found',
   'unknown_block_target',

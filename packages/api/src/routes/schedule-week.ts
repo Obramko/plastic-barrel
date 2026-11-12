@@ -14,7 +14,7 @@ import { fail } from '../errors.ts';
 import { presenceAt, WORKED_WITHIN_MS } from '../presence.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
-import { ExceptionSchema, isRealDate, LocalDate, Stretch } from './schedules.ts';
+import { Breaks, ExceptionSchema, isRealDate, LocalDate, Stretch } from './schedules.ts';
 
 /** How far ahead a person's exceptions are counted. */
 const UPCOMING_DAYS = 366;
@@ -36,11 +36,13 @@ const WeekSchema = Type.Object({
   from: LocalDate,
   to: Type.String({ description: 'The last local date of the week, "YYYY-MM-DD".' }),
   hours: Type.Array(Stretch, { description: 'The location’s staffed hours.' }),
+  hoursBreaks: Breaks,
   people: Type.Array(
     Type.Object({
       userId: Type.String({ format: 'uuid' }),
       username: Type.String(),
       weekly: Type.Array(Stretch),
+      breaks: Breaks,
       upcomingExceptions: Type.Integer({
         minimum: 0,
         description: 'How many of their exceptions fall on today or later.',
@@ -84,7 +86,7 @@ export function scheduleWeekRoutes(
         tags: ['schedules'],
         description:
           'A week of a location from the local date `from` (seven days), for the schedules page: ' +
-          'the staffed hours, every person who works there with their weekly schedule, the ' +
+          'the staffed hours, every person who works there with their weekly schedule and breaks, the ' +
           'exceptions on those dates and the presence that results.',
         querystring: Type.Object({ locationId: Type.String({ format: 'uuid' }), from: LocalDate }),
         response: { 200: WeekSchema, 400: ErrorBody, 404: ErrorBody },
@@ -105,7 +107,7 @@ export function scheduleWeekRoutes(
       const today = localDate(now, zone);
       const [ids, hours, exceptions, upcoming] = await Promise.all([
         deps.schedules.peopleAt(locationId, new Date(now.getTime() - WORKED_WITHIN_MS)),
-        deps.schedules.locationHours(locationId),
+        deps.schedules.locationWeek(locationId),
         deps.schedules.exceptions(locationId, from, to),
         deps.schedules.exceptions(locationId, today, addDays(today, UPCOMING_DAYS)),
       ]);
@@ -116,7 +118,7 @@ export function scheduleWeekRoutes(
         users.map(async (user) => ({
           userId: user.id,
           username: user.username,
-          weekly: await deps.schedules.personSchedule(user.id, locationId),
+          ...(await deps.schedules.personWeek(user.id, locationId)),
           upcomingExceptions: upcoming.filter((row) => row.userId === user.id).length,
         })),
       );
@@ -128,7 +130,8 @@ export function scheduleWeekRoutes(
         timeZone: zone,
         from,
         to,
-        hours,
+        hours: hours.weekly,
+        hoursBreaks: hours.breaks,
         people,
         exceptions: exceptions.map((row) => ({ ...row, locationId })),
         presence: await presenceAt(deps, location, start, end),

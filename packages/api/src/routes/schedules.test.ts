@@ -54,14 +54,14 @@ const call = (
 describe('person schedules', () => {
   it('round-trips the own schedule of someone who can operate printers', async () => {
     const url = `/api/schedules/me/${farmId}`;
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [] });
+    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
     const put = await call('PUT', tiger, url, { weekly });
     expect(put.statusCode).toBe(200);
-    expect(put.json()).toEqual({ weekly });
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly });
-    expect(await t.schedules.personSchedule(tigerId, farmId)).toEqual(weekly);
+    expect(put.json()).toEqual({ weekly, breaks: [] });
+    expect((await call('GET', tiger, url)).json()).toEqual({ weekly, breaks: [] });
+    expect((await t.schedules.personWeek(tigerId, farmId)).weekly).toEqual(weekly);
     await call('PUT', tiger, url, { weekly: [] });
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [] });
+    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
   });
 
   it('refuses the own schedule without printers.operate', async () => {
@@ -85,13 +85,56 @@ describe('person schedules', () => {
     ).toBe(400);
   });
 
+  it('keeps the breaks of a week, and keeps them when a body leaves them out', async () => {
+    const url = `/api/schedules/me/${farmId}`;
+    const breaks = [{ days: [1, 3], from: '12:40', to: '13:40' }];
+    const put = await call('PUT', tiger, url, { weekly, breaks });
+    expect(put.statusCode).toBe(200);
+    expect(put.json()).toEqual({ weekly, breaks });
+    const without = await call('PUT', tiger, url, { weekly });
+    expect(without.json()).toEqual({ weekly, breaks });
+    expect((await call('GET', tiger, url)).json()).toEqual({ weekly, breaks });
+    await call('PUT', tiger, url, { weekly: [], breaks: [] });
+    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
+  });
+
+  it('refuses a break that does not end after it starts, or names no day', async () => {
+    const url = `/api/schedules/me/${farmId}`;
+    const late = await call('PUT', tiger, url, {
+      weekly,
+      breaks: [{ days: [1], from: '13:40', to: '12:40' }],
+    });
+    expect(late.statusCode).toBe(400);
+    expect(late.json().code).toBe('break_ends_before_start');
+    expect(
+      (
+        await call('PUT', tiger, url, {
+          weekly,
+          breaks: [{ days: [], from: '12:00', to: '13:00' }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call('PUT', tiger, url, {
+          weekly,
+          breaks: [{ days: [8], from: '12:00', to: '13:00' }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
+  });
+
   it("another person's schedule needs presence.manage", async () => {
     const url = `/api/schedules/users/${tigerId}/${farmId}`;
     expect((await call('PUT', tiger, url, { weekly })).statusCode).toBe(403);
     expect((await call('GET', tiger, url)).statusCode).toBe(403);
     expect((await call('PUT', admin, url, { weekly })).statusCode).toBe(200);
-    expect((await call('GET', admin, url)).json()).toEqual({ weekly });
-    expect((await call('GET', tiger, `/api/schedules/me/${farmId}`)).json()).toEqual({ weekly });
+    expect((await call('GET', admin, url)).json()).toEqual({ weekly, breaks: [] });
+    expect((await call('GET', tiger, `/api/schedules/me/${farmId}`)).json()).toEqual({
+      weekly,
+      breaks: [],
+    });
     expect(
       (await call('PUT', admin, `/api/schedules/users/${unknown}/${farmId}`, { weekly })).json()
         .code,
@@ -108,12 +151,15 @@ describe('staffed hours', () => {
     expect((await call('GET', stray, url)).statusCode).toBe(403);
     const put = await call('PUT', admin, url, { weekly });
     expect(put.statusCode).toBe(200);
-    expect(put.json()).toEqual({ weekly });
-    expect((await call('GET', admin, url)).json()).toEqual({ weekly });
+    expect(put.json()).toEqual({ weekly, breaks: [] });
+    expect((await call('GET', admin, url)).json()).toEqual({ weekly, breaks: [] });
     expect(
       (await call('PUT', admin, `/api/locations/${unknown}/hours`, { weekly })).json().code,
     ).toBe('location_not_found');
-    await call('PUT', admin, url, { weekly: [] });
+    const breaks = [{ days: [1], from: '12:00', to: '13:00' }];
+    expect((await call('PUT', admin, url, { weekly, breaks })).json()).toEqual({ weekly, breaks });
+    expect((await call('PUT', tiger, url, { weekly, breaks })).statusCode).toBe(403);
+    await call('PUT', admin, url, { weekly: [], breaks: [] });
   });
 });
 
@@ -296,11 +342,13 @@ describe('the week of a location', () => {
       to: '2026-11-01',
       timeZone: 'UTC',
       hours: [{ day: 1, from: '08:00', to: '18:00' }],
+      hoursBreaks: [],
     });
     expect(body.people).toContainEqual({
       userId: tigerId,
       username: 'tiger',
       weekly,
+      breaks: [],
       upcomingExceptions: 2,
     });
     expect(body.exceptions.map((e: { date: string }) => e.date)).toEqual(['2026-10-28']);
@@ -315,6 +363,29 @@ describe('the week of a location', () => {
       },
     ]);
     expect(body.presence.some((p: { userId: string | null }) => p.userId === null)).toBe(true);
+  });
+
+  it('cuts the weekly breaks out of the presence', async () => {
+    await call('PUT', admin, `/api/schedules/users/${tigerId}/${farmId}`, {
+      weekly,
+      breaks: [{ days: [1], from: '12:40', to: '13:40' }],
+    });
+    const body = (await call('GET', admin, url())).json();
+    expect(body.people).toContainEqual(
+      expect.objectContaining({
+        userId: tigerId,
+        breaks: [{ days: [1], from: '12:40', to: '13:40' }],
+      }),
+    );
+    const tigers = body.presence.filter((p: { userId: string | null }) => p.userId === tigerId);
+    expect(tigers.map((p: { from: string; to: string }) => [p.from, p.to])).toEqual([
+      ['2026-10-26T09:00:00.000Z', '2026-10-26T12:40:00.000Z'],
+      ['2026-10-26T13:40:00.000Z', '2026-10-26T17:00:00.000Z'],
+    ]);
+    await call('PUT', admin, `/api/schedules/users/${tigerId}/${farmId}`, {
+      weekly,
+      breaks: [],
+    });
   });
 
   it('needs presence.manage and a calendar date', async () => {

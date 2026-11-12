@@ -11,6 +11,12 @@ export type PowerSourceView =
 /** A weekly stretch: an ISO weekday and two local times; `to` at or before `from` ends the next day. */
 export type WeeklyStretch =
   paths['/api/locations/{id}/hours']['get']['responses'][200]['content']['application/json']['weekly'][number];
+/** A break that repeats every week, such as lunch: ISO weekdays and two local times on one day. */
+export type WeeklyBreak =
+  paths['/api/locations/{id}/hours']['get']['responses'][200]['content']['application/json']['breaks'][number];
+/** A week: its stretches and the breaks inside them. */
+export type WeekSchedule =
+  paths['/api/locations/{id}/hours']['get']['responses'][200]['content']['application/json'];
 /** A date exception of a person or of a location's staffed hours. */
 export type ScheduleException =
   paths['/api/schedules/exceptions']['get']['responses'][200]['content']['application/json'][number];
@@ -52,7 +58,7 @@ export function hoursQuery(api: Api, locationId: string) {
         params: { path: { id: locationId } },
       });
       if (data === undefined) throw new ApiError('GET /api/locations/:id/hours', response.status);
-      return data.weekly;
+      return data;
     },
   });
 }

@@ -672,12 +672,14 @@ export interface PersonSchedulesTable {
   user_id: string;
   location_id: string;
   weekly: Json;
+  breaks: JsonWithDefault;
   updated_at: Date;
 }
 
 export interface LocationHoursTable {
   location_id: string;
   weekly: Json;
+  breaks: JsonWithDefault;
   updated_at: Date;
 }
 

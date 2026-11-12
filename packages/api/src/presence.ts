@@ -1,6 +1,5 @@
 import {
   addDays,
-  applyPresenceChange,
   type Clock,
   callSafely,
   effectiveSettings,
@@ -70,7 +69,7 @@ export async function presenceAt(
   const people = await Promise.all(
     users.map(async (user) => ({
       userId: user.id,
-      weekly: await deps.schedules.personSchedule(user.id, location.id),
+      ...(await deps.schedules.personWeek(user.id, location.id)),
       mayOperate: user.permissions.includes('printers.operate'),
     })),
   );
@@ -82,12 +81,13 @@ export async function presenceAt(
     addDays(localDate(wideFrom, zone), -1),
     addDays(localDate(wideTo, zone), 1),
   );
-  const dropInS = farm.dropInMin * 60;
-  let presence = presenceFor(
+  const hours = await deps.schedules.locationWeek(location.id);
+  const presence = presenceFor(
     {
       locationId: location.id,
       zone,
-      hours: await deps.schedules.locationHours(location.id),
+      hours: hours.weekly,
+      hoursBreaks: hours.breaks,
       people,
       exceptions: exceptions.map((e) => ({
         userId: e.userId,
@@ -96,18 +96,13 @@ export async function presenceAt(
         ...(e.from === null ? {} : { from: e.from }),
         ...(e.to === null ? {} : { to: e.to }),
       })),
-      changes: [],
-      dropInS,
+      changes: await deps.schedules.changes(location.id, since),
+      dropInS: farm.dropInMin * 60,
     },
     wideFrom,
     wideTo,
     now,
   );
-  const silenced = new Set(people.filter((p) => !p.mayOperate).map((p) => p.userId));
-  for (const change of await deps.schedules.changes(location.id, since)) {
-    if (change.userId !== null && silenced.has(change.userId)) continue;
-    presence = applyPresenceChange(presence, change, change.saidAt, dropInS);
-  }
   const names = new Map(users.map((user) => [user.id, user.username]));
   return presence
     .filter((p) => p.to > from && p.from < to)

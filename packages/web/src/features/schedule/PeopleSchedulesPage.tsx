@@ -8,7 +8,7 @@ import { ToggleButton } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { zonedInstant } from '../../app/dates.ts';
-import { locationsQuery, type WeeklyStretch } from '../../app/locations.ts';
+import { locationsQuery, type WeeklyBreak, type WeeklyStretch } from '../../app/locations.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
@@ -19,6 +19,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { PermissionRefusal } from '../access/RequireView.tsx';
+import { BreaksEditor } from './BreaksEditor.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
 import { ISO_DAYS, useWeekSummary, WeeklyEditor } from './WeeklyEditor.tsx';
 import { HourScale, Lane, TrackDay, type TrackPiece } from './WeekTracks.tsx';
@@ -75,10 +76,12 @@ function PersonDialog({
   const api = useApi();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<WeeklyStretch[] | null>(null);
+  const [breaksDraft, setBreaks] = useState<WeeklyBreak[] | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = person?.username ?? '';
   const weekly = draft ?? person?.weekly ?? [];
+  const breaks = breaksDraft ?? person?.breaks ?? [];
 
   async function save() {
     if (person === null) return;
@@ -86,7 +89,7 @@ function PersonDialog({
     try {
       const { data, error: refused } = await api.PUT('/api/schedules/users/{userId}/{locationId}', {
         params: { path: { userId: person.userId, locationId } },
-        body: { weekly },
+        body: { weekly, breaks },
       });
       if (data === undefined) {
         setError(errorMessage(refused) ?? t`The server did not take the week.`);
@@ -95,6 +98,7 @@ function PersonDialog({
       await queryClient.invalidateQueries({ queryKey: ['schedules', 'week'] });
       void queryClient.invalidateQueries({ queryKey: VISIT_FORECAST_KEY });
       setDraft(null);
+      setBreaks(null);
       onClose();
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);
@@ -111,15 +115,29 @@ function PersonDialog({
       onOpenChange={(open) => {
         if (!open) {
           setDraft(null);
+          setBreaks(null);
           onClose();
         }
       }}
     >
       <div className="flex flex-col gap-4">
         <WeeklyEditor label={t`${name}’s week`} value={weekly} onChange={setDraft} />
+        <BreaksEditor
+          label={t`${name}’s week`}
+          value={breaks}
+          onChange={setBreaks}
+          weekly={weekly}
+        />
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex justify-end gap-2">
-          <Button variant="quiet" onPress={onClose}>
+          <Button
+            variant="quiet"
+            onPress={() => {
+              setDraft(null);
+              setBreaks(null);
+              onClose();
+            }}
+          >
             <Trans>Cancel</Trans>
           </Button>
           <Button variant="brass" isPending={pending} onPress={() => void save()}>
@@ -478,7 +496,7 @@ export function PeopleSchedulesPage() {
                       {person.weekly.length === 0 ? (
                         <Trans>No weekly hours</Trans>
                       ) : (
-                        summary(person.weekly)
+                        summary(person.weekly, person.breaks)
                       )}
                     </span>
                     <span className="hidden text-meta text-muted desk:inline">

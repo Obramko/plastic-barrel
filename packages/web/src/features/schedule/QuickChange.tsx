@@ -1,4 +1,13 @@
-import { Add, Calendar, Checkmark, ChevronDown, Logout, Roadmap, Time } from '@carbon/icons-react';
+import {
+  Add,
+  Cafe,
+  Calendar,
+  Checkmark,
+  ChevronDown,
+  Logout,
+  Roadmap,
+  Time,
+} from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -20,7 +29,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
 
-type Dialog = 'stay' | 'dropin' | null;
+type Dialog = 'stay' | 'break' | 'dropin' | null;
 type Change =
   | { kind: 'stay_until'; until: string }
   | { kind: 'leave_at'; at: string }
@@ -43,8 +52,9 @@ export interface QuickChangeProps {
 }
 
 /**
- * Quick changes of your own presence (plan Task 2.6): leaving now, staying until a time, not coming
- * tomorrow, dropping by for a while, and a link to your schedule. On a computer they are buttons
+ * Quick changes of your own presence (plan Task 2.6): leaving now, a break until a time (`not_coming`
+ * from now, scheduler spec 4.2), staying until a time, not coming tomorrow, dropping by for a while,
+ * and a link to your schedule. On a computer they are buttons
  * beside "I'm going"; on a phone one "Presence" menu. Each one is said at once and the forecast
  * follows.
  */
@@ -114,6 +124,7 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
 
   const items = [
     { id: 'leave', label: t`Leaving now`, icon: Logout, act: leave },
+    { id: 'break', label: t`Break until…`, icon: Cafe, act: () => setDialog('break') },
     { id: 'stay', label: t`Staying until…`, icon: Time, act: () => setDialog('stay') },
     { id: 'tomorrow', label: t`Not coming tomorrow`, icon: Calendar, act: tomorrow },
     { id: 'dropin', label: t`Dropping by…`, icon: Add, act: () => setDialog('dropin') },
@@ -187,7 +198,28 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
         </p>
       )}
       {problem !== null && <Alert tone="error">{problem}</Alert>}
-      <StayDialog
+      <TimeDialog
+        title={t`Break until`}
+        explanation={t`You are away until then: no visit reminders, and prints are planned to finish before or after the break.`}
+        field={t`Back at`}
+        isOpen={dialog === 'break'}
+        onClose={() => setDialog(null)}
+        onSay={(time) => {
+          const day = time > clock(now, zone) ? today : addDays(today, 1);
+          return say(
+            {
+              kind: 'not_coming',
+              from: now.toISOString(),
+              to: zonedInstant(day, time, zone).toISOString(),
+            },
+            t`You are on a break until ${time}.`,
+          );
+        }}
+      />
+      <TimeDialog
+        title={t`Staying until`}
+        explanation={t`Say until when you stay; the visits and reminders follow it.`}
+        field={t`Until`}
         isOpen={dialog === 'stay'}
         onClose={() => setDialog(null)}
         onSay={(time) => {
@@ -219,11 +251,18 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
   );
 }
 
-function StayDialog({
+/** A dialog that asks for one time of day, such as when a stay or a break ends. */
+function TimeDialog({
+  title,
+  explanation,
+  field,
   isOpen,
   onClose,
   onSay,
 }: {
+  title: string;
+  explanation: string;
+  field: string;
   isOpen: boolean;
   onClose: () => void;
   onSay: (time: string) => Promise<boolean>;
@@ -232,7 +271,7 @@ function StayDialog({
   const [time, setTime] = useState('');
   const [pending, setPending] = useState(false);
   return (
-    <Modal title={t`Staying until`} isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Modal title={title} isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -244,11 +283,9 @@ function StayDialog({
           });
         }}
       >
-        <p className="m-0 text-muted">
-          <Trans>Say until when you stay; the visits and reminders follow it.</Trans>
-        </p>
+        <p className="m-0 text-muted">{explanation}</p>
         <ClockTimeField
-          label={t`Until`}
+          label={field}
           isRequired
           autoFocus
           value={time}

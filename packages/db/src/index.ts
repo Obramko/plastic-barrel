@@ -211,6 +211,7 @@ export {
   type ScheduleException,
   type ScheduleExceptionInput,
   ScheduleRepository,
+  type WeekSchedule,
 } from './schedules.ts';
 export { decryptSecret, encryptSecret, secretKeyFromEnv } from './secrets.ts';
 export {

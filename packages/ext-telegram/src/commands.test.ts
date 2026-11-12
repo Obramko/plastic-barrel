@@ -22,7 +22,7 @@ describe('setChatMenus', () => {
       { log: () => {} },
     );
     expect(calls).toEqual([
-      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 9 },
+      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 10 },
       { chat: { type: 'chat', chat_id: -7 }, status: 'Printer states', count: 4 },
     ]);
   });
@@ -55,6 +55,7 @@ describe('commandMenu', () => {
     expect(commandMenu('en', 'private').map((entry) => entry.command)).toEqual([
       'status',
       'leaving',
+      'break',
       'staying',
       'coming',
       'dropby',

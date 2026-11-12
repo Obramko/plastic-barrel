@@ -211,6 +211,7 @@ erDiagram
     uuid location_id PK,FK
     jsonb weekly
     timestamptz updated_at
+    jsonb breaks
   }
   locations {
     uuid id PK
@@ -313,6 +314,7 @@ erDiagram
     uuid location_id PK,FK
     jsonb weekly
     timestamptz updated_at
+    jsonb breaks
   }
   places {
     uuid id PK
@@ -1257,6 +1259,7 @@ A location's staffed hours (scheduler spec 4.1a): when someone is there, without
 | `location_id` | `uuid` | no |  | The location. |
 | `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches in the same shape as person_schedules.weekly. |
 | `updated_at` | `timestamp with time zone` | no |  | When the hours were last set. |
+| `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
 
 - Primary key: `location_id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
@@ -1477,6 +1480,7 @@ A person's weekly schedule at one location (scheduler spec 4.1): the stretches t
 | `location_id` | `uuid` | no |  | The location the schedule is for. |
 | `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches, each with day (ISO weekday, 1 is Monday), from and to (local "HH:MM"; a to at or before from ends the next day). |
 | `updated_at` | `timestamp with time zone` | no |  | When the schedule was last set. |
+| `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
 
 - Primary key: `user_id`, `location_id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)

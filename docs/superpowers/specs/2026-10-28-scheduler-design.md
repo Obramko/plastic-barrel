@@ -133,6 +133,16 @@ location with no staffed hours, no schedules and no announced changes has an unk
 no visits, and its reminders go to the group chats only (4.9). Staffed hours count as busy presence
 (17.4): someone is there, but may have no time to clear.
 
+{4.1b} A weekly schedule, a person's or the staffed hours', can hold breaks: pauses that repeat every
+week, such as lunch from 12:40 to 13:40 on weekdays. A break has local hours within one day and the
+weekdays it falls on, and it cuts the weekly stretches on those days. A `present` exception keeps its
+hours whole, so a day added by hand has no lunch break. An announced change wins over a break: "I come
+12:00 to 14:00" covers the lunch hour that day. A break is a pause inside a shift, not its end. "I'm
+leaving" said before lunch ends the whole day, afternoon included, and "I'll stay until 20:00" said in
+the morning moves the end of the day and keeps the break. During a break the person is away, as with
+`not_coming`: no visit reminder goes to them, and the planner treats the break like any other gap
+between stretches (4.4).
+
 {4.2} A change is about one person's presence:
 
 | Said | Change | Effect on presence |
@@ -140,13 +150,15 @@ no visits, and its reminders go to the group chats only (4.9). Staffed hours cou
 | "Today I'll stay until 23:00" | `stay_until` 23:00 | the stretch they are in now ends at 23:00; said while away, a new stretch starts now |
 | "I'm leaving at 18:00 instead of 20:00" | `leave_at` 18:00 | the stretch that contains 18:00 ends then; at the current time it means "leaving now" |
 | "I won't come tomorrow morning" | `not_coming` 00:00 to 12:00 | that span is cut out of their stretches, splitting one if needed |
+| "Lunch, back at 14:00" | `not_coming` from now to 14:00 | a one-off break: that span is cut out like any `not_coming` |
 | "Tomorrow I'll be here 10 to 20" | `coming` 10:00 to 20:00 | a new stretch |
 | "I'll drop by at 20:00 and 22:00" | two `coming` | two short stretches, `dropInMin` each (20 minutes by default) unless the person says otherwise |
 
 Everyone changes their own presence. The permission `presence.manage`, held only by admins by default,
 lets a person change anyone's. "Nobody tomorrow" for a whole location is `not_coming` for everyone who
 works there and for the location's staffed hours (4.1a), and needs that permission (SQ18). Every way of
-saying "I'll drop by" should ask for how long. Parsing such phrases from free text stays as in spec 4.3.11.
+saying "I'll drop by" should ask for how long. The web app says a one-off break with "Break until…" and the bots
+with `/break 14:00`; both send `not_coming` from the moment it is said. Parsing such phrases from free text stays as in spec 4.3.11.
 
 {4.3} Visits come from the union of everyone's presence. Stretches that overlap or touch merge first into
 windows, so two people on site at 14:00 share one window. A visit exists only when something is ready: a
