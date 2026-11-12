@@ -18,6 +18,7 @@ import { useDuration } from '../files/describe.tsx';
 import { PartThumb } from '../production/bits.tsx';
 import { ORDERS_KEY, partsQuery, STOCK_KEY } from '../production/queries.ts';
 import { AllocationLines } from './AllocationLines.tsx';
+import { PrintTimeSource } from './PrintTimeSource.tsx';
 import {
   type AllocationLine,
   type BindBody,
@@ -72,10 +73,24 @@ function PlateRow({
   const number = version?.number ?? 0;
   const parts = partsText(version?.parts ?? []);
   const name = plate.name;
+  const seconds = version === undefined ? null : (version.historyS ?? version.durationS);
+  // The row is a radio, so the mark of where the time comes from is no button of its own.
   const meta =
-    version?.durationS == null
-      ? t`version ${number}, ${parts}`
-      : t`version ${number}, ${parts}, ${duration(version.durationS)}`;
+    version === undefined || seconds === null ? (
+      t`version ${number}, ${parts}`
+    ) : (
+      <Trans>
+        version {number}, {parts},{' '}
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          {duration(seconds)}
+          <PrintTimeSource
+            fromHistory={version.historyS !== null}
+            slicerS={version.durationS}
+            interactive={false}
+          />
+        </span>
+      </Trans>
+    );
   return (
     <div
       className={`flex flex-col rounded-surface border desk:flex-row desk:items-center ${chosen ? 'border-brass/70 bg-brass-tint' : 'border-rule'}`}

@@ -21,4 +21,12 @@ describe('SystemStateRepository', () => {
     await system.markStopped();
     expect(await system.markRunning()).toBe(false);
   });
+
+  it('remembers per printer that its print times were read back from its history', async () => {
+    expect(await system.printTimesBackfilled('luna')).toBe(false);
+    await system.markPrintTimesBackfilled('luna');
+    await system.markPrintTimesBackfilled('luna');
+    expect(await system.printTimesBackfilled('luna')).toBe(true);
+    expect(await system.printTimesBackfilled('mittens')).toBe(false);
+  });
 });

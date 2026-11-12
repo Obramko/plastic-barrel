@@ -41,6 +41,8 @@ describe('the scheduler’s catalog route', () => {
       'Laser mice',
       'Wand handles x4',
     ]);
+    // No print has finished, so every plate plans with the slicer's time.
+    expect(body.plates.map((p: { historyS: unknown }) => p.historyS)).toEqual([null, null, null]);
     expect(body.orders).toEqual([
       expect.objectContaining({
         name: 'Cat wands',

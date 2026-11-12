@@ -8,6 +8,7 @@ const job = (extra: Record<string, unknown> = {}) => ({
   status: 'completed',
   start_time: 1_000.5,
   end_time: 1_600.25,
+  print_duration: 540.4,
   ...extra,
 });
 
@@ -19,7 +20,14 @@ describe('historyJobFrom', () => {
       status: 'completed',
       startedAt: new Date(1_000_500),
       endedAt: new Date(1_600_250),
+      printDurationS: 540,
     });
+  });
+
+  it('leaves the print time empty when the entry has none', () => {
+    expect(historyJobFrom(job({ print_duration: undefined }))?.printDurationS).toBeNull();
+    expect(historyJobFrom(job({ print_duration: 'long' }))?.printDurationS).toBeNull();
+    expect(historyJobFrom(job({ print_duration: -3 }))?.printDurationS).toBeNull();
   });
 
   it('reads a status it does not know as unknown', () => {

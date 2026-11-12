@@ -4,6 +4,13 @@ export type PlateTab = 'need' | 'products' | 'parts' | 'all';
 export type PlateSort = 'visit' | 'longest' | 'quickest' | 'covers' | 'name';
 type Need = PrinterPlates['needs'][number];
 
+/** The print time the farm counts with for a plate: from its finished prints, else the slicer's. */
+export function choicePrintS(
+  choice: Partial<Pick<PlateChoice, 'durationS' | 'historyS'>>,
+): number | null {
+  return choice.historyS ?? choice.durationS ?? null;
+}
+
 /** The print dialog's filters; an empty id takes everything. */
 export interface Filters {
   customerId: string;
@@ -48,7 +55,7 @@ export function sortChoices(
   sort: PlateSort,
   need: Need | null = null,
 ): PlateChoice[] {
-  const duration = (choice: PlateChoice) => choice.durationS ?? 0;
+  const duration = (choice: PlateChoice) => choicePrintS(choice) ?? 0;
   const orders: Record<PlateSort, (a: PlateChoice, b: PlateChoice) => number> = {
     visit: (a, b) =>
       (a.fit?.waitS ?? Number.POSITIVE_INFINITY) - (b.fit?.waitS ?? Number.POSITIVE_INFINITY) ||

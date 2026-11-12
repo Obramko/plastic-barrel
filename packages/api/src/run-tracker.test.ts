@@ -159,6 +159,43 @@ describe('the run tracker', () => {
     expect(await t.runs.get(id)).toMatchObject({ outcome: 'complete', reason: null });
   });
 
+  it('a run that completes keeps how long it printed, pauses left out', async () => {
+    const id = await runPrinting();
+    sim.setStatus({ print_stats: { print_duration: 7810 } });
+    await until('the time', () => t.farm.view(luna)?.snapshot.job.printDurationS === 7810);
+    sim.finishPrint('complete');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    expect((await t.runs.get(id))?.printedS).toBe(7810);
+  });
+
+  it('a cancelled run keeps no print time', async () => {
+    const id = await runPrinting();
+    sim.setStatus({ print_stats: { print_duration: 1200 } });
+    await until('the time', () => t.farm.view(luna)?.snapshot.job.printDurationS === 1200);
+    sim.finishPrint('cancelled');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    expect((await t.runs.get(id))?.printedS).toBeNull();
+  });
+
+  it("the print's end counts with its version's time from history while the run is open", async () => {
+    const at = t.clock.now();
+    await t.runs.create(
+      newRun({ state: 'printing', ended: { outcome: 'complete', at, printedS: 5400 } }),
+    );
+    const historyS = (await t.plates.version(versionId))?.historyS ?? null;
+    expect(historyS).not.toBeNull();
+    const id = await runPrinting();
+    sim.setStatus({ print_stats: { print_duration: 600 } });
+    await until(
+      'the end from history',
+      () => t.farm.view(luna)?.remainingS === (historyS ?? 0) - 600,
+    );
+    expect(t.farm.view(luna)?.historyTotalS).toBe(historyS);
+    sim.finishPrint('complete');
+    await until('the end', async () => (await stateOf(id)) === 'ended');
+    await until('history dropped', () => t.farm.view(luna)?.historyTotalS === null);
+  });
+
   it('raises run_changed as a run moves', async () => {
     const heard: string[] = [];
     t.hooks.runChanged.tapPromise('tracker-test', async ({ runId }) => {

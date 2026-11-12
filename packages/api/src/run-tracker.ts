@@ -20,6 +20,7 @@ import {
   type RunDetails,
   type RunOutcome,
   type RunState,
+  type RunStep,
   runFilaments,
   settlement,
 } from '@plastic-barrel/core';
@@ -86,6 +87,17 @@ function runSignals(view: PrinterView): string {
 }
 
 /**
+ * How long a print that ended complete printed, as its job says (Moonraker's `print_duration`,
+ * pauses left out); nothing for any other end. `followJob` ends a run complete only on its own job.
+ */
+function printedOf(step: RunStep, job: JobSnapshot): { printedS?: number } {
+  if (step.state !== 'ended' || step.outcome !== 'complete' || job.printDurationS === null) {
+    return {};
+  }
+  return { printedS: Math.round(job.printDurationS) };
+}
+
+/**
  * Follows open runs on their printers and settles ended ones when a plate is cleared (M2b spec 4,
  * plan R13). Work on one printer runs one step at a time, in the order it came.
  */
@@ -109,6 +121,8 @@ export class RunTracker {
   readonly #failedAt = new Map<string, { since: Date; last: Date }>();
   /** The job a printer still shows after its run was closed from the history; it is no new print. */
   readonly #ignored = new Map<string, string>();
+  /** The open run of each printer whose print time from history the farm was told. */
+  readonly #printTimeRuns = new Map<string, string>();
   #stopped = false;
 
   constructor(deps: RunTrackerDeps) {
@@ -224,6 +238,7 @@ export class RunTracker {
     if (view === null) return;
     if (run === null) {
       this.#activeSpools.delete(printerId);
+      await this.#notePrintTime(printerId, null);
       await this.#adopt(view);
       return;
     }
@@ -241,7 +256,10 @@ export class RunTracker {
     // The list is kept before the run ends, so whoever hears of the end finds it.
     if (step?.state === 'ended') await this.#storeExcluded(run, job, true);
     if (step !== null) {
-      const moved = await runs.setState(run.id, step.state, clock.now(), step);
+      const moved = await runs.setState(run.id, step.state, clock.now(), {
+        ...step,
+        ...printedOf(step, job),
+      });
       if (moved === null) return;
       current = moved;
       await this.#raise(run.id, printerId);
@@ -252,9 +270,28 @@ export class RunTracker {
     const pauseCause = job.pauseCause ?? farm.pauseCause(printerId);
     current = await this.#stepChange(current, { ...job, pauseCause }, entered);
     if (current.state !== 'ended') await this.#storeExcluded(current, job, false);
+    await this.#notePrintTime(printerId, current.state === 'ended' ? null : current);
     if (current.state !== 'printing') return;
     await this.#recordSpool(current, view);
     await this.#readJobId(current, printerId);
+  }
+
+  /**
+   * Tells the farm the print time from history of the version the printer's open run prints, so the
+   * time left of the print counts with it (spec 4.2.4); null without an open run. The version is read
+   * once per run.
+   */
+  async #notePrintTime(printerId: string, run: PrintRun | null): Promise<void> {
+    const { farm, plates } = this.#deps;
+    if (run === null) {
+      if (!this.#printTimeRuns.delete(printerId)) return;
+      await farm.notePrintTime(printerId, null);
+      return;
+    }
+    if (this.#printTimeRuns.get(printerId) === run.id) return;
+    this.#printTimeRuns.set(printerId, run.id);
+    const version = run.versionId === null ? null : await plates.version(run.versionId);
+    await farm.notePrintTime(printerId, version?.historyS ?? null);
   }
 
   /**
@@ -326,7 +363,7 @@ export class RunTracker {
       state: 'printing' | 'paused';
       at: Date;
       jobId?: string;
-      ended?: { outcome: RunOutcome; reason?: string; at: Date };
+      ended?: { outcome: RunOutcome; reason?: string; at: Date; printedS?: number };
     },
     heard: string | null = null,
   ): Promise<PrintRun | null> {
@@ -366,13 +403,13 @@ export class RunTracker {
 
   /**
    * Ends an open run with what the printer's history says of its job: at the job's end, with its
-   * outcome, its job id kept. `live` is the printer when the job is the one it shows now: the objects
+   * outcome and how long it printed, its job id kept. `live` is the printer when the job is the one it shows now: the objects
    * it skipped are then read and kept, as when the end is seen. `listRead` says whether they were.
    * A run that has ended meanwhile answers null.
    */
   async endFromHistory(
     run: PrintRun,
-    end: { outcome: RunOutcome; reason?: string; at: Date; jobId: string },
+    end: { outcome: RunOutcome; reason?: string; at: Date; jobId: string; printedS?: number },
     live: PrinterView | null,
   ): Promise<{ run: PrintRun; listRead: boolean } | null> {
     const { runs } = this.#deps;
@@ -381,6 +418,7 @@ export class RunTracker {
     const ended = await runs.setState(run.id, 'ended', end.at, {
       outcome: end.outcome,
       ...(end.reason === undefined ? {} : { reason: end.reason }),
+      ...(end.printedS === undefined ? {} : { printedS: end.printedS }),
     });
     if (ended === null) return null;
     await this.#raise(run.id, run.printerId);

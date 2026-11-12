@@ -363,8 +363,10 @@ inverter or generator.
 follow. A start that was sent is never rolled back silently. If its outcome is unclear, the printer
 stays held until reconciliation (4.7) or a person resolves it.
 
-{4.2.4} Printing. The manager tracks progress and ETA. The ETA starts from the slicer estimate and is
-corrected per printer from its history. Objects excluded with `exclude_object` count as rejects of their
+{4.2.4} Printing. The manager tracks progress and ETA. The ETA starts from the print's whole time and
+moves to the extrapolation from progress as the print goes on. The whole time is the real print time
+of the run's plate version, the median of its last five complete prints (scheduler spec 17.7), and
+the slicer's estimate when the version has none or the print is of no known version. Objects excluded with `exclude_object` count as rejects of their
 mapped parts.
 
 {4.2.5} End. A finished, cancelled or failed print moves the printer to awaiting clear, and nothing

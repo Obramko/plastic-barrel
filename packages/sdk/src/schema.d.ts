@@ -1802,7 +1802,10 @@ export interface paths {
                                         number: number;
                                         /** Format: date-time */
                                         createdAt: string;
+                                        /** @description The print time the slicer gives, in seconds; null when unknown. */
                                         durationS: number | null;
+                                        /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                                        historyS: number | null;
                                         bedTempC: number | null;
                                         /** @description How many of each part one print gives, by part id. */
                                         yields: {
@@ -2028,7 +2031,10 @@ export interface paths {
                                     number: number;
                                     /** Format: date-time */
                                     createdAt: string;
+                                    /** @description The print time the slicer gives, in seconds; null when unknown. */
                                     durationS: number | null;
+                                    /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                                    historyS: number | null;
                                     bedTempC: number | null;
                                     /** @description How many of each part one print gives, by part id. */
                                     yields: {
@@ -2466,6 +2472,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -6280,7 +6287,10 @@ export interface paths {
                                 number: number;
                                 /** Format: date-time */
                                 createdAt: string;
+                                /** @description The print time the slicer gives, in seconds; null when unknown. */
                                 durationS: number | null;
+                                /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                                historyS: number | null;
                                 bedTempC: number | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
@@ -6375,7 +6385,10 @@ export interface paths {
                                 number: number;
                                 /** Format: date-time */
                                 createdAt: string;
+                                /** @description The print time the slicer gives, in seconds; null when unknown. */
                                 durationS: number | null;
+                                /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                                historyS: number | null;
                                 bedTempC: number | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
@@ -6540,7 +6553,10 @@ export interface paths {
                                 number: number;
                                 /** Format: date-time */
                                 createdAt: string;
+                                /** @description The print time the slicer gives, in seconds; null when unknown. */
                                 durationS: number | null;
+                                /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                                historyS: number | null;
                                 bedTempC: number | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
@@ -6655,7 +6671,10 @@ export interface paths {
                                 number: number;
                                 /** Format: date-time */
                                 createdAt: string;
+                                /** @description The print time the slicer gives, in seconds; null when unknown. */
                                 durationS: number | null;
+                                /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                                historyS: number | null;
                                 bedTempC: number | null;
                                 /** @description How many of each part one print gives, by part id. */
                                 yields: {
@@ -6989,7 +7008,10 @@ export interface paths {
                                     number: number;
                                     /** Format: date-time */
                                     createdAt: string;
+                                    /** @description The print time the slicer gives, in seconds; null when unknown. */
                                     durationS: number | null;
+                                    /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                                    historyS: number | null;
                                     bedTempC: number | null;
                                     /** @description How many of each part one print gives, by part id. */
                                     yields: {
@@ -7454,7 +7476,10 @@ export interface paths {
                             number: number;
                             /** Format: date-time */
                             createdAt: string;
+                            /** @description The print time the slicer gives, in seconds; null when unknown. */
                             durationS: number | null;
+                            /** @description The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS. */
+                            historyS: number | null;
                             bedTempC: number | null;
                             /** @description How many of each part one print gives, by part id. */
                             yields: {
@@ -12105,7 +12130,10 @@ export interface paths {
                                 name: string;
                                 profileId: string;
                                 requiredTags: string[];
+                                /** @description The slicer's print time, in seconds. */
                                 durationS: number;
+                                /** @description The print time from the finished prints of the version, in seconds; null without one, and the scheduler plans with durationS. */
+                                historyS: number | null;
                                 filamentG: number;
                                 bedTempC: number;
                                 yields: {
@@ -14272,6 +14300,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -14568,6 +14597,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -26375,6 +26405,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -26604,6 +26635,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -26877,6 +26909,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -27183,6 +27216,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -27936,6 +27970,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28232,6 +28267,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28477,6 +28513,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28725,6 +28762,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -28973,6 +29011,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -29219,6 +29258,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -29477,6 +29517,7 @@ export interface paths {
                                 cameraAccess: "server" | "direct";
                                 remainingS: number | null;
                                 endsAt: string | null;
+                                historyTotalS?: number | null;
                                 waitingSince: string | null;
                                 coolingUntil: string | null;
                                 /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -29799,6 +29840,7 @@ export interface paths {
                                 cameraAccess: "server" | "direct";
                                 remainingS: number | null;
                                 endsAt: string | null;
+                                historyTotalS?: number | null;
                                 waitingSince: string | null;
                                 coolingUntil: string | null;
                                 /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -30109,6 +30151,7 @@ export interface paths {
                             cameraAccess: "server" | "direct";
                             remainingS: number | null;
                             endsAt: string | null;
+                            historyTotalS?: number | null;
                             waitingSince: string | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
@@ -30290,6 +30333,7 @@ export interface paths {
                                 versionNumber: number;
                                 thumbnailUrl: string | null;
                                 durationS: number | null;
+                                historyS?: number | null;
                                 grams: number;
                                 /** @description Whether the printer holds this version’s file. */
                                 onPrinter: boolean;
@@ -32487,6 +32531,7 @@ export interface paths {
                                     id: string;
                                     number: number;
                                     durationS: number | null;
+                                    historyS: number | null;
                                     parts: {
                                         partId: string;
                                         partName: string;

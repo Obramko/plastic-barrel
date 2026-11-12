@@ -1699,7 +1699,8 @@ Task 7.1 builds these inputs from the farm, and the screens and bots of Phase 7 
 - an order's standing flag, its stock targets per part and the "to the end of the order" button, and
   the stock and running counts that `standingCount` takes (17.2);
 - `runoutIdleMaxMin` on the levels location and order, resolved per printer and per order (17.6);
-- `historyS` from the finished runs of each plate version (17.7);
+- `historyS` from the finished runs of each plate version (17.7); done: the plate repository reads it
+  from `print_runs.printed_s`, and the catalog input passes it on;
 - explanations in the web app and the bots for `free_time`, `hassle_busy` and `spool_first`;
 - schedules proposed from history (17.8) and the switch for every printer at once (spec 4.1.12).
 

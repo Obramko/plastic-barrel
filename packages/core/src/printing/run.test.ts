@@ -40,6 +40,7 @@ function run(state: RunState, change: Partial<PrintRun> = {}): PrintRun {
     rejectsUntaken: {},
     excludedObjects: null,
     details: null,
+    printedS: null,
     reachedAt: {},
     settledAt: null,
     createdAt: new Date('2026-11-06T10:00:00Z'),
@@ -457,6 +458,13 @@ describe('estimateEndsAt', () => {
     expect(leftS(estimateEndsAt(run('preheating', { reachedAt: long }), version, times, now))).toBe(
       3720,
     );
+  });
+
+  it('counts the print time from history when the version has one', () => {
+    const printed = { durationS: 3600, historyS: 3000 };
+    expect(leftS(estimateEndsAt(run('uploading'), printed, times, now))).toBe(3720);
+    const unknown = { durationS: null, historyS: 3000 };
+    expect(leftS(estimateEndsAt(run('starting'), unknown, times, now))).toBe(3120);
   });
 
   it('a version without a print time gives an invalid Date', () => {

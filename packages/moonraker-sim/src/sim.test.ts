@@ -343,6 +343,7 @@ describe('MoonrakerSim', () => {
         status: 'klippy_shutdown',
         startedAt: at(2_000),
         endedAt: at(2_100),
+        printedS: 90,
       });
       sim.addHistoryJob({
         filename: 'Feather clip A.gcode',
@@ -359,6 +360,7 @@ describe('MoonrakerSim', () => {
           status: 'klippy_shutdown',
           start_time: 2_000,
           end_time: 2_100,
+          print_duration: 90,
         },
         {
           job_id: '000003',
@@ -366,6 +368,7 @@ describe('MoonrakerSim', () => {
           status: 'interrupted',
           start_time: 3_000,
           end_time: null,
+          print_duration: 0,
         },
       ]);
       expect((await list(client, {})).map((job) => job.job_id)).toEqual([

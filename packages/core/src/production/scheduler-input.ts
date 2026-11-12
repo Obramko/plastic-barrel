@@ -41,6 +41,7 @@ function plateFor(
     profileId: plate.printerProfileId,
     requiredTags: plate.requiredTags,
     durationS: version.durationS,
+    historyS: version.historyS ?? null,
     filamentG: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
     bedTempC: version.bedTempC,
     yields: version.yields,

@@ -1228,6 +1228,7 @@ describe('binding an external print to a plate version', () => {
     expect(feathers.versions[0].parts).toEqual([
       { partId: clip, partName: 'Feather clip D', count: 6 },
     ]);
+    expect(feathers.versions[0]).toMatchObject({ durationS: 2760, historyS: null });
     expect(body.sameFile.map((entry: { id: string }) => entry.id)).toEqual([run]);
     // The proposal is for the nearest plate's latest version, and a version asked for replaces it.
     expect(body.proposal.versionId).toBe(latest);

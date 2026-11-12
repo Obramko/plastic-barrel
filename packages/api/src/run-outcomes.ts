@@ -96,6 +96,8 @@ export interface BindPlate {
     id: string;
     number: number;
     durationS: number | null;
+    /** The print time from the version's finished prints; null without one (scheduler spec 17.7). */
+    historyS: number | null;
     parts: Array<{ partId: string; partName: string; count: number }>;
   }>;
 }
@@ -447,6 +449,7 @@ export class RunOutcomes {
             id: version.id,
             number: version.number,
             durationS: version.durationS,
+            historyS: version.historyS ?? null,
             parts: Object.entries(version.yields).map(([partId, count]) => ({
               partId,
               partName: partNames.get(partId) ?? '',

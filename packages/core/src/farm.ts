@@ -386,6 +386,8 @@ interface Entry {
   leftOnSince: Date | null;
   /** When the print of a start under way should end, until the printer reports its own estimate. */
   startEndsAt: Date | null;
+  /** The print time from history of the plate version the printer's open run prints; see `notePrintTime`. */
+  printTimeS: number | null;
   /**
    * Why and since when the manager has not seen the printer online with Klipper ready since it last
    * could; null while it can. A snapshot that `decidesSight` settles it (spec 4.1.4).
@@ -732,6 +734,21 @@ export class FarmRuntime {
     if (entry === undefined || entry.startEndsAt === endsAt) return;
     await this.#enqueue(entry, async () => {
       entry.startEndsAt = endsAt;
+      await this.#publish(entry);
+    });
+  }
+
+  /**
+   * Records the print time from history of the plate version the printer's open run prints (the
+   * median of its last finished prints), null when the run has no version, the version has no
+   * finished print or there is no open run. The time left of the print counts with it in place of
+   * the slicer's estimate in the file (spec 4.2.4).
+   */
+  async notePrintTime(id: string, printTimeS: number | null): Promise<void> {
+    const entry = this.#entries.get(id);
+    if (entry === undefined || entry.printTimeS === printTimeS) return;
+    await this.#enqueue(entry, async () => {
+      entry.printTimeS = printTimeS;
       await this.#publish(entry);
     });
   }
@@ -1837,6 +1854,7 @@ export class FarmRuntime {
       unreachableSince: null,
       leftOnSince: null,
       startEndsAt: null,
+      printTimeS: null,
       sightLost,
       waitingSince,
       temperatures: new TemperatureHistory(),
@@ -2372,7 +2390,7 @@ export class FarmRuntime {
       entry.startEndsAt === null
         ? null
         : Math.max(0, Math.round((entry.startEndsAt.getTime() - now) / 1000));
-    const remainingS = estimateRemainingS(entry.snapshot.job) ?? startRemainingS;
+    const remainingS = estimateRemainingS(entry.snapshot.job, entry.printTimeS) ?? startRemainingS;
     const state = technicalState(entry.snapshot, entry.runtime);
     const { finishedAt, needsCheck } = entry.runtime;
     const coolingS = this.#settings(entry).coolingMin.value * 60;
@@ -2402,6 +2420,7 @@ export class FarmRuntime {
       cameraAccess: this.#settings(entry).cameraAccess.value,
       remainingS,
       endsAt: remainingS === null ? null : new Date(now + remainingS * 1000),
+      historyTotalS: remainingS === null ? null : entry.printTimeS,
       waitingSince: entry.waitingSince,
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,

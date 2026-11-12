@@ -25,6 +25,13 @@ function dateFromSeconds(value: unknown): Date | null {
     : null;
 }
 
+/** Seconds Moonraker counted, as whole seconds; null when missing or not a duration. */
+function seconds(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : null;
+}
+
 /**
  * One entry of `server.history.list`. An entry without an id, a file or a start is dropped. A status
  * this code does not know, such as one a later Moonraker adds, reads as `unknown`.
@@ -37,6 +44,7 @@ export function historyJobFrom(entry: unknown): HistoryJob | null {
     status,
     start_time: start,
     end_time: end,
+    print_duration: printDuration,
   } = entry as Record<string, unknown>;
   const startedAt = dateFromSeconds(start);
   if (typeof jobId !== 'string' || typeof filename !== 'string' || startedAt === null) return null;
@@ -49,6 +57,7 @@ export function historyJobFrom(entry: unknown): HistoryJob | null {
         : 'unknown',
     startedAt,
     endedAt: dateFromSeconds(end),
+    printDurationS: seconds(printDuration),
   };
 }
 

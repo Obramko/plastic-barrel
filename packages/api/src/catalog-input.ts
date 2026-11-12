@@ -89,7 +89,11 @@ export function catalogInputRoutes(
                 name: Type.String(),
                 profileId: Type.String(),
                 requiredTags: Type.Array(Type.String()),
-                durationS: Type.Number(),
+                durationS: Type.Number({ description: "The slicer's print time, in seconds." }),
+                historyS: Type.Union([Type.Number(), Type.Null()], {
+                  description:
+                    'The print time from the finished prints of the version, in seconds; null without one, and the scheduler plans with durationS.',
+                }),
                 filamentG: Type.Number(),
                 bedTempC: Type.Number(),
                 yields: Type.Record(Type.String(), Type.Integer()),
@@ -142,6 +146,7 @@ export function catalogInputRoutes(
       const input = await deps.source.build();
       return {
         ...input,
+        plates: input.plates.map((plate) => ({ ...plate, historyS: plate.historyS ?? null })),
         orders: input.orders.map((order) => ({
           ...order,
           deadline: order.deadline?.toISOString() ?? null,

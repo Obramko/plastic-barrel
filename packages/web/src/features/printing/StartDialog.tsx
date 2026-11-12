@@ -8,12 +8,11 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { useDuration } from '../files/describe.tsx';
 import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { AllocationLines } from './AllocationLines.tsx';
-import { PlatePicture } from './PlatePicker.tsx';
+import { PlatePicture, usePlateTime } from './PlatePicker.tsx';
 import {
   type AllocationLine,
   type PlateChoice,
@@ -44,7 +43,7 @@ export type PlateTarget = Pick<
   PlateChoice,
   'plateId' | 'plateName' | 'versionId' | 'versionNumber'
 > &
-  Partial<Pick<PlateChoice, 'thumbnailUrl' | 'durationS' | 'grams'>>;
+  Partial<Pick<PlateChoice, 'thumbnailUrl' | 'durationS' | 'historyS' | 'grams'>>;
 
 export type StartChoice =
   | { kind: 'plate'; choice: PlateTarget; orderId?: string }
@@ -64,7 +63,6 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   const api = useApi();
   const client = useQueryClient();
   const me = useMe().data;
-  const duration = useDuration();
   const printerName = printer.name;
   const refusalText = useRefusalText(printerName);
   const canOverride = me != null && can(me, 'prints.override');
@@ -179,7 +177,7 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
         <div className="flex min-w-0 flex-col gap-3">
           <Cameras printer={printer} compact />
           {target.kind === 'plate' ? (
-            <PlateLine choice={target.choice} duration={duration} />
+            <PlateLine choice={target.choice} />
           ) : (
             <p className="m-0 text-muted text-sm">
               <Trans>
@@ -345,28 +343,27 @@ export function StartDialog({ printer, target, notice, onClose }: StartDialogPro
   );
 }
 
-function PlateLine({
-  choice,
-  duration,
-}: {
-  choice: PlateTarget;
-  duration: (seconds: number) => string;
-}) {
+function PlateLine({ choice }: { choice: PlateTarget }) {
   const { t } = useLingui();
+  const plateTime = usePlateTime();
   const { versionNumber } = choice;
   const grams = choice.grams === undefined ? null : Math.round(choice.grams);
-  const time = choice.durationS == null ? null : duration(choice.durationS);
+  const time = plateTime(choice);
   return (
     <div className="flex items-center gap-3">
       <PlatePicture url={choice.thumbnailUrl ?? null} />
       <span className="flex min-w-0 flex-col">
         <span className="font-medium">{choice.plateName}</span>
         <span className="text-muted text-sm">
-          {grams === null
-            ? t`version ${versionNumber}`
-            : time === null
-              ? t`version ${versionNumber}, ${grams} g`
-              : t`version ${versionNumber}, ${time}, ${grams} g`}
+          {grams === null ? (
+            t`version ${versionNumber}`
+          ) : time === null ? (
+            t`version ${versionNumber}, ${grams} g`
+          ) : (
+            <Trans>
+              version {versionNumber}, {time}, {grams} g
+            </Trans>
+          )}
         </span>
       </span>
     </div>

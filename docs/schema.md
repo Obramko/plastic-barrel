@@ -480,6 +480,7 @@ erDiagram
     jsonb excluded_objects
     text details
     jsonb rejects_untaken
+    integer printed_s
   }
   printer_files {
     uuid printer_id PK,FK
@@ -1801,6 +1802,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `excluded_objects` | `jsonb` | yes |  | Names of the objects the printer skipped during the print; null until the printer reports any. |
 | `details` | `text` | yes |  | Why the run still waits for a person: needs_details (some parts were said to be rejected, numbers missing) or check_rejects (numbers were recovered and need a look); null when nothing is pending. |
 | `rejects_untaken` | `jsonb` | no | `'{}'::jsonb` | How many of the recorded rejects took no parts out of stock, as part id to count, because the parts were not found, such as boxed ones. Lowering the rejects of that part forgives these first and lands only the rest. Empty until a change of rejects after the settle finds fewer parts than it should take back. |
+| `printed_s` | `integer` | yes |  | How long the printer printed the job, in seconds, pauses left out (Moonraker's print_duration). Kept when a run ends complete, from the printer's state or its job history, and read back once from the history for runs that ended before it was kept; null when unknown. The median of a version's last five complete runs that skipped no object is its print time from history. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -1808,6 +1810,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete restrict)
 - Check: `CHECK ((details = ANY (ARRAY['needs_details'::text, 'check_rejects'::text])))`
 - Check: `CHECK ((outcome = ANY (ARRAY['complete'::text, 'cancelled'::text, 'error'::text])))`
+- Check: `CHECK ((printed_s >= 0))`
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
 - Referenced by: [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`

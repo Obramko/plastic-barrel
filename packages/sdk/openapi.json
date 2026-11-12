@@ -11006,6 +11006,7 @@
                                           "number",
                                           "createdAt",
                                           "durationS",
+                                          "historyS",
                                           "bedTempC",
                                           "yields",
                                           "slots",
@@ -11036,7 +11037,19 @@
                                               {
                                                 "type": "null"
                                               }
-                                            ]
+                                            ],
+                                            "description": "The print time the slicer gives, in seconds; null when unknown."
+                                          },
+                                          "historyS": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                                           },
                                           "bedTempC": {
                                             "anyOf": [
@@ -12337,6 +12350,7 @@
                                       "number",
                                       "createdAt",
                                       "durationS",
+                                      "historyS",
                                       "bedTempC",
                                       "yields",
                                       "slots",
@@ -12367,7 +12381,19 @@
                                           {
                                             "type": "null"
                                           }
-                                        ]
+                                        ],
+                                        "description": "The print time the slicer gives, in seconds; null when unknown."
+                                      },
+                                      "historyS": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                                       },
                                       "bedTempC": {
                                         "anyOf": [
@@ -14742,6 +14768,17 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
                         },
                         {
                           "type": "null"
@@ -36929,6 +36966,7 @@
                             "number",
                             "createdAt",
                             "durationS",
+                            "historyS",
                             "bedTempC",
                             "yields",
                             "slots",
@@ -36959,7 +36997,19 @@
                                 {
                                   "type": "null"
                                 }
-                              ]
+                              ],
+                              "description": "The print time the slicer gives, in seconds; null when unknown."
+                            },
+                            "historyS": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                             },
                             "bedTempC": {
                               "anyOf": [
@@ -37208,6 +37258,7 @@
                           "number",
                           "createdAt",
                           "durationS",
+                          "historyS",
                           "bedTempC",
                           "yields",
                           "slots",
@@ -37238,7 +37289,19 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "The print time the slicer gives, in seconds; null when unknown."
+                          },
+                          "historyS": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                           },
                           "bedTempC": {
                             "anyOf": [
@@ -37750,6 +37813,7 @@
                           "number",
                           "createdAt",
                           "durationS",
+                          "historyS",
                           "bedTempC",
                           "yields",
                           "slots",
@@ -37780,7 +37844,19 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "The print time the slicer gives, in seconds; null when unknown."
+                          },
+                          "historyS": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                           },
                           "bedTempC": {
                             "anyOf": [
@@ -38778,6 +38854,7 @@
                           "number",
                           "createdAt",
                           "durationS",
+                          "historyS",
                           "bedTempC",
                           "yields",
                           "slots",
@@ -38808,7 +38885,19 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "The print time the slicer gives, in seconds; null when unknown."
+                          },
+                          "historyS": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                           },
                           "bedTempC": {
                             "anyOf": [
@@ -40472,6 +40561,7 @@
                                 "number",
                                 "createdAt",
                                 "durationS",
+                                "historyS",
                                 "bedTempC",
                                 "yields",
                                 "slots",
@@ -40502,7 +40592,19 @@
                                     {
                                       "type": "null"
                                     }
-                                  ]
+                                  ],
+                                  "description": "The print time the slicer gives, in seconds; null when unknown."
+                                },
+                                "historyS": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                                 },
                                 "bedTempC": {
                                   "anyOf": [
@@ -44348,6 +44450,7 @@
                         "number",
                         "createdAt",
                         "durationS",
+                        "historyS",
                         "bedTempC",
                         "yields",
                         "slots",
@@ -44378,7 +44481,19 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "The print time the slicer gives, in seconds; null when unknown."
+                        },
+                        "historyS": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS."
                         },
                         "bedTempC": {
                           "anyOf": [
@@ -72091,6 +72206,7 @@
                           "profileId",
                           "requiredTags",
                           "durationS",
+                          "historyS",
                           "filamentG",
                           "bedTempC",
                           "yields",
@@ -72117,7 +72233,19 @@
                             }
                           },
                           "durationS": {
-                            "type": "number"
+                            "type": "number",
+                            "description": "The slicer's print time, in seconds."
+                          },
+                          "historyS": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The print time from the finished prints of the version, in seconds; null without one, and the scheduler plans with durationS."
                           },
                           "filamentG": {
                             "type": "number"
@@ -85692,6 +85820,17 @@
                         }
                       ]
                     },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "waitingSince": {
                       "anyOf": [
                         {
@@ -87790,6 +87929,17 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
                         },
                         {
                           "type": "null"
@@ -146897,6 +147047,17 @@
                           }
                         ]
                       },
+                      "historyTotalS": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "waitingSince": {
                         "anyOf": [
                           {
@@ -148282,6 +148443,17 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
                         },
                         {
                           "type": "null"
@@ -150288,6 +150460,17 @@
                         }
                       ]
                     },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "waitingSince": {
                       "anyOf": [
                         {
@@ -151917,6 +152100,17 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
                         },
                         {
                           "type": "null"
@@ -157345,6 +157539,17 @@
                         }
                       ]
                     },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "waitingSince": {
                       "anyOf": [
                         {
@@ -159816,6 +160021,17 @@
                         }
                       ]
                     },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "waitingSince": {
                       "anyOf": [
                         {
@@ -161381,6 +161597,17 @@
                         }
                       ]
                     },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "waitingSince": {
                       "anyOf": [
                         {
@@ -162929,6 +163156,17 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
                         },
                         {
                           "type": "null"
@@ -164489,6 +164727,17 @@
                         }
                       ]
                     },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "waitingSince": {
                       "anyOf": [
                         {
@@ -166026,6 +166275,17 @@
                           {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "historyTotalS": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
                           },
                           {
                             "type": "null"
@@ -167632,6 +167892,17 @@
                               {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "historyTotalS": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
                               },
                               {
                                 "type": "null"
@@ -170030,6 +170301,17 @@
                             }
                           ]
                         },
+                        "historyTotalS": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "waitingSince": {
                           "anyOf": [
                             {
@@ -172359,6 +172641,17 @@
                         }
                       ]
                     },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "waitingSince": {
                       "anyOf": [
                         {
@@ -173748,7 +174041,19 @@
                           "durationS": {
                             "anyOf": [
                               {
-                                "type": "number"
+                                "type": "number",
+                                "description": "The slicer's print time, in seconds."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "historyS": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "The print time from the finished prints of the version, in seconds; null without one, and the slicer’s is used."
                               },
                               {
                                 "type": "null"
@@ -188310,6 +188615,7 @@
                                 "id",
                                 "number",
                                 "durationS",
+                                "historyS",
                                 "parts"
                               ],
                               "properties": {
@@ -188324,6 +188630,16 @@
                                   "anyOf": [
                                     {
                                       "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "historyS": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
                                     },
                                     {
                                       "type": "null"

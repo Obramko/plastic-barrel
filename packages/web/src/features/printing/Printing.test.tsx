@@ -380,6 +380,21 @@ describe('printing from a printer’s page', () => {
     expect(screen.queryByText('Cannot print on Luna')).toBeNull();
   });
 
+  it('a plate with finished prints shows and starts with their time', async () => {
+    const user = userEvent.setup();
+    open({ plates: { printable: [{ ...choice, historyS: 4800 }, linked] } });
+    const timed = await screen.findByRole('button', { name: /^Handle and base/ });
+    expect(timed).toHaveTextContent('1 h 20 min');
+    expect(within(timed).getByText('Time from finished prints')).toHaveClass('sr-only');
+    const bell = screen.getByRole('button', { name: /^Bell/ });
+    expect(bell).toHaveTextContent('1 h 30 min');
+    expect(within(bell).getByText('Time from the slicer')).toHaveClass('sr-only');
+    await user.click(timed);
+    const dialog = await screen.findByRole('dialog', { name: /Handle and base/ });
+    expect(dialog).toHaveTextContent('version 1, 1 h 20 min');
+    expect(within(dialog).getByRole('button', { name: 'Time from finished prints' })).toBeVisible();
+  });
+
   it('the search narrows the plates', async () => {
     const user = userEvent.setup();
     open();

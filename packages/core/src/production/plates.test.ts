@@ -7,6 +7,7 @@ import {
   printableVersion,
   unmappedRoles,
   validateVersion,
+  versionPrintS,
 } from './plates.ts';
 
 const handle: Part = {
@@ -131,5 +132,15 @@ describe('printableVersion', () => {
     const newer = version({ id: 'v2', number: 2 });
     const unsliced = version({ id: 'v3', number: 3, hasFile: false });
     expect(printableVersion([newer, unsliced, older])?.id).toBe('v2');
+  });
+});
+
+describe('versionPrintS', () => {
+  it("takes the print time from finished prints, else the slicer's", () => {
+    expect(versionPrintS({ durationS: 9600, historyS: 8300 })).toBe(8300);
+    expect(versionPrintS({ durationS: 9600, historyS: null })).toBe(9600);
+    expect(versionPrintS({ durationS: 9600 })).toBe(9600);
+    expect(versionPrintS({ durationS: null, historyS: 8300 })).toBe(8300);
+    expect(versionPrintS({ durationS: null })).toBeNull();
   });
 });

@@ -51,6 +51,7 @@ import {
   type SettingsRepository,
   type SlicerEndpointRepository,
   type StockRepository,
+  type SystemStateRepository,
 } from '@plastic-barrel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
@@ -73,6 +74,7 @@ import type { PermissionRegistry } from './permissions.ts';
 import { createFarmPower } from './power.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
+import { PrintTimeBackfill } from './print-time-backfill.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { holdAudience, shiftResolver } from './recipients.ts';
@@ -201,6 +203,8 @@ export interface AppDeps {
   bedMeasurements: BedMeasurementRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
+  /** Facts about the manager itself, such as which printers' print times were read back. */
+  system: SystemStateRepository;
   clock: Clock;
   /** Set the Secure flag on the session cookie (behind HTTPS). */
   cookieSecure: boolean;
@@ -610,6 +614,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   reconciler.start();
   deps.onReconciler?.(reconciler);
+  new PrintTimeBackfill({ ...deps, onHookError }).start(tracker);
   await tracker.start();
   const dispatcher = new MoonrakerDispatcher({
     ...deps,

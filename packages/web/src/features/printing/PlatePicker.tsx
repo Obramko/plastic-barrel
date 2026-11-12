@@ -14,7 +14,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Input, Label, SearchField } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -30,8 +30,10 @@ import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
 import { printerFolderQuery } from '../files/queries.ts';
 import { ThumbnailZoom, ZoomButton } from '../files/ThumbnailZoom.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { PrintTimeSource } from './PrintTimeSource.tsx';
 import {
   applyFilters,
+  choicePrintS,
   type Filters,
   groupPlates,
   type PlateGroup,
@@ -134,20 +136,63 @@ function VisitFit({ fit, inline }: { fit: PlateChoice['fit']; inline?: boolean }
   );
 }
 
-/** Time, grams, version and what the printer holds, in one line. */
-function useFacts(printerName: string): (choice: PlateChoice) => string {
-  const { t } = useLingui();
+/**
+ * A plate's print time as the print dialog writes it, with the mark of where it comes from: the
+ * version's finished prints, else the slicer; null with neither. `interactive` false inside a button.
+ */
+export function usePlateTime(): (
+  choice: Partial<Pick<PlateChoice, 'durationS' | 'historyS'>>,
+  interactive?: boolean,
+) => ReactNode {
   const duration = useDuration();
+  return (choice, interactive = true) => {
+    const seconds = choicePrintS(choice);
+    if (seconds === null) return null;
+    return (
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        {duration(seconds)}
+        <PrintTimeSource
+          fromHistory={choice.historyS != null}
+          slicerS={choice.durationS ?? null}
+          interactive={interactive}
+        />
+      </span>
+    );
+  };
+}
+
+/** Time, grams, version and what the printer holds, in one line. */
+function useFacts(printerName: string): (choice: PlateChoice) => ReactNode {
+  const plateTime = usePlateTime();
   return (choice) => {
     const { versionNumber, heldVersion } = choice;
     const grams = Math.round(choice.grams);
-    const time = choice.durationS === null ? null : duration(choice.durationS);
+    // The facts sit in the plate's button, so the mark cannot be a button of its own.
+    const time = plateTime(choice, false);
     const facts =
-      time === null
-        ? t`version ${versionNumber}, ${grams} g`
-        : t`${time}, ${grams} g, version ${versionNumber}`;
-    if (choice.onPrinter) return t`${facts}, on ${printerName}`;
-    return heldVersion === null ? facts : t`${facts}, ${printerName} has version ${heldVersion}`;
+      time === null ? (
+        <Trans>
+          version {versionNumber}, {grams} g
+        </Trans>
+      ) : (
+        <Trans>
+          {time}, {grams} g, version {versionNumber}
+        </Trans>
+      );
+    if (choice.onPrinter) {
+      return (
+        <Trans>
+          {facts}, on {printerName}
+        </Trans>
+      );
+    }
+    return heldVersion === null ? (
+      facts
+    ) : (
+      <Trans>
+        {facts}, {printerName} has version {heldVersion}
+      </Trans>
+    );
   };
 }
 
@@ -170,7 +215,7 @@ function PlateRow({
 }: {
   choice: PlateChoice;
   why?: string | undefined;
-  facts: (choice: PlateChoice) => string;
+  facts: (choice: PlateChoice) => ReactNode;
   onPick: () => void;
   onZoom: () => void;
 }) {
@@ -208,7 +253,7 @@ function PlateCard({
   onZoom,
 }: {
   choice: PlateChoice;
-  facts: (choice: PlateChoice) => string;
+  facts: (choice: PlateChoice) => ReactNode;
   onPick: () => void;
   onZoom: () => void;
 }) {

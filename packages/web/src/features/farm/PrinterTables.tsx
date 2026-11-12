@@ -17,6 +17,7 @@ import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
+import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import { receivingPercent } from './PrinterTile.tsx';
@@ -101,7 +102,7 @@ function Getting({ printerId }: { printerId: string }) {
 }
 
 /** The end time of a print on time, or how far past its estimate it has run. */
-function Ends({ status }: { status: PrinterStatus }) {
+function Ends({ status, printer }: { status: PrinterStatus; printer: PrinterView }) {
   const time = useTimeText();
   if (status.overS !== null) {
     return (
@@ -110,7 +111,14 @@ function Ends({ status }: { status: PrinterStatus }) {
       </span>
     );
   }
-  return status.ends === null ? null : <span className="mono">{status.ends}</span>;
+  if (status.ends === null) return null;
+  // The row is a link, so the mark of where the time comes from is no button of its own.
+  return (
+    <span className="mono inline-flex items-center gap-1">
+      {status.ends}
+      <PrinterTimeSource printer={printer} interactive={false} />
+    </span>
+  );
 }
 
 export interface SortControl {
@@ -266,7 +274,7 @@ export function PrinterTable({
                   )}
                 </td>
                 <td className="pr-3">
-                  <Ends status={state} />
+                  <Ends status={state} printer={printer} />
                 </td>
                 <td className="truncate text-muted">{state.file}</td>
               </tr>
@@ -350,7 +358,7 @@ function PrinterRow({
           {(status.percent !== null || status.ends !== null || status.overS !== null) && (
             <span className="mono inline-flex shrink-0 items-center gap-2 text-meta text-muted">
               {status.percent}
-              <Ends status={status} />
+              <Ends status={status} printer={printer} />
             </span>
           )}
         </span>

@@ -71,6 +71,7 @@ function plate(id: string, name: string, similarity: number, versions: number[])
       id: id === MOUSE_PLATE ? (number === 4 ? MOUSE_V4 : MOUSE_V2) : `${id}-v${number}`,
       number,
       durationS: 2760,
+      historyS: null,
       parts: [{ partId: MOUSE, partName: 'Laser mouse', count: id === MOUSE_PLATE ? 1 : 8 }],
     })),
   };

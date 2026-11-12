@@ -1,4 +1,5 @@
 import { createFarmHooks } from '@plastic-barrel/core';
+import { SystemStateRepository } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -129,6 +130,7 @@ describe('access control', () => {
       bedMeasurements: t.bedMeasurements,
       configBackups: t.configBackups,
       settings: t.settings,
+      system: new SystemStateRepository(t.database.db),
       clock: t.clock,
       cookieSecure: false,
     });

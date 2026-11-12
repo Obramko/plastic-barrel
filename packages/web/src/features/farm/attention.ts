@@ -72,19 +72,20 @@ const GRACE_S = 60;
 /**
  * How many seconds a running print is past its estimate, or null while it is not: the time since the
  * server's `endsAt`. A view with nothing left (`remainingS` 0) was sent after the estimate ran out,
- * so `endsAt` is only the time of that view; what the job had then run over the slicer's estimate
- * comes on top.
+ * so `endsAt` is only the time of that view; what the job had then run over the whole time the
+ * server counted with (from finished prints, else the slicer's) comes on top.
  */
 export function overrunS(printer: PrinterView, now: Date): number | null {
   if (printer.state !== 'printing' || printer.endsAt === null) return null;
   const pastEnd = (now.getTime() - Date.parse(printer.endsAt)) / 1000;
   if (pastEnd < 0) return null;
   const { printDurationS, estimatedTotalS } = printer.snapshot.job;
-  const overSlicer =
-    printer.remainingS !== 0 || printDurationS === null || estimatedTotalS === null
+  const totalS = printer.historyTotalS ?? estimatedTotalS;
+  const overTotal =
+    printer.remainingS !== 0 || printDurationS === null || totalS === null
       ? 0
-      : Math.max(0, printDurationS - estimatedTotalS);
-  const over = Math.round(overSlicer + pastEnd);
+      : Math.max(0, printDurationS - totalS);
+  const over = Math.round(overTotal + pastEnd);
   return over < GRACE_S ? null : over;
 }
 

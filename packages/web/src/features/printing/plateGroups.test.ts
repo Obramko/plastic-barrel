@@ -95,6 +95,13 @@ describe('sortChoices', () => {
     expect(sortChoices([long, short], 'quickest')[0]).toBe(short);
     expect(sortChoices([short, long], 'name')[0]).toBe(long);
   });
+  it('sorts by the time from finished prints when a plate has one', () => {
+    const slicerLong = choice('Slicer says long', { durationS: 7200, historyS: 3000 });
+    const middle = choice('Middle', { durationS: 4000 });
+    expect(sortChoices([slicerLong, middle], 'longest')[0]).toBe(middle);
+    expect(sortChoices([middle, slicerLong], 'quickest')[0]).toBe(slicerLong);
+  });
+
   it('sorts by what a plate gives of the parts a batch lacks', () => {
     const lacking = need('Wands', 'clip');
     expect(sortChoices([handles, kit], 'covers', lacking)[0]).toBe(kit);

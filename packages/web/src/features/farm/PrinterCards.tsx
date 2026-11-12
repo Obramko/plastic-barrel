@@ -6,6 +6,7 @@ import type { PrinterView } from '../../app/api.ts';
 import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { ListSearchContext } from './farmOrder.ts';
 import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
@@ -107,7 +108,10 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
             />
           </span>
           {numbers !== null && (
-            <span className="mono shrink-0 text-body text-muted">{numbers}</span>
+            <span className="mono inline-flex shrink-0 items-center gap-1 text-body text-muted">
+              {numbers}
+              {status.ends !== null && <PrinterTimeSource printer={printer} interactive={false} />}
+            </span>
           )}
         </span>
       )}

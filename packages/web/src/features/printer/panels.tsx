@@ -34,6 +34,7 @@ import { useNotificationText } from '../notifications/kinds.tsx';
 import { recentNotificationsQuery } from '../notifications/notifications.ts';
 import { ClearButton } from '../printing/ClearButton.tsx';
 import { PlateTitle } from '../printing/PlateTitle.tsx';
+import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { printerRunsQuery } from '../printing/queries.ts';
 import { runTitle, startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
 import { useHeaterName } from './heaterName.ts';
@@ -252,13 +253,14 @@ function RunningProgress({ printer, now }: { printer: PrinterView; now: Date }) 
             <Trans>No end time yet</Trans>
           </span>
         ) : (
-          <span className="inline-flex items-baseline gap-3">
+          <span className="inline-flex items-center gap-3">
             <span className="mono font-semibold text-heading">
               {time.clock(new Date(printer.endsAt), now)}
             </span>
             <span className="mono text-muted">
               {time.left(secondsUntil(new Date(printer.endsAt), now))}
             </span>
+            <PrinterTimeSource printer={printer} />
           </span>
         )}
       </div>
@@ -292,7 +294,9 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
   const title = run === undefined ? null : runTitle(run);
   const result = jobState(job.state);
   const printed = job.printDurationS === null ? null : time.duration(job.printDurationS);
-  const estimate = job.estimatedTotalS === null ? null : time.duration(job.estimatedTotalS);
+  // The whole time the end counts with: from finished prints when it does, else the slicer's.
+  const totalS = (current ? printer.historyTotalS : null) ?? job.estimatedTotalS;
+  const estimate = totalS === null ? null : time.duration(totalS);
 
   return (
     <Panel title={current ? t`Current print` : t`Last print`}>

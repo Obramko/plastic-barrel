@@ -9,6 +9,7 @@ import {
   type PowerBudget,
   type PowerClaim,
   type PrintRun,
+  printTimeS,
   type RunOverrides,
   type RunSlot,
   readyForCommand,
@@ -108,6 +109,7 @@ function plateFor(
     profileId: plate.printerProfileId,
     requiredTags: plate.requiredTags,
     durationS: version.durationS ?? 0,
+    historyS: version.historyS ?? null,
     filamentG: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
     bedTempC: version.bedTempC ?? 0,
     yields: version.yields,
@@ -419,16 +421,18 @@ export class PrinterStarts {
     }
   }
 
-  /** Tells the farm when the print should end: after the bed's heating time and the print's own. */
+  /**
+   * Tells the farm when the print should end: after the bed's heating time and the print's own, from
+   * the version's finished prints when it has any, else the slicer's.
+   */
   async #noteEnd({ printerId }: StartRequest, plate: SchedulerPlate | null): Promise<void> {
     const { farm, clock } = this.#deps;
-    if (plate === null || plate.durationS === 0) return;
+    if (plate === null) return;
+    const printS = printTimeS(plate);
+    if (printS === 0) return;
     const heatS =
       plate.bedTempC > 0 ? (farm.printerSettings(printerId)?.preheatMin.value ?? 0) * 60 : 0;
-    await farm.noteStart(
-      printerId,
-      new Date(clock.now().getTime() + (heatS + plate.durationS) * 1000),
-    );
+    await farm.noteStart(printerId, new Date(clock.now().getTime() + (heatS + printS) * 1000));
   }
 
   #fileBed(target: StartTarget): number | null {

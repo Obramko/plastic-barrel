@@ -91,6 +91,7 @@ describe('start routes', () => {
         plateName: 'Wand handles x4',
         versionId: plate.versionId,
         durationS: 3600,
+        historyS: null,
         grams: 41.3,
         onPrinter: false,
       }),
@@ -555,6 +556,37 @@ describe('what the print dialog shows', () => {
       expect.objectContaining({ name: 'Scratching post' }),
     );
     expect(answer.visits).toEqual([]);
+  });
+
+  it("gives each plate's time from its finished prints next to the slicer's", async () => {
+    const { id } = await farm.addPrinter('Timed');
+    const timed = await farm.plateOf('Wand handles, timed');
+    for (const [day, printedS] of [
+      [1, 3100],
+      [2, 3300],
+      [3, 3200],
+    ] as const) {
+      const at = new Date(Date.UTC(2026, 10, day, 10));
+      await farm.t.runs.create({
+        printerId: id,
+        printerName: 'Timed',
+        versionId: timed.versionId,
+        source: 'manager',
+        startedBy: null,
+        path: 'Wand handles, timed.gcode',
+        state: 'printing',
+        yields: {},
+        allocation: [],
+        slots: [],
+        overrides: { block: null, overBudget: false },
+        at,
+        ended: { outcome: 'complete', at, printedS },
+      });
+    }
+    const answer = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
+    expect(answer.printable).toContainEqual(
+      expect.objectContaining({ plateId: timed.id, durationS: 3600, historyS: 3200 }),
+    );
   });
 
   it('lists the open batches that need parts, first claim first', async () => {

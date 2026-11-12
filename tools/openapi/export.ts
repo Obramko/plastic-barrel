@@ -90,6 +90,7 @@ const app = await buildApp({
   configBackups: unused,
   // The farm's health limits are read from the settings while the app is built.
   settings: { farm: async () => ({}) } as never,
+  system: unused,
   clock: systemClock,
   cookieSecure: false,
 });

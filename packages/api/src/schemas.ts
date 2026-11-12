@@ -616,6 +616,16 @@ export const PrinterView = Type.Object({
   }),
   remainingS: Nullable(Type.Number()),
   endsAt: Nullable(DateTime),
+  historyTotalS: Type.Optional(
+    Nullable(
+      Type.Number({
+        description:
+          'The print’s whole time from the finished prints of the run’s plate version, in ' +
+          'seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s ' +
+          'estimate; null or missing when they count with the slicer’s, or there is no end.',
+      }),
+    ),
+  ),
   waitingSince: Nullable(DateTime),
   coolingUntil: Nullable(
     Type.Unsafe<Date>({

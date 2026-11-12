@@ -53,6 +53,43 @@ describe('plate routes', () => {
     expect(JSON.stringify(mice)).not.toMatch(/colourHex|"colour"/);
   });
 
+  it("a version gives the slicer's print time and the one from its finished prints", async () => {
+    const read = async () =>
+      (await send('GET', `/api/plates/${seeded.plates.clips}`, operator)).json().versions[0];
+    const version = await read();
+    expect(version).toMatchObject({ durationS: expect.any(Number), historyS: null });
+    for (const [minute, printedS] of [
+      [1, 3000],
+      [2, 3200],
+      [3, 3100],
+    ] as const) {
+      const at = new Date(Date.UTC(2026, 10, 7, 10, minute));
+      await t.runs.create({
+        printerId: (
+          await t.printers.create({
+            name: `Socks ${minute}`,
+            adapter: 'moonraker',
+            baseUrl: 'http://127.0.0.1:1',
+            apiKey: null,
+          })
+        ).id,
+        printerName: 'Socks',
+        versionId: version.id,
+        source: 'manager',
+        startedBy: null,
+        path: 'Feather clips.gcode',
+        state: 'printing',
+        yields: {},
+        allocation: [],
+        slots: [],
+        overrides: { block: null, overBudget: false },
+        at,
+        ended: { outcome: 'complete', at, printedS },
+      });
+    }
+    expect((await read()).historyS).toBe(3100);
+  });
+
   it('the API has no route that creates a plate or a version', async () => {
     expect((await send('POST', '/api/plates', admin, { name: 'New' })).statusCode).toBe(404);
     expect(

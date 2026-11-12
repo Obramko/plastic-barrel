@@ -7040,6 +7040,14 @@ msgstr "Measurement interval (days)"
 msgid "Measurement temperature"
 msgstr "Measurement temperature"
 
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Median of the last finished prints of this version (up to five), pauses left out."
+msgstr "Median of the last finished prints of this version (up to five), pauses left out."
+
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Median of the last finished prints of this version (up to five), pauses left out. Slicer: {slicer}."
+msgstr "Median of the last finished prints of this version (up to five), pauses left out. Slicer: {slicer}."
+
 #: src/features/printer/HostPanel.tsx
 msgid "Memory"
 msgstr "Memory"
@@ -13117,6 +13125,10 @@ msgstr "The shortest spool change time cannot be longer than the longest."
 msgid "The slicer endpoint’s address or key is wrong."
 msgstr "The slicer endpoint’s address or key is wrong."
 
+#: src/features/printing/PrintTimeSource.tsx
+msgid "The slicer’s estimate from the file. This version has no finished prints yet."
+msgstr "The slicer’s estimate from the file. This version has no finished prints yet."
+
 #: src/features/settings/texts.ts
 msgid "The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range."
 msgstr "The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range."
@@ -13659,6 +13671,14 @@ msgstr "Ticked as in the farm settings; a change here is for this plate only."
 msgid "Time"
 msgstr "Time"
 
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Time from finished prints"
+msgstr "Time from finished prints"
+
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Time from the slicer"
+msgstr "Time from the slicer"
+
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
 msgstr "Time to arrive after “I’m going” (minutes)"
@@ -14146,10 +14166,10 @@ msgstr "Version {number}"
 msgid "version {number}, {parts}"
 msgstr "version {number}, {parts}"
 
-#. placeholder {0}: duration(version.durationS)
+#. placeholder {0}: duration(seconds)
 #: src/features/printing/BindRun.tsx
-msgid "version {number}, {parts}, {0}"
-msgstr "version {number}, {parts}, {0}"
+msgid "version {number}, {parts}, <0>{0}<1/></0>"
+msgstr "version {number}, {parts}, <0>{0}<1/></0>"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "version {version}"

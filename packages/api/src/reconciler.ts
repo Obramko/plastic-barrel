@@ -94,6 +94,16 @@ function isReady(view: PrinterView): boolean {
   return view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
 }
 
+/**
+ * How long a job printed, kept for a run only when the job completed: a print cut short says
+ * nothing about the plate's print time (main design 4.2.4).
+ */
+function printedOf(job: HistoryJob): { printedS?: number } {
+  return job.status === 'completed' && job.printDurationS !== null
+    ? { printedS: job.printDurationS }
+    : {};
+}
+
 /** What the history says of a job that is over, for a run that waits to be closed. */
 function endingOf(job: HistoryJob): Ending {
   switch (job.status) {
@@ -246,6 +256,7 @@ export class Reconciler {
               : ending),
             at: job.endedAt ?? clock.now(),
             jobId: job.jobId,
+            ...printedOf(job),
           },
           live,
         );
@@ -267,6 +278,7 @@ export class Reconciler {
             ? { outcome: 'complete' as const, reason: 'the printer did not say how it ended' }
             : ending),
           at: job.endedAt ?? clock.now(),
+          ...printedOf(job),
         },
       });
       if (adopted === null) continue;

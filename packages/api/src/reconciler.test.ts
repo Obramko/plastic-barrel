@@ -72,12 +72,14 @@ function job(
   status: SimJobStatus,
   startMs: number,
   endMs: number | null,
+  printedS?: number,
 ): void {
   sim.addHistoryJob({
     filename,
     status,
     startedAt: at(startMs),
     endedAt: endMs === null ? null : at(endMs),
+    ...(printedS === undefined ? {} : { printedS }),
   });
 }
 
@@ -187,13 +189,18 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     const { id, sim } = await newPrinter('Mittens');
     await leave(id, sim);
     const { run } = await runFor(id);
-    job(sim, PATH, 'completed', 30_000, HOUR);
+    job(sim, PATH, 'completed', 30_000, HOUR, 3240);
     shows(sim, PATH, 'complete');
 
     await returnTo(id, sim);
 
     const closed = await get(run.id);
-    expect(closed).toMatchObject({ state: 'ended', outcome: 'complete', settledAt: null });
+    expect(closed).toMatchObject({
+      state: 'ended',
+      outcome: 'complete',
+      settledAt: null,
+      printedS: 3240,
+    });
     expect(closed.reachedAt.ended).toEqual(at(HOUR));
     expect(closed.jobId).not.toBeNull();
     expect(closed.details).toBeNull();
@@ -206,14 +213,18 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     const { id, sim } = await newPrinter('Maple');
     await leave(id, sim);
     const { run } = await runFor(id);
-    job(sim, PATH, 'klippy_shutdown', 30_000, HOUR);
+    job(sim, PATH, 'klippy_shutdown', 30_000, HOUR, 3000);
     shows(sim, PATH, 'complete');
 
     sim.setKlippy('ready');
 
     await until('the run to end', async () => (await get(run.id)).state === 'ended');
     // The live state alone would have said complete, at the moment it was seen.
-    expect(await get(run.id)).toMatchObject({ outcome: 'error', jobId: expect.any(String) });
+    expect(await get(run.id)).toMatchObject({
+      outcome: 'error',
+      jobId: expect.any(String),
+      printedS: null,
+    });
     expect((await get(run.id)).reachedAt.ended).toEqual(at(HOUR));
   });
 
@@ -313,7 +324,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         t.clock.now(),
       );
       await leave(id, sim);
-      job(sim, PATH, 'completed', 30_000, HOUR);
+      job(sim, PATH, 'completed', 30_000, HOUR, 3300);
       shows(sim, PATH, 'complete');
       const adopted: string[] = [];
       t.hooks.externalPrintAdopted.tap(`recorded-${id}`, ({ runId, printerId }) => {
@@ -330,6 +341,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         startedBy: null,
         state: 'ended',
         outcome: 'complete',
+        printedS: 3300,
       });
       expect(adopted).toEqual([waiting?.id]);
     });

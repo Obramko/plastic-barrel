@@ -184,6 +184,13 @@ describe('PrinterTile', () => {
     );
     expect(link).toHaveTextContent('62%');
     expect(link).toHaveTextContent('00:55');
+    expect(within(link).getByText('Time from the slicer')).toHaveClass('sr-only');
+  });
+
+  it('marks an end time that comes from finished prints rather than the slicer', async () => {
+    const link = await tile(printing({ historyTotalS: 7900 }, 72 * 60));
+    expect(link).toHaveTextContent('00:55');
+    expect(within(link).getByText('Time from finished prints')).toHaveClass('sr-only');
   });
 
   it('takes the end time from the server, however old the view is', async () => {

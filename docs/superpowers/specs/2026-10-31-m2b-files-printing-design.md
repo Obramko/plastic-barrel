@@ -414,7 +414,10 @@ A print run ({3.11}) is one print on one printer. It records:
 - who started it, when a person did;
 - the path on the printer and Moonraker's job id, so M2c can find it in the printer's history;
 - its filaments (4.2);
-- its state and the times it reached each one.
+- its state and the times it reached each one;
+- for a run that ended complete, how long the job printed, pauses left out (Moonraker's
+  `print_duration`), from which the version's real print time comes (scheduler spec 17.7). The time
+  each state was reached keeps only the last one, so it cannot give the print time.
 
 States, following {4.2}: `waiting_for_power`, `uploading`, `preheating`, `starting`, `printing`,
 `paused`, `ended` with an outcome (`complete`, `cancelled`, `error`), and `unclear` when a start was
@@ -833,10 +836,11 @@ Checking the M3 plan against this spec left six points open. The owner settled t
    its other methods act on the printer's open run. The method names are the plan's.
 2. Before `printing`, a run's `RunningPrint.endsAt` is an estimate, recomputed at every decision run:
    now, plus what is left of the printer's `preheatMin`, plus its `startMeshMin`, plus the version's
-   print time. In `waiting_for_power` and `uploading` the whole `preheatMin` counts, in `preheating`
-   what is left of it, in `starting` and `unclear` none. A version without a print time gives an
-   invalid `Date` (`new Date(NaN)`), which the built rounds and forecast already read as "end
-   unknown". Learning heat-up and mesh times from history is the scheduler spec's backlog item {12.3}.
+   print time: its real time from finished prints (`historyS`, scheduler spec 17.7) when it has one,
+   else the slicer's (`durationS`). In `waiting_for_power` and `uploading` the whole `preheatMin`
+   counts, in `preheating` what is left of it, in `starting` and `unclear` none. A version with
+   neither time gives an invalid `Date` (`new Date(NaN)`), which the built rounds and forecast already
+   read as "end unknown". Learning heat-up and mesh times from history is the scheduler spec's backlog item {12.3}.
 3. The printer's console macro and the Telegram bot may confirm a scheduled start whatever its reason.
    For `filament_unmapped` the bot names the loaded spool and the plate's filament profile and offers
    "this time only" and "save this compatibility", the second only to people with `filaments.map`. It

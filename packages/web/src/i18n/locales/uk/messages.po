@@ -7040,6 +7040,14 @@ msgstr "Інтервал вимірювання (днів)"
 msgid "Measurement temperature"
 msgstr "Температура вимірювання"
 
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Median of the last finished prints of this version (up to five), pauses left out."
+msgstr "Медіана останніх завершених друків цієї версії (до п’яти), без пауз."
+
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Median of the last finished prints of this version (up to five), pauses left out. Slicer: {slicer}."
+msgstr "Медіана останніх завершених друків цієї версії (до п’яти), без пауз. Слайсер: {slicer}."
+
 #: src/features/printer/HostPanel.tsx
 msgid "Memory"
 msgstr "Пам’ять"
@@ -13117,6 +13125,10 @@ msgstr "Найкоротший час зміни котушки не може б
 msgid "The slicer endpoint’s address or key is wrong."
 msgstr "Адреса або ключ ендпоінта слайсера неправильні."
 
+#: src/features/printing/PrintTimeSource.tsx
+msgid "The slicer’s estimate from the file. This version has no finished prints yet."
+msgstr "Оцінка слайсера з файлу. Завершених друків цієї версії ще немає."
+
 #: src/features/settings/texts.ts
 msgid "The slowest a person changes a spool, in seconds. Together with the quickest time it forms one range."
 msgstr "Найповільніший час, за який людина міняє котушку, у секундах. Разом із найшвидшим він утворює один діапазон."
@@ -13659,6 +13671,14 @@ msgstr "Позначено як у налаштуваннях ферми; змі
 msgid "Time"
 msgstr "Час"
 
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Time from finished prints"
+msgstr "Час за завершеними друками"
+
+#: src/features/printing/PrintTimeSource.tsx
+msgid "Time from the slicer"
+msgstr "Час слайсера"
+
 #: src/features/settings/texts.ts
 msgid "Time to arrive after “I’m going” (minutes)"
 msgstr "Час дістатися після «Я йду» (хвилини)"
@@ -14146,10 +14166,10 @@ msgstr "Версія {number}"
 msgid "version {number}, {parts}"
 msgstr "версія {number}, {parts}"
 
-#. placeholder {0}: duration(version.durationS)
+#. placeholder {0}: duration(seconds)
 #: src/features/printing/BindRun.tsx
-msgid "version {number}, {parts}, {0}"
-msgstr "версія {number}, {parts}, {0}"
+msgid "version {number}, {parts}, <0>{0}<1/></0>"
+msgstr "версія {number}, {parts}, <0>{0}<1/></0>"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "version {version}"

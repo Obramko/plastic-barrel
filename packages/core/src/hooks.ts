@@ -142,6 +142,12 @@ export interface PrinterView {
    */
   endsAt: Date | null;
   /**
+   * The print's whole time from the finished prints of the run's plate version, in seconds, when
+   * `remainingS` and `endsAt` count with it in place of the slicer's estimate (spec 4.2.4); null or
+   * missing when they count with the slicer's, or there is no end.
+   */
+  historyTotalS?: number | null;
+  /**
    * When the printer began to wait for a person (a check, a plate to clear or a pause), or null when
    * it does not wait. Kept in memory, except for a pause, which counts from when it began (spec
    * 4.8.7); any other wait counts from when the manager started after a restart.

@@ -38,6 +38,7 @@ const BindOptionsSchema = Type.Object({
           id: Type.String({ format: 'uuid' }),
           number: Type.Integer(),
           durationS: Nullable(Type.Integer()),
+          historyS: Nullable(Type.Number()),
           parts: Type.Array(
             Type.Object({ partId: Type.String(), partName: Type.String(), count: Type.Integer() }),
           ),

@@ -88,6 +88,8 @@ export interface SimHistoryJob {
   startedAt: Date;
   /** Null for a job that has not ended, or that Moonraker never saw end. */
   endedAt: Date | null;
+  /** How long it printed, pauses left out (`print_duration`); 0 when not given. */
+  printedS?: number;
 }
 
 /** A job started through `printer.print.start`, as `server.history.list` reports it. */
@@ -738,7 +740,7 @@ export class MoonrakerSim {
       status: job.status,
       startedS: job.startedAt.getTime() / 1000,
       endedS: job.endedAt === null ? null : job.endedAt.getTime() / 1000,
-      printedS: 0,
+      printedS: job.printedS ?? 0,
       lengthS: 0,
       pauses: [],
     });
@@ -1400,6 +1402,7 @@ export class MoonrakerSim {
             status: job.status,
             start_time: job.startedS,
             end_time: job.endedS,
+            print_duration: job.printedS,
           }));
         return { count: jobs.length, jobs };
       }

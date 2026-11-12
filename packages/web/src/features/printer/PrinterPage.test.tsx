@@ -266,6 +266,19 @@ describe('printer page', () => {
     expect(print.compareDocumentPosition(heaters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('counts the current print with the time of its finished prints, and marks it', async () => {
+    const base = printing(
+      { id: luna.id, name: luna.name, place: luna.place, historyTotalS: 7500 },
+      72 * 60,
+    );
+    renderPrinter(serve(operator, base));
+
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    expect(print).toHaveTextContent('1 h 12 min left');
+    expect(within(print).getByRole('button', { name: 'Time from finished prints' })).toBeVisible();
+    expect(print).toHaveTextContent('1 h 00 min of 2 h 05 min');
+  });
+
   it('names the current print by its plate; the file waits behind the button beside it', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
     const user = userEvent.setup();

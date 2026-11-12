@@ -3,6 +3,7 @@ import { FakeClock } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OrderBookStore } from './order-book-store.ts';
 import { OrderRepository } from './orders.ts';
+import { PlateRepository } from './plates.ts';
 import { type NewRun, OpenRunError, PrintRunRepository } from './print-runs.ts';
 import { PrinterRepository } from './printers.ts';
 import {
@@ -17,6 +18,7 @@ import {
 let test: TestDatabase;
 let storage: TestFiles;
 let runs: PrintRunRepository;
+let plates: PlateRepository;
 let printers: PrinterRepository;
 let orders: OrderRepository;
 let seeded: SeededCatalog;
@@ -73,6 +75,7 @@ beforeAll(async () => {
   const store = new OrderBookStore(test.db, { clock });
   orders = new OrderRepository(test.db, store);
   runs = new PrintRunRepository(test.db);
+  plates = new PlateRepository(test.db);
   printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
   seeded = await seedCatalog(test.db, storage.files);
   const version = await test.db
@@ -169,6 +172,90 @@ describe('PrintRunRepository', () => {
     });
     expect(made.reachedAt).toEqual({ printing: clock.now(), ended });
     expect((await runs.open(luna))?.id).toBe(open.id);
+  });
+
+  it('an ended run keeps how long it printed, as does one made from a job that has ended', async () => {
+    const luna = await printer('Luna 3c');
+    const run = await runs.create(newRun(luna, { state: 'printing' }));
+    expect(run.printedS).toBeNull();
+    const ended = await runs.setState(run.id, 'ended', clock.now(), {
+      outcome: 'complete',
+      printedS: 8050,
+    });
+    expect(ended?.printedS).toBe(8050);
+    const made = await runs.create(
+      newRun(luna, {
+        state: 'printing',
+        jobId: '0000b2',
+        ended: { outcome: 'complete', at: clock.now(), printedS: 7900 },
+      }),
+    );
+    expect(made.printedS).toBe(7900);
+  });
+
+  it('lists complete runs of a printer whose print time is missing, and fills one', async () => {
+    const mittens = await printer('Mittens 1');
+    const at = (minute: number) => new Date(Date.UTC(2026, 10, 6, 10, minute));
+    const ended = { outcome: 'complete' as const, at: at(30) };
+    const missing = await runs.create(newRun(mittens, { at: at(1), jobId: '0000c1', ended }));
+    await runs.create(
+      newRun(mittens, { at: at(2), jobId: '0000c2', ended: { ...ended, printedS: 600 } }),
+    );
+    await runs.create(newRun(mittens, { at: at(3), ended }));
+    await runs.create(
+      newRun(mittens, { at: at(4), jobId: '0000c4', ended: { ...ended, outcome: 'cancelled' } }),
+    );
+    await runs.create(newRun(mittens, { at: at(5), jobId: '0000c5', versionId: null, ended }));
+    expect(await runs.missingPrintTimes(mittens)).toEqual([
+      { id: missing.id, jobId: '0000c1', createdAt: at(1) },
+    ]);
+    await runs.setPrintedS(missing.id, 640);
+    expect((await runs.get(missing.id))?.printedS).toBe(640);
+    expect(await runs.missingPrintTimes(mittens)).toEqual([]);
+  });
+
+  it("a version's print time from history is the median of its last five complete runs that skipped nothing", async () => {
+    const clipsVersion = await test.db
+      .selectFrom('plate_versions')
+      .select('id')
+      .where('plate_id', '=', seeded.plates.clips)
+      .executeTakeFirstOrThrow();
+    const historyS = async () => (await plates.version(clipsVersion.id))?.historyS;
+    expect(await historyS()).toBeNull();
+
+    const socks = await printer('Socks 1');
+    let minute = 0;
+    const finished = async (
+      printedS: number,
+      change: { outcome?: 'complete' | 'cancelled' | 'error'; excluded?: string[] } = {},
+    ) => {
+      minute += 1;
+      const at = new Date(Date.UTC(2026, 10, 7, 10, minute));
+      const run = await runs.create(
+        newRun(socks, {
+          versionId: clipsVersion.id,
+          at,
+          ended: { outcome: change.outcome ?? 'complete', at, printedS },
+        }),
+      );
+      if (change.excluded !== undefined) await runs.setExcluded(run.id, change.excluded);
+    };
+    await finished(3600);
+    expect(await historyS()).toBe(3600);
+    await finished(9000);
+    expect(await historyS()).toBe(6300);
+    // Failed, cancelled and skipped-object prints do not count.
+    await finished(100, { outcome: 'error' });
+    await finished(200, { outcome: 'cancelled' });
+    await finished(300, { excluded: ['feather_clip_2'] });
+    expect(await historyS()).toBe(6300);
+    // Only the last five count: the 9000 s print drops out.
+    for (const printedS of [3000, 3100, 3200, 3300]) await finished(printedS);
+    expect(await historyS()).toBe(3200);
+    await finished(2900);
+    expect(await historyS()).toBe(3100);
+    const listed = (await plates.list()).find((plate) => plate.id === seeded.plates.clips);
+    expect(listed?.versions.find((v) => v.id === clipsVersion.id)?.historyS).toBe(3100);
   });
 
   it('a state records its time, and an ended run does not move again', async () => {

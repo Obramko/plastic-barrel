@@ -74,6 +74,8 @@ export interface HistoryJob {
   startedAt: Date;
   /** Null while the job runs, or when the printer never saw it end. */
   endedAt: Date | null;
+  /** How long the job printed, in seconds, pauses left out (Moonraker's `print_duration`); null when unknown. */
+  printDurationS: number | null;
 }
 
 /** The active spool as Spoolman describes it. */

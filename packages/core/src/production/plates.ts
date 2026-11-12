@@ -23,7 +23,14 @@ export interface PlateVersion {
   id: string;
   number: number;
   createdAt: Date;
+  /** The print time the slicer gives, in seconds; null when unknown. */
   durationS: number | null;
+  /**
+   * The print time from the version's finished prints: the median of the last five complete runs
+   * that skipped no object, in seconds. Null or absent without such a run; the slicer's time is
+   * used then.
+   */
+  historyS?: number | null;
   bedTempC: number | null;
   /** How many of each part one print gives, by part id. */
   yields: Record<string, number>;
@@ -31,6 +38,16 @@ export interface PlateVersion {
   roles: RoleSlot[];
   /** Whether the version has its sliced file; one without never prints. */
   hasFile: boolean;
+}
+
+/**
+ * The print time the farm counts with for a version (main design 4.2.4): the one from its finished
+ * prints when it has one, else the slicer's; null with neither.
+ */
+export function versionPrintS(
+  version: Pick<PlateVersion, 'durationS' | 'historyS'>,
+): number | null {
+  return version.historyS ?? version.durationS;
 }
 
 /** A plate: a sliced file's name, the printer profile it was sliced for and its required tags. */

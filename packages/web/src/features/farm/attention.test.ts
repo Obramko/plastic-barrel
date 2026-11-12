@@ -411,6 +411,18 @@ describe('overrunS', () => {
     expect(overrunS(view, new Date(TEST_NOW.getTime() + 3 * MIN))).toBe(2 * 60);
   });
 
+  it('counts the overrun past the time from finished prints when the end comes from them', () => {
+    const base = printing({ historyTotalS: 4500 }, 0);
+    const view = {
+      ...base,
+      snapshot: {
+        ...base.snapshot,
+        job: { ...base.snapshot.job, progress: 1, printDurationS: 4800, estimatedTotalS: 3600 },
+      },
+    };
+    expect(overrunS(view, TEST_NOW)).toBe(5 * 60);
+  });
+
   it('gives a print a minute of grace before it is past its estimate', () => {
     expect(overrunS(printing({}, 0), TEST_NOW)).toBeNull();
     expect(overrunS(printing({}, 600), TEST_NOW)).toBeNull();

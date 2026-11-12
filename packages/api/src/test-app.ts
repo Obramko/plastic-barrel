@@ -257,6 +257,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   await farm.start();
   const app = await buildApp({
     permissions,
+    system,
     farm,
     hooks,
     accounts,

@@ -5,6 +5,7 @@ import {
   type Part,
   type Plate,
   type PlateVersion,
+  printTimeFromHistory,
   type RoleSlot,
   type SlotFeed,
   unmappedRoles,
@@ -17,11 +18,49 @@ import type { Database, PlatesTable } from './database.ts';
 
 type Db = Kysely<Database> | Transaction<Database>;
 
+/** How many of a version's latest finished prints its print time from history looks at. */
+const PRINTS_FOR_TIME = 5;
+
+/**
+ * The print times of each version's latest complete runs that skipped no object, newest first, at
+ * most five per version (main design 4.2.4, scheduler spec 17.7). Failed and cancelled prints, and
+ * prints that left objects out, did not print the whole plate.
+ */
+async function lastPrinted(
+  db: Db,
+  versionIds: string[],
+): Promise<Array<{ versionId: string; printedS: number }>> {
+  const rows = await db
+    .selectFrom((eb) =>
+      eb
+        .selectFrom('print_runs')
+        .select([
+          'version_id',
+          'printed_s',
+          sql<number>`row_number() over (partition by version_id order by created_at desc)`.as(
+            'place',
+          ),
+        ])
+        .where('version_id', 'in', versionIds)
+        .where('outcome', '=', 'complete')
+        .where('printed_s', 'is not', null)
+        .where(sql<boolean>`coalesce(jsonb_array_length(excluded_objects), 0) = 0`)
+        .as('runs'),
+    )
+    .select(['runs.version_id', 'runs.printed_s'])
+    .where('runs.place', '<=', PRINTS_FOR_TIME)
+    .orderBy('runs.version_id')
+    .orderBy('runs.place')
+    .execute();
+  return rows.map((row) => ({ versionId: row.version_id ?? '', printedS: row.printed_s ?? 0 }));
+}
+
 /**
  * A plate version as the plate page reads it, with the colours its map leaves without a slot and
  * its filament changes at a pause (M2b spec 2.2).
  */
 export interface StoredPlateVersion extends PlateVersion {
+  historyS: number | null;
   unmapped: Array<{ partId: string; roleId: string }>;
   pauseChanges: Array<{ toSlot: number | null; share: number | null; position?: number | null }>;
   /** When a person deleted its files (M2b spec 2.5); null while it has them. */
@@ -415,9 +454,9 @@ export class PlateRepository {
       .orderBy('number')
       .execute();
     const ids = versionRows.map((version) => version.id);
-    const [yields, slots, roles, files] =
+    const [yields, slots, roles, files, printed] =
       ids.length === 0
-        ? [[], [], [], []]
+        ? [[], [], [], [], []]
         : await Promise.all([
             db
               .selectFrom('plate_version_parts')
@@ -441,18 +480,23 @@ export class PlateRepository {
               .where('role', '=', 'marked')
               .where('version_id', 'in', ids)
               .execute(),
+            lastPrinted(db, ids),
           ]);
     const parts = await partsById(db, [...new Set(yields.map((entry) => entry.part_id))]);
     const withFile = new Set(files.map((file) => file.ref_id));
     const yieldsOf = Map.groupBy(yields, (entry) => entry.version_id);
     const slotsOf = Map.groupBy(slots, (slot) => slot.version_id);
     const rolesOf = Map.groupBy(roles, (entry) => entry.version_id);
+    const printedOf = Map.groupBy(printed, (run) => run.versionId);
     const versions = versionRows.map((version): [string, StoredPlateVersion] => {
       const stored: PlateVersion = {
         id: version.id,
         number: version.number,
         createdAt: version.created_at,
         durationS: version.duration_s,
+        historyS: printTimeFromHistory(
+          (printedOf.get(version.id) ?? []).map((run) => run.printedS).reverse(),
+        ),
         bedTempC: version.bed_temp_c,
         yields: Object.fromEntries(
           (yieldsOf.get(version.id) ?? []).map((entry) => [entry.part_id, entry.count]),
@@ -474,6 +518,7 @@ export class PlateRepository {
         version.plate_id,
         {
           ...stored,
+          historyS: stored.historyS ?? null,
           unmapped: unmappedRoles(stored, parts),
           pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
           filesDeletedAt: version.files_deleted_at,

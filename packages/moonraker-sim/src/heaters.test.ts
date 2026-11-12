@@ -175,6 +175,7 @@ describe('print jobs', () => {
           status: 'in_progress',
           start_time: expect.any(Number),
           end_time: null,
+          print_duration: 0,
         },
       ],
     });

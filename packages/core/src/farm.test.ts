@@ -1865,6 +1865,34 @@ describe('FarmRuntime', () => {
     expect(farm.view('a')?.endsAt).toBeNull();
   });
 
+  it("ends a print by its plate version's time from history, when the run has one", async () => {
+    const { adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    clock.advance(30 * 60_000);
+    const snapshot = online('printing');
+    adapters.get('a')?.push({
+      ...snapshot,
+      job: { ...snapshot.job, printDurationS: 600, estimatedTotalS: 1500, progress: null },
+    });
+    await farm.whenIdle();
+    expect(farm.view('a')?.historyTotalS).toBeNull();
+
+    await farm.notePrintTime('a', 1200);
+    expect(farm.view('a')?.remainingS).toBe(600);
+    expect(farm.view('a')?.endsAt).toEqual(new Date('2026-10-26T01:40:00Z'));
+    expect(farm.view('a')?.historyTotalS).toBe(1200);
+
+    await farm.notePrintTime('a', null);
+    expect(farm.view('a')?.remainingS).toBe(900);
+    expect(farm.view('a')?.historyTotalS).toBeNull();
+  });
+
+  it('says nothing comes from history while no print has an end', async () => {
+    const { farm } = await setup([printer('a', { everConnected: true })]);
+    await farm.notePrintTime('a', 1200);
+    expect(farm.view('a')?.remainingS).toBeNull();
+    expect(farm.view('a')?.historyTotalS).toBeNull();
+  });
+
   it('records a confirmed check as the last visit to the farm', async () => {
     const { store, farm, clock } = await setup([
       printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),

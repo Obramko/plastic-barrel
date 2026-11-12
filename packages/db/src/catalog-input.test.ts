@@ -195,6 +195,30 @@ describe('the scheduler’s catalog input', () => {
     });
   });
 
+  it("a plate carries its version's print time from history next to the slicer's", async () => {
+    const before = (await build()).plates.find((p) => p.id === bodiesPlate);
+    expect(before).toMatchObject({ durationS: 3600, historyS: null });
+    const versionId = before?.versionId ?? '';
+    await test.db
+      .insertInto('print_runs')
+      .values({
+        printer_id: null,
+        printer_name: 'Luna',
+        version_id: versionId,
+        source: 'manager',
+        started_by: null,
+        path: 'Mouse bodies x4.gcode',
+        state: 'ended',
+        outcome: 'complete',
+        yields: JSON.stringify({ [bodyPart]: 4 }),
+        created_at: new Date('2026-11-01T10:00:00Z'),
+        printed_s: 3100,
+      })
+      .execute();
+    const after = (await build()).plates.find((p) => p.id === bodiesPlate);
+    expect(after).toMatchObject({ durationS: 3600, historyS: 3100 });
+  });
+
   it('the newest version without a file falls back to the older printable one', async () => {
     const input = await build();
     const clips = input.plates.find((p) => p.id === seeded.plates.clips);

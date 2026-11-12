@@ -147,6 +147,7 @@ const runs = new PrintRunRepository(db);
 const bookStore = new OrderBookStore(db, { clock: systemClock, running: runs.toRunningWork() });
 const app = await buildApp({
   permissions,
+  system,
   farm,
   hooks,
   accounts,

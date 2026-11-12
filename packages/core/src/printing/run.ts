@@ -2,7 +2,7 @@ import type { ManualFilament } from '../farm.ts';
 import type { ConnectionState, JobSnapshot } from '../printer.ts';
 import type { LotFilament } from '../production/colour-rules.ts';
 import type { AllocationLine } from '../production/order-book.ts';
-import type { RoleSlot } from '../production/plates.ts';
+import { type PlateVersion, type RoleSlot, versionPrintS } from '../production/plates.ts';
 import type { Spool } from '../scheduler/model.ts';
 import type { SlotFeed } from './gcode-read.ts';
 import type { RunDetails } from './outcome.ts';
@@ -85,6 +85,11 @@ export interface PrintRun {
   excludedObjects: string[] | null;
   /** Why the run still waits for a person's numbers, or null. */
   details: RunDetails | null;
+  /**
+   * How long the printer printed the job, in seconds, pauses left out (Moonraker's
+   * `print_duration`); kept when the run ends complete, null when unknown or for any other end.
+   */
+  printedS: number | null;
   reachedAt: Partial<Record<RunState, Date>>;
   settledAt: Date | null;
   createdAt: Date;
@@ -296,18 +301,20 @@ export interface StartTimes {
 /**
  * When a run that is not printing yet should end (spec 11.1, item 2): now, what is left of the
  * heat-up, the start mesh and the print. Waiting for power and uploading count the whole heat-up,
- * pre-heating what is left of it, from `starting` on none. A version without a print time gives an
- * invalid `Date`, which the rounds and the forecast read as "end unknown".
+ * pre-heating what is left of it, from `starting` on none. The print takes the version's time from
+ * its finished prints when it has one, else the slicer's. A version with neither gives an invalid
+ * `Date`, which the rounds and the forecast read as "end unknown".
  */
 export function estimateEndsAt(
   run: Pick<PrintRun, 'state' | 'reachedAt'>,
-  version: { durationS: number | null },
+  version: Pick<PlateVersion, 'durationS' | 'historyS'>,
   times: StartTimes,
   now: Date,
 ): Date {
-  if (version.durationS === null) return new Date(Number.NaN);
+  const printS = versionPrintS(version);
+  if (printS === null) return new Date(Number.NaN);
   const heatS = heatLeftS(run, times.preheatS, now);
-  return new Date(now.getTime() + (heatS + times.startMeshS + version.durationS) * 1000);
+  return new Date(now.getTime() + (heatS + times.startMeshS + printS) * 1000);
 }
 
 function heatLeftS(

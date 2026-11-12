@@ -771,7 +771,7 @@ of each printer measured from its own heat-ups, counted from the mean temperatur
 cooled printer (where the temperature stopped falling, which amounts to the room's mean temperature
 over about a month; there is enough data for that); the start mesh time per file, or from the nearest
 file with similar X and Y extents. The settings of 12.1 stay as the fallback. The print time itself
-comes from history as well, per plate and printer profile (17.7).
+comes from history as well, per plate version (17.7).
 
 ## 13. Permissions
 
@@ -940,10 +940,32 @@ Example: Socks has 12 g on its spool at 20:37, and the night plate needs 350 g. 
 to change the spool now and keep the 12 g as a stub.
 
 {17.7} Print times from history. The slicer's estimate is wrong in a way that repeats for the same plate
-on the same printer profile. The scheduler corrects it from the finished runs of that plate version on
-that profile and falls back to the slicer's time without them. In the replay, prints on one profile
-took about 14% less time than the slicer said, so an evening print was planned to end at 21:28, after
-the last visit, and really ended at 20:48.
+on the same printer profile. In the replay, prints on one profile took about 14% less time than the
+slicer said, so an evening print was planned to end at 21:28, after the last visit, and really ended
+at 20:48.
+
+Each plate version keeps two print times: the slicer's (`durationS`) and the real one (`historyS`).
+A version is sliced for one printer profile, so its runs are all on that profile. The real time is
+the median of the last five runs of the version that ended complete and skipped no object, each
+counted by Moonraker's `print_duration`, which leaves pauses out. A failed or cancelled print, or
+one that left objects out, did not print the whole plate and does not count. A version with no such
+run has no real time and the slicer's is used. There is no correction factor and no ratio across a
+profile: a version without its own prints gets nothing from another's.
+
+The real time, falling back to the slicer's, is used wherever the farm predicts when a print ends:
+the scheduler's `SchedulerPlate.historyS`, the time left of a print whose run is a known version
+(main design {4.2.4}), the end of a start that is heating or waiting (M2b spec 11.1, item 2), the
+visit forecast built from those ends, and the print dialog, which shows each plate's time, sorts
+by it and fits it to the next visit. Screens show only the time the farm counts with, and an icon
+beside it says where it comes from, with the explanation on hover or tap; the slicer's time is named
+in that explanation.
+
+Where the time comes from: a run that ends complete keeps the job's `print_duration`
+(`print_runs.printed_s`), from the printer's state or, when the end was missed, from its job
+history. Runs that ended before this was kept are read back once per printer from the printer's own
+job history by job id, when the printer is first in sight after the upgrade; a printer that is away
+is read when it comes back, and a job the printer no longer has leaves its run without a time. The
+read only asks the printer and never writes to it.
 
 {17.8} Schedules from history. For a person who has no weekly schedule, the farm proposes one from the
 plates they cleared and the presence changes they announced in past weeks, day of the week by day of

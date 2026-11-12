@@ -16,6 +16,7 @@ import { printersWithFilesQuery } from '../files/distribution.ts';
 import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
+import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { PlateRuns } from '../printing/RunHistory.tsx';
 import { BackLink, Chip, LoadState, ROW, TH } from './bits.tsx';
 import { ChangePrinterProfileDialog } from './ChangePrinterProfileDialog.tsx';
@@ -470,9 +471,7 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                   <span className={INLINE}>
                     <Trans>Time:</Trans>
                   </span>
-                  <span className="mono whitespace-nowrap">
-                    <Duration seconds={version.durationS} />
-                  </span>
+                  <VersionTime version={version} />
                 </td>
                 <td className={`${CELL} desk:text-right`}>
                   <span className={INLINE}>
@@ -496,6 +495,24 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
         </table>
       )}
     </section>
+  );
+}
+
+/**
+ * The print time the farm counts with for a version, with the mark of where it comes from: its
+ * finished prints, else the slicer.
+ */
+function VersionTime({ version }: { version: Version }) {
+  const seconds = version.historyS ?? version.durationS;
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="mono whitespace-nowrap">
+        <Duration seconds={seconds} />
+      </span>
+      {seconds !== null && (
+        <PrintTimeSource fromHistory={version.historyS !== null} slicerS={version.durationS} />
+      )}
+    </span>
   );
 }
 

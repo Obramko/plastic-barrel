@@ -7,6 +7,7 @@ import { imageUrl } from '../../app/models.ts';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useReceiving } from '../files/distribution.ts';
+import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useLoadShort } from '../printing/runText.ts';
 import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
 import { overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
@@ -123,7 +124,10 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
           <Time size={16} aria-hidden="true" />+{time.duration(over)}
         </span>
       ) : printer.endsAt === null ? null : (
-        <span className="text-text">{time.clock(new Date(printer.endsAt), now)}</span>
+        <span className="inline-flex items-center gap-1 text-text">
+          {time.clock(new Date(printer.endsAt), now)}
+          <PrinterTimeSource printer={printer} interactive={false} />
+        </span>
       );
     state = (
       <span className="flex w-full min-w-0 items-center gap-2">

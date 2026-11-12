@@ -39,10 +39,20 @@ describe('estimateRemainingS', () => {
     ).toBe(1800);
   });
 
-  it('applies the per-printer correction to the slicer estimate', () => {
+  it('takes the print time from history in place of the slicer estimate', () => {
     expect(
-      estimateRemainingS(job({ estimatedTotalS: 3600, printDurationS: 600, progress: 0.01 }), 1.1),
-    ).toBe(3360);
+      estimateRemainingS(job({ estimatedTotalS: 3600, printDurationS: 600, progress: 0.01 }), 3100),
+    ).toBe(2500);
+  });
+
+  it('keeps the slicer estimate when history has no print time', () => {
+    expect(
+      estimateRemainingS(job({ estimatedTotalS: 3600, printDurationS: 600, progress: 0.01 }), null),
+    ).toBe(3000);
+  });
+
+  it('uses the print time from history when the file gave no estimate', () => {
+    expect(estimateRemainingS(job({ printDurationS: 600, progress: 0.02 }), 3100)).toBe(2500);
   });
 
   it('never goes negative when a print runs over', () => {

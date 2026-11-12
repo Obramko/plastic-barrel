@@ -37,7 +37,7 @@ export interface NewRun {
    * A run made from a job that has ended already, as a history shows it: the run is created ended,
    * with this outcome, and never open.
    */
-  ended?: { outcome: RunOutcome; reason?: string; at: Date };
+  ended?: { outcome: RunOutcome; reason?: string; at: Date; printedS?: number };
 }
 
 /** A run with the names a screen shows beside its ids. */
@@ -98,7 +98,11 @@ export class PrintRunRepository {
             ...(input.jobId === undefined ? {} : { job_id: input.jobId }),
             ...(input.ended === undefined
               ? {}
-              : { outcome: input.ended.outcome, reason: input.ended.reason ?? null }),
+              : {
+                  outcome: input.ended.outcome,
+                  reason: input.ended.reason ?? null,
+                  printed_s: input.ended.printedS ?? null,
+                }),
           })
           .returning('id')
           .executeTakeFirstOrThrow();
@@ -145,7 +149,7 @@ export class PrintRunRepository {
     id: string,
     state: RunState,
     at: Date,
-    extra: { outcome?: RunOutcome; reason?: string; path?: string } = {},
+    extra: { outcome?: RunOutcome; reason?: string; path?: string; printedS?: number } = {},
   ): Promise<PrintRun | null> {
     const reached = JSON.stringify({ [state]: at.toISOString() });
     const updated = await this.#db
@@ -156,6 +160,7 @@ export class PrintRunRepository {
         ...(extra.outcome === undefined ? {} : { outcome: extra.outcome }),
         ...(extra.reason === undefined ? {} : { reason: extra.reason }),
         ...(extra.path === undefined ? {} : { path: extra.path }),
+        ...(extra.printedS === undefined ? {} : { printed_s: extra.printedS }),
       })
       .where('id', '=', id)
       .where('state', '<>', 'ended')
@@ -166,6 +171,36 @@ export class PrintRunRepository {
 
   async setJobId(id: string, jobId: string): Promise<void> {
     await this.#db.updateTable('print_runs').set({ job_id: jobId }).where('id', '=', id).execute();
+  }
+
+  /** Keeps how long a run printed, as read back from the printer's job history. */
+  async setPrintedS(id: string, printedS: number): Promise<void> {
+    await this.#db
+      .updateTable('print_runs')
+      .set({ printed_s: printedS })
+      .where('id', '=', id)
+      .execute();
+  }
+
+  /**
+   * The printer's runs of a plate version that ended complete with a job id and no print time,
+   * oldest first: those whose time can still be read back from the printer's job history.
+   */
+  async missingPrintTimes(
+    printerId: string,
+  ): Promise<Array<{ id: string; jobId: string; createdAt: Date }>> {
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .select(['id', 'job_id', 'created_at'])
+      .where('printer_id', '=', printerId)
+      .where('state', '=', 'ended')
+      .where('outcome', '=', 'complete')
+      .where('version_id', 'is not', null)
+      .where('job_id', 'is not', null)
+      .where('printed_s', 'is', null)
+      .orderBy('created_at')
+      .execute();
+    return rows.map((row) => ({ id: row.id, jobId: row.job_id ?? '', createdAt: row.created_at }));
   }
 
   async setOverrides(id: string, overrides: RunOverrides): Promise<void> {
@@ -934,6 +969,7 @@ export class PrintRunRepository {
       rejectsUntaken: row.rejects_untaken as Record<string, number>,
       excludedObjects: row.excluded_objects as string[] | null,
       details: row.details as RunDetails | null,
+      printedS: row.printed_s,
       reachedAt: Object.fromEntries(
         Object.entries(row.reached_at as Record<string, string>).map(([state, at]) => [
           state,

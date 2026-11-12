@@ -272,6 +272,7 @@ export interface PrintRunsTable {
   rejects_untaken: JsonWithDefault;
   excluded_objects: NullableJson;
   details: Generated<string | null>;
+  printed_s: Generated<number | null>;
 }
 
 export interface PrintRunAllocationsTable {

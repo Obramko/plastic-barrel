@@ -214,6 +214,10 @@ Icons come from `@carbon/icons-react`, one set, nothing mixed in.
 - A state never rests on its icon or its colour alone: there is a word too, visible unless there is no room,
   and then in `sr-only` text.
 - The same thing has the same icon everywhere; take it from `states.tsx` or the place that already uses it.
+- A print time carries the mark of where it comes from, in `muted` right after it (owner, 2026-11-12):
+  `RecentlyViewed` for the time from the version's finished prints, `Layers` for the slicer's. Only
+  the time the farm counts with is shown, never both. `PrintTimeSource` explains the mark on hover and
+  on a tap; inside a link or a button it is a plain mark with a title.
 - Carbon has no nozzle and no heated bed. `ui/heaterIcons.tsx` draws the two on Carbon's 32-unit grid with
   its stroke weight (owner, 2026-11-10); they are the only icons from outside Carbon. Add another only on
   the owner's word.

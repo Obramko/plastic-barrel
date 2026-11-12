@@ -87,6 +87,7 @@ import * as m0081 from './migrations/0081-notification-upload-decided.ts';
 import * as m0082 from './migrations/0082-homing-failed-reason.ts';
 import * as m0083 from './migrations/0083-printer-last-job-file.ts';
 import * as m0084 from './migrations/0084-filament-density-corrections.ts';
+import * as m0085 from './migrations/0085-print-run-printed-time.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -184,6 +185,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0082-homing-failed-reason': m0082,
   '0083-printer-last-job-file': m0083,
   '0084-filament-density-corrections': m0084,
+  '0085-print-run-printed-time': m0085,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

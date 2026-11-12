@@ -16,7 +16,13 @@ export const VersionSchema = Type.Object({
   id: Type.String({ format: 'uuid' }),
   number: Type.Integer({ minimum: 1 }),
   createdAt: Type.String({ format: 'date-time' }),
-  durationS: Type.Union([Type.Integer(), Type.Null()]),
+  durationS: Type.Union([Type.Integer(), Type.Null()], {
+    description: 'The print time the slicer gives, in seconds; null when unknown.',
+  }),
+  historyS: Type.Union([Type.Number(), Type.Null()], {
+    description:
+      'The print time from the finished prints of this version: the median of the last five complete runs that skipped no object, in seconds (pauses left out). Null without such a run; the farm then plans with durationS.',
+  }),
   bedTempC: Type.Union([Type.Integer(), Type.Null()]),
   yields: Type.Record(Type.String(), Type.Integer(), {
     description: 'How many of each part one print gives, by part id.',
@@ -92,6 +98,7 @@ export function versionOut(version: StoredPlateVersion) {
     number: version.number,
     createdAt: version.createdAt.toISOString(),
     durationS: version.durationS,
+    historyS: version.historyS,
     bedTempC: version.bedTempC,
     yields: version.yields,
     slots: version.slots,

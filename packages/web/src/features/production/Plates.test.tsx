@@ -64,6 +64,7 @@ function version(
     roles: Array<[string, string, number]>;
     hasFile: boolean;
     durationS: number;
+    historyS?: number;
     unmapped?: Array<[string, string]>;
   },
 ) {
@@ -72,6 +73,7 @@ function version(
     number,
     createdAt: '2026-10-20T10:00:00Z',
     durationS: options.durationS,
+    historyS: options.historyS ?? null,
     bedTempC: 60,
     yields: options.yields,
     slots: options.slots.map(([slot, grams]) => ({ slot, filamentProfileId: BASIC, grams })),
@@ -111,6 +113,7 @@ function plates() {
           ],
           hasFile: true,
           durationS: 12300,
+          historyS: 10680,
         }),
         version(3, {
           yields: { [MOUSE]: 2 },
@@ -251,6 +254,18 @@ describe('plate screens', () => {
     expect(rows[0]).toHaveTextContent('3 h 20');
     expect(rows[2]).toHaveTextContent('1 h 50');
     expect(table).not.toHaveTextContent(/colour|body|ears/i);
+  });
+
+  it('a version shows the time the farm counts with and marks where it comes from', async () => {
+    renderAt(`/plates/${MICE}`, serve());
+    const table = await screen.findByRole('table', { name: 'Versions' });
+    const [newest, timed] = within(table).getAllByRole('row').slice(1);
+    if (newest === undefined || timed === undefined) throw new Error('No rows');
+    expect(timed).toHaveTextContent('2 h 58');
+    expect(timed).not.toHaveTextContent('3 h 25');
+    expect(within(timed).getByRole('button', { name: 'Time from finished prints' })).toBeVisible();
+    expect(newest).toHaveTextContent('3 h 20');
+    expect(within(newest).getByRole('button', { name: 'Time from the slicer' })).toBeVisible();
   });
 
   it('a version without a file says it cannot print yet', async () => {

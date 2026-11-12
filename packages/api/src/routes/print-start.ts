@@ -31,6 +31,7 @@ import {
   spoolWarnings,
   startHurdles,
   strayHeat,
+  versionPrintS,
   visitFit,
 } from '@plastic-barrel/core';
 import type {
@@ -126,7 +127,15 @@ const PlateChoice = Type.Object({
   versionId: Type.String({ format: 'uuid' }),
   versionNumber: Type.Integer(),
   thumbnailUrl: Nullable(Type.String()),
-  durationS: Nullable(Type.Number()),
+  durationS: Nullable(Type.Number({ description: "The slicer's print time, in seconds." })),
+  historyS: Type.Optional(
+    Nullable(
+      Type.Number({
+        description:
+          'The print time from the finished prints of the version, in seconds; null without one, and the slicer’s is used.',
+      }),
+    ),
+  ),
   grams: Type.Number(),
   onPrinter: Type.Boolean({ description: 'Whether the printer holds this version’s file.' }),
   heldVersion: Nullable(
@@ -502,13 +511,14 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       ),
     ]);
     const first = version.slots[0];
+    const printS = versionPrintS(version);
     const readyAt =
-      version.durationS === null
+      printS === null
         ? null
         : printReadyAt(deps.clock.now(), {
             preheatS: context.preheatS,
             startMeshS: context.startMeshS,
-            durationS: version.durationS,
+            durationS: printS,
             coolingS: view.coolingS,
           });
     const fit =
@@ -627,6 +637,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           thumbnailUrl:
             thumbnail === null ? null : `/api/plate-versions/${version.id}/files/thumbnail`,
           durationS: version.durationS,
+          historyS: version.historyS ?? null,
           grams: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
           onPrinter: held.some((file) => file.versionId === version.id),
           heldVersion: heldBefore(plate.versions, version.number, held),
