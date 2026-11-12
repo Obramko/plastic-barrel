@@ -15,6 +15,7 @@ import type {
   PrinterLogRepository,
   PrinterRepository,
   SettingsRepository,
+  SpoolHistoryRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
 
@@ -29,6 +30,7 @@ export function createFarmStore(deps: {
   holds: HoldRepository;
   ways: OnMyWayRepository;
   settings: SettingsRepository;
+  spoolHistory: SpoolHistoryRepository;
 }): FarmStore {
   return {
     async listPrinters() {
@@ -46,6 +48,8 @@ export function createFarmStore(deps: {
     async saveSpoolmanSpool(printerId, spoolId) {
       await deps.printers.setSpoolmanSpool(printerId, spoolId);
     },
+    recordSpools: (printerId, loaded, at, cause) =>
+      deps.spoolHistory.record(printerId, loaded, at, cause),
     saveRuntime: (id, runtime) => deps.printers.updateRuntime(id, runtime),
     markRunning: () => deps.system.markRunning(),
     markStopped: () => deps.system.markStopped(),

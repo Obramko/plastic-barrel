@@ -670,6 +670,27 @@ counted as used; the diameter cancels out.
   density changed by hand in Spoolman is not known to the farm; until it writes one itself, the farm
   takes Spoolman's current density as the one the spools were counted at.
 
+{4.5.13} Spool history (owner, 12 November 2026). Spoolman does not record which printer a spool is
+on, so the farm keeps which Spoolman spool sat on which printer and tool, from when to when (table
+`printer_spool_history`). The record starts on the day this shipped. Later work reads it, such as a
+filament density per printer or replaying the scheduler over past starts.
+
+- A printer without tool macros has one stretch at a time: its active spool, as Moonraker reports it
+  on connecting and on every change. A printer with `T0`, `T1`… macros (M2b spec 6.2) has one stretch
+  per tool, read from the macros when the active spool changes and when a print starts; Fluidd and
+  Mainsail set a tool's spool without notifying anyone. Its active spool follows the tool printing and
+  is not recorded.
+- The same spool seen again, as after a reconnect or a restart of the manager, changes nothing. Another
+  spool ends the open stretch and starts one at the moment the farm learns of it; "no active spool"
+  ends it; archiving the printer ends all of them. A change while the manager was down counts from
+  when it was seen.
+- Each end says what caused it: the printer reported it, a person picked the spool, "spool replaced"
+  picked it, the spool was taken to another printer, or the printer was archived.
+- Only Spoolman spools are kept, with the spool's filament when the farm knows it. A filament entered
+  by hand is not, and neither is anything while the printer uses another Spoolman than the farm's.
+- `GET /api/spool-history` lists the stretches, of one printer or all, that overlap a time span. There
+  is no screen for it yet.
+
 ### 4.6 Files
 
 {4.6.1} The manager stores every uploaded file by the SHA-256 of its bytes, once, in a storage backend: a

@@ -48,6 +48,7 @@ import {
   ScheduleRepository,
   SettingsRepository,
   SlicerEndpointRepository,
+  SpoolHistoryRepository,
   StockRepository,
   SystemStateRepository,
   type UserRecord,
@@ -118,6 +119,7 @@ export interface TestApp {
   externalServices: ExternalServiceRepository;
   colours: ColourRepository;
   densityCorrections: DensityCorrectionRepository;
+  spoolHistory: SpoolHistoryRepository;
   lights: LightRepository;
   /** The lights' timers, on the test clock: `advance` moves both. */
   lightSchedule: FakeScheduler;
@@ -210,6 +212,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const externalServices = new ExternalServiceRepository(database.db);
   const colours = new ColourRepository(database.db);
   const densityCorrections = new DensityCorrectionRepository(database.db);
+  const spoolHistory = new SpoolHistoryRepository(database.db);
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
@@ -238,6 +241,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       holds,
       ways,
       settings,
+      spoolHistory,
     }),
     hooks,
     clock,
@@ -283,6 +287,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     externalServices,
     colours,
     densityCorrections,
+    spoolHistory,
     lights,
     lightSchedule,
     onDistributions: (distributions, files) => {
@@ -351,6 +356,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     externalServices,
     colours,
     densityCorrections,
+    spoolHistory,
     lights,
     lightSchedule,
     get distributionService(): PrinterDistributions {

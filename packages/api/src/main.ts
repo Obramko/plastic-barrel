@@ -49,6 +49,7 @@ import {
   ScheduleRepository,
   SettingsRepository,
   SlicerEndpointRepository,
+  SpoolHistoryRepository,
   StockRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
@@ -126,6 +127,7 @@ if (config.webDist !== null && !webBuilt) {
 }
 
 const hooks = createFarmHooks();
+const spoolHistory = new SpoolHistoryRepository(db);
 const farm = new FarmRuntime({
   store: createFarmStore({
     bedMeasurements,
@@ -137,6 +139,7 @@ const farm = new FarmRuntime({
     holds,
     ways,
     settings,
+    spoolHistory,
   }),
   hooks,
   clock: systemClock,
@@ -176,6 +179,7 @@ const app = await buildApp({
   externalServices: new ExternalServiceRepository(db),
   colours: new ColourRepository(db),
   densityCorrections: new DensityCorrectionRepository(db),
+  spoolHistory,
   lights: new LightRepository(db),
   allowPublicLightAddresses: config.allowPublicLightAddresses,
   printBlocks: new PrintBlockRepository(db),

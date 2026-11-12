@@ -608,6 +608,18 @@ export interface FilamentDensityCorrectionsTable {
   corrected_by: string;
 }
 
+export interface PrinterSpoolHistoryTable {
+  id: Generated<string>;
+  printer_id: string;
+  tool: number | null;
+  spool_id: string;
+  filament_id: string | null;
+  loaded_at: Date;
+  loaded_by: string;
+  unloaded_at: Date | null;
+  unloaded_by: string | null;
+}
+
 export interface OnMyWayTable {
   id: Generated<string>;
   location_id: string;
@@ -821,6 +833,7 @@ export interface Database {
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;
+  printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
   config_versions: ConfigVersionsTable;
   stored_files: StoredFilesTable;

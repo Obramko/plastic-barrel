@@ -39,6 +39,7 @@ import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
 import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
+import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
 import { nextVisits } from './visit.ts';
 
 class FakeAdapter implements PrinterAdapter {
@@ -85,6 +86,14 @@ class FakeAdapter implements PrinterAdapter {
   async clearSpool(): Promise<void> {
     if (this.spoolmanDown) throw new Error('Spoolman is not reachable');
     this.clearedSpools += 1;
+  }
+  /** The spool of each tool its macros keep; empty for a printer without tool macros. */
+  toolSpoolMap: Record<number, string | null> = {};
+  /** Whether reading the tool macros fails, as with a printer that does not answer. */
+  toolSpoolsDown = false;
+  async toolSpools(): Promise<Record<number, string | null>> {
+    if (this.toolSpoolsDown) throw new Error('The printer did not answer');
+    return { ...this.toolSpoolMap };
   }
   /** The spool ids asked through `spoolmanSpool`, in order. */
   askedSpools: string[] = [];
@@ -168,6 +177,21 @@ class MemoryStore implements FarmStore {
   spoolmanSpools = new Map<string, string | null>();
   async saveSpoolmanSpool(printerId: string, spoolId: string | null): Promise<void> {
     this.spoolmanSpools.set(printerId, spoolId);
+  }
+  /** What `recordSpools` was told, in order. */
+  spoolRecords: Array<{
+    printerId: string;
+    loaded: LoadedSpool[];
+    at: Date;
+    cause: SpoolChangeCause;
+  }> = [];
+  async recordSpools(
+    printerId: string,
+    loaded: LoadedSpool[],
+    at: Date,
+    cause: SpoolChangeCause,
+  ): Promise<void> {
+    this.spoolRecords.push({ printerId, loaded, at, cause });
   }
   async openHold(): Promise<ClearingHold | null> {
     const open = this.holds.find((hold) => hold.endedAt === null);
@@ -4241,6 +4265,172 @@ describe('spools', () => {
       expect(await farm.setSpool('a', '30')).toEqual({ ok: false, reason: 'spoolman_unreachable' });
       expect(await farm.setSpool('nobody', '30')).toBeNull();
     });
+  });
+});
+
+describe('spool history', () => {
+  const spool = {
+    id: '7',
+    filamentId: '3',
+    material: 'PLA',
+    colour: 'FF8800',
+    remainingG: 40,
+    initialG: 750,
+  };
+  const spoolman: SpoolmanDirectory = {
+    status: () => 'available',
+    filaments: async () => [],
+    spools: async () => [
+      { id: '12', filamentId: '5', remainingG: 700, usedG: 50, registeredAt: null },
+      { id: '15', filamentId: '6', remainingG: 300, usedG: 450, registeredAt: null },
+    ],
+  };
+  const records = (store: MemoryStore, printerId = 'a') =>
+    store.spoolRecords
+      .filter((record) => record.printerId === printerId)
+      .map(({ loaded, cause }) => ({ loaded, cause }));
+
+  it('records the active spool the printer reports, and none when it reports none', async () => {
+    const { adapters, farm, store, clock } = await setup([printer('a')]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    clock.advance(60_000);
+    adapter.emit({ type: 'spool', spool: null });
+    await farm.whenIdle();
+    expect(store.spoolRecords).toEqual([
+      {
+        printerId: 'a',
+        loaded: [{ tool: null, spool: { id: '7', filamentId: '3' } }],
+        at: new Date('2026-10-26T01:00:00Z'),
+        cause: 'printer',
+      },
+      {
+        printerId: 'a',
+        loaded: [{ tool: null, spool: null }],
+        at: new Date('2026-10-26T01:01:00Z'),
+        cause: 'printer',
+      },
+    ]);
+  });
+
+  it('records each tool of a printer with tool macros, with filaments from the farm’s Spoolman', async () => {
+    const { adapters, farm, store } = await setup([printer('a')]);
+    farm.setSpoolman(spoolman);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.toolSpoolMap = { 0: '12', 1: '15', 2: null };
+    // The active spool follows the tool printing; on such a printer it is not recorded.
+    adapter.emit({ type: 'spool', spool: { ...spool, id: '15', filamentId: '6' } });
+    await farm.whenIdle();
+    expect(records(store)).toEqual([
+      {
+        loaded: [
+          { tool: null, spool: null },
+          { tool: 0, spool: { id: '12', filamentId: '5' } },
+          { tool: 1, spool: { id: '15', filamentId: '6' } },
+          { tool: 2, spool: null },
+        ],
+        cause: 'printer',
+      },
+    ]);
+  });
+
+  it('a print start reads the tools again, and records no active spool it did not hear', async () => {
+    const { adapters, farm, store } = await setup([printer('a'), printer('b')]);
+    const tools = fakeAdapter(adapters, 'a');
+    const single = fakeAdapter(adapters, 'b');
+    for (const adapter of [tools, single]) {
+      adapter.emit({ type: 'capabilities', capabilities: new Set(['spoolman'] as const) });
+      adapter.push(online());
+    }
+    tools.toolSpoolMap = { 0: '12', 1: '15' };
+    await farm.whenIdle();
+    expect(store.spoolRecords).toEqual([]);
+    tools.toolSpoolMap = { 0: '12', 1: '16' };
+    tools.push(online('printing'));
+    single.push(online('printing'));
+    await farm.whenIdle();
+    expect(records(store, 'a')).toEqual([
+      {
+        loaded: [
+          { tool: null, spool: null },
+          { tool: 0, spool: { id: '12', filamentId: null } },
+          { tool: 1, spool: { id: '16', filamentId: null } },
+        ],
+        cause: 'printer',
+      },
+    ]);
+    expect(records(store, 'b')).toEqual([]);
+  });
+
+  it('records a picked spool, and the printer it was taken from', async () => {
+    const { adapters, farm, store } = await setup([printer('a'), printer('b')]);
+    farm.setSpoolman(spoolman);
+    const b = fakeAdapter(adapters, 'b');
+    b.push(online());
+    b.emit({ type: 'spool', spool: { ...spool, id: '12' } });
+    await farm.whenIdle();
+    store.spoolRecords = [];
+    expect(await farm.setSpool('a', '12', 'b')).toMatchObject({ ok: true });
+    await farm.whenIdle();
+    expect(records(store, 'b')).toEqual([
+      { loaded: [{ tool: null, spool: null }], cause: 'taken' },
+    ]);
+    expect(records(store, 'a')).toEqual([
+      { loaded: [{ tool: null, spool: { id: '12', filamentId: '5' } }], cause: 'picked' },
+    ]);
+  });
+
+  it('records the spool "spool replaced" picked', async () => {
+    const { adapters, farm, store } = await setup([printer('a')]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    adapter.spoolmanSpools = [{ ...spool, id: '10', remainingG: 750, unused: true }];
+    await farm.whenIdle();
+    await farm.replaceSpool('a', 1000);
+    await farm.whenIdle();
+    expect(records(store).at(-1)).toEqual({
+      loaded: [{ tool: null, spool: { id: '10', filamentId: '3' } }],
+      cause: 'replaced',
+    });
+  });
+
+  it('a failed read of the tools records nothing on a printer known to have them', async () => {
+    const { adapters, farm, store } = await setup([printer('a'), printer('b')]);
+    const tools = fakeAdapter(adapters, 'a');
+    tools.toolSpoolMap = { 0: '12' };
+    tools.emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    tools.toolSpoolsDown = true;
+    tools.emit({ type: 'spool', spool: { ...spool, id: '8' } });
+    // A printer never read is taken for one without tools.
+    const single = fakeAdapter(adapters, 'b');
+    single.toolSpoolsDown = true;
+    single.emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    expect(records(store, 'a')).toHaveLength(1);
+    expect(records(store, 'b')).toEqual([
+      { loaded: [{ tool: null, spool: { id: '7', filamentId: '3' } }], cause: 'printer' },
+    ]);
+  });
+
+  it('records nothing while the printer uses another Spoolman', async () => {
+    const { adapters, farm, store } = await setup([printer('a')], (s) => {
+      s.log.push({
+        id: 'w1',
+        printerId: 'a',
+        condition: 'spoolman_mismatch',
+        subject: null,
+        severity: 'warning',
+        message: 'Spool 7 reads differently through the printer',
+        value: null,
+        raisedAt: new Date('2026-10-25T22:00:00Z'),
+        clearedAt: null,
+      });
+    });
+    fakeAdapter(adapters, 'a').emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    expect(store.spoolRecords).toEqual([]);
   });
 });
 

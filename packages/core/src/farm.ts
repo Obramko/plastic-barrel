@@ -109,6 +109,7 @@ import {
   resolvePrinterSettings,
   SETTINGS,
 } from './settings.ts';
+import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
 import { TemperatureHistory, type TemperatureHistoryView } from './temperatures.ts';
 import { waitsForPerson } from './visit.ts';
 
@@ -194,6 +195,16 @@ export interface FarmStore {
   saveManualFilament(printerId: string, filament: ManualFilament | null): Promise<void>;
   /** Keeps the Spoolman spool active on a printer, or null for none. */
   saveSpoolmanSpool(printerId: string, spoolId: string | null): Promise<void>;
+  /**
+   * Records what the tools of a printer hold at `at` (spec 4.5.13): a tool whose spool changed
+   * starts a new stretch, one that holds none ends its stretch, the same spool changes nothing.
+   */
+  recordSpools(
+    printerId: string,
+    loaded: LoadedSpool[],
+    at: Date,
+    cause: SpoolChangeCause,
+  ): Promise<void>;
   /** The last time a person acted at each location, by location id; none for a location never visited. */
   lastVisits(): Promise<Map<string, Date>>;
   /** Keeps the last visit of a location across restarts. */
@@ -406,6 +417,10 @@ interface Entry {
   spoolmanChecking: Promise<unknown>;
   /** The spools it keeps beside the active one; see `holdSpools`. */
   heldSpools: ReadonlySet<string>;
+  /** The records of what its tools hold, one after the other; `whenIdle` waits for them. */
+  spoolHistory: Promise<void>;
+  /** Whether its tool macros were last read with spools in them; null before they were read. */
+  toolMacros: boolean | null;
   queue: Promise<void>;
   /** Set once the printer is archived; work still queued for it then does nothing. */
   retired: boolean;
@@ -719,6 +734,7 @@ export class FarmRuntime {
   async whenIdle(): Promise<void> {
     await Promise.all([...this.#entries.values()].map((entry) => entry.queue));
     await Promise.all([...this.#entries.values()].map((entry) => entry.spoolmanChecking));
+    await Promise.all([...this.#entries.values()].map((entry) => entry.spoolHistory));
   }
 
   views(): PrinterView[] {
@@ -1257,6 +1273,7 @@ export class FarmRuntime {
     const { unused: _, ...reading } = chosen;
     entry.spoolman = reading;
     await this.#rememberSpool(entry, reading.id);
+    this.#recordSpools(entry, 'replaced', { id: reading.id, filamentId: reading.filamentId });
     return null;
   }
 
@@ -1303,6 +1320,7 @@ export class FarmRuntime {
           }
           holder.spoolman = null;
           await this.#rememberSpool(holder, null);
+          this.#recordSpools(holder, 'taken', null);
           await this.#publish(holder);
         }
         if (entry.adapter.setSpool === undefined) {
@@ -1322,7 +1340,12 @@ export class FarmRuntime {
           await this.#deps.store.saveManualFilament(printerId, null);
           entry.printer = { ...entry.printer, manualFilament: null };
         }
-        entry.spoolman = (await this.#farmReading(spoolId)) ?? entry.spoolman;
+        const reading = await this.#farmReading(spoolId);
+        entry.spoolman = reading ?? entry.spoolman;
+        this.#recordSpools(entry, 'picked', {
+          id: spoolId,
+          filamentId: reading?.filamentId ?? null,
+        });
         await this.#publish(entry);
         return { ok: true, view: this.#view(entry) };
       }),
@@ -1373,6 +1396,64 @@ export class FarmRuntime {
   /** The spools `holdSpools` said a printer keeps. */
   heldSpools(printerId: string): ReadonlySet<string> {
     return this.#entries.get(printerId)?.heldSpools ?? new Set();
+  }
+
+  /**
+   * Records what the printer's tools hold now (spec 4.5.13), on a line of its own so asking the
+   * printer for its tool macros holds up none of its events. A printer with tool macros records each
+   * tool and no active spool, which follows the tool printing; one without records `active` when
+   * the caller knows it. While the printer uses another Spoolman, whose ids mean nothing to the
+   * farm, nothing is recorded.
+   */
+  #recordSpools(
+    entry: Entry,
+    cause: SpoolChangeCause,
+    active?: { id: string; filamentId: string | null } | null,
+  ): void {
+    const at = this.#deps.clock.now();
+    entry.spoolHistory = entry.spoolHistory
+      .then(async () => {
+        if (entry.retired) return;
+        if (entry.warnings.list().some((w) => w.condition === 'spoolman_mismatch')) return;
+        const tools = await this.#toolSpools(entry);
+        if (tools === null) return;
+        let loaded: LoadedSpool[];
+        if (Object.keys(tools).length > 0) {
+          const spools = await Promise.resolve(this.#spoolman?.spools()).catch(() => null);
+          const filamentOf = (id: string) =>
+            spools?.find((spool) => spool.id === id)?.filamentId ?? null;
+          loaded = [
+            { tool: null, spool: null },
+            ...Object.entries(tools).map(([tool, id]) => ({
+              tool: Number(tool),
+              spool: id === null ? null : { id, filamentId: filamentOf(id) },
+            })),
+          ];
+        } else if (active === undefined) {
+          return;
+        } else {
+          loaded = [{ tool: null, spool: active }];
+        }
+        await this.#deps.store.recordSpools(entry.printer.id, loaded, at, cause);
+      })
+      .catch((error: unknown) => this.#hookError(error, 'spool-history'));
+  }
+
+  /**
+   * The spool of each tool its macros keep; empty for a printer without them, or one whose macros
+   * cannot be read and that was never seen with them. Null when they cannot be read on a printer
+   * that has them.
+   */
+  async #toolSpools(entry: Entry): Promise<Record<number, string | null> | null> {
+    const read = entry.adapter.toolSpools?.bind(entry.adapter);
+    if (read === undefined) return {};
+    try {
+      const tools = await read();
+      entry.toolMacros = Object.keys(tools).length > 0;
+      return tools;
+    } catch {
+      return entry.toolMacros === true ? null : {};
+    }
   }
 
   /** Keeps the Spoolman spool active on the printer across restarts, when it changed. */
@@ -1863,6 +1944,8 @@ export class FarmRuntime {
       spoolmanCheck: null,
       spoolmanChecking: Promise.resolve(),
       heldSpools: new Set(),
+      spoolHistory: Promise.resolve(),
+      toolMacros: null,
       queue: Promise.resolve(),
       retired: false,
     };
@@ -1920,6 +2003,13 @@ export class FarmRuntime {
           const before = entry.spoolman?.id ?? null;
           entry.spoolman = event.spool;
           await this.#rememberSpool(entry, event.spool?.id ?? null);
+          this.#recordSpools(
+            entry,
+            'printer',
+            event.spool === null
+              ? null
+              : { id: event.spool.id, filamentId: event.spool.filamentId },
+          );
           await this.#publish(entry);
           // A check that could not decide runs again, as does one after the spool changed.
           const undecided = entry.spoolmanCheck === null || entry.spoolmanCheck === 'unknown';
@@ -2084,6 +2174,8 @@ export class FarmRuntime {
     if (started) {
       this.#lastPrintStarts.set(entry.printer.location.id, now);
       await this.#deps.store.saveLastPrintStartAt(entry.printer.location.id, now);
+      // A person may have set a tool's spool in the printer's interface, which tells nobody.
+      if (entry.capabilities.includes('spoolman')) this.#recordSpools(entry, 'printer');
     }
     const raised = await this.#trackWarnings(entry, snapshot);
     if (!entry.retired) await this.#stepLeftOn(entry);

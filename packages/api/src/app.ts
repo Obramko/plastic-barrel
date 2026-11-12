@@ -127,6 +127,7 @@ import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
 import { slicerRoutes } from './routes/slicer.ts';
 import { slicerEndpointRoutes } from './routes/slicer-endpoints.ts';
+import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history.ts';
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
 import { stockRoutes } from './routes/stock.ts';
@@ -188,6 +189,8 @@ export interface AppDeps {
   colours: ColourRepository;
   /** The filament densities the farm wrote to Spoolman (spec 12.3). */
   densityCorrections: DensityCorrectionLog;
+  /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
+  spoolHistory: SpoolHistoryLog;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
   externalServices: ExternalServiceRepository;
   printBlocks: PrintBlockRepository;
@@ -550,6 +553,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     corrections: deps.densityCorrections,
     clock: deps.clock,
   });
+  spoolHistoryRoutes(app, { history: deps.spoolHistory });
   cameraLeaseRoutes(app, { lights });
   const cameraProxy = new CameraProxy({ clock: deps.clock });
   app.addHook('onClose', async () => cameraProxy.close());

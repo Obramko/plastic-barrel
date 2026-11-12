@@ -226,5 +226,6 @@ export {
   SlicerEndpointExistsError,
   SlicerEndpointRepository,
 } from './slicer-endpoints.ts';
+export { SpoolHistoryRepository } from './spool-history.ts';
 export { type StockLot, type StockMovement, StockRepository, type StockSummary } from './stock.ts';
 export { SystemStateRepository } from './system.ts';

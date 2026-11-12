@@ -536,6 +536,17 @@ erDiagram
     jsonb source_ref
     timestamptz created_at
   }
+  printer_spool_history {
+    uuid id PK
+    uuid printer_id FK
+    integer tool
+    text spool_id
+    text filament_id
+    timestamptz loaded_at
+    text loaded_by
+    timestamptz unloaded_at
+    text unloaded_by
+  }
   printers {
     uuid id PK
     text name
@@ -780,6 +791,7 @@ erDiagram
   printers ||--o{ printer_log : "printer_id"
   stored_files |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
+  printers ||--o{ printer_spool_history : "printer_id"
   printers |o--o{ printers : "files_from_printer_id"
   stored_files |o--o{ printers : "image_id"
   places |o--o{ printers : "place_id"
@@ -1915,6 +1927,29 @@ One way a model is set up on the farm, usually one nozzle; printers have a profi
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
 - Referenced by: [`filament_profiles`](#filament_profiles)`.printer_profile_id`, [`light_descriptors`](#light_descriptors)`.profile_id`, [`plates`](#plates)`.printer_profile_id`, [`printers`](#printers)`.profile_id`, [`slicer_endpoints`](#slicer_endpoints)`.printer_profile_id`
 
+## printer_spool_history
+
+Which Spoolman spool sat on which printer and tool, from when to when (spec 4.5.13). Spoolman does not know where a spool is, so the farm keeps it from the spools printers report and people put on. Kept from the moment it was first recorded; nothing older is known.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `printer_id` | `uuid` | no |  | The printer. |
+| `tool` | `integer` | yes |  | The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros. |
+| `spool_id` | `text` | no |  | Spoolman's id of the spool, as text. |
+| `filament_id` | `text` | yes |  | Spoolman's id of the spool's filament when the spool was loaded, as text; null when it was not known. |
+| `loaded_at` | `timestamp with time zone` | no |  | When the farm learned the spool was on the tool. A change while the manager was down or the printer away counts from when it was seen. |
+| `loaded_by` | `text` | no |  | What put it there: `printer` (the printer reported it), `picked` (a person picked the spool), `replaced` ("spool replaced" picked it). |
+| `unloaded_at` | `timestamp with time zone` | yes |  | When the farm learned the spool left the tool; null while it is still on it. |
+| `unloaded_by` | `text` | yes |  | What took it off: the cause of the spool that followed it, `printer` when the printer reported no spool, `taken` when it went to another printer, `archived` when the printer was archived; null while it is on. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((loaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text])))`
+- Check: `CHECK ((tool >= 0))`
+- Check: `CHECK ((((unloaded_at IS NULL) = (unloaded_by IS NULL)) AND ((unloaded_at IS NULL) OR (unloaded_at >= loaded_at))))`
+- Check: `CHECK ((unloaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text])))`
+
 ## printers
 
 A printer the farm manages, reached through one adapter.
@@ -1967,7 +2002,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 

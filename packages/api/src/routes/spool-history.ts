@@ -1,0 +1,83 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { SpoolStretch } from '@plastic-barrel/core';
+import type { FastifyInstance } from 'fastify';
+import Type from 'typebox';
+import { fail } from '../errors.ts';
+import { ErrorBody } from '../schemas.ts';
+
+/** Where the stretches of spools on printers are read from. */
+export interface SpoolHistoryLog {
+  list(filter: { printerId?: string; from?: Date; to?: Date }): Promise<SpoolStretch[]>;
+}
+
+const Cause = Type.Union(
+  [
+    Type.Literal('printer'),
+    Type.Literal('picked'),
+    Type.Literal('replaced'),
+    Type.Literal('taken'),
+    Type.Literal('archived'),
+  ],
+  {
+    description:
+      '`printer`: the printer reported it; `picked`: a person picked the spool; `replaced`: "spool replaced" picked it; `taken`: the spool went to another printer; `archived`: the printer was archived.',
+  },
+);
+
+const SpoolStretchSchema = Type.Object({
+  printerId: Type.String({ format: 'uuid' }),
+  tool: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()], {
+    description:
+      "The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros.",
+  }),
+  spoolId: Type.String({ description: "The spool's id in the farm's Spoolman." }),
+  filamentId: Type.Union([Type.String(), Type.Null()], {
+    description: "The spool's filament in Spoolman when it was loaded; null when not known.",
+  }),
+  loadedAt: Type.String({ format: 'date-time' }),
+  loadedBy: Cause,
+  unloadedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+    description: 'When the spool left the tool; null while it is still on it.',
+  }),
+  unloadedBy: Type.Union([Cause, Type.Null()]),
+});
+
+/** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
+export function spoolHistoryRoutes(app: FastifyInstance, deps: { history: SpoolHistoryLog }): void {
+  const api = app.withTypeProvider<TypeBoxTypeProvider>();
+
+  api.get(
+    '/api/spool-history',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags: ['printers'],
+        description:
+          'Which Spoolman spool sat on which printer and tool, from when to when (spec 4.5.13), in the order the stretches began. The farm learns of a change when a printer reports it or a person puts a spool on, so a change while the manager was down counts from when it was seen; nothing before the farm began recording is known. `printerId` keeps one printer; `from` and `to` keep the stretches that overlap the span, either end open.',
+        querystring: Type.Object({
+          printerId: Type.Optional(Type.String({ format: 'uuid' })),
+          from: Type.Optional(Type.String({ format: 'date-time' })),
+          to: Type.Optional(Type.String({ format: 'date-time' })),
+        }),
+        response: { 200: Type.Array(SpoolStretchSchema), 400: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { printerId, from, to } = request.query;
+      const filter = {
+        ...(printerId === undefined ? {} : { printerId }),
+        ...(from === undefined ? {} : { from: new Date(from) }),
+        ...(to === undefined ? {} : { to: new Date(to) }),
+      };
+      if (filter.from !== undefined && filter.to !== undefined && filter.to <= filter.from) {
+        return reply.code(400).send(fail('invalid_request', '`to` must come after `from`'));
+      }
+      const stretches = await deps.history.list(filter);
+      return stretches.map(({ id: _, loadedAt, unloadedAt, ...stretch }) => ({
+        ...stretch,
+        loadedAt: loadedAt.toISOString(),
+        unloadedAt: unloadedAt?.toISOString() ?? null,
+      }));
+    },
+  );
+}

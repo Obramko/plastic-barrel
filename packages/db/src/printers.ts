@@ -490,7 +490,7 @@ export class PrinterRepository {
 
   /**
    * Archives an active printer in one transaction: it leaves its cell, place, power source and shared
-   * folder, its open warnings close, the print blocks set on it are lifted, and it leaves the shared
+   * folder, its open warnings and spool stretches close, the print blocks set on it are lifted, and it leaves the shared
    * lights it was on, which lose it as their driver. Its records, key and own light descriptors stay.
    * The oldest printer sharing its folder takes the folder over. Where it
    * stood is kept for people, read from the row locked here, so a move that races the archive cannot
@@ -545,6 +545,12 @@ export class PrinterRepository {
         .set({ cleared_at: at })
         .where('printer_id', '=', id)
         .where('cleared_at', 'is', null)
+        .execute();
+      await trx
+        .updateTable('printer_spool_history')
+        .set({ unloaded_at: sql<Date>`greatest(${at}, loaded_at)`, unloaded_by: 'archived' })
+        .where('printer_id', '=', id)
+        .where('unloaded_at', 'is', null)
         .execute();
       const liftedBlocks = await liftPrinterBlocks(trx, id, at);
       await trx.deleteFrom('shared_light_printers').where('printer_id', '=', id).execute();
