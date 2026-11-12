@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Form, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { readClockTime } from '../../app/clockTime.ts';
 import { zonedInstant } from '../../app/dates.ts';
 import { useDevice } from '../../app/device.ts';
 import { VISIT_KEY } from '../../app/printers.ts';
@@ -14,12 +15,10 @@ import { useSettings } from '../../app/settings.ts';
 import { VISIT_FORECAST_KEY } from '../../app/visits.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
-import { TextField } from '../../ui/TextField.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
-
-const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 type Dialog = 'stay' | 'dropin' | null;
 type Change =
@@ -239,7 +238,7 @@ function StayDialog({
         onSubmit={(event) => {
           event.preventDefault();
           setPending(true);
-          void onSay(time).then((ok) => {
+          void onSay(readClockTime(time) ?? time).then((ok) => {
             setPending(false);
             if (ok) onClose();
           });
@@ -248,17 +247,13 @@ function StayDialog({
         <p className="m-0 text-muted">
           <Trans>Say until when you stay; the visits and reminders follow it.</Trans>
         </p>
-        <TextField
+        <ClockTimeField
           label={t`Until`}
-          inputMode="numeric"
-          placeholder="HH:MM"
-          maxLength={5}
           isRequired
           autoFocus
           value={time}
           onChange={setTime}
           description={t`A time already past today means tomorrow.`}
-          validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
         />
         <div className="flex justify-end gap-2">
           <Button variant="quiet" onPress={onClose}>
@@ -295,7 +290,7 @@ function DropInDialog({
         onSubmit={(event) => {
           event.preventDefault();
           setPending(true);
-          void onSay(time, minutes ?? defaultMin).then((ok) => {
+          void onSay(readClockTime(time) ?? time, minutes ?? defaultMin).then((ok) => {
             setPending(false);
             if (ok) onClose();
           });
@@ -305,16 +300,12 @@ function DropInDialog({
           <Trans>Say when you will be there. A visit is planned for that time.</Trans>
         </p>
         <div className="grid gap-4 desk:grid-cols-2">
-          <TextField
+          <ClockTimeField
             label={t`Starting at`}
-            inputMode="numeric"
-            placeholder="HH:MM"
-            maxLength={5}
             isRequired
             autoFocus
             value={time}
             onChange={setTime}
-            validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
           />
           <NumberField
             label={t`For how long, min`}

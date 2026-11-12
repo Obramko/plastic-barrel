@@ -192,10 +192,12 @@ describe('the block dialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Planned power cut' }));
     const from = within(dialog).getByRole('textbox', { name: /From, time/ });
     await user.clear(from);
-    await user.type(from, '9:00');
+    await user.type(from, '9.7');
     await user.click(within(dialog).getByRole('button', { name: 'Add block' }));
     expect(
-      await within(dialog).findAllByText('Give the time as hours and minutes.'),
+      await within(dialog).findAllByText(
+        'Give the time as hours and minutes, such as 18 or 18.30.',
+      ),
     ).not.toHaveLength(0);
     expect(fetch.calls.some((call) => call.method === 'POST')).toBe(false);
   });

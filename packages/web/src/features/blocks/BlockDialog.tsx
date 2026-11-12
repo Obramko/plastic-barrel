@@ -6,6 +6,7 @@ import { Form, ToggleButton } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { BLOCK_WARNINGS_KEY, BLOCKS_KEY, type PrintBlockView } from '../../app/blocks.ts';
 import { useNow } from '../../app/clock.ts';
+import { readClockTime } from '../../app/clockTime.ts';
 import { useDates, zonedInstant } from '../../app/dates.ts';
 import { locationsQuery } from '../../app/locations.ts';
 import { placesQuery, printersQuery } from '../../app/printers.ts';
@@ -14,6 +15,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
+import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
@@ -60,7 +62,6 @@ interface Draft {
 
 const EVERY_DAY: IsoDay[] = [...ISO_DAYS];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 /** "14:00" in `zone`. */
 function wallTime(at: Date, zone: string): string {
@@ -247,13 +248,15 @@ function BlockForm({ target, onDone }: { target: PrintBlockView | null; onDone: 
     });
   }
 
+  const fromTime = readClockTime(draft.fromTime);
+  const untilTime = readClockTime(draft.untilTime);
   const startAt =
-    draft.kind === 'once' && DAY.test(draft.fromDay) && TIME.test(draft.fromTime)
-      ? zonedInstant(draft.fromDay, draft.fromTime, zone)
+    draft.kind === 'once' && DAY.test(draft.fromDay) && fromTime !== null
+      ? zonedInstant(draft.fromDay, fromTime, zone)
       : now;
   const untilAt =
-    draft.kind === 'once' && DAY.test(draft.untilDay) && TIME.test(draft.untilTime)
-      ? zonedInstant(draft.untilDay, draft.untilTime, zone)
+    draft.kind === 'once' && DAY.test(draft.untilDay) && untilTime !== null
+      ? zonedInstant(draft.untilDay, untilTime, zone)
       : null;
   // The running prints in the block's reach that will not end before its start plus its overrun.
   const reached = printers.filter((printer) =>
@@ -283,7 +286,7 @@ function BlockForm({ target, onDone }: { target: PrintBlockView | null; onDone: 
       draft.kind === 'once'
         ? {
             kind: 'once' as const,
-            from: TIME.test(draft.fromTime) ? startAt.toISOString() : null,
+            from: fromTime !== null ? startAt.toISOString() : null,
             until: untilAt?.toISOString() ?? null,
           }
         : {
@@ -428,20 +431,15 @@ function BlockForm({ target, onDone }: { target: PrintBlockView | null; onDone: 
                 value={draft.fromDay}
                 onChange={(value) => set('fromDay', value)}
               />
-              <TextField
+              <ClockTimeField
                 label={t`From, time`}
-                inputMode="numeric"
-                placeholder="HH:MM"
-                maxLength={5}
                 value={draft.fromTime}
                 onChange={(value) => set('fromTime', value)}
                 description={t`Empty: now.`}
                 validate={(value) =>
-                  value !== '' && !TIME.test(value)
-                    ? t`Give the time as hours and minutes.`
-                    : value === '' && draft.fromDay !== '' && draft.fromDay !== today
-                      ? t`Give the time too, or clear the date.`
-                      : null
+                  value === '' && draft.fromDay !== '' && draft.fromDay !== today
+                    ? t`Give the time too, or clear the date.`
+                    : null
                 }
               />
             </div>
@@ -457,20 +455,15 @@ function BlockForm({ target, onDone }: { target: PrintBlockView | null; onDone: 
                     : null
                 }
               />
-              <TextField
+              <ClockTimeField
                 label={t`Until, time`}
-                inputMode="numeric"
-                placeholder="HH:MM"
-                maxLength={5}
                 value={draft.untilTime}
                 onChange={(value) => set('untilTime', value)}
                 description={t`Empty: until someone lifts it.`}
                 validate={(value) =>
-                  value !== '' && !TIME.test(value)
-                    ? t`Give the time as hours and minutes.`
-                    : value === '' && draft.untilDay !== ''
-                      ? t`Give the time too, or clear the date.`
-                      : null
+                  value === '' && draft.untilDay !== ''
+                    ? t`Give the time too, or clear the date.`
+                    : null
                 }
               />
             </div>

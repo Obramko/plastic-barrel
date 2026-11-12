@@ -5477,10 +5477,11 @@ msgstr "Дайте черзі назву."
 msgid "Give the source a name."
 msgstr "Дайте джерелу назву."
 
-#: src/features/blocks/BlockDialog.tsx
+#: src/ui/ClockTimeField.tsx
+msgid "Give the time as hours and minutes, such as 18 or 18.30."
+msgstr "Вкажіть час у годинах і хвилинах, наприклад 18 або 18.30."
+
 #: src/features/farm/HoldDialog.tsx
-#: src/features/schedule/ExceptionsList.tsx
-#: src/features/schedule/QuickChange.tsx
 msgid "Give the time as hours and minutes."
 msgstr "Вкажіть час у годинах і хвилинах."
 

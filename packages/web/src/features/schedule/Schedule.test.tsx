@@ -189,6 +189,53 @@ describe('quick changes', () => {
     );
   });
 
+  it('takes a time typed with a phone’s number keys, which have no colon', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Staying until…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Staying until' });
+    const until = within(dialog).getByRole('textbox', { name: /Until/ });
+    await user.clear(until);
+    await user.type(until, '23.55');
+    await user.tab();
+    expect(until).toHaveValue('23:55');
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: { kind: 'stay_until', locationId: CAT_ROOM.id, until: '2026-10-26T23:55:00.000Z' },
+      }),
+    );
+  });
+
+  it('takes an hour alone as the full hour, tomorrow when it has passed today', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Staying until…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Staying until' });
+    const until = within(dialog).getByRole('textbox', { name: /Until/ });
+    await user.clear(until);
+    await user.type(until, '23{Enter}');
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: { kind: 'stay_until', locationId: CAT_ROOM.id, until: '2026-10-27T23:00:00.000Z' },
+      }),
+    );
+  });
+
   it('a drop-in asks how long, with the farm’s drop-in as the default', async () => {
     const user = userEvent.setup();
     renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch: serve() });

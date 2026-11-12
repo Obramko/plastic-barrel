@@ -1,13 +1,12 @@
 import { Add, Close, Copy } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
+import { readClockTime } from '../../app/clockTime.ts';
 import type { WeeklyStretch } from '../../app/locations.ts';
 import { Button } from '../../ui/Button.tsx';
 
 /** An ISO weekday: 1 is Monday, 7 is Sunday. */
 export type IsoDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-
-const HHMM = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 export const ISO_DAYS: readonly IsoDay[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -57,9 +56,10 @@ export function useWeekSummary(): (weekly: WeeklyStretch[]) => string {
 }
 
 /**
- * A local time typed as "HH:MM" in a text field: the browser's own time field follows the
- * computer's 12- or 24-hour habit, and the schedule is always on the 24-hour clock. A value takes
- * effect once it is a whole time; leaving the field with anything else puts the last good one back.
+ * A local time typed in a text field: the browser's own time field follows the computer's 12- or
+ * 24-hour habit, and the schedule is always on the 24-hour clock. It takes what `readClockTime` reads
+ * ("18", "18.30", "1830" as well as "18:30") and shows "HH:MM" once the person leaves it; leaving it
+ * with anything else puts the last good time back.
  */
 export function TimeInput({
   label,
@@ -87,7 +87,9 @@ export function TimeInput({
       onChange={(event) => {
         const next = event.target.value;
         setDraft(next);
-        if (HHMM.test(next)) onChange(next);
+        // A phone's number keys often have no colon: "18", "18.30" and "1830" count too.
+        const time = readClockTime(next);
+        if (time !== null) onChange(time);
       }}
       onBlur={() => setDraft(value)}
       className="mono w-[3.25rem] rounded-control border-0 bg-transparent px-0.5 text-body text-text focus-visible:outline-2 focus-visible:outline-brass-hi"

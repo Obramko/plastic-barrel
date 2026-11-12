@@ -5,11 +5,13 @@ import { useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
+import { readClockTime } from '../../app/clockTime.ts';
 import { EXCEPTIONS_KEY, exceptionsQuery, type ScheduleException } from '../../app/locations.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
+import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 
@@ -20,7 +22,6 @@ export type ExceptionOwner =
   | { kind: 'hours' };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const TIME = /^\d{2}:\d{2}$/;
 
 /** The local date `at` falls on in `zone`, "YYYY-MM-DD". */
 export function localDay(at: Date, zone: string): string {
@@ -86,7 +87,9 @@ function ExceptionForm({
           ...(owner.kind === 'me' ? {} : { userId: owner.kind === 'hours' ? null : owner.userId }),
           date,
           kind,
-          ...(kind === 'present' ? { from, to } : {}),
+          ...(kind === 'present'
+            ? { from: readClockTime(from) ?? from, to: readClockTime(to) ?? to }
+            : {}),
           ...(hours ? { avoidRunouts: avoid } : {}),
         },
       });
@@ -143,26 +146,8 @@ function ExceptionForm({
       />
       {kind === 'present' && (
         <div className="grid grid-cols-2 gap-4">
-          <TextField
-            label={t`From`}
-            inputMode="numeric"
-            placeholder="HH:MM"
-            maxLength={5}
-            isRequired
-            value={from}
-            onChange={setFrom}
-            validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
-          />
-          <TextField
-            label={t`To`}
-            inputMode="numeric"
-            placeholder="HH:MM"
-            maxLength={5}
-            isRequired
-            value={to}
-            onChange={setTo}
-            validate={(value) => (TIME.test(value) ? null : t`Give the time as hours and minutes.`)}
-          />
+          <ClockTimeField label={t`From`} isRequired value={from} onChange={setFrom} />
+          <ClockTimeField label={t`To`} isRequired value={to} onChange={setTo} />
         </div>
       )}
       {hours && (
