@@ -29,6 +29,7 @@ import type {
   StartDecision,
 } from './model.ts';
 import { earliestSlot } from './power.ts';
+import { printTimeS } from './print-time.ts';
 import { localDate } from './time.ts';
 import { clearedAt, pauseAction, visitsFor } from './visits.ts';
 
@@ -38,6 +39,9 @@ const MINUTE_MS = 60_000;
 const VISIT_HORIZON_MS = 48 * 3_600_000;
 /** How far ahead the step expands print blocks. */
 const BLOCK_HORIZON_MS = 8 * 86_400_000;
+
+/** How many plates a chain plays on past its follow-up to reach the common span (17.9). */
+const MAX_EXTRA_PLATES = 8;
 
 const ms = (at: Date) => at.getTime();
 const date = (time: number) => new Date(time);
@@ -56,6 +60,8 @@ interface Run {
   heatAt: number;
   printAt: number;
   runoutAt: number | null;
+  /** The spool is changed before the start: the pause at the runout would pass the limit (17.6). */
+  spoolFirst: boolean;
   endsAt: number;
   clearAt: number | null;
   visitAt: number | null;
@@ -180,13 +186,17 @@ function swapOf(printer: SchedulerPrinter, at: number): ReadyEntry {
 
 /**
  * Plays one plate forward: pre-heat, print with the printer's own start mesh, a spool swap if it
- * runs out, cooling, and the visit that clears it. Blocked time is never idle.
+ * runs out, cooling, and the visit that clears it. Blocked time is never idle. When the pause from
+ * a runout to the swap would last longer than `runoutIdleMaxS`, or no visit swaps it while there is
+ * a limit, the spool is changed before the start and the plate plays with a full one (scheduler
+ * spec 17.6).
  */
 function run(
   printer: SchedulerPrinter,
   plate: SchedulerPlate,
   start: Start,
   spoolG: number | null,
+  runoutIdleMaxS: number,
   context: StepContext,
 ): Run {
   const { input } = context;
@@ -197,18 +207,28 @@ function run(
   const { heatAt } = start;
   const printAt = Math.max(heatAt + printer.preheatS * MS, start.printFrom);
   let runoutAt: number | null = null;
+  let spoolFirst = false;
   let swapIdleS = 0;
-  let endsAt = printAt + (plate.durationS + printer.startMeshS) * MS;
+  const printS = printTimeS(plate);
+  let endsAt = printAt + (printS + printer.startMeshS) * MS;
   let spoolAfterG = spoolG === null ? null : spoolG - plate.filamentG;
+  const fullG = printer.spool?.initialG ?? input.fullSpoolG;
   if (spoolG !== null && spoolG < plate.filamentG) {
     // The sensor pauses the print; it waits for the next visit to get a new spool (spec 4.5.7).
-    runoutAt = printAt + Math.floor((plate.durationS * Math.max(0, spoolG)) / plate.filamentG) * MS;
-    const swap = clearedAt(printer.id, visits([swapOf(printer, runoutAt)]), 'spool_change');
-    const swapAt = swap === null ? Math.max(horizonEnd, runoutAt) : ms(swap.doneAt);
-    swapIdleS = (swapAt - runoutAt - blocked(runoutAt, swapAt)) / MS;
-    endsAt += swapAt - runoutAt;
-    spoolAfterG =
-      (printer.spool?.initialG ?? input.fullSpoolG) - (plate.filamentG - Math.max(0, spoolG));
+    const runout = printAt + Math.floor((printS * Math.max(0, spoolG)) / plate.filamentG) * MS;
+    const swap = clearedAt(printer.id, visits([swapOf(printer, runout)]), 'spool_change');
+    const swapAt = swap === null ? Math.max(horizonEnd, runout) : ms(swap.doneAt);
+    const tooLong =
+      swap === null ? Number.isFinite(runoutIdleMaxS) : swapAt - runout > runoutIdleMaxS * MS;
+    if (tooLong) {
+      spoolFirst = true;
+      spoolAfterG = fullG - plate.filamentG;
+    } else {
+      runoutAt = runout;
+      swapIdleS = (swapAt - runout - blocked(runout, swapAt)) / MS;
+      endsAt += swapAt - runout;
+      spoolAfterG = fullG - (plate.filamentG - Math.max(0, spoolG));
+    }
   }
   const readyAt = endsAt + printer.coolingS * MS;
   const clear: ReadyEntry = { id: printer.id, readyAt: date(readyAt), action: 'clear' };
@@ -222,6 +242,7 @@ function run(
     heatAt,
     printAt,
     runoutAt,
+    spoolFirst,
     endsAt,
     clearAt: cleared === null ? null : ms(cleared.doneAt),
     visitAt: cleared === null ? null : ms(cleared.visitAt),
@@ -232,11 +253,15 @@ function run(
   };
 }
 
-/** Whether two options rank level before cost: an `onlyAtRisk` step, like a priority step, costs N. */
+/**
+ * Whether two options rank level before cost: an `onlyAtRisk` step or a step out of free-time
+ * work, like a priority step, costs N.
+ */
 function samePriority(a: Option, b: Option): boolean {
   return (
     a.deadlineAtRisk === b.deadlineAtRisk &&
     a.onlyAtRisk === b.onlyAtRisk &&
+    a.freeTime === b.freeTime &&
     a.queuePriority === b.queuePriority &&
     a.orderPriority === b.orderPriority
   );
@@ -246,8 +271,10 @@ function compareOptions(a: Option, b: Option): number {
   return (
     Number(b.deadlineAtRisk) - Number(a.deadlineAtRisk) ||
     Number(b.onlyAtRisk) - Number(a.onlyAtRisk) ||
+    Number(b.freeTime) - Number(a.freeTime) ||
     a.queuePriority - b.queuePriority ||
     a.orderPriority - b.orderPriority ||
+    b.kitsShort - a.kitsShort ||
     a.costS - b.costS ||
     Number(b.samePartInVisit) - Number(a.samePartInVisit) ||
     a.surplus - b.surplus ||
@@ -362,6 +389,121 @@ function bySpoolTiming(
   return { ranked: kept, left: ranked.filter((o) => !attended(o)) };
 }
 
+/** Whether a stretch marked free covers `at` at the location (scheduler spec 17.4). */
+function freeAt(input: SchedulerInput, locationId: string, at: number): boolean {
+  return input.presence.some(
+    (p) => p.locationId === locationId && p.free === true && ms(p.from) <= at && at < ms(p.to),
+  );
+}
+
+/**
+ * While nobody on site is free, a hassle plate for an order not at risk leaves the list unless
+ * nothing else is left (scheduler spec 17.5).
+ */
+function byHassle(ranked: Option[]): { ranked: Option[]; left: Option[] } {
+  const busy = (o: Option) => o.hassle === 'hassle' && !o.freeTime && !o.deadlineAtRisk;
+  const kept = ranked.filter((o) => !busy(o));
+  if (kept.length === 0) return { ranked, left: [] };
+  return { ranked: kept, left: ranked.filter(busy) };
+}
+
+/** Where a played option leaves the printer, so its chain can be played on (scheduler spec 17.9). */
+interface Tail {
+  spoolAfterG: number | null;
+  demandAfter: Demand;
+  /** When it is ready to clear. */
+  readyAt: number;
+  parts: string[];
+  /** The option likely to follow it, as the lookahead played it. */
+  next: Option | null;
+}
+
+/** The tail of every option built in a decision run, kept beside the public `Option`. */
+const tails = new WeakMap<Option, Tail>();
+
+/** The follow-up of an option as decisions show it. */
+function followUpOf(pick: Option | null): FollowUp | null {
+  return pick === null
+    ? null
+    : {
+        plateId: pick.plateId,
+        orderId: pick.orderId,
+        heatAt: pick.heatAt,
+        endsAt: pick.endsAt,
+        clearAt: pick.clearAt,
+        visitAt: pick.visitAt,
+        idleS: pick.idleS,
+      };
+}
+
+/**
+ * The options with their chains played over the same span (scheduler spec 17.9). The span ends
+ * when the latest two-plate chain of any option is cleared. A chain that is cleared earlier plays
+ * on, plate by plate under the same rule without lookahead, until it reaches that end, runs out of
+ * work or has played `MAX_EXTRA_PLATES` more. Idle time counts only up to the end; a plate whose
+ * wait crosses it counts the share before it.
+ */
+function equalSpans(printer: SchedulerPrinter, options: Option[], context: StepContext): Option[] {
+  if (!context.lookahead) return options;
+  const lastClear = (o: Option) => {
+    const last = tails.get(o)?.next ?? o;
+    return last.clearAt === null ? null : ms(last.clearAt);
+  };
+  const ends = options.flatMap((o) => {
+    const end = lastClear(o);
+    return end === null ? [] : [end];
+  });
+  if (ends.length === 0) return options;
+  const spanEnd = Math.max(...ends);
+  const horizonEnd = context.now + VISIT_HORIZON_MS;
+  const counted = (o: Option) => {
+    const ready = tails.get(o)?.readyAt ?? ms(o.endsAt);
+    if (ready >= spanEnd) return 0;
+    const until = o.clearAt === null ? Math.max(horizonEnd, ready) : ms(o.clearAt);
+    return until <= spanEnd ? o.idleS : (o.idleS * (spanEnd - ready)) / (until - ready);
+  };
+  const finishOf = (tail: Tail): Finish => ({
+    at: tail.readyAt,
+    parts: tail.parts,
+    locationId: printer.locationId,
+  });
+  return options.map((o) => {
+    const first = tails.get(o);
+    let last = first?.next ?? o;
+    let costS = counted(o) + (first?.next == null ? 0 : counted(first.next));
+    const finishes = first === undefined ? [] : [finishOf(first)];
+    for (let extra = 0; extra < MAX_EXTRA_PLATES; extra += 1) {
+      const tail = tails.get(last);
+      if (tail === undefined || last.clearAt === null || ms(last.clearAt) >= spanEnd) break;
+      if (last !== o) finishes.push(finishOf(tail));
+      const next = nextOptionAt(printer, ms(last.clearAt), tail.spoolAfterG, tail.demandAfter, {
+        ...context,
+        finishes: [...context.finishes, ...finishes],
+      });
+      if (next === null) break;
+      costS += counted(next);
+      last = next;
+    }
+    return { ...o, costS, spanEndsAt: date(spanEnd) };
+  });
+}
+
+/**
+ * The balanced kits key (scheduler spec 9.4, 17.10): for a lead order in a queue set to balanced
+ * kits, the most kits still missing of any part the plate gives it, which for a standing need is
+ * the distance to its stock target; else 0.
+ */
+function kitsShortOf(candidate: Candidate, demand: Demand): number {
+  const { order, queue } = candidate;
+  if (queue.partsOrder !== 'balanced_kits') return 0;
+  const share = candidate.allocation.find((s) => s.orderId === order.id);
+  const remaining = demand.get(order.id) ?? {};
+  return Object.keys(share?.parts ?? {}).reduce((most, part) => {
+    const perKit = order.demand.find((d) => d.partId === part)?.perKit ?? 1;
+    return Math.max(most, (remaining[part] ?? 0) / perKit);
+  }, 0);
+}
+
 function option(
   printer: SchedulerPrinter,
   candidate: Candidate,
@@ -371,25 +513,24 @@ function option(
   context: StepContext,
 ): Option {
   const parts = Object.keys(candidate.plate.yields);
-  const played = run(printer, candidate.plate, start, spoolG, context);
+  const limitS =
+    candidate.order.runoutIdleMaxS ?? printer.settings.runoutIdleMaxS ?? Number.POSITIVE_INFINITY;
+  const played = run(printer, candidate.plate, start, spoolG, limitS, context);
   const readyAt = played.endsAt + printer.coolingS * MS;
   const ownVisit = played.visits?.find((visit) =>
     visit.printers.some((entry) => entry.printerId === printer.id && entry.action === 'clear'),
   );
-  const followUp =
+  const demandAfter = consume(demand, candidate.allocation);
+  const next =
     context.lookahead && played.clearAt !== null
-      ? nextPlateAt(
-          printer,
-          played.clearAt,
-          played.spoolAfterG,
-          consume(demand, candidate.allocation),
-          {
-            ...context,
-            finishes: [...context.finishes, { at: readyAt, parts, locationId: printer.locationId }],
-          },
-        )
+      ? nextOptionAt(printer, played.clearAt, played.spoolAfterG, demandAfter, {
+          ...context,
+          finishes: [...context.finishes, { at: readyAt, parts, locationId: printer.locationId }],
+        })
       : null;
-  return {
+  const followUp = followUpOf(next);
+  const hassle = candidate.plate.hassle ?? 'normal';
+  const result: Option = {
     plateId: candidate.plate.id,
     orderId: candidate.order.id,
     allocation: candidate.allocation,
@@ -397,9 +538,16 @@ function option(
     orderPriority: candidate.order.priority,
     deadlineAtRisk: candidate.deadlineAtRisk,
     onlyAtRisk: candidate.onlyAtRisk,
+    kitsShort: kitsShortOf(candidate, demand),
+    hassle,
+    freeTime:
+      hassle === 'hassle' &&
+      !candidate.deadlineAtRisk &&
+      freeAt(context.input, printer.locationId, played.heatAt),
     heatAt: date(played.heatAt),
     printAt: date(played.printAt),
     runoutAt: played.runoutAt === null ? null : date(played.runoutAt),
+    spoolFirst: played.spoolFirst,
     endsAt: date(played.endsAt),
     clearAt: played.clearAt === null ? null : date(played.clearAt),
     visitAt: played.visitAt === null ? null : date(played.visitAt),
@@ -407,14 +555,19 @@ function option(
     idleS: played.idleS,
     followUp,
     costS: played.idleS + (followUp?.idleS ?? 0),
+    spanEndsAt: null,
     samePartInVisit: context.finishes.some(
       (finish, index) =>
         finish.parts.some((part) => parts.includes(part)) &&
         ownVisit?.printers.some((entry) => entry.printerId === finishId(index)) === true,
     ),
     surplus: surplus(candidate.plate, candidate.allocation),
-    confirmationReasons: candidate.confirmationReasons,
+    confirmationReasons: played.spoolFirst
+      ? [...candidate.confirmationReasons, 'spool_first']
+      : candidate.confirmationReasons,
   };
+  tails.set(result, { spoolAfterG: played.spoolAfterG, demandAfter, readyAt, parts, next });
+  return result;
 }
 
 /**
@@ -434,7 +587,8 @@ function endsInTime(stretches: BlockedStretch[], o: Option, marginMs: number): b
 function marginOf(input: SchedulerInput): (plateId: string) => number {
   const { share, minS } = input.blockMargin;
   return (plateId) => {
-    const durationS = input.plates.find((plate) => plate.id === plateId)?.durationS ?? 0;
+    const plate = input.plates.find((candidate) => candidate.id === plateId);
+    const durationS = plate === undefined ? 0 : printTimeS(plate);
     return Math.max(durationS * share, minS) * MS;
   };
 }
@@ -467,6 +621,7 @@ function optionsFrom(
   stretches: BlockedStretch[],
   confirmedAt: number | null,
   marginMs: (plateId: string) => number,
+  span: (options: Option[]) => Option[] = (options) => options,
 ): Tried {
   let from = at;
   let deferred: { stretch: BlockedStretch; skipped: SkippedPlate[] } | null = null;
@@ -490,7 +645,7 @@ function optionsFrom(
     const skipped = all
       .filter((o) => !fitsIn(o))
       .map((o) => ({ plateId: o.plateId, orderId: o.orderId, endsAt: o.endsAt }));
-    const ranked = all.filter(fitsIn).sort(compareOptions);
+    const ranked = span(all.filter(fitsIn)).sort(compareOptions);
     if (ranked.length > 0 || next === null) {
       return {
         ranked,
@@ -551,13 +706,13 @@ function powerSlot(
  * without further lookahead, pre-heating as soon as it is cleared, the blocks allow and the power
  * slots already forecast leave room.
  */
-function nextPlateAt(
+function nextOptionAt(
   printer: SchedulerPrinter,
   at: number,
   spoolG: number | null,
   demand: Demand,
   context: StepContext,
-): FollowUp | null {
+): Option | null {
   const shallow = { ...context, lookahead: false };
   const { ranked } = optionsFrom(
     printer,
@@ -573,17 +728,8 @@ function nextPlateAt(
     marginOf(context.input),
   );
   if (ranked.length === 0) return null;
-  const { ranked: kept } = bySpoolTiming(ranked, printer, context);
-  const pick = kept[pickIndex(kept, printer).index] as Option;
-  return {
-    plateId: pick.plateId,
-    orderId: pick.orderId,
-    heatAt: pick.heatAt,
-    endsAt: pick.endsAt,
-    clearAt: pick.clearAt,
-    visitAt: pick.visitAt,
-    idleS: pick.idleS,
-  };
+  const { ranked: kept } = bySpoolTiming(byHassle(ranked).ranked, printer, context);
+  return kept[pickIndex(kept, printer).index] as Option;
 }
 
 function ruleFor(ranked: Option[], index: number, wasFree: boolean): Rule {
@@ -594,6 +740,11 @@ function ruleFor(ranked: Option[], index: number, wasFree: boolean): Rule {
   // over one that also serves others (scheduler spec 9.7).
   const behind = (o: Option) => !o.deadlineAtRisk || (chosen.onlyAtRisk && !o.onlyAtRisk);
   if (chosen.deadlineAtRisk && ranked.some(behind)) return 'deadline';
+  const above = (o: Option) =>
+    !o.freeTime &&
+    (o.queuePriority < chosen.queuePriority ||
+      (o.queuePriority === chosen.queuePriority && o.orderPriority < chosen.orderPriority));
+  if (chosen.freeTime && ranked.some(above)) return 'free_time';
   return 'priority';
 }
 
@@ -837,13 +988,15 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
         ? ms(printer.state.confirmedAt)
         : null,
       marginOf(input),
+      (all) => equalSpans(printer, all, context),
     );
     if (tried.powerless) {
       decisions.push({ printerId: printer.id, kind: 'wait', reason: 'over_power_capacity' });
       continue;
     }
     const { stretch, skipped } = tried;
-    const timed = bySpoolTiming(tried.ranked, printer, context);
+    const calm = byHassle(tried.ranked);
+    const timed = bySpoolTiming(calm.ranked, printer, context);
     const ranked = options.rank?.(printer.id, timed.ranked) ?? timed.ranked;
     const left = timed.left;
     if (ranked.length === 0) {
@@ -958,6 +1111,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
             : entry,
         ),
         ...left.map((o): PassedOver => ({ option: o, reason: 'runout_unattended', savedS: 0 })),
+        ...calm.left.map((o): PassedOver => ({ option: o, reason: 'hassle_busy', savedS: 0 })),
       ],
       powerWaitS: Math.max(0, (ms(planned.heatAt) - (tried.wanted ?? ms(planned.heatAt))) / MS),
       thresholdS: printer.settings.swapThresholdS,
@@ -999,5 +1153,5 @@ export function nextPlate(
 ): FollowUp | null {
   const context = contextFor(input, { ...options, lookahead: false });
   context.forecastHolds.push(...input.powerHolds);
-  return nextPlateAt(printer, ms(at), spoolG, demand, context);
+  return followUpOf(nextOptionAt(printer, ms(at), spoolG, demand, context));
 }

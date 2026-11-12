@@ -477,8 +477,8 @@ real start. Only one plate is looked at
 - A swap that looks like a big saving can turn out small once the next plate is counted. In section 10
   the small printers save 1 h 40 min, not 8 h 15 min.
 
-The comparison has a flaw that 17.9 describes: two candidates and their likely followers cover spans
-of different length.
+Two candidates and their likely followers can cover spans of different length, so every candidate's
+chain is played on to a common end (17.9).
 
 {6.7} Nothing replaces an order whose deadline is at risk, except another order at risk (SQ3). Between
 two plates that both serve an order at risk, the one that ranks lower by 9.7 replaces the other only by
@@ -560,7 +560,8 @@ when two are left. Surplus is what the plate's allocation leaves to no order (9.
 printer in the same run sees what is left (spec 4.3.13: work in progress counts).
 
 {9.4} Balanced kits and part by part (spec 4.3.7) are one more ranking key, between priority and cost.
-The engine does not read this key yet; 17.10 says what happens to it.
+The engine reads it for every order of a queue set to balanced kits; for a standing need it counts
+the kits missing to the stock target (17.10).
 
 {9.5} Allocation. People print in kits, so one plate may yield parts that several orders need: a cat
 wand handle and a scratching post base on one bed (spec 4.3.18). For a candidate on a printer, the
@@ -870,6 +871,13 @@ mark is busy, the staffed hours included (17.4); hassle has three levels that a 
 (17.3); and the switch for every printer at once (spec 4.1.12) leaves printers out of service and
 latched printers as they are.
 
+{D13} On 12 November 2026, building section 17, the designer made these calls for the owner to confirm
+in review: calm and normal plates rank alike (17.5); a plate ranks as free-time work when a free
+stretch covers the moment its bed starts to heat; the limit of 17.6 is `runoutIdleMaxMin`, and a plate
+past it plays with the spool changed first and waits for a person; the lookahead plays every chain on
+to the latest two-plate end, at most eight plates more (17.9); and balanced kits rank standing needs
+too, against their stock targets (17.10).
+
 ## 16. Left to the builder
 
 {16.1} The grouping of ready times into visits, within 4.3 to 4.7, is `planVisits` in
@@ -953,4 +961,9 @@ same span for every candidate; the plan chooses how, and the replay checks it.
 {17.10} Balanced kits. The stock targets of 17.2 move complete kits forward for standing needs, so the
 ranking key of 9.4 matters only for orders with a real quantity. The plan decides whether the engine
 reads it there or the key goes.
+
+A second replay on 12 November 2026, with the engine of section 17, showed the farm keeping kits level
+inside a standing need whose targets were far off: feather clips of one kind were printed while the
+other kind lagged. Targets alone do that only once a part reaches its target, so the engine reads the
+key for standing needs too, counting the kits each part is short of its target (D13).
 

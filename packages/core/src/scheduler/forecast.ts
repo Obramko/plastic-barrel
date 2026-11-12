@@ -10,6 +10,7 @@ import type {
   SchedulerVisit,
   WalkKind,
 } from './model.ts';
+import { printTimeS } from './print-time.ts';
 import { runoutAdvice, runoutAt } from './spools.ts';
 import { localDate } from './time.ts';
 import { clearedAt, pauseAction, visitsFor } from './visits.ts';
@@ -209,7 +210,7 @@ function workLeftS(input: SchedulerInput, order: SchedulerOrder): number {
     if (count <= 0) continue;
     const plate = input.plates.find((candidate) => (candidate.yields[part] ?? 0) > 0);
     if (plate === undefined) continue;
-    total += Math.ceil(count / (plate.yields[part] ?? 1)) * plate.durationS;
+    total += Math.ceil(count / (plate.yields[part] ?? 1)) * printTimeS(plate);
   }
   return total;
 }

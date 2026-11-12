@@ -36,6 +36,13 @@ export interface PlateRole {
   slot: number;
 }
 
+/**
+ * How much of a person's attention a plate takes per hour of print (scheduler spec 17.3): how often
+ * someone has to come to the printer, and how fiddly its parts are to take off and sort. The engine
+ * treats calm and normal alike (17.5).
+ */
+export type Hassle = 'calm' | 'normal' | 'hassle';
+
 export interface SchedulerPlate {
   id: string;
   /** The immutable file version queued work refers to (spec 4.6.1). */
@@ -45,7 +52,13 @@ export interface SchedulerPlate {
   profileId: string;
   /** Tags a printer must have, such as a bed size class. */
   requiredTags: string[];
+  /** The slicer's print time. */
   durationS: number;
+  /**
+   * The print time from the finished runs of this version (scheduler spec 17.7); null or absent
+   * while there are none, and the engine plans with `durationS`.
+   */
+  historyS?: number | null;
   /** The sum of the slots' grams. */
   filamentG: number;
   /** First-layer bed temperature, what pre-heat targets (spec 4.10.1). */
@@ -54,6 +67,8 @@ export interface SchedulerPlate {
   yields: Record<string, number>;
   /** The filament slots (M2a spec section 7). */
   slots: PlateSlot[];
+  /** Set by a person on the plate (scheduler spec 17.3); absent counts as normal. */
+  hassle?: Hassle;
   /** Which slot prints which colour of each part it yields. */
   roles: PlateRole[];
 }
@@ -76,6 +91,8 @@ export interface RoleRule {
 export interface PartDemand {
   partId: string;
   count: number;
+  /** How many of this part one kit takes: the BOM quantity, 1 for an order of one part; absent: 1. */
+  perKit?: number;
   /** One rule per role of the part; a role without a rule from the order gets `accepts: null`. */
   roles: RoleRule[];
 }
@@ -96,6 +113,16 @@ export interface SchedulerOrder {
   /** 1 is the highest, within the queue. */
   priority: number;
   deadline: Date | null;
+  /**
+   * A need without an end (scheduler spec 17.2): its quantity is a placeholder, and `demand` is what
+   * its stock targets still lack (`standingCount`), not what its open batches need. Absent: false.
+   */
+  standing?: boolean;
+  /**
+   * The order's own limit on the pause for a spool swap (scheduler spec 17.6), which wins over the
+   * printer's; absent: the printer's.
+   */
+  runoutIdleMaxS?: number;
   /**
    * Parts still to print with the colour rules of their roles: demand minus stock minus every plate
    * running. M3's own reservations are NOT subtracted here; the engine subtracts and gives back its
@@ -219,6 +246,8 @@ export interface Presence {
   userId: string | null;
   from: Date;
   to: Date;
+  /** Marked free, with time for hassle plates (scheduler spec 17.4); absent or false is busy. */
+  free?: boolean;
 }
 
 /**
@@ -476,6 +505,12 @@ export interface SchedulerPrinter {
     swapStrategy: SwapStrategy;
     /** How much a new choice must save to replace a reservation (scheduler spec 3.5). */
     reservationMinSavingS: number;
+    /**
+     * Use up the spool or leave a stub (scheduler spec 17.6): the longest pause from a runout to the
+     * visit that swaps the spool; a longer one has the spool changed before the start. The farm's
+     * or the location's `runoutIdleMaxMin`; absent: no limit, the spool is always used up.
+     */
+    runoutIdleMaxS?: number;
   };
   measurement: MeasurementNeed | null;
 }
@@ -541,10 +576,28 @@ export interface Option {
   deadlineAtRisk: boolean;
   /** Every part type goes to orders at risk, so it ranks above a plate that also serves others (9.7). */
   onlyAtRisk: boolean;
+  /**
+   * For a lead order in a queue set to balanced kits, the most kits still missing of any part the
+   * plate gives it, short of the stock target for a standing need; it ranks after priority and
+   * before cost (scheduler spec 9.4, 17.10). 0 for part by part.
+   */
+  kitsShort: number;
+  /** The plate's hassle level, normal when it has none (scheduler spec 17.3). */
+  hassle: Hassle;
+  /**
+   * A hassle plate whose bed heats while someone free is on site, for an order not at risk: it
+   * ranks above priority (scheduler spec 17.5).
+   */
+  freeTime: boolean;
   heatAt: Date;
   printAt: Date;
   /** When the spool is expected to run out mid-print, or null. */
   runoutAt: Date | null;
+  /**
+   * The spool would run out with a pause longer than the limit, so it is changed before the start
+   * and the rest kept as a stub (scheduler spec 17.6); the plate plays with a full spool.
+   */
+  spoolFirst: boolean;
   endsAt: Date;
   /** When it is cleared, its place in the walk included; null after the last known window. */
   clearAt: Date | null;
@@ -553,8 +606,14 @@ export interface Option {
   /** Idle time of this plate: waiting for a clear, plus waiting for a spool swap. */
   idleS: number;
   followUp: FollowUp | null;
-  /** What the choice compares: `idleS` plus the follow-up's idle time. */
+  /**
+   * What the choice compares: the idle time of this plate, the one likely to follow and, when their
+   * chain is cleared before `spanEndsAt`, the plates after them, each counted up to that end
+   * (scheduler spec 17.9). Without lookahead, `idleS`.
+   */
   costS: number;
+  /** Where the span every option of the printer is compared over ends; null without lookahead. */
+  spanEndsAt: Date | null;
   /** The last ready time that visit can take: anything ready by then belongs to it. */
   visitLatestAt: Date | null;
   /** Another printer finishes the same part in the same visit (spec 4.3.16). */
@@ -577,6 +636,8 @@ export type Rule =
   | 'free_swap'
   /** An order whose forecast misses its deadline went first. */
   | 'deadline'
+  /** Someone on site has time, so a hassle plate went before higher priority (scheduler spec 17.5). */
+  | 'free_time'
   /** The reserved plate stayed: the new pick saves less than the minimum to replace it. */
   | 'kept_reservation'
   /** A bed measurement went in front of the plate without adding idle time (scheduler spec 3.4.5). */
@@ -593,13 +654,15 @@ export interface PassedOver {
    * would save `savedS` (negative: cost more), short of the threshold. `runout_unattended`: its
    * spool would run out when nobody is there to swap it, and spool timing comes first; `savedS` is
    * 0. `kept_reservation`: it saves only `savedS` against the reserved plate, less than the minimum.
+   * `hassle_busy`: a hassle plate while nobody on site is free (scheduler spec 17.5); `savedS` is 0.
    */
   reason:
     | 'swapped_out'
     | 'same_priority'
     | 'lower_priority'
     | 'runout_unattended'
-    | 'kept_reservation';
+    | 'kept_reservation'
+    | 'hassle_busy';
   savedS: number;
 }
 
@@ -682,10 +745,10 @@ export type WaitReason =
 
 /**
  * Why a start needs a person: a print block that does not start by itself, a slot whose filament
- * profile has no links yet, or a plate with a filament change at a pause, where someone has to be
- * there (M2b spec 6.1).
+ * profile has no links yet, a plate with a filament change at a pause, where someone has to be
+ * there (M2b spec 6.1), or a spool to change before the start (scheduler spec 17.6).
  */
-export type ConfirmationReason = 'block' | 'filament_unmapped' | 'pause_change';
+export type ConfirmationReason = 'block' | 'filament_unmapped' | 'pause_change' | 'spool_first';
 
 /** A ready printer waits, for one reason. */
 export interface WaitDecision {

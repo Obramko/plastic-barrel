@@ -60,6 +60,10 @@ on 31 October 2026 and are recorded in the M2b spec, section 11.1: the batch of 
 end time of a run before it prints, confirming from the console and the bot, the pre-heat timeout, the
 write guard and the candidates by feed. The tasks below point there.
 
+**Checked against section 17 of the scheduler spec (12 November 2026).** A replay of the farm's own
+starts added section 17. Phase 6b builds its engine side before the wiring; its last part, "Left for
+the wiring", lists what Task 7.1 and the screens of Phase 7 take over.
+
 **Checked against M2c (7 November 2026).** The M2c spec
 (`docs/superpowers/specs/2026-11-07-m2c-queues-design.md`, section 11) gives `SchedulerQueue` its
 `partsOrder` and printers and settles outcomes, adoption and I17; "Open for M2c" lists what it settled.
@@ -621,10 +625,11 @@ tools/scheduler-sim/
 | 4 Print blocks | blocks with policy, the runtime block schedule, announcements with recipients, banner and warnings, the next visit under blocks | 0, 1, 2.0, 2.1, 2.3 |
 | 5 Engine | the pure engine on fixtures: candidates, power slots, spools, lookahead, deadline forecast, measurement placement, explanations, the simulation | 2.0, 2.1, 2.3, 3.1, 4.1, 4.2 |
 | 6 Power and spools | power sources, holds from heaters, the power gate, the write guard, the Spoolman spool, manual filament, "spool replaced", runout advice | 0, 1, 2.0 |
+| 6b Section 17 | print times from history, standing needs, hassle and free time, using up the spool, equal spans, balanced kits; all in the engine | 5, 6.4 |
 | 7 Wiring | input builder, reservations, the loop, dispatch jobs, the dispatcher, decisions in the API, UI and bots, real-history simulation | everything above and M2 |
 
 Order of work: 0 → 2.0, 2.1 → (1, 2.2 to 2.6) → 3.1 → 4.1, 4.2 → 5.1 → (3.2 to 3.5, 4.3 to 4.8,
-5.2 to 5.4, 6.1 to 6.3) in parallel → 5.5 to 5.10 → 6.4 → 7. Tasks that edit the same file
+5.2 to 5.4, 6.1 to 6.3) in parallel → 5.5 to 5.10 → 6.4 → 6b → 7. Tasks that edit the same file
 (`model.ts`, `hooks.ts`, `settings.ts`, `events.ts`) only add to it, each in its own commit, so the
 parallel groups above do not conflict. The bed plan's A4 and A5 have landed; Task 0.5 builds on
 their `settings.ts`.
@@ -1505,6 +1510,201 @@ by the M2b plan (M2b 11.1, item 5), not here.
 
 ---
 
+## Phase 6b: What the farm's own starts showed (engine)
+
+Scheduler spec section 17, added on 12 November 2026 after a replay of the farm's own starts. This
+phase is the second pass the plan asked for after M2, limited to the engine: pure code in
+`packages/core/src/scheduler/` over fixtures, no database, API, web or bot. Every new input is
+optional, and absent means what the engine did before, so the M2 code that builds plates, orders and
+presence today keeps compiling; Task 7.1 fills them and makes them required. 17.8 (schedules
+proposed from history) is not here.
+
+**Calls made in this pass.** The owner confirms them in review of the pull request.
+
+- *Calm and normal.* 17.5 ranks calm and normal plates together, so the engine treats them alike;
+  the level `normal` matters to people, and absent counts as `normal`.
+- *Below target.* A candidate already serves demand, and a standing need's demand is what its stock
+  targets still lack (17.2), so every hassle candidate counts as "below its stock target". For an
+  order with a real quantity the rest of the order is its target, as the "to the end of the order"
+  button would set it.
+- *When someone is free.* A plate ranks as free-time work when a stretch marked free covers the
+  moment its bed starts to heat at its printer's location. The plate likely to follow is judged at
+  its own heat time, so the lookahead sees the end of a free stretch.
+- *Deadlines.* A plate whose lead order is at risk ignores hassle: it ranks by 6.7 whether or not
+  someone is free, and stays a candidate while everyone is busy (D12).
+- *Spool use and `runoutPolicy` (17.6).* The limit is the farm setting `runoutIdleMaxMin` that the
+  runout advice already reads, which gains the levels location and order in Task 7.1. The engine
+  plays each candidate that runs out mid-print one of two ways: when the pause from the runout to
+  the visit that swaps the spool fits the limit, the spool is used up and the pause is idle time,
+  as before; when it does not, or no visit comes, the spool is changed first, the plate plays with a
+  full spool and no runout, and the start waits for a person with the confirmation reason
+  `spool_first`. `runoutPolicy` keeps its meaning over what is left: `spool_timing_first` still
+  makes a plate that runs out while nobody is there a last resort. The advice for a running print
+  reads the same limit, so the advice and the plan never disagree.
+- *Equal spans (17.9).* Every candidate's chain is played on, plate by plate under the same rule
+  without lookahead, until it reaches the span's end: the latest moment at which a two-plate chain
+  of any candidate is cleared. Idle time counts only up to that end. A chain stops early when
+  nothing is left to print, and after eight extra plates.
+- *Balanced kits (17.10).* The engine reads the key of 9.4 for every order in a queue set to
+  `balanced_kits`, between priority and cost as 9.4 places it: a plate that gives the lead order the
+  part with the most kits still missing ranks first. For a standing need that is the distance to its
+  stock target. The first draft of this pass skipped standing needs, as 17.10 expected; the replay
+  of Task 6b.7 showed the farm keeping kits level inside a standing need whose targets were far off,
+  so they read it too (spec D13). `part_by_part` stays as it is: cost and the tie-breaks decide.
+
+### Task 6b.1: Print times from history (17.7)
+
+**Files:** Create `packages/core/src/scheduler/print-time.ts`, tests; modify `model.ts`,
+`spools.ts`, `decide.ts`, `forecast.ts`.
+
+**Interfaces:**
+
+```ts
+// model.ts, on SchedulerPlate
+/** The print time from finished runs of this version (scheduler spec 17.7); null or absent: `durationS`. */
+historyS?: number | null;
+
+// print-time.ts
+/** The print time the engine plans with: the history-based one when there is one, else the slicer's. */
+export function printTimeS(plate: Pick<SchedulerPlate, 'durationS' | 'historyS'>): number;
+/** The median of the last five finished runs' print times, oldest first in `printedS`; null without runs. */
+export function printTimeFromHistory(printedS: number[]): number | null;
+```
+
+- [ ] Tests: `a plate without history plans with the slicer's time`, `the median of the last five
+  runs replaces the slicer's time`, `an evening print planned from history ends before the last
+  visit` (decide: a 2 h 20 min slicer time with a 2 h history ends inside the visit), `a runout
+  comes at the share of the history-based time`.
+- [ ] Commit `feat(core): the scheduler plans with print times from history`.
+
+### Task 6b.2: Standing need (17.2)
+
+**Files:** Modify `model.ts`, `candidates.ts`, tests.
+
+**Interfaces:**
+
+```ts
+// on SchedulerOrder
+/** A need without an end (scheduler spec 17.2): `demand` comes from stock targets, not open batches. */
+standing?: boolean;
+// on PartDemand
+/** How many of this part one kit takes: the BOM quantity, 1 for an order of one part; absent: 1. */
+perKit?: number;
+
+// candidates.ts
+/** Parts a standing need still asks for: the target in kits times the parts per kit, less stock and what runs. */
+export function standingCount(part: { targetKits: number; perKit: number; stock: number; running: number }): number;
+```
+
+- [ ] Tests: `the spec's wands: 190 clips with a target of 100 kits ask for 10 more`, `stock above
+  the target asks for nothing`, `running parts count toward the target`.
+- [ ] Commit `feat(core): demand of a standing need from stock targets`.
+
+### Task 6b.3: Hassle and free time (17.3 to 17.5)
+
+**Files:** Modify `model.ts`, `decide.ts`, `explain.ts`, tests.
+
+**Interfaces:**
+
+```ts
+/** How much of a person's attention a plate takes per hour of print (scheduler spec 17.3). */
+export type Hassle = 'calm' | 'normal' | 'hassle';
+// on SchedulerPlate
+hassle?: Hassle;
+// on Presence
+/** Marked free: time for hassle (scheduler spec 17.4). Absent or false is busy. */
+free?: boolean;
+// on Option
+hassle: Hassle;
+/** A hassle plate that heats while someone free is on site: it ranks above priority (17.5). */
+freeTime: boolean;
+// Rule gains 'free_time'; PassedOver reason gains 'hassle_busy'.
+```
+
+`compareOptions` puts `freeTime` after the deadline keys and before priority, and `samePriority`
+compares it, so a step from free-time work to a cheaper plate costs N like a step down in priority.
+While nobody is free, hassle options whose lead order is not at risk leave the list unless nothing
+else is left, as `bySpoolTiming` does, and go into `passedOver` as `hassle_busy`.
+
+- [ ] Tests: `the spec's morning: someone free until 12:00 gets feather clips for the posts before
+  wand handles`, `after 12:00 the shift is busy and handles come first`, `while everyone is busy a
+  hassle plate prints only when nothing else fits`, `an order at risk goes before a hassle plate in
+  free time`, `presence without a mark is busy`, `the plate likely to follow is judged at its own
+  heat time`, `explain says someone free is on site`.
+- [ ] Commit `feat(core): hassle plates go first while someone has time`.
+
+### Task 6b.4: Use up the spool or leave a stub (17.6)
+
+**Files:** Modify `model.ts`, `decide.ts`, `explain.ts`, tests.
+
+**Interfaces:**
+
+```ts
+// on SchedulerPrinter.settings
+/** The longest pause for a spool swap before the spool is changed first (17.6), for its location; absent: no limit. */
+runoutIdleMaxS?: number;
+// on SchedulerOrder
+/** The order's own limit, which wins over the printer's (17.6). */
+runoutIdleMaxS?: number;
+// on Option
+/** The spool is changed before the print and the rest kept as a stub (17.6). */
+spoolFirst: boolean;
+// ConfirmationReason gains 'spool_first'.
+```
+
+- [ ] Tests: `the spec's Socks: 12 g at 20:37 and nobody until 08:00 changes the spool first`, `a
+  pause within the limit uses the spool up`, `the order's limit wins over the printer's`,
+  `spool_timing_first still drops a plate that runs out unattended within the limit`, `explain
+  says the spool is changed first`.
+- [ ] Commit `feat(core): use up the spool or leave a stub`.
+
+### Task 6b.5: Lookahead over equal spans (17.9)
+
+**Files:** Modify `model.ts`, `decide.ts`, tests.
+
+**Interfaces:** `Option.spanEndsAt: Date | null`, the end of the common span; `costS` becomes the
+idle time of the chain up to it. `followUp` keeps the first plate of the chain, as the forecast and
+the free swap read it.
+
+- [ ] Tests: `the spec's 16:10: a handle and the night plate beat two clip plates once the clips'
+  night is counted`, `a chain that runs out of work stops`, `idle after the span's end is not
+  counted`, and the worked example of section 10 still gives the table of 10.6.
+- [ ] Commit `feat(core): the lookahead compares chains over the same span`.
+
+### Task 6b.6: Balanced kits (17.10)
+
+**Files:** Modify `model.ts`, `decide.ts`, tests.
+
+**Interfaces:** `Option.kitsShort: number`: for a lead order in a `balanced_kits` queue, the most
+kits still missing of any part the plate gives it (remaining count over `perKit`, which for a
+standing need is the distance to its target); 0 otherwise. `compareOptions` sorts it, highest first, after priority and before cost.
+
+- [ ] Tests: `balanced kits prefer the part the kit lacks`, `part by part leaves it to cost`, `a
+  standing need balances toward its stock target too`.
+- [ ] Commit `feat(core): balanced kits rank plates for orders with a quantity`.
+
+### Task 6b.7: The replay again
+
+Run the replay of the farm's own starts (`tools/scheduler-replay`, kept on a local branch with its
+data outside the repository) with hand-set hassle levels, free marks and stock targets, and compare
+the match rate and the groups with the first replay. The report stays private.
+
+### Left for the wiring
+
+Task 7.1 builds these inputs from the farm, and the screens and bots of Phase 7 let people set them:
+
+- the hassle level on a plate, with its storage and the plate page (17.3);
+- free or busy on each stretch of a weekly schedule and of the staffed hours, and the quick change
+  "I have time until 14:00" or "busy" with an end, which `applyPresenceChange` applies (17.4);
+- an order's standing flag, its stock targets per part and the "to the end of the order" button, and
+  the stock and running counts that `standingCount` takes (17.2);
+- `runoutIdleMaxMin` on the levels location and order, resolved per printer and per order (17.6);
+- `historyS` from the finished runs of each plate version (17.7);
+- explanations in the web app and the bots for `free_time`, `hassle_busy` and `spool_first`;
+- schedules proposed from history (17.8) and the switch for every printer at once (spec 4.1.12).
+
+---
+
 ## Phase 7: Wiring (waits for M2)
 
 Re-read "What M3 needs from M2" against the approved M2 specs before starting. Every task here names
@@ -1535,6 +1735,9 @@ pause-change plate and a two-tool plate.
 comes from `plate_version_slots` through `buildCatalogInput`, and `estimateEndsAt` in
 `packages/core/src/printing/run.ts` gives `endsAt` before `printing`. This task still builds
 `RunningPrint` from runs.
+
+*Amended by section 17 (12 November 2026).* The task also fills the inputs Phase 6b left optional
+(its list "Left for the wiring") and makes them required.
 
 **Files:** Modify `packages/api/src/scheduler-input.ts` to produce the whole `SchedulerInput`: plates and orders from M2a's `CatalogInputSource` (M2a plan Task 15), spare spools from M2a's Spoolman directory (`spareSpoolsOf`), each printer's spool with its `filamentId` (6.3, M2a plan Task 6), queues (M2c), running prints (from M2b's runs: `RunningPrint` with its `runId`, `versionId`, `allocation`, `yields` and `slot`; a `printing` run of an external file has `plateId: null`; a printer with a run before `printing`, or `unclear`, is busy and never ready, with `endsAt` estimated as M2b 11.1 item 2 says: now, plus what is left of `preheatS`, plus `startMeshS`, plus the plate's `durationS`, an invalid `Date` when that is unknown; a printer whose dispatch job has opened its run is busy with that run, not `reserved`, so its parts count once, through `RunningWork` (I17)), spools (6.3), power holds (6.2), blocks (4.1), presence expanded to the replay horizon (2.3), people with `printers.operate` only (I13), values (1.1), measurements from `bedLevel` (`measuring` when `bedLevel.running` is set), `allowed` from the `filterCandidates` hook.
 

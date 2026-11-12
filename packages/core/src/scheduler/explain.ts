@@ -136,6 +136,8 @@ export function explain(
       heldWarm ? `, print at ${formatTime(chosen.printAt)}` : ''
     }`,
   ];
+  if (decision.rule === 'free_time')
+    lines.push('someone on site has time: a hassle plate goes first');
   if (decision.rule === 'frozen')
     lines.push('plate frozen by a confirmation; a better plate is available');
   if (decision.cancelsPreheat) lines.push('the earlier pre-heat stops first');
@@ -151,6 +153,8 @@ export function explain(
     lines.push('filament profile has no compatible filaments yet');
   if (decision.confirmationReasons.includes('pause_change'))
     lines.push('the plate has a filament change at a pause; a person confirms the start');
+  if (decision.confirmationReasons.includes('spool_first'))
+    lines.push('change the spool before the start and keep the rest as a stub');
   if (decision.stretch !== null && decision.skipped.length > 0) {
     lines.push(`left out for ${stretchText(decision.stretch)}: ${skippedText(decision.skipped)}`);
   }
@@ -194,6 +198,8 @@ export function explain(
       lines.push(
         `left out ${label(other)}: the spool would run out at ${runout} with nobody there`,
       );
+    } else if (entry.reason === 'hassle_busy') {
+      lines.push(`left out ${label(other)}: a hassle plate while nobody on site has time`);
     } else if (entry.reason === 'swapped_out') {
       if (decision.rule === 'free_swap' && other.clearAt !== null) {
         lines.push(
@@ -204,6 +210,8 @@ export function explain(
           `skipped ${label(other)}: ${fate(other)}; this choice saves ${formatDuration(entry.savedS)}`,
         );
       }
+    } else if (entry.reason === 'lower_priority' && decision.rule === 'free_time') {
+      if (!other.freeTime) lines.push(`kept free-time work over ${label(other)}`);
     } else if (entry.reason === 'lower_priority' && decision.rule === 'deadline') {
       lines.push(`kept deadline over ${label(other)}`);
     } else if (

@@ -7,6 +7,7 @@ import {
   demandOf,
   fits,
   partFit,
+  standingCount,
   surplus,
   waitReasonFor,
 } from './candidates.ts';
@@ -374,5 +375,19 @@ describe('wait reasons', () => {
     const input = workedExample();
     const printer = { ...printerNamed('Luna'), queueIds: [], spool: null };
     expect(waitReasonFor(printer, input, demandOf(input.orders))).toBe('no_queue');
+  });
+});
+
+describe('standing needs (scheduler spec 17.2)', () => {
+  it('190 feather clips, two to a wand, with a target of 100 wands ask for 10 more', () => {
+    expect(standingCount({ targetKits: 100, perKit: 2, stock: 190, running: 0 })).toBe(10);
+  });
+
+  it('stock above the target asks for nothing', () => {
+    expect(standingCount({ targetKits: 100, perKit: 1, stock: 120, running: 0 })).toBe(0);
+  });
+
+  it('running parts count toward the target', () => {
+    expect(standingCount({ targetKits: 100, perKit: 1, stock: 70, running: 20 })).toBe(10);
   });
 });

@@ -38,6 +38,19 @@ export function countsOf(order: SchedulerOrder): Record<string, number> {
   return Object.fromEntries(order.demand.map((part) => [part.partId, part.count]));
 }
 
+/**
+ * Parts a standing need still asks for (scheduler spec 17.2): its stock target in kits times the
+ * parts one kit takes, less the stock and what runs, never below zero.
+ */
+export function standingCount(part: {
+  targetKits: number;
+  perKit: number;
+  stock: number;
+  running: number;
+}): number {
+  return Math.max(0, part.targetKits * part.perKit - part.stock - part.running);
+}
+
 /** The demand of the orders, copied so a run can consume it without touching the input. */
 export function demandOf(orders: SchedulerOrder[]): Demand {
   return new Map(orders.map((order) => [order.id, countsOf(order)]));

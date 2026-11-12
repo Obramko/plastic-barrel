@@ -56,6 +56,11 @@ function option(
     samePartInVisit: false,
     surplus: 0,
     confirmationReasons: [],
+    hassle: 'normal',
+    freeTime: false,
+    spoolFirst: false,
+    spanEndsAt: null,
+    kitsShort: 0,
     ...partial,
   };
 }
