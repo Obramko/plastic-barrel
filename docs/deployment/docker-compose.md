@@ -235,6 +235,11 @@ containers, such as `docker compose up -d --force-recreate` or a Portainer redep
 database first. `restart: true` on the `db` dependency of `app` makes Compose stop `app` before it
 recreates `db`; keep it when you change the file.
 
+The stop has to end inside `stop_grace_period`, 30 seconds; Docker kills the server after that, and a
+killed stop counts as unclean. The server gives requests still in progress up to 15 seconds, and each
+open copy of the web app one second to answer the close of its live connection: a phone that went to
+sleep with the app open never answers. Then it closes the printers and records the stop.
+
 Never run `docker compose down -v` on a farm: it deletes the database and the stored files.
 
 ## Checking a change to the image or the compose file

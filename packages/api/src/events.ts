@@ -1,4 +1,4 @@
-import websocket from '@fastify/websocket';
+import websocket, { type WebsocketPluginOptions } from '@fastify/websocket';
 import type {
   BlockWarning,
   Clock,
@@ -35,6 +35,17 @@ const THROTTLE_MS = 500;
 const TAP = 'remote-api';
 /** How often an open stream re-checks its session or token, so revoked access stops flowing. */
 const DEFAULT_RECHECK_MS = 30_000;
+/**
+ * How long a client may take to answer the close of its stream before the connection is cut. The
+ * `ws` default is 30 s, the whole stop grace of `docker-compose.yml`: a phone that went to sleep with
+ * the app open never answers, and the stop that closed its stream was killed before it could record
+ * itself as clean (spec 4.7.4).
+ */
+const CLOSE_TIMEOUT_MS = 1_000;
+/** `ws` 8.22 takes `closeTimeout`; `@types/ws` 8.18.2 does not declare it yet. */
+const STREAM_OPTIONS: WebsocketPluginOptions['options'] & { closeTimeout: number } = {
+  closeTimeout: CLOSE_TIMEOUT_MS,
+};
 type Message =
   | { type: 'printer'; printer: PrinterView }
   | { type: 'block_warnings'; warnings: BlockWarning[] }
@@ -192,7 +203,7 @@ export async function registerEvents(
   },
 ): Promise<void> {
   const recheckMs = deps.eventsRecheckMs ?? DEFAULT_RECHECK_MS;
-  await app.register(websocket);
+  await app.register(websocket, { options: STREAM_OPTIONS });
   const clients = new Set<Client>();
 
   /**
