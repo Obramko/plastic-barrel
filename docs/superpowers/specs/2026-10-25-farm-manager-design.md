@@ -339,6 +339,11 @@ backups and settings kept. Restoring brings it back with no place, and the first
 applies, so it cannot enter auto until someone checks it. Only an archived printer can be deleted. The
 details are in `2026-10-31-printer-archive-design.md`.
 
+{4.1.12} One switch puts every printer of the farm in auto or every printer in manual at once. It
+leaves printers out of service alone and does not clear "needs check" (4.1.4): a latched printer
+switched to auto stays latched until someone checks it. The owner asked for the switch on 12 November
+2026; what it leaves alone is the designer's call D12 of the scheduler design.
+
 ### 4.2 Print run lifecycle and "plate cleared"
 
 {4.2.1} Dispatch. The scheduler picks a plate for a printer (4.3) and reserves the printer. It uploads

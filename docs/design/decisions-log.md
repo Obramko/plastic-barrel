@@ -135,6 +135,11 @@ It will be folded into the design spec and ADRs; until then this file is the sou
 - Customer portal (doubtful it is needed at all).
 - Per-location permission scoping.
 - OIDC login.
+- A screen to correct stock counts to what is on the shelf. Nothing records kits that leave the farm, so
+  the farm's stock only grows (owner, 12 November 2026).
+- A quick way in the web app and the bots to announce a break, such as "lunch, back at 14:00", so the
+  scheduler fits prints before or after it. The scheduler already handles a break as `not_coming` for
+  that span; only the convenient way to say it is missing (owner, 12 November 2026).
 
 ## Extensions architecture
 
@@ -201,7 +206,9 @@ It will be folded into the design spec and ADRs; until then this file is the sou
   3100–3300 g used. If Spoolman says 0 g but the filament sensor sees filament, filament is still there,
   amount unknown. Treat remaining weight as an uncertain estimate; the filament sensor is authoritative
   for presence.
-- Backlog: analyse Spoolman drift and correct filament density so it counts more accurately.
+- Backlog: analyse Spoolman drift and correct filament density so it counts more accurately. Calibrate
+  from history per printer and spool type: a 3 kg spool of one brand may count 3100 to 3200 g used on
+  one printer (owner, 12 November 2026).
 - Q15: Runout is the same idle model as Q3 with a different stop reason (runout sensor pauses the print;
   operator swaps the spool and resumes, no stub). At each round the system advises per printer
   ("runs out ~23:30, you leave at 23:00 → ~8.5 h idle, change now" / "runs out ~04:00, someone arrives at

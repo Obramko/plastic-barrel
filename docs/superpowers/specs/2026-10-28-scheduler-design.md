@@ -1,7 +1,8 @@
 # plastic-barrel: scheduler
 
 Design for M3, 28 October 2026. The owner settled every decision in it on 27 and 28 October 2026.
-Revised on 2 November 2026 for plates that serve several orders (9.5 to 9.8, spec 4.3.18).
+Revised on 2 November 2026 for plates that serve several orders (9.5 to 9.8, spec 4.3.18), and on
+12 November 2026 after a replay of the farm's own starts (section 17).
 
 Every statement has a number, as in the farm manager design (`2026-10-25-farm-manager-design.md`, "the
 spec" below). This document works out the spec's sections 4.3 (scheduling), 4.4 (power budget) and
@@ -129,7 +130,8 @@ is there without saying who. They count as the presence of "someone" with the fa
 people's schedules add to them by union; a person's schedule never narrows them, only a date exception
 on the hours does. A person without a schedule is not on shift and inherits nothing from the hours. A
 location with no staffed hours, no schedules and no announced changes has an unknown schedule: it has
-no visits, and its reminders go to the group chats only (4.9).
+no visits, and its reminders go to the group chats only (4.9). Staffed hours count as busy presence
+(17.4): someone is there, but may have no time to clear.
 
 {4.2} A change is about one person's presence:
 
@@ -428,6 +430,8 @@ Blocked time is not part of it either (5.5).
 5. the smallest surplus over the remaining demand of every order the plate serves (spec 4.3.6, 9.2);
 6. the plate id, so the result is stable.
 
+A plate's hassle and whether someone free is on site change this order (17.5).
+
 {6.3} The rule. A lower-priority candidate replaces the current pick when it saves at least N of idle
 time against it (spec 4.3.3; N is `swapThresholdMin`, 2 hours by default). Within one priority the
 cheaper candidate already ranks first.
@@ -472,6 +476,9 @@ real start. Only one plate is looked at
   plate after the first is counted.
 - A swap that looks like a big saving can turn out small once the next plate is counted. In section 10
   the small printers save 1 h 40 min, not 8 h 15 min.
+
+The comparison has a flaw that 17.9 describes: two candidates and their likely followers cover spans
+of different length.
 
 {6.7} Nothing replaces an order whose deadline is at risk, except another order at risk (SQ3). Between
 two plates that both serve an order at risk, the one that ranks lower by 9.7 replaces the other only by
@@ -520,7 +527,8 @@ matches no plate and waits with that reason.
 than the plate needs, it predicts a runout at the matching share of the print. After the swap it assumes
 a full spool. An unknown remaining weight counts as enough.
 
-{8.3} How a runout weighs against priority is the farm setting `runoutPolicy` (SQ10):
+{8.3} How a runout weighs against priority is the farm setting `runoutPolicy` (SQ10). Whether to use
+up a spool or leave a stub is a separate choice, with levels below the farm (17.6).
 
 - `product_first` (default): the wait for a swap is idle time like any other, so a plate that fits the
   spool wins only where the rule of 6.3 says so;
@@ -552,6 +560,7 @@ when two are left. Surplus is what the plate's allocation leaves to no order (9.
 printer in the same run sees what is left (spec 4.3.13: work in progress counts).
 
 {9.4} Balanced kits and part by part (spec 4.3.7) are one more ranking key, between priority and cost.
+The engine does not read this key yet; 17.10 says what happens to it.
 
 {9.5} Allocation. People print in kits, so one plate may yield parts that several orders need: a cat
 wand handle and a scratching post base on one bed (spec 4.3.18). For a candidate on a printer, the
@@ -760,7 +769,8 @@ after a runout for runout advice (spec 4.5.8).
 of each printer measured from its own heat-ups, counted from the mean temperature of a switched-off,
 cooled printer (where the temperature stopped falling, which amounts to the room's mean temperature
 over about a month; there is enough data for that); the start mesh time per file, or from the nearest
-file with similar X and Y extents. The settings of 12.1 stay as the fallback.
+file with similar X and Y extents. The settings of 12.1 stay as the fallback. The print time itself
+comes from history as well, per plate and printer profile (17.7).
 
 ## 13. Permissions
 
@@ -854,6 +864,12 @@ chats keep everything (spec 4.8.9). The announcement of the next planned visit w
 work at the printers plus a delay and goes to the people on shift then (spec 4.8.10). Answering "I'm
 going" sends the others a new message, not only an edit (spec 4.8.6a).
 
+{D12} On 12 November 2026, in section 17, the designer made these calls for the owner to confirm in
+review: an order whose deadline is at risk still goes before a hassle plate (17.5); presence without a
+mark is busy, the staffed hours included (17.4); hassle has three levels that a person sets on the plate
+(17.3); and the switch for every printer at once (spec 4.1.12) leaves printers out of service and
+latched printers as they are.
+
 ## 16. Left to the builder
 
 {16.1} The grouping of ready times into visits, within 4.3 to 4.7, is `planVisits` in
@@ -866,3 +882,75 @@ the known visits.
 
 {16.4} The look of the dashboard warnings of 5.7 and of the timeline on the settings screen (6.5),
 through the design process of ADR 0010.
+
+## 17. What the farm's own starts showed
+
+{17.1} On 12 November 2026 the owner's starts of one week were replayed through `decide`: for every
+start, the farm as it was at that moment, and the plate the engine would have chosen. The engine chose the person's plate for about one start in seven, most of them long
+plates for the night. The owner explained the rest the same day, and this section records the
+decisions. They change the sections they name; the details are left to the plan that builds them.
+
+{17.2} Standing need. An order can stand for a need without an end: its quantity is a placeholder, and
+the farm prints for it until a person stops it. Its demand is not capped by its open batches. Each
+part of it has a stock target in kits ahead ("feather clips for 100 wands ahead"), and a button sets
+the target to the rest of the order. The scheduler prints a part while its stock, plus what runs,
+stays below the target. The order model of the M2a design (2.6 and 3.2) changes with this.
+
+Example: the cat wand order is a standing need with a target of 100 kits. There are 190 feather clips
+and 70 handles in stock. Clips are 90 kits ahead and stop at 100; handles are the part that keeps the
+order from completing kits.
+
+{17.3} Hassle (uk: «морока»). Every plate has a hassle level: calm, normal or hassle. It says how much
+of a person's attention the plate takes per hour of print. What decides it is how often someone has to
+run to the printer; parts that are fiddly to take off and sort add to it. A wand handle that prints for
+2 h 20 min is calm. Feather clips x10 that print in 50 min and have to be picked off and counted are
+hassle. A person sets the level on the plate.
+
+{17.4} Free or busy. Someone on site is either free, with time for hassle, or busy with other work.
+Each stretch of a weekly schedule, and of the staffed hours, says which of the two it is, and a quick
+change with an end overrides it: "I have time until 14:00", "busy". Without a mark, presence is busy.
+Staffed hours stay busy unless marked: someone is there, but may have no time to come and clear.
+
+{17.5} Ranking with hassle. While someone free is on site, a hassle plate whose parts are below their
+stock target (17.2) ranks above order priority. Among plates of the same hassle, 6.2 decides as before.
+While nobody on site is free, calm and normal plates rank first, by 6.2, and a hassle plate is a
+candidate only when nothing else fits. An order whose deadline is at risk still goes first (6.7).
+
+Example: the morning shift says "I have time until 12:00". Luna and Tiger get feather clips x10 for the
+scratching posts (priority 2) although wand handles (priority 1) are short too. At 12:00 the shift is
+busy again, and the next plates are handles.
+
+{17.6} Use up the spool or leave a stub. When a plate needs more filament than the spool holds, the
+farm either starts it and swaps the spool at the runout (the spool is used up) or changes the spool
+first and keeps the rest as a stub. The choice is a setting with a limit: use up the spool unless the
+pause until a swap would last longer than the limit. Both are set on the farm, a location and an
+order, the narrowest winning. `runoutPolicy` (8.3) and the runout advice (spec 4.5.7 to 4.5.9) stay; the
+plan decides how they meet the new setting.
+
+Example: Socks has 12 g on its spool at 20:37, and the night plate needs 350 g. The spool runs out at
+21:05, and nobody comes until 08:00. Eleven hours of pause is over a limit of 2 hours, so the advice is
+to change the spool now and keep the 12 g as a stub.
+
+{17.7} Print times from history. The slicer's estimate is wrong in a way that repeats for the same plate
+on the same printer profile. The scheduler corrects it from the finished runs of that plate version on
+that profile and falls back to the slicer's time without them. In the replay, prints on one profile
+took about 14% less time than the slicer said, so an evening print was planned to end at 21:28, after
+the last visit, and really ended at 20:48.
+
+{17.8} Schedules from history. For a person who has no weekly schedule, the farm proposes one from the
+plates they cleared and the presence changes they announced in past weeks, day of the week by day of
+the week. The person confirms it with one tap in a bot or the web app. Until then the scheduler leaves
+it out (4.10).
+
+{17.9} Lookahead over unequal spans. 6.6 adds the idle time of the likely follower to each candidate.
+A candidate whose follower ends before the evening carries no night, while a candidate whose follower
+is the night plate carries that night's idle time, although some plate after the first candidate will
+idle through the same night. The shorter chain wins for that reason alone. Example: at 16:10 a wand
+handle (2 h 40 min) followed by a night plate costs 4 h 10 min of idle; two feather clip plates
+(1 h each) cost nothing, and the night after them is not counted. The comparison has to cover the
+same span for every candidate; the plan chooses how, and the replay checks it.
+
+{17.10} Balanced kits. The stock targets of 17.2 move complete kits forward for standing needs, so the
+ranking key of 9.4 matters only for orders with a real quantity. The plan decides whether the engine
+reads it there or the key goes.
+
