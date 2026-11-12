@@ -172,4 +172,33 @@ describe('the scheduler input', () => {
     const after = await inputs.build();
     expect(after.printers.find((printer) => printer.name === 'Whiskers')?.queueIds).toEqual([]);
   });
+
+  it('marks the stretch someone said they have time for free, and leaves the rest busy', async () => {
+    const luna = await t.createUser('luna', 'purr-purr-purr', ['operator']);
+    const locationId = (await t.locations.list())[0]?.id ?? '';
+    const now = t.clock.now().getTime();
+    const hour = (n: number) => new Date(now + n * 3_600_000);
+    const by = { id: luna.id, name: 'luna' };
+    const base = { userId: luna.id, locationId };
+    await t.schedules.addChange(
+      { ...base, kind: 'coming', from: hour(0), to: hour(4) },
+      by,
+      hour(0),
+    );
+    await t.schedules.addChange({ ...base, kind: 'free', from: hour(0), to: hour(2) }, by, hour(0));
+    await t.hooks.presenceChanged.promise({ locationId, change: null });
+    const built = await inputs.build();
+    expect(
+      built.presence
+        .filter((stretch) => stretch.userId === luna.id)
+        .map(({ from, to, free }) => ({ from, to, free: free === true })),
+    ).toEqual([
+      { from: hour(0), to: hour(2), free: true },
+      { from: hour(2), to: hour(4), free: false },
+    ]);
+    // The visits still see one stretch: the windows are the same.
+    expect((await inputs.presenceFor(locationId, hour(0))).windows).toEqual([
+      { from: hour(0), to: hour(4) },
+    ]);
+  });
 });

@@ -12,6 +12,7 @@ import {
 import type { CatalogInputRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
+import { HassleSchema } from './routes/plates.ts';
 
 /** The catalog half of the scheduler's input (M2a spec section 7). */
 export interface CatalogInput {
@@ -112,6 +113,7 @@ export function catalogInputRoutes(
                     slot: Type.Integer(),
                   }),
                 ),
+                hassle: HassleSchema,
               }),
             ),
             orders: Type.Array(
@@ -146,7 +148,11 @@ export function catalogInputRoutes(
       const input = await deps.source.build();
       return {
         ...input,
-        plates: input.plates.map((plate) => ({ ...plate, historyS: plate.historyS ?? null })),
+        plates: input.plates.map((plate) => ({
+          ...plate,
+          historyS: plate.historyS ?? null,
+          hassle: plate.hassle ?? 'normal',
+        })),
         orders: input.orders.map((order) => ({
           ...order,
           deadline: order.deadline?.toISOString() ?? null,

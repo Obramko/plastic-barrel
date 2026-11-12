@@ -56,6 +56,7 @@ function plateFor(
         feed: slot.feed,
       };
     }),
+    hassle: plate.hassle,
     roles: version.roles.map((entry) => ({ ...entry })),
   };
 }

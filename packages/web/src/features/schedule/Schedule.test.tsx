@@ -314,6 +314,52 @@ describe('quick changes', () => {
     expect(await screen.findByText('You are on a break until 00:30.')).toBeInTheDocument();
   });
 
+  it('"I have time until…" is free from now to the typed time (scheduler spec 17.4)', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'I have time until…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'I have time until' });
+    await user.type(within(dialog).getByRole('textbox', { name: /Until/ }), '23:55');
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: {
+          kind: 'free',
+          locationId: CAT_ROOM.id,
+          from: TEST_NOW.toISOString(),
+          to: '2026-10-26T23:55:00.000Z',
+        },
+      }),
+    );
+    expect(await screen.findByText('You have time until 23:55.')).toBeInTheDocument();
+  });
+
+  it('"Busy" is said at once, from now', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'POST' && path === '/api/presence/changes'
+        ? { status: 201, body: { ids: ['x'] } }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Busy' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/changes',
+        body: { kind: 'busy', locationId: CAT_ROOM.id, at: TEST_NOW.toISOString() },
+      }),
+    );
+    expect(await screen.findByText('You are busy.')).toBeInTheDocument();
+  });
+
   it('a drop-in asks how long, with the farm’s drop-in as the default', async () => {
     const user = userEvent.setup();
     renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch: serve() });

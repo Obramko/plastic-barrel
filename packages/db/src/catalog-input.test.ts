@@ -219,6 +219,12 @@ describe('the scheduler’s catalog input', () => {
     expect(after).toMatchObject({ durationS: 3600, historyS: 3100 });
   });
 
+  it('a plate carries its hassle level, normal until a person sets it', async () => {
+    expect((await build()).plates.find((p) => p.id === bodiesPlate)?.hassle).toBe('normal');
+    await plates.update(bodiesPlate, { hassle: 'calm' });
+    expect((await build()).plates.find((p) => p.id === bodiesPlate)?.hassle).toBe('calm');
+  });
+
   it('the newest version without a file falls back to the older printable one', async () => {
     const input = await build();
     const clips = input.plates.find((p) => p.id === seeded.plates.clips);

@@ -241,6 +241,24 @@ describe('ScheduleRepository', () => {
     expect(await schedules.pruneChanges(at('12:10'))).toBe(0);
   });
 
+  it('round-trips free and busy (scheduler spec 17.4)', async () => {
+    const pumpkin = await accounts.createUser('marmalade', 'hash', []);
+    const place = await locations.create({ name: 'Cellar', timeZone: null });
+    const base = { locationId: place.id, userId: pumpkin.id };
+    const by = { id: pumpkin.id, name: 'marmalade' };
+    await schedules.addChange(
+      { ...base, kind: 'free', from: at('09:00'), to: at('14:00') },
+      by,
+      at('09:00'),
+    );
+    await schedules.addChange({ ...base, kind: 'busy', at: at('11:00') }, by, at('11:00'));
+    const stored = await schedules.changes(place.id, at('00:00'));
+    expect(stored).toEqual([
+      expect.objectContaining({ ...base, kind: 'free', from: at('09:00'), to: at('14:00') }),
+      expect.objectContaining({ ...base, kind: 'busy', at: at('11:00') }),
+    ]);
+  });
+
   it('deleting a user deletes their schedule, exceptions and changes', async () => {
     const tiger = await accounts.createUser('tiger', 'hash', []);
     const place = await locations.create({ name: 'Shed', timeZone: null });

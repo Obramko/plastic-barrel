@@ -91,6 +91,7 @@ function plates() {
       name: 'Laser mice',
       printerProfileId: CAT_PRINTER.id,
       requiredTags: ['enclosed'],
+      hassle: 'hassle',
       archived: false,
       versions: [
         version(1, {
@@ -135,6 +136,7 @@ function plates() {
       name: 'Wand handles',
       printerProfileId: CAT_PRINTER.id,
       requiredTags: [],
+      hassle: 'normal',
       archived: false,
       versions: [
         version(1, {
@@ -219,9 +221,11 @@ describe('plate screens', () => {
     expect(mice).toHaveTextContent('Cat printer 220');
     expect(mice).toHaveTextContent('3');
     expect(mice).toHaveTextContent('does not say which slot prints a new colour');
+    expect(mice).toHaveTextContent('Hassle');
     const wands = screen.getByRole('link', { name: /Wand handles/ }).closest('tr');
     expect(wands).toHaveTextContent('Wand handle ×4');
     expect(wands).not.toHaveTextContent('does not say');
+    expect(wands).not.toHaveTextContent('Normal');
   });
 
   it('the plates page has no way to create a plate or a version', async () => {

@@ -4,6 +4,8 @@ import {
   callSafely,
   effectiveSettings,
   type FarmHooks,
+  type FreeMark,
+  freeMarks,
   type Location,
   localDate,
   type PresenceChange,
@@ -41,22 +43,37 @@ export interface PresenceStretch {
   to: Date;
 }
 
+type PresenceDeps = {
+  accounts: AccountRepository;
+  schedules: ScheduleRepository;
+  settings: SettingsService;
+  clock: Clock;
+};
+
 /**
  * Who is at a location between `from` and `to`: the staffed hours and every person who can clear
  * plates, from their schedules, exceptions and the changes said so far. Each change applies as of
  * when it was said, so an old "I'll stay until 23:00" does not cut today's stretch.
  */
 export async function presenceAt(
-  deps: {
-    accounts: AccountRepository;
-    schedules: ScheduleRepository;
-    settings: SettingsService;
-    clock: Clock;
-  },
+  deps: PresenceDeps,
   location: Location,
   from: Date,
   to: Date,
 ): Promise<PresenceStretch[]> {
+  return (await presenceAndFreeAt(deps, location, from, to)).stretches;
+}
+
+/**
+ * The stretches of `presenceAt` and the free time people said they have (scheduler spec 17.4),
+ * which only the scheduler reads: the marks do not change the stretches.
+ */
+export async function presenceAndFreeAt(
+  deps: PresenceDeps,
+  location: Location,
+  from: Date,
+  to: Date,
+): Promise<{ stretches: PresenceStretch[]; free: FreeMark[] }> {
   const now = deps.clock.now();
   const farm = effectiveSettings(await deps.settings.farm(), {});
   const zone = zoneOf(location, farm.timeZone);
@@ -82,6 +99,7 @@ export async function presenceAt(
     addDays(localDate(wideTo, zone), 1),
   );
   const hours = await deps.schedules.locationWeek(location.id);
+  const changes = await deps.schedules.changes(location.id, since);
   const presence = presenceFor(
     {
       locationId: location.id,
@@ -96,7 +114,7 @@ export async function presenceAt(
         ...(e.from === null ? {} : { from: e.from }),
         ...(e.to === null ? {} : { to: e.to }),
       })),
-      changes: await deps.schedules.changes(location.id, since),
+      changes,
       dropInS: farm.dropInMin * 60,
     },
     wideFrom,
@@ -104,12 +122,17 @@ export async function presenceAt(
     now,
   );
   const names = new Map(users.map((user) => [user.id, user.username]));
-  return presence
-    .filter((p) => p.to > from && p.from < to)
-    .map((p) => ({
-      userId: p.userId,
-      username: p.userId === null ? null : (names.get(p.userId) ?? null),
-      from: p.from,
-      to: p.to,
-    }));
+  return {
+    stretches: presence
+      .filter((p) => p.to > from && p.from < to)
+      .map((p) => ({
+        userId: p.userId,
+        username: p.userId === null ? null : (names.get(p.userId) ?? null),
+        from: p.from,
+        to: p.to,
+      })),
+    free: freeMarks({ locationId: location.id, people, changes }).filter(
+      (mark) => mark.to > from && mark.from < to,
+    ),
+  };
 }

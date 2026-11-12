@@ -26,7 +26,7 @@ import {
   useFileUploads,
 } from '../files/UploadButton.tsx';
 import { PrintOnPrinter } from '../printing/PrintOnPrinter.tsx';
-import { Chip, LoadState, ROW, SearchBox, TH } from './bits.tsx';
+import { Chip, LoadState, ROW, SearchBox, TH, useHassleOptions } from './bits.tsx';
 import { type Part, type Plate, partsQuery, platesQuery } from './queries.ts';
 
 /** "Laser mouse ×2" for each part a version yields. */
@@ -66,6 +66,7 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
   const parts = useQuery(partsQuery(api));
   const printerProfiles = useQuery(profilesQuery(api));
   const [search, setSearch] = useState('');
+  const hassleOptions = useHassleOptions();
   const [archived, setArchived] = useState(false);
 
   const needle = search.trim().toLocaleLowerCase();
@@ -171,6 +172,9 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
                     className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-text no-underline hover:text-brass-hi"
                   >
                     <span className="font-medium">{plate.name}</span>
+                    {plate.hassle !== 'normal' && (
+                      <HassleMark hassle={plate.hassle} options={hassleOptions} />
+                    )}
                     {hasUnmapped(plate) && (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-check/40 px-2.5 text-check text-meta">
                         <WarningAlt size={14} aria-hidden="true" />
@@ -242,4 +246,16 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
       />
     </FileDropZone>
   );
+}
+
+/** A calm or hassle plate's level as a chip in the list; a normal plate has none. */
+function HassleMark({
+  hassle,
+  options,
+}: {
+  hassle: Plate['hassle'];
+  options: ReturnType<typeof useHassleOptions>;
+}) {
+  const label = options.find((option) => option.id === hassle)?.label;
+  return label === undefined ? null : <Chip>{label}</Chip>;
 }

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Presence, PresenceChange } from './model.ts';
 import {
   applyPresenceChange,
+  freeMarks,
   hasPresenceData,
+  markFree,
   onShift,
   presenceFor,
   type ScheduleInput,
@@ -718,5 +720,92 @@ describe('hasPresenceData (H5)', () => {
         }),
       ),
     ).toBe(true);
+  });
+});
+
+describe('free and busy (scheduler spec 17.4)', () => {
+  const luna = { userId: 'luna', mayOperate: true, weekly: hoursWeek('08:00', '18:00') };
+  const free = (from: string, to: string, saidAt = at(from)) => ({
+    kind: 'free' as const,
+    userId: 'luna',
+    locationId: 'farm',
+    from: at(from),
+    to: at(to),
+    saidAt,
+  });
+  const busy = (when: string) => ({
+    kind: 'busy' as const,
+    userId: 'luna',
+    locationId: 'farm',
+    at: at(when),
+    saidAt: at(when),
+  });
+  const marks = (changes: ScheduleInput['changes'], people = [luna]) =>
+    freeMarks(input({ people, changes })).map((m) => `${m.userId} ${show(m.from)} ${show(m.to)}`);
+
+  it('neither changes presence', () => {
+    const changes = [free('09:00', '14:00'), busy('11:00')];
+    const with_ = presenceFor(input({ people: [luna], changes }), WEEK_FROM, WEEK_TO, NOW);
+    const without_ = presenceFor(input({ people: [luna] }), WEEK_FROM, WEEK_TO, NOW);
+    expect(rows(with_)).toEqual(rows(without_));
+  });
+
+  it('"I have time until 14:00" marks the span from when it was said', () => {
+    expect(marks([free('09:00', '14:00')])).toEqual([
+      `luna ${show(at('09:00'))} ${show(at('14:00'))}`,
+    ]);
+  });
+
+  it('busy ends the free time from then on', () => {
+    expect(marks([free('09:00', '14:00'), busy('11:00')])).toEqual([
+      `luna ${show(at('09:00'))} ${show(at('11:00'))}`,
+    ]);
+  });
+
+  it('free time said after busy counts again, and overlapping spans merge', () => {
+    expect(
+      marks([
+        free('09:00', '10:00'),
+        busy('09:30'),
+        free('10:00', '12:00'),
+        free('11:00', '13:00'),
+      ]),
+    ).toEqual([
+      `luna ${show(at('09:00'))} ${show(at('09:30'))}`,
+      `luna ${show(at('10:00'))} ${show(at('13:00'))}`,
+    ]);
+  });
+
+  it('a person without printers.operate and another location mark nothing', () => {
+    expect(marks([free('09:00', '14:00')], [{ ...luna, mayOperate: false }])).toEqual([]);
+    expect(marks([{ ...free('09:00', '14:00'), locationId: 'shed' }])).toEqual([]);
+  });
+
+  it('markFree splits only the stretches of the person who is free', () => {
+    const presence = [
+      stretch(null, at('08:00'), at('18:00')),
+      stretch('luna', at('08:00'), at('12:00')),
+      stretch('luna', at('13:00'), at('18:00')),
+      stretch('tiger', at('08:00'), at('18:00')),
+    ];
+    const marked = markFree(presence, [
+      { locationId: 'farm', userId: 'luna', from: at('10:00'), to: at('14:00') },
+    ]);
+    expect(
+      marked.map((p) => `${p.userId ?? 'hours'} ${show(p.from)} ${show(p.to)} ${p.free === true}`),
+    ).toEqual([
+      `luna ${show(at('08:00'))} ${show(at('10:00'))} false`,
+      `hours ${show(at('08:00'))} ${show(at('18:00'))} false`,
+      `tiger ${show(at('08:00'))} ${show(at('18:00'))} false`,
+      `luna ${show(at('10:00'))} ${show(at('12:00'))} true`,
+      `luna ${show(at('13:00'))} ${show(at('14:00'))} true`,
+      `luna ${show(at('14:00'))} ${show(at('18:00'))} false`,
+    ]);
+  });
+
+  it('applyPresenceChange leaves presence alone for both', () => {
+    const presence = [stretch('luna', at('08:00'), at('18:00'))];
+    expect(rows(apply(presence, free('09:00', '14:00'), at('09:00')))).toEqual(rows(presence));
+    expect(rows(apply(presence, busy('09:00'), at('09:00')))).toEqual(rows(presence));
   });
 });

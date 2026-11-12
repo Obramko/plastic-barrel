@@ -36,6 +36,10 @@ export function describePresenceChange(
       return `${who(change.userId)} is not coming ${formatTime(change.from)} to ${formatTime(change.to)}`;
     case 'coming':
       return `${who(change.userId)} comes ${formatTime(change.from)} to ${formatTime(change.to)}`;
+    case 'free':
+      return `${who(change.userId)} has time until ${formatTime(change.to)}`;
+    case 'busy':
+      return `${who(change.userId)} is busy from ${formatTime(change.at)}`;
   }
 }
 

@@ -268,13 +268,16 @@ export interface Presence {
  * until 23:00", also when it is earlier than planned. `leave_at`: "I'm leaving at 18:00"; at now it
  * is "leaving now". `not_coming`: removes presence between `from` and `to`; `userId` null is the
  * location's staffed hours ("nobody tomorrow"). `coming`: "tomorrow I'll be here 10 to 20", also a
- * drop-in.
+ * drop-in. `free` and `busy` mark presence without changing it (scheduler spec 17.4): `free` is "I
+ * have time until 14:00" from `from` to `to`, `busy` ends the person's free time from `at` on.
  */
 export type PresenceChange =
   | { kind: 'stay_until'; userId: string; locationId: string; until: Date }
   | { kind: 'leave_at'; userId: string; locationId: string; at: Date }
   | { kind: 'not_coming'; userId: string | null; locationId: string; from: Date; to: Date }
-  | { kind: 'coming'; userId: string; locationId: string; from: Date; to: Date };
+  | { kind: 'coming'; userId: string; locationId: string; from: Date; to: Date }
+  | { kind: 'free'; userId: string; locationId: string; from: Date; to: Date }
+  | { kind: 'busy'; userId: string; locationId: string; at: Date };
 
 export type { VisitValues };
 

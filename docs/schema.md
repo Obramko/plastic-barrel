@@ -394,6 +394,7 @@ erDiagram
     text_array required_tags
     timestamptz archived_at
     timestamptz created_at
+    text hassle
   }
   power_sources {
     uuid id PK
@@ -1660,9 +1661,11 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 | `required_tags` | `text[]` | no | `'{}'::text[]` | Tags a printer must have to print it, such as a bed size class. |
 | `archived_at` | `timestamp with time zone` | yes |  | When the plate was archived; null while active. An archived plate gives the scheduler nothing. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the plate was added. |
+| `hassle` | `text` | no | `'normal'::text` | How much of a person's attention a print takes (scheduler spec 17.3): calm, normal or hassle. Hassle plates need someone to come often or to pick off and sort many parts; the scheduler gives them to people who said they have time. |
 
 - Primary key: `id`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
+- Check: `CHECK ((hassle = ANY (ARRAY['calm'::text, 'normal'::text, 'hassle'::text])))`
 - Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`
 
 ## power_sources
@@ -1684,17 +1687,17 @@ A circuit or outlet group of a location that limits how many printers heat at on
 
 ## presence_changes
 
-Changes of presence announced during the day (scheduler spec 4.2): "I stay until 23:00", "I leave at 18:00", "nobody tomorrow", "I come at 14:00". Old ones are pruned.
+Changes of presence announced during the day (scheduler spec 4.2): "I stay until 23:00", "I leave at 18:00", "nobody tomorrow", "I come at 14:00", and "I have time until 14:00" or "busy" (spec 17.4). Old ones are pruned.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `user_id` | `uuid` | yes |  | Whose presence changes; null means the location's staffed hours. |
 | `location_id` | `uuid` | no |  | The location. |
-| `kind` | `text` | no |  | stay_until, leave_at, not_coming or coming. |
-| `at` | `timestamp with time zone` | yes |  | The time for stay_until (until when) and leave_at (when they leave); null for the others. |
-| `from_at` | `timestamp with time zone` | yes |  | Start of the span for not_coming and coming; null for the others. |
-| `to_at` | `timestamp with time zone` | yes |  | End of the span for not_coming and coming; null for the others. |
+| `kind` | `text` | no |  | stay_until, leave_at, not_coming, coming, free or busy. free and busy only mark whether the person has time for hassle plates; they do not change presence. |
+| `at` | `timestamp with time zone` | yes |  | The time for stay_until (until when), leave_at (when they leave) and busy (from when); null for the others. |
+| `from_at` | `timestamp with time zone` | yes |  | Start of the span for not_coming, coming and free; null for the others. |
+| `to_at` | `timestamp with time zone` | yes |  | End of the span for not_coming, coming and free; null for the others. |
 | `said_at` | `timestamp with time zone` | no |  | When the change was announced; changes apply in this order. |
 | `said_by_id` | `uuid` | yes |  | Who announced it; null once that account is deleted. |
 | `said_by_name` | `text` | no |  | Their username at the time. |
@@ -1703,7 +1706,7 @@ Changes of presence announced during the day (scheduler spec 4.2): "I stay until
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `said_by_id` → [`users`](#users)`.id` (on delete set null)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
-- Check: `CHECK ((kind = ANY (ARRAY['stay_until'::text, 'leave_at'::text, 'not_coming'::text, 'coming'::text])))`
+- Check: `CHECK ((kind = ANY (ARRAY['stay_until'::text, 'leave_at'::text, 'not_coming'::text, 'coming'::text, 'free'::text, 'busy'::text])))`
 
 ## print_blocks
 

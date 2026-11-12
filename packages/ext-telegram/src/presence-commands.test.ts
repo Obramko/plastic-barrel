@@ -148,6 +148,16 @@ describe('presence commands with one location', () => {
     expect(change).toMatchObject({ kind: 'not_coming', from: t.clock.now(), to: iso('26T13:00') });
   });
 
+  it('/free 14:00 says you have time until then, and /busy ends it now (scheduler spec 17.4)', async () => {
+    const free = await say(SOCKS, '/free 14:00');
+    expect(free.answer).toBe('Noted: you have time until 14:00.');
+    expect(free.change).toMatchObject({ kind: 'free', from: t.clock.now(), to: iso('26T13:00') });
+    const busy = await say(SOCKS, '/busy');
+    expect(busy.answer).toBe('Noted: you are busy.');
+    expect(busy.change).toMatchObject({ kind: 'busy', at: t.clock.now() });
+    expect((await say(SOCKS, '/busy 14:00')).change).toBeUndefined();
+  });
+
   it('/skip tomorrow, with morning or afternoon, says you do not come', async () => {
     const day = await say(SOCKS, '/skip tomorrow');
     expect(day.answer).toBe('Noted: you are not coming from 27 Oct, 00:00 to 28 Oct, 00:00.');
@@ -306,6 +316,18 @@ describe('presence commands without their time ask for it', () => {
     expect(prompt.text).toBe('Write when your break ends, for example 14:00.');
   });
 
+  it('/free offers an hour, two hours and "Other time…"', async () => {
+    const asked = await question(SOCKS, '/free');
+    expect(asked.text).toBe('Until when do you have time?');
+    expect(labels(asked)).toEqual(['For an hour', 'For two hours', 'Other time…']);
+    const written = await changesSince();
+    const done = await choose(SOCKS, asked, 'For two hours');
+    expect(done.text).toBe('Noted: you have time until 06:00.');
+    expect(await written()).toMatchObject([
+      { kind: 'free', from: t.clock.now(), to: iso('26T05:00') },
+    ]);
+  });
+
   it('/skip offers the parts of today and tomorrow', async () => {
     const asked = await question(SOCKS, '/skip');
     expect(labels(asked)).toEqual([
@@ -381,6 +403,17 @@ describe('presence commands with several locations', () => {
     const farm = await say(SOCKS, '/staying 23:00 Farm');
     expect(farm.answer).toBe('Noted: you stay until 23:00 (Farm).');
     expect(farm.change).toMatchObject({ locationId: farmId });
+  });
+
+  it('/busy takes the location as its only word, and asks for it without one', async () => {
+    const { answer, change } = await say(SOCKS, '/busy home', homeId);
+    expect(answer).toBe('Noted: you are busy (Home).');
+    expect(change).toMatchObject({ kind: 'busy', locationId: homeId });
+    const asked = await question(SOCKS, '/busy');
+    expect(asked.text).toBe('Which location?');
+    const written = await changesSince(homeId);
+    expect((await choose(SOCKS, asked, 'Home')).text).toBe('Noted: you are busy (Home).');
+    expect(await written()).toMatchObject([{ kind: 'busy', locationId: homeId }]);
   });
 
   it('a time is read in the location’s zone, and echoed in the person’s', async () => {

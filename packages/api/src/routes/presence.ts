@@ -37,6 +37,8 @@ const Kind = Type.Union(
     Type.Literal('leave_at'),
     Type.Literal('not_coming'),
     Type.Literal('coming'),
+    Type.Literal('free'),
+    Type.Literal('busy'),
   ],
   { description: 'What is said; the fields it takes are listed with the route.' },
 );
@@ -93,6 +95,8 @@ function shapeError(body: ChangeInput): string | null {
     leave_at: ['at'],
     not_coming: ['from', 'to'],
     coming: ['from', 'to'],
+    free: ['from', 'to'],
+    busy: ['at'],
   };
   const wanted = takes[body.kind];
   if (given.length !== wanted.length || !wanted.every((key) => given.includes(key))) {
@@ -107,7 +111,7 @@ function shapeError(body: ChangeInput): string | null {
   }
   if (body.from !== undefined && body.to !== undefined) {
     const span = new Date(body.to).getTime() - new Date(body.from).getTime();
-    if (span < 0 || (span === 0 && body.kind === 'not_coming')) {
+    if (span < 0 || (span === 0 && body.kind !== 'coming')) {
       return '`to` must come after `from`';
     }
   }
@@ -135,6 +139,16 @@ function changeOf(body: ChangeInput, userId: string | null): PresenceChange {
         from: new Date(body.from ?? ''),
         to: new Date(body.to ?? ''),
       };
+    case 'free':
+      return {
+        ...base,
+        kind: 'free',
+        userId: userId ?? '',
+        from: new Date(body.from ?? ''),
+        to: new Date(body.to ?? ''),
+      };
+    case 'busy':
+      return { ...base, kind: 'busy', userId: userId ?? '', at: new Date(body.at ?? '') };
     case 'not_coming':
       return {
         ...base,
@@ -247,7 +261,10 @@ export function presenceRoutes(
         description:
           'Announces a change of presence and records who said it. `stay_until` takes `until`, ' +
           '`leave_at` takes `at`, `not_coming` and `coming` take `from` and `to` (ISO 8601). A ' +
-          '`coming` whose `to` equals `from` is a drop-in of the `dropInMin` setting. Without ' +
+          '`coming` whose `to` equals `from` is a drop-in of the `dropInMin` setting. `free` ' +
+          '("I have time until 14:00", `from` and `to`) and `busy` (from `at` on) do not change ' +
+          'presence: they tell the scheduler whether the person has time for hassle plates ' +
+          '(scheduler spec 17.4); without them a person is busy. Without ' +
           '`userId` the change is yours (`printers.operate`); another person’s needs ' +
           '`presence.manage`, and so does `userId: null` (the staffed hours, `not_coming` only). ' +
           '`not_coming` with `nobody: true` writes one change for every person who works at the ' +

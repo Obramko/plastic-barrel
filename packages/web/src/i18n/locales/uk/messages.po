@@ -2850,6 +2850,10 @@ msgstr "Обірвалося, ще раз о {at}"
 msgid "brown"
 msgstr "коричневий"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Busy"
+msgstr "Немає часу"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "до {day}"
@@ -2857,6 +2861,10 @@ msgstr "до {day}"
 #: src/features/printing/PlatePicker.tsx
 msgid "by name"
 msgstr "за назвою"
+
+#: src/features/production/bits.tsx
+msgid "Calm"
+msgstr "Спокійна"
 
 #: src/features/files/VersionFiles.tsx
 msgid "Came from"
@@ -5616,6 +5624,15 @@ msgstr "Має деталі цього файлу"
 msgid "Has version {older}"
 msgstr "Має версію {older}"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Hassle"
+msgstr "Морока"
+
+#: src/features/production/bits.tsx
+msgctxt "hassle level"
+msgid "Hassle"
+msgstr "Морока"
+
 #: src/features/production/CloseBatchDialog.tsx
 #: src/features/production/OrderDetail.tsx
 msgid "Have"
@@ -5889,6 +5906,10 @@ msgstr "Яку частку роботи, що лишилася в замовл�
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "Як часто перевіряти, чи змінилися файли конфігурації кожного принтера. Принтер також перевіряється щоразу, коли підключається."
 
+#: src/features/production/PlateDetail.tsx
+msgid "How often someone has to come to the printer and sort its parts. Hassle plates go first while someone on site has time."
+msgstr "Як часто комусь треба підходити до принтера й сортувати деталі. Плити з морокою йдуть першими, поки на місці хтось має час."
+
 #: src/features/production/FilamentsView.tsx
 msgid "How swatches draw this colour. Optional."
 msgstr "Яким цей колір показують зразки. Необовʼязково."
@@ -5912,6 +5933,14 @@ msgstr "Мене не буде"
 #: src/features/printer/SpoolCard.tsx
 msgid "I do not know how much is left"
 msgstr "Не знаю, скільки лишилось"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "I have time until"
+msgstr "Маю час до"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "I have time until…"
+msgstr "Маю час до…"
 
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
@@ -8097,6 +8126,10 @@ msgstr "зараз немає на сторінці"
 #: src/features/production/PlateDetail.tsx
 msgid "None: any printer of the profile fits."
 msgstr "Немає: підходить будь-який принтер цього профілю."
+
+#: src/features/production/bits.tsx
+msgid "Normal"
+msgstr "Звичайна"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
@@ -13941,6 +13974,10 @@ msgstr "До"
 msgid "until the next day"
 msgstr "до наступного дня"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
+msgstr "До цього часу ферма дає вам плити, що потребують уваги, наприклад багато дрібних деталей, які треба зняти й розсортувати. Без цієї позначки ви вважаєтеся зайнятими."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, date"
 msgstr "До, дата"
@@ -14683,6 +14720,10 @@ msgid "You are away until then: no visit reminders, and prints are planned to fi
 msgstr "До цього часу вас немає на місці: нагадувань про обходи не буде, а друк плануватиметься так, щоб закінчитися до або після перерви."
 
 #: src/features/schedule/QuickChange.tsx
+msgid "You are busy."
+msgstr "Ви зайняті."
+
+#: src/features/schedule/QuickChange.tsx
 msgid "You are dropping by at {time}."
 msgstr "Ви заскочите о {time}."
 
@@ -14737,6 +14778,10 @@ msgstr "У вас немає доступу до користувачів і р�
 #: src/app/api.ts
 msgid "You do not have permission to do this."
 msgstr "У вас немає дозволу на цю дію."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "You have time until {time}."
+msgstr "У вас є час до {time}."
 
 #: src/ui/unsavedChanges.tsx
 msgid "You have unsaved changes"

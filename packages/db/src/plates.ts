@@ -1,6 +1,7 @@
 import {
   autoRoleMap,
   copyRoleMap,
+  type Hassle,
   materialKey,
   type Part,
   type Plate,
@@ -97,6 +98,7 @@ function toPlate(row: Selectable<PlatesTable>): Plate {
     name: row.name,
     printerProfileId: row.printer_profile_id,
     requiredTags: row.required_tags,
+    hassle: row.hassle,
     archived: row.archived_at !== null,
   };
 }
@@ -179,13 +181,14 @@ export class PlateRepository {
 
   async update(
     id: string,
-    changes: Partial<{ name: string; requiredTags: string[]; archived: boolean }>,
+    changes: Partial<{ name: string; requiredTags: string[]; hassle: Hassle; archived: boolean }>,
   ): Promise<PlateWithVersions> {
     return this.#db.transaction().execute(async (trx) => {
       await this.#lock(trx, id);
       const values: Record<string, unknown> = {};
       if (changes.name !== undefined) values.name = changes.name;
       if (changes.requiredTags !== undefined) values.required_tags = changes.requiredTags;
+      if (changes.hassle !== undefined) values.hassle = changes.hassle;
       if (changes.archived !== undefined) {
         values.archived_at = changes.archived ? sql`coalesce(archived_at, now())` : null;
       }

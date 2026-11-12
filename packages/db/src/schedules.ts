@@ -218,6 +218,7 @@ export class ScheduleRepository {
         case 'stay_until':
           return { at: change.until, from_at: null, to_at: null };
         case 'leave_at':
+        case 'busy':
           return { at: change.at, from_at: null, to_at: null };
         default:
           return { at: null, from_at: change.from, to_at: change.to };
@@ -287,6 +288,16 @@ function toChange(row: Selectable<PresenceChangesTable>): ScheduleChange {
       return { ...said, ...base, kind: 'stay_until', until: row.at as Date };
     case 'leave_at':
       return { ...said, ...base, kind: 'leave_at', at: row.at as Date };
+    case 'busy':
+      return { ...said, ...base, kind: 'busy', at: row.at as Date };
+    case 'free':
+      return {
+        ...said,
+        ...base,
+        kind: 'free',
+        from: row.from_at as Date,
+        to: row.to_at as Date,
+      };
     case 'coming':
       return {
         ...said,

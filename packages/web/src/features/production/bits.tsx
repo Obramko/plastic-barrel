@@ -1,9 +1,10 @@
 import { ArrowLeft, Cube, Search } from '@carbon/icons-react';
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Input, SearchField } from 'react-aria-components';
 import { imageUrl } from '../../app/models.ts';
+import type { Plate } from './queries.ts';
 
 /** A part's picture, or a quiet cube mark when it has none. */
 export function PartThumb({
@@ -155,4 +156,14 @@ export function SearchBox({
       />
     </SearchField>
   );
+}
+
+/** The three hassle levels by name (scheduler spec 17.3). */
+export function useHassleOptions(): Array<{ id: Plate['hassle']; label: string }> {
+  const { t } = useLingui();
+  return [
+    { id: 'calm', label: t`Calm` },
+    { id: 'normal', label: t`Normal` },
+    { id: 'hassle', label: t({ message: 'Hassle', context: 'hassle level' }) },
+  ];
 }

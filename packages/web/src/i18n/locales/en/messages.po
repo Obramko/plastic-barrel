@@ -2850,6 +2850,10 @@ msgstr "Broke off, trying again at {at}"
 msgid "brown"
 msgstr "brown"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Busy"
+msgstr "Busy"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
 msgstr "by {day}"
@@ -2857,6 +2861,10 @@ msgstr "by {day}"
 #: src/features/printing/PlatePicker.tsx
 msgid "by name"
 msgstr "by name"
+
+#: src/features/production/bits.tsx
+msgid "Calm"
+msgstr "Calm"
 
 #: src/features/files/VersionFiles.tsx
 msgid "Came from"
@@ -5616,6 +5624,15 @@ msgstr "Has parts of this file"
 msgid "Has version {older}"
 msgstr "Has version {older}"
 
+#: src/features/production/PlateDetail.tsx
+msgid "Hassle"
+msgstr "Hassle"
+
+#: src/features/production/bits.tsx
+msgctxt "hassle level"
+msgid "Hassle"
+msgstr "Hassle"
+
 #: src/features/production/CloseBatchDialog.tsx
 #: src/features/production/OrderDetail.tsx
 msgid "Have"
@@ -5889,6 +5906,10 @@ msgstr "How much of the work left on an order must finish ahead of its deadline,
 msgid "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 msgstr "How often each printer’s configuration files are checked for changes. A printer is also checked whenever it connects."
 
+#: src/features/production/PlateDetail.tsx
+msgid "How often someone has to come to the printer and sort its parts. Hassle plates go first while someone on site has time."
+msgstr "How often someone has to come to the printer and sort its parts. Hassle plates go first while someone on site has time."
+
 #: src/features/production/FilamentsView.tsx
 msgid "How swatches draw this colour. Optional."
 msgstr "How swatches draw this colour. Optional."
@@ -5912,6 +5933,14 @@ msgstr "I am not here"
 #: src/features/printer/SpoolCard.tsx
 msgid "I do not know how much is left"
 msgstr "I do not know how much is left"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "I have time until"
+msgstr "I have time until"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "I have time until…"
+msgstr "I have time until…"
 
 #: src/features/farm/NextVisit.tsx
 msgid "I’ll remind you at {remindClock}"
@@ -8097,6 +8126,10 @@ msgstr "none on this page"
 #: src/features/production/PlateDetail.tsx
 msgid "None: any printer of the profile fits."
 msgstr "None: any printer of the profile fits."
+
+#: src/features/production/bits.tsx
+msgid "Normal"
+msgstr "Normal"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
@@ -13941,6 +13974,10 @@ msgstr "Until"
 msgid "until the next day"
 msgstr "until the next day"
 
+#: src/features/schedule/QuickChange.tsx
+msgid "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
+msgstr "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, date"
 msgstr "Until, date"
@@ -14683,6 +14720,10 @@ msgid "You are away until then: no visit reminders, and prints are planned to fi
 msgstr "You are away until then: no visit reminders, and prints are planned to finish before or after the break."
 
 #: src/features/schedule/QuickChange.tsx
+msgid "You are busy."
+msgstr "You are busy."
+
+#: src/features/schedule/QuickChange.tsx
 msgid "You are dropping by at {time}."
 msgstr "You are dropping by at {time}."
 
@@ -14737,6 +14778,10 @@ msgstr "You do not have access to users and roles."
 #: src/app/api.ts
 msgid "You do not have permission to do this."
 msgstr "You do not have permission to do this."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "You have time until {time}."
+msgstr "You have time until {time}."
 
 #: src/ui/unsavedChanges.tsx
 msgid "You have unsaved changes"

@@ -53,8 +53,16 @@ function printers(language: Language, count: number): string {
   return `${count} ${PRINTERS[language][new Intl.PluralRules(language).select(count)]}`;
 }
 
-/** The presence commands of a private chat (scheduler spec 4.2). */
-export type PresenceCommand = 'leaving' | 'break' | 'staying' | 'skip' | 'coming' | 'dropby';
+/** The presence commands of a private chat (scheduler spec 4.2), and free or busy (spec 17.4). */
+export type PresenceCommand =
+  | 'leaving'
+  | 'break'
+  | 'staying'
+  | 'skip'
+  | 'coming'
+  | 'dropby'
+  | 'free'
+  | 'busy';
 
 /** What each presence command takes, as the answer to a command that was not understood. */
 const USAGE: Record<Language, Record<PresenceCommand, string>> = {
@@ -65,6 +73,8 @@ const USAGE: Record<Language, Record<PresenceCommand, string>> = {
     skip: 'Say which part of a day you skip: /skip tomorrow, /skip tomorrow morning or /skip tomorrow afternoon.',
     coming: 'Say when you come: /coming tomorrow 10:00-20:00.',
     dropby: 'Say when you drop by: /dropby 20:00-20:45 or /dropby 20:00 22:00.',
+    free: 'Say until when you have time for plates that take attention: /free 14:00.',
+    busy: 'Say /busy when you have no time for plates that take attention.',
   },
   uk: {
     leaving: 'Скажіть, коли ви йдете: /leaving або /leaving 18:00.',
@@ -73,6 +83,8 @@ const USAGE: Record<Language, Record<PresenceCommand, string>> = {
     skip: 'Скажіть, яку частину дня вас не буде: /skip tomorrow, /skip tomorrow morning або /skip tomorrow afternoon.',
     coming: 'Скажіть, коли ви прийдете: /coming tomorrow 10:00-20:00.',
     dropby: 'Скажіть, коли ви заглянете: /dropby 20:00-20:45 або /dropby 20:00 22:00.',
+    free: 'Скажіть, до котрої у вас є час на плити з морокою: /free 14:00.',
+    busy: 'Напишіть /busy, коли часу на плити з морокою немає.',
   },
 };
 
@@ -152,12 +164,15 @@ const TEXT = {
     skipping: (when: string) => `you are not coming ${when}`,
     coming: (when: string) => `you are coming ${when}`,
     droppingBy: (when: string) => `you drop by ${when}`,
+    free: (when: string) => `you have time ${when}`,
+    busy: 'you are busy',
     presenceNoted: (what: string, location: string | null, yours: string | null) =>
       `Noted: ${what}${location === null ? '' : ` (${location})`}.${yours === null ? '' : ` That is ${yours} for you.`}`,
     askLocation: 'Which location?',
     askLeaving: 'When do you leave?',
     askStaying: 'Until when do you stay?',
     askBreak: 'Until when is your break?',
+    askFree: 'Until when do you have time?',
     askSkip: 'When are you not coming?',
     askComingDay: 'Which day do you come?',
     askDropbyDay: 'Which day do you drop by?',
@@ -167,6 +182,7 @@ const TEXT = {
     optionIn60: 'In an hour',
     optionFor30: 'For 30 minutes',
     optionFor60: 'For an hour',
+    optionFor120: 'For two hours',
     optionMore60: 'One more hour',
     optionMore120: 'Two more hours',
     optionUntil: (time: string) => `Until ${time}`,
@@ -185,7 +201,9 @@ const TEXT = {
           ? 'Write until when you stay, for example 23:00.'
           : command === 'break'
             ? 'Write when your break ends, for example 14:00.'
-            : 'Write when you leave, for example 18:00.',
+            : command === 'free'
+              ? 'Write until when you have time, for example 14:00.'
+              : 'Write when you leave, for example 18:00.',
     questionExpired: 'This question has expired. Send the command again.',
     linkPrompt: 'Send the link code from plastic-barrel.',
   },
@@ -265,12 +283,15 @@ const TEXT = {
     skipping: (when: string) => `вас не буде ${when}`,
     coming: (when: string) => `ви будете ${when}`,
     droppingBy: (when: string) => `ви заглянете ${when}`,
+    free: (when: string) => `у вас є час ${when}`,
+    busy: 'ви зайняті',
     presenceNoted: (what: string, location: string | null, yours: string | null) =>
       `Прийнято: ${what}${location === null ? '' : ` (${location})`}.${yours === null ? '' : ` Для вас це ${yours}.`}`,
     askLocation: 'Яка локація?',
     askLeaving: 'Коли ви йдете?',
     askStaying: 'До котрої ви лишаєтеся?',
     askBreak: 'До котрої у вас перерва?',
+    askFree: 'До котрої у вас є час?',
     askSkip: 'Коли вас не буде?',
     askComingDay: 'Коли ви прийдете?',
     askDropbyDay: 'Коли ви заглянете?',
@@ -280,6 +301,7 @@ const TEXT = {
     optionIn60: 'Через годину',
     optionFor30: 'На 30 хв',
     optionFor60: 'На годину',
+    optionFor120: 'На 2 години',
     optionMore60: 'Ще годину',
     optionMore120: 'Ще 2 години',
     optionUntil: (time: string) => `До ${time}`,
@@ -298,7 +320,9 @@ const TEXT = {
           ? 'Напишіть, до котрої ви лишаєтеся, наприклад 23:00.'
           : command === 'break'
             ? 'Напишіть, до котрої у вас перерва, наприклад 14:00.'
-            : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
+            : command === 'free'
+              ? 'Напишіть, до котрої у вас є час, наприклад 14:00.'
+              : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
     questionExpired: 'Це питання вже застаріло. Надішліть команду ще раз.',
     linkPrompt: "Надішліть код прив'язки з plastic-barrel.",
   },

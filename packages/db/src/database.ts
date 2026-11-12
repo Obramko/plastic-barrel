@@ -188,6 +188,7 @@ export interface PlatesTable {
   name: string;
   printer_profile_id: string;
   required_tags: Generated<string[]>;
+  hassle: Generated<'calm' | 'normal' | 'hassle'>;
   archived_at: Date | null;
   created_at: Generated<Date>;
 }
@@ -699,7 +700,7 @@ export interface PresenceChangesTable {
   id: Generated<string>;
   user_id: string | null;
   location_id: string;
-  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming';
+  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming' | 'free' | 'busy';
   at: Date | null;
   from_at: Date | null;
   to_at: Date | null;

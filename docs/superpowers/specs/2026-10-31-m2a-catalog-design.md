@@ -165,7 +165,9 @@ that writes the history's density to Spoolman. The rules are in the main spec, 4
 ### 2.5 Plates and plate versions
 
 A plate is one sliced file with the parts it prints. It has a name, the printer profile it was sliced
-for, the tags a printer must have, an archived flag and its versions. The profile is required: a plate
+for, the tags a printer must have, a hassle level, an archived flag and its versions. The hassle level
+(scheduler spec 17.3) is calm, normal or hassle, normal for a new plate; a person with `catalog.manage`
+sets it on the plate page, and it belongs to the plate, not to a version. The profile is required: a plate
 without one never fits a printer, as the M3 contract says. It is set when the plate is created and can
 be changed later, after a confirmation (below). Several plates may yield the same part. A plate has no
 colour (decision 16).
@@ -546,6 +548,7 @@ Colour and material make three of the types differ from the plan; Phase 7 of M3 
 | `SchedulerPlate.id`, `versionId`, `name` | the plate and its newest printable version |
 | `SchedulerPlate.profileId` | the plate's printer profile, always set |
 | `SchedulerPlate.requiredTags` | the plate's tags |
+| `SchedulerPlate.hassle` | the plate's hassle level (scheduler spec 17.3), added on 12 November 2026 |
 | `SchedulerPlate.material`, `colour` | replaced by `slots` and `roles`, below |
 | `SchedulerPlate.durationS`, `filamentG`, `bedTempC` | stored on the version; M2b fills them from the file; `filamentG` is the sum of the slots |
 | `SchedulerPlate.yields` | the version's yields |

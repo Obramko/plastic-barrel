@@ -4,6 +4,8 @@ import {
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
+  type FreeMark,
+  markFree,
   type Presence,
   type PrinterView,
   pausedForSpool,
@@ -22,7 +24,7 @@ import {
   zoneOf,
 } from '@plastic-barrel/core';
 import type { AccountRepository, QueueRepository, ScheduleRepository } from '@plastic-barrel/db';
-import { presenceAt, WORKED_WITHIN_MS } from './presence.ts';
+import { presenceAndFreeAt, WORKED_WITHIN_MS } from './presence.ts';
 import type { SettingsService } from './settings.ts';
 
 const TAP = 'scheduler-input';
@@ -45,6 +47,8 @@ interface Stored {
   presence: Presence[];
   /** The same stretches and those that ended up to a day before `builtAt`: for the reminders. */
   recentPresence: Presence[];
+  /** The free time people said they have (scheduler spec 17.4); only the engine's input reads it. */
+  free: FreeMark[];
   people: SchedulerInput['people'];
   farm: Settings;
   /** The queues and the printers that serve them; a queue change drops them. */
@@ -195,14 +199,16 @@ export class SchedulerInputs {
     const farm = effectiveSettings(await settings.farm(), {});
     const presence: Presence[] = [];
     const recentPresence: Presence[] = [];
+    const free: FreeMark[] = [];
     const names = new Map<string, string>();
     for (const location of runtime.locations().filter((l) => locationIds.includes(l.id))) {
-      const stretches = await presenceAt(
+      const { stretches, free: marks } = await presenceAndFreeAt(
         { accounts, schedules, settings, clock },
         location,
         new Date(now.getTime() - PRESENCE_LOOKBACK_MS),
         new Date(now.getTime() + PRESENCE_SPAN_MS),
       );
+      free.push(...marks);
       for (const stretch of stretches) {
         const one = {
           locationId: location.id,
@@ -227,6 +233,7 @@ export class SchedulerInputs {
       locationIds,
       presence,
       recentPresence,
+      free,
       people,
       farm,
       queues: await queues.schedulerQueues(),
@@ -310,7 +317,8 @@ export class SchedulerInputs {
       spareSpools: [],
       powerSources: [],
       powerHolds: [],
-      presence: stored.presence,
+      // Free time splits the stretches but makes the same windows, so the visits do not change.
+      presence: markFree(stored.presence, stored.free),
       people: stored.people,
       farmValues: valuesOf(farm),
       lastVisitAt,

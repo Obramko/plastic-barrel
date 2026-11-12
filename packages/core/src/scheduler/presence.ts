@@ -147,6 +147,9 @@ export function applyPresenceChange(
           return pieces;
         }),
       ]);
+    case 'free':
+    case 'busy':
+      return ordered(presence);
     case 'coming': {
       const spans = merge([
         ...mine.map((p) => ({ from: p.from.getTime(), to: p.to.getTime() })),
@@ -255,6 +258,75 @@ export function presenceFor(input: ScheduleInput, from: Date, to: Date, now: Dat
     ];
   }
   return ordered(presence).filter((p) => p.to > from && p.from < to);
+}
+
+/** A span during which a person said they have time for hassle plates (scheduler spec 17.4). */
+export interface FreeMark {
+  locationId: string;
+  userId: string;
+  from: Date;
+  to: Date;
+}
+
+/**
+ * The free time people at the location said they have (scheduler spec 17.4), from the `free` and
+ * `busy` changes in the order they were said: `free` adds its span, `busy` takes away everything
+ * from its `at` on. A person who may not operate marks nothing (I13). The marks do not add
+ * presence: `markFree` applies them to the stretches someone is there.
+ */
+export function freeMarks(
+  input: Pick<ScheduleInput, 'locationId' | 'people' | 'changes'>,
+): FreeMark[] {
+  const silenced = new Set(input.people.filter((p) => !p.mayOperate).map((p) => p.userId));
+  const spans = new Map<string, Span[]>();
+  for (const change of input.changes) {
+    if (change.locationId !== input.locationId || silenced.has(change.userId ?? '')) continue;
+    if (change.kind === 'free') {
+      const own = spans.get(change.userId) ?? [];
+      const span = { from: change.from.getTime(), to: change.to.getTime() };
+      spans.set(change.userId, merge([...own, span]));
+    } else if (change.kind === 'busy') {
+      const own = spans.get(change.userId) ?? [];
+      spans.set(change.userId, without(own, [{ from: change.at.getTime(), to: Infinity }]));
+    }
+  }
+  return [...spans].flatMap(([userId, own]) =>
+    own
+      .filter((span) => span.to > span.from)
+      .map((span) => ({
+        locationId: input.locationId,
+        userId,
+        from: new Date(span.from),
+        to: new Date(span.to),
+      })),
+  );
+}
+
+/**
+ * The presence with each person's stretches split where their free marks begin and end, the
+ * pieces inside a mark set `free` (scheduler spec 17.4). The staffed hours stay busy; the windows
+ * the stretches make are the same as before.
+ */
+export function markFree(presence: Presence[], marks: FreeMark[]): Presence[] {
+  return ordered(
+    presence.flatMap((p) => {
+      const cuts = marks
+        .filter((m) => m.userId === p.userId && m.locationId === p.locationId)
+        .map((m) => ({ from: m.from.getTime(), to: m.to.getTime() }));
+      if (cuts.length === 0) return [p];
+      const whole = [{ from: p.from.getTime(), to: p.to.getTime() }];
+      const piece = (span: Span, free: boolean): Presence => ({
+        ...p,
+        from: new Date(span.from),
+        to: new Date(span.to),
+        ...(free ? { free: true } : {}),
+      });
+      return [
+        ...without(whole, cuts).map((span) => piece(span, false)),
+        ...within(whole, merge(cuts)).map((span) => piece(span, true)),
+      ];
+    }),
+  );
 }
 
 /**

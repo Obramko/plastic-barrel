@@ -268,6 +268,20 @@ describe('PlateRepository', () => {
     expect(await codeOf(plates.delete(used?.id ?? ''))).toBe('in_use');
   });
 
+  it('a plate is normal until a person sets its hassle level (scheduler spec 17.3)', async () => {
+    const plate = await plates.create({
+      name: 'Feather clips x10',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    expect(plate.hassle).toBe('normal');
+    expect(await plates.update(plate.id, { hassle: 'hassle' })).toMatchObject({ hassle: 'hassle' });
+    expect((await plates.get(plate.id))?.hassle).toBe('hassle');
+    expect(await plates.update(plate.id, { name: 'Feather clips x12' })).toMatchObject({
+      hassle: 'hassle',
+    });
+  });
+
   it('changing the printer profile moves every slot to the profile of the same name and creates a missing one without links', async () => {
     const clip = await parts.create('Feather clip B');
     const petg = await colours.createProfile({

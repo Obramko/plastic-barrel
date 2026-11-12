@@ -4,8 +4,10 @@ import {
   Calendar,
   Checkmark,
   ChevronDown,
+  Hourglass,
   Logout,
   Roadmap,
+  Task,
   Time,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -29,11 +31,11 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
 
-type Dialog = 'stay' | 'break' | 'dropin' | null;
+type Dialog = 'stay' | 'break' | 'free' | 'dropin' | null;
 type Change =
   | { kind: 'stay_until'; until: string }
-  | { kind: 'leave_at'; at: string }
-  | { kind: 'not_coming' | 'coming'; from: string; to: string };
+  | { kind: 'leave_at' | 'busy'; at: string }
+  | { kind: 'not_coming' | 'coming' | 'free'; from: string; to: string };
 
 /** "21:30" in the location's zone. */
 function clock(at: Date, zone: string): string {
@@ -53,8 +55,9 @@ export interface QuickChangeProps {
 
 /**
  * Quick changes of your own presence (plan Task 2.6): leaving now, a break until a time (`not_coming`
- * from now, scheduler spec 4.2), staying until a time, not coming tomorrow, dropping by for a while,
- * and a link to your schedule. On a computer they are buttons
+ * from now, scheduler spec 4.2), staying until a time, having time for hassle plates until a time or
+ * being busy (scheduler spec 17.4), not coming tomorrow, dropping by for a while, and a link to your
+ * schedule. On a computer they are buttons
  * beside "I'm going"; on a phone one "Presence" menu. Each one is said at once and the forecast
  * follows.
  */
@@ -110,6 +113,7 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
   }
 
   const leave = () => void say({ kind: 'leave_at', at: now.toISOString() }, t`You left.`);
+  const busy = () => void say({ kind: 'busy', at: now.toISOString() }, t`You are busy.`);
   const tomorrow = () => {
     const day = addDays(today, 1);
     void say(
@@ -126,6 +130,8 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
     { id: 'leave', label: t`Leaving now`, icon: Logout, act: leave },
     { id: 'break', label: t`Break until…`, icon: Cafe, act: () => setDialog('break') },
     { id: 'stay', label: t`Staying until…`, icon: Time, act: () => setDialog('stay') },
+    { id: 'free', label: t`I have time until…`, icon: Hourglass, act: () => setDialog('free') },
+    { id: 'busy', label: t`Busy`, icon: Task, act: busy },
     { id: 'tomorrow', label: t`Not coming tomorrow`, icon: Calendar, act: tomorrow },
     { id: 'dropin', label: t`Dropping by…`, icon: Add, act: () => setDialog('dropin') },
   ];
@@ -227,6 +233,24 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
           return say(
             { kind: 'stay_until', until: zonedInstant(day, time, zone).toISOString() },
             t`You are staying until ${time}.`,
+          );
+        }}
+      />
+      <TimeDialog
+        title={t`I have time until`}
+        explanation={t`Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy.`}
+        field={t`Until`}
+        isOpen={dialog === 'free'}
+        onClose={() => setDialog(null)}
+        onSay={(time) => {
+          const day = time > clock(now, zone) ? today : addDays(today, 1);
+          return say(
+            {
+              kind: 'free',
+              from: now.toISOString(),
+              to: zonedInstant(day, time, zone).toISOString(),
+            },
+            t`You have time until ${time}.`,
           );
         }}
       />

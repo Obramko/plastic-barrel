@@ -153,6 +153,7 @@ between stretches (4.4).
 | "Lunch, back at 14:00" | `not_coming` from now to 14:00 | a one-off break: that span is cut out like any `not_coming` |
 | "Tomorrow I'll be here 10 to 20" | `coming` 10:00 to 20:00 | a new stretch |
 | "I'll drop by at 20:00 and 22:00" | two `coming` | two short stretches, `dropInMin` each (20 minutes by default) unless the person says otherwise |
+| "I have time until 14:00", "busy" | `free` from now to 14:00, `busy` now | none: they only say whether the person has time for hassle plates (17.4) |
 
 Everyone changes their own presence. The permission `presence.manage`, held only by admins by default,
 lets a person change anyone's. "Nobody tomorrow" for a whole location is `not_coming` for everyone who
@@ -926,10 +927,32 @@ run to the printer; parts that are fiddly to take off and sort add to it. A wand
 2 h 20 min is calm. Feather clips x10 that print in 50 min and have to be picked off and counted are
 hassle. A person sets the level on the plate.
 
+How it was built (12 November 2026): the level is a column of the plate, normal by default, set on
+the plate page with a three-way choice by someone with `catalog.manage` and shown in the plates list
+as a small mark when it is not normal. The catalog input carries it as `SchedulerPlate.hassle`.
+
 {17.4} Free or busy. Someone on site is either free, with time for hassle, or busy with other work.
 Each stretch of a weekly schedule, and of the staffed hours, says which of the two it is, and a quick
 change with an end overrides it: "I have time until 14:00", "busy". Without a mark, presence is busy.
 Staffed hours stay busy unless marked: someone is there, but may have no time to come and clear.
+
+How it was built (12 November 2026), for the quick change only; marking stretches of a weekly schedule
+or of the staffed hours free is left for later:
+
+- Two presence changes (4.2) say it: `free` from `from` to `to` ("I have time until 14:00", said from
+  now) and `busy` from `at` on ("busy", said now). They are kinds of their own, stored and pruned
+  with the other changes, and they never change presence: visits, reminders and the presence shown
+  stay as they were.
+- A person's free time is the union of their `free` spans in the order they were said, each `busy`
+  taking away everything from its moment on. A later `free` counts again.
+- Free time marks only stretches the person is present for. It neither adds presence nor keeps it:
+  a break (4.1b, 4.2), leaving or not coming cuts the stretch, and with it the free time, and
+  returning before the free time ends finds it still there. Staffed hours are always busy.
+- The scheduler input splits each person's stretches where their free time begins and ends and
+  sets `free` on the pieces inside it. The pieces touch, so the windows and the visits are the same.
+- The web app has "I have time until…" and "Busy" next to "Break until…" and "Staying until…"; the
+  bot has `/free 14:00` and `/busy`. A `/free` without a time offers one hour, two hours or another
+  time. Neither shows whether you are free now.
 
 {17.5} Ranking with hassle. While someone free is on site, a hassle plate whose parts are below their
 stock target (17.2) ranks above order priority. Among plates of the same hassle, 6.2 decides as before.

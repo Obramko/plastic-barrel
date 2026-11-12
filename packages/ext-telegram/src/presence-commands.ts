@@ -17,7 +17,8 @@ type Day = 'today' | 'tomorrow';
 /** A command as typed, before it is placed in a location's time zone. */
 type Parsed =
   | { kind: 'leaving'; time: string | null }
-  | { kind: 'staying' | 'break'; time: string }
+  | { kind: 'staying' | 'break' | 'free'; time: string }
+  | { kind: 'busy' }
   | { kind: 'skip'; day: Day; part: 'all' | 'morning' | 'afternoon' }
   | { kind: 'coming' | 'dropby'; day: Day; from: string; to: string };
 
@@ -38,7 +39,7 @@ function rangeOf(words: string[]): { from: string; to: string } | null {
 /**
  * The words after the command, in a fixed grammar: `/leaving [time]`, `/staying time`, `/break time`,
  * `/skip today|tomorrow [morning|afternoon]`, `/coming [today|tomorrow] from-to` and the same for
- * `/dropby`. Null when they do not fit.
+ * `/dropby`, `/free time` and `/busy` alone. Null when they do not fit.
  */
 export function parsePresence(command: PresenceCommand, words: string[]): Parsed | null {
   const rest = [...words];
@@ -55,8 +56,11 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
       const time = timeOf(rest[0]);
       return rest.length === 1 && time !== null ? { kind: 'leaving', time } : null;
     }
+    case 'busy':
+      return rest.length === 0 ? { kind: 'busy' } : null;
     case 'staying':
-    case 'break': {
+    case 'break':
+    case 'free': {
       const time = timeOf(rest[0]);
       return rest.length === 1 && time !== null ? { kind: command, time } : null;
     }
@@ -80,7 +84,7 @@ export function parsePresence(command: PresenceCommand, words: string[]): Parsed
 
 /** The change as `POST /api/channel-links/{channel}/{address}/presence` takes it. */
 interface Body {
-  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming';
+  kind: 'stay_until' | 'leave_at' | 'not_coming' | 'coming' | 'free' | 'busy';
   until?: string;
   at?: string;
   from?: string;
@@ -104,6 +108,11 @@ function bodyOf(parsed: Parsed, zone: string, now: Date): Body {
     // A break is away from now until its end (scheduler spec 4.2).
     case 'break':
       return { kind: 'not_coming', from: now.toISOString(), to: next(parsed.time) };
+    // Free from now until then; busy from now on (scheduler spec 17.4). Neither changes presence.
+    case 'free':
+      return { kind: 'free', from: now.toISOString(), to: next(parsed.time) };
+    case 'busy':
+      return { kind: 'busy', at: now.toISOString() };
     case 'skip': {
       const date = parsed.day === 'today' ? today : addDays(today, 1);
       const parts = {
@@ -271,15 +280,18 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
           return texts.until(time(body.until));
         case 'leave_at':
           return texts.atTime(time(body.at));
+        case 'busy':
+          return '';
         default:
-          return parsed.kind === 'break'
+          return parsed.kind === 'break' || parsed.kind === 'free'
             ? texts.until(time(body.to))
             : texts.span(time(body.from), time(body.to));
       }
     };
     const there = clause(zone);
-    // "Leaving now" names no time.
-    const here = parsed.kind === 'leaving' && parsed.time === null ? there : clause(chat.timeZone);
+    // "Leaving now" and "busy" name no time.
+    const timeless = (parsed.kind === 'leaving' && parsed.time === null) || parsed.kind === 'busy';
+    const here = timeless ? there : clause(chat.timeZone);
     const what = {
       leaving: (when: string) =>
         texts.leaving(parsed.kind === 'leaving' && parsed.time === null ? null : when),
@@ -288,6 +300,8 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
       skip: texts.skipping,
       coming: texts.coming,
       dropby: texts.droppingBy,
+      free: texts.free,
+      busy: () => texts.busy,
     }[parsed.kind];
     return texts.presenceNoted(
       what(there),
@@ -321,6 +335,15 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
           options: [
             { label: texts.optionFor30, words: [later(30)] },
             { label: texts.optionFor60, words: [later(60)] },
+            { label: texts.optionOther, typed: [] },
+          ],
+        };
+      case 'free':
+        return {
+          text: texts.askFree,
+          options: [
+            { label: texts.optionFor60, words: [later(60)] },
+            { label: texts.optionFor120, words: [later(120)] },
             { label: texts.optionOther, typed: [] },
           ],
         };
@@ -437,8 +460,8 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
       rest = words.slice(0, start);
     }
 
-    // Nothing but the command, and maybe the location: ask.
-    if (rest.length === 0) {
+    // Nothing but the command, and maybe the location: ask. "Busy" takes nothing else.
+    if (rest.length === 0 && !(command === 'busy' && location !== undefined)) {
       if (location === undefined) {
         const options = locations.map((place) => ({ label: place.name, locationId: place.id }));
         const sent = await ctx.reply(texts.askLocation, { reply_markup: keyboard(options) });
@@ -469,7 +492,16 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
     return ctx.reply(await record(chat, texts, location, found.zoneOf(location), several, parsed));
   };
 
-  for (const command of ['leaving', 'break', 'staying', 'skip', 'coming', 'dropby'] as const) {
+  for (const command of [
+    'leaving',
+    'break',
+    'staying',
+    'skip',
+    'coming',
+    'dropby',
+    'free',
+    'busy',
+  ] as const) {
     bot.command(command, (ctx) => run(ctx, command));
   }
 
@@ -502,6 +534,13 @@ export function addPresenceCommands(bot: Bot, deps: PresenceDeps): void {
     }
     const zone = found.zoneOf(location);
 
+    if (option.locationId !== undefined && question.command === 'busy') {
+      questions.delete(address);
+      const several = found.locations.length > 1;
+      return ctx.editMessageText(
+        await record(chat, texts, location, zone, several, { kind: 'busy' }),
+      );
+    }
     if (option.locationId !== undefined) {
       const next = await questionFor(texts, question.command, zone);
       remember(address, { ...question, locationId: location.id, options: next.options });

@@ -176,6 +176,55 @@ describe('POST /api/presence/changes', () => {
     await dropIn(20);
   });
 
+  it('takes "I have time until…" and "busy" without changing presence (spec 17.4)', async () => {
+    const before = (await get(tiger, `locationId=${farmId}&${day}`)).json();
+    const free = await post(tiger, {
+      kind: 'free',
+      locationId: farmId,
+      from: '2026-10-26T09:00:00Z',
+      to: '2026-10-26T11:00:00Z',
+    });
+    expect(free.statusCode).toBe(201);
+    const busy = await post(tiger, {
+      kind: 'busy',
+      locationId: farmId,
+      at: '2026-10-26T10:00:00Z',
+    });
+    expect(busy.statusCode).toBe(201);
+    expect((await get(tiger, `locationId=${farmId}&${day}`)).json()).toEqual(before);
+    const stored = await t.schedules.changes(farmId, new Date('2026-10-26T00:00:00Z'));
+    // Changes said at the same moment have no order between them.
+    const marks = stored.filter((change) => ['free', 'busy'].includes(change.kind));
+    expect(marks.sort((a, b) => a.kind.localeCompare(b.kind))).toEqual([
+      expect.objectContaining({ kind: 'busy', at: new Date('2026-10-26T10:00:00Z') }),
+      expect.objectContaining({ kind: 'free', to: new Date('2026-10-26T11:00:00Z') }),
+    ]);
+    expect(
+      (await post(tiger, { kind: 'free', locationId: farmId, at: '2026-10-26T10:00:00Z' }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await post(admin, {
+          kind: 'busy',
+          locationId: farmId,
+          userId: null,
+          at: '2026-10-26T10:00:00Z',
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await post(tiger, {
+          kind: 'free',
+          locationId: farmId,
+          from: '2026-10-26T10:00:00Z',
+          to: '2026-10-26T10:00:00Z',
+        })
+      ).statusCode,
+    ).toBe(400);
+  });
+
   it('refuses a reversed span', async () => {
     const response = await post(tiger, {
       kind: 'coming',
