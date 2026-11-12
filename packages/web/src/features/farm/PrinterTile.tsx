@@ -10,7 +10,12 @@ import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useLoadShort } from '../printing/runText.ts';
 import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
-import { overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
+import {
+  overrunS,
+  pausedFilamentStuck,
+  pausedWithoutFilament,
+  printProgress,
+} from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
 import {
   OUT_OF_SERVICE_TILE,
@@ -100,7 +105,7 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
     change === null
       ? (step ?? printerLook)
       : { label: t`Load filament`, icon: WarningAlt, tone: 'text-check' as const };
-  const { progress } = printer.snapshot.job;
+  const progress = printProgress(printer);
   const over = overrunS(printer, now);
   const outOfService = printer.mode === 'out_of_service';
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;

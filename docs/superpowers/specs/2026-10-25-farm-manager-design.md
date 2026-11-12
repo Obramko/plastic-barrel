@@ -366,8 +366,12 @@ stays held until reconciliation (4.7) or a person resolves it.
 {4.2.4} Printing. The manager tracks progress and ETA. The ETA starts from the print's whole time and
 moves to the extrapolation from progress as the print goes on. The whole time is the real print time
 of the run's plate version, the median of its last five complete prints (scheduler spec 17.7), and
-the slicer's estimate when the version has none or the print is of no known version. Objects excluded with `exclude_object` count as rejects of their
-mapped parts.
+the slicer's estimate when the version has none or the print is of no known version. With a real
+print time the progress shown is the time printed over that time, so the bar and the end agree; it
+stays full when the print runs past it. Without one it is the printer's own progress through the file.
+A print under way reads its version's real time again whenever finished times change: a run of the
+version completes, or a printer's job history is read back. Objects excluded with `exclude_object`
+count as rejects of their mapped parts.
 
 {4.2.5} End. A finished, cancelled or failed print moves the printer to awaiting clear, and nothing
 starts until the plate is cleared. A cancelled print rejects every part on the plate. A failed or

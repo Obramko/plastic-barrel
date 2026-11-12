@@ -56,11 +56,16 @@ async function newPrinter(name: string): Promise<{
 const at = (ms: number) => new Date(t.clock.now().getTime() - 10 * HOUR + ms);
 
 /** A run that ended complete before print times were kept, with the job id it printed as. */
-async function oldRun(printerId: string, jobId: string, minute: number): Promise<string> {
+async function oldRun(
+  printerId: string,
+  jobId: string,
+  minute: number,
+  version = versionId,
+): Promise<string> {
   const run: NewRun = {
     printerId,
     printerName: 'Tiger',
-    versionId,
+    versionId: version,
     source: 'manager',
     startedBy: null,
     path: PATH,
@@ -187,5 +192,92 @@ describe('reading print times back from the printer’s history', () => {
     if (real !== undefined) adapter.jobsSince = real;
     await backfill().fill(id);
     expect(await printedOf(run)).toBe(3120);
+  });
+
+  it('a print under way counts with the time another printer’s history brings back', async () => {
+    const clips = await t.database.db
+      .selectFrom('plate_versions')
+      .select('id')
+      .where('plate_id', '=', seeded.plates.clips)
+      .executeTakeFirstOrThrow();
+    const socks = await newPrinter('Socks');
+    await socks.ready();
+    const open = await t.runs.create({
+      printerId: socks.id,
+      printerName: 'Socks',
+      versionId: clips.id,
+      source: 'manager',
+      startedBy: null,
+      path: PATH,
+      state: 'starting',
+      yields: { [seeded.parts.clipA]: 10 },
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+    await t.hooks.runChanged.promise({ runId: open.id, printerId: socks.id });
+    socks.sim.files.put(PATH, new Uint8Array(4));
+    socks.sim.setFileMetadata(PATH, { estimated_time: 3600 });
+    socks.sim.startPrint(PATH);
+    socks.sim.setStatus({ print_stats: { print_duration: 300 } });
+    await until('Socks prints', () => t.farm.view(socks.id)?.remainingS != null);
+    expect(t.farm.view(socks.id)?.historyTotalS).toBeNull();
+
+    const mittens = await newPrinter('Mittens');
+    mittens.sim.addHistoryJob({
+      filename: PATH,
+      status: 'completed',
+      startedAt: at(60_000),
+      endedAt: at(60_000 + HOUR),
+      printedS: 2700,
+    });
+    await oldRun(mittens.id, '000001', 1, clips.id);
+    await mittens.ready();
+
+    await until('the time from history', () => t.farm.view(socks.id)?.historyTotalS === 2700);
+  });
+
+  it('a print under way counts with the time a run of its version just finished with', async () => {
+    const mice = await t.database.db
+      .selectFrom('plate_versions')
+      .select('id')
+      .where('plate_id', '=', seeded.plates.mice)
+      .executeTakeFirstOrThrow();
+    const printing = async (name: string) => {
+      const printer = await newPrinter(name);
+      await printer.ready();
+      const run = await t.runs.create({
+        printerId: printer.id,
+        printerName: name,
+        versionId: mice.id,
+        source: 'manager',
+        startedBy: null,
+        path: PATH,
+        state: 'starting',
+        yields: { [seeded.parts.mouse]: 2 },
+        allocation: [],
+        slots: [],
+        overrides: { block: null, overBudget: false },
+        at: t.clock.now(),
+      });
+      await t.hooks.runChanged.promise({ runId: run.id, printerId: printer.id });
+      printer.sim.files.put(PATH, new Uint8Array(4));
+      printer.sim.setFileMetadata(PATH, { estimated_time: 3600 });
+      printer.sim.startPrint(PATH);
+      await until(`${name} prints`, async () => (await t.runs.get(run.id))?.state === 'printing');
+      return { ...printer, runId: run.id };
+    };
+    const whiskers = await printing('Whiskers');
+    const patches = await printing('Patches');
+    await until('Whiskers counts', () => t.farm.view(whiskers.id)?.remainingS != null);
+    expect(t.farm.view(whiskers.id)?.historyTotalS).toBeNull();
+
+    patches.sim.setStatus({ print_stats: { print_duration: 1800 } });
+    await until('the time', () => t.farm.view(patches.id)?.snapshot.job.printDurationS === 1800);
+    patches.sim.finishPrint('complete');
+    await until('Patches done', async () => (await printedOf(patches.runId)) === 1800);
+
+    await until('the time from history', () => t.farm.view(whiskers.id)?.historyTotalS === 1800);
   });
 });

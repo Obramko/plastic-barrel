@@ -31,13 +31,15 @@ function isReady(view: PrinterView): boolean {
  */
 export class PrintTimeBackfill {
   readonly #deps: PrintTimeBackfillDeps;
+  #tracker: Pick<RunTracker, 'refreshPrintTimes'> | null = null;
 
   constructor(deps: PrintTimeBackfillDeps) {
     this.#deps = deps;
   }
 
   /** Fills each printer that comes back, and each reachable one when the tracker starts. */
-  start(tracker: Pick<RunTracker, 'onComeBack'>): void {
+  start(tracker: Pick<RunTracker, 'onComeBack' | 'refreshPrintTimes'>): void {
+    this.#tracker = tracker;
     tracker.onComeBack((printerId) => this.fill(printerId));
   }
 
@@ -64,11 +66,15 @@ export class PrintTimeBackfill {
     if (oldest !== undefined && adapter.jobsSince !== undefined) {
       const jobs = await adapter.jobsSince(new Date(oldest.createdAt.getTime() - LOOKBACK_MS));
       const byId = new Map((jobs ?? []).map((job) => [job.jobId, job]));
+      let filled = 0;
       for (const run of missing) {
         const job = byId.get(run.jobId);
         if (job?.status !== 'completed' || job.printDurationS === null) continue;
         await runs.setPrintedS(run.id, job.printDurationS);
+        filled += 1;
       }
+      // The versions' times from history moved, and prints under way may print one of them.
+      if (filled > 0) this.#tracker?.refreshPrintTimes();
     }
     await system.markPrintTimesBackfilled(printerId);
   }

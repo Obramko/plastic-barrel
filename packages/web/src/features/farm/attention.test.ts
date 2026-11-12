@@ -8,6 +8,7 @@ import {
   overrunS,
   pausedFilamentStuck,
   pausedWithoutFilament,
+  printProgress,
 } from './attention.ts';
 
 const MIN = 60_000;
@@ -430,5 +431,20 @@ describe('overrunS', () => {
 
   it('is null for a printer that does not print', () => {
     expect(overrunS(printer({ state: 'paused' }), TEST_NOW)).toBeNull();
+  });
+});
+
+describe('printProgress', () => {
+  it('is the time printed over the time from finished prints when there is one', () => {
+    // An hour printed of the 80 minutes the finished prints took, though the file is 62 % through.
+    expect(printProgress(printing({ historyTotalS: 4800 }))).toBe(0.75);
+  });
+
+  it('is the printer’s own progress without a time from finished prints', () => {
+    expect(printProgress(printing())).toBe(0.62);
+  });
+
+  it('stays full once the print runs past the time from finished prints', () => {
+    expect(printProgress(printing({ historyTotalS: 3000 }))).toBe(1);
   });
 });

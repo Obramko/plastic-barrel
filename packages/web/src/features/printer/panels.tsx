@@ -27,7 +27,7 @@ import { HeatedBedIcon, NozzleIcon } from '../../ui/heaterIcons.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { overrunS } from '../farm/attention.ts';
+import { overrunS, printProgress } from '../farm/attention.ts';
 import { useCheckReason } from '../farm/states.tsx';
 import { secondsUntil, useTimeText } from '../farm/time.ts';
 import { useNotificationText } from '../notifications/kinds.tsx';
@@ -230,7 +230,7 @@ function useJobStateLook(): (state: string) => {
 function RunningProgress({ printer, now }: { printer: PrinterView; now: Date }) {
   const { t } = useLingui();
   const time = useTimeText();
-  const { progress } = printer.snapshot.job;
+  const progress = printProgress(printer);
   const over = overrunS(printer, now);
   const overText = over === null ? null : time.pastEstimate(over);
   return (
@@ -294,6 +294,8 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
   const title = run === undefined ? null : runTitle(run);
   const result = jobState(job.state);
   const printed = job.printDurationS === null ? null : time.duration(job.printDurationS);
+  // A print still on counts its progress like the end; a past one keeps the printer's own.
+  const shown = current ? printProgress(printer) : job.progress;
   // The whole time the end counts with: from finished prints when it does, else the slicer's.
   const totalS = (current ? printer.historyTotalS : null) ?? job.estimatedTotalS;
   const estimate = totalS === null ? null : time.duration(totalS);
@@ -309,10 +311,10 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
           {printer.state === 'printing' && job.state === 'printing' ? (
             <RunningProgress printer={printer} now={now} />
           ) : (
-            job.progress !== null && (
+            shown !== null && (
               <div className="flex flex-col gap-1.5">
-                <ProgressBar value={job.progress} label={t`Progress`} />
-                <span className="mono text-meta text-muted">{`${Math.round(job.progress * 100)}%`}</span>
+                <ProgressBar value={shown} label={t`Progress`} />
+                <span className="mono text-meta text-muted">{`${Math.round(shown * 100)}%`}</span>
               </div>
             )
           )}

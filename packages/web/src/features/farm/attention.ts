@@ -90,6 +90,20 @@ export function overrunS(printer: PrinterView, now: Date): number | null {
 }
 
 /**
+ * How far a print is, 0 to 1. With a time from finished prints it is the time printed over that time,
+ * so the bar and the end time agree; without one it is the printer's own progress through the file.
+ * It stays full once the print runs past that time: the overrun says how far.
+ */
+export function printProgress(
+  printer: Pick<PrinterView, 'snapshot' | 'historyTotalS'>,
+): number | null {
+  const { progress, printDurationS } = printer.snapshot.job;
+  const totalS = printer.historyTotalS ?? null;
+  if (totalS === null || totalS <= 0 || printDurationS === null) return progress;
+  return Math.min(printDurationS / totalS, 1);
+}
+
+/**
  * Whether a printer is paused for want of filament: it needs a spool. Either the printer reports a
  * runout as the pause cause, which stays until the print resumes even when a PAUSE macro has turned
  * the sensor off, or an enabled filament sensor sees no filament now. An off sensor's reading says

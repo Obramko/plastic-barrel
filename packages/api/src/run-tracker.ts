@@ -138,6 +138,18 @@ export class RunTracker {
     this.#comeBack.push(work);
   }
 
+  /**
+   * Reads the print time from history again for every printer the farm was told one for: the times of
+   * finished runs changed, as when a run completes or a printer's history is read back, and a print
+   * under way of the same version counts with the new time.
+   */
+  refreshPrintTimes(): void {
+    for (const printerId of [...this.#printTimeRuns.keys()]) {
+      this.#printTimeRuns.delete(printerId);
+      void this.#enqueue(printerId, () => this.#follow(printerId));
+    }
+  }
+
   /** Ends the starts a restart cut off (R10), then follows every printer. */
   async start(): Promise<void> {
     const { runs, hooks, farm, clock } = this.#deps;
@@ -265,6 +277,8 @@ export class RunTracker {
       await this.#raise(run.id, printerId);
       // Ended without its history: nobody saw how, and the skipped objects may be lost.
       if (step.state === 'ended' && failing !== undefined) await this.markForCheck(moved);
+      // A time that ended changes its version's time from history for the prints still under way.
+      if (moved.printedS !== null) this.refreshPrintTimes();
     }
     // The adapter forgets why a job paused when the manager restarts; the farm keeps it.
     const pauseCause = job.pauseCause ?? farm.pauseCause(printerId);
