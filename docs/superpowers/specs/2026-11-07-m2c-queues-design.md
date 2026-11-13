@@ -307,6 +307,9 @@ gives 2 to the batch and 4 to stock, and Whiskers no longer prints the clip, sin
   dialog: the run waits for power and heats up once a unit comes free (M2b 5.7). This was changed on 2026-11-11;
   before, a repeat refused with `power_busy`. **[owner]**
 - After a cancelled or failed print, repeat is not offered until a person presses "Checked". **[owner]**
+- Decided on 2026-11-13, not built yet: a spool that may run short stops a repeat from a channel or a
+  service file only when the advice of main design 4.5.14 is to change the spool first. When the advice is
+  to use the spool up, the repeat starts (`2026-11-13-notifications-design.md`, 5.7). **[owner]**
 - A repeat needs `prints.start`, like any start. **[owner]**
 
 Example. Mittens, Whiskers, Socks, Tiger and Luna share a power source of four units. Ann clears all five with

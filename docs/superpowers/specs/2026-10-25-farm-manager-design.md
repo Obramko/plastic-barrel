@@ -810,6 +810,12 @@ keeps printing. The adapter must not treat that as a failure.
 
 ### 4.8 Notifications and bots
 
+Redesigned on 13 November 2026 in `2026-11-13-notifications-design.md`, from what four days of a farm's
+records showed; not built yet. That design replaces what channels send under 4.8.5 to 4.8.10: one
+message per visit in place of the "print finished" lines, the reminder and the announcement; pauses and
+failures to private chats at once; messages to the person who starts prints; a record of what was sent.
+The paragraphs below describe what is built until then ({12.4br}).
+
 {4.8.1} An in-app notification centre works before any channel is configured.
 
 {4.8.1a} Read state belongs to each person, as in a messenger: one person reading a notification leaves
@@ -1889,6 +1895,18 @@ objects excluded elsewhere.
 archive (`2026-11-08-backup-restore-design.md`, section 4). A flag could restore it anyway and clear the
 secrets that no longer decrypt, such as printer API keys, so the farm asks for them again instead of keeping
 bytes nobody can read. Raised by the owner on 8 November 2026.
+
+{12.4br} Notifications that follow the work. Channels speak about visits, as people work in visits: one
+message per visit with states, called earlier and in turn; a stopped or lost print goes to private chats
+at once with its reason; the person who starts prints is told of free printers; the first call of a shift
+carries what happened overnight; a person on no shift who acts at the printers is asked whether they are
+at the farm; every message sent and the channel of every action are recorded. Designed in
+`2026-11-13-notifications-design.md` with the owner on 12 and 13 November 2026 (ADR 0020).
+
+{12.4bs} Getting the farm ready for a visit. When a person says they are coming, or starts a visit, the
+lights of the printers that wait go on, and the nozzle is heated where a spool has to be changed, to the
+printing temperature read from the print's file. Designed in `2026-11-13-visit-preparation-design.md`;
+built after {12.4br}. Raised by the owner on 13 November 2026.
 
 {12.5} Doubtful: a customer portal.
 

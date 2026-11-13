@@ -233,6 +233,12 @@ in the group chats only, and so is every reminder of a location without presence
 chat" means every group chat whose binding covers the printers concerned; until chats are bound to
 locations or printers (backlog), every group chat is bound to the farm.
 
+Redesigned on 13 November 2026, not built yet (`2026-11-13-notifications-design.md`, sections 5 and 6):
+the reminder and the announcement become one message per visit, people are called in turn and earlier
+than the visit's last printer, and a person on no shift who acts at the printers is asked whether they
+are at the farm. 4.10 stands: their answer is an announced change, the action alone still creates no
+presence.
+
 The same shift decides two more messages (D11). A notification about a printer that names no one
 reaches a private chat only while its user is on shift at the printer's location, with their own
 tolerance after the shift ends (spec 4.8.9). The announcement of the next planned visit goes out some

@@ -28,3 +28,4 @@ Context, Decision and Consequences. One page at most.
 | [0017](0017-planned-visits-replace-rounds.md) | Planned visits replace the scheduler's rounds: one model for the engine, the farm page and the bots |
 | [0018](0018-modules.md) | Optional features are modules, installed from a list in the environment (proposed) |
 | [0019](0019-own-style-guide.md) | Our own style guide replaces the design service; UI review runs without an outside service |
+| [0020](0020-one-visit-message-called-earlier.md) | Channels send one message per visit, and call before the visit's last printer is ready (proposed) |
