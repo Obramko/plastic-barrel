@@ -58,7 +58,6 @@ function ModeIcon({ printer }: { printer: PrinterView }) {
 
 /** What is wrong with the filament beside a pause, or why a check is needed, after the state. */
 function Reason({ status }: { status: PrinterStatus }) {
-  const { t } = useLingui();
   if (status.filamentNote !== null) {
     return (
       <span className="inline-flex shrink-0 items-center gap-1 font-medium text-check text-meta">

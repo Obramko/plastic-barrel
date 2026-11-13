@@ -151,7 +151,6 @@ function BotChange({ current, pending }: { current: string | null; pending: Pend
  * later, which waits for a decision here. Each person links their own chats on their account page.
  */
 export function TelegramBot() {
-  const { t } = useLingui();
   const api = useApi();
   const answer = useQuery(botQuery(api));
   const bot = answer.data ?? null;
