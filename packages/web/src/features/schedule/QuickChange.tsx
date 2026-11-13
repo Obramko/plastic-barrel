@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Hourglass,
   Logout,
+  PauseOutline,
   Roadmap,
   Task,
   Time,
@@ -81,13 +82,24 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
       return data ?? [];
     },
   });
+  // The key starts like the presence one, so a change said here refreshes both.
+  const breaks = useQuery({
+    queryKey: ['presence', locationId, 'breaks'],
+    enabled: me != null,
+    queryFn: async () => {
+      const { data } = await api.GET('/api/presence/breaks', {
+        params: { query: { locationId } },
+      });
+      return data ?? [];
+    },
+  });
   if (me == null || !can(me, 'printers.operate')) return null;
-  const here = (presence.data ?? []).find(
-    (stretch) =>
-      stretch.userId === me.id &&
-      Date.parse(stretch.from) <= now.getTime() &&
-      now.getTime() < Date.parse(stretch.to),
-  );
+  const mineNow = (span: { userId: string | null; from: string; to: string }) =>
+    span.userId === me.id &&
+    Date.parse(span.from) <= now.getTime() &&
+    now.getTime() < Date.parse(span.to);
+  const here = (presence.data ?? []).find(mineNow);
+  const away = here === undefined ? (breaks.data ?? []).find(mineNow) : undefined;
 
   async function say(change: Change, done: string): Promise<boolean> {
     setProblem(null);
@@ -136,6 +148,7 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
     { id: 'dropin', label: t`Dropping by…`, icon: Add, act: () => setDialog('dropin') },
   ];
   const until = here === undefined ? '' : clock(new Date(here.to), zone);
+  const back = away === undefined ? '' : clock(new Date(away.to), zone);
 
   return (
     <div className="flex flex-col gap-2">
@@ -143,6 +156,12 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-done/15 px-2.5 py-1 text-meta text-done">
           <Checkmark size={12} aria-hidden="true" />
           <Trans>You are here until {until}</Trans>
+        </span>
+      )}
+      {away !== undefined && (
+        <span className="inline-flex w-fit items-center gap-1.5 text-meta text-muted">
+          <PauseOutline size={12} aria-hidden="true" className="text-pause" />
+          <Trans>You are on a break until {back}</Trans>
         </span>
       )}
       {device === 'computer' ? (

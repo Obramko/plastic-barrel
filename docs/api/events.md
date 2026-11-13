@@ -70,7 +70,7 @@ followed by a new `visit` for the location.
 
 A `presence` message follows every write that can change who is at a location: a weekly schedule, the
 staffed hours, a date exception or an announced change (`POST /api/presence/changes`). It carries only
-the location; the client fetches `GET /api/presence` again. Messages for one location are throttled to
+the location; the client fetches `GET /api/presence` and `GET /api/presence/breaks` again. Messages for one location are throttled to
 at most one per 500 ms per client, so "nobody tomorrow" sends one, not one per person.
 
 A `visits` message carries the whole forecast of `GET /api/visits/forecast`: for every location the

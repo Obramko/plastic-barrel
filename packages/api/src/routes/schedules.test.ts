@@ -382,6 +382,14 @@ describe('the week of a location', () => {
       ['2026-10-26T09:00:00.000Z', '2026-10-26T12:40:00.000Z'],
       ['2026-10-26T13:40:00.000Z', '2026-10-26T17:00:00.000Z'],
     ]);
+    expect(body.breaks).toEqual([
+      {
+        userId: tigerId,
+        username: 'tiger',
+        from: '2026-10-26T12:40:00.000Z',
+        to: '2026-10-26T13:40:00.000Z',
+      },
+    ]);
     await call('PUT', admin, `/api/schedules/users/${tigerId}/${farmId}`, {
       weekly,
       breaks: [],

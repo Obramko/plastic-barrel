@@ -195,11 +195,14 @@ function expandOwner(
     const end = localToInstant(endDate, e.to, input.zone).getTime();
     if (end > from.getTime() && start < to.getTime()) present.push({ from: start, to: end });
   }
+  // Over the whole reach of the weekly stretches, which are kept whole past `from` and `to`.
+  const reachFrom = Math.min(from.getTime(), ...weeklySpans.map((span) => span.from));
+  const reachTo = Math.max(to.getTime(), ...weeklySpans.map((span) => span.to));
   const breakSpans = expandWeekly(
     breaks.flatMap((one) => one.days.map((day) => ({ day, from: one.from, to: one.to }))),
     input.zone,
-    from,
-    to,
+    new Date(reachFrom),
+    new Date(reachTo),
   ).map((span) => ({ from: span.from.getTime(), to: span.to.getTime() }));
   return {
     presence: merge([...weeklySpans, ...present]).map((span) => ({
@@ -213,6 +216,17 @@ function expandOwner(
 }
 
 /**
+ * A pause inside a person's shift (spec 4.1b): `userId` null is a break of the staffed hours. The
+ * person is away during it, as with `not_coming`, and comes back at its end.
+ */
+export interface PresenceBreak {
+  locationId: string;
+  userId: string | null;
+  from: Date;
+  to: Date;
+}
+
+/**
  * The presence of a location over `from`..`to`, sorted: the staffed hours (`userId` null) and each
  * operating person's own stretches, then the announced changes in the order they were said, each
  * as of when it was said (`now` for one without `saidAt`), then the weekly breaks (spec 4.1b) cut
@@ -221,6 +235,21 @@ function expandOwner(
  * A change by a person who may not operate is dropped (I13), and so is one for another location.
  */
 export function presenceFor(input: ScheduleInput, from: Date, to: Date, now: Date): Presence[] {
+  return presenceWithBreaks(input, from, to, now).presence;
+}
+
+/**
+ * `presenceFor` and the breaks that cut it, so a break reads as "on a break until 13:40" rather
+ * than as an end of the shift. A break is a weekly one, or a `not_coming` said during a stretch
+ * and lying inside it ("Break until…", spec 4.2); either counts only where the owner's presence
+ * starts again at its end. Breaks of one owner that overlap or touch are one break.
+ */
+export function presenceWithBreaks(
+  input: ScheduleInput,
+  from: Date,
+  to: Date,
+  now: Date,
+): { presence: Presence[]; breaks: PresenceBreak[] } {
   const silenced = new Set(input.people.filter((p) => !p.mayOperate).map((p) => p.userId));
   const owners = [
     { userId: null, ...expandOwner(input, null, input.hours, input.hoursBreaks ?? [], from, to) },
@@ -233,17 +262,33 @@ export function presenceFor(input: ScheduleInput, from: Date, to: Date, now: Dat
   ];
   let presence = owners.flatMap((owner) => owner.presence);
   const coming = new Map<string | null, Span[]>();
+  const oneOff = new Map<string | null, Span[]>();
+  const add = (spans: Map<string | null, Span[]>, userId: string | null, span: Span) =>
+    spans.set(userId, [...(spans.get(userId) ?? []), span]);
   for (const change of input.changes) {
     if (change.locationId !== input.locationId) continue;
     if (change.userId !== null && silenced.has(change.userId)) continue;
-    presence = applyPresenceChange(presence, change, change.saidAt ?? now, input.dropInS);
-    if (change.kind === 'coming') {
-      const spans = coming.get(change.userId) ?? [];
-      coming.set(change.userId, [...spans, comingSpan(change, input.dropInS)]);
+    const saidAt = change.saidAt ?? now;
+    if (change.kind === 'not_coming') {
+      const inside = presence.some(
+        (p) =>
+          p.userId === change.userId &&
+          p.locationId === change.locationId &&
+          p.from <= saidAt &&
+          saidAt < p.to &&
+          p.from <= change.from &&
+          change.to < p.to,
+      );
+      if (inside)
+        add(oneOff, change.userId, { from: change.from.getTime(), to: change.to.getTime() });
     }
+    presence = applyPresenceChange(presence, change, saidAt, input.dropInS);
+    if (change.kind === 'coming') add(coming, change.userId, comingSpan(change, input.dropInS));
   }
+  const pausesOf = new Map<string | null, Span[]>();
   for (const owner of owners) {
     const pauses = without(owner.pauses, coming.get(owner.userId) ?? []);
+    pausesOf.set(owner.userId, pauses);
     if (pauses.length === 0) continue;
     const own = (p: Presence) => p.userId === owner.userId && p.locationId === input.locationId;
     presence = [
@@ -257,7 +302,29 @@ export function presenceFor(input: ScheduleInput, from: Date, to: Date, now: Dat
       ),
     ];
   }
-  return ordered(presence).filter((p) => p.to > from && p.from < to);
+  const breaks = owners.flatMap((owner) => {
+    const own = merge(
+      presence
+        .filter((p) => p.userId === owner.userId && p.locationId === input.locationId)
+        .map((p) => ({ from: p.from.getTime(), to: p.to.getTime() })),
+    );
+    const candidates = merge([
+      ...(pausesOf.get(owner.userId) ?? []),
+      ...(oneOff.get(owner.userId) ?? []),
+    ]);
+    return without(candidates, own)
+      .filter((span) => span.to > span.from && own.some((p) => p.from === span.to))
+      .map((span) => ({
+        locationId: input.locationId,
+        userId: owner.userId,
+        from: new Date(span.from),
+        to: new Date(span.to),
+      }));
+  });
+  return {
+    presence: ordered(presence).filter((p) => p.to > from && p.from < to),
+    breaks: ordered(breaks).filter((b) => b.to > from && b.from < to),
+  };
 }
 
 /** A span during which a person said they have time for hassle plates (scheduler spec 17.4). */

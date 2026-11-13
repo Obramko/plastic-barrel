@@ -119,6 +119,30 @@ describe('GET /api/presence', () => {
   });
 });
 
+describe('GET /api/presence/breaks', () => {
+  it('lists the breaks that cut the stretches, with the person', async () => {
+    const lunch = [{ days: [1 as const], from: '12:40', to: '13:40' }];
+    await t.schedules.setPersonSchedule(tigerId, farmId, monday, t.clock.now(), lunch);
+    const response = await call('GET', socks, `/api/presence/breaks?locationId=${farmId}&${day}`);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      {
+        userId: tigerId,
+        username: 'tiger',
+        from: '2026-10-26T11:40:00.000Z',
+        to: '2026-10-26T12:40:00.000Z',
+      },
+    ]);
+    await t.schedules.setPersonSchedule(tigerId, farmId, monday, t.clock.now(), []);
+    expect(
+      (await call('GET', socks, `/api/presence/breaks?locationId=${farmId}&${day}`)).json(),
+    ).toEqual([]);
+    expect((await call('GET', stray, `/api/presence/breaks?locationId=${farmId}`)).statusCode).toBe(
+      403,
+    );
+  });
+});
+
 describe('POST /api/presence/changes', () => {
   it('lets someone say they stay longer, and shows it', async () => {
     const response = await post(tiger, {

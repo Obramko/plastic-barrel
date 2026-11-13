@@ -171,6 +171,8 @@ function serve(
     settings?: Record<string, unknown>;
     /** The answer of `GET /api/presence`; the server answers an empty list without it. */
     presence?: unknown[];
+    /** The answer of `GET /api/presence/breaks`; the server answers an empty list without it. */
+    breaks?: unknown[];
   } = {},
 ) {
   return fakeFetch((method, path, body) => {
@@ -181,6 +183,7 @@ function serve(
     }
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
     if (path === '/api/presence') return { status: 200, body: options.presence ?? [] };
+    if (path === '/api/presence/breaks') return { status: 200, body: options.breaks ?? [] };
     if (path === '/api/visit')
       return { status: 200, body: options.visits ?? visitResponse(options.visit) };
     if (path === '/api/places') {
@@ -756,6 +759,42 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     await waitFor(() =>
       expect(header).toHaveTextContent('Next at the farm: Thursday 08:00, Tom and Duchess'),
     );
+  });
+
+  it('says who is on a break and until when, instead of when someone comes next', async () => {
+    openFarm(
+      serve(operator, [printer()], {
+        visit: visitPlan(),
+        presence: [{ userId: 'tom', username: 'Tom', from: at(57), to: at(500) }],
+        breaks: [{ userId: 'tom', username: 'Tom', from: ago(43), to: at(57) }],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('On a break until 00:40: Tom'));
+    expect(header).not.toHaveTextContent('Next at the farm');
+  });
+
+  it('names the people on a break at the visit apart from those on shift', async () => {
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+          },
+        }),
+        presence: [
+          { userId: 'tom', username: 'Tom', from: ago(60), to: at(90) },
+          { userId: 'duchess', username: 'Duchess', from: ago(60), to: at(20) },
+          { userId: 'duchess', username: 'Duchess', from: at(60), to: at(90) },
+        ],
+        breaks: [{ userId: 'duchess', username: 'Duchess', from: at(20), to: at(60) }],
+      }),
+    );
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('On shift: Tom'));
+    expect(header).toHaveTextContent('On a break until 00:43: Duchess');
   });
 
   it('names only the time of the next presence when it is the staffed hours', async () => {

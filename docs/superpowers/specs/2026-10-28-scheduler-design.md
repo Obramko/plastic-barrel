@@ -143,6 +143,22 @@ the morning moves the end of the day and keeps the break. During a break the per
 `not_coming`: no visit reminder goes to them, and the planner treats the break like any other gap
 between stretches (4.4).
 
+A break is shown as its own state, "on a break until 13:40", not as "not here" (owner's decision of
+13 November 2026); only the display changes. A break counts as one while the person comes back at its
+end: lunch after "I'm leaving" said in the morning is no break, and neither is lunch covered by a
+`coming`. A one-off break said with "Break until…" counts too: a `not_coming` said while the person is
+in a stretch and lying inside that stretch. "I won't come tomorrow morning" said the evening before is
+not a break, and neither is a `not_coming` that runs past the end of the shift. Breaks that touch are
+one: "Break until 14:15" said at 13:00 during lunch reads "on a break until 14:15". `GET
+/api/presence/breaks` lists the breaks beside the stretches of `GET /api/presence`, and the week of the
+schedules page carries them as `breaks`. The app says "You are on a break until 13:40" above the quick
+changes and "On a break until 13:40" on the next visit card, which names who is on a break and until when, and draws a break as a thin
+pause inside the hours on the week tracks.
+
+Example: Luna works 09:00 to 18:00 with lunch from 12:40 to 13:40. At 13:00 the farm overview says "On
+a break until 13:40: Luna" instead of "Next at the farm: 13:40, Luna", and her quick changes say "You are
+on a break until 13:40".
+
 {4.2} A change is about one person's presence:
 
 | Said | Change | Effect on presence |

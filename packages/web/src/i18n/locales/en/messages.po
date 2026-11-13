@@ -607,6 +607,7 @@ msgstr "{hours} h {padded} min left"
 msgid "{hours} h {rest} min"
 msgstr "{hours} h {rest} min"
 
+#: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/WeekTracks.tsx
 msgid "{hours}, break {pauses}"
 msgstr "{hours}, break {pauses}"
@@ -2822,6 +2823,10 @@ msgstr "Boxed"
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Brass"
+
+#: src/features/schedule/MySchedulePanel.tsx
+msgid "Break"
+msgstr "Break"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "break {days} {hours}"
@@ -8555,6 +8560,14 @@ msgstr "On"
 #: src/features/spools/SpoolPicker.tsx
 msgid "on {0}"
 msgstr "on {0}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "On a break until <0/>"
+msgstr "On a break until <0/>"
+
+#: src/features/farm/NextVisit.tsx
+msgid "On a break until <0/>: <1>{names}</1>"
+msgstr "On a break until <0/>: <1>{names}</1>"
 
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
@@ -14809,6 +14822,10 @@ msgstr "You are not coming tomorrow."
 #: src/app/api.ts
 msgid "You are not on your way right now."
 msgstr "You are not on your way right now."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "You are on a break until {back}"
+msgstr "You are on a break until {back}"
 
 #: src/features/schedule/QuickChange.tsx
 msgid "You are on a break until {time}."

@@ -216,6 +216,27 @@ describe('exceptions', () => {
 });
 
 describe('quick changes', () => {
+  it('says you are on a break, and until when, during one of your breaks', async () => {
+    const fetch = serve(TABBY, (method, path) =>
+      method === 'GET' && path === '/api/presence/breaks'
+        ? {
+            status: 200,
+            body: [
+              {
+                userId: TABBY.id,
+                username: 'tabby',
+                from: '2026-10-26T23:30:00.000Z',
+                to: '2026-10-27T00:10:00.000Z',
+              },
+            ],
+          }
+        : null,
+    );
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    expect(await screen.findByText('You are on a break until 00:10')).toBeInTheDocument();
+    expect(screen.queryByText(/You are here/)).not.toBeInTheDocument();
+  });
+
   it('posts stay_until with the typed time', async () => {
     const user = userEvent.setup();
     const fetch = serve(TABBY, (method, path) =>

@@ -84,7 +84,9 @@ plain. It says when the printer is ready, how close that is to the farm emptying
 time comes from the plan's formula, the ready time plus the shortest clearing time, rounded up to the minute.
 
 With no visit planned the card says "Nothing to collect" and when someone is next at the farm ("Next at the
-farm: Monday 08:00, Tiger"). "I'm going" and the quick changes stay where they were.
+farm: Monday 08:00, Tiger"). When the people away are on a break, it says that instead ("On a break until
+13:40: Tiger", scheduler spec 4.1b), and adds "Next at the farm" only when someone comes before they are
+back. "I'm going" and the quick changes stay where they were.
 
 "The visit after" shows the time the plan gives, which ignores presence (ruling 2): a printer ready at 06:20
 with the first person arriving at 08:00 reads 06:20. The owner accepted this along with the card.

@@ -10,8 +10,12 @@ import { endsNextDay, ISO_DAYS, type IsoDay } from './WeeklyEditor.tsx';
 export interface TrackPiece {
   from: number;
   to: number;
-  /** `own`: the hours themselves; `carried`: the end of a stretch that began the day before. */
-  tone: 'own' | 'carried' | 'hours' | 'lane';
+  /**
+   * `own`: the hours themselves; `carried`: the end of a stretch that began the day before;
+   * `break`: a pause inside the hours (scheduler spec 4.1b), drawn thin so it reads apart from both
+   * the hours and a gap.
+   */
+  tone: 'own' | 'carried' | 'hours' | 'lane' | 'break';
   /** Each lane's colour on a page of several people. */
   colour?: string;
 }
@@ -23,9 +27,13 @@ function minutes(hhmm: string): number {
   return hours * 60 + mins;
 }
 
-/** What is left of `pieces` once the breaks of `day` are taken out of them. */
+/**
+ * What is left of `pieces` once the breaks of `day` are taken out of them, followed by the parts
+ * taken out as `break` pieces.
+ */
 function withoutBreaks(pieces: TrackPiece[], breaks: WeeklyBreak[], day: IsoDay): TrackPiece[] {
   let left = pieces;
+  const pauses: TrackPiece[] = [];
   for (const one of breaks) {
     if (!one.days.includes(day)) continue;
     const from = minutes(one.from);
@@ -34,18 +42,19 @@ function withoutBreaks(pieces: TrackPiece[], breaks: WeeklyBreak[], day: IsoDay)
     if (to <= from) continue;
     left = left.flatMap((piece) => {
       if (piece.to <= from || piece.from >= to) return [piece];
+      pauses.push({ from: Math.max(piece.from, from), to: Math.min(piece.to, to), tone: 'break' });
       return [
         ...(piece.from < from ? [{ ...piece, to: from }] : []),
         ...(to < piece.to ? [{ ...piece, from: to }] : []),
       ];
     });
   }
-  return left;
+  return [...left, ...pauses];
 }
 
 /**
  * Each day's pieces of a weekly schedule; a stretch past midnight carries into the next day. The
- * breaks are gaps in the pieces of their days (scheduler spec 4.1b).
+ * breaks cut the pieces of their days and are drawn as pauses (scheduler spec 4.1b).
  */
 export function weeklyPieces(
   weekly: WeeklyStretch[],
@@ -80,6 +89,7 @@ const TONES: Record<TrackPiece['tone'], string> = {
   carried: 'bg-busy',
   hours: 'bg-faint',
   lane: '',
+  break: 'bg-pause',
 };
 
 /** One lane of a day: a 24-hour bar with its pieces placed by the minute. */
@@ -99,7 +109,7 @@ export function Lane({ pieces, thin = false }: { pieces: TrackPiece[]; thin?: bo
       {pieces.map((piece) => (
         <span
           key={`${piece.from}-${piece.to}-${piece.tone}`}
-          className={`absolute inset-y-0 rounded-sm ${TONES[piece.tone]}`}
+          className={`absolute rounded-sm ${piece.tone === 'break' ? 'inset-y-1/3' : 'inset-y-0'} ${TONES[piece.tone]}`}
           style={{
             left: `${(piece.from / DAY_MIN) * 100}%`,
             width: `${((piece.to - piece.from) / DAY_MIN) * 100}%`,
@@ -165,7 +175,7 @@ export function TrackDay({ label, hours, onOpen, children, compact = false }: Tr
 
 export interface WeekTracksProps {
   weekly: WeeklyStretch[];
-  /** Drawn as gaps, and named with the hours of their days. */
+  /** Drawn as pauses, and named with the hours of their days. */
   breaks?: WeeklyBreak[];
   dayNames: Record<IsoDay, string>;
   longNames: Record<IsoDay, string>;

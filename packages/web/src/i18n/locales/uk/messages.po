@@ -607,6 +607,7 @@ msgstr "ще {hours} год {padded} хв"
 msgid "{hours} h {rest} min"
 msgstr "{hours} год {rest} хв"
 
+#: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/WeekTracks.tsx
 msgid "{hours}, break {pauses}"
 msgstr "{hours}, перерва {pauses}"
@@ -2822,6 +2823,10 @@ msgstr "У коробку"
 #: src/features/models/ProfileDialog.tsx
 msgid "Brass"
 msgstr "Латунь"
+
+#: src/features/schedule/MySchedulePanel.tsx
+msgid "Break"
+msgstr "Перерва"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "break {days} {hours}"
@@ -8555,6 +8560,14 @@ msgstr "Увімкнено"
 #: src/features/spools/SpoolPicker.tsx
 msgid "on {0}"
 msgstr "на {0}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "On a break until <0/>"
+msgstr "На перерві до <0/>"
+
+#: src/features/farm/NextVisit.tsx
+msgid "On a break until <0/>: <1>{names}</1>"
+msgstr "На перерві до <0/>: <1>{names}</1>"
 
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
@@ -14809,6 +14822,10 @@ msgstr "Завтра вас не буде."
 #: src/app/api.ts
 msgid "You are not on your way right now."
 msgstr "Зараз ви не в дорозі."
+
+#: src/features/schedule/QuickChange.tsx
+msgid "You are on a break until {back}"
+msgstr "Ви на перерві до {back}"
 
 #: src/features/schedule/QuickChange.tsx
 msgid "You are on a break until {time}."

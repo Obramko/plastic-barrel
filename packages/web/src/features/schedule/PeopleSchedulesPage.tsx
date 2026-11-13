@@ -239,6 +239,13 @@ export function PeopleSchedulesPage() {
     locations.find((entry) => entry.isDefault) ??
     locations[0];
   const zone = location?.timeZone ?? farmZone;
+  const hhmm = (at: string) =>
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(at));
   const today = localDay(now, zone);
   const [from, setFrom] = useState<string | null>(null);
   const monday = from ?? mondayOf(today);
@@ -387,6 +394,14 @@ export function PeopleSchedulesPage() {
                 const notes = exceptionNote(day);
                 const label = dayLabel(day);
                 const staffed = (week.data?.presence ?? []).filter((p) => p.userId === null);
+                const breaksOf = (userId: string | null) =>
+                  piecesOn(
+                    (week.data?.breaks ?? []).filter((p) => p.userId === userId),
+                    start,
+                    end,
+                    undefined,
+                    'break',
+                  );
                 return (
                   <li
                     key={day}
@@ -405,7 +420,10 @@ export function PeopleSchedulesPage() {
                         <span className="px-1">
                           <Lane
                             thin
-                            pieces={piecesOn(staffed, start, end, 'var(--color-faint)', 'lane')}
+                            pieces={[
+                              ...piecesOn(staffed, start, end, 'var(--color-faint)', 'lane'),
+                              ...breaksOf(null),
+                            ]}
                           />
                         </span>
                       )}
@@ -416,6 +434,15 @@ export function PeopleSchedulesPage() {
                             (p) => p.userId === person.userId,
                           );
                           const pieces = piecesOn(own, start, end, colourOf(person.userId), 'lane');
+                          const pauses = (week.data?.breaks ?? [])
+                            .filter(
+                              (p) =>
+                                p.userId === person.userId &&
+                                Date.parse(p.to) > start.getTime() &&
+                                Date.parse(p.from) < end.getTime(),
+                            )
+                            .map((p) => `${hhmm(p.from)}–${hhmm(p.to)}`)
+                            .join(', ');
                           const hours =
                             pieces.length === 0
                               ? t`not here`
@@ -425,25 +452,18 @@ export function PeopleSchedulesPage() {
                                       Date.parse(p.to) > start.getTime() &&
                                       Date.parse(p.from) < end.getTime(),
                                   )
-                                  .map((p) => {
-                                    const f = new Intl.DateTimeFormat('en-GB', {
-                                      timeZone: zone,
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                      hourCycle: 'h23',
-                                    });
-                                    return `${f.format(new Date(p.from))}–${f.format(new Date(p.to))}`;
-                                  })
+                                  .map((p) => `${hhmm(p.from)}–${hhmm(p.to)}`)
                                   .join(', ');
+                          const described = pauses === '' ? hours : t`${hours}, break ${pauses}`;
                           return (
                             <TrackDay
                               key={person.userId}
                               label={`${person.username}, ${label}`}
-                              hours={hours}
+                              hours={described}
                               {...(manage ? { onOpen: () => setEditing(person) } : {})}
                               compact
                             >
-                              <Lane thin pieces={pieces} />
+                              <Lane thin pieces={[...pieces, ...breaksOf(person.userId)]} />
                             </TrackDay>
                           );
                         })}

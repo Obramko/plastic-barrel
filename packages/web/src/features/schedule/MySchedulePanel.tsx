@@ -151,6 +151,10 @@ function WeekForm({ locationId, stored }: { locationId: string; stored: WeekSche
               <span aria-hidden="true" className="h-2 w-3 rounded-sm bg-busy" />
               <Trans>Continues from the day before</Trans>
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-1 w-3 rounded-sm bg-pause" />
+              <Trans>Break</Trans>
+            </span>
             <span>
               <Trans>Point at a day to see the hours. Click it to change them.</Trans>
             </span>

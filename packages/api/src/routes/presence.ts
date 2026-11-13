@@ -9,7 +9,7 @@ import type {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
-import { announcePresence, presenceAt, WORKED_WITHIN_MS } from '../presence.ts';
+import { announcePresence, presenceAndFreeAt, presenceAt, WORKED_WITHIN_MS } from '../presence.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
@@ -214,6 +214,33 @@ export function presenceRoutes(
     return reply.code(201).send({ ids });
   }
 
+  const SpanQuery = Type.Object({
+    locationId: Type.String({ format: 'uuid' }),
+    from: Type.Optional(Type.String({ format: 'date-time' })),
+    to: Type.Optional(Type.String({ format: 'date-time' })),
+  });
+
+  /** The location and the span a presence read asks for, or the answer that refuses it. */
+  async function spanOf(query: Static<typeof SpanQuery>, reply: FastifyReply) {
+    const now = deps.clock.now();
+    const from = query.from === undefined ? now : new Date(query.from);
+    const to =
+      query.to === undefined ? new Date(from.getTime() + DEFAULT_SPAN_MS) : new Date(query.to);
+    if (to <= from) {
+      return {
+        refused: reply.code(400).send(fail('invalid_request', '`to` must come after `from`')),
+      };
+    }
+    if (to.getTime() - from.getTime() > MAX_SPAN_MS) {
+      return {
+        refused: reply.code(400).send(fail('invalid_request', 'The span is longer than 14 days')),
+      };
+    }
+    const location = await deps.locations.get(query.locationId);
+    if (location === null) return { refused: reply.code(404).send(LocationNotFound) };
+    return { location, from, to };
+  }
+
   api.get(
     '/api/presence',
     {
@@ -226,29 +253,38 @@ export function presenceRoutes(
           'null) and each person who can clear plates, from their weekly schedule, date ' +
           'exceptions and the changes announced so far. A stretch that reaches into the span is ' +
           'shown whole. Stretches of different people may overlap.',
-        querystring: Type.Object({
-          locationId: Type.String({ format: 'uuid' }),
-          from: Type.Optional(Type.String({ format: 'date-time' })),
-          to: Type.Optional(Type.String({ format: 'date-time' })),
-        }),
+        querystring: SpanQuery,
         response: { 200: Type.Array(StretchSchema), 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const now = deps.clock.now();
-      const from = request.query.from === undefined ? now : new Date(request.query.from);
-      const to =
-        request.query.to === undefined
-          ? new Date(from.getTime() + DEFAULT_SPAN_MS)
-          : new Date(request.query.to);
-      if (to <= from)
-        return reply.code(400).send(fail('invalid_request', '`to` must come after `from`'));
-      if (to.getTime() - from.getTime() > MAX_SPAN_MS) {
-        return reply.code(400).send(fail('invalid_request', 'The span is longer than 14 days'));
-      }
-      const location = await deps.locations.get(request.query.locationId);
-      if (location === null) return reply.code(404).send(LocationNotFound);
-      return presenceAt(deps, location, from, to);
+      const span = await spanOf(request.query, reply);
+      if ('refused' in span) return span.refused;
+      return presenceAt(deps, span.location, span.from, span.to);
+    },
+  );
+
+  api.get(
+    '/api/presence/breaks',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags,
+        description:
+          'The breaks that cut the stretches of `GET /api/presence` over the same span, earliest ' +
+          'first (scheduler spec 4.1b): weekly breaks such as lunch, and a `not_coming` said during ' +
+          'a stretch that lies inside it ("Break until…"). During one the person is away, as with ' +
+          '`not_coming`, and comes back at its `to`; a break they do not come back from is not ' +
+          'listed. `userId` null is a break of the staffed hours. Read it beside the stretches to ' +
+          'tell "on a break until 13:40" from "not here".',
+        querystring: SpanQuery,
+        response: { 200: Type.Array(StretchSchema), 400: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const span = await spanOf(request.query, reply);
+      if ('refused' in span) return span.refused;
+      return (await presenceAndFreeAt(deps, span.location, span.from, span.to)).breaks;
     },
   );
 

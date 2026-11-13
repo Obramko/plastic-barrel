@@ -11,7 +11,7 @@ import type { AccountRepository, LocationRepository, ScheduleRepository } from '
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { presenceAt, WORKED_WITHIN_MS } from '../presence.ts';
+import { presenceAndFreeAt, WORKED_WITHIN_MS } from '../presence.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { Breaks, ExceptionSchema, isRealDate, LocalDate, Stretch } from './schedules.ts';
@@ -59,6 +59,11 @@ const WeekSchema = Type.Object({
     description:
       'Who is there during the week, as `GET /api/presence` gives it: schedules, exceptions and ' +
       'the changes said so far.',
+  }),
+  breaks: Type.Array(PresenceSchema, {
+    description:
+      'The breaks that cut the presence during the week (scheduler spec 4.1b), as ' +
+      '`GET /api/presence/breaks` gives them.',
   }),
 });
 
@@ -125,6 +130,7 @@ export function scheduleWeekRoutes(
       people.sort((a, b) => a.username.localeCompare(b.username));
       const start = localToInstant(from, '00:00', zone);
       const end = localToInstant(addDays(from, 7), '00:00', zone);
+      const { stretches, breaks } = await presenceAndFreeAt(deps, location, start, end);
       return {
         locationId,
         timeZone: zone,
@@ -134,7 +140,8 @@ export function scheduleWeekRoutes(
         hoursBreaks: hours.breaks,
         people,
         exceptions: exceptions.map((row) => ({ ...row, locationId })),
-        presence: await presenceAt(deps, location, start, end),
+        presence: stretches,
+        breaks,
       };
     },
   );

@@ -1,4 +1,4 @@
-import { WarningAlt } from '@carbon/icons-react';
+import { PauseOutline, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -44,6 +44,77 @@ function usePresenceAhead(locationId: string, now: Date): Stretch[] {
     },
   });
   return presence.data ?? [];
+}
+
+/** The breaks that cut those stretches (scheduler spec 4.1b), over the same span. */
+function useBreaksAhead(locationId: string, now: Date): Stretch[] {
+  const api = useApi();
+  const breaks = useQuery({
+    queryKey: ['presence', locationId, 'ahead', 'breaks'],
+    queryFn: async () => {
+      const to = new Date(now.getTime() + PRESENCE_AHEAD_MS).toISOString();
+      const { data } = await api.GET('/api/presence/breaks', {
+        params: { query: { locationId, to } },
+      });
+      return data ?? [];
+    },
+  });
+  return breaks.data ?? [];
+}
+
+/**
+ * "On a break until 13:40: Luna", one line for each time people come back from the breaks they are
+ * on at `at`. Without `named`, a break of the staffed hours says only until when.
+ */
+function OnBreak({
+  breaks,
+  at,
+  now,
+  named,
+  className,
+}: {
+  breaks: Stretch[];
+  at: Date;
+  now: Date;
+  named: boolean;
+  className: string;
+}) {
+  const time = useTimeText();
+  const away = breaks.filter(
+    (one) =>
+      Date.parse(one.from) <= at.getTime() &&
+      at.getTime() < Date.parse(one.to) &&
+      (!named || one.username !== null),
+  );
+  const ends = [...new Set(away.map((one) => Date.parse(one.to)))].sort((a, b) => a - b);
+  return ends.map((end) => {
+    const back = new Date(end);
+    const names = time.names([
+      ...new Set(
+        away
+          .filter((one) => Date.parse(one.to) === end)
+          .map((one) => one.username)
+          .filter((name) => name !== null),
+      ),
+    ]);
+    return (
+      <p key={end} className={`m-0 flex items-start gap-1.5 ${className}`}>
+        <PauseOutline size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-pause" />
+        <span>
+          {names === '' ? (
+            <Trans>
+              On a break until <Moment at={back} now={now} className="text-text" />
+            </Trans>
+          ) : (
+            <Trans>
+              On a break until <Moment at={back} now={now} className="text-text" />:{' '}
+              <span className="text-text">{names}</span>
+            </Trans>
+          )}
+        </span>
+      </p>
+    );
+  });
 }
 
 function covers(stretch: Stretch, at: Date): boolean {
@@ -121,18 +192,26 @@ function WalkList({ visit, now }: { visit: Visit; now: Date }) {
   );
 }
 
-/** Who is on shift at the visit, from the location's presence; nothing when nobody is. */
+/**
+ * Who is on shift at the visit, from the location's presence, and who is on a break then; nothing
+ * when nobody is either.
+ */
 function OnShift({ locationId, at, now }: { locationId: string; at: Date; now: Date }) {
   const time = useTimeText();
   const stretches = usePresenceAhead(locationId, now);
+  const breaks = useBreaksAhead(locationId, now);
   const names = time.names(peopleAt(stretches, at));
-  if (names === '') return null;
   return (
-    <p className="m-0 text-meta text-muted">
-      <Trans>
-        On shift: <span className="text-text">{names}</span>
-      </Trans>
-    </p>
+    <>
+      {names !== '' && (
+        <p className="m-0 text-meta text-muted">
+          <Trans>
+            On shift: <span className="text-text">{names}</span>
+          </Trans>
+        </p>
+      )}
+      <OnBreak breaks={breaks} at={at} now={now} named className="text-meta text-muted" />
+    </>
   );
 }
 
@@ -177,27 +256,46 @@ function NearMissLine({
   );
 }
 
-/** When someone next comes to a location nobody is at; nothing while someone is there. */
+/**
+ * When someone next comes to a location nobody is at; nothing while someone is there. People on a
+ * break are named with the time they come back, and "Next at the farm" is left out when nobody
+ * comes before that.
+ */
 function NextPresence({ locationId, now }: { locationId: string; now: Date }) {
   const time = useTimeText();
   const stretches = usePresenceAhead(locationId, now);
-  const starts = stretches.map((stretch) => Date.parse(stretch.from));
-  const ahead = starts.filter((start) => start > now.getTime());
-  if (ahead.length === 0 || stretches.some((stretch) => covers(stretch, now))) return null;
-  const at = new Date(Math.min(...ahead));
+  const breaks = useBreaksAhead(locationId, now);
+  if (stretches.some((stretch) => covers(stretch, now))) return null;
+  const backs = breaks
+    .filter((one) => Date.parse(one.from) <= now.getTime() && now.getTime() < Date.parse(one.to))
+    .map((one) => Date.parse(one.to));
+  const ahead = stretches
+    .map((stretch) => Date.parse(stretch.from))
+    .filter((start) => start > now.getTime());
+  const next = ahead.length === 0 ? null : Math.min(...ahead);
+  const onBreak = (
+    <OnBreak breaks={breaks} at={now} now={now} named={false} className="text-muted" />
+  );
+  if (next === null || (backs.length > 0 && next >= Math.min(...backs))) {
+    return backs.length === 0 ? null : onBreak;
+  }
+  const at = new Date(next);
   const names = time.names(peopleAt(stretches, at));
   return (
-    <p className="m-0 text-muted">
-      {names === '' ? (
-        <Trans>
-          Next at the farm: <Moment at={at} now={now} className="text-text" />
-        </Trans>
-      ) : (
-        <Trans>
-          Next at the farm: <Moment at={at} now={now} className="text-text" />, {names}
-        </Trans>
-      )}
-    </p>
+    <>
+      {onBreak}
+      <p className="m-0 text-muted">
+        {names === '' ? (
+          <Trans>
+            Next at the farm: <Moment at={at} now={now} className="text-text" />
+          </Trans>
+        ) : (
+          <Trans>
+            Next at the farm: <Moment at={at} now={now} className="text-text" />, {names}
+          </Trans>
+        )}
+      </p>
+    </>
   );
 }
 

@@ -7,6 +7,7 @@ import {
   markFree,
   onShift,
   presenceFor,
+  presenceWithBreaks,
   type ScheduleInput,
 } from './presence.ts';
 import { localToInstant } from './time.ts';
@@ -661,6 +662,107 @@ describe('presenceFor with weekly breaks (spec 4.1b)', () => {
       stretch('luna', at('13:40'), at('15:00')),
       stretch('luna', at('15:30'), at('18:00')),
     ]);
+  });
+});
+
+describe('presenceWithBreaks (spec 4.1b)', () => {
+  const lunch = { days: [1, 2, 3, 4, 5] as Array<1 | 2 | 3 | 4 | 5>, from: '12:40', to: '13:40' };
+  const luna = {
+    userId: 'luna',
+    mayOperate: true,
+    weekly: hoursWeek('09:00', '18:00'),
+    breaks: [lunch],
+  };
+  const breaks = (changes: ScheduleInput['changes'] = [], extra: Partial<ScheduleInput> = {}) =>
+    presenceWithBreaks(input({ people: [luna], changes, ...extra }), at('00:00'), at('23:59'), NOW)
+      .breaks;
+  const notComing = (from: string, to: string): PresenceChange => ({
+    kind: 'not_coming',
+    userId: 'luna',
+    locationId: 'farm',
+    from: at(from),
+    to: at(to),
+  });
+
+  it('a weekly break shows as a break, not as an end of the shift', () => {
+    expect(breaks()).toEqual([stretch('luna', at('12:40'), at('13:40'))]);
+  });
+
+  it('a break of the staffed hours belongs to nobody', () => {
+    const result = presenceWithBreaks(
+      input({ hours: hoursWeek('08:00', '18:00'), hoursBreaks: [lunch] }),
+      at('00:00'),
+      at('23:59'),
+      NOW,
+    );
+    expect(result.breaks).toEqual([stretch(null, at('12:40'), at('13:40'))]);
+  });
+
+  it('leaving before the break leaves no break', () => {
+    const leave: PresenceChange = {
+      kind: 'leave_at',
+      userId: 'luna',
+      locationId: 'farm',
+      at: at('11:00'),
+    };
+    expect(breaks([{ ...leave, saidAt: at('11:00') }])).toEqual([]);
+  });
+
+  it('a coming over the break leaves no break', () => {
+    const coming: PresenceChange = {
+      kind: 'coming',
+      userId: 'luna',
+      locationId: 'farm',
+      from: at('12:00'),
+      to: at('14:00'),
+    };
+    expect(breaks([{ ...coming, saidAt: at('08:00') }])).toEqual([]);
+  });
+
+  it('"Break until…" said on shift is a break', () => {
+    expect(breaks([{ ...notComing('15:00', '15:30'), saidAt: at('15:00') }])).toEqual([
+      stretch('luna', at('12:40'), at('13:40')),
+      stretch('luna', at('15:00'), at('15:30')),
+    ]);
+  });
+
+  it('"Break until…" said during lunch makes one longer break', () => {
+    expect(breaks([{ ...notComing('13:00', '14:15'), saidAt: at('13:00') }])).toEqual([
+      stretch('luna', at('12:40'), at('14:15')),
+    ]);
+  });
+
+  it('not coming said away from the shift is no break', () => {
+    const tomorrow = { ...notComing('15:00', '15:30'), saidAt: at('20:00', '2026-11-05') };
+    expect(breaks([tomorrow])).toEqual([stretch('luna', at('12:40'), at('13:40'))]);
+  });
+
+  it('a break past the end of the shift is no break', () => {
+    expect(breaks([{ ...notComing('17:00', '19:00'), saidAt: at('17:00') }])).toEqual([
+      stretch('luna', at('12:40'), at('13:40')),
+    ]);
+  });
+
+  it('a break the person does not come back from is no break', () => {
+    expect(
+      breaks([
+        { ...notComing('15:00', '15:30'), saidAt: at('10:00') },
+        { ...notComing('15:30', '18:00'), saidAt: at('11:00') },
+      ]),
+    ).toEqual([stretch('luna', at('12:40'), at('13:40'))]);
+  });
+
+  it('a stretch that reaches past the end of the span keeps its break', () => {
+    // Monday 00:00 to Wednesday 10:00: Wednesday's 09:00 to 18:00 reaches past the end.
+    const result = presenceWithBreaks(
+      input({ people: [luna] }),
+      at('00:00', '2026-11-02'),
+      at('10:00', '2026-11-04'),
+      NOW,
+    );
+    expect(result.presence.at(-1)).toEqual(
+      stretch('luna', at('09:00', '2026-11-04'), at('12:40', '2026-11-04')),
+    );
   });
 });
 

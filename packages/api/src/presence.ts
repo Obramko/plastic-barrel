@@ -9,7 +9,7 @@ import {
   type Location,
   localDate,
   type PresenceChange,
-  presenceFor,
+  presenceWithBreaks,
   zoneOf,
 } from '@plastic-barrel/core';
 import type { AccountRepository, ScheduleRepository } from '@plastic-barrel/db';
@@ -65,15 +65,16 @@ export async function presenceAt(
 }
 
 /**
- * The stretches of `presenceAt` and the free time people said they have (scheduler spec 17.4),
- * which only the scheduler reads: the marks do not change the stretches.
+ * The stretches of `presenceAt`, the breaks that cut them (scheduler spec 4.1b) and the free time
+ * people said they have (spec 17.4), which only the scheduler reads: the marks do not change the
+ * stretches. A break has the same shape as a stretch: the span the person is away and comes back.
  */
 export async function presenceAndFreeAt(
   deps: PresenceDeps,
   location: Location,
   from: Date,
   to: Date,
-): Promise<{ stretches: PresenceStretch[]; free: FreeMark[] }> {
+): Promise<{ stretches: PresenceStretch[]; breaks: PresenceStretch[]; free: FreeMark[] }> {
   const now = deps.clock.now();
   const farm = effectiveSettings(await deps.settings.farm(), {});
   const zone = zoneOf(location, farm.timeZone);
@@ -100,7 +101,7 @@ export async function presenceAndFreeAt(
   );
   const hours = await deps.schedules.locationWeek(location.id);
   const changes = await deps.schedules.changes(location.id, since);
-  const presence = presenceFor(
+  const { presence, breaks } = presenceWithBreaks(
     {
       locationId: location.id,
       zone,
@@ -122,15 +123,18 @@ export async function presenceAndFreeAt(
     now,
   );
   const names = new Map(users.map((user) => [user.id, user.username]));
-  return {
-    stretches: presence
+  const named = (spans: Array<{ userId: string | null; from: Date; to: Date }>) =>
+    spans
       .filter((p) => p.to > from && p.from < to)
       .map((p) => ({
         userId: p.userId,
         username: p.userId === null ? null : (names.get(p.userId) ?? null),
         from: p.from,
         to: p.to,
-      })),
+      }));
+  return {
+    stretches: named(presence),
+    breaks: named(breaks),
     free: freeMarks({ locationId: location.id, people, changes }).filter(
       (mark) => mark.to > from && mark.from < to,
     ),
