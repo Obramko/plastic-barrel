@@ -8,6 +8,8 @@ import { ErrorBody } from '../schemas.ts';
 /** Where the stretches of spools on printers are read from. */
 export interface SpoolHistoryLog {
   list(filter: { printerId?: string; from?: Date; to?: Date }): Promise<SpoolStretch[]>;
+  /** Whether a spool sits on any tool of any printer now. */
+  isLoaded(spoolId: string): Promise<boolean>;
 }
 
 const Cause = Type.Union(

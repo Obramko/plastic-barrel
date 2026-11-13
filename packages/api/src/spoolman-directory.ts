@@ -34,6 +34,16 @@ export interface ServerSpoolmanDirectory extends SpoolmanDirectory {
    * Throws when the farm has no Spoolman or the write fails.
    */
   setFilamentDensity(filamentId: string, density: number): Promise<void>;
+  /**
+   * One spool, archived or not, read from Spoolman now rather than from the cached lists. Throws
+   * when the farm has no Spoolman or the read fails.
+   */
+  spool(spoolId: string): Promise<SpoolmanStockSpool & { archived: boolean }>;
+  /**
+   * Archives a spool in Spoolman and drops the cached lists, so the next read leaves it out. Throws
+   * when the farm has no Spoolman or the write fails.
+   */
+  archiveSpool(spoolId: string): Promise<void>;
 }
 
 export interface SpoolmanDirectoryOptions {
@@ -156,6 +166,17 @@ export function createSpoolmanDirectory(
       if (client === null) throw new Error('The farm has no Spoolman it can reach');
       await client.setFilamentDensity(filamentId, density);
       // Keep the status and the last lists, but ask Spoolman again on the next read.
+      for (const entry of [filaments, spools, archived]) entry.askedAt = null;
+    },
+    async spool(spoolId) {
+      await ensureLoaded();
+      if (client === null) throw new Error('The farm has no Spoolman it can reach');
+      return client.spool(spoolId);
+    },
+    async archiveSpool(spoolId) {
+      await ensureLoaded();
+      if (client === null) throw new Error('The farm has no Spoolman it can reach');
+      await client.archiveSpool(spoolId);
       for (const entry of [filaments, spools, archived]) entry.askedAt = null;
     },
     reload,

@@ -228,6 +228,32 @@ describe('createSpoolmanClient', () => {
     await expect(client.setFilamentDensity('99', 1.3)).rejects.toThrow(/404/);
   });
 
+  it('reads one spool, archived or not, with what is left on it', async () => {
+    const server = await spoolman();
+    const client = createSpoolmanClient({ url: server.url });
+    expect(await client.spool('11')).toEqual({
+      id: '11',
+      filamentId: '1',
+      remainingG: 800,
+      usedG: 200,
+      registeredAt: new Date('2026-10-01T10:00:00Z'),
+      archived: false,
+    });
+    expect(await client.spool('13')).toMatchObject({ remainingG: 0, archived: true });
+    expect(server.requests.at(-1)).toEqual({ method: 'GET', path: '/api/v1/spool/13' });
+    await expect(client.spool('99')).rejects.toThrow(/404/);
+  });
+
+  it('archives a spool with PATCH and nothing else of the spool', async () => {
+    const server = await spoolman();
+    const client = createSpoolmanClient({ url: server.url });
+    await client.archiveSpool('11');
+    expect(server.requests.at(-1)).toEqual({ method: 'PATCH', path: '/api/v1/spool/11' });
+    expect(server.bodies.at(-1)).toEqual({ archived: true });
+    expect((await client.spools()).map((spool) => spool.id)).toEqual(['12']);
+    await expect(client.archiveSpool('99')).rejects.toThrow(/404/);
+  });
+
   it('a Spoolman that is down fails the call', async () => {
     const server = await spoolman();
     server.setDown(true);

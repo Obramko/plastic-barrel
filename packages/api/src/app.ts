@@ -63,6 +63,7 @@ import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
 import { PlateClearing } from './clearing.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
+import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
 import { filePolicy } from './file-policy.ts';
@@ -379,6 +380,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clock: deps.clock,
   });
   deps.farm.setSpoolman(spoolman);
+  deps.hooks.spoolsUnloaded.tapPromise('empty-spool-archive', (change) =>
+    archiveEmptySpools(change, {
+      enabled: async () => effectiveSettings(await settings.farm(), {}).spoolAutoArchive === 'on',
+      isLoaded: (spoolId) => deps.spoolHistory.isLoaded(spoolId),
+      spoolman,
+      record: async (printerId, spoolId, at) => {
+        await deps.printerLog.addEvent(
+          printerId,
+          { condition: 'spool_archived', subject: spoolId },
+          at,
+        );
+      },
+      warn: (message, error) => app.log.warn({ err: error }, message),
+    }),
+  );
   deps.bookStore.useFilaments(() => spoolman.filaments());
   await app.register(swagger, {
     openapi: {

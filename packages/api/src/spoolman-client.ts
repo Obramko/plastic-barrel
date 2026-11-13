@@ -29,7 +29,10 @@ export interface SpoolmanClientOptions {
   timeoutMs?: number;
 }
 
-/** What the farm reads from its Spoolman, and the one thing it writes: a filament's density. */
+/**
+ * What the farm reads from its Spoolman, and the two things it writes: a filament's density and a
+ * spool's archive mark.
+ */
 export interface SpoolmanClient {
   info(): Promise<{ version: string }>;
   filaments(): Promise<SpoolmanFilament[]>;
@@ -37,8 +40,12 @@ export interface SpoolmanClient {
   spools(): Promise<SpoolmanStockSpool[]>;
   /** Archived spools, the used-up ones. */
   archivedSpools(): Promise<ArchivedSpool[]>;
+  /** One spool, archived or not (`GET /api/v1/spool/{id}`); an unknown one fails the call. */
+  spool(spoolId: string): Promise<SpoolmanStockSpool & { archived: boolean }>;
   /** Writes a filament's density in g/cm³ (`PATCH /api/v1/filament/{id}`), no other field. */
   setFilamentDensity(filamentId: string, density: number): Promise<void>;
+  /** Archives a spool (`PATCH /api/v1/spool/{id}` with `archived: true`), no other field. */
+  archiveSpool(spoolId: string): Promise<void>;
 }
 
 /** Reads the address: `http` or `https`, a host, maybe a port and a path; no user name. */
@@ -256,8 +263,9 @@ export function archivedSpoolFrom(raw: unknown): ArchivedSpool | null {
  * Reads a Spoolman over HTTP (M2a plan, Task 6): `GET /api/v1/info`, `/api/v1/filament` and
  * `/api/v1/spool`; 3 s per request, no redirects, at most 4 MB per reply, with HTTP Basic
  * credentials when a login is given. Any address the farm's admin set is allowed (owner,
- * 4 November 2026). The one write is a filament's density (spec 12.3), and only when a person with
- * `filaments.density` asks for it.
+ * 4 November 2026). It writes two things: a filament's density (spec 4.5.12), only when a person
+ * with `filaments.density` asks for it, and a spool's archive mark (spec 4.5.15), only for a spool
+ * that left a printer with nothing left on it while the farm setting `spoolAutoArchive` is on.
  */
 export function createSpoolmanClient(options: SpoolmanClientOptions): SpoolmanClient {
   const base = parseSpoolmanUrl(options.url);
@@ -289,6 +297,17 @@ export function createSpoolmanClient(options: SpoolmanClientOptions): SpoolmanCl
     async setFilamentDensity(filamentId, density) {
       if (!/^\d+$/.test(filamentId)) throw new SpoolmanError(`${filamentId} is not a filament id`);
       await call(base, 'PATCH', `/api/v1/filament/${filamentId}`, options, { density });
+    },
+    async spool(spoolId) {
+      if (!/^\d+$/.test(spoolId)) throw new SpoolmanError(`${spoolId} is not a spool id`);
+      const raw = await get(base, `/api/v1/spool/${spoolId}`, options);
+      const spool = stockSpoolFrom(raw);
+      if (spool === null) throw new SpoolmanError('Spoolman sent no spool');
+      return { ...spool, archived: fields(raw).archived === true };
+    },
+    async archiveSpool(spoolId) {
+      if (!/^\d+$/.test(spoolId)) throw new SpoolmanError(`${spoolId} is not a spool id`);
+      await call(base, 'PATCH', `/api/v1/spool/${spoolId}`, options, { archived: true });
     },
   };
 }

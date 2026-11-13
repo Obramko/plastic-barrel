@@ -104,6 +104,7 @@ describe('settings registry', () => {
       colourMatchDeltaE: 5,
       stockFeature: 'on',
       printBlocksFeature: 'on',
+      spoolAutoArchive: 'off',
       plateAutoVersion: 'off',
       plateNameModel: 'off',
       plateNameProfile: 'on',
@@ -261,6 +262,11 @@ describe('settings registry', () => {
     expect(SETTINGS.homeWhileHeating.scopes).toEqual(['model', 'profile', 'printer']);
     expect(isValidSetting('homeWhileHeating', 'on')).toBe(true);
     expect(isValidSetting('homeWhileHeating', 'yes')).toBe(false);
+  });
+
+  it('archiving an empty spool is a farm setting, off by default', () => {
+    expect(DEFAULT_SETTINGS.spoolAutoArchive).toBe('off');
+    expect(SETTINGS.spoolAutoArchive.scopes).toEqual(['farm']);
   });
 
   it('the M2b settings have the spec defaults and levels', () => {

@@ -199,13 +199,14 @@ export interface FarmStore {
   /**
    * Records what the tools of a printer hold at `at` (spec 4.5.13): a tool whose spool changed
    * starts a new stretch, one that holds none ends its stretch, the same spool changes nothing.
+   * Returns the ids of the spools whose stretch ended.
    */
   recordSpools(
     printerId: string,
     loaded: LoadedSpool[],
     at: Date,
     cause: SpoolChangeCause,
-  ): Promise<void>;
+  ): Promise<string[]>;
   /** The last time a person acted at each location, by location id; none for a location never visited. */
   lastVisits(): Promise<Map<string, Date>>;
   /** Keeps the last visit of a location across restarts. */
@@ -1458,7 +1459,7 @@ export class FarmRuntime {
    * printer for its tool macros holds up none of its events. A printer with tool macros records each
    * tool and no active spool, which follows the tool printing; one without records `active` when
    * the caller knows it. While the printer uses another Spoolman, whose ids mean nothing to the
-   * farm, nothing is recorded.
+   * farm, nothing is recorded. Spools the record took off a tool raise `spoolsUnloaded`.
    */
   #recordSpools(
     entry: Entry,
@@ -1489,7 +1490,14 @@ export class FarmRuntime {
         } else {
           loaded = [{ tool: null, spool: active }];
         }
-        await this.#deps.store.recordSpools(entry.printer.id, loaded, at, cause);
+        const printerId = entry.printer.id;
+        const spoolIds = await this.#deps.store.recordSpools(printerId, loaded, at, cause);
+        if (spoolIds.length === 0) return;
+        await callSafely(
+          this.#deps.hooks.spoolsUnloaded,
+          { printerId, spoolIds, cause, at },
+          (error, tap) => this.#hookError(error, tap),
+        );
       })
       .catch((error: unknown) => this.#hookError(error, 'spool-history'));
   }

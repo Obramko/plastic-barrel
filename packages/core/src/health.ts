@@ -74,6 +74,11 @@ export type PrinterLogEvent =
   | 'heaters_off'
   /** A person resumed a paused print from the manager (M2b spec 6.1); the subject names them. */
   | 'print_resumed'
+  /**
+   * The farm archived in Spoolman a spool that left the printer empty (spec 4.5.15); the subject is
+   * Spoolman's id of the spool.
+   */
+  | 'spool_archived'
   /** A pause of the job, from when the farm saw it begin to its end (spec 4.8.7); the subject is its cause. */
   | 'paused';
 /** What an entry of the printer log is about. */

@@ -190,9 +190,20 @@ class MemoryStore implements FarmStore {
     loaded: LoadedSpool[],
     at: Date,
     cause: SpoolChangeCause,
-  ): Promise<void> {
+  ): Promise<string[]> {
     this.spoolRecords.push({ printerId, loaded, at, cause });
+    const unloaded: string[] = [];
+    for (const { tool, spool } of loaded) {
+      const key = `${printerId}/${tool}`;
+      const current = this.loadedSpools.get(key);
+      if (current !== undefined && current !== spool?.id) unloaded.push(current);
+      if (spool === null) this.loadedSpools.delete(key);
+      else this.loadedSpools.set(key, spool.id);
+    }
+    return unloaded;
   }
+  /** The spool on each `printerId/tool`, as `recordSpools` keeps it. */
+  loadedSpools = new Map<string, string>();
   async openHold(): Promise<ClearingHold | null> {
     const open = this.holds.find((hold) => hold.endedAt === null);
     return open === undefined ? null : holdOf(open);
@@ -4368,6 +4379,29 @@ describe('spool history', () => {
         loaded: [{ tool: null, spool: null }],
         at: new Date('2026-10-26T01:01:00Z'),
         cause: 'printer',
+      },
+    ]);
+  });
+
+  it('says which spools a change took off the printer', async () => {
+    const { adapters, farm, hooks, clock } = await setup([printer('a')]);
+    const unloaded: unknown[] = [];
+    hooks.spoolsUnloaded.tapPromise('test', async (change) => {
+      unloaded.push(change);
+    });
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    expect(unloaded).toEqual([]);
+    clock.advance(60_000);
+    adapter.emit({ type: 'spool', spool: { ...spool, id: '12', filamentId: '5' } });
+    await farm.whenIdle();
+    expect(unloaded).toEqual([
+      {
+        printerId: 'a',
+        spoolIds: ['7'],
+        cause: 'printer',
+        at: new Date('2026-10-26T01:01:00Z'),
       },
     ]);
   });

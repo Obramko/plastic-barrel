@@ -20,6 +20,7 @@ function fakeSpoolman() {
     down: false,
     filaments: [BLACK],
     written: [] as Array<[string, number]>,
+    archived: [] as string[],
   };
   const client: SpoolmanClient = {
     info: async () => ({ version: '0.22.1' }),
@@ -51,6 +52,16 @@ function fakeSpoolman() {
       if (state.down) throw new Error('down');
       state.written.push([id, density]);
       state.filaments = state.filaments.map((f) => (f.id === id ? { ...f, density } : f));
+    },
+    spool: async (id) => {
+      state.calls++;
+      if (state.down) throw new Error('down');
+      const archived = state.archived.includes(id);
+      return { id, filamentId: '1', remainingG: 0, usedG: 1000, registeredAt: null, archived };
+    },
+    archiveSpool: async (id) => {
+      if (state.down) throw new Error('down');
+      state.archived.push(id);
     },
   };
   return { state, client };
@@ -147,6 +158,18 @@ describe('createSpoolmanDirectory', () => {
     const { spoolman, directory } = setup('http://10.0.0.5:7912');
     spoolman.state.down = true;
     await expect(directory.setFilamentDensity('1', 1.3)).rejects.toThrow('down');
+  });
+
+  it('reads one spool from Spoolman each time, and archiving it drops the cached lists', async () => {
+    const { spoolman, directory } = setup('http://10.0.0.5:7912');
+    await directory.spools();
+    expect(await directory.spool('11')).toMatchObject({ remainingG: 0, archived: false });
+    await directory.archiveSpool('11');
+    expect(await directory.spool('11')).toMatchObject({ archived: true });
+    await directory.spools();
+    expect(spoolman.state.calls).toBe(4);
+    await expect(setup(null).directory.archiveSpool('11')).rejects.toThrow();
+    await expect(setup(null).directory.spool('11')).rejects.toThrow();
   });
 
   it('reloading drops the cached lists', async () => {

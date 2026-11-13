@@ -662,8 +662,9 @@ counted as used; the diameter cancels out.
 - The Filaments page lists every Spoolman filament with its density in Spoolman, the density from
   history and how many spools it comes from. "Correct" is offered where at least 2 spools remain and
   the two densities differ by 2 % or more. It asks first, then writes the density to Spoolman
-  (`PATCH /api/v1/filament/{id}`, only `density`) and reads Spoolman again. This is the only write the
-  farm makes to Spoolman; it needs the permission `filaments.density`, which only admin has by default.
+  (`PATCH /api/v1/filament/{id}`, only `density`) and reads Spoolman again. It needs the permission
+  `filaments.density`, which only admin has by default. The farm writes one other thing to Spoolman:
+  the archive mark of an empty spool (4.5.15).
 - The farm records every density it writes (filament, old and new density, when, who). Spoolman
   recomputes a spool's length from its grams with the current density, so after a correction the old
   spools would show a new density again and again. The farm instead reads each spool at the density in
@@ -750,6 +751,26 @@ runs out during a print and shows it as a period, not a minute.
   start of the period to the visit that would swap the spool and the limit `runoutIdleMaxMin` (the
   order's limit first). Example: "The spool runs out between 20:50 and 21:20. Nobody comes until
   08:00: a pause of about 11 h. Change the spool now."
+
+{4.5.15} Archiving an empty spool (owner, 13 November 2026). People forget to archive a used-up spool
+in Spoolman. Such a spool stays in the spool lists, and the density from history (4.5.12) misses it,
+since it learns from archived spools only. The farm setting "Archive an empty spool when it is
+replaced" (`spoolAutoArchive`, farm only, off by default) lets the farm do it.
+
+- It acts when the spool history (4.5.13) ends a spool's stretch on a tool, which every spool change
+  passes through: "spool replaced" from the web app or the bot, a spool picked from the list, and the
+  active spool or tool spools Moonraker reports. A spool taken to another printer is not acted on.
+- The farm then reads the spool from Spoolman (`GET /api/v1/spool/{id}`, not the cached list). When
+  its `remaining_weight` is 0 or less and it is not archived yet, the farm archives it
+  (`PATCH /api/v1/spool/{id}` with only `archived: true`) and writes `spool_archived` to the printer
+  log, with the spool's id: "Spool #57 archived in Spoolman: nothing was left on it".
+- A spool that still has an open stretch on another printer or tool is left alone, and so is one whose
+  remaining weight Spoolman does not know.
+- A Spoolman that cannot be read or refuses the write is logged on the server, and nothing else
+  happens: the spool change itself is already recorded and never waits for Spoolman or fails with it.
+- Off by default, because Spoolman tends to over-count use (4.5.4): a spool it shows at 0 g may still
+  hold a little filament, and the owner turns this on knowing that. The switch sits under the farm's
+  Spoolman in Farm settings > External services.
 
 ### 4.6 Files
 

@@ -78,6 +78,7 @@ const DEFAULTS = {
   colourMatchDeltaE: 5,
   stockFeature: 'on',
   printBlocksFeature: 'on',
+  spoolAutoArchive: 'off',
   plateAutoVersion: 'off',
   plateNameModel: 'off',
   plateNameProfile: 'on',

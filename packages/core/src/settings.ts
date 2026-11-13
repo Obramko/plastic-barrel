@@ -289,6 +289,11 @@ export interface Settings {
    */
   printBlocksFeature: OnOff;
   /**
+   * Whether the farm archives a spool in Spoolman by itself when it leaves a printer and Spoolman
+   * says nothing is left on it (spec 4.5.15).
+   */
+  spoolAutoArchive: OnOff;
+  /**
    * Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next
    * version without a person (M2b spec 2.4). Off by default: a person confirms each version.
    */
@@ -836,6 +841,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'on',
     scopes: ['farm'],
   },
+  spoolAutoArchive: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   // Files and printing (M2b spec, section 7).
   plateAutoVersion: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   plateNameModel: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },

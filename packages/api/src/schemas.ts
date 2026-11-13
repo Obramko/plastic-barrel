@@ -278,6 +278,7 @@ export const PrinterLogEntry = Type.Object({
       'heaters_off',
       'print_resumed',
       'paused',
+      'spool_archived',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -296,7 +297,9 @@ export const PrinterLogEntry = Type.Object({
       'back, named in `subject`. `emergency_stop` is the moment someone stopped the printer ' +
       'from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted ' +
       'it from there, each named in `subject`. `paused` is no trouble either: a pause of the ' +
-      'job, from when the manager saw it begin to when the print resumed or ended.',
+      'job, from when the manager saw it begin to when the print resumed or ended. ' +
+      '`spool_archived` is the moment the manager archived in Spoolman a spool that left the ' +
+      'printer with nothing left on it (setting `spoolAutoArchive`).',
   }),
   subject: Nullable(
     Type.String({
@@ -306,7 +309,7 @@ export const PrinterLogEntry = Type.Object({
         '`light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
         '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
-        '`jam`, when known.',
+        '`jam`, when known; for `spool_archived` Spoolman’s id of the spool.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {

@@ -18850,6 +18850,11 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @enum {string}
+                                 */
+                                spoolAutoArchive: "on" | "off";
+                                /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
@@ -19264,6 +19269,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printBlocksFeature: "on" | "off";
+                                /**
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @enum {string}
+                                 */
+                                spoolAutoArchive: "on" | "off";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -19599,6 +19609,11 @@ export interface paths {
                          */
                         printBlocksFeature?: "on" | "off" | null;
                         /**
+                         * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                         * @enum {string|null}
+                         */
+                        spoolAutoArchive?: "on" | "off" | null;
+                        /**
                          * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                          * @enum {string|null}
                          */
@@ -19911,6 +19926,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printBlocksFeature: "on" | "off";
+                                /**
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @enum {string}
+                                 */
+                                spoolAutoArchive: "on" | "off";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -20326,6 +20346,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printBlocksFeature: "on" | "off";
+                                /**
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @enum {string}
+                                 */
+                                spoolAutoArchive: "on" | "off";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -20784,6 +20809,11 @@ export interface paths {
                                  */
                                 printBlocksFeature: "on" | "off";
                                 /**
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @enum {string}
+                                 */
+                                spoolAutoArchive: "on" | "off";
+                                /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
@@ -21198,6 +21228,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 printBlocksFeature: "on" | "off";
+                                /**
+                                 * @description Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.
+                                 * @enum {string}
+                                 */
+                                spoolAutoArchive: "on" | "off";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -27776,10 +27811,10 @@ export interface paths {
                              */
                             id: string;
                             /**
-                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended.
+                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`).
                              * @enum {string}
                              */
-                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused";
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived";
                             subject: string | null;
                             /** @description `info` for an entry that is no trouble, such as `config_changed`. */
                             severity: "warning" | "critical" | "info";

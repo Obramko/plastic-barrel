@@ -2475,6 +2475,10 @@ msgstr "Архівувати {name}"
 msgid "Archive {name}?"
 msgstr "Архівувати {name}?"
 
+#: src/features/settings/SpoolArchiveForm.tsx
+msgid "Archive an empty spool when it is replaced"
+msgstr "Архівувати порожню котушку, коли її замінено"
+
 #: src/features/access/permissions.ts
 msgid "Archive and restore printers"
 msgstr "Архівувати й відновлювати принтери"
@@ -4580,6 +4584,10 @@ msgstr "Порожнє — як у місця {placeName}, далі як у ло
 #: src/features/settings/LightFields.tsx
 msgid "Empty means every camera."
 msgstr "Порожньо означає всі камери."
+
+#: src/features/settings/SpoolArchiveForm.tsx
+msgid "Empty spools"
+msgstr "Порожні котушки"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the farm command."
@@ -10052,8 +10060,8 @@ msgid "Reachable"
 msgstr "Доступний"
 
 #: src/features/settings/ExternalServices.tsx
-msgid "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is written to it."
-msgstr "Прочитано о {at}: {filamentCount} і {spoolCount}. Ферма читає його напряму; нічого в нього не пишеться."
+msgid "Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly."
+msgstr "Прочитано о {at}: {filamentCount} і {spoolCount}. Ферма читає його напряму."
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Read at {readAt}"
@@ -10591,6 +10599,7 @@ msgstr "Той самий"
 #: src/features/settings/FilesSettings.tsx
 #: src/features/settings/PowerSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SpoolArchiveForm.tsx
 #: src/ui/unsavedChanges.tsx
 msgid "Save"
 msgstr "Зберегти"
@@ -11261,6 +11270,10 @@ msgstr "Котушка"
 msgid "Spool #{0} is on {1}. Pick another spool."
 msgstr "Котушка №{0} стоїть на {1}. Виберіть іншу котушку."
 
+#: src/features/printer/HealthPanel.tsx
+msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
+msgstr "Котушку №{subject} заархівовано в Spoolman: на ній нічого не лишилося"
+
 #: src/features/printing/PauseChange.tsx
 msgid "Spool №{spoolId} is recorded for this colour."
 msgstr "Котушку №{spoolId} записано для цього кольору."
@@ -11368,8 +11381,8 @@ msgid "Spoolman turns the length a printer uses into grams with the filament’s
 msgstr "Spoolman переводить довжину, яку витрачає принтер, у грами за густиною філаменту, тож через хибну густину кожна котушка важить не стільки, скільки показано. Відпрацьована котушка показує справжню густину: скільки грамів на ній було на довжину, яку вона дала. Котушки, що відхиляються більш як на 15 %, відкинуто як хибні дані, наприклад котушку, яку заархівували ще не порожньою."
 
 #: src/features/settings/ExternalServices.tsx
-msgid "Spoolman's http or https address. The farm only reads from it."
-msgstr "Адреса Spoolman, http або https. Ферма лише читає з неї."
+msgid "Spoolman's http or https address."
+msgstr "Адреса Spoolman, http або https."
 
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
@@ -12070,8 +12083,8 @@ msgid "The farm has no Spoolman. Without one, filament is entered by hand on eac
 msgstr "Ферма не має Spoolman. Без нього філамент вводять вручну на кожному принтері, а колірні правила не можуть обирати котушки."
 
 #: src/features/settings/ExternalServices.tsx
-msgid "The farm has not read it yet. The farm reads it directly; nothing is written to it."
-msgstr "Ферма ще його не читала. Ферма читає його напряму; нічого в нього не пишеться."
+msgid "The farm has not read it yet. The farm reads it directly."
+msgstr "Ферма ще його не читала. Ферма читає його напряму."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
@@ -14554,6 +14567,10 @@ msgstr "Усе, що користується цим токеном, одраз�
 #: src/features/production/StockHistory.tsx
 msgid "When"
 msgstr "Коли"
+
+#: src/features/settings/SpoolArchiveForm.tsx
+msgid "When a spool leaves a printer and Spoolman shows 0 g left on it, the farm archives it in Spoolman and notes it in the printer log. For example, you load a new spool and the old one, at 0 g, leaves the spool lists. A spool still on another printer is left alone. Spoolman tends to count more than was used, so a spool it shows as empty may still hold a little filament."
+msgstr "Коли котушку знімають з принтера, а Spoolman показує на ній 0 г, ферма архівує її в Spoolman і записує це в журнал принтера. Наприклад, ви ставите нову котушку, і стара, на якій 0 г, зникає зі списків котушок. Котушку, що стоїть на іншому принтері, ферма не чіпає. Spoolman зазвичай рахує більше, ніж витрачено, тож на котушці, яку він показує порожньою, може лишитися трохи філаменту."
 
 #: src/features/production/OrderForm.tsx
 msgid "When and where"

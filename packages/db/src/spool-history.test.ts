@@ -130,4 +130,31 @@ describe('SpoolHistoryRepository', () => {
       { spoolId: '40', unloadedAt: at('10:00'), unloadedBy: 'archived' },
     ]);
   });
+
+  it('returns the spools a record took off a tool, and says whether a spool is on any tool', async () => {
+    const felix = await newPrinter('Felix');
+    const salem = await newPrinter('Salem');
+    expect(
+      await history.record(felix, [{ tool: 0, spool: spool('50') }], at('09:00'), 'printer'),
+    ).toEqual([]);
+    await history.record(salem, [{ tool: null, spool: spool('51') }], at('09:00'), 'printer');
+    // Spool 50 moves to tool 1 and 52 goes on tool 0: 50 left tool 0, yet it is still loaded.
+    expect(
+      await history.record(
+        felix,
+        [
+          { tool: 0, spool: spool('52') },
+          { tool: 1, spool: spool('50') },
+        ],
+        at('10:00'),
+        'replaced',
+      ),
+    ).toEqual(['50']);
+    expect(await history.isLoaded('50')).toBe(true);
+    expect(
+      await history.record(salem, [{ tool: null, spool: null }], at('11:00'), 'printer'),
+    ).toEqual(['51']);
+    expect(await history.isLoaded('51')).toBe(false);
+    expect(await history.isLoaded('999')).toBe(false);
+  });
 });

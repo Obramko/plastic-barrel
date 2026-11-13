@@ -32,6 +32,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'firmware_restart',
   'heaters_off',
   'print_resumed',
+  'spool_archived',
 ]);
 
 /** How many log entries the printer page shows. */
@@ -130,6 +131,8 @@ export function useWarningText(): (warning: LogItem) => string {
       case 'paused':
         if (warning.subject === 'runout') return t`Paused: out of filament`;
         return warning.subject === 'jam' ? t`Paused: filament stuck` : t`Paused`;
+      case 'spool_archived':
+        return t`Spool #${subject} archived in Spoolman: nothing was left on it`;
       case 'archived':
         return warning.subject === null ? t`Archived` : t`Archived by ${subject}`;
       case 'restored':

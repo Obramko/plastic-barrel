@@ -13,15 +13,17 @@ export class SpoolHistoryRepository {
   /**
    * Records what the tools of an active printer hold at `at`: a spool other than the one on a tool
    * closes that tool's stretch and opens one, none closes it, the same spool changes nothing. Both
-   * ends carry `cause`. Tools left out of `loaded` are not touched.
+   * ends carry `cause`. Tools left out of `loaded` are not touched. Returns the ids of the spools
+   * whose stretch it closed, each once; such a spool may still be on another tool.
    */
   async record(
     printerId: string,
     loaded: LoadedSpool[],
     at: Date,
     cause: SpoolChangeCause,
-  ): Promise<void> {
-    await this.#db.transaction().execute(async (trx) => {
+  ): Promise<string[]> {
+    return this.#db.transaction().execute(async (trx) => {
+      const unloaded = new Set<string>();
       // The printer's row is locked, so two records for one printer take turns.
       const printer = await trx
         .selectFrom('printers')
@@ -30,7 +32,7 @@ export class SpoolHistoryRepository {
         .where('archived_at', 'is', null)
         .forUpdate()
         .executeTakeFirst();
-      if (printer === undefined) return;
+      if (printer === undefined) return [];
       const open = await trx
         .selectFrom('printer_spool_history')
         .select(['id', 'tool', 'spool_id'])
@@ -47,6 +49,7 @@ export class SpoolHistoryRepository {
             .set({ unloaded_at: sql<Date>`greatest(${at}, loaded_at)`, unloaded_by: cause })
             .where('id', '=', current.id)
             .execute();
+          unloaded.add(current.spool_id);
         }
         if (spool === null) continue;
         await trx
@@ -61,7 +64,20 @@ export class SpoolHistoryRepository {
           })
           .execute();
       }
+      return [...unloaded];
     });
+  }
+
+  /** Whether a spool sits on any tool of any printer now: it has a stretch that is still open. */
+  async isLoaded(spoolId: string): Promise<boolean> {
+    const row = await this.#db
+      .selectFrom('printer_spool_history')
+      .select('id')
+      .where('spool_id', '=', spoolId)
+      .where('unloaded_at', 'is', null)
+      .limit(1)
+      .executeTakeFirst();
+    return row !== undefined;
   }
 
   /**

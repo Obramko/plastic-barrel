@@ -508,6 +508,12 @@ const FARM_FIELDS = {
     description:
       'Whether print blocks hold anything back: `on` or `off`. Off makes the farm ignore every block (no blocked printers, no stretches, no warnings) and the web app hide them; the stored blocks stay and work again when it is on.',
   },
+  spoolAutoArchive: {
+    type: 'string',
+    enum: choices('spoolAutoArchive'),
+    description:
+      'Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.',
+  },
   plateAutoVersion: {
     type: 'string',
     enum: choices('plateAutoVersion'),
@@ -782,6 +788,7 @@ const AllSettings = Type.Object({
   colourMatchDeltaE: field('colourMatchDeltaE'),
   stockFeature: field('stockFeature'),
   printBlocksFeature: field('printBlocksFeature'),
+  spoolAutoArchive: field('spoolAutoArchive'),
   plateAutoVersion: field('plateAutoVersion'),
   plateNameModel: field('plateNameModel'),
   plateNameProfile: field('plateNameProfile'),
@@ -859,6 +866,7 @@ const FARM_ONLY = [
   'colourMatchDeltaE',
   'stockFeature',
   'printBlocksFeature',
+  'spoolAutoArchive',
   'plateAutoVersion',
   'plateNameModel',
   'plateNameProfile',
@@ -979,6 +987,7 @@ const AllChanges = Type.Object({
   colourMatchDeltaE: nullable('colourMatchDeltaE'),
   stockFeature: nullable('stockFeature'),
   printBlocksFeature: nullable('printBlocksFeature'),
+  spoolAutoArchive: nullable('spoolAutoArchive'),
   plateAutoVersion: nullable('plateAutoVersion'),
   plateNameModel: nullable('plateNameModel'),
   plateNameProfile: nullable('plateNameProfile'),

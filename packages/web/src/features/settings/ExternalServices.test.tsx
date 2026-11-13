@@ -67,6 +67,43 @@ describe('external services', () => {
     ).toEqual(['Same', 'Uses another Spoolman', 'No Spoolman']);
   });
 
+  it('turns on archiving an empty spool for the farm', async () => {
+    const user = userEvent.setup();
+    const saved: unknown[] = [];
+    const fetch = fakeFetch((method, path, sent) => {
+      if (path === '/api/settings' && method === 'GET') {
+        return {
+          status: 200,
+          body: {
+            farm: { spoolAutoArchive: 'off' },
+            mine: {},
+            effective: { language: 'en', timeZone: 'UTC' },
+          },
+        };
+      }
+      if (path === '/api/settings/farm' && method === 'PUT') {
+        saved.push(sent);
+        return { status: 200, body: {} };
+      }
+      if (path === '/api/external-services') {
+        return {
+          status: 200,
+          body: {
+            services: [SPOOLMAN],
+            spoolman: { status: 'available', readAt: null, filaments: null, spools: null },
+            printers: [],
+          },
+        };
+      }
+      return { status: 404, body: { error: 'Not found' } };
+    });
+    renderInApp(<ExternalServices />, { clock, fetch });
+    const form = await screen.findByRole('form', { name: 'Empty spools' });
+    await user.click(within(form).getByRole('switch', { name: /Archive an empty spool/ }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved).toEqual([{ spoolAutoArchive: 'on' }]));
+  });
+
   it('a typed GitHub token survives a look at another section', async () => {
     const user = userEvent.setup();
     renderInApp(<ExternalServices initialSection="github" />, {

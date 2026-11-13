@@ -15,6 +15,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
+import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -22,6 +23,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
+import { SpoolArchiveForm } from './SpoolArchiveForm.tsx';
 import type { ExternalServiceSection } from './settingsTabs.ts';
 import { TelegramBot } from './TelegramBot.tsx';
 
@@ -70,6 +72,7 @@ function useReadAt(): (at: string) => string {
 function SpoolmanSection() {
   const api = useApi();
   const services = useQuery(externalServicesQuery(api));
+  const settings = useSettings();
   const titleId = useId();
 
   if (services.data === undefined) {
@@ -122,6 +125,9 @@ function SpoolmanSection() {
           </>
         )}
       </section>
+      {service !== undefined && settings.data !== undefined && (
+        <SpoolArchiveForm farm={settings.data.farm} />
+      )}
       {service !== undefined && printers.length > 0 && <PrinterChecks printers={printers} />}
     </div>
   );
@@ -221,13 +227,10 @@ function SpoolmanCard({ service, state }: { service: Service; state: SpoolmanSta
       <p className="m-0 max-w-prose">
         {state.status === 'available' ? (
           at === null ? (
-            <Trans>
-              The farm has not read it yet. The farm reads it directly; nothing is written to it.
-            </Trans>
+            <Trans>The farm has not read it yet. The farm reads it directly.</Trans>
           ) : (
             <Trans>
-              Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly; nothing is
-              written to it.
+              Read at {at}: {filamentCount} and {spoolCount}. The farm reads it directly.
             </Trans>
           )
         ) : state.status === 'rejected' ? (
@@ -390,7 +393,7 @@ function ServiceFields({
         onBlur={() => takeCredentials(draft.url)}
         isRequired
         placeholder="http://spoolman.local:7912"
-        description={t`Spoolman's http or https address. The farm only reads from it.`}
+        description={t`Spoolman's http or https address.`}
       />
       {taken !== null && (
         <p role="status" className="m-0 -mt-2 text-meta text-muted">

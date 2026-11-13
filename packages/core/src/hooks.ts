@@ -17,6 +17,7 @@ import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { PresenceChange, Spool } from './scheduler/model.ts';
 import type { CameraAccess } from './settings.ts';
+import type { SpoolChangeCause } from './spool-history.ts';
 
 /** The cell a printer stands in (spec 3.1a); `row` and `column` count from 0. */
 export interface PrinterPlace {
@@ -385,6 +386,11 @@ export interface FarmHooks {
   /** Someone replaced the spool on a printer (spec 4.5.5); the plan that ran it out is stale. */
   spoolReplaced: AsyncParallelHook<[{ printerId: string }]>;
   /**
+   * The spool history recorded that these Spoolman spools left a tool of the printer (spec 4.5.13),
+   * for `cause` at `at`. A spool may still sit on another tool or printer.
+   */
+  spoolsUnloaded: AsyncParallelHook<[SpoolsUnloaded]>;
+  /**
    * A schedule, the staffed hours, an exception or an announced change was written at a location;
    * carries the location and, for an announced change, the change.
    */
@@ -483,6 +489,15 @@ export interface RepackStatus {
   } | null;
 }
 
+/** Spools the spool history took off one printer's tools at once. */
+export interface SpoolsUnloaded {
+  printerId: string;
+  /** Spoolman's ids of the spools, each once. */
+  spoolIds: string[];
+  cause: SpoolChangeCause;
+  at: Date;
+}
+
 /** What the farm's Spoolman is after a change: `configured` is false once it was removed. */
 export interface SpoolmanChange {
   configured: boolean;
@@ -506,6 +521,7 @@ export function createFarmHooks(): FarmHooks {
     powerChanged: new AsyncParallelHook(['change']),
     powerFreed: new AsyncParallelHook(['change']),
     spoolReplaced: new AsyncParallelHook(['change']),
+    spoolsUnloaded: new AsyncParallelHook(['change']),
     presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),
     pauseChange: new AsyncSeriesBailHook(['context']),

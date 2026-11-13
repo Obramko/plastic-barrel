@@ -43,7 +43,8 @@ export interface SimSpoolmanRequest {
 /**
  * A Spoolman server for tests and development: `GET /api/v1/info`, `/api/v1/filament` and
  * `/api/v1/spool` (archived spools only with `allow_archived=true`), answered from the lists it was
- * given, and `PATCH /api/v1/filament/{id}` for the density. It records every request and every
+ * given, `/api/v1/spool/{id}`, `PATCH /api/v1/filament/{id}` for the density and
+ * `PATCH /api/v1/spool/{id}` for the archive mark. It records every request and every
  * body, can be taken down (503) and can answer every request with a redirect.
  */
 export class SimSpoolmanServer {
@@ -164,9 +165,21 @@ export class SimSpoolmanServer {
     return undefined;
   }
 
-  /** Applies `PATCH path` with a JSON body; the changed filament, or undefined for an unknown one. */
+  /**
+   * Applies `PATCH path` with a JSON body; the changed filament or spool, or undefined for an
+   * unknown one.
+   */
   patch(path: string, body: unknown): unknown {
-    const one = /^\/api\/v1\/filament\/(\d+)$/.exec(path.split('?')[0] ?? path);
+    const bare = path.split('?')[0] ?? path;
+    const spoolId = /^\/api\/v1\/spool\/(\d+)$/.exec(bare);
+    if (spoolId !== null) {
+      const spool = this.spools.get(Number(spoolId[1]));
+      if (spool === undefined) return undefined;
+      const archived = (body as { archived?: unknown } | null)?.archived;
+      if (typeof archived === 'boolean') spool.archived = archived;
+      return this.spool(spool);
+    }
+    const one = /^\/api\/v1\/filament\/(\d+)$/.exec(bare);
     const filament = one === null ? undefined : this.filaments.get(Number(one[1]));
     if (filament === undefined) return undefined;
     const density = (body as { density?: unknown } | null)?.density;
