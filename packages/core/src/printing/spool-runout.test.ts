@@ -120,7 +120,7 @@ describe('medianConsumption', () => {
 
 describe('runoutWindow', () => {
   const curve = consumptionOf(steady(10_060), null) as Consumption;
-  const width = { share: 0.1, minMm: 0 };
+  const width = { share: 0.1, minMm: 0, fullMm: 4000 };
 
   it('is null when the spool lasts the whole plate, even at the low end', () => {
     expect(
@@ -146,7 +146,7 @@ describe('runoutWindow', () => {
       usedMm: 9000,
       elapsedS: 4470,
       spoolMm: 1050,
-      width,
+      width: { share: 0.1, minMm: 0, fullMm: 1050 },
     });
     expect(window?.untilEnd).toBe(true);
     // The low end, 945 mm on, comes 472.5 s later; the plate ends at 5000 s.
@@ -160,7 +160,7 @@ describe('runoutWindow', () => {
       usedMm: 2060,
       elapsedS: 1000,
       spoolMm: 4400,
-      width: { share: 0, minMm: 0 },
+      width: { share: 0, minMm: 0, fullMm: 0 },
       extrudeFactor: 1.1,
     });
     // 4400 mm of real filament is 4000 mm of the file's at 110 %.
@@ -182,9 +182,32 @@ describe('runoutWindow', () => {
       usedMm: 0,
       elapsedS: 300,
       spoolMm: 500,
-      width: { share: 0, minMm: 0 },
+      width: { share: 0, minMm: 0, fullMm: 0 },
     });
     expect(window).toEqual({ fromS: 800, toS: 800, untilEnd: false });
+  });
+
+  it('sizes the period by the whole spool, so a spool near its end keeps a wide period', () => {
+    // A spool of 40 000 mm with 1000 mm left by Spoolman, ±10 % of the whole: from now to 5000 mm on.
+    const window = runoutWindow({
+      consumption: curve,
+      usedMm: 2060,
+      elapsedS: 1000,
+      spoolMm: 1000,
+      width: { share: 0.1, minMm: 0, fullMm: 40_000 },
+    });
+    expect(window).toEqual({ fromS: 0, toS: 2500, untilEnd: false });
+  });
+
+  it('still gives a period when Spoolman says the spool is empty', () => {
+    const window = runoutWindow({
+      consumption: curve,
+      usedMm: 2060,
+      elapsedS: 1000,
+      spoolMm: 0,
+      width: { share: 0.05, minMm: 0, fullMm: 40_000 },
+    });
+    expect(window).toEqual({ fromS: 0, toS: 1000, untilEnd: false });
   });
 
   it('takes the stated minimum width when the share gives less', () => {
@@ -193,7 +216,7 @@ describe('runoutWindow', () => {
       usedMm: 2060,
       elapsedS: 1000,
       spoolMm: 4000,
-      width: { share: 0.01, minMm: 1000 },
+      width: { share: 0.01, minMm: 1000, fullMm: 4000 },
     });
     expect(window).toEqual({ fromS: 1500, toS: 2500, untilEnd: false });
   });
@@ -212,37 +235,57 @@ describe('slicerConsumption', () => {
 });
 
 describe('runoutWidth', () => {
-  const check = (filamentId: string | null, material: string, ratio: number): RunoutCheck => ({
+  /** A runout `missMm` past (or short of) what Spoolman's length left foretold, on a 100 000 mm spool. */
+  const check = (filamentId: string | null, material: string, missMm: number): RunoutCheck => ({
     filamentId,
     material,
     fromMm: 1000,
     leftMm: 10_000,
-    runoutMm: 1000 + 10_000 * ratio,
+    fullMm: 100_000,
+    runoutMm: 1000 + 10_000 + missMm,
   });
 
-  it('falls back to the default with fewer than three runouts of the kind', () => {
-    expect(runoutWidth([check('7', 'PLA', 1.2)], { filamentId: '7', material: 'PLA' })).toEqual({
-      share: 0.1,
+  it('falls back to the default share of the whole spool with fewer than three runouts', () => {
+    expect(runoutWidth([check('7', 'PLA', 4000)], { filamentId: '7', material: 'PLA' })).toEqual({
+      share: 0.05,
       basis: 'default',
       checks: 0,
     });
   });
 
-  it('takes the largest miss of the same filament', () => {
-    const checks = [check('7', 'PLA', 1.05), check('7', 'PLA', 0.92), check('7', 'PLA', 1.01)];
+  it('takes the largest miss of the same filament as a share of the whole spool', () => {
+    const checks = [check('7', 'PLA', 4000), check('7', 'PLA', -2000), check('7', 'PLA', 500)];
     expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' })).toEqual({
-      share: expect.closeTo(0.08, 6),
+      share: expect.closeTo(0.04, 6),
       basis: 'filament',
       checks: 3,
     });
   });
 
+  it('counts a spool Spoolman called empty that ran on', () => {
+    const empty: RunoutCheck = { ...check('7', 'PLA', 0), leftMm: 0, runoutMm: 1000 + 3200 };
+    const checks = [empty, check('7', 'PLA', 100), check('7', 'PLA', 200)];
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' }).share).toBeCloseTo(0.032, 6);
+  });
+
   it('takes the material when the filament has too few', () => {
-    const checks = [check('7', 'PLA', 1.01), check('8', 'pla', 1.02), check('9', 'PLA', 0.99)];
+    const checks = [check('7', 'PLA', 100), check('8', 'pla', 200), check('9', 'PLA', -100)];
     expect(runoutWidth(checks, { filamentId: '5', material: 'PLA' })).toEqual({
-      share: 0.03,
+      share: 0.01,
       basis: 'material',
       checks: 3,
     });
+  });
+
+  it('reads an older check without the whole spool against its length left', () => {
+    const older: RunoutCheck = {
+      filamentId: '7',
+      material: 'PLA',
+      fromMm: 1000,
+      leftMm: 10_000,
+      runoutMm: 1000 + 10_500,
+    };
+    const checks = [older, older, older];
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' }).share).toBeCloseTo(0.05, 6);
   });
 });

@@ -118,7 +118,14 @@ describe('FilamentCurveRepository', () => {
 
     await curves.setCheck(run.id, { ...check, runoutMm: 32_000 });
     expect(await curves.runoutChecks()).toEqual([
-      { filamentId: '7', material: 'PLA', fromMm: 1200, leftMm: 30_000, runoutMm: 32_000 },
+      {
+        filamentId: '7',
+        material: 'PLA',
+        fromMm: 1200,
+        leftMm: 30_000,
+        fullMm: null,
+        runoutMm: 32_000,
+      },
     ]);
   });
 });

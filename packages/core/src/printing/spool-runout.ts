@@ -189,10 +189,15 @@ export function spoolLengthMm(grams: number, densityGcm3: number, diameterMm: nu
   return Math.max(0, grams) / ((densityGcm3 / 1000) * area);
 }
 
-/** How wide the runout period is: a share of the spool's length left, and at least `minMm`. */
+/**
+ * How wide the runout period is: a share of the whole spool's length (`fullMm`), and at least
+ * `minMm`. Spoolman's error is over the whole spool, a few per cent of what it was sold as, so near
+ * its end it can be all of what Spoolman says is left.
+ */
 export interface RunoutSpread {
   share: number;
   minMm: number;
+  fullMm: number;
 }
 
 /**
@@ -218,7 +223,7 @@ export function runoutWindow(input: {
     input.extrudeFactor !== undefined && input.extrudeFactor !== null && input.extrudeFactor > 0
       ? input.extrudeFactor
       : 1;
-  const half = Math.max(width.share * spoolMm, width.minMm);
+  const half = Math.max(width.share * width.fullMm, width.minMm);
   const lowMm = usedMm + Math.max(0, spoolMm - half) / factor;
   const highMm = usedMm + (spoolMm + half) / factor;
   const lowAt = firstTimeAt(consumption, lowMm);
@@ -234,14 +239,16 @@ export function runoutWindow(input: {
 
 /**
  * A past prediction checked by a runout: the extrusion of the tool when the run first estimated,
- * the spool's length left then (millimetres of the file's filament) and the extrusion at which the
- * filament sensor paused the print.
+ * the spool's length left then (millimetres of the file's filament), the whole spool's length, and
+ * the extrusion at which the filament sensor paused the print. Checks kept before the whole spool was
+ * recorded lack `fullMm`.
  */
 export interface RunoutCheck {
   filamentId: string | null;
   material: string;
   fromMm: number;
   leftMm: number;
+  fullMm?: number | null;
   runoutMm: number;
 }
 
@@ -249,12 +256,15 @@ export interface RunoutCheck {
 export const RUNOUT_MIN_CHECKS = 3;
 /** How many of the latest runouts of a kind the width looks at. */
 const RUNOUT_CHECKS_USED = 10;
-/** The width without enough history: 10 % of the length left either way. */
-export const RUNOUT_DEFAULT_SHARE = 0.1;
-/** The narrowest width history may give. */
-const RUNOUT_MIN_SHARE = 0.03;
+/**
+ * The width without enough history: 5 % of the whole spool either way. Two 3 kg spools that ran on
+ * past Spoolman's zero did so by 3 and 4 % of the spool.
+ */
+export const RUNOUT_DEFAULT_SHARE = 0.05;
+/** The narrowest width history may give, as a share of the whole spool. */
+const RUNOUT_MIN_SHARE = 0.01;
 /** The widest. */
-const RUNOUT_MAX_SHARE = 0.5;
+const RUNOUT_MAX_SHARE = 0.25;
 /**
  * The period is at least this many grams of filament either way: Spoolman counts whole grams, and a
  * spool's own weight is rarely known closer.
@@ -263,8 +273,9 @@ export const RUNOUT_MIN_WIDTH_G = 10;
 
 /**
  * How wide to make the period for a spool: the largest miss among the latest runouts of the same
- * filament, else of the same material, at least 3 % and at most 50 % of the length left; 10 % with
- * fewer than three runouts of either. `checks` come newest first.
+ * filament, else of the same material, as a share of the whole spool (the length left for an older
+ * check without it), at least 1 % and at most 25 %; 5 % with fewer than three runouts of either.
+ * `checks` come newest first.
  */
 export function runoutWidth(
   checks: readonly RunoutCheck[],
@@ -282,11 +293,16 @@ export function runoutWidth(
     },
   ];
   for (const { basis, of } of kinds) {
-    const used = of.filter((c) => c.leftMm > 0).slice(0, RUNOUT_CHECKS_USED);
+    const used = of.filter((c) => baseOf(c) > 0).slice(0, RUNOUT_CHECKS_USED);
     if (used.length < RUNOUT_MIN_CHECKS) continue;
-    const misses = used.map((c) => Math.abs((c.runoutMm - c.fromMm) / c.leftMm - 1));
+    const misses = used.map((c) => Math.abs(c.runoutMm - c.fromMm - c.leftMm) / baseOf(c));
     const share = Math.min(RUNOUT_MAX_SHARE, Math.max(RUNOUT_MIN_SHARE, ...misses));
     return { share, basis, checks: used.length };
   }
   return { share: RUNOUT_DEFAULT_SHARE, basis: 'default', checks: 0 };
+}
+
+/** What a check's miss is a share of: the whole spool, or the length left for an older check. */
+function baseOf(check: RunoutCheck): number {
+  return check.fullMm ?? check.leftMm;
 }

@@ -726,13 +726,18 @@ runs out during a print and shows it as a period, not a minute.
   farm tile and the printer page show the spool of the tool printing now, the only one the printer
   reports live; the start dialog shows each tool. A plate that changes filament at pauses or through a
   unit gets no estimate.
-- The period is the runout of L less and L more a width: the largest miss among the latest ten runouts
-  of the same filament, else of the same material, at least 3 % and at most 50 % of L; 10 % with fewer
-  than three such runouts. It is at least 10 g of filament either way, as Spoolman counts in whole
-  grams and a spool's own weight is rarely known closer. A miss is measured on each run: when it can
-  first estimate, it keeps the tool's extrusion, the length left and the spool
+- The period is the runout of L less and L more a width, a share of the whole spool: the spool's
+  length when new as far as Spoolman knows (its weight used plus left; Spoolman stops the weight left
+  at zero, so a spool that ran on counts what it gave). Spoolman's error lies over the whole spool, a
+  few per cent of what it was sold as, so near its end it can be all of L: on 13 November 2026 two
+  3 kg spools printed on for 3 and 4 % of the spool after Spoolman said they were empty. The share
+  is the largest miss among the latest ten runouts of the same filament, else of the same material,
+  at least 1 % and at most 25 %; 5 % with fewer than three such runouts. It is at least 10 g of
+  filament either way, as Spoolman counts in whole grams. A miss is measured on each run: when it can
+  first estimate, it keeps the tool's extrusion, the length left, the whole spool and the spool
   (`print_runs.runout_check`); when a runout pauses the print with that spool, it keeps the extrusion
-  then. The miss is the extrusion the spool really gave over the length predicted, less one.
+  then. The miss is the length the spool really gave less the length predicted, over the whole spool
+  (over the length left for a check kept before the whole spool was).
 - The farm tile shows the period beside the plate's name under the print's progress and end, as "spool
   20:50–21:20" in the warning tone, or "spool from 20:50" when its end reaches the print's end. The
   printer page says it in a sentence under the end. Nothing is shown when the spool lasts. The period

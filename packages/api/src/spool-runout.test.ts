@@ -128,14 +128,16 @@ describe('SpoolRunouts', () => {
 
     await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
     expect(points.get('run-1')).toEqual([{ s: 600, mm: 1000, tool: null }]);
-    // 100 g over an hour is 9.31 mm/s; 20 g left ±10 g (the minimum width) run out 360 to 1080 s on.
+    // 100 g over an hour is 9.31 mm/s. 20 g are left of a 1000 g spool, ±5 % of the whole (50 g):
+    // the spool may run out from now until 70 g on, 2520 s.
     const note = notes.at(-1);
     expect(note?.atPrintS).toBe(600);
-    expect(note?.fromS).toBeCloseTo(360, 0);
-    expect(note?.toS).toBeCloseTo(1080, 0);
+    expect(note?.fromS).toBe(0);
+    expect(note?.toS).toBeCloseTo(2520, -1);
     expect(note?.untilEnd).toBe(false);
     expect(checks.get('run-1')).toMatchObject({ spoolId: '57', fromMm: 1000, runoutMm: null });
     expect(checks.get('run-1')?.leftMm).toBeCloseTo(6705.8, 0);
+    expect(checks.get('run-1')?.fullMm).toBeCloseTo(335_283.6, 0);
 
     await show(
       view(
@@ -161,12 +163,12 @@ describe('SpoolRunouts', () => {
       printAt,
       extrudeFactor: 1,
     });
-    // From 0 mm: 20 g ±10 g run out 360 to 1080 s after the print begins.
+    // From 0 mm: 20 g left of a 1000 g spool, ±5 % of the whole (50 g): from the print's start to 2520 s.
     expect(out).toEqual([
       {
         slot: 0,
-        from: new Date(printAt.getTime() + 360_000),
-        to: new Date(printAt.getTime() + 1_080_000),
+        from: new Date(printAt.getTime()),
+        to: new Date(printAt.getTime() + 2_520_000),
         untilEnd: false,
       },
     ]);

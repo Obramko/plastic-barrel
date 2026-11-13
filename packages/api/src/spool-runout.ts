@@ -278,6 +278,7 @@ export class SpoolRunouts {
         tool,
         fromMm: round1(usedMm),
         leftMm: round1(spool.mm / (factor > 0 ? factor : 1)),
+        fullMm: round1(spool.fullMm / (factor > 0 ? factor : 1)),
         runoutMm: null,
       };
       await this.#deps.curves.setCheck(runId, followed.check);
@@ -287,7 +288,11 @@ export class SpoolRunouts {
       usedMm,
       elapsedS,
       spoolMm: spool.mm,
-      width: { share: runoutWidth(followed.checks, view.spool).share, minMm: spool.minWidthMm },
+      width: {
+        share: runoutWidth(followed.checks, view.spool).share,
+        minMm: spool.minWidthMm,
+        fullMm: spool.fullMm,
+      },
       extrudeFactor: job.extrudeFactor ?? null,
     });
     if (window === null) return null;
@@ -308,11 +313,15 @@ export class SpoolRunouts {
     const density = filament?.density ?? null;
     if (density === null || density <= 0) return null;
     const diameter = filament?.diameterMm ?? DEFAULT_DIAMETER_MM;
-    const remainingG =
-      spools?.find((candidate) => candidate.id === spool.id)?.remainingG ?? spool.remainingG;
+    const stock = spools?.find((candidate) => candidate.id === spool.id);
+    const remainingG = stock?.remainingG ?? spool.remainingG;
     if (remainingG === null) return null;
+    // Spoolman stops the weight left at zero, so used plus left is the whole spool, or what it has
+    // given so far when it ran on past its zero.
+    const fullG = stock === undefined ? remainingG : remainingG + stock.usedG;
     return {
       mm: spoolLengthMm(remainingG, density, diameter),
+      fullMm: spoolLengthMm(fullG, density, diameter),
       minWidthMm: spoolLengthMm(RUNOUT_MIN_WIDTH_G, density, diameter),
       perGramMm: spoolLengthMm(1, density, diameter),
     };
@@ -351,7 +360,11 @@ export class SpoolRunouts {
         usedMm: 0,
         elapsedS: 0,
         spoolMm: length.mm,
-        width: { share: runoutWidth(checks, spool).share, minMm: length.minWidthMm },
+        width: {
+          share: runoutWidth(checks, spool).share,
+          minMm: length.minWidthMm,
+          fullMm: length.fullMm,
+        },
         extrudeFactor: input.extrudeFactor,
       });
       if (window === null) continue;
@@ -368,6 +381,8 @@ export class SpoolRunouts {
 
 interface SpoolLength {
   mm: number;
+  /** The whole spool's length: what it had when new, as far as Spoolman knows. */
+  fullMm: number;
   /** The narrowest half-width of the period, `RUNOUT_MIN_WIDTH_G` of this filament. */
   minWidthMm: number;
   perGramMm: number;

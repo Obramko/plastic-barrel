@@ -16,6 +16,8 @@ export interface StoredRunoutCheck {
   tool: number | null;
   fromMm: number;
   leftMm: number;
+  /** The whole spool's length (what it had when new, as far as Spoolman knows); absent on older checks. */
+  fullMm?: number | null;
   /** The tool's extrusion when a runout paused the print with that spool; null while none did. */
   runoutMm: number | null;
 }
@@ -118,8 +120,8 @@ export class FilamentCurveRepository {
     return rows.flatMap((row) => {
       const check = checkOf(row.runout_check);
       if (check === null || check.runoutMm === null) return [];
-      const { filamentId, material, fromMm, leftMm, runoutMm } = check;
-      return [{ filamentId, material, fromMm, leftMm, runoutMm }];
+      const { filamentId, material, fromMm, leftMm, fullMm, runoutMm } = check;
+      return [{ filamentId, material, fromMm, leftMm, fullMm: fullMm ?? null, runoutMm }];
     });
   }
 }
