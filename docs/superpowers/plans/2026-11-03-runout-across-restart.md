@@ -284,3 +284,27 @@ The owner confirmed every **[default]** in this file on 2026-11-03.
 
 The pull request adds its own rulings here, each with a link to the owner's comment when it records a
 decision.
+
+### Built on 14 November 2026 (issue #96)
+
+Built against `main` at `a922985` (rebased later), where the pause notification work had already added `CurrentPause`
+with `paused_at` and `pause_cause` on `printers` and kept a known cause for the rest of the pause. A
+farm test confirmed the bug still happened there: after a restart `view.pauseCause` was `runout`, but
+`view.snapshot.job.pauseCause`, which the web tile and the "Load filament" group read, was null. The
+build departs from the tasks above because that storage already existed; the owner was asleep, so these
+are the building session's decisions, listed in the pull request:
+
+- No `rememberedPause` and no `remembered_pause` column. `CurrentPause` gets `filename` and
+  `printDurationS`, stored in `printers.pause_filename` and `printers.pause_print_duration_s`
+  (migration `0092-pause-file-and-print-time`), so one place keeps the cause.
+- `withPauseCause(snapshot, pause)` in `pause.ts` fills the cause from the current pause; `#onSnapshot`
+  keeps the filled-in snapshot as `entry.snapshot`, and `observeSnapshot` still hears the adapter's.
+- A paused job on another file or at a print time more than a second away stays one pause, as {4.8.7}
+  counts it (its start, notification and log entry stay), but takes the snapshot's cause, null when the
+  readings show none.
+- A pause stored before the file and print time were kept, or a snapshot without them, cannot be told
+  apart and counts as the same pause, as before; such a pause learns the file and print time from its
+  next paused snapshot.
+- The tests live in `pause.test.ts` and `farm.test.ts` rather than `printer.test.ts`, next to the
+  existing pause tests; the five test literals of other packages needed no change.
+

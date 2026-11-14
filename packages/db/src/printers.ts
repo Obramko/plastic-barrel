@@ -159,7 +159,12 @@ function toRecord(row: PrinterRow): PrinterRecord {
     pause:
       row.paused_at === null
         ? null
-        : { since: row.paused_at, cause: row.pause_cause as PauseCause | null },
+        : {
+            since: row.paused_at,
+            cause: row.pause_cause as PauseCause | null,
+            filename: row.pause_filename,
+            printDurationS: row.pause_print_duration_s,
+          },
     hiddenTemperatureSeries: row.hidden_temperature_series,
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
@@ -684,6 +689,8 @@ export class PrinterRepository {
         finished_at: runtime.finishedAt,
         paused_at: runtime.pause?.since ?? null,
         pause_cause: runtime.pause?.cause ?? null,
+        pause_filename: runtime.pause?.filename ?? null,
+        pause_print_duration_s: runtime.pause?.printDurationS ?? null,
       })
       .where('id', '=', id)
       .execute();

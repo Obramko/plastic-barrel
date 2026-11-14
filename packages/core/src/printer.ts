@@ -210,6 +210,12 @@ export interface CurrentPause {
   since: Date;
   /** Why, when the readings showed it while the pause lasted; null when unknown. */
   cause: PauseCause | null;
+  /**
+   * The paused job's file and its print time, which stands still while the job is paused. A restart
+   * tells the same pause by them (spec 4.10.7); null when the readings did not give them.
+   */
+  filename: string | null;
+  printDurationS: number | null;
 }
 
 /** The farm-side state of a printer that survives restarts (spec 4.1). */

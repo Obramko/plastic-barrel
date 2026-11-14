@@ -69,7 +69,7 @@ import {
   settlePrinter,
 } from './notification-closing.ts';
 import { type OnMyWay, type OnMyWayEnd, onMyWayActive, remindsAgain } from './on-my-way.ts';
-import { stepPause } from './pause.ts';
+import { stepPause, withPauseCause } from './pause.ts';
 import {
   applySnapshot,
   type CurrentPause,
@@ -609,7 +609,9 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.lastKlippy === b.lastKlippy &&
     a.finishedAt?.getTime() === b.finishedAt?.getTime() &&
     a.pause?.since.getTime() === b.pause?.since.getTime() &&
-    a.pause?.cause === b.pause?.cause
+    a.pause?.cause === b.pause?.cause &&
+    a.pause?.filename === b.pause?.filename &&
+    a.pause?.printDurationS === b.pause?.printDurationS
   );
 }
 
@@ -2211,7 +2213,8 @@ export class FarmRuntime {
     }
     const pause = stepPause(previous, next, snapshot, now);
     next = pause.runtime;
-    entry.snapshot = snapshot;
+    // The view and later folds see the kept cause; `observeSnapshot` heard the printer's own words.
+    entry.snapshot = withPauseCause(snapshot, next.pause);
     entry.runtime = next;
     // Readings only mean something while Klipper runs; otherwise they are what Moonraker cached.
     if (snapshot.connection === 'online' && snapshot.klippy === 'ready') {

@@ -33,7 +33,7 @@ import { emptyHostInfo, type HostInfo, type PrinterFile, PrinterFileError } from
 import type { Location } from './location.ts';
 import { CLOSING_KINDS, type CloseReason } from './notification-closing.ts';
 import type { OnMyWay, OnMyWayEnd } from './on-my-way.ts';
-import type { JobState, PauseCause, PrinterSnapshot } from './printer.ts';
+import type { CurrentPause, JobState, PauseCause, PrinterSnapshot } from './printer.ts';
 import type { ClearOutcome } from './printing/outcome.ts';
 import type { ServiceAction } from './printing/service-files.ts';
 import type { SpoolmanDirectory, SpoolmanStockSpool } from './production/spoolman.ts';
@@ -1119,7 +1119,10 @@ describe('FarmRuntime', () => {
     it('keeps why a job paused across a restart', async () => {
       const since = new Date('2026-10-26T03:00:00Z');
       const { farm } = await setup([
-        printer('a', { ...awaitingCheck, pause: { since, cause: 'runout' } }),
+        printer('a', {
+          ...awaitingCheck,
+          pause: { since, cause: 'runout', filename: null, printDurationS: null },
+        }),
       ]);
       expect(farm.pauseCause('a')).toBe('runout');
       expect(farm.pauseCause('nobody')).toBeNull();
@@ -1197,13 +1200,86 @@ describe('FarmRuntime', () => {
           everConnected: true,
           lastJobState: 'paused',
           lastKlippy: 'ready',
-          pause: { since, cause: 'runout' },
+          pause: { since, cause: 'runout', filename: null, printDurationS: null },
         }),
       ]);
       fakeAdapter(adapters, 'a').push(paused());
       await farm.whenIdle();
       expect(store.notifications).toEqual([]);
       expect(farm.view('a')?.waitingSince).toEqual(since);
+    });
+
+    describe('across a restart', () => {
+      const since = new Date('2026-10-26T00:40:00Z');
+      /** Mittens paused on the wand handle at a given print time; her PAUSE macro hides the cause. */
+      function pausedAt(printDurationS: number, cause: PauseCause | null = null): PrinterSnapshot {
+        const snapshot = paused(cause);
+        return {
+          ...snapshot,
+          job: { ...snapshot.job, filename: 'cat-wand-handle.gcode', printDurationS },
+        };
+      }
+      const storedPause = (pause: Partial<CurrentPause> = {}): Partial<StoredPrinter> => ({
+        everConnected: true,
+        lastJobState: 'paused',
+        lastJobFile: 'cat-wand-handle.gcode',
+        lastKlippy: 'ready',
+        pause: {
+          since,
+          cause: 'runout',
+          filename: 'cat-wand-handle.gcode',
+          printDurationS: 5400,
+          ...pause,
+        },
+      });
+
+      it('keeps a runout pause across a restart while the same pause lasts', async () => {
+        const { adapters, farm } = await setup([printer('a', storedPause())]);
+        fakeAdapter(adapters, 'a').push(pausedAt(5400));
+        await farm.whenIdle();
+        expect(farm.view('a')?.snapshot.job.pauseCause).toBe('runout');
+        expect(farm.view('a')?.pauseCause).toBe('runout');
+      });
+
+      it('shows a plain pause after a restart when the print ran on meanwhile', async () => {
+        const { store, adapters, farm } = await setup([printer('a', storedPause())]);
+        fakeAdapter(adapters, 'a').push(pausedAt(5460));
+        await farm.whenIdle();
+        expect(farm.view('a')?.snapshot.job.pauseCause).toBeNull();
+        expect(farm.view('a')?.pauseCause).toBeNull();
+        // Still one pause for the wait and the log (spec 4.8.7), only its cause is gone.
+        expect(store.saved.get('a')?.pause).toEqual({
+          since,
+          cause: null,
+          filename: 'cat-wand-handle.gcode',
+          printDurationS: 5460,
+        });
+        expect(farm.view('a')?.waitingSince).toEqual(since);
+        expect(store.notifications).toEqual([]);
+        expect(store.events).toEqual([]);
+      });
+
+      it("shows the printer's own cause over the kept one", async () => {
+        const { adapters, farm } = await setup([printer('a', storedPause())]);
+        fakeAdapter(adapters, 'a').push(pausedAt(5400, 'jam'));
+        await farm.whenIdle();
+        expect(farm.view('a')?.snapshot.job.pauseCause).toBe('jam');
+      });
+
+      it('keeps the cause while Klipper starts and forgets it when the print resumes', async () => {
+        const { store, adapters, farm } = await setup([printer('a', storedPause())]);
+        const adapter = fakeAdapter(adapters, 'a');
+        adapter.push({ ...pausedAt(5400), klippy: 'startup' });
+        await farm.whenIdle();
+        expect(farm.view('a')?.snapshot.job.pauseCause).toBe('runout');
+        adapter.push(pausedAt(5400));
+        await farm.whenIdle();
+        expect(farm.view('a')?.snapshot.job.pauseCause).toBe('runout');
+        adapter.push(online('printing'));
+        await farm.whenIdle();
+        expect(farm.view('a')?.snapshot.job.pauseCause).toBeNull();
+        expect(store.saved.get('a')?.pause).toBeNull();
+      });
     });
 
     it('waits since the pause after a restart also on a printer that needs a check', async () => {
@@ -1213,7 +1289,7 @@ describe('FarmRuntime', () => {
           ...awaitingCheck,
           lastJobState: 'paused',
           lastKlippy: 'ready',
-          pause: { since, cause: 'runout' },
+          pause: { since, cause: 'runout', filename: null, printDurationS: null },
         }),
       ]);
       expect(farm.view('a')?.waitingSince).toEqual(since);

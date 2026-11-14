@@ -151,10 +151,12 @@ describe('PrinterRepository', () => {
       finishedAt: null,
     } as const;
     expect((await printers.get(created.id))?.pause).toBeNull();
+    const at = { filename: 'cat-wand-handle.gcode', printDurationS: 5400.25 } as const;
+    const unknown = { filename: null, printDurationS: null } as const;
     for (const pause of [
-      { since, cause: 'runout' },
-      { since, cause: 'jam' },
-      { since, cause: null },
+      { since, cause: 'runout', ...at },
+      { since, cause: 'jam', ...unknown },
+      { since, cause: null, ...at },
       null,
     ] as const) {
       await printers.updateRuntime(created.id, { ...runtime, pause });
@@ -162,7 +164,7 @@ describe('PrinterRepository', () => {
     }
   });
 
-  it('refuses a pause cause without a time', async () => {
+  it('refuses a pause cause, file or print time without a time', async () => {
     const created = await printers.create({
       name: 'Paused Socks',
       adapter: 'moonraker',
@@ -172,6 +174,11 @@ describe('PrinterRepository', () => {
     await expect(
       sql`update printers set pause_cause = 'runout' where id = ${created.id}`.execute(test.db),
     ).rejects.toThrow(/printers_pause_cause_needs_time/);
+    await expect(
+      sql`update printers set pause_filename = 'cat-wand-handle.gcode' where id = ${created.id}`.execute(
+        test.db,
+      ),
+    ).rejects.toThrow(/printers_pause_place_needs_time/);
   });
 
   it('persists the runtime state', async () => {

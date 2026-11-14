@@ -26,6 +26,8 @@ export interface PrintersTable {
   finished_at: Date | null;
   paused_at: Date | null;
   pause_cause: string | null;
+  pause_filename: string | null;
+  pause_print_duration_s: number | null;
   profile_id: string | null;
   image_id: string | null;
   power_source_id: string | null;

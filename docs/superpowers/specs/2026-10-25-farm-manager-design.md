@@ -1094,8 +1094,11 @@ cancel, so the live state shows standby instead of cancelled.
 {4.10.7} Some firmwares disable filament sensors outside prints, so filament presence on an idle printer may
 be unknown. Klipper reports no reason for a pause, so the adapter remembers a sensor that saw the
 filament end while it was switched on and reports the pause as a runout (4.5.10). The core stores that
-cause with the printer's state, together with the job's file and print time, so a restart of the manager
-does not lose it. One firmware calls
+cause with the printer's pause (4.8.7), together with the job's file and print time, and after a restart
+of the manager fills it into the printer's snapshot while the same pause lasts: the same file, its print
+time within a second. A print time that moved means the print ran on and paused again while nobody
+watched; that pause shows no cause unless the readings give one. The printer's own cause always wins.
+One firmware calls
 `M600` from its sensor; the adapter treats that as a runout pause.
 
 {4.10.8} Printers behind a proxy such as Cloudflare may reject default HTTP client user agents. The adapter

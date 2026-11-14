@@ -583,6 +583,8 @@ erDiagram
     timestamptz paused_at
     text pause_cause
     text last_job_file
+    text pause_filename
+    double_precision pause_print_duration_s
   }
   products {
     uuid id PK
@@ -2039,6 +2041,8 @@ A printer the farm manages, reached through one adapter.
 | `paused_at` | `timestamp with time zone` | yes |  | When the manager saw the printer's current pause begin, so the wait counts from it after a restart (spec 4.8.7); null while the job is not paused, and for a pause that began before it was recorded. |
 | `pause_cause` | `text` | yes |  | Why the current pause happened, as the readings showed it while it lasted: `runout` or `jam`; null when unknown or not paused. |
 | `last_job_file` | `text` | yes |  | The file of the job the manager last saw while Klipper was ready; null when it saw none. After an unclean shutdown a printer still printing or paused this file is adopted without a check (spec 4.7.4). |
+| `pause_filename` | `text` | yes |  | The file of the paused job when the manager saw its current pause, so a restart tells the same pause from one the print made after it ran on (spec 4.10.7); null while the job is not paused or the readings did not give it. |
+| `pause_print_duration_s` | `double precision` | yes |  | The paused job's print time in seconds when the manager saw its current pause; the print time stands still while a job is paused, so a print time that moved means another pause (spec 4.10.7). Null while the job is not paused or the readings did not give it. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
@@ -2052,6 +2056,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK (((needs_check_reason IS NULL) OR (needs_check_reason = ANY (ARRAY['first_connection'::text, 'klipper_error'::text, 'emergency_stop'::text, 'print_failed'::text, 'print_cancelled'::text, 'left_out_of_service'::text, 'unclean_shutdown'::text, 'restart'::text, 'reconnected'::text, 'preheat_timeout'::text, 'homing_failed'::text]))))`
 - Check: `CHECK ((pause_cause = ANY (ARRAY['runout'::text, 'jam'::text])))`
 - Check: `CHECK (((pause_cause IS NULL) OR (paused_at IS NOT NULL)))`
+- Check: `CHECK ((((pause_filename IS NULL) AND (pause_print_duration_s IS NULL)) OR (paused_at IS NOT NULL)))`
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
