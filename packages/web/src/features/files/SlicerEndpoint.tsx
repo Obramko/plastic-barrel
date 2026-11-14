@@ -64,7 +64,7 @@ function AddressDialog({
       onOpenChange={(open) => !open && onClose()}
     >
       <p className="m-0 max-w-prose">
-        {t`In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for ${profileName} then land in Files that need attention.`}
+        {t`In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for ${profileName} then land in Files that need attention.`}
       </p>
       {shown !== null && <CopyField label={t`Address`} value={addressOf(shown.endpoint)} />}
       {shown?.key != null ? (

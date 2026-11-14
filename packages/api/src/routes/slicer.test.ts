@@ -315,7 +315,7 @@ describe('the slicer endpoint', () => {
     expect(plate.versions[0].sentByName).toBe('ginger');
   });
 
-  it('the endpoint answers nothing but its two routes', async () => {
+  it('the endpoint answers no other OctoPrint path', async () => {
     for (const url of [
       `/slicer/${segment}/api/job`,
       `/slicer/${segment}/api/files`,
@@ -323,6 +323,213 @@ describe('the slicer endpoint', () => {
     ]) {
       const response = await t.app.inject({ method: 'GET', url, headers: { 'x-api-key': key } });
       expect(response.statusCode, url).toBe(404);
+    }
+  });
+});
+
+/**
+ * What a slicer with host type "Moonraker" sends to upload: a form whose fields come before the file.
+ * OrcaSlicer `src/slic3r/Utils/Moonraker.cpp` (commit 3bfabc98, `Moonraker::upload`) sends `root`,
+ * `plateindex` (only for a `.gcode.3mf`), `print` and then `file`; PrusaSlicer
+ * `src/slic3r-shared/src/Slic3r/Biz/PrintHost/PrintHostMoonraker.cpp` (commit e6c85c50) sends `root`,
+ * `path` when the name has a folder, `print` only when it is "true", and then `file`. Both send the key
+ * in `X-Api-Key`.
+ */
+function moonrakerUpload(
+  segment: string,
+  key: string,
+  bytes: Buffer,
+  fields: Record<string, string>,
+  filename = 'Wand handles x4.gcode',
+) {
+  const boundary = '------------------------curlMoonrakerCat42';
+  const parts = Object.entries(fields).map(
+    ([name, value]) =>
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+  );
+  const body = Buffer.concat([
+    Buffer.from(
+      `${parts.join('')}--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`,
+    ),
+    bytes,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  return t.app.inject({
+    method: 'POST',
+    url: `/slicer/${segment}/server/files/upload`,
+    headers: {
+      'content-type': `multipart/form-data; boundary=${boundary}`,
+      'x-api-key': key,
+      'user-agent': 'OrcaSlicer/2.5.1',
+    },
+    payload: body,
+  });
+}
+
+describe('the slicer endpoint as Moonraker', () => {
+  let segment: string;
+  let key: string;
+
+  const lastFileAt = async () =>
+    (await send('GET', '/api/slicer-endpoints', slicer))
+      .json()
+      .find((e: { segment: string }) => e.segment === segment).lastFileAt;
+  const get = (path: string, apiKey?: string) =>
+    t.app.inject({
+      method: 'GET',
+      url: `/slicer/${segment}/${path}`,
+      headers: apiKey === undefined ? {} : { 'x-api-key': apiKey },
+    });
+
+  beforeAll(async () => {
+    const list = (await send('GET', '/api/slicer-endpoints', slicer)).json();
+    const replaced = (await send('POST', `/api/slicer-endpoints/${list[0].id}/key`, slicer)).json();
+    segment = replaced.endpoint.segment;
+    key = replaced.key;
+  });
+
+  it('answers server/info like Moonraker with a right key and leaves the address untouched', async () => {
+    t.clock.advance(60_000);
+    const before = await lastFileAt();
+    const response = await get('server/info', key);
+    expect(response.statusCode).toBe(200);
+    const { result } = response.json();
+    // OrcaSlicer needs result.klippy_state; PrusaSlicer needs result.moonraker_version as a string.
+    expect(result).toMatchObject({
+      klippy_connected: true,
+      klippy_state: 'ready',
+      moonraker_version: 'v0.11.0',
+      api_version: [1, 5, 0],
+      api_version_string: '1.5.0',
+      components: [],
+      failed_components: [],
+      warnings: [],
+    });
+    expect(await lastFileAt()).toBe(before);
+    for (const wrong of [undefined, '', 'not-the-key']) {
+      const refused = await get('server/info', wrong);
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json().code).toBe('invalid_slicer_key');
+    }
+  });
+
+  it('offers one writable storage root', async () => {
+    const response = await get('server/files/roots', key);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      result: [{ name: 'gcodes', path: '/gcodes', permissions: 'rw' }],
+    });
+    expect((await get('server/files/roots', 'not-the-key')).statusCode).toBe(403);
+  });
+
+  it('an OrcaSlicer upload is stored like an OctoPrint one and answers as Moonraker does', async () => {
+    t.clock.advance(60_000);
+    const bytes = unique('moonraker upload');
+    const response = await moonrakerUpload(segment, key, bytes, { root: 'gcodes', print: 'false' });
+    expect(response.statusCode).toBe(201);
+    // OrcaSlicer reads these at the top level, without Moonraker's usual `result` envelope.
+    expect(response.json()).toEqual({
+      item: {
+        path: 'Wand handles x4.gcode',
+        root: 'gcodes',
+        modified: t.clock.now().getTime() / 1000,
+        size: bytes.length,
+        permissions: 'rw',
+      },
+      print_started: false,
+      print_queued: false,
+      action: 'create_file',
+    });
+    const [upload] = (await send('GET', '/api/uploads?state=waiting', admin)).json();
+    expect(upload).toMatchObject({
+      source: 'slicer',
+      sentByName: 'ginger',
+      proposal: { profileId: catTower },
+      printRequested: false,
+    });
+    expect(await lastFileAt()).toBe(t.clock.now().toISOString());
+  });
+
+  it('"Upload and print" answers print_queued, so the slicer sends no start, and starts nothing', async () => {
+    notifications.length = 0;
+    const response = await moonrakerUpload(segment, key, unique('moonraker print'), {
+      root: 'gcodes',
+      print: 'true',
+    });
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ print_started: false, print_queued: true });
+    const waiting = (await send('GET', '/api/uploads?state=waiting', admin)).json();
+    expect(waiting[0]).toMatchObject({ printRequested: true });
+    expect(notifications.map((n) => n.kind)).toEqual(['upload_waiting']);
+  });
+
+  it('takes PrusaSlicer’s form with a folder in path', async () => {
+    const response = await moonrakerUpload(
+      segment,
+      key,
+      unique('prusaslicer moonraker'),
+      { root: 'gcodes', path: 'cat toys', print: 'true' },
+      'Laser mouse shell.gcode',
+    );
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      item: { path: 'Laser mouse shell.gcode', root: 'gcodes' },
+      print_queued: true,
+    });
+  });
+
+  it('printer/print/start answers ok and changes nothing', async () => {
+    const before = await counts();
+    const waiting = (await send('GET', '/api/uploads?state=waiting', admin)).json();
+    const start = (apiKey: string) =>
+      t.app.inject({
+        method: 'POST',
+        url: `/slicer/${segment}/printer/print/start`,
+        headers: { 'content-type': 'application/json', 'x-api-key': apiKey },
+        payload: JSON.stringify({ filename: 'Wand handles x4.gcode' }),
+      });
+    const response = await start(key);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ result: 'ok' });
+    expect((await start('not-the-key')).statusCode).toBe(403);
+    expect(await counts()).toEqual(before);
+    expect((await send('GET', '/api/uploads?state=waiting', admin)).json()).toEqual(waiting);
+  });
+
+  it('a .gcode.3mf from "Use 3MF instead of G-code" answers 415', async () => {
+    const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(64, 0)]);
+    const response = await moonrakerUpload(
+      segment,
+      key,
+      zip,
+      { root: 'gcodes', plateindex: '1', print: 'false' },
+      'Wand handles x4.gcode.3mf',
+    );
+    expect(response.statusCode).toBe(415);
+    expect(response.json().code).toBe('three_mf');
+  });
+
+  it('a wrong key gets 403 on upload and stores nothing', async () => {
+    const before = await counts();
+    const response = await moonrakerUpload(segment, 'not-the-key', unique('moonraker wrong key'), {
+      root: 'gcodes',
+      print: 'false',
+    });
+    expect(response.statusCode).toBe(403);
+    expect(response.json().code).toBe('invalid_slicer_key');
+    expect(await counts()).toEqual(before);
+  });
+
+  it('answers no other part of Moonraker’s API', async () => {
+    for (const path of [
+      'printer/objects/query',
+      'server/files/list',
+      'server/files/gcodes/Wand handles x4.gcode',
+      'websocket',
+      'printer/info',
+    ]) {
+      const response = await get(path, key);
+      expect(response.statusCode, path).toBe(404);
     }
   });
 });

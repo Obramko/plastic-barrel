@@ -6441,8 +6441,8 @@ msgid "In the Print dialog this plate shows under “No product”."
 msgstr "In the Print dialog this plate shows under “No product”."
 
 #: src/features/files/SlicerEndpoint.tsx
-msgid "In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for {profileName} then land in Files that need attention."
-msgstr "In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for {profileName} then land in Files that need attention."
+msgid "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
+msgstr "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "In your time zone."

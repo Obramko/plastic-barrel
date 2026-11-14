@@ -6441,8 +6441,8 @@ msgid "In the Print dialog this plate shows under “No product”."
 msgstr "У діалозі «Друкувати» плита буде в групі «Без виробу»."
 
 #: src/features/files/SlicerEndpoint.tsx
-msgid "In your slicer, add a physical printer with host type OctoPrint and paste these two. Files sliced for {profileName} then land in Files that need attention."
-msgstr "У слайсері додайте фізичний принтер із типом хоста OctoPrint і вставте ці два значення. Файли, нарізані для {profileName}, тоді потраплятимуть у «Файли, що чекають»."
+msgid "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
+msgstr "У слайсері додайте фізичний принтер із типом хоста Moonraker або Octo/Klipper і вставте ці два значення. Файли, нарізані для {profileName}, тоді потраплятимуть у «Файли, що чекають»."
 
 #: src/features/farm/HoldDialog.tsx
 msgid "In your time zone."

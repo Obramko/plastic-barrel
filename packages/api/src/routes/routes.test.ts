@@ -20,10 +20,17 @@ const PUBLIC = new Set([
   'GET /api/settings/language',
 ]);
 
-/** Routes a slicer calls with its endpoint's key instead of a session or a token (M2b spec 2.6). */
+/**
+ * Routes a slicer calls with its endpoint's key instead of a session or a token: the OctoPrint ones
+ * (M2b spec 2.6) and the Moonraker ones (slicer Moonraker API design).
+ */
 const SLICER_KEY = new Set([
   'GET /slicer/:segment/api/version',
   'POST /slicer/:segment/api/files/local',
+  'GET /slicer/:segment/server/info',
+  'GET /slicer/:segment/server/files/roots',
+  'POST /slicer/:segment/server/files/upload',
+  'POST /slicer/:segment/printer/print/start',
 ]);
 
 describe('route table', () => {

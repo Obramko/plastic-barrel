@@ -1,9 +1,9 @@
 # Sending files from a slicer
 
 Each person has their own slicer address for each printer profile. A slicer sends its files there the way
-it sends them to OctoPrint; every file that arrives is taken for that printer profile and recorded as sent
-by the address's owner. This page sets one up for the profile "Cat Tower 0.4" in OrcaSlicer; PrusaSlicer,
-SuperSlicer and Bambu Studio work the same way.
+it sends them to Moonraker or to OctoPrint; every file that arrives is taken for that printer profile and
+recorded as sent by the address's owner. This page sets one up for the profile "Cat Tower 0.4" in
+OrcaSlicer; PrusaSlicer, SuperSlicer and Bambu Studio work the same way.
 
 ## Make the address
 
@@ -28,7 +28,9 @@ The address stops working when your account is deleted or loses `files.upload`.
 
 In OrcaSlicer, open the printer "Cat Tower 0.4" and add a physical printer:
 
-- **Host type**: OctoPrint
+- **Host type**: "Moonraker (Klipper)" or "Octo/Klipper". Both work with the same address and key, so pick
+  either. OrcaSlicer before 2.4.0 has only "Octo/Klipper"; PrusaSlicer calls them "Moonraker" and
+  "OctoPrint".
 - **Hostname, IP or URL**: the address you copied
 - **API key**: the key you copied
 
@@ -38,8 +40,13 @@ The manager finds a file's plate by the file name, without `.gcode` and without 
 look like a new plate. Set the output file name to `{input_filename_base}.gcode` in the slicer's print
 settings, and name the project after the plate.
 
-**Test** should answer that the connection works. The manager answers `GET …/api/version` like OctoPrint
-1.10.0 and checks the key in `X-Api-Key`; a wrong key gets 403.
+**Test** should answer that the connection works. With host type "Moonraker" the slicer asks
+`GET …/server/info`, and the manager answers like Moonraker v0.11.0 with Klipper ready. With
+"Octo/Klipper" it asks `GET …/api/version`, and the manager answers like OctoPrint 1.10.0. Both check the
+key in `X-Api-Key`; a wrong key gets 403.
+
+The address answers only what slicers use to send files. The slicer's **Device** tab, a live view of one
+printer, does not work with it: the address stands for a printer profile, not for one printer.
 
 ## What happens to a file
 
@@ -59,10 +66,13 @@ A file sliced for another printer, such as "Kitten Mini 0.6" sent through the "C
 always waits, with the reason "sliced for Kitten Mini 0.6, sent through Cat Tower 0.4".
 
 **Upload and print** stores the file in the same way and starts nothing. The notification about it links
-to the start of a print; a file that waits is linked to a plate first.
+to the start of a print; a file that waits is linked to a plate first. Through "Moonraker" the manager
+tells the slicer the print is queued, so the slicer does not try to start it.
 
 The manager takes plain gcode only. Binary gcode (`.bgcode`) is refused, since Klipper does not read it;
-turn binary G-code off in the slicer's printer settings. A 3MF project is refused too; slice it first.
+turn binary G-code off in the slicer's printer settings. A 3MF project is refused too; slice it first. The
+same goes for the sliced plate file (`.gcode.3mf`) that OrcaSlicer sends when its printer profile has
+**Use 3MF instead of G-code** on: turn that option off for printers that send to the manager.
 Files larger than the farm setting `gcodeMaxMiB` (512 MiB unless changed) are refused before they are read.
 
 ## Replacing the key
