@@ -1923,6 +1923,15 @@ them, and `GET /api/scheduler/decisions` lists them with `likely: true`. Every p
 and in `/candidates` carries `grams` and `thumbnailUrl`. The event stream does not send likely
 decisions; a client reads them again when it reads the decisions.
 
+*Items 1 and 2 built 14 November 2026.* `switchNext` takes a printing printer too: the plate must be
+one the printer's likely decision can take, and the loop keeps it through the clear that ends the
+print, so the next run reserves it; it ends at the clear after that, or at a change of mode, as for
+a ready printer. Only the pinned plate is weighed meanwhile, so no better plate replaces it and no
+better-plate hint shows. `DecisionLog.appendPick` records every switch and every confirmation by a
+person (`scheduler_person_picks`, pruned with the decision log) with who, when, the plate, the
+scheduler's plate at that moment and whether they match. A start by hand from the table is a print
+run already, which the shadow comparison pairs with the decision; it is not logged as a pick.
+
 1. A next plate that a person sets on a printer that prints. `switchNext` takes only a plate the
    engine can start now, so "Schedule" on a busy printer throws today. It takes a busy printer too:
    the loop keeps the person's plate until that printer's plate is cleared, then reserves it and

@@ -2,6 +2,7 @@ import type {
   DecisionLog,
   LoggedDecision,
   LoggedDecisionKind,
+  PersonPick,
   SchedulerMode,
 } from '@plastic-barrel/core';
 import type { Kysely, Selectable } from 'kysely';
@@ -74,7 +75,62 @@ export class SchedulerDecisionLogRepository implements DecisionLog {
     await this.#db.insertInto('scheduler_decision_log').values(rows).execute();
   }
 
+  async appendPick(pick: PersonPick): Promise<void> {
+    // A printer deleted meanwhile has nothing to log against.
+    await this.#db
+      .insertInto('scheduler_person_picks')
+      .columns([
+        'printer_id',
+        'picked_at',
+        'picked_by_id',
+        'picked_by_name',
+        'kind',
+        'plate_id',
+        'scheduler_plate_id',
+        'matched',
+      ])
+      .expression((eb) =>
+        eb
+          .selectFrom('printers')
+          .select([
+            'id',
+            eb.val(pick.pickedAt).as('picked_at'),
+            eb.val(pick.by.userId).as('picked_by_id'),
+            eb.val(pick.by.username).as('picked_by_name'),
+            eb.val(pick.kind).as('kind'),
+            eb.val(pick.plateId).as('plate_id'),
+            eb.val(pick.schedulerPlateId).as('scheduler_plate_id'),
+            eb.val(pick.matched).as('matched'),
+          ])
+          .where('id', '=', pick.printerId),
+      )
+      .execute();
+  }
+
+  /** People's picks, newest first. */
+  async picks(query: DecisionLogQuery): Promise<PersonPick[]> {
+    let select = this.#db.selectFrom('scheduler_person_picks').selectAll();
+    if (query.printerId !== undefined) select = select.where('printer_id', '=', query.printerId);
+    if (query.from !== undefined) select = select.where('picked_at', '>=', query.from);
+    if (query.to !== undefined) select = select.where('picked_at', '<', query.to);
+    const rows = await select
+      .orderBy('picked_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(query.limit)
+      .execute();
+    return rows.map((row) => ({
+      printerId: row.printer_id,
+      pickedAt: row.picked_at,
+      by: { userId: row.picked_by_id, username: row.picked_by_name },
+      kind: row.kind as PersonPick['kind'],
+      plateId: row.plate_id,
+      schedulerPlateId: row.scheduler_plate_id,
+      matched: row.matched,
+    }));
+  }
+
   async prune(before: Date): Promise<number> {
+    await this.#db.deleteFrom('scheduler_person_picks').where('picked_at', '<', before).execute();
     const result = await this.#db
       .deleteFrom('scheduler_decision_log')
       .where('decided_at', '<', before)

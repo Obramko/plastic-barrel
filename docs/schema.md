@@ -638,6 +638,17 @@ erDiagram
     boolean awaits_confirmation
     jsonb explanation
   }
+  scheduler_person_picks {
+    uuid id PK
+    uuid printer_id FK
+    timestamptz picked_at
+    uuid picked_by_id
+    text picked_by_name
+    text kind
+    uuid plate_id
+    uuid scheduler_plate_id
+    boolean matched
+  }
   scheduler_reservations {
     uuid printer_id PK,FK
     uuid plate_id FK
@@ -846,6 +857,7 @@ erDiagram
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "user_id"
   printers ||--o{ scheduler_decision_log : "printer_id"
+  printers ||--o{ scheduler_person_picks : "printer_id"
   users |o--o{ scheduler_reservations : "confirmed_by_id"
   orders ||--o{ scheduler_reservations : "order_id"
   plates ||--o{ scheduler_reservations : "plate_id"
@@ -2062,7 +2074,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -2173,6 +2185,26 @@ The scheduler's decision for a printer, written whenever it differs from the pri
 - Check: `CHECK ((jsonb_typeof(explanation) = 'array'::text))`
 - Check: `CHECK ((kind = ANY (ARRAY['start'::text, 'wait'::text, 'measure'::text, 'none'::text])))`
 - Check: `CHECK ((mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
+
+## scheduler_person_picks
+
+A person's pick of a printer's next plate (M3 plan Task 7.6a): a switch to another plate or the confirmation of the scheduler's start, with the plate the scheduler had chosen then. Kept as long as the decision log. The person and the plates are kept as ids without a reference, so an entry outlives them.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The entry. |
+| `printer_id` | `uuid` | no |  | The printer; deleting it deletes its entries. |
+| `picked_at` | `timestamp with time zone` | no |  | When the person picked. |
+| `picked_by_id` | `uuid` | no |  | The account that picked. |
+| `picked_by_name` | `text` | no |  | Its username at the time. |
+| `kind` | `text` | no |  | `switch` for a plate a person gave the printer, `confirm` for a confirmed start. |
+| `plate_id` | `uuid` | no |  | The plate the person picked. |
+| `scheduler_plate_id` | `uuid` | yes |  | The plate the scheduler had chosen or expected for the printer then; null when it had none. |
+| `matched` | `boolean` | no |  | The person picked the plate the scheduler had chosen. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['switch'::text, 'confirm'::text])))`
 
 ## scheduler_reservations
 

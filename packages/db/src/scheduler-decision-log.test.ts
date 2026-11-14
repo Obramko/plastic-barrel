@@ -133,3 +133,45 @@ describe('SchedulerDecisionLogRepository', () => {
     expect(await log.list({ printerId: pumpkin, limit: 10 })).toEqual([]);
   });
 });
+
+describe('person picks', () => {
+  it('keeps who picked which plate and whether it was the scheduler’s', async () => {
+    const luna = await printer('LunaPicks');
+    const other = randomUUID();
+    await log.appendPick({
+      printerId: luna,
+      pickedAt: at('10:05:00'),
+      by: { userId: randomUUID(), username: 'whiskers' },
+      kind: 'switch',
+      plateId: other,
+      schedulerPlateId: plateId,
+      matched: false,
+    });
+    expect(await log.picks({ printerId: luna, limit: 10 })).toMatchObject([
+      {
+        printerId: luna,
+        pickedAt: at('10:05:00'),
+        by: { username: 'whiskers' },
+        kind: 'switch',
+        plateId: other,
+        schedulerPlateId: plateId,
+        matched: false,
+      },
+    ]);
+  });
+
+  it('prunes old picks with the old decisions', async () => {
+    const tiger = await printer('TigerPicks');
+    await log.appendPick({
+      printerId: tiger,
+      pickedAt: at('01:00:00'),
+      by: { userId: randomUUID(), username: 'whiskers' },
+      kind: 'confirm',
+      plateId,
+      schedulerPlateId: plateId,
+      matched: true,
+    });
+    await log.prune(at('02:00:00'));
+    expect(await log.picks({ printerId: tiger, limit: 10 })).toEqual([]);
+  });
+});

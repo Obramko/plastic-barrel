@@ -383,10 +383,12 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         tags,
         description:
           'Gives the printer `plateId` as its next plate, one of its candidates ' +
-          '(`GET /api/printers/{id}/candidates`), until its plate is next cleared or the ' +
-          'scheduler’s mode changes. The scheduler reserves it at once and answers with the new ' +
-          'decision. 404 `printer_not_found`; 409 `scheduler_off` while the scheduler is off, and ' +
-          '`plate_not_possible` when the printer cannot take that plate now (nothing changes).',
+          '(`GET /api/printers/{id}/candidates`, or the plates of a printing printer’s likely ' +
+          'decision), until its plate is next cleared or the scheduler’s mode changes. A ready ' +
+          'printer gets it reserved at once; a printing printer keeps it through the clear that ends ' +
+          'its print and gets it reserved then. The pick is logged with who made it. Answers with ' +
+          'the new decision. 404 `printer_not_found`; 409 `scheduler_off` while the scheduler is ' +
+          'off, and `plate_not_possible` when the printer cannot take that plate (nothing changes).',
         params: IdParams,
         body: Type.Object({ plateId: Type.String({ format: 'uuid' }) }),
         response: { 200: DecisionAnswer, 404: ErrorBody, 409: ErrorBody },

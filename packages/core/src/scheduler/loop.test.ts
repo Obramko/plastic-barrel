@@ -7,13 +7,20 @@ import {
   type DispatchJobEnd,
   type DispatchJobFactory,
   type LoggedDecision,
+  type PersonPick,
   SchedulerConflictError,
   type SchedulerInputSource,
   SchedulerLoop,
   type SchedulerMode,
   sameLoggedDecision,
 } from './loop.ts';
-import type { Reservation, ReservationStore, SchedulerInput, SchedulerPrinter } from './model.ts';
+import type {
+  Reservation,
+  ReservationStore,
+  SchedulerInput,
+  SchedulerPrinter,
+  StartDecision,
+} from './model.ts';
 
 const MINUTE = 60_000;
 const START = laserMouse().now;
@@ -94,6 +101,10 @@ class MemoryReservations implements ReservationStore {
 
 class MemoryLog implements DecisionLog {
   readonly entries: LoggedDecision[] = [];
+  readonly picks: PersonPick[] = [];
+  async appendPick(pick: PersonPick) {
+    this.picks.push(pick);
+  }
   async latest() {
     const byPrinter = new Map<string, LoggedDecision>();
     for (const entry of this.entries) byPrinter.set(entry.printerId, entry);
@@ -665,6 +676,71 @@ describe('SchedulerLoop', () => {
     await context.timers.advance(1000);
     await outcome;
     expect(context.loop.decisions().get('luna')?.kind).toBe('start');
+  });
+
+  it('switchNext on a printing printer pins the plate through its clear, then reserves it', async () => {
+    const printing = (base: SchedulerInput) =>
+      withState('luna', {
+        kind: 'busy',
+        endsAt: new Date(START.getTime() + 60 * MINUTE),
+        plateId: null,
+        parts: [],
+        paused: false,
+      })(withSecondBodyPlate(base));
+    const context = setup({ input: printing });
+    await context.loop.start();
+    await context.timers.advance(500);
+    const likely = () => context.loop.likely().get('luna');
+    expect(likely()).toMatchObject({ kind: 'start', chosen: { plateId: 'mouse-bodies' } });
+    const switched = context.loop.switchNext('luna', 'mouse-bodies-b', PERSON);
+    await context.timers.advance(500);
+    await switched;
+    expect(likely()).toMatchObject({ kind: 'start', chosen: { plateId: 'mouse-bodies-b' } });
+    context.state.shape = withSecondBodyPlate;
+    await pokeAndRun(context, { kind: 'plate_cleared', printerId: 'luna' });
+    expect(context.reservations.rows.get('luna')?.plateId).toBe('mouse-bodies-b');
+    const weighed = () =>
+      (context.loop.decisions().get('luna') as StartDecision).passedOver.map(
+        (entry) => entry.option.plateId,
+      );
+    // Only the pinned plate is weighed until the clear after its print, then every plate again.
+    expect(weighed()).toEqual([]);
+    await pokeAndRun(context, { kind: 'plate_cleared', printerId: 'luna' });
+    expect(weighed()).toEqual(['mouse-bodies']);
+  });
+
+  it('a switch logs who picked and whether it was the scheduler’s choice', async () => {
+    const context = setup({ input: withSecondBodyPlate });
+    await context.loop.start();
+    await context.timers.advance(500);
+    const switched = context.loop.switchNext('luna', 'mouse-bodies-b', PERSON);
+    await context.timers.advance(500);
+    await switched;
+    expect(context.log.picks).toEqual([
+      {
+        printerId: 'luna',
+        pickedAt: context.clock.now(),
+        by: PERSON,
+        kind: 'switch',
+        plateId: 'mouse-bodies-b',
+        schedulerPlateId: 'mouse-bodies',
+        matched: false,
+      },
+    ]);
+  });
+
+  it('a confirmation logs the pick of the scheduler’s plate', async () => {
+    const context = setup();
+    await context.loop.start();
+    await context.timers.advance(500);
+    const row = context.reservations.rows.get('luna') as Reservation;
+    context.reservations.rows.set('luna', { ...row, awaitsConfirmation: true });
+    const done = context.loop.confirmStart('luna', PERSON);
+    await context.timers.advance(500);
+    await done;
+    expect(context.log.picks).toMatchObject([
+      { printerId: 'luna', by: PERSON, kind: 'confirm', plateId: 'mouse-bodies', matched: true },
+    ]);
   });
 
   it('confirmStart from the printer records no person', async () => {

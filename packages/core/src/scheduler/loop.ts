@@ -143,8 +143,26 @@ export interface LoggedDecision {
   explanation: string[];
 }
 
+/**
+ * A person's pick of a printer's next plate (M3 plan Task 7.6a): a switch to a plate, or the
+ * confirmation of the scheduler's start, with what the scheduler had chosen at that moment.
+ */
+export interface PersonPick {
+  printerId: string;
+  pickedAt: Date;
+  by: HoldActor;
+  kind: 'switch' | 'confirm';
+  plateId: string;
+  /** The plate the scheduler had chosen or expected for the printer; null when it had none. */
+  schedulerPlateId: string | null;
+  /** The person picked the scheduler's plate. */
+  matched: boolean;
+}
+
 /** Where the loop records its decisions. */
 export interface DecisionLog {
+  /** Records a person's pick, so the shadow comparison tells agreement from an override. */
+  appendPick(pick: PersonPick): Promise<void>;
   /** The newest entry of each printer, for the comparison after a restart. */
   latest(): Promise<LoggedDecision[]>;
   append(entries: LoggedDecision[]): Promise<void>;
@@ -419,6 +437,11 @@ export class SchedulerLoop {
   #cancelled = new Set<string>();
   /** Printers a person gave a plate to, until their next plate clear (M8). */
   #only = new Map<string, string>();
+  /**
+   * Printers that were printing when a person gave them a plate: their next clear ends that print,
+   * so it keeps the plate for the start after it (M3 plan Task 7.6a).
+   */
+  #pinned = new Set<string>();
   /** Running dispatch jobs by printer, with the reservation each was given. */
   #jobs = new Map<string, { job: DispatchJob; plan: string }>();
   /** The input the last run decided on; null before one and while off. */
@@ -555,7 +578,19 @@ export class SchedulerLoop {
     ) {
       throw new SchedulerConflictError('Nothing on this printer awaits a start confirmation');
     }
-    await this.#deps.reservations.markConfirmed(printerId, this.#deps.clock.now(), by);
+    const at = this.#deps.clock.now();
+    await this.#deps.reservations.markConfirmed(printerId, at, by);
+    if (by !== null) {
+      await this.#deps.log.appendPick({
+        printerId,
+        pickedAt: at,
+        by,
+        kind: 'confirm',
+        plateId: reservation.plateId,
+        schedulerPlateId: reservation.plateId,
+        matched: true,
+      });
+    }
     await this.poke({ kind: 'start_confirmed', printerId });
   }
 
@@ -571,18 +606,37 @@ export class SchedulerLoop {
 
   /**
    * Gives the printer `plateId` as its next plate, until its next plate clear or a change of mode
-   * (M8). Throws when the engine cannot start that plate on the printer now.
+   * (M8), and logs the person's pick. A printing printer keeps the plate through the clear that
+   * ends its print, so it is reserved then (M3 plan Task 7.6a). Throws when the engine cannot
+   * start that plate on the printer now, or, for a printing printer, once it is cleared.
    */
-  async switchNext(printerId: string, plateId: string, _by: HoldActor): Promise<void> {
+  async switchNext(printerId: string, plateId: string, by: HoldActor): Promise<void> {
+    const printing = this.#input?.printers.find((p) => p.id === printerId)?.state.kind === 'busy';
+    const scheduled = (printing ? this.#likely : this.#decisions).get(printerId);
+    const schedulerPlateId = scheduled?.kind === 'start' ? scheduled.chosen.plateId : null;
     const previous = this.#only.get(printerId);
+    const wasPinned = this.#pinned.has(printerId);
     this.#only.set(printerId, plateId);
+    if (printing) this.#pinned.add(printerId);
     this.#cancelled.delete(printerId);
     this.#failed.delete(printerId);
     await this.poke({ kind: 'switched_by_person', printerId });
-    const decision = this.#decisions.get(printerId);
-    if (decision?.kind === 'start' && decision.chosen.plateId === plateId) return;
+    const decision = (printing ? this.#likely : this.#decisions).get(printerId);
+    if (decision?.kind === 'start' && decision.chosen.plateId === plateId) {
+      await this.#deps.log.appendPick({
+        printerId,
+        pickedAt: this.#deps.clock.now(),
+        by,
+        kind: 'switch',
+        plateId,
+        schedulerPlateId,
+        matched: schedulerPlateId === plateId,
+      });
+      return;
+    }
     if (previous === undefined) this.#only.delete(printerId);
     else this.#only.set(printerId, previous);
+    if (!wasPinned) this.#pinned.delete(printerId);
     await this.poke({ kind: 'switched_by_person', printerId });
     throw new SchedulerConflictError('The printer cannot take this plate now');
   }
@@ -639,6 +693,7 @@ export class SchedulerLoop {
     if (changed) {
       this.#cancelled.clear();
       this.#only.clear();
+      this.#pinned.clear();
       this.#failed.clear();
       if (mode !== 'on') this.#abortJobs('the scheduler left the mode on');
     }
@@ -646,8 +701,9 @@ export class SchedulerLoop {
     for (const event of events) {
       if (event.kind === 'plate_cleared' && event.printerId !== undefined) {
         this.#cancelled.delete(event.printerId);
-        this.#only.delete(event.printerId);
         this.#failed.delete(event.printerId);
+        // The clear that ends the print a plate was pinned during keeps the plate for its start.
+        if (!this.#pinned.delete(event.printerId)) this.#only.delete(event.printerId);
       }
     }
     if (mode === 'off') {

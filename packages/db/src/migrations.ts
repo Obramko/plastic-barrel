@@ -96,6 +96,7 @@ import * as m0090 from './migrations/0090-scheduler-reservations.ts';
 import * as m0091 from './migrations/0091-scheduler-decision-log.ts';
 import * as m0092 from './migrations/0092-pause-file-and-print-time.ts';
 import * as m0093 from './migrations/0093-personal-slicer-addresses.ts';
+import * as m0094 from './migrations/0094-scheduler-person-picks.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -240,6 +241,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0091-scheduler-decision-log': m0091,
   '0092-pause-file-and-print-time': m0092,
   '0093-personal-slicer-addresses': m0093,
+  '0094-scheduler-person-picks': m0094,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

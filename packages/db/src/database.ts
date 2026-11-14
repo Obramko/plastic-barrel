@@ -622,6 +622,18 @@ export interface SchedulerDecisionLogTable {
   explanation: Json;
 }
 
+export interface SchedulerPersonPicksTable {
+  id: Generated<string>;
+  printer_id: string;
+  picked_at: Date;
+  picked_by_id: string;
+  picked_by_name: string;
+  kind: string;
+  plate_id: string;
+  scheduler_plate_id: string | null;
+  matched: boolean;
+}
+
 export interface SchedulerReservationsTable {
   printer_id: string;
   plate_id: string;
@@ -878,6 +890,7 @@ export interface Database {
   clearing_holds: ClearingHoldsTable;
   scheduler_reservations: SchedulerReservationsTable;
   scheduler_decision_log: SchedulerDecisionLogTable;
+  scheduler_person_picks: SchedulerPersonPicksTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
