@@ -1911,6 +1911,46 @@ says that someone will be there; the spool for the next slot is picked at the pa
 filament for this print only`, `the bot saves the compatibility only for a user with filaments.map`,
 `the bot's message links to the printer's page`); implement; commit `feat: start confirmation from the printer and the bot`.
 
+### Task 7.6a: What the decision screens need from the loop and the API
+
+*Added on 14 November 2026, after the owner reviewed the mockups of Task 7.7.* The screens of Task
+7.7 need five things that Tasks 7.3 and 7.5 left out.
+
+1. A next plate that a person sets on a printer that prints. `switchNext` takes only a plate the
+   engine can start now, so "Schedule" on a busy printer throws today. It takes a busy printer too:
+   the loop keeps the person's plate until that printer's plate is cleared, then reserves it and
+   freezes it as a confirmed start does (H12). A better plate found later gives the better-plate
+   hint and does not replace it. The pin ends at the next clear after the start, or at a change of
+   mode, as `switchNext` does now.
+2. The person's pick in the decision log. `switchNext` ignores `by` today. Every pick from the
+   decision screens (a switch, a confirmation, a start by hand from the table of compared plates) is
+   logged with who, when, the plate and whether it was the scheduler's choice, so the shadow
+   comparison and `tools/scheduler-shadow/report.ts` tell agreement from an override (F160).
+3. Likely decisions for busy printers. Task 7.3 left `likelyNext` out. `GET /api/scheduler/decisions`
+   also answers each printing printer with the decision the loop expects at its next clear: the plate
+   it would choose and the plates it compared, with the same fields as a ready printer's decision
+   and a flag that marks the decision as likely.
+4. What the table shows for each plate: the thumbnail URL and the grams of filament the plate takes,
+   next to the loaded spool the answer already carries.
+5. The shadow comparison of one printer: `GET /api/printers/:id/shadow-comparison` pairs each logged
+   decision with the start that followed it (plate, time, who) and the match (`same`, `other`,
+   `would_wait`, `nothing_started`). The matching moves from `tools/scheduler-shadow/report.ts` into
+   the API, and the report reads it from there.
+
+**Files:** Modify `packages/core/src/scheduler/loop.ts` (pins on busy printers, picks, likely
+decisions), the decision log's store and migration (`pnpm docs:schema`), `packages/api/src/routes/scheduler.ts`,
+`routes/printers.ts`, `routes/scheduler-decision-log.ts`, `tools/scheduler-shadow/report.ts`;
+`pnpm api:generate`.
+
+**Delegate:** strong for items 1 and 2, which decide what starts; sonnet for items 3 to 5.
+
+- [ ] Steps: failing tests (`a plate scheduled on a printing printer becomes its frozen reservation
+  at the clear`, `a better plate does not replace a scheduled one`, `a switch logs who picked and
+  whether it was the scheduler's choice`, `a printing printer answers a likely decision with the
+  compared plates`, `each compared plate carries its thumbnail and grams`, `the shadow comparison
+  pairs a decision with the start that followed it`); implement; commit `feat: what the decision
+  screens need from the scheduler`.
+
 ### Task 7.7: Decisions in the web app
 
 **Files:** Create `packages/web/src/features/scheduler/DecisionPanel.tsx`, `NextPlate.tsx` (the tile's "then likely …"), `StartConfirmation.tsx` (with the "a better plate is available, confirm again" hint), `DeadlineWarnings.tsx`; modify `NeedsYou.tsx` (a group "Confirm start"), i18n.
@@ -1919,7 +1959,67 @@ filament for this print only`, `the bot saves the compatibility only for a user 
 
 *Amended again on 5 November 2026.* The round card does not come back. The "then likely" lines go on the `NextVisit` card of the planned-visits plan, Task 4.2, which leaves a slot for them.
 
-- [ ] Steps: mockup, owner review; failing tests (`Luna's decision of spec 11.2 renders in Ukrainian with the same numbers`, `a wait shows its one reason`, `the confirm button needs printers.operate`, `a frozen reservation shows the better-plate hint`); implement; `pnpm i18n:extract`; `pnpm check`; design review; commit `feat(web): why the scheduler chose what it chose`.
+*Amended on 14 November 2026, after the owner's review of the mockups.* The mockups and their
+prototype code live in `.local-data/mockups-m3-decisions/` (not in the repository); `grill/decisions.md`
+there lists the owner's choices. The prototype code is where this task starts. The screens:
+
+- A printer tab "Друк" (Print) between Overview and History. At the top, "Наступна плита" (next
+  plate): the plate, its orders, pre-heat, end, clear and idle time, then "далі, ймовірно …", then
+  the table of compared plates. Each row has the plate's thumbnail, the plate and its orders, end,
+  clear, idle, what follows it, what the chosen plate saves against it, and a button. In the mode
+  `on`, a free printer's rows say "Друкувати" (print) and the chosen row says "запуститься сам"; a
+  printing printer's panel is "Наступна плита, ймовірно", its rows say "Запланувати" (schedule) and
+  the chosen row says "буде наступною". In the mode `shadow` every row says "Друкувати" through the
+  start by hand, brass on the chosen row. Each press is the person's pick of Task 7.6a.
+- Below the table, "Обрати плиту самому" (choose a plate yourself): today's `PrintFlow` plate picker,
+  shown inline instead of in a modal. The header's "Друкувати" button stays and opens this tab.
+- The panel's actions: "Інша плита…" scrolls to the picker. "Не друкувати" on a free printer and
+  "Нічого не планувати" on a printing one switch the printer to manual mode, as the header's mode
+  switch does. The web app does not call `cancelNext`.
+- Lines above the table: an order at risk ("Замовлення «…» не встигає до дедлайну", and why the chosen
+  plate still goes first) and a replaced reservation ("Плиту замінено: було «…»", and the presence
+  change behind it). Plates left out for a print block are grey rows of the table with a lock and
+  "блокування 22:00–07:00 (note)". The table is hidden when it would hold one plate and nothing was
+  left out.
+- A better plate after a confirmation (H12) gets no button of its own. The hint names it, says in
+  bold how much less the printer stands idle with it, and says that the confirmed plate stays until
+  someone presses "Друкувати" in the better plate's row. That row is highlighted (brass tint, "↑
+  Краща", a brass button); the confirmed row says "підтверджено о 20:02, Tabby".
+- Overview: on the desktop, the print panel and "Наступний друк" (next print) side by side. Left, the
+  current print or the last one; right, the decision (plate, orders, the four times), the likely next
+  plate while the printer prints, or the wait reason. "Детальніше →" opens the Print tab.
+- The farm tile of a free printer that waits says the short reason, such as "Чекає: колір філаменту".
+- The `NextVisit` card: "далі, ймовірно …" as a small line under each printer.
+- "Needs you": a group "Підтвердити старт" after "Зняти друк". Each row has the printer, the plate, a
+  short reason, how long it has waited and a brass button that opens the confirmation.
+- The start confirmation: the plate's thumbnail, its orders, the four times, the loaded spool with
+  the grams the plate takes, the reasons a person confirms, and that a better plate found later does
+  not replace this one.
+- Scheduler settings: the mode is the first section "Режим" of the list, with the cards "Вимкнено",
+  "Тіньовий режим" and "Увімкнено".
+- The History tab, in the mode `shadow`: the comparison of Task 7.6a as a collapsible section, closed
+  by default, with "Та сама плита в 3 з 6" in its heading row.
+- Words: "Тіньовий режим", never "Тінь"; "дедлайн" for an order's due date, never "термін", which
+  reads like the end of a shift; the free swap is "уникнення простою"; the table's column is "Обрана
+  заощаджує".
+- Later, not in M3: a manual queue on the Print tab, several prints in a row. The tab then holds
+  controls too, which is why the Overview link says "Детальніше" and not "Чому ця плита".
+
+**Files (amended):** Create `packages/web/src/features/scheduler/DecisionPanel.tsx` (with the table),
+`NextPrintPanel.tsx`, `StartConfirmation.tsx`, `ConfirmStartGroup.tsx`, `LikelyNext.tsx`,
+`SchedulerMode.tsx`, `ShadowComparison.tsx`, `DeadlineWarnings.tsx`; modify
+`features/printer/PrinterDetail.tsx` and `printerTabs.ts` (the tab `print`),
+`features/printing/PrintFlow.tsx` and `PlatePicker.tsx` (inline), `features/farm/NeedsYou.tsx`,
+`NextVisit.tsx`, `PrinterTile.tsx`, `features/settings/SchedulerSettings.tsx`, i18n. Task 7.6a comes
+first.
+
+- [ ] Steps: failing tests (`Luna's decision of spec 11.2 renders in Ukrainian with the same
+  numbers`, `a wait shows its one reason on the panel and the tile`, `a printing printer's rows say
+  Schedule`, `shadow rows start by hand and log the pick`, `plates left out for a block are rows with
+  the block`, `a frozen reservation highlights the better plate's row`, `do not print switches the
+  printer to manual`, `the confirm button needs printers.operate`, `the confirmation shows the loaded
+  spool`); implement; `pnpm i18n:extract`; design review at 1728, 1440, 390 and 375; commit
+  `feat(web): why the scheduler chose what it chose`.
 
 ### Task 7.8: Deadline warnings
 
