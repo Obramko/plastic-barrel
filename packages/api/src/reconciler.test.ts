@@ -26,16 +26,19 @@ async function until(what: string, check: () => boolean | Promise<boolean>): Pro
   throw new Error(`Timed out waiting for ${what}`);
 }
 
-/** A printer on a simulator of its own whose clock is the manager's, ready and idle. */
+/**
+ * A printer on a simulator of its own whose clock is the manager's, ready and idle. `files` lie on
+ * the printer before the manager first sees it, so its first sync of the service files finds them.
+ */
 async function newPrinter(
   name: string,
   options: { history?: boolean; spoolman?: NonNullable<SimSpoolman> } = {},
+  files: string[] = [],
 ): Promise<{ id: string; sim: MoonrakerSim }> {
   const sim = await MoonrakerSim.start({ apiKey: 'cat-key', ...options });
   sims.push(sim);
   sim.setTime(t.clock.now());
-  sim.files.put(PATH, new Uint8Array(4));
-  sim.files.put(OTHER, new Uint8Array(4));
+  for (const path of [PATH, OTHER, ...files]) sim.files.put(path, new Uint8Array(4));
   const printer = await t.printers.create({
     name,
     adapter: 'moonraker',
@@ -588,12 +591,14 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     });
 
     it('a person’s own file named like a service file is a print', async () => {
-      const { id, sim } = await newPrinter('Pudding');
+      const name = serviceFileName('spool_replaced', 'en');
+      // The file is there before the printer comes online: put later, it would race the sync of
+      // the service files that coming online starts, which may list the folder without it and
+      // put the service file in its place.
+      const { id, sim } = await newPrinter('Pudding', {}, [name]);
       await t.runs.create(
         newRun(id, { at: at(-HOUR), allocation: [], ended: { outcome: 'complete', at: at(-1) } }),
       );
-      const name = serviceFileName('spool_replaced', 'en');
-      sim.files.put(name, new Uint8Array(4));
       const entry = (await t.farm.adapter(id)?.gcodeDirectory?.(''))?.find(
         (candidate) => candidate.path === name,
       );
@@ -830,10 +835,18 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         sim.unignore('server.history.list');
         await later(10_000);
 
-        await until('the run to end', async () => (await get(run.id)).state === 'ended');
+        // The tracker writes the note once the pass is over, a moment after it ends the run.
+        await until('the pass to succeed', () =>
+          infos().some(([, message]) =>
+            String(message).includes('Reconciled printer Brioche with its history'),
+          ),
+        );
         // The history's print time, not the live 1 s: the job closed the run.
-        expect(await get(run.id)).toMatchObject({ outcome: 'complete', printedS: 3240 });
-        expect(infos().at(-1)?.[1]).toContain('Reconciled printer Brioche with its history');
+        expect(await get(run.id)).toMatchObject({
+          state: 'ended',
+          outcome: 'complete',
+          printedS: 3240,
+        });
       });
 
       it('that never answers is warned about once, tried again, and left while it is away', async () => {

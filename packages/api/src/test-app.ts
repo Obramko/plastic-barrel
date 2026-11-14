@@ -198,6 +198,12 @@ export interface TestAppOptions {
   printWriteHosts?: string[];
   /** The proxies whose `X-Forwarded-For` names the client, as `PB_TRUSTED_PROXIES` does; none by default. */
   trustedProxies?: string[];
+  /**
+   * When the routes' schemas compile; on each route's first use by default, since a test answers
+   * few routes and compiling all of them takes most of the start. `pnpm api:generate` and the
+   * server compile them all at start.
+   */
+  schemaCompilation?: 'at-start' | 'on-first-use';
 }
 
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
@@ -377,6 +383,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     settings,
     clock,
     cookieSecure: false,
+    schemaCompilation: options.schemaCompilation ?? 'on-first-use',
     eventsRecheckMs: options.eventsRecheckMs ?? 50,
     webDist: options.webDist ?? null,
     printWriteHosts: options.printWriteHosts ?? null,

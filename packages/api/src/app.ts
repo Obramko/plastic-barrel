@@ -166,6 +166,7 @@ import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { createSchedulerLoop } from './scheduler-loop.ts';
+import { compileOnFirstUse } from './schema-compilers.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
@@ -256,6 +257,12 @@ export interface AppDeps {
   /** Set the Secure flag on the session cookie (behind HTTPS). */
   cookieSecure: boolean;
   logger?: boolean;
+  /**
+   * When the routes' schemas compile: all of them while the server starts (the default), so a
+   * schema that does not compile stops the start, or each on its route's first use, which starts
+   * a server that answers only a few routes much faster.
+   */
+  schemaCompilation?: 'at-start' | 'on-first-use';
   /**
    * The proxies whose `X-Forwarded-For` names the client (`PB_TRUSTED_PROXIES`); none by default,
    * so the client is the peer of the connection.
@@ -428,6 +435,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     logger: deps.logger ?? false,
     // A function, so a proxy named by host name is trusted at the address it has now.
     trustProxy: proxies?.any ? (address: string) => proxies.trusts(address) : false,
+    ...(deps.schemaCompilation === 'on-first-use'
+      ? { schemaController: { compilersFactory: compileOnFirstUse() } }
+      : {}),
   });
   const signInThrottle = new SignInThrottle({
     clock: deps.clock,

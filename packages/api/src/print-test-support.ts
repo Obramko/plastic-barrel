@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
-import { rectangleBed, type SchedulerPlate } from '@plastic-barrel/core';
+import { type PrinterView, rectangleBed, type SchedulerPlate } from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim, type SimFiles } from '@plastic-barrel/moonraker-sim';
 import { MoonrakerDispatcher } from './dispatcher.ts';
@@ -45,6 +45,13 @@ export interface PrintFarm {
   plateOf(name: string, bytes?: Buffer, bedTempC?: number): Promise<SchedulerPlate>;
   /** A next version of the plate with a marked file, told to the distributions as an upload would. */
   versionAdded(plateId: string, bytes?: Buffer): Promise<string>;
+  /**
+   * Resolves once the farm publishes a view of the printer that passes `check`; call it before the
+   * change. The farm's view changes before it tells its hooks, so a test that moves a fake clock
+   * waits for this rather than for the view: every service that taps `printerUpdated` has then
+   * heard the change.
+   */
+  published(printerId: string, check: (view: PrinterView) => boolean): Promise<void>;
   services(writesAllowed?: (printerId: string) => Promise<boolean>): {
     files: PrinterFileService;
     dispatcher: MoonrakerDispatcher;
@@ -86,12 +93,27 @@ export async function printFarm(
     },
     t.clock.now(),
   );
+  const waiters = new Set<{
+    printerId: string;
+    check: (view: PrinterView) => boolean;
+    done: () => void;
+  }>();
+  t.hooks.printerUpdated.tapPromise('print-test-published', async (view) => {
+    for (const waiter of waiters) {
+      if (waiter.printerId !== view.id || !waiter.check(view)) continue;
+      waiters.delete(waiter);
+      waiter.done();
+    }
+  });
   return {
     t,
     catTower,
     handle,
     pla,
     sims,
+    published(printerId, check) {
+      return new Promise((done) => waiters.add({ printerId, check, done }));
+    },
     async addPrinter(name, change = {}, files = undefined, prepare = () => {}, simOptions = {}) {
       const sim = await MoonrakerSim.start({
         apiKey: 'cat-key',

@@ -372,8 +372,10 @@ describe('the start sequence', () => {
     });
     const runId = await farm.t.printStarts.start(request(id));
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
+    // The offline delay starts when the start hears the change, not when the view shows it.
+    const away = farm.published(id, (seen) => seen.snapshot.klippy !== 'ready');
     sim.setKlippy('disconnected');
-    await until('Felix away', () => view(id).snapshot.klippy !== 'ready');
+    await away;
     // The farm's offline delay is 5 minutes by default; a minute short of it the start still waits.
     await farm.t.lightSchedule.advance(4 * 60_000);
     expect((await farm.t.runs.get(runId))?.state).toBe('preheating');
@@ -408,8 +410,10 @@ describe('the start sequence', () => {
     const runId = await farm.t.printStarts.start(request(id));
     await until('a bed target', () => (view(id).snapshot.heaters[0]?.target ?? 0) > 0);
     const sent = sim.sentScripts.length;
+    // The offline delay starts when the start hears the change, not when the view shows it.
+    const away = farm.published(id, (seen) => seen.snapshot.klippy !== 'ready');
     sim.setKlippy('disconnected');
-    await until('Patch away', () => view(id).snapshot.klippy !== 'ready');
+    await away;
     await farm.t.lightSchedule.advance(5 * 60_000);
     await runState(runId, 'ended');
     sim.setStatus({ heater_bed: { target: 0 } });

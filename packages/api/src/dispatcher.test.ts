@@ -42,6 +42,11 @@ afterEach(async () => {
       () => farm.t.farm.view(luna)?.snapshot.job.state !== 'printing',
     );
   }
+  // A test that failed while Klipper was away must not leave the next tests without it.
+  if (farm.t.farm.view(luna)?.snapshot.klippy !== 'ready') {
+    sim.setKlippy('ready');
+    await until('Klipper ready', () => farm.t.farm.view(luna)?.snapshot.klippy === 'ready');
+  }
   await farm.t.farm.clearPlates([luna], { userId: null, via: 'web' });
   await farm.t.farm.clearNeedsCheck([luna], { userId: null, via: 'web' });
   sim.setStatus({ heater_bed: { target: 0 }, extruder: { target: 0 } });
@@ -180,8 +185,12 @@ describe('MoonrakerDispatcher', () => {
       settled = true;
     });
     const rejected = expect(waiting).rejects.toBeInstanceOf(PrinterAwayError);
+    // The farm's view changes before it publishes the change to its hooks, which it does after
+    // storing the runtime. The offline delay starts when the dispatcher hears the change, so the
+    // clock moves only after that publication, not after the view alone shows Luna away.
+    const heard = farm.published(luna, (view) => view.snapshot.klippy !== 'ready');
     sim.setKlippy('disconnected');
-    await until('Luna away', () => farm.t.farm.view(luna)?.snapshot.klippy !== 'ready');
+    await heard;
     await farm.t.lightSchedule.advance(4 * 60_000);
     expect(settled).toBe(false);
     await farm.t.lightSchedule.advance(60_000);
