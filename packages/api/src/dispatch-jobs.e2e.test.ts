@@ -616,6 +616,156 @@ describe('a dispatch job', () => {
   });
 });
 
+describe('a printer taken from the scheduler during the bed wait', () => {
+  /** Waits for the job's end and says how long that took from `since`. */
+  async function endedWithin(running: ReturnType<typeof runJob>, since: number) {
+    const end = await running.ended();
+    return { end, ms: performance.now() - since };
+  }
+
+  /** A job on a bed that never warms, waiting for it. */
+  async function waiting(name: string, change: Record<string, unknown> = {}) {
+    const printer = await ready(name, change);
+    printer.sim.setHeatRate('heater_bed', 0);
+    const running = runJob(printer.reservation);
+    await waitingForBed(printer.id);
+    return { ...printer, running };
+  }
+
+  const takers: Array<{ name: string; reason: string; take: (id: string) => Promise<unknown> }> = [
+    { name: 'Manual Jasper', reason: 'manual', take: (id) => farm.t.farm.setMode(id, 'manual') },
+    {
+      name: 'Repair Hazel',
+      reason: 'out_of_service',
+      take: (id) => farm.t.farm.setMode(id, 'out_of_service'),
+    },
+    {
+      name: 'Latched Ginger',
+      reason: 'needs_check',
+      take: (id) => farm.t.farm.latchNeedsCheck(id, 'restart'),
+    },
+  ];
+
+  for (const { name, reason, take } of takers) {
+    it(`${reason}: the job stops at once, the farm's bed goes off and the run is cancelled`, async () => {
+      const { id, sim, running } = await waiting(name);
+      const since = performance.now();
+      await take(id);
+      const { end, ms } = await endedWithin(running, since);
+      expect(end).toEqual({
+        kind: 'failed',
+        reason: `the printer is not ready: ${reason}`,
+        retry: 'after_tick',
+      });
+      expect(ms).toBeLessThan(1000);
+      expect(sim.sentScripts.at(-1)).toBe(BED_OFF);
+      expect(await runOf(id)).toMatchObject({ outcome: 'cancelled' });
+      sim.tick(1000);
+      expect(sim.printStarts).toEqual([]);
+    });
+  }
+
+  it('a print block taking force stops the job at once', async () => {
+    const { id, sim, running } = await waiting('Block Biscotti');
+    const now = farm.t.clock.now().getTime();
+    const since = performance.now();
+    const block = await farm.t.app.inject({
+      method: 'POST',
+      url: '/api/print-blocks',
+      cookies: { pb_session: admin },
+      payload: {
+        scope: { kind: 'printer', id },
+        note: 'cat nap',
+        timing: {
+          kind: 'once',
+          from: new Date(now).toISOString(),
+          until: new Date(now + 600 * MINUTE).toISOString(),
+        },
+      },
+    });
+    expect(block.statusCode).toBe(201);
+    const { end, ms } = await endedWithin(running, since);
+    expect(end).toEqual({
+      kind: 'failed',
+      reason: 'a print block allows no pre-heat now',
+      retry: 'after_tick',
+    });
+    expect(ms).toBeLessThan(1000);
+    expect(sim.sentScripts.at(-1)).toBe(BED_OFF);
+    expect(await runOf(id)).toMatchObject({ outcome: 'cancelled' });
+    expect(sim.printStarts).toEqual([]);
+    await farm.t.app.inject({
+      method: 'DELETE',
+      url: `/api/print-blocks/${block.json().block.id}`,
+      cookies: { pb_session: admin },
+    });
+  });
+
+  it('gives the power claim back at once', async () => {
+    const location = await farm.t.locations.default();
+    const source = await farm.t.powerSources.create({
+      locationId: location.id,
+      name: 'Lone socket',
+      capacity: 1,
+    });
+    await farm.t.farm.announcePowerChanged(source.id);
+    const { id, running } = await waiting('Socket Pepper', { powerSourceId: source.id });
+    const other = await farm.addPrinter('Socket Clover', { powerSourceId: source.id });
+    other.sim.setHeatRate('heater_bed', 0);
+    await farm.t.farm.setMode(id, 'manual');
+    await running.ended();
+    const otherRun = await farm.t.printStarts.start({
+      printerId: other.id,
+      target: { kind: 'version', versionId: plate.versionId, lines: [] },
+      slots: [{ slot: 0, spoolId: null, filamentId: null, manual: null }],
+      by: whiskers,
+      overrideBlock: false,
+      power: 'wait',
+    });
+    await bedTargetSent(other.id);
+    await farm.t.printStarts.cancel(otherRun, whiskers);
+  });
+
+  it('a bed the person then heats by hand stays on', async () => {
+    const { id, sim, running } = await waiting('Toasty Tofu');
+    await farm.t.farm.setMode(id, 'manual');
+    await running.ended();
+    const before = sim.sentScripts.length;
+    sim.setStatus({ heater_bed: { target: 70 } });
+    await until('the heat by hand', () => view(id).snapshot.heaters[0]?.target === 70);
+    sim.tick(1000);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(view(id).snapshot.heaters[0]?.target).toBe(70);
+    expect(sim.sentScripts.slice(before)).toEqual([]);
+  });
+
+  it('a bed a person set to their own temperature before the switch stays on', async () => {
+    const { id, sim, running } = await waiting('Warm Waffles');
+    sim.setStatus({ heater_bed: { target: 70 } });
+    await until('the heat by hand', () => view(id).snapshot.heaters[0]?.target === 70);
+    await farm.t.farm.setMode(id, 'manual');
+    await running.ended();
+    sim.tick(1000);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(view(id).snapshot.heaters[0]?.target).toBe(70);
+    expect(sim.sentScripts).not.toContain(BED_OFF);
+  });
+
+  it('a switch to manual after startPrint was sent sends nothing', async () => {
+    const { id, sim, reservation } = await ready('Late Licorice');
+    sim.delay('printer.print.start', 500);
+    const running = runJob(reservation);
+    await bedTargetSent(id);
+    sim.tick(1000);
+    await runState(id, 'starting');
+    const before = sim.sentScripts.length;
+    await farm.t.farm.setMode(id, 'manual');
+    expect(await running.ended()).toEqual({ kind: 'started' });
+    expect(sim.printStarts).toEqual(['Wand handles x4.gcode']);
+    expect(sim.sentScripts.slice(before)).toEqual([]);
+  });
+});
+
 describe('the printer’s lock', () => {
   it('a person’s start cannot interleave with a scheduled one', async () => {
     const { id, sim, reservation } = await ready('Locked Luna');

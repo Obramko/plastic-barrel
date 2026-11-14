@@ -23,6 +23,29 @@ export type DispatchRefusal =
   | 'paused'
   | 'heating_by_hand';
 
+/** Why a printer is no longer the scheduler's to act on, as `takenFromScheduler` names it. */
+export type DispatchTaken = Extract<
+  DispatchRefusal,
+  'printer_gone' | 'manual' | 'out_of_service' | 'needs_check'
+>;
+
+/**
+ * Why the printer is no longer the scheduler's, or null while it is: it is gone, a person took it
+ * into manual mode or out of service, or a check was latched on it. Unlike the rest of
+ * `dispatchRefusal`, each of these holds until a person acts, so a dispatch job under way stops at
+ * once on it instead of at its next command. A printer that heats or drops off for a moment is left
+ * to the job, whose own wait and checks deal with it.
+ */
+export function takenFromScheduler(
+  view: Pick<PrinterView, 'mode' | 'needsCheck'> | null,
+): DispatchTaken | null {
+  if (view === null) return 'printer_gone';
+  if (view.mode === 'out_of_service') return 'out_of_service';
+  if (view.mode !== 'auto') return 'manual';
+  if (view.needsCheck !== null) return 'needs_check';
+  return null;
+}
+
 /**
  * Why the scheduler may not send the printer the command of `step` now, or null when it may
  * (scheduler spec 4.1.3, M3 plan Review Focus 3). Only a printer in auto mode, without a check to
@@ -40,9 +63,8 @@ export function dispatchRefusal(
   step: DispatchStep,
 ): DispatchRefusal | null {
   if (view === null) return 'printer_gone';
-  if (view.mode === 'out_of_service') return 'out_of_service';
-  if (view.mode !== 'auto') return 'manual';
-  if (view.needsCheck !== null) return 'needs_check';
+  const taken = takenFromScheduler(view);
+  if (taken !== null) return taken;
   const { snapshot } = view;
   if (snapshot.connection !== 'online' || snapshot.klippy !== 'ready') return 'offline';
   switch (view.state) {

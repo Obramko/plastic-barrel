@@ -228,8 +228,14 @@ export class PrinterStarts {
         const open = this.#open.get(printerId);
         if (open === undefined) throw new Error('The lock is gone');
         open.scheduled = true;
+        // A job that found the printer taken from it stops as its own check would have stopped it.
         const withdraw = () =>
-          open.control.abort(new StartWithdrawn(String(signal.reason ?? 'withdrawn')));
+          open.control.abort(
+            signal.reason instanceof ScheduledStop
+              ? signal.reason
+              : new StartWithdrawn(String(signal.reason ?? 'withdrawn')),
+          );
+        if (signal.reason instanceof ScheduledStop) throw signal.reason;
         if (signal.aborted) return { kind: 'aborted' as const };
         signal.addEventListener('abort', withdraw);
         try {
@@ -683,6 +689,10 @@ export class PrinterStarts {
     const { printerId, by } = request;
     const { dispatcher, farm, onHookError } = this.#deps;
     const { signal } = open.control;
+    // Why the start was aborted, as it stood when it stopped: a later abort changes nothing here.
+    const aborted: unknown = signal.aborted ? signal.reason : undefined;
+    const stop =
+      error instanceof ScheduledStop ? error : aborted instanceof ScheduledStop ? aborted : null;
     const claim = open.claim;
     open.claim = null;
     let end: DispatchJobEnd = {
@@ -698,17 +708,15 @@ export class PrinterStarts {
       await dispatcher
         .heatersOff(printerId)
         .catch((failure: unknown) => onHookError(failure, 'print-start'));
-      if (signal.aborted && signal.reason instanceof StartCancelled) {
-        await dispatcher.endRun(printerId, 'cancelled', signal.reason.message);
+      if (aborted instanceof StartCancelled) {
+        await dispatcher.endRun(printerId, 'cancelled', aborted.message);
         end =
-          signal.reason instanceof StartWithdrawn
-            ? { kind: 'aborted' }
-            : { kind: 'cancelled_by_person' };
+          aborted instanceof StartWithdrawn ? { kind: 'aborted' } : { kind: 'cancelled_by_person' };
         return end;
       }
-      if (error instanceof ScheduledStop) {
-        end = { kind: 'failed', reason: error.message, retry: 'after_tick' };
-        await dispatcher.endRun(printerId, 'cancelled', error.message);
+      if (stop !== null) {
+        end = { kind: 'failed', reason: stop.message, retry: 'after_tick' };
+        await dispatcher.endRun(printerId, 'cancelled', stop.message);
         return end;
       }
       const reason = this.#reasonOf(error);

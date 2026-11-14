@@ -11,17 +11,21 @@ import {
   type Reservation,
   type ReservationStore,
   type SchedulerPlate,
+  takenFromScheduler,
 } from '@plastic-barrel/core';
 import type { PlateRepository } from '@plastic-barrel/db';
 import type { MoonrakerDispatcher } from './dispatcher.ts';
 import { type PrinterStarts, type ScheduledStep, ScheduledStop } from './print-start.ts';
 
+const TAP = 'dispatch-jobs';
+const PREHEAT_BLOCKED = 'a print block allows no pre-heat now';
+
 export interface DispatchJobsDeps {
   farm: Pick<FarmRuntime, 'view'>;
-  hooks: Pick<FarmHooks, 'beforeStart'>;
+  hooks: Pick<FarmHooks, 'beforeStart' | 'printerUpdated' | 'printerRemoved'>;
   printStarts: Pick<PrinterStarts, 'startScheduled'>;
   dispatcher: Pick<MoonrakerDispatcher, 'ourBedTargets' | 'offAfterRestart'>;
-  blocks: Pick<BlockSchedule, 'at' | 'printFits'>;
+  blocks: Pick<BlockSchedule, 'at' | 'printFits' | 'onChange'>;
   reservations: Pick<ReservationStore, 'markPreheatSent'>;
   plates: Pick<PlateRepository, 'version'>;
   clock: Clock;
@@ -38,13 +42,33 @@ export interface DispatchJobsDeps {
  * that blocks allow a pre-heat; right before the print, that no block is in force and the plate
  * still ends before the next one plus its overrun, less the margin (C2).
  *
+ * A job does not wait for its next command to see that the printer was taken from it: when a person
+ * switches the printer to manual or out of service, a check is latched on it, it is removed, or a
+ * print block that allows no pre-heat takes force, the job stops at once. Until the print is sent
+ * that ends the run `cancelled`, switches off the bed targets the farm set and gives the power
+ * claim back, as a refusal at the next command would.
+ *
  * The scheduler loop calls it only in the mode `on`.
  */
 export class DispatchJobs implements DispatchJobFactory {
   readonly #deps: DispatchJobsDeps;
+  /** The jobs under way, by printer. */
+  readonly #running = new Map<string, AbortController>();
+  readonly #stopBlocks: () => void;
 
   constructor(deps: DispatchJobsDeps) {
     this.#deps = deps;
+    deps.hooks.printerUpdated.tapPromise(TAP, async (view) => this.#recheck(view.id));
+    deps.hooks.printerRemoved.tapPromise(TAP, async ({ id }) => this.#recheck(id));
+    this.#stopBlocks = deps.blocks.onChange((printerId) => {
+      if (printerId !== null) this.#recheck(printerId);
+      else for (const id of [...this.#running.keys()]) this.#recheck(id);
+    });
+  }
+
+  /** Stops listening for changes of printers and blocks; jobs under way go on. */
+  close(): void {
+    this.#stopBlocks();
   }
 
   start(
@@ -53,15 +77,39 @@ export class DispatchJobs implements DispatchJobFactory {
     done: (end: DispatchJobEnd) => void,
   ): DispatchJob {
     const control = new AbortController();
-    this.#run(reservation, plate, control.signal).then(done, (error: unknown) => {
-      this.#deps.onError(error);
-      done({
-        kind: 'failed',
-        reason: error instanceof Error ? error.message : String(error),
-        retry: 'after_clear',
+    const { printerId } = reservation;
+    this.#running.set(printerId, control);
+    this.#run(reservation, plate, control.signal)
+      .finally(() => {
+        if (this.#running.get(printerId) === control) this.#running.delete(printerId);
+      })
+      .then(done, (error: unknown) => {
+        this.#deps.onError(error);
+        done({
+          kind: 'failed',
+          reason: error instanceof Error ? error.message : String(error),
+          retry: 'after_clear',
+        });
       });
-    });
     return { abort: (reason) => control.abort(reason) };
+  }
+
+  /**
+   * Stops the printer's job at once when the printer is no longer the scheduler's, or a block that
+   * allows no pre-heat is in force on it. The job ends as its own check would have ended it.
+   */
+  #recheck(printerId: string): void {
+    const control = this.#running.get(printerId);
+    if (control === undefined || control.signal.aborted) return;
+    const { farm, blocks, clock } = this.#deps;
+    const taken = takenFromScheduler(farm.view(printerId));
+    if (taken !== null) {
+      control.abort(new ScheduledStop(`the printer is not ready: ${taken}`));
+      return;
+    }
+    if (!blocks.at(printerId, clock.now()).preheatAllowed) {
+      control.abort(new ScheduledStop(PREHEAT_BLOCKED));
+    }
   }
 
   /**
@@ -123,7 +171,7 @@ export class DispatchJobs implements DispatchJobFactory {
       if (verdict !== undefined) throw new ScheduledStop(`a guard vetoed: ${verdict.reason}`);
     }
     if ((step === 'open' || step === 'preheat') && !blocks.at(printerId, now).preheatAllowed) {
-      throw new ScheduledStop('a print block allows no pre-heat now');
+      throw new ScheduledStop(PREHEAT_BLOCKED);
     }
     if (step === 'start') {
       const lengthMs = Math.max(0, reservation.endsAt.getTime() - reservation.printAt.getTime());

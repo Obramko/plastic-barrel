@@ -797,6 +797,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onError: (error) => app.log.error({ err: error }, 'A scheduled start failed'),
   });
   deps.onDispatchJobs?.(dispatchJobs);
+  app.addHook('onClose', async () => dispatchJobs.close());
   const scheduler = await createSchedulerLoop({
     farm: deps.farm,
     hooks: deps.hooks,

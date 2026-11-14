@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrinterSnapshot } from '../printer.ts';
-import { type DispatchView, dispatchRefusal } from './dispatch.ts';
+import { type DispatchView, dispatchRefusal, takenFromScheduler } from './dispatch.ts';
 
 const idleSnapshot: PrinterSnapshot = {
   connection: 'online',
@@ -99,5 +99,20 @@ describe('dispatchRefusal', () => {
   it('refuses a printer whose Klipper is not ready, whatever its state says', () => {
     const shutDown = view({ snapshot: { ...idleSnapshot, klippy: 'shutdown' } });
     expect(dispatchRefusal(shutDown, null, 'preheat')).toBe('offline');
+  });
+});
+
+describe('takenFromScheduler', () => {
+  it('names a printer that is gone, out of service, manual or latched', () => {
+    expect(takenFromScheduler(null)).toBe('printer_gone');
+    expect(takenFromScheduler(view({ mode: 'out_of_service' }))).toBe('out_of_service');
+    expect(takenFromScheduler(view({ mode: 'manual' }))).toBe('manual');
+    expect(takenFromScheduler(view({ needsCheck: { reason: 'restart' } }))).toBe('needs_check');
+  });
+
+  it('leaves a printer in auto mode that heats or goes away for a moment to the job', () => {
+    expect(takenFromScheduler(view())).toBeNull();
+    expect(takenFromScheduler(heatedTo(60))).toBeNull();
+    expect(takenFromScheduler(view({ state: 'offline' }))).toBeNull();
   });
 });
