@@ -7,6 +7,7 @@ import {
   type FarmHooks,
   type FarmRuntime,
   followJob,
+  HeldTargets,
   HISTORY_GIVE_UP_MS,
   heldSpools,
   type JobSnapshot,
@@ -82,6 +83,11 @@ function isReady(view: PrinterView): boolean {
   return view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
 }
 
+/** Whether a printer is reachable and its job prints: the time its nozzle targets count (R26). */
+function isPrinting(view: PrinterView): boolean {
+  return isReady(view) && view.snapshot.job.state === 'printing';
+}
+
 /** What a printer says that can move its run; the rest of a snapshot changes all the time. */
 function runSignals(view: PrinterView): string {
   const { connection, klippy, job } = view.snapshot;
@@ -133,6 +139,8 @@ export class RunTracker {
   readonly #ignored = new Map<string, string>();
   /** The open run of each printer whose print time from history the farm was told. */
   readonly #printTimeRuns = new Map<string, string>();
+  /** How long the open run of each printer held its nozzle targets, counted since it was seen (R26). */
+  readonly #held = new Map<string, { runId: string; count: HeldTargets }>();
   #stopped = false;
 
   constructor(deps: RunTrackerDeps) {
@@ -172,6 +180,10 @@ export class RunTracker {
       await this.#raise(run.id, run.printerId);
     }
     hooks.printerUpdated.tapPromise(TAP, async (view) => {
+      // Every snapshot counts here, before the ones that move no run are left out.
+      this.#held
+        .get(view.id)
+        ?.count.seen(this.#deps.clock.now(), isPrinting(view), view.snapshot.heaters);
       const signals = runSignals(view);
       const ready = isReady(view);
       // A pass that failed is tried again on a later snapshot, not on every one.
@@ -303,6 +315,7 @@ export class RunTracker {
     await this.#holdSpools(printerId, run);
     if (view === null) return;
     if (run === null) {
+      await this.#countHeld(printerId, null);
       this.#activeSpools.delete(printerId);
       await this.#notePrintTime(printerId, null);
       await this.#adopt(view);
@@ -321,6 +334,7 @@ export class RunTracker {
     const entered = step?.state === 'paused';
     // The list is kept before the run ends, so whoever hears of the end finds it.
     if (step?.state === 'ended') await this.#storeExcluded(run, job, true);
+    if (entered) await this.#writeHeld(printerId, run.id);
     if (step !== null) {
       const moved = await runs.setState(run.id, step.state, clock.now(), {
         ...step,
@@ -338,10 +352,36 @@ export class RunTracker {
     const pauseCause = job.pauseCause ?? farm.pauseCause(printerId);
     current = await this.#stepChange(current, { ...job, pauseCause }, entered);
     if (current.state !== 'ended') await this.#storeExcluded(current, job, false);
+    await this.#countHeld(printerId, current);
     await this.#notePrintTime(printerId, current.state === 'ended' ? null : current);
     if (current.state !== 'printing') return;
     await this.#recordSpool(current, view);
     await this.#readJobId(current, printerId);
+  }
+
+  /**
+   * Counts the nozzle targets of the printer's open run while it prints or is paused, starting from
+   * what was written for it, so a restart goes on from there (R26). A count whose run ended, or
+   * gave way to another, is written once more and dropped.
+   */
+  async #countHeld(printerId: string, run: PrintRun | null): Promise<void> {
+    const held = this.#held.get(printerId);
+    const live = run !== null && (run.state === 'printing' || run.state === 'paused');
+    if (live && held?.runId === run.id) return;
+    if (held !== undefined) {
+      this.#held.delete(printerId);
+      await this.#deps.runs.setNozzleTargets(held.runId, held.count.counts);
+    }
+    if (live) {
+      this.#held.set(printerId, { runId: run.id, count: new HeldTargets(run.nozzleTargets) });
+    }
+  }
+
+  /** Writes how long the run held its nozzle targets, as the job pauses or ends (R26). */
+  async #writeHeld(printerId: string, runId: string): Promise<void> {
+    const held = this.#held.get(printerId);
+    if (held?.runId !== runId) return;
+    await this.#deps.runs.setNozzleTargets(runId, held.count.counts);
   }
 
   /**

@@ -88,8 +88,13 @@ export interface NewPlateVersion {
   /** The version's id, when the caller needs it before the version exists (the marker); new otherwise. */
   id?: string;
   yields: Record<string, number>;
-  /** The slots; one without a feed is fed by a tool of its own. */
-  slots: Array<Omit<VersionSlot, 'feed'> & { feed?: SlotFeed }>;
+  /**
+   * The slots; one without a feed is fed by a tool of its own, one without a nozzle temperature has
+   * none known.
+   */
+  slots: Array<
+    Omit<VersionSlot, 'feed' | 'nozzleC'> & { feed?: SlotFeed; nozzleC?: number | null }
+  >;
   /** The role map; left out, it fills itself or copies the newest version's (spec 2.5). */
   roles?: RoleSlot[];
   durationS?: number | null;
@@ -299,6 +304,7 @@ export class PlateRepository {
       const slots: VersionSlot[] = input.slots.map((slot) => ({
         ...slot,
         feed: slot.feed ?? 'tool',
+        nozzleC: slot.nozzleC == null ? null : Math.round(slot.nozzleC),
       }));
       const parts = await partsById(trx, Object.keys(input.yields));
       if (parts.length !== Object.keys(input.yields).length) {
@@ -361,6 +367,7 @@ export class PlateRepository {
               filament_profile_id: slot.filamentProfileId,
               grams: slot.grams,
               feed: slot.feed,
+              nozzle_c: slot.nozzleC,
             })),
           )
           .execute();
@@ -525,6 +532,7 @@ export class PlateRepository {
           filamentProfileId: slot.filament_profile_id,
           grams: Number(slot.grams),
           feed: slot.feed as SlotFeed,
+          nozzleC: slot.nozzle_c,
         })),
         roles: (rolesOf.get(version.id) ?? []).map((entry) => ({
           partId: entry.part_id,

@@ -1787,6 +1787,7 @@ export interface paths {
                                                 material: string | null;
                                                 grams: number | null;
                                                 firstLayerBedC: number | null;
+                                                nozzleC?: number | null;
                                                 feed: "tool" | "pause" | "unit";
                                             }[];
                                             pauseChanges: {
@@ -1857,6 +1858,8 @@ export interface paths {
                                             grams: number;
                                             /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                             feed: "tool" | "pause" | "unit";
+                                            /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                            nozzleC: number | null;
                                         }[];
                                         /** @description Which slot prints which colour of a part. */
                                         roles: {
@@ -2018,6 +2021,7 @@ export interface paths {
                                             material: string | null;
                                             grams: number | null;
                                             firstLayerBedC: number | null;
+                                            nozzleC?: number | null;
                                             feed: "tool" | "pause" | "unit";
                                         }[];
                                         pauseChanges: {
@@ -2088,6 +2092,8 @@ export interface paths {
                                         grams: number;
                                         /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                         feed: "tool" | "pause" | "unit";
+                                        /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                        nozzleC: number | null;
                                     }[];
                                     /** @description Which slot prints which colour of a part. */
                                     roles: {
@@ -6359,6 +6365,8 @@ export interface paths {
                                     grams: number;
                                     /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                     feed: "tool" | "pause" | "unit";
+                                    /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                    nozzleC: number | null;
                                 }[];
                                 /** @description Which slot prints which colour of a part. */
                                 roles: {
@@ -6461,6 +6469,8 @@ export interface paths {
                                     grams: number;
                                     /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                     feed: "tool" | "pause" | "unit";
+                                    /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                    nozzleC: number | null;
                                 }[];
                                 /** @description Which slot prints which colour of a part. */
                                 roles: {
@@ -6635,6 +6645,8 @@ export interface paths {
                                     grams: number;
                                     /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                     feed: "tool" | "pause" | "unit";
+                                    /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                    nozzleC: number | null;
                                 }[];
                                 /** @description Which slot prints which colour of a part. */
                                 roles: {
@@ -6774,6 +6786,8 @@ export interface paths {
                                     grams: number;
                                     /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                     feed: "tool" | "pause" | "unit";
+                                    /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                    nozzleC: number | null;
                                 }[];
                                 /** @description Which slot prints which colour of a part. */
                                 roles: {
@@ -6928,6 +6942,7 @@ export interface paths {
                                     material: string | null;
                                     grams: number | null;
                                     firstLayerBedC: number | null;
+                                    nozzleC?: number | null;
                                     feed: "tool" | "pause" | "unit";
                                 }[];
                                 pauseChanges: {
@@ -7043,6 +7058,7 @@ export interface paths {
                                             material: string | null;
                                             grams: number | null;
                                             firstLayerBedC: number | null;
+                                            nozzleC?: number | null;
                                             feed: "tool" | "pause" | "unit";
                                         }[];
                                         pauseChanges: {
@@ -7113,6 +7129,8 @@ export interface paths {
                                         grams: number;
                                         /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                         feed: "tool" | "pause" | "unit";
+                                        /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                        nozzleC: number | null;
                                     }[];
                                     /** @description Which slot prints which colour of a part. */
                                     roles: {
@@ -7290,6 +7308,7 @@ export interface paths {
                                     material: string | null;
                                     grams: number | null;
                                     firstLayerBedC: number | null;
+                                    nozzleC?: number | null;
                                     feed: "tool" | "pause" | "unit";
                                 }[];
                                 pauseChanges: {
@@ -7583,6 +7602,8 @@ export interface paths {
                                 grams: number;
                                 /** @description How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit. */
                                 feed: "tool" | "pause" | "unit";
+                                /** @description The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say. */
+                                nozzleC: number | null;
                             }[];
                             /** @description Which slot prints which colour of a part. */
                             roles: {

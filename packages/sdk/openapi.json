@@ -11335,6 +11335,17 @@
                                                         }
                                                       ]
                                                     },
+                                                    "nozzleC": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number",
+                                                          "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
                                                     "feed": {
                                                       "anyOf": [
                                                         {
@@ -11742,7 +11753,8 @@
                                                 "slot",
                                                 "filamentProfileId",
                                                 "grams",
-                                                "feed"
+                                                "feed",
+                                                "nozzleC"
                                               ],
                                               "properties": {
                                                 "slot": {
@@ -11778,6 +11790,17 @@
                                                     }
                                                   ],
                                                   "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                                                },
+                                                "nozzleC": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                                                 }
                                               }
                                             },
@@ -12696,6 +12719,17 @@
                                                     }
                                                   ]
                                                 },
+                                                "nozzleC": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "number",
+                                                      "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
                                                 "feed": {
                                                   "anyOf": [
                                                     {
@@ -13103,7 +13137,8 @@
                                             "slot",
                                             "filamentProfileId",
                                             "grams",
-                                            "feed"
+                                            "feed",
+                                            "nozzleC"
                                           ],
                                           "properties": {
                                             "slot": {
@@ -13139,6 +13174,17 @@
                                                 }
                                               ],
                                               "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                                            },
+                                            "nozzleC": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                                             }
                                           }
                                         },
@@ -38164,7 +38210,8 @@
                                   "slot",
                                   "filamentProfileId",
                                   "grams",
-                                  "feed"
+                                  "feed",
+                                  "nozzleC"
                                 ],
                                 "properties": {
                                   "slot": {
@@ -38200,6 +38247,17 @@
                                       }
                                     ],
                                     "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                                  },
+                                  "nozzleC": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                                   }
                                 }
                               },
@@ -38492,7 +38550,8 @@
                                 "slot",
                                 "filamentProfileId",
                                 "grams",
-                                "feed"
+                                "feed",
+                                "nozzleC"
                               ],
                               "properties": {
                                 "slot": {
@@ -38528,6 +38587,17 @@
                                     }
                                   ],
                                   "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                                },
+                                "nozzleC": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                                 }
                               }
                             },
@@ -39111,7 +39181,8 @@
                                 "slot",
                                 "filamentProfileId",
                                 "grams",
-                                "feed"
+                                "feed",
+                                "nozzleC"
                               ],
                               "properties": {
                                 "slot": {
@@ -39147,6 +39218,17 @@
                                     }
                                   ],
                                   "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                                },
+                                "nozzleC": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                                 }
                               }
                             },
@@ -40444,7 +40526,8 @@
                                 "slot",
                                 "filamentProfileId",
                                 "grams",
-                                "feed"
+                                "feed",
+                                "nozzleC"
                               ],
                               "properties": {
                                 "slot": {
@@ -40480,6 +40563,17 @@
                                     }
                                   ],
                                   "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                                },
+                                "nozzleC": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                                 }
                               }
                             },
@@ -41771,6 +41865,17 @@
                                               }
                                             ]
                                           },
+                                          "nozzleC": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number",
+                                                "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
                                           "feed": {
                                             "anyOf": [
                                               {
@@ -42178,7 +42283,8 @@
                                       "slot",
                                       "filamentProfileId",
                                       "grams",
-                                      "feed"
+                                      "feed",
+                                      "nozzleC"
                                     ],
                                     "properties": {
                                       "slot": {
@@ -42214,6 +42320,17 @@
                                           }
                                         ],
                                         "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                                      },
+                                      "nozzleC": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                                       }
                                     }
                                   },
@@ -43729,6 +43846,17 @@
                                     }
                                   ]
                                 },
+                                "nozzleC": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "feed": {
                                   "anyOf": [
                                     {
@@ -44415,6 +44543,17 @@
                                     "anyOf": [
                                       {
                                         "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "nozzleC": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "description": "The nozzle temperature after the first layer, in °C; absent for files read before it was read."
                                       },
                                       {
                                         "type": "null"
@@ -46114,7 +46253,8 @@
                               "slot",
                               "filamentProfileId",
                               "grams",
-                              "feed"
+                              "feed",
+                              "nozzleC"
                             ],
                             "properties": {
                               "slot": {
@@ -46150,6 +46290,17 @@
                                   }
                                 ],
                                 "description": "How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit."
+                              },
+                              "nozzleC": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say."
                               }
                             }
                           },

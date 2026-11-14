@@ -23,11 +23,10 @@ import {
   type PrinterFileRepository,
   type PrintRunRepository,
 } from '@plastic-barrel/db';
+import { BED_TOLERANCE_C, type HeaterActor, type HeaterWrites } from './heat-watch.ts';
 import { type PrinterFileService, PrintWritesOffError } from './printer-files.ts';
 
 const TAP = 'dispatcher';
-/** A bed counts as hot this close to its target, the margin of "warming up" (M2b plan R8). */
-const BED_TOLERANCE_C = 2;
 const UPLOAD_REPORT_MS = 1000;
 /** How long a printer that took a start may take to report it printing before it counts as unclear. */
 const START_CONFIRM_MS = 30_000;
@@ -49,6 +48,8 @@ export interface DispatcherDeps {
   schedule: Scheduler;
   /** Whether this server may write to the printer (M2b plan R1). */
   writesAllowed: (printerId: string) => Promise<boolean>;
+  /** Where every command to a heater is recorded (notifications plan R24); nothing without it. */
+  heat?: HeaterWrites;
   onHookError: (error: unknown, tap: string) => void;
 }
 
@@ -235,6 +236,8 @@ export class MoonrakerDispatcher implements Dispatcher {
     this.#targets.set(printerId, new Map(targets.map((t) => [t.heater, t.targetC])));
     if (ignoreStrayHeat) this.#overStrayHeat.add(printerId);
     await adapter.setBedTargets(targets);
+    // The record never holds up a start.
+    void this.#recordHeat(view, targets, 'preheat', null);
   }
 
   /**
@@ -389,10 +392,23 @@ export class MoonrakerDispatcher implements Dispatcher {
   }
 
   /** Switches off every heater of the printer, whoever set it, as a person asked. */
-  async everyHeaterOff(printerId: string): Promise<void> {
+  async everyHeaterOff(printerId: string, by: HeaterActor): Promise<void> {
     const adapter = await this.#writer(printerId);
     if (adapter.heatersOff === undefined) throw new Error('This printer has no heaters to switch');
+    const before = this.#deps.farm.view(printerId);
     await adapter.heatersOff();
+    if (before === null) return;
+    const writes = before.snapshot.heaters.map(({ id }) => ({ heater: id, targetC: 0 }));
+    await this.#recordHeat(before, writes, 'person', by);
+  }
+
+  /** Records commands sent to heaters; a record that fails never fails the command. */
+  async #recordHeat(...args: Parameters<HeaterWrites['wrote']>): Promise<void> {
+    try {
+      await this.#deps.heat?.wrote(...args);
+    } catch (error) {
+      this.#deps.onHookError(error, TAP);
+    }
   }
 
   /**
@@ -419,7 +435,10 @@ export class MoonrakerDispatcher implements Dispatcher {
     );
     if (beds.length === 0) return;
     const adapter = await this.#writer(printerId);
-    await adapter.setBedTargets?.(beds.map(({ id }) => ({ heater: id, targetC: 0 })));
+    if (adapter.setBedTargets === undefined) return;
+    const writes = beds.map(({ id }) => ({ heater: id, targetC: 0 }));
+    await adapter.setBedTargets(writes);
+    void this.#recordHeat(view, writes, 'start_cancelled', null);
   }
 
   runMeasurement(): Promise<void> {

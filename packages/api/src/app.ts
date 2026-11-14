@@ -31,6 +31,7 @@ import {
   type FarmSecretRepository,
   type FilamentCurveRepository,
   type FileStore,
+  type HeaterActionRepository,
   IMAGE_MEDIA_TYPES,
   type LightRepository,
   type LocationRepository,
@@ -75,6 +76,7 @@ import { registerEvents } from './events.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
+import { HeatWatch } from './heat-watch.ts';
 import { startLights } from './lights.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { announceTouched } from './order-events.ts';
@@ -222,6 +224,8 @@ export interface AppDeps {
   catalogs?: CatalogSource[];
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
+  /** Every command to a heater (notifications plan R24). */
+  heaterActions: HeaterActionRepository;
   bedMeasurements: BedMeasurementRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
@@ -696,11 +700,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   spoolRunouts.start();
+  const heat = new HeatWatch({ ...deps, onHookError });
+  await heat.start();
   const dispatcher = new MoonrakerDispatcher({
     ...deps,
     files: printerFileService,
     schedule: printSchedule,
     writesAllowed,
+    heat,
     onHookError,
   });
   heatersOff = (printerId) => dispatcher.heatersOff(printerId);
@@ -788,6 +795,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await printStarts.stop();
     await tracker.stop();
     await spoolRunouts.stop();
+    heat.stop();
   });
   schedulerDecisionLogRoutes(app, deps);
   const dispatchJobs = new DispatchJobs({

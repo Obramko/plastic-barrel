@@ -36,6 +36,10 @@ export const VersionSchema = Type.Object({
         description:
           'How the slot reaches the nozzle: a tool of its own, a filament change at a pause, or a multi-material unit.',
       }),
+      nozzleC: Type.Union([Type.Integer(), Type.Null()], {
+        description:
+          'The nozzle temperature the file gives the filament after the first layer, in °C; null when the file does not say.',
+      }),
     }),
     { description: 'The filament slots as the file numbers them. A version has no colour.' },
   ),

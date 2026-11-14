@@ -219,6 +219,7 @@ export interface PlateVersionSlotsTable {
   /** numeric: pg returns it as text. */
   grams: string | number;
   feed: Generated<string>;
+  nozzle_c: number | null;
 }
 
 export interface PlateUploadsTable {
@@ -277,8 +278,29 @@ export interface PrintRunsTable {
   excluded_objects: NullableJson;
   details: Generated<string | null>;
   printed_s: Generated<number | null>;
+  nozzle_targets: JsonWithDefault;
   filament_curve: NullableJson;
   runout_check: NullableJson;
+}
+
+export interface HeaterActionsTable {
+  id: Generated<string>;
+  printer_id: string | null;
+  printer_name: string;
+  run_id: string | null;
+  heater: string;
+  heater_kind: string;
+  purpose: string;
+  user_id: string | null;
+  via: string | null;
+  /** numeric: pg returns it as text. */
+  found_c: string | number;
+  set_c: string | number;
+  actual_c: string | number;
+  set_at: Date;
+  reached_at: Date | null;
+  ended_at: Date | null;
+  end_reason: string | null;
 }
 
 export interface PrintRunAllocationsTable {
@@ -856,6 +878,7 @@ export interface Database {
   distributions: DistributionsTable;
   distribution_targets: DistributionTargetsTable;
   print_runs: PrintRunsTable;
+  heater_actions: HeaterActionsTable;
   print_run_allocations: PrintRunAllocationsTable;
   print_run_slots: PrintRunSlotsTable;
   print_run_spool_changes: PrintRunSpoolChangesTable;

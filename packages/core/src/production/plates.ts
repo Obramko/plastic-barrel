@@ -10,6 +10,8 @@ export interface VersionSlot {
   grams: number;
   /** How the slot reaches the nozzle: a tool of its own, a change at a pause or a unit (M2b 2.2). */
   feed: SlotFeed;
+  /** The nozzle temperature the file gives the filament, in °C; null when it does not say. */
+  nozzleC: number | null;
 }
 
 /** Which slot prints one colour (role) of a part the version yields: its only link to colour. */

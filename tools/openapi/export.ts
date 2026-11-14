@@ -91,6 +91,8 @@ const app = await buildApp({
   secrets: unused,
   notifications: unused,
   printerLog: unused,
+  // The heater commands still followed are read while the app is built.
+  heaterActions: { open: async () => [] } as never,
   bedMeasurements: unused,
   configBackups: unused,
   // The farm's health limits are read from the settings while the app is built.

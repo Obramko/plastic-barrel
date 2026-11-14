@@ -26,6 +26,7 @@ import {
   FarmSecretRepository,
   FilamentCurveRepository,
   type FileStore,
+  HeaterActionRepository,
   HoldRepository,
   LightRepository,
   LocationRepository,
@@ -157,6 +158,7 @@ export interface TestApp {
   secrets: FarmSecretRepository;
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
+  heaterActions: HeaterActionRepository;
   bedMeasurements: BedMeasurementRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
@@ -246,6 +248,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const holds = new HoldRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
+  const heaterActions = new HeaterActionRepository(database.db);
   const bedMeasurements = new BedMeasurementRepository(database.db);
   const configBackups = new ConfigBackupRepository(database.db, storage.files);
   const hooks = createFarmHooks();
@@ -346,6 +349,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
     printerLog,
+    heaterActions,
     bedMeasurements,
     configBackups,
     settings,
@@ -437,6 +441,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     secrets,
     notifications,
     printerLog,
+    heaterActions,
     bedMeasurements,
     configBackups,
     settings,

@@ -358,7 +358,11 @@ export class UploadService {
         {
           id: versionId,
           yields,
-          slots: input.slots,
+          // The file's own reading: a person confirms profiles and grams, not temperatures.
+          slots: input.slots.map((slot) => ({
+            ...slot,
+            nozzleC: upload.analysis.slots.find((read) => read.slot === slot.slot)?.nozzleC ?? null,
+          })),
           ...(input.roles === undefined
             ? {}
             : {

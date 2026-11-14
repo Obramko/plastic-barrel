@@ -40,7 +40,9 @@ const version = (overrides: Partial<PlateVersion>): PlateVersion => ({
   durationS: 3600,
   bedTempC: 60,
   yields: { handle: 4 },
-  slots: [{ slot: 0, filamentProfileId: 'cat-pla', grams: 40, feed: 'tool' as const }],
+  slots: [
+    { slot: 0, filamentProfileId: 'cat-pla', grams: 40, feed: 'tool' as const, nozzleC: null },
+  ],
   roles: [{ partId: 'handle', roleId: 'handle-colour', slot: 0 }],
   hasFile: true,
   ...overrides,
@@ -50,7 +52,15 @@ describe('role maps', () => {
   it('one slot and one role map themselves', () => {
     expect(
       autoRoleMap(
-        [{ slot: 0, filamentProfileId: 'cat-pla', grams: 40, feed: 'tool' as const }],
+        [
+          {
+            slot: 0,
+            filamentProfileId: 'cat-pla',
+            grams: 40,
+            feed: 'tool' as const,
+            nozzleC: null,
+          },
+        ],
         [handle],
       ),
     ).toEqual([{ partId: 'handle', roleId: 'handle-colour', slot: 0 }]);
@@ -58,13 +68,21 @@ describe('role maps', () => {
 
   it('a laser mouse version with two slots needs the map', () => {
     const slots = [
-      { slot: 0, filamentProfileId: 'cat-pla', grams: 20, feed: 'tool' as const },
-      { slot: 1, filamentProfileId: 'cat-pla', grams: 5, feed: 'tool' as const },
+      { slot: 0, filamentProfileId: 'cat-pla', grams: 20, feed: 'tool' as const, nozzleC: null },
+      { slot: 1, filamentProfileId: 'cat-pla', grams: 5, feed: 'tool' as const, nozzleC: null },
     ];
     expect(autoRoleMap(slots, [mouse])).toBeNull();
     expect(
       autoRoleMap(
-        [{ slot: 0, filamentProfileId: 'cat-pla', grams: 20, feed: 'tool' as const }],
+        [
+          {
+            slot: 0,
+            filamentProfileId: 'cat-pla',
+            grams: 20,
+            feed: 'tool' as const,
+            nozzleC: null,
+          },
+        ],
         [mouse],
       ),
     ).toBeNull();
@@ -74,8 +92,8 @@ describe('role maps', () => {
     const previous = version({
       yields: { mouse: 2 },
       slots: [
-        { slot: 0, filamentProfileId: 'cat-pla', grams: 20, feed: 'tool' as const },
-        { slot: 1, filamentProfileId: 'cat-pla', grams: 5, feed: 'tool' as const },
+        { slot: 0, filamentProfileId: 'cat-pla', grams: 20, feed: 'tool' as const, nozzleC: null },
+        { slot: 1, filamentProfileId: 'cat-pla', grams: 5, feed: 'tool' as const, nozzleC: null },
       ],
       roles: [
         { partId: 'mouse', roleId: 'body', slot: 0 },
@@ -100,7 +118,15 @@ describe('validateVersion', () => {
 
   it('a slot with a profile of another printer profile is refused foreign_profile', () => {
     const v = version({
-      slots: [{ slot: 0, filamentProfileId: 'other-pla', grams: 40, feed: 'tool' as const }],
+      slots: [
+        {
+          slot: 0,
+          filamentProfileId: 'other-pla',
+          grams: 40,
+          feed: 'tool' as const,
+          nozzleC: null,
+        },
+      ],
     });
     expect(validateVersion(v, [handle], profiles, 'luna')).toBe('foreign_profile');
   });

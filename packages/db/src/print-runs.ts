@@ -2,6 +2,7 @@ import {
   type AllocationLine,
   excludedParts,
   type ManualFilament,
+  type NozzleTargets,
   type PrintRun,
   type RunDetails,
   type RunningWork,
@@ -569,6 +570,15 @@ export class PrintRunRepository {
       .execute();
   }
 
+  /** How long the job held each nozzle target while it printed (notifications plan R26). */
+  async setNozzleTargets(id: string, targets: NozzleTargets): Promise<void> {
+    await this.#db
+      .updateTable('print_runs')
+      .set({ nozzle_targets: JSON.stringify(targets) })
+      .where('id', '=', id)
+      .execute();
+  }
+
   /** How many of each part the printer skipped on these runs, by run id (M2c spec 4.4). */
   async excludedParts(
     runs: Array<Pick<PrintRun, 'id' | 'versionId' | 'excludedObjects'>>,
@@ -970,6 +980,7 @@ export class PrintRunRepository {
       excludedObjects: row.excluded_objects as string[] | null,
       details: row.details as RunDetails | null,
       printedS: row.printed_s,
+      nozzleTargets: row.nozzle_targets as NozzleTargets,
       reachedAt: Object.fromEntries(
         Object.entries(row.reached_at as Record<string, string>).map(([state, at]) => [
           state,

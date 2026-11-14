@@ -28,6 +28,7 @@ import {
   type PrintRunRepository,
 } from '@plastic-barrel/db';
 import type { MoonrakerDispatcher } from './dispatcher.ts';
+import type { HeaterActor } from './heat-watch.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { PrintWritesOffError } from './printer-files.ts';
 
@@ -356,11 +357,14 @@ export class PrinterStarts {
     });
   }
 
-  /** Switches off every heater on a person's word; a start under way keeps its heat (spec 5.3). */
-  heatersOff(printerId: string, by: string | null): Promise<void> {
+  /**
+   * Switches off every heater on a person's word; a start under way keeps its heat (spec 5.3). `by`
+   * names the person in the printer log, `actor` in the record of heater commands.
+   */
+  heatersOff(printerId: string, by: string | null, actor: HeaterActor): Promise<void> {
     const { dispatcher, printerLog, clock, onHookError } = this.#deps;
     return this.withLock(printerId, async () => {
-      await dispatcher.everyHeaterOff(printerId);
+      await dispatcher.everyHeaterOff(printerId, actor);
       await printerLog
         .addEvent(printerId, { condition: 'heaters_off', subject: by }, clock.now())
         .catch((failure: unknown) => onHookError(failure, 'print-start'));

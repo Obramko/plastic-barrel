@@ -150,6 +150,35 @@ describe('PlateRepository', () => {
     expect(tool.pauseChanges).toEqual([]);
   });
 
+  it('the version keeps the nozzle temperature per slot', async () => {
+    const mouse = await parts.create('Laser mouse ears');
+    const plate = await plates.create({
+      name: 'Laser mouse ears x8',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const roles = [{ partId: mouse.id, roleId: mouse.roles[0]?.id ?? '', slot: 0 }];
+    const stored = await plates.addVersion(plate.id, {
+      yields: { [mouse.id]: 8 },
+      slots: [
+        { slot: 0, filamentProfileId: basic, grams: 12.1, feed: 'pause', nozzleC: 220 },
+        { slot: 1, filamentProfileId: basic, grams: 3.4, feed: 'pause', nozzleC: 230 },
+      ],
+      roles,
+    });
+    expect(stored.slots.map((slot) => slot.nozzleC)).toEqual([220, 230]);
+    expect((await plates.version(stored.id))?.slots.map((slot) => slot.nozzleC)).toEqual([
+      220, 230,
+    ]);
+    // A slot whose file did not say keeps null.
+    const unknown = await plates.addVersion(plate.id, {
+      yields: { [mouse.id]: 8 },
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 15 }],
+      roles,
+    });
+    expect(unknown.slots[0]?.nozzleC).toBeNull();
+  });
+
   it('a version that leaves a colour unmapped is refused, and a mapped one copies on', async () => {
     const mouse = await parts.create('Laser mouse');
     const body = mouse.roles[0];

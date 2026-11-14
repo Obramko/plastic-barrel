@@ -67,6 +67,14 @@ export {
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
 export { FilamentCurveRepository, type StoredRunoutCheck } from './filament-curves.ts';
 export * from './files/index.ts';
+export {
+  type HeaterAction,
+  type HeaterActionInput,
+  HeaterActionRepository,
+  type HeaterEndReason,
+  type HeaterPurpose,
+  type HeaterVia,
+} from './heater-actions.ts';
 export { HoldRepository } from './holds.ts';
 export {
   detectImageType,

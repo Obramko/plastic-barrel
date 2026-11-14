@@ -1044,7 +1044,10 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         return reply.code(409).send(fail(refusal, `Refused: ${refusal}`));
       }
       try {
-        await deps.printStarts.heatersOff(id, request.principal?.username ?? null);
+        await deps.printStarts.heatersOff(id, request.principal?.username ?? null, {
+          userId: request.principal?.userId ?? null,
+          via: 'web',
+        });
       } catch (error) {
         if (error instanceof StartConflict) {
           return reply.code(409).send(fail(error.code, error.message));

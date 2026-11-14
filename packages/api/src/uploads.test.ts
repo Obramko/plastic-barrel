@@ -167,7 +167,13 @@ describe('UploadService', () => {
     const part = (await t.parts.list()).find((p) => p.name === 'Laser wand x4 handle');
     expect(version.yields).toEqual({ [part?.id ?? '']: 4 });
     expect(version.slots).toEqual([
-      { slot: 0, filamentProfileId: await profileId('Cat PLA Black'), grams: 41.3, feed: 'tool' },
+      {
+        slot: 0,
+        filamentProfileId: await profileId('Cat PLA Black'),
+        grams: 41.3,
+        feed: 'tool',
+        nozzleC: null,
+      },
     ]);
     const files = await t.plateFiles.files(version.id);
     expect(files.original).toBe(received.upload.sha256);
@@ -189,6 +195,28 @@ describe('UploadService', () => {
       .where('ref_id', '=', received.upload.id)
       .execute();
     expect(uses).toEqual([]);
+  });
+
+  it('the version keeps the nozzle temperature the file gives each filament, by hand and by itself', async () => {
+    const hot = (note: string) =>
+      Buffer.concat([resliced(WAND, note), Buffer.from('; nozzle_temperature = 215\n')]);
+    const first = await uploads.receive(await store(hot('nozzle 1')), {
+      name: 'Hot wand x4.gcode',
+      source: 'browser',
+      by: mittens,
+      endpoint: null,
+    });
+    if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+    const v1 = await uploads.confirm(first.upload.id, await confirmWand('Hot wand x4'), mittens);
+    expect(v1.slots.map((slot) => slot.nozzleC)).toEqual([215]);
+    const second = await uploads.receive(await store(hot('nozzle 2')), {
+      name: 'Hot wand x4 v1.gcode',
+      source: 'slicer',
+      by: null,
+      endpoint: { id: null, profileId: catTower },
+    });
+    if (second.kind !== 'version_added') throw new Error(`answered ${second.kind}`);
+    expect(second.version.slots.map((slot) => slot.nozzleC)).toEqual([215]);
   });
 
   it('the marked file differs from the original by one line', async () => {

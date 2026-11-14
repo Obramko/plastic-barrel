@@ -1,5 +1,5 @@
 import type { ManualFilament } from '../farm.ts';
-import type { ConnectionState, JobSnapshot } from '../printer.ts';
+import type { ConnectionState, HeaterReading, JobSnapshot } from '../printer.ts';
 import type { LotFilament } from '../production/colour-rules.ts';
 import type { AllocationLine } from '../production/order-book.ts';
 import { type PlateVersion, type RoleSlot, versionPrintS } from '../production/plates.ts';
@@ -90,9 +90,86 @@ export interface PrintRun {
    * `print_duration`); kept when the run ends complete, null when unknown or for any other end.
    */
   printedS: number | null;
+  /** How long the job held each nozzle target while it printed (notifications plan R26). */
+  nozzleTargets: NozzleTargets;
   reachedAt: Partial<Record<RunState, Date>>;
   settledAt: Date | null;
   createdAt: Date;
+}
+
+/**
+ * The seconds a job held each nozzle target while it printed, by tool number and target in °C, both
+ * as strings: `{ "0": { "215": 600, "230": 3600 } }` (notifications plan R26).
+ */
+export type NozzleTargets = Record<string, Record<string, number>>;
+
+/** The tool a heater heats: 0 for `extruder`, N for `extruderN`; null for any other heater. */
+export function toolOfHeater(id: string): number | null {
+  const match = /^extruder(\d*)$/.exec(id);
+  if (match === null) return null;
+  return match[1] === '' ? 0 : Number(match[1]);
+}
+
+/**
+ * Counts how long a job holds each nozzle target. Each snapshot closes the time since the one
+ * before: while the job printed then, that time goes to the targets it showed then. Time after a
+ * snapshot that did not print, such as a pause, counts for nothing.
+ */
+export class HeldTargets {
+  readonly #counts: NozzleTargets;
+  #last: { at: Date; targets: Array<[string, string]> } | null = null;
+
+  /** `counts` is what was counted before, such as the run's written count after a restart. */
+  constructor(counts: NozzleTargets) {
+    this.#counts = structuredClone(counts);
+  }
+
+  seen(at: Date, printing: boolean, heaters: readonly HeaterReading[]): void {
+    const last = this.#last;
+    if (last !== null) {
+      const seconds = (at.getTime() - last.at.getTime()) / 1000;
+      if (seconds > 0) {
+        for (const [tool, target] of last.targets) {
+          const byTarget = this.#counts[tool] ?? {};
+          byTarget[target] = (byTarget[target] ?? 0) + seconds;
+          this.#counts[tool] = byTarget;
+        }
+      }
+    }
+    this.#last = printing
+      ? {
+          at,
+          targets: heaters.flatMap((heater): Array<[string, string]> => {
+            const tool = toolOfHeater(heater.id);
+            return tool === null ? [] : [[String(tool), String(Math.round(heater.target))]];
+          }),
+        }
+      : null;
+  }
+
+  get counts(): NozzleTargets {
+    return structuredClone(this.#counts);
+  }
+}
+
+/**
+ * The nozzle target a run's tool held longest while it printed, in °C; the higher one on a tie.
+ * Null when nothing was counted. A target of 0 is a nozzle switched off and never counts.
+ */
+export function longestTarget(run: Pick<PrintRun, 'nozzleTargets'>, tool: number): number | null {
+  let best: { targetC: number; seconds: number } | null = null;
+  for (const [target, seconds] of Object.entries(run.nozzleTargets[String(tool)] ?? {})) {
+    const targetC = Number(target);
+    if (!(targetC > 0) || seconds <= 0) continue;
+    if (
+      best === null ||
+      seconds > best.seconds ||
+      (seconds === best.seconds && targetC > best.targetC)
+    ) {
+      best = { targetC, seconds };
+    }
+  }
+  return best?.targetC ?? null;
 }
 
 /** Where a run moves next. */

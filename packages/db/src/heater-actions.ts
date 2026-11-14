@@ -1,0 +1,139 @@
+import type { Kysely, Selectable } from 'kysely';
+import type { Database, HeaterActionsTable } from './database.ts';
+
+/** What a command to a heater was for (notifications plan R24). */
+export type HeaterPurpose = 'preheat' | 'start_cancelled' | 'visit_prep' | 'take_back' | 'person';
+
+/** Where a person's command came from; the farm's own commands have none. */
+export type HeaterVia = 'web' | 'bot';
+
+/** Why the farm stopped following a command. */
+export type HeaterEndReason =
+  | 'reached'
+  | 'changed'
+  | 'print_started'
+  | 'resumed'
+  | 'spool_replaced'
+  | 'taken_back'
+  | 'offline'
+  | 'gave_up';
+
+/** One command to one heater, and how long the heater took to reach it (R24). */
+export interface HeaterAction {
+  id: string;
+  printerId: string | null;
+  printerName: string;
+  runId: string | null;
+  /** Klipper's object name: `extruder`, `extruder1`, `heater_bed`. */
+  heater: string;
+  heaterKind: 'nozzle' | 'bed' | 'other';
+  purpose: HeaterPurpose;
+  userId: string | null;
+  via: HeaterVia | null;
+  /** The target before the command. */
+  foundC: number;
+  setC: number;
+  /** The temperature at the command. */
+  actualC: number;
+  setAt: Date;
+  reachedAt: Date | null;
+  endedAt: Date | null;
+  /** Null while followed, and for a command that lowered the target. */
+  endReason: HeaterEndReason | null;
+}
+
+/** A command as it is recorded: `endedAt` set for one the farm does not follow. */
+export type HeaterActionInput = Omit<HeaterAction, 'id' | 'reachedAt' | 'endedAt' | 'endReason'> & {
+  endedAt?: Date;
+};
+
+function toAction(row: Selectable<HeaterActionsTable>): HeaterAction {
+  return {
+    id: row.id,
+    printerId: row.printer_id,
+    printerName: row.printer_name,
+    runId: row.run_id,
+    heater: row.heater,
+    heaterKind: row.heater_kind as HeaterAction['heaterKind'],
+    purpose: row.purpose as HeaterPurpose,
+    userId: row.user_id,
+    via: row.via as HeaterVia | null,
+    foundC: Number(row.found_c),
+    setC: Number(row.set_c),
+    actualC: Number(row.actual_c),
+    setAt: row.set_at,
+    reachedAt: row.reached_at,
+    endedAt: row.ended_at,
+    endReason: row.end_reason as HeaterEndReason | null,
+  };
+}
+
+/** Every command to a heater, the farm's and a person's (notifications plan R24). Never pruned. */
+export class HeaterActionRepository {
+  readonly #db: Kysely<Database>;
+
+  constructor(db: Kysely<Database>) {
+    this.#db = db;
+  }
+
+  async record(input: HeaterActionInput): Promise<HeaterAction> {
+    const row = await this.#db
+      .insertInto('heater_actions')
+      .values({
+        printer_id: input.printerId,
+        printer_name: input.printerName,
+        run_id: input.runId,
+        heater: input.heater,
+        heater_kind: input.heaterKind,
+        purpose: input.purpose,
+        user_id: input.userId,
+        via: input.via,
+        found_c: input.foundC,
+        set_c: input.setC,
+        actual_c: input.actualC,
+        set_at: input.setAt,
+        ended_at: input.endedAt ?? null,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    return toAction(row);
+  }
+
+  async get(id: string): Promise<HeaterAction | null> {
+    const row = await this.#db
+      .selectFrom('heater_actions')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return row === undefined ? null : toAction(row);
+  }
+
+  /** The commands the farm still follows, oldest first. */
+  async open(): Promise<HeaterAction[]> {
+    const rows = await this.#db
+      .selectFrom('heater_actions')
+      .selectAll()
+      .where('ended_at', 'is', null)
+      .orderBy('set_at')
+      .execute();
+    return rows.map(toAction);
+  }
+
+  async reached(id: string, at: Date): Promise<void> {
+    await this.#db
+      .updateTable('heater_actions')
+      .set({ reached_at: at })
+      .where('id', '=', id)
+      .where('reached_at', 'is', null)
+      .execute();
+  }
+
+  async end(id: string, at: Date, reason: HeaterEndReason): Promise<void> {
+    await this.#db
+      .updateTable('heater_actions')
+      .set({ ended_at: at, end_reason: reason })
+      .where('id', '=', id)
+      .where('ended_at', 'is', null)
+      .execute();
+  }
+}

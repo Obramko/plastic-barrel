@@ -421,7 +421,9 @@ describe('proposeAllocation', () => {
 });
 
 describe('spoolWarnings', () => {
-  const slots: VersionSlot[] = [{ slot: 0, filamentProfileId: 'pla', grams: 45, feed: 'tool' }];
+  const slots: VersionSlot[] = [
+    { slot: 0, filamentProfileId: 'pla', grams: 45, feed: 'tool', nozzleC: null },
+  ];
   const profiles: FilamentProfile[] = [
     {
       id: 'pla',
@@ -470,8 +472,8 @@ describe('spoolWarnings', () => {
 
   it('a warning names the tool it is about', () => {
     const twoTools = [
-      { slot: 0, filamentProfileId: 'pla', grams: 10, feed: 'tool' as const },
-      { slot: 1, filamentProfileId: 'pla', grams: 80, feed: 'tool' as const },
+      { slot: 0, filamentProfileId: 'pla', grams: 10, feed: 'tool' as const, nozzleC: null },
+      { slot: 1, filamentProfileId: 'pla', grams: 80, feed: 'tool' as const, nozzleC: null },
     ];
     const spools = new Map([
       [0, { filamentId: 'f-black', remainingG: 500 }],

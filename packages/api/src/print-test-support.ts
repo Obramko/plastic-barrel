@@ -4,6 +4,7 @@ import { rectangleBed, type SchedulerPlate } from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim, type SimFiles } from '@plastic-barrel/moonraker-sim';
 import { MoonrakerDispatcher } from './dispatcher.ts';
+import { HeatWatch } from './heat-watch.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { createTestApp, SERVICE_FILES_OFF, type TestApp, type TestAppOptions } from './test-app.ts';
 
@@ -47,6 +48,8 @@ export interface PrintFarm {
   services(writesAllowed?: (printerId: string) => Promise<boolean>): {
     files: PrinterFileService;
     dispatcher: MoonrakerDispatcher;
+    /** Records and follows the dispatcher's heater commands. */
+    heat: HeatWatch;
   };
   close(): Promise<void>;
 }
@@ -164,16 +167,20 @@ export async function printFarm(
         adapters: (id) => t.farm.adapter(id),
         writesAllowed,
       });
+      const onHookError = (error: unknown) => {
+        throw error;
+      };
+      const heat = new HeatWatch({ ...t, onHookError });
+      void heat.start();
       const dispatcher = new MoonrakerDispatcher({
         ...t,
         files,
         writesAllowed,
         schedule: t.lightSchedule,
-        onHookError: (error) => {
-          throw error;
-        },
+        heat,
+        onHookError,
       });
-      return { files, dispatcher };
+      return { files, dispatcher, heat };
     },
     async close() {
       await t.close();

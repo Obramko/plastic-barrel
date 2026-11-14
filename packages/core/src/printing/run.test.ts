@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { JobSnapshot, JobState } from '../printer.ts';
+import type { HeaterReading, JobSnapshot, JobState } from '../printer.ts';
 import {
   currentSpools,
   estimateEndsAt,
   filamentKey,
   followJob,
+  HeldTargets,
   heldSpools,
+  longestTarget,
   type PrintRun,
   pauseChangeAt,
   printingSlot,
@@ -41,6 +43,7 @@ function run(state: RunState, change: Partial<PrintRun> = {}): PrintRun {
     excludedObjects: null,
     details: null,
     printedS: null,
+    nozzleTargets: {},
     reachedAt: {},
     settledAt: null,
     createdAt: new Date('2026-11-06T10:00:00Z'),
@@ -470,5 +473,74 @@ describe('estimateEndsAt', () => {
   it('a version without a print time gives an invalid Date', () => {
     const estimate = estimateEndsAt(run('uploading'), { durationS: null }, times, now);
     expect(Number.isNaN(estimate.getTime())).toBe(true);
+  });
+});
+
+describe('the nozzle target a job held longest (notifications plan R26)', () => {
+  const start = new Date('2026-11-14T08:00:00Z');
+  const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
+  const heaters = (extruder: number, extruder1?: number): HeaterReading[] => [
+    { id: 'heater_bed', kind: 'bed', temperature: 60, target: 60, power: null, maxPower: null },
+    {
+      id: 'extruder',
+      kind: 'extruder',
+      temperature: 0,
+      target: extruder,
+      power: null,
+      maxPower: null,
+    },
+    ...(extruder1 === undefined
+      ? []
+      : [
+          {
+            id: 'extruder1',
+            kind: 'extruder' as const,
+            temperature: 0,
+            target: extruder1,
+            power: null,
+            maxPower: null,
+          },
+        ]),
+  ];
+
+  it('a job at 215 for ten minutes and 230 for an hour gives 230', () => {
+    const held = new HeldTargets({});
+    held.seen(at(0), true, heaters(215));
+    held.seen(at(10), true, heaters(230));
+    held.seen(at(70), true, heaters(230));
+    expect(held.counts).toEqual({ '0': { '215': 600, '230': 3600 } });
+    expect(longestTarget(run('printing', { nozzleTargets: held.counts }), 0)).toBe(230);
+  });
+
+  it('time while paused does not count', () => {
+    const held = new HeldTargets({});
+    held.seen(at(0), true, heaters(215));
+    held.seen(at(10), false, heaters(0));
+    held.seen(at(70), false, heaters(0));
+    held.seen(at(71), true, heaters(215));
+    held.seen(at(72), true, heaters(215));
+    expect(held.counts).toEqual({ '0': { '215': 660 } });
+  });
+
+  it('counts each tool by its own heater', () => {
+    const held = new HeldTargets({});
+    held.seen(at(0), true, heaters(220, 0));
+    held.seen(at(30), true, heaters(220, 240));
+    held.seen(at(40), true, heaters(220, 240));
+    expect(longestTarget(run('printing', { nozzleTargets: held.counts }), 0)).toBe(220);
+    expect(longestTarget(run('printing', { nozzleTargets: held.counts }), 1)).toBe(240);
+  });
+
+  it('goes on from the count it was given', () => {
+    const held = new HeldTargets({ '0': { '215': 600 } });
+    held.seen(at(0), true, heaters(215));
+    held.seen(at(1), true, heaters(215));
+    expect(held.counts).toEqual({ '0': { '215': 660 } });
+  });
+
+  it('a run with no snapshots gives null', () => {
+    expect(longestTarget(run('printing'), 0)).toBeNull();
+    // A target of 0 is a nozzle switched off, not a temperature it printed at.
+    expect(longestTarget(run('printing', { nozzleTargets: { '1': { '0': 3600 } } }), 1)).toBeNull();
   });
 });

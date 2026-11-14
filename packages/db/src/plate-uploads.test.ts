@@ -48,6 +48,7 @@ const ANALYSIS: GcodeAnalysis = {
       material: 'PLA',
       grams: 41.3,
       firstLayerBedC: 60,
+      nozzleC: null,
       feed: 'tool',
     },
   ],

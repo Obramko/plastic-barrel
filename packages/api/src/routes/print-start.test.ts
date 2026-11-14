@@ -405,6 +405,19 @@ describe('a printer left heating after a failed job', () => {
     await until('the idle printer', () => farm.t.farm.view(id)?.state === 'idle');
     const log = await farm.t.printerLog.list(id, { limit: 10 });
     expect(log.find((entry) => entry.condition === 'heaters_off')?.subject).toBe('mittens');
+    // Every heater's command is recorded with the person and the channel (R24).
+    const mittens = await farm.t.accounts.findUserByUsername('mittens');
+    const recorded = await farm.t.database.db
+      .selectFrom('heater_actions')
+      .select(['heater', 'purpose', 'user_id', 'via', 'set_c'])
+      .where('printer_id', '=', id)
+      .orderBy('heater')
+      .execute();
+    expect(recorded.length).toBe(farm.t.farm.view(id)?.snapshot.heaters.length);
+    for (const row of recorded) {
+      expect(row).toMatchObject({ purpose: 'person', user_id: mittens?.id, via: 'web' });
+      expect(Number(row.set_c)).toBe(0);
+    }
     expect((await start(id, admin)).statusCode).toBe(202);
   });
 

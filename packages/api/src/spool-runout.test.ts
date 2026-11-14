@@ -20,7 +20,7 @@ const version: PlateVersion = {
   historyS: null,
   bedTempC: 60,
   yields: { handle: 4 },
-  slots: [{ slot: 0, filamentProfileId: 'pla', grams: 100, feed: 'tool' }],
+  slots: [{ slot: 0, filamentProfileId: 'pla', grams: 100, feed: 'tool', nozzleC: null }],
   roles: [],
   hasFile: true,
 };
@@ -181,6 +181,7 @@ describe('runoutTool', () => {
     filamentProfileId: 'pla',
     grams: 10,
     feed,
+    nozzleC: null,
   });
 
   it('counts a plate of one filament on all tools, a plate of tools per tool, and none at pauses', () => {

@@ -131,6 +131,7 @@ describe('access control', () => {
       secrets: t.secrets,
       notifications: t.notifications,
       printerLog: t.printerLog,
+      heaterActions: t.heaterActions,
       bedMeasurements: t.bedMeasurements,
       configBackups: t.configBackups,
       settings: t.settings,

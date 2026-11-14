@@ -1,3 +1,4 @@
+import { longestTarget } from '@plastic-barrel/core';
 import type { NewRun } from '@plastic-barrel/db';
 import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
@@ -141,8 +142,12 @@ afterEach(async () => {
     await t.runs.setState(open.id, 'ended', t.clock.now(), { outcome: 'error' });
   }
   sim.setKlippy('ready');
-  if (t.farm.view(luna)?.snapshot.job.state === 'printing') sim.finishPrint('cancelled');
-  await until('Luna done', () => t.farm.view(luna)?.snapshot.job.state !== 'printing');
+  const left = t.farm.view(luna)?.snapshot.job.state;
+  if (left === 'printing' || left === 'paused') sim.finishPrint('cancelled');
+  await until('Luna done', () => {
+    const state = t.farm.view(luna)?.snapshot.job.state;
+    return state !== 'printing' && state !== 'paused';
+  });
   await t.farm.clearPlates([luna]);
 });
 
@@ -327,6 +332,70 @@ describe('the run tracker', () => {
     await restarted.start();
     expect(await stateOf(id)).toBe('printing');
     await restarted.stop();
+  });
+
+  describe('the nozzle target a job held longest (notifications plan R26)', () => {
+    /** Sets Luna's nozzle target and waits until the farm has seen it and its listeners heard. */
+    async function nozzleAt(targetC: number): Promise<void> {
+      sim.setStatus({ extruder: { target: targetC } });
+      await until(
+        `the nozzle at ${targetC}`,
+        () =>
+          t.farm
+            .view(luna)
+            ?.snapshot.heaters.some((h) => h.id === 'extruder' && h.target === targetC) === true,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    async function jobState(state: 'printing' | 'paused'): Promise<void> {
+      if (state === 'paused') sim.setStatus({ print_stats: { state: 'paused' } });
+      else sim.resumePrint();
+      await until(`the job ${state}`, () => t.farm.view(luna)?.snapshot.job.state === state);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    const written = async (id: string) => (await t.runs.get(id))?.nozzleTargets;
+
+    it('a pause writes the count, and a paused job adds nothing to it', async () => {
+      const id = await runPrinting();
+      await nozzleAt(215);
+      t.clock.advance(600_000);
+      await nozzleAt(230);
+      t.clock.advance(3_600_000);
+      await jobState('paused');
+      await until('the count written', async () => (await written(id))?.['0']?.['230'] === 3600);
+      expect(await written(id)).toEqual({ '0': { '215': 600, '230': 3600 } });
+      const run = await t.runs.get(id);
+      expect(run === null ? null : longestTarget(run, 0)).toBe(230);
+      t.clock.advance(1_800_000);
+      await jobState('printing');
+      t.clock.advance(60_000);
+      sim.finishPrint('complete');
+      await until('the end written', async () => (await written(id))?.['0']?.['230'] === 3660);
+      expect(await written(id)).toEqual({ '0': { '215': 600, '230': 3660 } });
+      await nozzleAt(0);
+    });
+
+    it('a restart goes on from the written count', async () => {
+      // What a manager wrote before it restarted: this tracker never saw that time.
+      const run = await t.runs.create(newRun());
+      await t.runs.setNozzleTargets(run.id, { '0': { '215': 3000 } });
+      await t.hooks.runChanged.promise({ runId: run.id, printerId: luna });
+      sim.startPrint(PATH);
+      await until('the run to print', async () => (await stateOf(run.id)) === 'printing');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await nozzleAt(215);
+      t.clock.advance(600_000);
+      await jobState('paused');
+      await until(
+        'the count written',
+        async () => (await written(run.id))?.['0']?.['215'] === 3600,
+      );
+      sim.finishPrint('cancelled');
+      await until('the end', async () => (await stateOf(run.id)) === 'ended');
+      await nozzleAt(0);
+    });
   });
 
   it('the job id is read once the run prints', async () => {

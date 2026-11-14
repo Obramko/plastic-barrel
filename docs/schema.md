@@ -179,6 +179,24 @@ erDiagram
     text role PK
     timestamptz created_at
   }
+  heater_actions {
+    uuid id PK
+    uuid printer_id FK
+    text printer_name
+    uuid run_id FK
+    text heater
+    text heater_kind
+    text purpose
+    uuid user_id FK
+    text via
+    numeric found_c
+    numeric set_c
+    numeric actual_c
+    timestamptz set_at
+    timestamptz reached_at
+    timestamptz ended_at
+    text end_reason
+  }
   images {
     text id PK
     text media_type
@@ -376,6 +394,7 @@ erDiagram
     uuid filament_profile_id FK
     numeric grams
     text feed
+    integer nozzle_c
   }
   plate_versions {
     uuid id PK
@@ -486,6 +505,7 @@ erDiagram
     integer printed_s
     jsonb filament_curve
     jsonb runout_check
+    jsonb nozzle_targets
   }
   printer_files {
     uuid printer_id PK,FK
@@ -779,6 +799,9 @@ erDiagram
   filament_profiles ||--o{ filament_profile_filaments : "profile_id"
   printer_profiles ||--o{ filament_profiles : "printer_profile_id"
   stored_files ||--o{ file_usage : "sha256"
+  printers |o--o{ heater_actions : "printer_id"
+  print_runs |o--o{ heater_actions : "run_id"
+  users |o--o{ heater_actions : "user_id"
   printer_models |o--o{ light_descriptors : "model_id"
   printers |o--o{ light_descriptors : "printer_id"
   printer_profiles |o--o{ light_descriptors : "profile_id"
@@ -1248,6 +1271,38 @@ Who uses a stored file: one row is one use. The index of uses that the cleanup r
 - Primary key: `sha256`, `consumer`, `ref_id`, `role`
 - `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 
+## heater_actions
+
+One command to one heater, from the farm or from a person (notifications plan R24), with how long the heater took to reach it. The farm follows a command that heats until the heater is within tolerance of it, its target changes, a print starts or goes on, the printer goes away, or three times the printer's pre-heat time passes; a command that lowers the target ends at once. The heat a print file applies by itself is not recorded. Rows are not pruned.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The command. |
+| `printer_id` | `uuid` | yes |  | The printer; null once it is deleted. |
+| `printer_name` | `text` | no |  | The printer’s name at the time. |
+| `run_id` | `uuid` | yes |  | The run open on the printer at the time, if any; null once the run is deleted. |
+| `heater` | `text` | no |  | Klipper's object name of the heater: extruder, extruder1, heater_bed. |
+| `heater_kind` | `text` | no |  | `nozzle`, `bed` or `other`. |
+| `purpose` | `text` | no |  | `preheat`, the bed before a print; `start_cancelled`, the farm’s heat taken off after a start that did not happen; `visit_prep`, a nozzle heated for the person on the way; `take_back`, the target found before `visit_prep` set again; `person`, a person’s command from the app or a channel, such as switching off every heater. |
+| `user_id` | `uuid` | yes |  | The person who gave the command; null for the farm’s own and once the account is deleted. |
+| `via` | `text` | yes |  | `web` or `bot` for a person’s command; null for the farm’s own. |
+| `found_c` | `numeric` | no |  | The heater’s target before the command, in °C. |
+| `set_c` | `numeric` | no |  | The target the command set, in °C. |
+| `actual_c` | `numeric` | no |  | The heater’s temperature at the command, in °C. |
+| `set_at` | `timestamp with time zone` | no |  | When the command was sent. |
+| `reached_at` | `timestamp with time zone` | yes |  | The first reading within tolerance of the target (2 °C for a bed, 3 °C for a nozzle and any other heater); null when it was not reached. |
+| `ended_at` | `timestamp with time zone` | yes |  | When the farm stopped following the command; null while it follows it. A command that lowers the target ends when it is sent. |
+| `end_reason` | `text` | yes |  | Why it stopped: `reached`, `changed` (the target changed on the printer), `print_started`, `resumed`, `spool_replaced`, `taken_back`, `offline` or `gave_up`; null while followed and for a command that lowered the target. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `run_id` → [`print_runs`](#print_runs)`.id` (on delete set null)
+- `user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((end_reason = ANY (ARRAY['reached'::text, 'changed'::text, 'print_started'::text, 'resumed'::text, 'spool_replaced'::text, 'taken_back'::text, 'offline'::text, 'gave_up'::text])))`
+- Check: `CHECK ((heater_kind = ANY (ARRAY['nozzle'::text, 'bed'::text, 'other'::text])))`
+- Check: `CHECK ((purpose = ANY (ARRAY['preheat'::text, 'start_cancelled'::text, 'visit_prep'::text, 'take_back'::text, 'person'::text])))`
+- Check: `CHECK ((via = ANY (ARRAY['web'::text, 'bot'::text])))`
+
 ## images
 
 Pictures from before file storage: a read-only copy of what migration 0029 moved to the file storage, kept until a later release has seen every copy. Nothing writes here.
@@ -1677,6 +1732,7 @@ The filament slots of a plate version as the file numbers them, each with the sl
 | `filament_profile_id` | `uuid` | no |  | The filament profile the slot was sliced with, one of the plate's printer profile; it follows the plate when its printer profile changes. |
 | `grams` | `numeric` | no |  | The grams of filament the slot uses. |
 | `feed` | `text` | no | `'tool'::text` | How the slot reaches the nozzle: `tool` (a tool of its own), `pause` (a change at a pause) or `unit` (a multi-material unit). |
+| `nozzle_c` | `integer` | yes |  | The nozzle temperature the file gives this filament after the first layer, in °C (the slicer's nozzle_temperature or temperature); null when the file does not say or the version is older than the column. |
 
 - Primary key: `version_id`, `slot`
 - `filament_profile_id` → [`filament_profiles`](#filament_profiles)`.id` (on delete no action)
@@ -1882,6 +1938,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `printed_s` | `integer` | yes |  | How long the printer printed the job, in seconds, pauses left out (Moonraker's print_duration). Kept when a run ends complete, from the printer's state or its job history, and read back once from the history for runs that ended before it was kept; null when unknown. The median of a version's last five complete runs that skipped no object is its print time from history. |
 | `filament_curve` | `jsonb` | yes |  | The run's filament use over its print, as [print_duration_s, filament_used_mm, tool] points: the first once the file has extruded 60 mm (past the purge), then one a minute of printing, one at each change of tool and one at the end. Moonraker's print_duration leaves pauses out; filament_used is the file's filament of all tools, without the flow multiplier; tool is from 0, null when the printer does not say. Null before the first point and for runs from before it was kept. The median of a version's last five complete runs that skipped no object is its consumption, which places a spool's runout. |
 | `runout_check` | `jsonb` | yes |  | The spool runout the run predicted when it first could, to measure later estimates by: {spoolId, filamentId, material, tool, fromMm, leftMm, runoutMm}. fromMm is the tool's extrusion then and leftMm the spool's length left in the file's millimetres (Spoolman's remaining weight over density and cross-section, divided by the flow multiplier); runoutMm is the extrusion at which a runout paused the print with that spool, null while none did. Null when nothing was predicted. |
+| `nozzle_targets` | `jsonb` | no | `'{}'::jsonb` | How many seconds the job held each nozzle target while it printed, by tool number and target in °C: {"0": {"215": 600, "230": 3600}}. Counted from the printer's readings, pauses left out, and written when the job pauses or ends; empty for runs from before and runs never seen printing. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -1894,7 +1951,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - Check: `CHECK ((printed_s >= 0))`
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
-- Referenced by: [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`
+- Referenced by: [`heater_actions`](#heater_actions)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`
 
 ## printer_files
 
@@ -2074,7 +2131,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -2447,4 +2504,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`heater_actions`](#heater_actions)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

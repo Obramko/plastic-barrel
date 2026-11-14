@@ -170,6 +170,14 @@ const AnalysisSchema = Type.Object(
         material: Nullable(Type.String()),
         grams: Nullable(Type.Number()),
         firstLayerBedC: Nullable(Type.Number()),
+        nozzleC: Type.Optional(
+          Nullable(
+            Type.Number({
+              description:
+                'The nozzle temperature after the first layer, in °C; absent for files read before it was read.',
+            }),
+          ),
+        ),
         feed: Feed,
       }),
     ),
