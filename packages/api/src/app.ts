@@ -622,7 +622,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     forecast: () => currentForecast({ schedulerInputs, farm: deps.farm, blocks, settings }),
     onShiftAt: shiftResolver({ schedulerInputs, settings }),
   });
-  const tracker = new RunTracker({ ...deps, onHookError });
+  const tracker = new RunTracker({ ...deps, onHookError, log: app.log });
   // The service files are made further down; until then their names alone tell a job of one.
   let servicePaths: (printerId: string) => ReadonlyMap<string, unknown> = () => new Map();
   let ownFile: (printerId: string, path: string) => boolean = () => false;

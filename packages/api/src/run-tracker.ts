@@ -66,6 +66,15 @@ export interface RunTrackerDeps {
   printerFiles: PrinterFileRepository;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
+  /** Says how reading a returning printer's history went when it failed; the app's logger fits. */
+  log: TrackerLog;
+}
+
+/** A logger in the shape of pino's: details first, then the message. */
+export interface TrackerLog {
+  warn(details: object, message: string): void;
+  info(details: object, message: string): void;
+  debug(details: object, message: string): void;
 }
 
 /** Whether a printer is reachable with Klipper running: the state a history can be read in. */
@@ -115,10 +124,11 @@ export class RunTracker {
   readonly #comeBack: Array<(printerId: string) => Promise<void>> = [];
   /**
    * When the work on a printer's return first failed (its history could not be read) and last
-   * failed, by printer. Until a pass succeeds, or the failure is `HISTORY_GIVE_UP_MS` old, the live state
-   * does not end the printer's open run: it would end it without the job's real outcome and time.
+   * failed, and how many tries failed, by printer. Until a pass succeeds, or the failure is
+   * `HISTORY_GIVE_UP_MS` old, the live state does not end the printer's open run: it would end it
+   * without the job's real outcome and time.
    */
-  readonly #failedAt = new Map<string, { since: Date; last: Date }>();
+  readonly #failedAt = new Map<string, { since: Date; last: Date; attempts: number }>();
   /** The job a printer still shows after its run was closed from the history; it is no new print. */
   readonly #ignored = new Map<string, string>();
   /** The open run of each printer whose print time from history the farm was told. */
@@ -199,25 +209,69 @@ export class RunTracker {
 
   /** A printer is reachable again: what must settle with its history comes before its run is followed. */
   async #returned(printerId: string): Promise<void> {
-    let failed = false;
+    const failures: unknown[] = [];
     for (const work of this.#comeBack) {
       try {
         await work(printerId);
       } catch (error) {
-        failed = true;
-        this.#deps.onHookError(error, TAP);
+        failures.push(error);
       }
     }
-    if (failed) {
+    const before = this.#failedAt.get(printerId);
+    if (failures.length > 0) {
       const now = this.#deps.clock.now();
-      this.#failedAt.set(printerId, {
-        since: this.#failedAt.get(printerId)?.since ?? now,
+      const failing = {
+        since: before?.since ?? now,
         last: now,
-      });
-    } else {
+        attempts: (before?.attempts ?? 0) + 1,
+      };
+      this.#failedAt.set(printerId, failing);
+      this.#reportFailure(printerId, failing, before?.last ?? null, failures[0]);
+    } else if (before !== undefined) {
       this.#failedAt.delete(printerId);
+      const name = this.#deps.farm.view(printerId)?.name ?? printerId;
+      this.#deps.log.info(
+        { printerId, attempts: before.attempts + 1 },
+        `Reconciled printer ${name} with its history after ${before.attempts} failed tries`,
+      );
     }
     await this.#follow(printerId);
+  }
+
+  /**
+   * Logs a failed pass on a returning printer. The first failure and the moment the failures pass
+   * `HISTORY_GIVE_UP_MS` are warnings; the tries in between are retries of the same trouble.
+   */
+  #reportFailure(
+    printerId: string,
+    failing: { since: Date; last: Date; attempts: number },
+    previous: Date | null,
+    error: unknown,
+  ): void {
+    const { farm, log } = this.#deps;
+    const name = farm.view(printerId)?.name ?? printerId;
+    const details = { printerId, attempts: failing.attempts, err: error };
+    const age = (at: Date) => at.getTime() - failing.since.getTime();
+    if (failing.attempts === 1) {
+      log.warn(
+        details,
+        `Could not reconcile printer ${name} with its history; trying again on a printer update ` +
+          `at least ${RETRY_MS / 1000} s later, until it answers or goes away`,
+      );
+    } else if (
+      age(failing.last) >= HISTORY_GIVE_UP_MS &&
+      previous !== null &&
+      age(previous) < HISTORY_GIVE_UP_MS
+    ) {
+      log.warn(
+        details,
+        `Printer ${name} has not answered its history for ${HISTORY_GIVE_UP_MS / 60_000} minutes; ` +
+          'its live state may now end its open run, which then waits for a person to check it. ' +
+          'Still trying',
+      );
+    } else {
+      log.debug(details, `Could not reconcile printer ${name} with its history again`);
+    }
   }
 
   async stop(): Promise<void> {

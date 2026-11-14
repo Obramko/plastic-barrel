@@ -5,7 +5,7 @@ import { MoonrakerSim, type SimJobStatus } from '@plastic-barrel/moonraker-sim';
 
 type SimSpoolman = NonNullable<Parameters<typeof MoonrakerSim.start>[0]>['spoolman'];
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestApp, type TestApp } from './test-app.ts';
 
 let t: TestApp;
@@ -771,6 +771,78 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         await later(60_000);
         await later(60_000);
         expect((await get(run.id)).state).toBe('printing');
+      });
+    });
+
+    describe('a printer that does not answer its history request', () => {
+      const asked = (sim: MoonrakerSim) =>
+        sim.received.filter(({ method }) => method === 'server.history.list').length;
+
+      /** The printer comes back but leaves `server.history.list` unanswered, so the request times out. */
+      async function silent(name: string) {
+        const { id, sim } = await newPrinter(name);
+        await leave(id, sim);
+        const { run } = await runFor(id);
+        job(sim, PATH, 'completed', 30_000, HOUR, 3240);
+        shows(sim, PATH, 'complete');
+        sim.ignore('server.history.list');
+        const warn = vi.spyOn(t.app.log, 'warn');
+        const info = vi.spyOn(t.app.log, 'info');
+        sim.setKlippy('ready');
+        await until('the first try to fail', () =>
+          warn.mock.calls.some(([, message]) => String(message).includes(name)),
+        );
+        let duration = 0;
+        /** The Clock moves on and the printer sends another snapshot. */
+        const later = async (ms: number) => {
+          t.clock.advance(ms);
+          duration += 1;
+          sim.setStatus({ print_stats: { print_duration: duration } });
+          await new Promise((resolve) => setTimeout(resolve, 150));
+        };
+        const said = (spy: typeof warn) =>
+          spy.mock.calls.filter(([, message]) => String(message).includes(name));
+        return { id, sim, run, later, warnings: () => said(warn), infos: () => said(info) };
+      }
+
+      afterEach(() => vi.restoreAllMocks());
+
+      it('is reconciled from the history once the printer answers on a later try', async () => {
+        const { sim, run, later, warnings, infos } = await silent('Brioche');
+        expect((await get(run.id)).state).toBe('printing');
+        const [details, message] = warnings()[0] ?? [];
+        expect(message).toContain('Could not reconcile printer Brioche with its history');
+        expect(details).toMatchObject({ attempts: 1, err: expect.any(Error) });
+
+        sim.unignore('server.history.list');
+        await later(10_000);
+
+        await until('the run to end', async () => (await get(run.id)).state === 'ended');
+        // The history's print time, not the live 1 s: the job closed the run.
+        expect(await get(run.id)).toMatchObject({ outcome: 'complete', printedS: 3240 });
+        expect(infos().at(-1)?.[1]).toContain('Reconciled printer Brioche with its history');
+      });
+
+      it('that never answers is warned about once, tried again, and left while it is away', async () => {
+        const { id, sim, run, later, warnings } = await silent('Crumpet');
+        const first = asked(sim);
+        await later(10_000);
+        await until('a second try', () => asked(sim) > first);
+        // The adapter in tests gives up on a request after a second.
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        expect(warnings()).toHaveLength(1);
+        expect((await get(run.id)).state).toBe('printing');
+
+        // Five minutes on, the live state may end the run: that is worth a second warning.
+        await later(5 * 60_000);
+        await until('the second warning', () => warnings().length === 2);
+        expect(warnings()[1]?.[1]).toContain('has not answered its history for 5 minutes');
+
+        await leave(id, sim);
+        const away = asked(sim);
+        await later(60_000);
+        await later(60_000);
+        expect(asked(sim)).toBe(away);
       });
     });
 

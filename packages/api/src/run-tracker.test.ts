@@ -311,7 +311,7 @@ describe('the run tracker', () => {
 
   it('a restart ends a run that was pre-heating with "the manager restarted"', async () => {
     const preheating = await t.runs.create(newRun({ state: 'preheating' }));
-    const restarted = new RunTracker({ ...t, onHookError: () => {} });
+    const restarted = new RunTracker({ ...t, onHookError: () => {}, log: t.app.log });
     await restarted.start();
     expect(await t.runs.get(preheating.id)).toMatchObject({
       state: 'ended',
@@ -323,7 +323,7 @@ describe('the run tracker', () => {
 
   it('a restart keeps following a printing run', async () => {
     const id = await runPrinting();
-    const restarted = new RunTracker({ ...t, onHookError: () => {} });
+    const restarted = new RunTracker({ ...t, onHookError: () => {}, log: t.app.log });
     await restarted.start();
     expect(await stateOf(id)).toBe('printing');
     await restarted.stop();

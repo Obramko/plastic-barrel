@@ -1013,6 +1013,7 @@ describe('binding an external print to a plate version', () => {
     expect(answer.statusCode).toBe(200);
     const tracker = new RunTracker({
       ...farm.t,
+      log: farm.t.app.log,
       onHookError: (error) => {
         throw error;
       },
