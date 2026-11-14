@@ -1939,6 +1939,11 @@ lights of the printers that wait go on, and the nozzle is heated where a spool h
 printing temperature read from the print's file. Designed in `2026-11-13-visit-preparation-design.md`;
 built after {12.4br}. Raised by the owner on 13 November 2026.
 
+{12.4bt} Human labels for slicer settings. The settings dialog of a plate version
+(`2026-11-14-plate-version-slicer-settings-design.md`) shows keys as the slicer writes them, such as
+`sparse_infill_density`. OrcaSlicer's labels and categories ("Sparse infill density", under "Strength") live
+in its C++ option definitions, not in its profile files, so the catalog import cannot read them today.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
