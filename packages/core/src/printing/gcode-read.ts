@@ -1,6 +1,8 @@
 /** How a filament slot reaches the nozzle (M2b spec 2.2). */
 export type SlotFeed = 'tool' | 'pause' | 'unit';
 
+import { MAX_SETTING_LENGTH, type SlicerSettings } from './slicer-settings.ts';
+
 /** What the manager reads from a gcode file before any printer sees it (M2b spec 2.2). */
 export interface GcodeAnalysis {
   /** 'prusa' for the PrusaSlicer family (OrcaSlicer, PrusaSlicer, SuperSlicer, Bambu Studio). */
@@ -38,6 +40,11 @@ export interface GcodeAnalysis {
   } | null;
   /** The size and format of every thumbnail block the file carries, in file order, pictures unread. */
   thumbnailSizes: Array<{ width: number; height: number; format: string }>;
+  /**
+   * The keys of the slicer's settings block, and only those; null when the file has no block or comes
+   * from a slicer outside the PrusaSlicer family (plate version slicer settings design).
+   */
+  settings: SlicerSettings | null;
 }
 
 /** Slicers that write their settings as the PrusaSlicer family does. */
@@ -151,13 +158,29 @@ function singleCommand(value: string | undefined): string | null {
 }
 
 /**
- * Reads a gcode file line by line (R2): the settings block of the PrusaSlicer family, wherever it
- * is in the file (the last value of a key wins), and from the body the objects, M73 progress, pause
+ * The lines that open and close the settings block: OrcaSlicer and Bambu Studio write
+ * `CONFIG_BLOCK_START` and `_END`, PrusaSlicer and SuperSlicer `<name>_config = begin` and `= end`.
+ */
+function blockMarker(body: string): 'begin' | 'end' | null {
+  if (body === 'CONFIG_BLOCK_START') return 'begin';
+  if (body === 'CONFIG_BLOCK_END') return 'end';
+  const match = body.match(/^\w+_config = (begin|end)$/);
+  return match === null ? null : (match[1] as 'begin' | 'end');
+}
+
+/**
+ * Reads a gcode file line by line (R2): the `; key = value` settings of the PrusaSlicer family,
+ * wherever they are in the file (the last value of a key wins), the keys of the settings block apart
+ * from the statistics outside it, and from the body the objects, M73 progress, pause
  * changes, the IDEX mode and the thumbnails. It keeps only the thumbnail being read and the largest
  * one so far, so memory does not grow with the file.
  */
 export function createGcodeReader(): { line(text: string): void; finish(): GcodeAnalysis } {
   const settings = new Map<string, string>();
+  /** The keys between the block markers, cut to `MAX_SETTING_LENGTH`. */
+  const block = new Map<string, string>();
+  const cut = new Set<string>();
+  let inBlock = false;
   let slicerName: string | null = null;
   let slicerVersion: string | null = null;
   let bambuTime: number | null = null;
@@ -239,14 +262,25 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
       if (total?.[1] !== undefined) bambuTime = duration(total[1]);
       return;
     }
+    const marker = blockMarker(body);
+    if (marker !== null) {
+      inBlock = marker === 'begin';
+      return;
+    }
     const equals = body.indexOf(' = ');
-    if (equals > 0) {
-      const key = body.slice(0, equals).trim();
-      if (settings.size < MAX_KEYS || settings.has(key))
-        settings.set(key, body.slice(equals + 3).trim());
-    } else if (body.endsWith(' =')) {
-      const key = body.slice(0, -2).trim();
-      if (settings.size < MAX_KEYS || settings.has(key)) settings.set(key, '');
+    if (equals > 0) setting(body.slice(0, equals).trim(), body.slice(equals + 3).trim());
+    else if (body.endsWith(' =')) setting(body.slice(0, -2).trim(), '');
+  }
+
+  function setting(key: string, value: string): void {
+    if (settings.size < MAX_KEYS || settings.has(key)) settings.set(key, value);
+    if (!inBlock || (block.size >= MAX_KEYS && !block.has(key))) return;
+    if (value.length > MAX_SETTING_LENGTH) {
+      block.set(key, value.slice(0, MAX_SETTING_LENGTH));
+      cut.add(key);
+    } else {
+      block.set(key, value);
+      cut.delete(key);
     }
   }
 
@@ -327,6 +361,7 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
         idexMode,
         thumbnail: best,
         thumbnailSizes,
+        settings: null,
       };
       if (family === 'unknown') return base;
 
@@ -366,6 +401,14 @@ export function createGcodeReader(): { line(text: string): void; finish(): Gcode
           feed,
         })),
         pauseChanges,
+        settings:
+          block.size === 0
+            ? null
+            : {
+                slicer: { name: slicerName, version: slicerVersion },
+                values: Object.fromEntries(block),
+                cut: [...cut],
+              },
       };
     },
   };

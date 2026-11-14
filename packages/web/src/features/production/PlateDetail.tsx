@@ -32,6 +32,7 @@ import {
   platesQuery,
 } from './queries.ts';
 import { RenamePlateDialog } from './RenamePlateDialog.tsx';
+import { VersionSettingsButton } from './VersionSettings.tsx';
 
 type Version = Plate['versions'][number];
 
@@ -558,6 +559,7 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                     versionId={version.id}
                     fallback={<FileState version={version} />}
                   />
+                  <VersionSettingsButton version={version} versions={plate.versions} />
                   {index > 0 && version.hasFile && <DeleteVersionFile version={version} />}
                 </td>
               </tr>

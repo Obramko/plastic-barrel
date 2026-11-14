@@ -170,9 +170,10 @@ M73 P100 R20
 END_PRINT
 M73 P100 R0
 
+; filament used [g] = 8.20, 2.10
+
 ; CONFIG_BLOCK_START
 ; change_filament_gcode = M620 S[next_extruder]A\nM204 S9000\nT[next_extruder]\nM621 S[next_extruder]A
-; filament used [g] = 8.20, 2.10
 ; filament_settings_id = "Cat PLA Matte Grey";"Cat PLA Matte Pink"
 ; filament_type = PLA;PLA
 ; hot_plate_temp_initial_layer = 55,55

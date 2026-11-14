@@ -245,6 +245,8 @@ export class PlateUploadRepository {
         version_id: decision.version_id,
         decided_at: sql<Date>`now()`,
         decided_by: decision.by,
+        // The settings ride on a waiting upload only; a confirmed one has given them to its version.
+        analysis: sql<string>`analysis - 'settings'`,
       })
       .where('id', '=', id)
       .returningAll()

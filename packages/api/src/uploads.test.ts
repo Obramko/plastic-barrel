@@ -4,6 +4,7 @@ import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { type FarmNotification, markerLine, rectangleBed } from '@plastic-barrel/core';
 import { CatalogRuleError, GCODE_KIND, UploadStateError } from '@plastic-barrel/db';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createFarmStore } from './store.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
@@ -195,6 +196,82 @@ describe('UploadService', () => {
       .where('ref_id', '=', received.upload.id)
       .execute();
     expect(uses).toEqual([]);
+  });
+
+  describe('the slicer settings of the file', () => {
+    async function waiting(bytes: Buffer, name: string) {
+      const received = await uploads.receive(await store(bytes), {
+        name: `${name}.gcode`,
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      });
+      if (received.kind !== 'waiting') throw new Error(`answered ${received.kind}`);
+      return received.upload;
+    }
+
+    it('ride on the waiting upload and stay out of the uploads API', async () => {
+      const upload = await waiting(resliced(WAND, 'settings api'), 'Settings wand x4');
+      expect(upload.analysis.settings?.values.printer_settings_id).toBe('Cat Tower 0.4');
+      const session = await t.login('whiskers', 'purr-purr');
+      const response = await t.app.inject({
+        method: 'GET',
+        url: `/api/uploads/${upload.id}`,
+        cookies: { pb_session: session },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().analysis).not.toHaveProperty('settings');
+    });
+
+    it('go to the version a person confirms, and leave the upload', async () => {
+      const upload = await waiting(resliced(WAND, 'settings by hand'), 'Kept wand x4');
+      const version = await uploads.confirm(upload.id, await confirmWand('Kept wand x4'), mittens);
+      const kept = await t.versionSettings.get(version.id);
+      expect(kept?.settings?.slicer).toEqual({ name: 'OrcaSlicer', version: '2.2.0' });
+      expect(kept?.settings?.values).toMatchObject({
+        printer_settings_id: 'Cat Tower 0.4',
+        filament_settings_id: '"Cat PLA Black"',
+      });
+      expect(kept?.settings?.values).not.toHaveProperty('filament used [g]');
+      expect((await t.uploads.get(upload.id))?.analysis).not.toHaveProperty('settings');
+    });
+
+    it('go to a version made by itself', async () => {
+      const first = await waiting(resliced(WAND, 'settings auto 1'), 'Self wand x4');
+      await uploads.confirm(first.id, await confirmWand('Self wand x4'), mittens);
+      const second = await uploads.receive(await store(resliced(WAND, 'settings auto 2')), {
+        name: 'Self wand x4.gcode',
+        source: 'slicer',
+        by: null,
+        endpoint: { id: null, profileId: catTower },
+      });
+      if (second.kind !== 'version_added') throw new Error(`answered ${second.kind}`);
+      const kept = await t.versionSettings.get(second.version.id);
+      expect(kept?.settings?.values.printer_settings_id).toBe('Cat Tower 0.4');
+    });
+
+    it('are known to be missing when the file has no settings block', async () => {
+      const bare = Buffer.from(
+        WAND.toString('utf8')
+          .replace('; CONFIG_BLOCK_START\n', '')
+          .replace('; CONFIG_BLOCK_END', ''),
+      );
+      const upload = await waiting(bare, 'Bare wand x4');
+      expect(upload.analysis.settings).toBeNull();
+      const version = await uploads.confirm(upload.id, await confirmWand('Bare wand x4'), mittens);
+      expect(await t.versionSettings.get(version.id)).toMatchObject({ settings: null });
+    });
+
+    it('are left to the background pass for an upload stored before they were read', async () => {
+      const upload = await waiting(resliced(WAND, 'settings before'), 'Old wand x4');
+      await t.database.db
+        .updateTable('plate_uploads')
+        .set({ analysis: sql<string>`analysis - 'settings'` })
+        .where('id', '=', upload.id)
+        .execute();
+      const version = await uploads.confirm(upload.id, await confirmWand('Old wand x4'), mittens);
+      expect(await t.versionSettings.get(version.id)).toBeNull();
+    });
   });
 
   it('the version keeps the nozzle temperature the file gives each filament, by hand and by itself', async () => {

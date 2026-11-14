@@ -57,6 +57,11 @@ const ANALYSIS: GcodeAnalysis = {
   idexMode: null,
   thumbnail: { width: 300, height: 300, mediaType: 'image/png', bytes: new Uint8Array(PNG) },
   thumbnailSizes: [{ width: 300, height: 300, format: 'PNG' }],
+  settings: {
+    slicer: { name: 'OrcaSlicer', version: '2.2.0' },
+    values: { sparse_infill_density: '15%', brim_type: 'auto_brim' },
+    cut: [],
+  },
 };
 
 beforeAll(async () => {
@@ -171,6 +176,14 @@ describe('PlateUploadRepository', () => {
     await expect(uploads.markDiscarded(created.id, whiskers)).rejects.toBeInstanceOf(
       UploadStateError,
     );
+  });
+
+  it('an upload carries its settings while it waits and drops them when decided', async () => {
+    const created = await upload('; wand handles with settings\n');
+    expect(created.analysis.settings).toEqual(ANALYSIS.settings);
+    const discarded = await uploads.markDiscarded(created.id, whiskers);
+    expect(discarded.analysis).not.toHaveProperty('settings');
+    expect(discarded.analysis.slicer).toEqual(ANALYSIS.slicer);
   });
 
   it('a discarded upload’s file and thumbnail are deleted once the grace has passed', async () => {

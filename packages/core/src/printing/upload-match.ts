@@ -11,9 +11,14 @@ export type UploadReason =
 /** Where an upload came from (M2b spec 2.1). */
 export type UploadSource = 'browser' | 'api' | 'slicer' | 'printer';
 
-/** What an upload's analysis keeps: the thumbnail's bytes are a stored image of their own. */
-export type UploadAnalysis = Omit<GcodeAnalysis, 'thumbnail'> & {
+/**
+ * What an upload's analysis keeps: the thumbnail's bytes are a stored image of their own. `settings`
+ * stays while the upload waits and goes when it is decided; an upload stored before the settings were
+ * read lacks it.
+ */
+export type UploadAnalysis = Omit<GcodeAnalysis, 'thumbnail' | 'settings'> & {
   thumbnail: Omit<NonNullable<GcodeAnalysis['thumbnail']>, 'bytes'> | null;
+  settings?: GcodeAnalysis['settings'];
 };
 
 /** What the manager proposes for an upload (M2b spec 2.3, 2.4). */

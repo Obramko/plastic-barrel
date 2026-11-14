@@ -39,6 +39,7 @@ import {
   type PlateRepository,
   type PlateUpload,
   type PlateUploadRepository,
+  type PlateVersionSettingsRepository,
   type PrinterModelRepository,
   type ProductRepository,
   type SettingsRepository,
@@ -111,6 +112,7 @@ export { UploadNotFoundError, UploadStateError };
 export interface UploadDeps {
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
+  versionSettings: PlateVersionSettingsRepository;
   plates: PlateRepository;
   parts: PartRepository;
   products: ProductRepository;
@@ -144,6 +146,30 @@ export interface UploadDeps {
 function sizesOf(analysis: UploadAnalysis): string | null {
   const list = formatThumbnailList(analysis.thumbnailSizes ?? []);
   return list === '' ? null : list;
+}
+
+/**
+ * Reads a stored gcode file as a stream, line by line, so a large file never sits in memory. An
+ * aborted `signal` ends the read with the signal's reason.
+ */
+export async function readStoredGcode(
+  files: Pick<FileStore, 'open'>,
+  file: StoredFile,
+  signal?: AbortSignal,
+): Promise<GcodeAnalysis> {
+  signal?.throwIfAborted();
+  const reader = createGcodeReader();
+  const input = await files.open(file);
+  const stop = () => input.destroy(signal?.reason);
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    const lines = createInterface({ input, crlfDelay: Infinity });
+    for await (const line of lines) reader.line(line);
+  } finally {
+    signal?.removeEventListener('abort', stop);
+  }
+  signal?.throwIfAborted();
+  return reader.finish();
 }
 
 /**
@@ -391,6 +417,15 @@ export class UploadService {
       );
       await plateFiles.attach(trx, versionId, 'original', upload.sha256);
       await plateFiles.attach(trx, versionId, 'marked', marked.sha256);
+      // An upload stored before settings were read lacks them; the background pass reads its file.
+      if (upload.analysis.settings !== undefined) {
+        await this.#deps.versionSettings.put(
+          versionId,
+          upload.analysis.settings,
+          upload.createdAt,
+          trx,
+        );
+      }
       if (upload.thumbnailSha256 !== null) {
         await plateFiles.attach(trx, versionId, 'thumbnail', upload.thumbnailSha256);
         for (const partId of Object.keys(yields)) {
@@ -514,13 +549,7 @@ export class UploadService {
   }
 
   async #analyse(file: StoredFile): Promise<GcodeAnalysis> {
-    const reader = createGcodeReader();
-    const lines = createInterface({
-      input: await this.#deps.files.open(file),
-      crlfDelay: Infinity,
-    });
-    for await (const line of lines) reader.line(line);
-    return reader.finish();
+    return readStoredGcode(this.#deps.files, file);
   }
 
   /** Every printer profile with its model's name, vendor and name, and source key. */

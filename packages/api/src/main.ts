@@ -41,6 +41,7 @@ import {
   PlateFileRepository,
   PlateRepository,
   PlateUploadRepository,
+  PlateVersionSettingsRepository,
   PowerSourceRepository,
   PrintBlockRepository,
   PrinterFileRepository,
@@ -66,6 +67,7 @@ import { hashPassword } from './auth/passwords.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
+import { SlicerSettingsBackfill } from './slicer-settings-backfill.ts';
 import { closeApp, stopInOrder } from './stop.ts';
 import { createFarmStore } from './store.ts';
 import { TrustedProxies } from './trusted-proxies.ts';
@@ -171,6 +173,7 @@ const trustedProxies = new TrustedProxies(config.trustedProxies);
 await trustedProxies.refresh();
 // A proxy container that restarts gets a new address; it is trusted again at the next lookup.
 const stopFollowingProxies = trustedProxies.follow(10_000);
+const versionSettings = new PlateVersionSettingsRepository(db);
 const app = await buildApp({
   permissions,
   kiosks,
@@ -192,6 +195,7 @@ const app = await buildApp({
   plates: new PlateRepository(db),
   uploads: new PlateUploadRepository(db, files),
   plateFiles: new PlateFileRepository(db, files),
+  versionSettings,
   printerFiles: new PrinterFileRepository(db),
   distributions: new DistributionRepository(db),
   runs,
@@ -243,6 +247,15 @@ const stopFileCleanup = files.startCleanup((error) =>
   app.log.warn({ err: error }, 'File cleanup failed'),
 );
 await app.listen({ port: config.port, host: config.host });
+// Versions stored before slicer settings were kept get them from their originals, in the background.
+const settingsPass = new SlicerSettingsBackfill({
+  versionSettings,
+  files,
+  clock: systemClock,
+  onError: (error, versionId) =>
+    app.log.warn({ err: error, versionId }, 'The slicer settings of a version were not read'),
+});
+settingsPass.start();
 
 let stopping = false;
 async function shutdown(signal: string): Promise<void> {
@@ -254,6 +267,7 @@ async function shutdown(signal: string): Promise<void> {
   // farm.stop records the clean stop (spec 4.7.4), so a step before it must not keep it from running.
   await stopInOrder(
     [
+      ['slicer settings', () => settingsPass.stop()],
       ['requests', () => closeApp(app)],
       ['farm', () => farm.stop()],
       ['database', () => db.destroy()],

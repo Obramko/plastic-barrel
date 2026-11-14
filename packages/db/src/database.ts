@@ -362,6 +362,12 @@ export interface DistributionTargetsTable {
   updated_at: Date;
 }
 
+export interface PlateVersionSettingsTable {
+  version_id: string;
+  settings: NullableJson;
+  read_at: Date;
+}
+
 export interface PlateVersionFilesTable {
   version_id: string;
   role: string;
@@ -966,6 +972,7 @@ export interface Database {
   plate_version_roles: PlateVersionRolesTable;
   plate_uploads: PlateUploadsTable;
   plate_version_files: PlateVersionFilesTable;
+  plate_version_settings: PlateVersionSettingsTable;
   plate_version_objects: PlateVersionObjectsTable;
   slicer_endpoints: SlicerEndpointsTable;
   printer_files: PrinterFilesTable;

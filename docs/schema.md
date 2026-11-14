@@ -451,6 +451,11 @@ erDiagram
     uuid role_id PK,FK
     integer slot FK
   }
+  plate_version_settings {
+    uuid version_id PK,FK
+    jsonb settings
+    timestamptz read_at
+  }
   plate_version_slots {
     uuid version_id PK,FK
     integer slot PK
@@ -944,6 +949,7 @@ erDiagram
   parts ||--o{ plate_version_roles : "part_id"
   part_roles ||--o{ plate_version_roles : "role_id"
   plate_version_slots ||--o{ plate_version_roles : "version_id, slot"
+  plate_versions ||--o{ plate_version_settings : "version_id"
   filament_profiles ||--o{ plate_version_slots : "filament_profile_id"
   plate_versions ||--o{ plate_version_slots : "version_id"
   plates ||--o{ plate_versions : "plate_id"
@@ -1956,6 +1962,19 @@ The role map of a plate version: which slot prints each colour of each part it y
 - `role_id` → [`part_roles`](#part_roles)`.id` (on delete no action)
 - `version_id`, `slot` → [`plate_version_slots`](#plate_version_slots)`.version_id, slot` (on delete cascade)
 
+## plate_version_settings
+
+The slicer settings a plate version’s file was sliced with, as the slicer wrote them into its settings block (plate version slicer settings design). Confirming an upload writes the row; a background pass fills versions stored before. The row outlives the version’s files: deleting the files keeps it. A version without a row has settings that are not known.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `version_id` | `uuid` | no |  | The version; deleting the version deletes its settings. |
+| `settings` | `jsonb` | yes |  | The settings block: `slicer` (name and version), `values` (every key with its value as text) and `cut` (keys whose value was longer than 64 KiB and is cut to it). Null when the file carried no settings block, such as a file from another slicer. |
+| `read_at` | `timestamp with time zone` | no |  | When the file was read. |
+
+- Primary key: `version_id`
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
+
 ## plate_version_slots
 
 The filament slots of a plate version as the file numbers them, each with the slicer's filament profile and the grams it uses.
@@ -1996,7 +2015,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_version_id`
+- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_version_id`
 
 ## plates
 

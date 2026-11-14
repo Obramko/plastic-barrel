@@ -235,7 +235,14 @@ describe('plate screens', () => {
     list.unmount();
     renderAt(`/plates/${MICE}`, serve());
     await screen.findByRole('heading', { level: 1, name: 'Laser mice' });
-    expect(screen.queryByRole('button', { name: /new|create|upload|version/i })).toBeNull();
+    // Each version opens its slicer settings; nothing makes a new one.
+    expect(
+      screen
+        .queryAllByRole('button', { name: /new|create|upload|version/i })
+        .filter(
+          (button) => !/^Slicer settings of version/.test(button.getAttribute('aria-label') ?? ''),
+        ),
+    ).toEqual([]);
   });
 
   it('the version table shows slot, filament profile and grams and no colour', async () => {

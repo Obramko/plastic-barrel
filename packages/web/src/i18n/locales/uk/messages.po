@@ -421,6 +421,10 @@ msgstr "{count, plural, one {Зберегти брак для # друку} few 
 msgid "{count, plural, one {Send to # printer} other {Send to # printers}}"
 msgstr "{count, plural, one {Надіслати на # принтер} few {Надіслати на # принтери} many {Надіслати на # принтерів} other {Надіслати на # принтера}}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "{count, plural, one {Show all # lines} other {Show all # lines}}"
+msgstr "{count, plural, one {Показати всі # рядок} few {Показати всі # рядки} many {Показати всі # рядків} other {Показати всі # рядка}}"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "{count, plural, one {Start on # printer} other {Start on # printers}}"
 msgstr "{count, plural, one {Запустити на # принтері} few {Запустити на # принтерах} many {Запустити на # принтерах} other {Запустити на # принтерах}}"
@@ -2494,6 +2498,10 @@ msgstr "Усі принтери в одній таблиці, без місць"
 msgid "All rejected"
 msgstr "Усе в брак"
 
+#: src/features/production/VersionSettings.tsx
+msgid "All settings ({count})"
+msgstr "Усі налаштування ({count})"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "All spools"
 msgstr "Усі котушки"
@@ -2911,6 +2919,10 @@ msgstr "Збалансовані комплекти"
 #: src/features/production/FilamentDensity.tsx
 msgid "Based on"
 msgstr "Джерело"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Based on {base}"
+msgstr "На основі {base}"
 
 #: src/ui/ColourChooser.tsx
 msgid "Basic colours"
@@ -3413,6 +3425,18 @@ msgstr "Змініть котушку зараз."
 msgid "Change: {change}"
 msgstr "Зміна: {change}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "Changed from the base profiles"
+msgstr "Змінено відносно базових профілів"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Changed since an earlier version"
+msgstr "Зміни відносно попередньої версії"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Changed since version {otherNumber}"
+msgstr "Зміни відносно версії {otherNumber}"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Changes"
 msgstr "Зміни"
@@ -3830,6 +3854,10 @@ msgstr "Стовпці"
 msgid "Coming up"
 msgstr "Попереду"
 
+#: src/features/production/VersionSettings.tsx
+msgid "Compare with"
+msgstr "Порівняти з"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Comparing…"
 msgstr "Порівнюємо…"
@@ -4243,10 +4271,18 @@ msgstr "Не вдалося завантажити рішення планува
 msgid "Could not load the scheduler’s decisions."
 msgstr "Не вдалося завантажити рішення планувальника."
 
+#: src/features/production/VersionSettings.tsx
+msgid "Could not load the settings of version {otherNumber}."
+msgstr "Не вдалося завантажити налаштування версії {otherNumber}."
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Could not load the settings."
 msgstr "Не вдалося завантажити налаштування."
+
+#: src/features/production/VersionSettings.tsx
+msgid "Could not load the slicer settings."
+msgstr "Не вдалося завантажити налаштування слайсера."
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Could not load the spools."
@@ -4558,6 +4594,10 @@ msgstr "Замовник:"
 #: src/features/production/CustomersPanel.tsx
 msgid "Customers"
 msgstr "Замовники"
+
+#: src/features/production/VersionSettings.tsx
+msgid "cut at 64 KiB"
+msgstr "обрізано до 64 КіБ"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "dark ground"
@@ -5011,6 +5051,10 @@ msgstr "Аварійна зупинка"
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Emergency stop by {subject}"
 msgstr "Аварійна зупинка: {subject}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "empty"
+msgstr "порожньо"
 
 #: src/features/power/PrinterPower.tsx
 msgid "Empty follows the location. A source set here wins."
@@ -5495,6 +5539,10 @@ msgstr "Тип філаменту"
 msgid "Filament type: {0}"
 msgstr "Тип філаменту: {0}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "Filament, slot {slot}"
+msgstr "Філамент, слот {slot}"
+
 #: src/app/navItems.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -5593,6 +5641,10 @@ msgstr "Фільтри"
 #: src/features/printing/PlatePicker.tsx
 msgid "Filters {filterCount}"
 msgstr "Фільтри {filterCount}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Find a key or a value"
+msgstr "Знайти ключ або значення"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Finish ahead of the deadline by, %"
@@ -6804,6 +6856,10 @@ msgstr "Зберігати журнал надісланих повідомле�
 msgid "Keep the screen on"
 msgstr "Не вимикати екран"
 
+#: src/features/production/VersionSettings.tsx
+msgid "Key"
+msgstr "Ключ"
+
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -7480,10 +7536,18 @@ msgstr "Завантажуємо рішення планувальника…"
 msgid "Loading the scheduler’s decisions…"
 msgstr "Завантаження рішень планувальника…"
 
+#: src/features/production/VersionSettings.tsx
+msgid "Loading the settings of version {otherNumber}…"
+msgstr "Завантажуємо налаштування версії {otherNumber}…"
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Loading the settings…"
 msgstr "Завантаження налаштувань…"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Loading the slicer settings…"
+msgstr "Завантажуємо налаштування слайсера…"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "Loading the spools…"
@@ -8499,6 +8563,10 @@ msgstr "На цьому принтері не ввімкнено жодного 
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
 
+#: src/features/production/VersionSettings.tsx
+msgid "No key or value has “{search}”."
+msgstr "Жоден ключ чи значення не містить «{search}»."
+
 #: src/features/kiosk/KiosksTab.tsx
 msgid "No kiosks yet. A kiosk is a shared screen at the farm: a touch screen by the printers or a board on a wall."
 msgstr "Кіосків ще немає. Кіоск — це спільний екран на фермі: сенсорний біля принтерів або табло на стіні."
@@ -8919,6 +8987,7 @@ msgstr "немає"
 
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderForm.tsx
+#: src/features/production/VersionSettings.tsx
 #: src/ui/PresetField.tsx
 msgid "None"
 msgstr "Немає"
@@ -10389,6 +10458,11 @@ msgctxt "a print in a table"
 msgid "Print"
 msgstr "Друк"
 
+#: src/features/production/VersionSettings.tsx
+msgctxt "a print profile"
+msgid "Print"
+msgstr "Друк"
+
 #: src/features/printer/PrinterDetail.tsx
 msgctxt "a printer page tab"
 msgid "Print"
@@ -10599,6 +10673,7 @@ msgstr "Надруковані деталі, що чекають на замов
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printing/NeedsDetails.tsx
+#: src/features/production/VersionSettings.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Принтер"
@@ -11971,9 +12046,17 @@ msgstr "Задайте тут джерело, яке живить лише це 
 msgid "Set up a slicer address"
 msgstr "Налаштувати адресу для слайсера"
 
+#: src/features/production/VersionSettings.tsx
+msgid "Settings"
+msgstr "Налаштування"
+
 #: src/features/kiosk/PairView.tsx
 msgid "Settings → Kiosks"
 msgstr "Налаштування → Кіоски"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Settings changed on single objects in the slicer, such as a brim or supports for one part, are not in the file. The slicer project of the version holds them."
+msgstr "Налаштування, змінені в слайсері для окремих об’єктів (скажімо, кайма чи підтримки лише для однієї деталі), у файл не потрапляють. Їх зберігає проєкт слайсера цієї версії."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Settings for all blocks"
@@ -12078,6 +12161,10 @@ msgstr "Показати вироби"
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Show the address"
 msgstr "Показати адресу"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Show the first line"
+msgstr "Показати лише перший рядок"
 
 #: src/features/printing/BindRun.tsx
 msgid "Show the nearest plates only"
@@ -12205,6 +12292,14 @@ msgstr "Адресу для слайсера налаштовано. Остан�
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Slicer address set up. No file has come yet."
 msgstr "Адресу для слайсера налаштовано. Файлів ще не було."
+
+#: src/features/production/VersionSettings.tsx
+msgid "Slicer settings of version {number}"
+msgstr "Налаштування слайсера версії {number}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Slicer settings, version {number}"
+msgstr "Налаштування слайсера, версія {number}"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "slicer unknown"
@@ -13398,6 +13493,10 @@ msgstr "Файл зникне зі списку, і ферма видалить 
 msgid "The file moves on {others} too, as they share this folder."
 msgstr "Файл переміститься і на принтерах: {others}. Тека в них спільна."
 
+#: src/features/production/VersionSettings.tsx
+msgid "The file names no key changed from the base profiles."
+msgstr "Файл не називає жодного ключа, зміненого відносно базових профілів."
+
 #: src/features/files/DistributeDialog.tsx
 msgid "The file needs {needed}"
 msgstr "Файлу треба {needed}"
@@ -14202,6 +14301,10 @@ msgstr "Запис друку не знатиме, чим друкував {unkn
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "Ті самі дії як макроси Klipper, для власної кнопки чи меню. Менеджер нічого не пише в конфігурацію принтера: скопіюйте це в printer.cfg самі."
 
+#: src/features/production/VersionSettings.tsx
+msgid "The same settings as version {otherNumber}."
+msgstr "Налаштування такі самі, як у версії {otherNumber}."
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The scheduler decides nothing. People start every print."
 msgstr "Планувальник нічого не вирішує. Кожен друк запускають люди."
@@ -14594,9 +14697,17 @@ msgstr "Найменший запас у хвилинах, з яким плит�
 msgid "The shortest spool change time cannot be longer than the longest."
 msgstr "Найкоротший час зміни котушки не може бути довшим за найдовший."
 
+#: src/features/production/VersionSettings.tsx
+msgid "The slicer did not write its settings into this file."
+msgstr "Слайсер не записав свої налаштування в цей файл."
+
 #: src/app/api.ts
 msgid "The slicer endpoint’s address or key is wrong."
 msgstr "Адреса або ключ ендпоінта слайсера неправильні."
+
+#: src/features/production/VersionSettings.tsx
+msgid "The slicer settings of this version are not known. Its file was deleted before the farm kept settings, or it has not been read yet."
+msgstr "Налаштування слайсера для цієї версії невідомі. Її файл видалили раніше, ніж ферма почала зберігати налаштування, або його ще не прочитано."
 
 #: src/features/printing/PrintTimeSource.tsx
 msgid "The slicer’s estimate from the file. This version has no finished prints yet."
@@ -15731,10 +15842,12 @@ msgstr "Версія"
 msgid "version {0}"
 msgstr "версія {0}"
 
+#. placeholder {0}: entry.number
 #. placeholder {0}: newest.number
 #. placeholder {0}: version.number
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/production/PlateDetail.tsx
+#: src/features/production/VersionSettings.tsx
 msgid "Version {0}"
 msgstr "Версія {0}"
 
@@ -15742,9 +15855,29 @@ msgstr "Версія {0}"
 msgid "version {candidateNumber}"
 msgstr "версія {candidateNumber}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "Version {early}"
+msgstr "Версія {early}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Version {early}:"
+msgstr "Версія {early}:"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Version {late}"
+msgstr "Версія {late}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Version {late}:"
+msgstr "Версія {late}:"
+
 #: src/features/files/VersionFiles.tsx
 msgid "Version {number}"
 msgstr "Версія {number}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Version {number} has no earlier version to compare with."
+msgstr "Версія {number} перша, її нема з чим порівняти."
 
 #: src/features/printing/BindRun.tsx
 msgid "version {number}, {parts}"
@@ -15754,6 +15887,10 @@ msgstr "версія {number}, {parts}"
 #: src/features/printing/BindRun.tsx
 msgid "version {number}, {parts}, <0>{0}<1/></0>"
 msgstr "версія {number}, {parts}, <0>{0}<1/></0>"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Version {otherNumber} has no settings to compare with."
+msgstr "У версії {otherNumber} нема налаштувань для порівняння."
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "version {version}"

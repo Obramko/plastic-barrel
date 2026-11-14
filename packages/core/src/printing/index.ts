@@ -7,6 +7,7 @@ export * from './plate-names.ts';
 export * from './printer-path.ts';
 export * from './run.ts';
 export * from './service-files.ts';
+export * from './slicer-settings.ts';
 export * from './spool-runout.ts';
 export * from './start-options.ts';
 export * from './storage-cleanup.ts';

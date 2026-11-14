@@ -46,6 +46,7 @@ import {
   type PlateFileRepository,
   type PlateRepository,
   type PlateUploadRepository,
+  type PlateVersionSettingsRepository,
   type PowerSourceRepository,
   type PrintBlockRepository,
   type PrinterFileRepository,
@@ -127,6 +128,7 @@ import { partRoutes } from './routes/parts.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
 import { plateFileRoutes } from './routes/plate-files.ts';
+import { plateVersionSettingsRoutes } from './routes/plate-version-settings.ts';
 import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
 import { presenceRoutes } from './routes/presence.ts';
@@ -208,6 +210,8 @@ export interface AppDeps {
   uploads: PlateUploadRepository;
   /** The files and objects of plate versions (M2b spec 2.5). */
   plateFiles: PlateFileRepository;
+  /** The slicer settings of plate versions (plate version slicer settings design). */
+  versionSettings: PlateVersionSettingsRepository;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   /** Print runs with their allocations and filaments (M2b spec 4). */
@@ -710,6 +714,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   uploadSessionRoutes(app, { uploadSessions });
   uploadRoutes(app, { ...deps, uploadService, uploadSessions });
   plateFileRoutes(app, deps);
+  plateVersionSettingsRoutes(app, deps);
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });
   externalServiceRoutes(app, {

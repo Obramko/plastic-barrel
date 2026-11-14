@@ -102,6 +102,7 @@ describe('access control', () => {
       places: t.places,
       uploads: t.uploads,
       plateFiles: t.plateFiles,
+      versionSettings: t.versionSettings,
       printerFiles: t.printerFiles,
       distributions: t.distributions,
       runs: t.runs,
