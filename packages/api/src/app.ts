@@ -13,6 +13,7 @@ import {
   type LightDriver,
   type LightService,
   PRINTER_SETTING_KEYS,
+  queuedVersions,
   type ReservationStore,
   type Scheduler,
   type SchedulerLoop,
@@ -93,6 +94,7 @@ import { PrinterStarts } from './print-start.ts';
 import { PrintTimeBackfill } from './print-time-backfill.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterFileService } from './printer-files.ts';
+import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { holdAudience, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
@@ -563,11 +565,38 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const printer = await deps.printers.get(id);
     return printer !== null && printWriteHosts.includes(new URL(printer.baseUrl).hostname);
   };
+  const printerStorage = new PrinterStorage({
+    ...deps,
+    queuedVersions: async (printerIds) =>
+      queuedVersions((await schedulerInputs.snapshot()).input, printerIds),
+    onError: (error, printerId) =>
+      app.log.warn({ err: error, printerId }, 'Keeping space free on a printer failed'),
+  });
   const printerFileService = new PrinterFileService({
     ...deps,
     adapters: (id) => deps.farm.adapter(id),
     writesAllowed,
+    storage: printerStorage,
   });
+  // Space a person or a timelapse took meanwhile (M2b spec 3.4).
+  let sweepingStorage = false;
+  const sweepStorage = setInterval(() => {
+    if (sweepingStorage) return;
+    sweepingStorage = true;
+    sweepPrinterStorage({
+      printers: deps.printers,
+      farm: deps.farm,
+      files: printerFileService,
+      onError: (error, printerId) =>
+        app.log.warn({ err: error, printerId }, 'Keeping space free on a printer failed'),
+    })
+      .catch((error: unknown) => app.log.warn({ err: error }, 'Printer storage sweep failed'))
+      .finally(() => {
+        sweepingStorage = false;
+      });
+  }, 10 * 60_000);
+  sweepStorage.unref();
+  app.addHook('onClose', async () => clearInterval(sweepStorage));
   const printSchedule = deps.lightSchedule ?? timerScheduler;
   const distributions = new PrinterDistributions({
     ...deps,

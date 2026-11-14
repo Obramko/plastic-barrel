@@ -553,6 +553,10 @@ msgstr "{file} waits to be linked to a plate: {why}"
 msgid "{free} free"
 msgstr "{free} free"
 
+#: src/features/printer/ActiveWarnings.tsx
+msgid "{free} was free"
+msgstr "{free} was free"
+
 #. placeholder {0}: plate.name
 #: src/features/printing/PrintForPart.tsx
 msgid "{gives} per print · {0}"
@@ -1292,6 +1296,10 @@ msgstr "{userCount, plural, one {# user has this role.} other {# users have this
 msgid "{userCount, plural, one {# user} other {# users}}"
 msgstr "{userCount, plural, one {# user} other {# users}}"
 
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "{value} %"
+msgstr "{value} %"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "{value} °C"
 msgstr "{value} °C"
@@ -1303,6 +1311,10 @@ msgstr "{value} applies to you, to fit your own clearing time."
 #: src/features/printing/Recount.tsx
 msgid "{value} is more than the ticked prints made: {printed}. Check the count, or tick a print that is missing."
 msgstr "{value} is more than the ticked prints made: {printed}. Check the count, or tick a print that is missing."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "{value} MiB"
+msgstr "{value} MiB"
 
 #: src/features/printer/BedChart.tsx
 msgid "{value} mm"
@@ -1789,11 +1801,13 @@ msgid "A part with several colours needs a name for each of them."
 msgstr "A part with several colours needs a name for each of them."
 
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A percent less"
 msgstr "A percent less"
 
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A percent more"
 msgstr "A percent more"
@@ -2503,6 +2517,10 @@ msgstr "Allow mixing colours during a print"
 #: src/features/files/DistributeDialog.tsx
 msgid "Already on {names}."
 msgstr "Already on {names}."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Also delete files the manager did not put there"
+msgstr "Also delete files the manager did not put there"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Also post in the farm’s group chat"
@@ -4737,6 +4755,14 @@ msgstr "Delete the queue {queueName}?"
 msgid "Delete user"
 msgstr "Delete user"
 
+#: src/features/printer/ActiveWarnings.tsx
+msgid "Deleted {subject} to keep space free"
+msgstr "Deleted {subject} to keep space free"
+
+#: src/features/printer/ActiveWarnings.tsx
+msgid "Deleted {subject}, a file the manager did not put there, to keep space free"
+msgstr "Deleted {subject}, a file the manager did not put there, to keep space free"
+
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "Deleted built-in roles"
 msgstr "Deleted built-in roles"
@@ -5010,6 +5036,7 @@ msgstr "Empty uses the farm command."
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "Empty uses the farm value: {value}."
@@ -5026,6 +5053,7 @@ msgstr "Empty uses the model’s command."
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Empty uses the model’s value: {value}."
@@ -5045,6 +5073,7 @@ msgstr "Empty uses the profile’s command."
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Empty uses the profile’s value: {value}."
@@ -5797,6 +5826,14 @@ msgstr "Free"
 #: src/features/production/PartsView.tsx
 msgid "Free in stock"
 msgstr "Free in stock"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Free space on each printer (% of its storage)"
+msgstr "Free space on each printer (% of its storage)"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Free space on each printer (MiB)"
+msgstr "Free space on each printer (MiB)"
 
 #: src/features/settings/texts.ts
 msgid "Free space to keep (MiB)"
@@ -6649,6 +6686,14 @@ msgstr "Inherited: {inheritedUtf8}"
 msgid "Inherited: {value}, {source}"
 msgstr "Inherited: {value}, {source}"
 
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Inherited: no"
+msgstr "Inherited: no"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Inherited: yes"
+msgstr "Inherited: yes"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
 msgid "Interrupted"
@@ -6745,6 +6790,10 @@ msgstr "Keep {stored}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Keep it open"
 msgstr "Keep it open"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Keep space free on printers"
+msgstr "Keep space free on printers"
 
 #: src/features/settings/texts.ts
 msgid "Keep the record of sent messages (days)"
@@ -8305,6 +8354,10 @@ msgstr "Next visits:"
 msgid "Night at home"
 msgstr "Night at home"
 
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "No"
+msgstr "No"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "No backup of this file yet."
@@ -9414,10 +9467,12 @@ msgid "One less"
 msgstr "One less"
 
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 msgid "One MiB less"
 msgstr "One MiB less"
 
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 msgid "One MiB more"
 msgstr "One MiB more"
 
@@ -12290,6 +12345,10 @@ msgstr "Sort"
 msgid "Sort by"
 msgstr "Sort by"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Space on printers"
+msgstr "Space on printers"
+
 #: src/features/production/OrderDetail.tsx
 msgid "Spare"
 msgstr "Spare"
@@ -12888,6 +12947,10 @@ msgstr "That day"
 #: src/app/api.ts
 msgid "That filament profile no longer exists. Reload the page."
 msgstr "That filament profile no longer exists. Reload the page."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
+msgstr "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
 
 #: src/app/api.ts
 msgid "That light no longer exists. Reload the page."
@@ -13537,6 +13600,10 @@ msgstr "The manager could not do that. Reload the page and try again."
 #: src/features/printing/CheckWindow.tsx
 msgid "The manager could not record that. Try again."
 msgstr "The manager could not record that. Try again."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "The manager deletes old files from a printer, the oldest first, so that this much space stays free: before it sends a file and every 10 minutes. It never deletes a file that is printing or about to print, a queued plate’s file, a service file or a file used in the last 24 hours. Each deleted file goes to the printer’s log. With 0 and 0 nothing is deleted; the larger of the two counts."
+msgstr "The manager deletes old files from a printer, the oldest first, so that this much space stays free: before it sends a file and every 10 minutes. It never deletes a file that is printing or about to print, a queued plate’s file, a service file or a file used in the last 24 hours. Each deleted file goes to the printer’s log. With 0 and 0 nothing is deleted; the larger of the two counts."
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager owns the light, so it is off when nobody looks."
@@ -16164,6 +16231,10 @@ msgstr "Wrong username or password."
 #: src/ui/ColourChooser.tsx
 msgid "yellow"
 msgstr "yellow"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Yes"
+msgstr "Yes"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"

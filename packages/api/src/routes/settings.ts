@@ -606,6 +606,24 @@ const FARM_FIELDS = {
     description:
       'Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value.',
   },
+  printerKeepFreeMiB: {
+    type: 'integer',
+    ...bounds('printerKeepFreeMiB'),
+    description:
+      'Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log.',
+  },
+  printerKeepFreePct: {
+    type: 'integer',
+    ...bounds('printerKeepFreePct'),
+    description:
+      'Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`.',
+  },
+  printerDeleteOthersFiles: {
+    type: 'string',
+    enum: choices('printerDeleteOthersFiles'),
+    description:
+      'Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.',
+  },
   sharedFolderName: {
     type: 'string',
     maxLength: maxLength('sharedFolderName'),
@@ -888,6 +906,9 @@ const AllSettings = Type.Object({
   printerPathTemplate: field('printerPathTemplate'),
   printerFileNamesUtf8: field('printerFileNamesUtf8'),
   printerPathPrefix: field('printerPathPrefix'),
+  printerKeepFreeMiB: field('printerKeepFreeMiB'),
+  printerKeepFreePct: field('printerKeepFreePct'),
+  printerDeleteOthersFiles: field('printerDeleteOthersFiles'),
   sharedFolderName: field('sharedFolderName'),
   printerUploadConcurrency: field('printerUploadConcurrency'),
   gcodeMaxMiB: field('gcodeMaxMiB'),
@@ -979,6 +1000,9 @@ const FARM_ONLY = [
   'printerPathTemplate',
   'printerFileNamesUtf8',
   'printerPathPrefix',
+  'printerKeepFreeMiB',
+  'printerKeepFreePct',
+  'printerDeleteOthersFiles',
   'sharedFolderName',
   'printerUploadConcurrency',
   'gcodeMaxMiB',
@@ -1107,6 +1131,9 @@ const AllChanges = Type.Object({
   printerPathTemplate: nullable('printerPathTemplate'),
   printerFileNamesUtf8: nullable('printerFileNamesUtf8'),
   printerPathPrefix: nullable('printerPathPrefix'),
+  printerKeepFreeMiB: nullable('printerKeepFreeMiB'),
+  printerKeepFreePct: nullable('printerKeepFreePct'),
+  printerDeleteOthersFiles: nullable('printerDeleteOthersFiles'),
   sharedFolderName: nullable('sharedFolderName'),
   printerUploadConcurrency: nullable('printerUploadConcurrency'),
   gcodeMaxMiB: nullable('gcodeMaxMiB'),

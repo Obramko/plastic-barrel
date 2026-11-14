@@ -7,6 +7,7 @@ import {
   demandOf,
   fits,
   partFit,
+  queuedVersions,
   standingCount,
   surplus,
   waitReasonFor,
@@ -30,6 +31,19 @@ const printerNamed = (name: string, input = workedExample()): SchedulerPrinter =
 };
 
 const plateIds = (candidates: { plate: { id: string } }[]) => candidates.map((c) => c.plate.id);
+
+describe('queuedVersions', () => {
+  it('gives the versions of every plate the printers asked could print now', () => {
+    const input = workedExample();
+    const ginger = printerNamed('Ginger', input);
+    const expected = new Set(
+      candidatesFor(ginger, input, demandOf(input.orders)).map((c) => c.plate.versionId),
+    );
+    expect(expected.size).toBeGreaterThan(0);
+    expect(queuedVersions(input, [ginger.id])).toEqual(expected);
+    expect(queuedVersions(input, [])).toEqual(new Set());
+  });
+});
 
 describe('candidates', () => {
   it('a small printer sees two candidates and a large one three', () => {

@@ -20,6 +20,7 @@ import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedContro
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { PlateNamePreview } from './PlateNamePreview.tsx';
+import { PRINTER_SPACE_KEYS, PrinterSpaceFields } from './PrinterSpaceFields.tsx';
 import { RepackPanel } from './RepackPanel.tsx';
 import { REPACK_KEY } from './repackQuery.ts';
 import { ServiceFilesSettings } from './ServiceFilesSettings.tsx';
@@ -32,6 +33,7 @@ type Section =
   | 'paths'
   | 'new'
   | 'sending'
+  | 'space'
   | 'service'
   | 'names'
   | 'storage'
@@ -51,6 +53,7 @@ export const FILES_TAB_KEYS = [
   'plateNameFilament',
   'filesAutoDistribute',
   'printerUploadConcurrency',
+  ...PRINTER_SPACE_KEYS,
   ...SERVICE_SETTING_KEYS,
   'gcodeMaxMiB',
   'fileBackendGcode',
@@ -96,7 +99,10 @@ function PathPreview({ template, prefix }: { template: string; prefix: string })
   );
 }
 
-/** Farm settings, Files: paths, new files, sending, storage, compression, config backups. */
+/**
+ * Farm settings, Files: paths, new files, sending, space on printers, service files, plate names,
+ * storage, compression, config backups.
+ */
 export function FilesSettings({ farm }: FilesSettingsProps) {
   const { t } = useLingui();
   const texts = useSettingTexts();
@@ -146,6 +152,7 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
         { id: 'paths', label: t`Paths on printers` },
         { id: 'new', label: t`New files` },
         { id: 'sending', label: t`Sending to printers` },
+        { id: 'space', label: t`Space on printers` },
         { id: 'service', label: t`Service files` },
         { id: 'names', label: t`Plate names` },
         { id: 'storage', label: t`Storage` },
@@ -229,6 +236,18 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
               decrementLabel={t`A mebibyte less`}
             />
           </>
+        )}
+        {section === 'space' && (
+          <PrinterSpaceFields
+            level="farm"
+            values={draft}
+            inherited={null}
+            onChange={(changes) => {
+              // The farm has no one to inherit from, so its values are never null.
+              setDraft((previous) => ({ ...previous, ...(changes as Partial<FarmSettings>) }));
+              setState('idle');
+            }}
+          />
         )}
         {section === 'service' && (
           <ServiceFilesSettings

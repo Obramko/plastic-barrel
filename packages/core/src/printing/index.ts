@@ -9,6 +9,7 @@ export * from './run.ts';
 export * from './service-files.ts';
 export * from './spool-runout.ts';
 export * from './start-options.ts';
+export * from './storage-cleanup.ts';
 export * from './transliterate.ts';
 export * from './upload-match.ts';
 export * from './visit-fit.ts';

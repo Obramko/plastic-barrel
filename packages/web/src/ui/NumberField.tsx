@@ -42,6 +42,17 @@ export type NumberFieldProps = FilledProps | EmptiableProps;
 const STEP =
   'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[focus-visible]:outline-2';
 
+/**
+ * How wide the typed number is: wide enough for the largest value with its group separators, so
+ * "30,000" or "1 048 576" is never cut.
+ */
+function inputWidth(maxValue: number, step: number): string {
+  const digits = String(Math.trunc(Math.abs(maxValue))).length + fractionDigits(step);
+  if (digits <= 4) return 'w-12';
+  if (digits <= 6) return 'w-20';
+  return 'w-28';
+}
+
 /** How many decimals a step needs: 0 for 1, 2 for 0.01. */
 function fractionDigits(step: number): number {
   return (String(step).split('.')[1] ?? '').length;
@@ -102,7 +113,7 @@ export function NumberField(props: NumberFieldProps) {
         </Button>
         <Input
           {...(props.placeholder === undefined ? {} : { placeholder: props.placeholder })}
-          className="mono min-h-11 w-12 border-0 bg-transparent px-0 text-center text-label text-text outline-none placeholder:text-faint placeholder:italic"
+          className={`mono min-h-11 ${inputWidth(maxValue, step)} border-0 bg-transparent px-0 text-center text-label text-text outline-none placeholder:text-faint placeholder:italic`}
         />
         <Button slot="increment" aria-labelledby={incrementId} className={STEP}>
           <span id={incrementId} className="sr-only">

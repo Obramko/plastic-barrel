@@ -28,6 +28,8 @@ export interface PrinterLogEventEntry {
   subject: string | null;
   /** The device's or the printer's own words about it, such as why a light command failed; null for none. */
   message?: string | null;
+  /** A number that goes with it, such as the free bytes before a file was deleted; null for none. */
+  value?: number | null;
 }
 
 export interface PrinterLogListOptions {
@@ -105,7 +107,7 @@ export class PrinterLogRepository {
         subject: event.subject,
         severity: 'info',
         message: event.message ?? null,
-        value: null,
+        value: event.value ?? null,
         raised_at: at,
         cleared_at: clearedAt,
       })

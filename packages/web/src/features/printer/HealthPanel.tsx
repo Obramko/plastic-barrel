@@ -26,6 +26,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'heaters_off',
   'print_resumed',
   'spool_archived',
+  'file_deleted',
 ]);
 
 /** How many log entries the printer page shows. */

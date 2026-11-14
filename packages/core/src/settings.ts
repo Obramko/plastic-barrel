@@ -369,6 +369,15 @@ export interface Settings {
   printerFileNamesUtf8: OnOff;
   /** Folders in front of every path the template gives, under the printer's `gcodes` root (M2b spec 3.1). */
   printerPathPrefix: string;
+  /**
+   * Free space the manager keeps on a printer by deleting old files, in MiB (M2b spec 3.4). The larger
+   * of this and `printerKeepFreePct` counts; 0 and 0 delete nothing.
+   */
+  printerKeepFreeMiB: number;
+  /** Free space the manager keeps on a printer, as a share of its storage in percent (M2b spec 3.4). */
+  printerKeepFreePct: number;
+  /** Whether keeping space free may delete print files the manager did not put there (M2b spec 3.4). */
+  printerDeleteOthersFiles: OnOff;
   /** What `{customer}` and `{product}` become when a plate belongs to several or none (M2b spec 3.1). */
   sharedFolderName: string;
   /** How many files go to printers at the same time (M2b spec 3.3). */
@@ -511,6 +520,9 @@ export type PrinterSettingKey =
   | 'cameraAccess'
   | 'printerFileNamesUtf8'
   | 'printerPathPrefix'
+  | 'printerKeepFreeMiB'
+  | 'printerKeepFreePct'
+  | 'printerDeleteOthersFiles'
   | 'serviceFileCleared'
   | 'serviceFileAllRejected'
   | 'serviceFileSomeRejected'
@@ -989,6 +1001,21 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   printerPathPrefix: {
     type: { kind: 'text', maxLength: 200, check: checkPathPrefix },
     default: '',
+    scopes: CATALOG,
+  },
+  printerKeepFreeMiB: {
+    type: { kind: 'integer', minimum: 0, maximum: 1_048_576 },
+    default: 0,
+    scopes: CATALOG,
+  },
+  printerKeepFreePct: {
+    type: { kind: 'integer', minimum: 0, maximum: 90 },
+    default: 0,
+    scopes: CATALOG,
+  },
+  printerDeleteOthersFiles: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'off',
     scopes: CATALOG,
   },
   sharedFolderName: {

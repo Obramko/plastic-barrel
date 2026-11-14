@@ -5,6 +5,7 @@ import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
 import type { ConnectionState, PrinterSnapshot } from './printer.ts';
 import type { CheckedUploadPath, GcodeEntry, GcodeFolderFile } from './printing/placement.ts';
+import type { CheckedDeletePath } from './printing/storage-cleanup.ts';
 import type { TemperatureSeries } from './temperatures.ts';
 
 /** `klipper` restarts the host's program, `firmware` also resets the printer's boards. */
@@ -216,6 +217,20 @@ export interface PrinterAdapter {
    * `PrinterUploadError`, `in_use` when the printer prints it. Optional, like `gcodeDirectory`.
    */
   deleteGcode?(path: string, recordedPaths: ReadonlySet<string>): Promise<void>;
+  /**
+   * Every file under `gcodes` at any depth and the disk that holds them, read now. Rejects with
+   * `PrinterFileError` when the printer cannot be asked. Optional, like `gcodeDirectory`.
+   */
+  gcodeStorage?(): Promise<{
+    files: GcodeEntry[];
+    disk: { totalBytes: number; usedBytes: number; freeBytes: number } | null;
+  }>;
+  /**
+   * Deletes a print file that keeping space free chose (M2b spec 3.4), recorded or not; a file that is
+   * not there is deleted already. Rejects with `PrinterUploadError`, `in_use` when the printer prints
+   * it. Optional, like `gcodeDirectory`.
+   */
+  cleanUpGcode?(path: CheckedDeletePath): Promise<void>;
   /**
    * Streams a file to a path `placeFile` checked and answers the entry the printer then lists.
    * `open` is called once per try. Rejects with `PrinterUploadError`. Optional, like `gcodeDirectory`.

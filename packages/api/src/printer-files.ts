@@ -37,6 +37,7 @@ import type {
   StoredPlateVersion,
 } from '@plastic-barrel/db';
 import { FileStorageError } from '@plastic-barrel/db';
+import { busyPaths, type PrinterStorage } from './printer-storage.ts';
 
 /** A printer this server may not write to (R1). */
 export class PrintWritesOffError extends Error {}
@@ -212,6 +213,8 @@ export interface PrinterFileDeps extends PathDeps {
   clock: Clock;
   /** Whether this server may write to the printer (R1). */
   writesAllowed: (printerId: string) => Promise<boolean>;
+  /** Keeps space free on printers before an upload (M2b spec 3.4); without it nothing is deleted. */
+  storage?: Pick<PrinterStorage, 'keepFree' | 'wanted'>;
 }
 
 /** How many pictures a folder's card shows. */
@@ -287,6 +290,7 @@ export class PrinterFileService {
             busyPaths: await this.#busyPaths(printerId),
           });
           if (placement.kind !== 'upload') return placement.kind;
+          await this.#deps.storage?.keepFree(printerId, adapter, bytes.byteLength);
           const send = () =>
             adapter.uploadGcode?.({
               path: placement.path,
@@ -374,6 +378,18 @@ export class PrinterFileService {
       await this.#deps.printerFiles.forget(printerId, path);
       return 'removed';
     });
+  }
+
+  /**
+   * Deletes old files so that the printer's target stays free (M2b spec 3.4), in its upload turn;
+   * answers how many went. Nothing happens without a target or where this server may not write.
+   */
+  async keepFree(printerId: string): Promise<number> {
+    const storage = this.#deps.storage;
+    if (storage === undefined || !(await storage.wanted(printerId))) return 0;
+    if (!(await this.#deps.writesAllowed(printerId))) return 0;
+    const adapter = await this.#writer(printerId);
+    return this.#uploads.run(adapter, () => storage.keepFree(printerId, adapter, 0));
   }
 
   /** Records a file imported from the printer as the version's, while it is still that file (R16). */
@@ -573,6 +589,7 @@ export class PrinterFileService {
       if (placement.kind === 'present') return { path: placement.path, uploaded: false };
       const stored = await this.#deps.files.stat(marked);
       if (stored === null) throw new VersionFileMissingError(`The bytes of ${marked} are gone`);
+      await this.#deps.storage?.keepFree(printerId, adapter, stored.sizeBytes);
       let damaged: VersionFileDamagedError | null = null;
       const onDamage = (error: FileStorageError) => {
         damaged = new VersionFileDamagedError(error.message);
@@ -837,17 +854,8 @@ export class PrinterFileService {
   }
 
   /** What the printers of this printer's folder print or hold paused, or are starting to print. */
-  async #busyPaths(printerId: string): Promise<Set<string>> {
-    const busy = new Set<string>();
-    for (const { id } of await this.#deps.printers.folderPrinters(printerId)) {
-      const job = this.#deps.farm.view(id)?.snapshot.job;
-      if ((job?.state === 'printing' || job?.state === 'paused') && job.filename !== null) {
-        busy.add(job.filename);
-      }
-      const run = await this.#deps.runs.open(id);
-      if (run?.path != null) busy.add(run.path);
-    }
-    return busy;
+  #busyPaths(printerId: string): Promise<Set<string>> {
+    return busyPaths(this.#deps, printerId);
   }
 
   async *#read(

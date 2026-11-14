@@ -138,6 +138,9 @@ describe('settings registry', () => {
       printerPathTemplate: '{customer}/{plate} v{version}',
       printerFileNamesUtf8: 'on',
       printerPathPrefix: '',
+      printerKeepFreeMiB: 0,
+      printerKeepFreePct: 0,
+      printerDeleteOthersFiles: 'off',
       sharedFolderName: 'Shared',
       shiftEndAskLeadMin: 180,
       shiftEndWaitMin: 15,
@@ -357,6 +360,25 @@ describe('settings registry', () => {
     }
   });
 
+  it('keeping space free on printers is off by default, on every level of what a printer is', () => {
+    expect(DEFAULT_SETTINGS.printerKeepFreeMiB).toBe(0);
+    expect(DEFAULT_SETTINGS.printerKeepFreePct).toBe(0);
+    expect(DEFAULT_SETTINGS.printerDeleteOthersFiles).toBe('off');
+    for (const key of [
+      'printerKeepFreeMiB',
+      'printerKeepFreePct',
+      'printerDeleteOthersFiles',
+    ] as const) {
+      expect(SETTINGS[key].scopes, key).toEqual(['farm', 'model', 'profile', 'printer']);
+    }
+    expect(isValidSetting('printerKeepFreeMiB', 1_048_576)).toBe(true);
+    expect(isValidSetting('printerKeepFreeMiB', 1_048_577)).toBe(false);
+    expect(isValidSetting('printerKeepFreeMiB', -1)).toBe(false);
+    expect(isValidSetting('printerKeepFreePct', 90)).toBe(true);
+    expect(isValidSetting('printerKeepFreePct', 91)).toBe(false);
+    expect(isValidSetting('printerDeleteOthersFiles', 'on')).toBe(true);
+  });
+
   it('gcode compression is on at level 3 by default, for the farm only', () => {
     expect(DEFAULT_SETTINGS.gcodeCompress).toBe('on');
     expect(DEFAULT_SETTINGS.gcodeCompressLevel).toBe(3);
@@ -511,6 +533,9 @@ describe('settings registry', () => {
       'cameraAccess',
       'printerFileNamesUtf8',
       'printerPathPrefix',
+      'printerKeepFreeMiB',
+      'printerKeepFreePct',
+      'printerDeleteOthersFiles',
       'serviceFileCleared',
       'serviceFileAllRejected',
       'serviceFileSomeRejected',

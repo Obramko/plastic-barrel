@@ -322,6 +322,22 @@ export function candidatesFor(
 }
 
 /**
+ * The versions of the plates queued for these printers now: the candidates each could print against
+ * the whole demand. Keeping space free on a printer leaves their files (M2b spec 3.4).
+ */
+export function queuedVersions(input: SchedulerInput, printerIds: readonly string[]): Set<string> {
+  const demand = demandOf(input.orders);
+  const versions = new Set<string>();
+  for (const printer of input.printers) {
+    if (!printerIds.includes(printer.id)) continue;
+    for (const candidate of candidatesFor(printer, input, demand)) {
+      versions.add(candidate.plate.versionId);
+    }
+  }
+  return versions;
+}
+
+/**
  * Why a printer has no candidate, checked in this order: it serves no existing queue, it has no
  * spool, no order of its queues has parts left, the plates that would serve start by hand only, a
  * plate passes profile, tags and demand but no loaded filament matches the orders' colours, else no

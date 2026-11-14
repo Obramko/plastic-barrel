@@ -3,6 +3,7 @@ import type { paths } from '@plastic-barrel/sdk';
 import type { PrinterView } from '../../app/api.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { useMillimetres } from './BedChart.tsx';
+import { useBytes } from './HostPanel.tsx';
 
 /** One entry of a printer's log (`GET /api/printers/{id}/log`). */
 export type PrinterLogEntry =
@@ -86,6 +87,10 @@ export function useWarningText(): (warning: LogItem) => string {
         return warning.subject === 'jam' ? t`Paused: filament stuck` : t`Paused`;
       case 'spool_archived':
         return t`Spool #${subject} archived in Spoolman: nothing was left on it`;
+      case 'file_deleted':
+        return warning.message === 'others'
+          ? t`Deleted ${subject}, a file the manager did not put there, to keep space free`
+          : t`Deleted ${subject} to keep space free`;
       case 'archived':
         return warning.subject === null ? t`Archived` : t`Archived by ${subject}`;
       case 'restored':
@@ -111,8 +116,15 @@ export function useWarningDetail(): (
 ) => string | null {
   const { t } = useLingui();
   const mm = useMillimetres();
+  const bytes = useBytes();
   return (warning, printer, open) => {
     const { subject, value } = warning;
+    // The message says whose file it was, which the line above already tells.
+    if (warning.condition === 'file_deleted') {
+      if (value === null) return null;
+      const free = bytes(value);
+      return t`${free} was free`;
+    }
     if (
       warning.condition !== 'bed_out_of_level' ||
       value === null ||

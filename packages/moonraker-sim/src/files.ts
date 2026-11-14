@@ -39,6 +39,26 @@ export class SimFiles {
   #breakDownload = false;
   /** What `get_directory` adds to a file when asked for extended metadata, by path. */
   #metadata = new Map<string, Record<string, unknown>>();
+  /** The disk's size and what other things than these files take of it; null for a fixed disk. */
+  #diskSize: { totalBytes: number; otherUsedBytes: number } | null = null;
+
+  /**
+   * From now on the disk is `totalBytes` large, `otherUsedBytes` of it taken by other things, and the
+   * files held here take the rest: `disk_usage` follows them, and an upload that does not fit is
+   * refused with 507 and kept nowhere.
+   */
+  setDiskSize(totalBytes: number, otherUsedBytes: number): void {
+    this.#diskSize = { totalBytes, otherUsedBytes };
+  }
+
+  /** What `disk_usage` answers for a disk of a set size; null while the disk is fixed. */
+  disk(): { total: number; used: number; free: number } | null {
+    if (this.#diskSize === null) return null;
+    const { totalBytes, otherUsedBytes } = this.#diskSize;
+    let used = otherUsedBytes;
+    for (const file of this.#files.values()) used += file.bytes.byteLength;
+    return { total: totalBytes, used, free: Math.max(0, totalBytes - used) };
+  }
 
   /** A file a person put there, not through the manager. */
   put(path: string, bytes: Uint8Array, modifiedS?: number): void {
@@ -276,6 +296,12 @@ export class SimFiles {
     if (this.#failUpload) {
       this.#failUpload = false;
       res.writeHead(500).end('The upload broke off');
+      return;
+    }
+    const disk = this.disk();
+    const replaced = this.#files.get(path)?.bytes.byteLength ?? 0;
+    if (disk !== null && bytes.byteLength > disk.free + replaced) {
+      res.writeHead(507).end('Insufficient disk space');
       return;
     }
     let stored = bytes;

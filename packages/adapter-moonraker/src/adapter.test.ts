@@ -3,6 +3,7 @@ import { createServer, type Server, type Socket } from 'node:net';
 import { Readable } from 'node:stream';
 import {
   type AdapterEvent,
+  type CheckedDeletePath,
   type CheckedUploadPath,
   classifyMeshUpdate,
   type PrinterAdapter,
@@ -1534,6 +1535,69 @@ describe('deleting a recorded file', () => {
     await expect(
       adapter?.deleteGcode?.('Cleared.gcode', new Set(['Cleared.gcode'])),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('the storage of print files', () => {
+  const WAND = new TextEncoder().encode('G4 P1\n');
+
+  it('lists every file under gcodes with the disk that holds them', async () => {
+    const h = await connect('cat-key', (s) => {
+      s.files.setDiskSize(10_000, 4_000);
+      s.files.put('Cat Café/Wand handles x4 v1.gcode', WAND, 1_793_000_000);
+      s.files.put('scratching post.gcode', WAND, 1_793_000_100);
+    });
+    await h.waitFor(online, 'online');
+    expect(await adapter?.gcodeStorage?.()).toEqual({
+      files: [
+        {
+          path: 'Cat Café/Wand handles x4 v1.gcode',
+          sizeBytes: WAND.byteLength,
+          modifiedAt: new Date(1_793_000_000_000),
+        },
+        {
+          path: 'scratching post.gcode',
+          sizeBytes: WAND.byteLength,
+          modifiedAt: new Date(1_793_000_100_000),
+        },
+      ],
+      disk: {
+        totalBytes: 10_000,
+        usedBytes: 4_000 + 2 * WAND.byteLength,
+        freeBytes: 6_000 - 2 * WAND.byteLength,
+      },
+    });
+  });
+
+  it('deletes a file the clean-up checked, even one the manager never recorded', async () => {
+    const h = await connect('cat-key', (s) => s.files.put('scratching post.gcode', WAND));
+    await h.waitFor(online, 'online');
+    await adapter?.cleanUpGcode?.('scratching post.gcode' as CheckedDeletePath);
+    expect(h.sim.files.get('scratching post.gcode')).toBeNull();
+    expect(h.sim.received.at(-1)).toMatchObject({
+      method: 'server.files.delete_file',
+      params: { path: 'gcodes/scratching post.gcode' },
+    });
+  });
+
+  it('refuses a clean-up of anything but a print file', async () => {
+    const h = await connect('cat-key', (s) => s.files.put('notes.txt', WAND));
+    await h.waitFor(online, 'online');
+    await expect(adapter?.cleanUpGcode?.('notes.txt' as CheckedDeletePath)).rejects.toThrow(
+      WriteRefusedError,
+    );
+    expect(h.sim.files.get('notes.txt')).toEqual(WAND);
+  });
+
+  it('a file in use is not cleaned up', async () => {
+    const h = await connect('cat-key', (s) => {
+      s.files.put('wand.gcode', WAND);
+      s.files.inUse = 'wand.gcode';
+    });
+    await h.waitFor(online, 'online');
+    await expect(adapter?.cleanUpGcode?.('wand.gcode' as CheckedDeletePath)).rejects.toMatchObject({
+      code: 'in_use',
+    });
   });
 });
 

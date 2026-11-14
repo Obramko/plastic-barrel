@@ -23466,7 +23466,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -107043,7 +107043,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -109288,7 +109288,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -135479,6 +135479,9 @@
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerPathPrefix",
+                        "printerKeepFreeMiB",
+                        "printerKeepFreePct",
+                        "printerDeleteOthersFiles",
                         "sharedFolderName",
                         "printerUploadConcurrency",
                         "gcodeMaxMiB",
@@ -136107,6 +136110,26 @@
                           "maxLength": 200,
                           "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
                         },
+                        "printerKeepFreeMiB": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                        },
+                        "printerKeepFreePct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 90,
+                          "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                        },
+                        "printerDeleteOthersFiles": {
+                          "type": "string",
+                          "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "sharedFolderName": {
                           "type": "string",
                           "maxLength": 60,
@@ -136669,6 +136692,9 @@
                         "printerPathTemplate",
                         "printerFileNamesUtf8",
                         "printerPathPrefix",
+                        "printerKeepFreeMiB",
+                        "printerKeepFreePct",
+                        "printerDeleteOthersFiles",
                         "sharedFolderName",
                         "printerUploadConcurrency",
                         "gcodeMaxMiB",
@@ -137348,6 +137374,26 @@
                           "type": "string",
                           "maxLength": 200,
                           "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                        },
+                        "printerKeepFreeMiB": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                        },
+                        "printerKeepFreePct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 90,
+                          "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                        },
+                        "printerDeleteOthersFiles": {
+                          "type": "string",
+                          "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "sharedFolderName": {
                           "type": "string",
@@ -138454,6 +138500,36 @@
                     "maxLength": 200,
                     "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
                   },
+                  "printerKeepFreeMiB": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1048576,
+                    "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                  },
+                  "printerKeepFreePct": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 90,
+                    "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                  },
+                  "printerDeleteOthersFiles": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "sharedFolderName": {
                     "type": [
                       "string",
@@ -138806,6 +138882,9 @@
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerPathPrefix",
+                        "printerKeepFreeMiB",
+                        "printerKeepFreePct",
+                        "printerDeleteOthersFiles",
                         "sharedFolderName",
                         "printerUploadConcurrency",
                         "gcodeMaxMiB",
@@ -139434,6 +139513,26 @@
                           "maxLength": 200,
                           "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
                         },
+                        "printerKeepFreeMiB": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                        },
+                        "printerKeepFreePct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 90,
+                          "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                        },
+                        "printerDeleteOthersFiles": {
+                          "type": "string",
+                          "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "sharedFolderName": {
                           "type": "string",
                           "maxLength": 60,
@@ -139996,6 +140095,9 @@
                         "printerPathTemplate",
                         "printerFileNamesUtf8",
                         "printerPathPrefix",
+                        "printerKeepFreeMiB",
+                        "printerKeepFreePct",
+                        "printerDeleteOthersFiles",
                         "sharedFolderName",
                         "printerUploadConcurrency",
                         "gcodeMaxMiB",
@@ -140675,6 +140777,26 @@
                           "type": "string",
                           "maxLength": 200,
                           "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                        },
+                        "printerKeepFreeMiB": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                        },
+                        "printerKeepFreePct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 90,
+                          "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                        },
+                        "printerDeleteOthersFiles": {
+                          "type": "string",
+                          "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "sharedFolderName": {
                           "type": "string",
@@ -141640,6 +141762,9 @@
                         "filesAutoDistribute",
                         "printerPathTemplate",
                         "printerPathPrefix",
+                        "printerKeepFreeMiB",
+                        "printerKeepFreePct",
+                        "printerDeleteOthersFiles",
                         "sharedFolderName",
                         "printerUploadConcurrency",
                         "gcodeMaxMiB",
@@ -142268,6 +142393,26 @@
                           "maxLength": 200,
                           "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
                         },
+                        "printerKeepFreeMiB": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                        },
+                        "printerKeepFreePct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 90,
+                          "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                        },
+                        "printerDeleteOthersFiles": {
+                          "type": "string",
+                          "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "sharedFolderName": {
                           "type": "string",
                           "maxLength": 60,
@@ -142830,6 +142975,9 @@
                         "printerPathTemplate",
                         "printerFileNamesUtf8",
                         "printerPathPrefix",
+                        "printerKeepFreeMiB",
+                        "printerKeepFreePct",
+                        "printerDeleteOthersFiles",
                         "sharedFolderName",
                         "printerUploadConcurrency",
                         "gcodeMaxMiB",
@@ -143509,6 +143657,26 @@
                           "type": "string",
                           "maxLength": 200,
                           "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                        },
+                        "printerKeepFreeMiB": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576,
+                          "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                        },
+                        "printerKeepFreePct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 90,
+                          "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                        },
+                        "printerDeleteOthersFiles": {
+                          "type": "string",
+                          "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
                         },
                         "sharedFolderName": {
                           "type": "string",
@@ -144822,6 +144990,9 @@
                     "cameraAccess",
                     "printerFileNamesUtf8",
                     "printerPathPrefix",
+                    "printerKeepFreeMiB",
+                    "printerKeepFreePct",
+                    "printerDeleteOthersFiles",
                     "serviceFileCleared",
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
@@ -148048,6 +148219,278 @@
                         }
                       },
                       "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                    },
+                    "printerKeepFreeMiB": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                    },
+                    "printerKeepFreePct": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                    },
+                    "printerDeleteOthersFiles": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads."
                     },
                     "serviceFileCleared": {
                       "type": "object",
@@ -149586,6 +150029,36 @@
                     "maxLength": 200,
                     "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies."
                   },
+                  "printerKeepFreeMiB": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1048576,
+                    "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. Null clears the override, so the next level up applies."
+                  },
+                  "printerKeepFreePct": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 90,
+                    "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. Null clears the override, so the next level up applies."
+                  },
+                  "printerDeleteOthersFiles": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceFileCleared": {
                     "type": [
                       "string",
@@ -149750,6 +150223,9 @@
                     "cameraAccess",
                     "printerFileNamesUtf8",
                     "printerPathPrefix",
+                    "printerKeepFreeMiB",
+                    "printerKeepFreePct",
+                    "printerDeleteOthersFiles",
                     "serviceFileCleared",
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
@@ -152977,6 +153453,278 @@
                       },
                       "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
                     },
+                    "printerKeepFreeMiB": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                    },
+                    "printerKeepFreePct": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                    },
+                    "printerDeleteOthersFiles": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads."
+                    },
                     "serviceFileCleared": {
                       "type": "object",
                       "required": [
@@ -154475,6 +155223,9 @@
                     "cameraAccess",
                     "printerFileNamesUtf8",
                     "printerPathPrefix",
+                    "printerKeepFreeMiB",
+                    "printerKeepFreePct",
+                    "printerDeleteOthersFiles",
                     "serviceFileCleared",
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
@@ -156156,6 +156907,162 @@
                         }
                       },
                       "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                    },
+                    "printerKeepFreeMiB": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                    },
+                    "printerKeepFreePct": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                    },
+                    "printerDeleteOthersFiles": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads."
                     },
                     "serviceFileCleared": {
                       "type": "object",
@@ -157275,6 +158182,36 @@
                     "maxLength": 200,
                     "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies."
                   },
+                  "printerKeepFreeMiB": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1048576,
+                    "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. Null clears the override, so the next level up applies."
+                  },
+                  "printerKeepFreePct": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 90,
+                    "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. Null clears the override, so the next level up applies."
+                  },
+                  "printerDeleteOthersFiles": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceFileCleared": {
                     "type": [
                       "string",
@@ -157436,6 +158373,9 @@
                     "cameraAccess",
                     "printerFileNamesUtf8",
                     "printerPathPrefix",
+                    "printerKeepFreeMiB",
+                    "printerKeepFreePct",
+                    "printerDeleteOthersFiles",
                     "serviceFileCleared",
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
@@ -159117,6 +160057,162 @@
                         }
                       },
                       "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                    },
+                    "printerKeepFreeMiB": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                    },
+                    "printerKeepFreePct": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                    },
+                    "printerDeleteOthersFiles": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads."
                     },
                     "serviceFileCleared": {
                       "type": "object",
@@ -160228,6 +161324,9 @@
                     "cameraAccess",
                     "printerFileNamesUtf8",
                     "printerPathPrefix",
+                    "printerKeepFreeMiB",
+                    "printerKeepFreePct",
+                    "printerDeleteOthersFiles",
                     "serviceFileCleared",
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
@@ -162532,6 +163631,220 @@
                         }
                       },
                       "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                    },
+                    "printerKeepFreeMiB": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                    },
+                    "printerKeepFreePct": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                    },
+                    "printerDeleteOthersFiles": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads."
                     },
                     "serviceFileCleared": {
                       "type": "object",
@@ -163845,6 +165158,36 @@
                     "maxLength": 200,
                     "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies."
                   },
+                  "printerKeepFreeMiB": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1048576,
+                    "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. Null clears the override, so the next level up applies."
+                  },
+                  "printerKeepFreePct": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 90,
+                    "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. Null clears the override, so the next level up applies."
+                  },
+                  "printerDeleteOthersFiles": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceFileCleared": {
                     "type": [
                       "string",
@@ -164006,6 +165349,9 @@
                     "cameraAccess",
                     "printerFileNamesUtf8",
                     "printerPathPrefix",
+                    "printerKeepFreeMiB",
+                    "printerKeepFreePct",
+                    "printerDeleteOthersFiles",
                     "serviceFileCleared",
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
@@ -166310,6 +167656,220 @@
                         }
                       },
                       "description": "Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value."
+                    },
+                    "printerKeepFreeMiB": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log."
+                    },
+                    "printerKeepFreePct": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`."
+                    },
+                    "printerDeleteOthersFiles": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads."
                     },
                     "serviceFileCleared": {
                       "type": "object",
@@ -175116,7 +176676,7 @@
                               "anyOf": [
                                 {
                                   "type": "number",
-                                  "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                  "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                                 },
                                 {
                                   "type": "null"
@@ -176582,7 +178142,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -178723,7 +180283,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -180455,7 +182015,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -182526,15 +184086,16 @@
                           "heaters_off",
                           "print_resumed",
                           "paused",
-                          "spool_archived"
+                          "spool_archived",
+                          "file_deleted"
                         ],
-                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`)."
+                        "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no trouble either: the manager deleted the file named in `subject` to keep space free on the printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`)."
                       },
                       "subject": {
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `config_changed` and `config_unread` the paths of the files, comma-separated; for `light_stuck_on` the name of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and `firmware_restart` the username of the person; for `paused` its cause, `runout` or `jam`, when known; for `spool_archived` Spoolman’s id of the spool."
+                            "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `config_changed` and `config_unread` the paths of the files, comma-separated; for `light_stuck_on` the name of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and `firmware_restart` the username of the person; for `paused` its cause, `runout` or `jam`, when known; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` the path of the file under `gcodes`."
                           },
                           {
                             "type": "null"
@@ -182568,7 +184129,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "description": "The printer's own words, when it gave any. For `light_command`, the device's message when the command failed; null for callers without `lights.manage`, since it can name pins and addresses."
+                            "description": "The printer's own words, when it gave any. For `light_command`, the device's message when the command failed; null for callers without `lights.manage`, since it can name pins and addresses. For `file_deleted`, whose file it was: `own` for one the manager uploaded, `others` for one it did not put there or that changed since."
                           },
                           {
                             "type": "null"
@@ -182579,7 +184140,7 @@
                         "anyOf": [
                           {
                             "type": "number",
-                            "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                            "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                           },
                           {
                             "type": "null"
@@ -186261,7 +187822,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -188917,7 +190478,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -190579,7 +192140,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -192230,7 +193791,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -193881,7 +195442,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"
@@ -195521,7 +197082,7 @@
                               "anyOf": [
                                 {
                                   "type": "number",
-                                  "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                  "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                                 },
                                 {
                                   "type": "null"
@@ -197225,7 +198786,7 @@
                                   "anyOf": [
                                     {
                                       "type": "number",
-                                      "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                      "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                                     },
                                     {
                                       "type": "null"
@@ -200877,7 +202438,7 @@
                                 "anyOf": [
                                   {
                                     "type": "number",
-                                    "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                    "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                                   },
                                   {
                                     "type": "null"
@@ -203369,7 +204930,7 @@
                             "anyOf": [
                               {
                                 "type": "number",
-                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres."
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
                               },
                               {
                                 "type": "null"

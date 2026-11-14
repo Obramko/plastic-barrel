@@ -402,7 +402,68 @@ first to finish and holds no farm slot while it waits. Service files, distributi
 start all queue the same way. Some printers' Moonraker writes every upload to one temporary file, so the
 second of two uploads at once fails with 500; on 2026-11-10 that broke a start. (Changed 2026-11-10.)
 
-The manager never deletes files from printers in M2b (backlog {12.4az}).
+In M2b the manager deleted no files from printers (backlog {12.4az}). Since 15 November 2026 it keeps
+free space on them when someone asks it to (3.4).
+
+### 3.4 Keeping space free on a printer
+
+Added on 15 November 2026 (backlog F114). Printers have small storage, and files pile up until an upload
+fails for lack of space. The manager can delete old files so that a set amount of space stays free.
+
+**The target.** `printerKeepFreeMiB` and `printerKeepFreePct` (section 7) say how much space to keep
+free, on the farm, a model, a profile or a printer. The target is the larger of the two: with 500 MiB
+and 10 % on a 4 GiB card, the manager keeps 500 MiB free; on a 16 GiB card, 1.6 GiB. Both are 0 by
+default, and 0 and 0 means the manager deletes nothing. **[default]**
+
+**When it looks.**
+
+- Before each upload to the printer, the file of a start, a distribution or a service file: it makes
+  room for the file and the target together, so the upload leaves the target free. This runs in the
+  printer's upload turn (3.3), so no second upload slips in between.
+- Every 10 minutes, for every printer that answers and that this server may write to: a person or a
+  timelapse may have filled the card meanwhile. **[default]**
+
+Each time it reads the folder's free space and every file under `gcodes` from the printer itself, never
+a remembered figure. When the free space reaches the target, it deletes nothing.
+
+**What may go.** The manager's own files: those it uploaded and that the printer still lists as it left
+them (3.2). With `printerDeleteOthersFiles` on, also files it did not put there: a person's file, an
+adopted or bound one (R16, M2c R14), and its own file that changed since. Only print files go
+(`.gcode`, `.g`, `.gco`, `.bgcode`), never anything in a hidden folder such as `.thumbs`.
+**[default]**
+
+**What never goes.**
+
+- A file any printer of the folder prints or holds paused, and the file of an open run (a start under
+  way included).
+- The version of a reservation of any printer of the folder: the file a scheduled start is about to
+  print.
+- The files of plates queued for a printer of the folder: the version of every plate the scheduler
+  could give that printer now, from the orders of the queues it serves.
+- Service files (M2c 5.1).
+- A file used in the last 24 hours: uploaded, changed or started then. Without this, a file just sent
+  by a distribution could be deleted by the next look while the card is still short. **[default]**
+
+**Which first.** The file whose last use is oldest goes first. A file's last use is the latest of its
+modification time on the printer, when the manager recorded it, and when a run on that path last
+started on a printer of the folder. The manager deletes one file at a time until the free space
+reaches the target, adding each deleted file's size to the free space it read. When the files it may
+delete are not enough, it deletes all of them and the upload goes ahead anyway: it may still fit.
+**[default]**
+
+**What it writes down.** Every deletion is an entry in the printer's log, condition `file_deleted`:
+the subject is the path, `message` says whose file it was (`own` or `others`), and `value` is the free
+space in bytes the manager read before this round. The record of a deleted file goes.
+
+**Failures.** A file the printer refuses to delete because it is in use stays, and the next one is
+tried. A printer that stops answering ends the round. A failed round never stops an upload.
+
+**Writes.** A deletion is a write: it needs `PB_PRINT_WRITE_HOSTS` to allow the printer, like an upload
+(R1). A file the manager did not record goes through its own check in the write guard: a path the
+printer has just listed, inside `gcodes`, with no hidden folder and a print file's extension.
+
+**Printers that share a folder** use the settings of the folder's owner, as for the path prefix (3.2),
+and the protections above count for every printer of the folder.
 
 ## 4. Print runs
 
@@ -695,6 +756,9 @@ tool or per multi-material lane, and the scheduler's use of them, are backlog it
 | `homeWhileHeating` | model, profile, printer | off | A start homes the printer (`G28`) while its bed heats (5.7, step 3). Only for printers whose start G-code skips a homing that is done already. Added on 10 November 2026. |
 | `printerPathPrefix` | farm, model, profile, printer | empty | Folders in front of every path the template gives, under the printer's `gcodes` root (3.1). **[default]** |
 | `sharedFolderName` | farm | "Shared" | What `{customer}` and `{product}` become when a plate belongs to several or none (3.1). **[default]** |
+| `printerKeepFreeMiB` | farm, model, profile, printer | 0 | Free space the manager keeps on the printer by deleting old files, in MiB; the larger of this and `printerKeepFreePct` counts, 0 and 0 deletes nothing (3.4). Added 15 November 2026. **[default]** |
+| `printerKeepFreePct` | farm, model, profile, printer | 0 | The same as a share of the printer's storage, from 0 to 90 % (3.4). **[default]** |
+| `printerDeleteOthersFiles` | farm, model, profile, printer | off | Keeping space free may also delete print files the manager did not put there (3.4). **[default]** |
 | `printerUploadConcurrency` | farm | 2 | How many files go to printers at the same time (3.3). **[default]** |
 | `gcodeMaxMiB` | farm | 512 | The largest gcode file the manager accepts (F21 section 3). |
 | `fileBackendGcode` | farm | `disk` | Which storage backend takes new gcode files, beside `fileBackendImage` and `fileBackendConfig` (F21 section 3). **[default]** |
@@ -934,7 +998,7 @@ Added to the main design:
 - {12.4ay} Printers with several filament slots: tools of an IDEX printer or a toolchanger, and
   multi-material units such as Happy Hare and AFC, each with a spool per slot, and the scheduler
   planning with them. Research: `docs/research/moonraker-multi-tool-spools.md`.
-- {12.4az} Deleting old versions' files from printers.
+- {12.4az} Deleting old versions' files from printers. Done as keeping space free (3.4), 15 November 2026.
 - {12.4ba} Automatic cleanup of version files in storage, for example "keep the last 3 versions" or
   "files nobody printed for 90 days".
 - {12.4bb} Planning filament changes at a pause around when people are at the farm.
@@ -965,6 +1029,7 @@ Each of these is **[default]** and can be changed.
 | Path prefix | empty; no tokens; a slash added after it (3.1) |
 | UTF-8 in file names | on; off transliterates Ukrainian by the official 2010 table, drops diacritics, other characters become `_` (3.1) |
 | Uploads to printers | 2 at a time, one retry after a checksum failure (3.3) |
+| Keeping space free | off; the larger of MiB and %; before each upload and every 10 minutes; oldest last use first; files used in the last 24 hours stay; others' files only with the checkbox (3.4) |
 | Running work | each allocation line counts for its batch from the run's creation, waiting for power included (4.3) |
 | Runout advice for several orders | a replacement suits every order's rule, else the first order's (11) |
 | Settling a run before M2c | complete: every part good when the plate is cleared; cancelled or error: nothing (4.3) |

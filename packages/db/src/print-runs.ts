@@ -227,6 +227,19 @@ export class PrintRunRepository {
     return (await this.#withLines(rows))[0] ?? null;
   }
 
+  /** When a run on each path last started on any of these printers (M2b spec 3.4). */
+  async lastStarts(printerIds: readonly string[]): Promise<Map<string, Date>> {
+    if (printerIds.length === 0) return new Map();
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .select(['path', (eb) => eb.fn.max('created_at').as('started_at')])
+      .where('printer_id', 'in', printerIds)
+      .where('path', 'is not', null)
+      .groupBy('path')
+      .execute();
+    return new Map(rows.map((row) => [row.path as string, new Date(row.started_at)]));
+  }
+
   async openRuns(): Promise<PrintRun[]> {
     const rows = await this.#db
       .selectFrom('print_runs')

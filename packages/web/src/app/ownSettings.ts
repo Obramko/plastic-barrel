@@ -61,6 +61,9 @@ export type OwnSettingKey =
   | 'startCost'
   | 'printerFileNamesUtf8'
   | 'printerPathPrefix'
+  | 'printerKeepFreeMiB'
+  | 'printerKeepFreePct'
+  | 'printerDeleteOthersFiles'
   | BedSettingKey
   | LightSettingKey
   | 'cameraAccess'
@@ -92,6 +95,9 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'startCost',
   'printerFileNamesUtf8',
   'printerPathPrefix',
+  'printerKeepFreeMiB',
+  'printerKeepFreePct',
+  'printerDeleteOthersFiles',
   ...BED_SETTING_KEYS,
   ...LIGHT_SETTING_KEYS,
   'cameraAccess',

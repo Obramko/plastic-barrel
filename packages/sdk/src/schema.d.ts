@@ -21334,6 +21334,15 @@ export interface paths {
                                 printerPathTemplate: string;
                                 /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. */
                                 printerPathPrefix: string;
+                                /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                                printerKeepFreeMiB: number;
+                                /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                                printerKeepFreePct: number;
+                                /**
+                                 * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.
+                                 * @enum {string}
+                                 */
+                                printerDeleteOthersFiles: "on" | "off";
                                 /** @description What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none. */
                                 sharedFolderName: string;
                                 /** @description How many files go to printers at the same time. */
@@ -21833,6 +21842,15 @@ export interface paths {
                                 printerFileNamesUtf8: "on" | "off";
                                 /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. */
                                 printerPathPrefix: string;
+                                /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                                printerKeepFreeMiB: number;
+                                /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                                printerKeepFreePct: number;
+                                /**
+                                 * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.
+                                 * @enum {string}
+                                 */
+                                printerDeleteOthersFiles: "on" | "off";
                                 /** @description What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none. */
                                 sharedFolderName: string;
                                 /** @description How many files go to printers at the same time. */
@@ -22252,6 +22270,15 @@ export interface paths {
                         printerPathTemplate?: string | null;
                         /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. */
                         printerPathPrefix?: string | null;
+                        /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                        printerKeepFreeMiB?: number | null;
+                        /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                        printerKeepFreePct?: number | null;
+                        /**
+                         * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.
+                         * @enum {string|null}
+                         */
+                        printerDeleteOthersFiles?: "on" | "off" | null;
                         /** @description What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none. */
                         sharedFolderName?: string | null;
                         /** @description How many files go to printers at the same time. */
@@ -22616,6 +22643,15 @@ export interface paths {
                                 printerPathTemplate: string;
                                 /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. */
                                 printerPathPrefix: string;
+                                /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                                printerKeepFreeMiB: number;
+                                /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                                printerKeepFreePct: number;
+                                /**
+                                 * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.
+                                 * @enum {string}
+                                 */
+                                printerDeleteOthersFiles: "on" | "off";
                                 /** @description What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none. */
                                 sharedFolderName: string;
                                 /** @description How many files go to printers at the same time. */
@@ -23115,6 +23151,15 @@ export interface paths {
                                 printerFileNamesUtf8: "on" | "off";
                                 /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. */
                                 printerPathPrefix: string;
+                                /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                                printerKeepFreeMiB: number;
+                                /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                                printerKeepFreePct: number;
+                                /**
+                                 * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.
+                                 * @enum {string}
+                                 */
+                                printerDeleteOthersFiles: "on" | "off";
                                 /** @description What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none. */
                                 sharedFolderName: string;
                                 /** @description How many files go to printers at the same time. */
@@ -23646,6 +23691,15 @@ export interface paths {
                                 printerPathTemplate: string;
                                 /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. */
                                 printerPathPrefix: string;
+                                /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                                printerKeepFreeMiB: number;
+                                /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                                printerKeepFreePct: number;
+                                /**
+                                 * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.
+                                 * @enum {string}
+                                 */
+                                printerDeleteOthersFiles: "on" | "off";
                                 /** @description What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none. */
                                 sharedFolderName: string;
                                 /** @description How many files go to printers at the same time. */
@@ -24145,6 +24199,15 @@ export interface paths {
                                 printerFileNamesUtf8: "on" | "off";
                                 /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. */
                                 printerPathPrefix: string;
+                                /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                                printerKeepFreeMiB: number;
+                                /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                                printerKeepFreePct: number;
+                                /**
+                                 * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads.
+                                 * @enum {string}
+                                 */
+                                printerDeleteOthersFiles: "on" | "off";
                                 /** @description What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none. */
                                 sharedFolderName: string;
                                 /** @description How many files go to printers at the same time. */
@@ -24929,6 +24992,48 @@ export interface paths {
                                 profile: string | null;
                                 printer: string | null;
                             };
+                            /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                            printerKeepFreeMiB: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                            printerKeepFreePct: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. */
+                            printerDeleteOthersFiles: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
                             /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
@@ -25216,6 +25321,15 @@ export interface paths {
                         printerFileNamesUtf8?: "on" | "off" | null;
                         /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         printerPathPrefix?: string | null;
+                        /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. Null clears the override, so the next level up applies. */
+                        printerKeepFreeMiB?: number | null;
+                        /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. Null clears the override, so the next level up applies. */
+                        printerKeepFreePct?: number | null;
+                        /**
+                         * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        printerDeleteOthersFiles?: "on" | "off" | null;
                         /**
                          * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -25749,6 +25863,48 @@ export interface paths {
                                 model: string | null;
                                 profile: string | null;
                                 printer: string | null;
+                            };
+                            /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                            printerKeepFreeMiB: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                            printerKeepFreePct: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. */
+                            printerDeleteOthersFiles: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
                             };
                             /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
@@ -26350,6 +26506,42 @@ export interface paths {
                                 farm: string;
                                 model: string | null;
                             };
+                            /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                            printerKeepFreeMiB: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                            printerKeepFreePct: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. */
+                            printerDeleteOthersFiles: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
                             /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
@@ -26610,6 +26802,15 @@ export interface paths {
                         printerFileNamesUtf8?: "on" | "off" | null;
                         /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         printerPathPrefix?: string | null;
+                        /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. Null clears the override, so the next level up applies. */
+                        printerKeepFreeMiB?: number | null;
+                        /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. Null clears the override, so the next level up applies. */
+                        printerKeepFreePct?: number | null;
+                        /**
+                         * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        printerDeleteOthersFiles?: "on" | "off" | null;
                         /**
                          * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -27034,6 +27235,42 @@ export interface paths {
                                 /** @description The farm value, or the default. */
                                 farm: string;
                                 model: string | null;
+                            };
+                            /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                            printerKeepFreeMiB: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                            printerKeepFreePct: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. */
+                            printerDeleteOthersFiles: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
                             };
                             /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
@@ -27650,6 +27887,45 @@ export interface paths {
                                 model: string | null;
                                 profile: string | null;
                             };
+                            /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                            printerKeepFreeMiB: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                            printerKeepFreePct: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. */
+                            printerDeleteOthersFiles: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
                             /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
                                 /**
@@ -27919,6 +28195,15 @@ export interface paths {
                         printerFileNamesUtf8?: "on" | "off" | null;
                         /** @description Folders in front of every path the template gives, under the printer’s `gcodes` root, such as `farm/`; empty puts files straight under the root. No leading `/`, no `..`, no empty folder, no backslash. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies. */
                         printerPathPrefix?: string | null;
+                        /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. Null clears the override, so the next level up applies. */
+                        printerKeepFreeMiB?: number | null;
+                        /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. Null clears the override, so the next level up applies. */
+                        printerKeepFreePct?: number | null;
+                        /**
+                         * @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        printerDeleteOthersFiles?: "on" | "off" | null;
                         /**
                          * @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -28376,6 +28661,45 @@ export interface paths {
                                 farm: string;
                                 model: string | null;
                                 profile: string | null;
+                            };
+                            /** @description Free space the manager keeps on a printer by deleting old files, in MiB. The larger of this and `printerKeepFreePct` counts; with both 0 the manager deletes nothing. Before an upload it makes room for the file and this space together, and every 10 minutes it checks again. It never deletes a file that prints, is paused or is about to print, a reserved or queued plate’s file, a service file or a file used in the last 24 hours. Every deletion is a `file_deleted` entry in the printer’s log. */
+                            printerKeepFreeMiB: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Free space the manager keeps on a printer, as a share of its storage in percent; see `printerKeepFreeMiB`. */
+                            printerKeepFreePct: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description Whether keeping space free may also delete print files the manager did not put there or that changed since: `on` or `off`. Off deletes only the manager’s own uploads. */
+                            printerDeleteOthersFiles: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
                             };
                             /** @description Whether the printer gets the service file "Cleared", which tells the manager its plate was cleared: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileCleared: {
@@ -30971,10 +31295,10 @@ export interface paths {
                              */
                             id: string;
                             /**
-                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`).
+                             * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them. `config_changed` is no trouble: a backup found changed, new or removed configuration files, named in `subject`. `config_unread` is a backup that kept the other files of a printer that did not send those named in `subject`. `light_command` is no trouble either: a command sent to a light, described in `subject` (the light, on or off, who held it and how it ended); `light_stuck_on` is a light the manager could not switch off for three minutes. `spoolman_mismatch` is a printer whose Spoolman is not the farm’s: a spool reads differently through it. `left_on` is a printer with no print that kept a heater or its motors on for `leftOnWarnMin` minutes. `archived` and `restored` are the moments someone moved the printer to the archive or back, named in `subject`. `emergency_stop` is the moment someone stopped the printer from the manager, `klipper_restart` and `firmware_restart` the moment someone restarted it from there, each named in `subject`. `paused` is no trouble either: a pause of the job, from when the manager saw it begin to when the print resumed or ended. `spool_archived` is the moment the manager archived in Spoolman a spool that left the printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no trouble either: the manager deleted the file named in `subject` to keep space free on the printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`).
                              * @enum {string}
                              */
-                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived";
+                            condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on" | "config_changed" | "config_unread" | "light_command" | "archived" | "restored" | "start_over_budget" | "start_over_heat" | "emergency_stop" | "klipper_restart" | "firmware_restart" | "heaters_off" | "print_resumed" | "paused" | "spool_archived" | "file_deleted";
                             subject: string | null;
                             /** @description `info` for an entry that is no trouble, such as `config_changed`. */
                             severity: "warning" | "critical" | "info";

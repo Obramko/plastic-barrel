@@ -1,4 +1,4 @@
-import type { CheckedUploadPath } from '@plastic-barrel/core';
+import type { CheckedDeletePath, CheckedUploadPath } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
 import {
   createWriteGuard,
@@ -400,6 +400,22 @@ describe('starting a print', () => {
     expect(() => guard.remove('../printer.cfg', new Set(['../printer.cfg']))).toThrow(
       WriteRefusedError,
     );
+  });
+
+  it('a clean-up takes the checked path of a print file under gcodes and nothing else', () => {
+    const checked = (path: string) => path as CheckedDeletePath;
+    const mouse = 'Shared/Laser mouse shell v5.gcode';
+    expect(() => guard.cleanUp(mouse, checked(mouse))).not.toThrow();
+    expect(() => guard.cleanUp(mouse, checked('other.gcode'))).toThrow(WriteRefusedError);
+    for (const path of [
+      '../printer.cfg',
+      'notes.txt',
+      '.thumbs/a.gcode',
+      'a//b.gcode',
+      'a\\b.gcode',
+    ]) {
+      expect(() => guard.cleanUp(path, checked(path)), path).toThrow(WriteRefusedError);
+    }
   });
 
   it('server.files.delete_file is refused as a plain call', () => {

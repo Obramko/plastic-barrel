@@ -227,7 +227,8 @@ const WarningFields = {
       description:
         'The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` ' +
         'when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the ' +
-        'bed deviation in millimetres.',
+        'bed deviation in millimetres; for `file_deleted` the free space in bytes the manager ' +
+        'read on the printer before it began deleting.',
     }),
   ),
   raisedAt: DateTime,
@@ -296,6 +297,7 @@ export const PrinterLogEntry = Type.Object({
       'print_resumed',
       'paused',
       'spool_archived',
+      'file_deleted',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -316,7 +318,9 @@ export const PrinterLogEntry = Type.Object({
       'it from there, each named in `subject`. `paused` is no trouble either: a pause of the ' +
       'job, from when the manager saw it begin to when the print resumed or ended. ' +
       '`spool_archived` is the moment the manager archived in Spoolman a spool that left the ' +
-      'printer with nothing left on it (setting `spoolAutoArchive`).',
+      'printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no ' +
+      'trouble either: the manager deleted the file named in `subject` to keep space free on the ' +
+      'printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`).',
   }),
   subject: Nullable(
     Type.String({
@@ -326,7 +330,8 @@ export const PrinterLogEntry = Type.Object({
         '`light_stuck_on` the name ' +
         'of the light; for `archived`, `restored`, `emergency_stop`, `klipper_restart` and ' +
         '`firmware_restart` the username of the person; for `paused` its cause, `runout` or ' +
-        '`jam`, when known; for `spool_archived` Spoolman’s id of the spool.',
+        '`jam`, when known; for `spool_archived` Spoolman’s id of the spool; for `file_deleted` ' +
+        'the path of the file under `gcodes`.',
     }),
   ),
   message: Nullable(
@@ -334,7 +339,8 @@ export const PrinterLogEntry = Type.Object({
       description:
         "The printer's own words, when it gave any. For `light_command`, the device's message " +
         'when the command failed; null for callers without `lights.manage`, since it can name ' +
-        'pins and addresses.',
+        'pins and addresses. For `file_deleted`, whose file it was: `own` for one the manager ' +
+        'uploaded, `others` for one it did not put there or that changed since.',
     }),
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {

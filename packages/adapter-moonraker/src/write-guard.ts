@@ -1,4 +1,9 @@
-import type { CheckedUploadPath, KlippyState } from '@plastic-barrel/core';
+import {
+  type CheckedDeletePath,
+  type CheckedUploadPath,
+  type KlippyState,
+  mayDelete,
+} from '@plastic-barrel/core';
 import { READ_ONLY_METHODS } from './adapter.ts';
 
 /**
@@ -121,6 +126,11 @@ export interface WriteGuard {
    * here and never through `rpc`.
    */
   remove(path: string, recordedPaths: ReadonlySet<string>): void;
+  /**
+   * A delete that keeps space free (M2b spec 3.4): the path `pickDeletions` has just chosen, a print
+   * file inside `gcodes` outside hidden folders, whether the manager recorded it or not.
+   */
+  cleanUp(path: string, checked: CheckedDeletePath): void;
 }
 
 const HEATER_LINE = /^SET_HEATER_TEMPERATURE HEATER=([A-Za-z0-9_]+) TARGET=(\d+(?:\.\d+)?)$/;
@@ -309,6 +319,12 @@ export function createWriteGuard(): WriteGuard {
     remove(path, recordedPaths) {
       if (!recordedPaths.has(path)) refuse(`The manager never recorded ${path}`);
       checkInsideGcodes(path);
+    },
+
+    cleanUp(path, checked) {
+      if (path !== checked) refuse(`Nobody checked the path ${path}`);
+      checkInsideGcodes(path);
+      if (!mayDelete(path)) refuse(`Not a print file the manager may delete: ${path}`);
     },
   };
 }

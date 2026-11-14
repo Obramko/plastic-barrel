@@ -3,6 +3,7 @@ import {
   type AdapterEvent,
   type BedMeshReading,
   type Capability,
+  type CheckedDeletePath,
   type CheckedUploadPath,
   type ConnectionState,
   type GcodeEntry,
@@ -505,8 +506,31 @@ class MoonrakerAdapter implements PrinterAdapter {
     return answeredGcodeEntry(answer) ?? this.#listedEntry(to);
   }
 
+  async gcodeStorage(): Promise<{ files: GcodeEntry[]; disk: HostInfo['disk'] }> {
+    try {
+      const [listed, root] = await Promise.all([
+        this.#call('server.files.list', { root: 'gcodes' }),
+        this.#call('server.files.get_directory', { path: 'gcodes' }),
+      ]);
+      const disk = diskFrom(root);
+      if (disk !== null) this.#disk = disk;
+      return { files: configFilesFrom(listed), disk };
+    } catch (error) {
+      throw new PrinterFileError('unavailable', `The printer did not list its files: ${error}`);
+    }
+  }
+
+  async cleanUpGcode(path: CheckedDeletePath): Promise<void> {
+    this.#guard.cleanUp(path, path);
+    await this.#delete(path);
+  }
+
   async deleteGcode(path: string, recordedPaths: ReadonlySet<string>): Promise<void> {
     this.#guard.remove(path, recordedPaths);
+    await this.#delete(path);
+  }
+
+  async #delete(path: string): Promise<void> {
     if (this.#rpc === null) throw new PrinterUploadError('unavailable', 'Not connected');
     try {
       await this.#rpc.call('server.files.delete_file', { path: `gcodes/${path}` });

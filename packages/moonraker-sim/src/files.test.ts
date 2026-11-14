@@ -225,4 +225,27 @@ describe('files on the simulated printer', () => {
     release();
     await reader?.cancel();
   });
+
+  it('a disk of a set size fills with the files it holds and refuses an upload that does not fit', async () => {
+    const sim = await startSim();
+    sim.files.setDiskSize(1000, 600);
+    const disk = async () =>
+      (
+        (await rpc(sim, 'server.files.get_directory', { path: 'gcodes' })) as {
+          disk_usage: unknown;
+        }
+      ).disk_usage;
+    expect(await disk()).toEqual({ total: 1000, used: 600, free: 400 });
+    sim.files.put('Laser mouse shell.gcode', new Uint8Array(150));
+    expect(await disk()).toEqual({ total: 1000, used: 750, free: 250 });
+    const tooLarge = new Uint8Array(300);
+    const refused = await upload(sim, { name: 'Wand handles x4 v3.gcode', bytes: tooLarge });
+    expect(refused.status).toBe(507);
+    expect(sim.files.get('Wand handles x4 v3.gcode')).toBeNull();
+    await rpc(sim, 'server.files.delete_file', { path: 'gcodes/Laser mouse shell.gcode' });
+    expect(await disk()).toEqual({ total: 1000, used: 600, free: 400 });
+    const fits = await upload(sim, { name: 'Wand handles x4 v3.gcode', bytes: tooLarge });
+    expect(fits.status).toBe(201);
+    expect(await disk()).toEqual({ total: 1000, used: 900, free: 100 });
+  });
 });

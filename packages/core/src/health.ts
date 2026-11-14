@@ -80,7 +80,12 @@ export type PrinterLogEvent =
    */
   | 'spool_archived'
   /** A pause of the job, from when the farm saw it begin to its end (spec 4.8.7); the subject is its cause. */
-  | 'paused';
+  | 'paused'
+  /**
+   * The manager deleted a file to keep space free on the printer (M2b spec 3.4); the subject is its
+   * path, the message `own` or `others`, the value the free bytes read before the round.
+   */
+  | 'file_deleted';
 /** What an entry of the printer log is about. */
 export type PrinterLogCondition = WarningCondition | PrinterLogEvent;
 /** `info` marks an entry that is no trouble, such as a configuration change. */

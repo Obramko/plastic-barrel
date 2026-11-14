@@ -1324,7 +1324,7 @@ export class MoonrakerSim {
         if (!this.files.hasDir(dir)) throw new RpcError(400, `Directory does not exist (${dir})`);
         return {
           ...this.files.list(dir, params.extended === true),
-          disk_usage: this.#disk,
+          disk_usage: this.files.disk() ?? this.#disk,
           root_info: { name: 'gcodes', permissions: 'rw' },
         };
       }

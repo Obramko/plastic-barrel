@@ -315,6 +315,36 @@ describe('printer health', () => {
     expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
   });
 
+  it('names a file deleted to keep space free, whose it was and the free space before', async () => {
+    const deleted = (id: string, path: string, whose: string, value: number) => ({
+      ...shutdown,
+      id,
+      condition: 'file_deleted' as const,
+      subject: path,
+      severity: 'info' as const,
+      message: whose,
+      value,
+      raisedAt: '2026-10-26T21:00:00.000Z',
+      clearedAt: '2026-10-26T21:00:00.000Z',
+    });
+    renderInApp(<HealthPanel printer={printer()} />, {
+      clock,
+      fetch: serve([
+        deleted('00000000-0000-4000-8000-0000000000c1', 'Cat Café/Wand v1.gcode', 'own', 120e6),
+        deleted('00000000-0000-4000-8000-0000000000c2', 'mouse.gcode', 'others', 80e6),
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [own, others] = await within(region).findAllByRole('listitem');
+    expect(own).toHaveTextContent('Deleted Cat Café/Wand v1.gcode to keep space free');
+    expect(own).toHaveTextContent('120 MB was free');
+    expect(own).not.toHaveTextContent(/\bown\b/);
+    expect(others).toHaveTextContent(
+      'Deleted mouse.gcode, a file the manager did not put there, to keep space free',
+    );
+    expect(others).toHaveTextContent('80 MB was free');
+  });
+
   it("a failed light command shows the device's message under it", async () => {
     renderInApp(<HealthPanel printer={printer()} />, {
       clock,

@@ -129,6 +129,33 @@ describe('PrintRunRepository', () => {
     });
   });
 
+  it('tells when a run on each path last started on the printers asked', async () => {
+    const [mittens, socks, tiger] = [
+      await printer('Mittens starts'),
+      await printer('Socks starts'),
+      await printer('Tiger starts'),
+    ];
+    const at = (iso: string) => new Date(iso);
+    const wand = 'Cat Café/Wand handles x4 v1.gcode';
+    const mouse = 'Shared/Laser mouse shell v5.gcode';
+    const start = async (printerId: string, path: string | null, iso: string) => {
+      const run = await runs.create(newRun(printerId, { path, at: at(iso) }));
+      await runs.setState(run.id, 'ended', at(iso), { outcome: 'complete' });
+    };
+    await start(mittens, wand, '2026-11-01T08:00:00Z');
+    await start(mittens, wand, '2026-11-03T08:00:00Z');
+    await start(socks, mouse, '2026-11-02T08:00:00Z');
+    await start(socks, null, '2026-11-04T08:00:00Z');
+    await start(tiger, mouse, '2026-11-05T08:00:00Z');
+    expect(await runs.lastStarts([mittens, socks])).toEqual(
+      new Map([
+        [wand, at('2026-11-03T08:00:00Z')],
+        [mouse, at('2026-11-02T08:00:00Z')],
+      ]),
+    );
+    expect(await runs.lastStarts([])).toEqual(new Map());
+  });
+
   it('a one-off run is stored with its path and no version, yields or allocation', async () => {
     const luna = await printer('Luna 2');
     const created = await runs.create(

@@ -462,8 +462,8 @@ export function bedLevels(
 }
 
 /**
- * The pre-heat, start mesh, lost connection, temperature limit, start cost, file name and camera
- * access settings as the server defaults them.
+ * The pre-heat, start mesh, lost connection, temperature limit, start cost, file name, printer space
+ * and camera access settings as the server defaults them.
  */
 export const TIMING_DEFAULTS = {
   preheatMin: 10,
@@ -476,6 +476,9 @@ export const TIMING_DEFAULTS = {
   startCost: 1,
   printerFileNamesUtf8: 'on',
   printerPathPrefix: '',
+  printerKeepFreeMiB: 0,
+  printerKeepFreePct: 0,
+  printerDeleteOthersFiles: 'off',
   cameraAccess: 'server',
 } as const;
 

@@ -553,6 +553,10 @@ msgstr "{file} чекає на прив’язку до плити: {why}"
 msgid "{free} free"
 msgstr "{free} вільних"
 
+#: src/features/printer/ActiveWarnings.tsx
+msgid "{free} was free"
+msgstr "Було вільно {free}"
+
 #. placeholder {0}: plate.name
 #: src/features/printing/PrintForPart.tsx
 msgid "{gives} per print · {0}"
@@ -1292,6 +1296,10 @@ msgstr "{userCount, plural, one {# користувач має цю роль.} f
 msgid "{userCount, plural, one {# user} other {# users}}"
 msgstr "{userCount, plural, one {# користувач} few {# користувачі} many {# користувачів} other {# користувача}}"
 
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "{value} %"
+msgstr "{value} %"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "{value} °C"
 msgstr "{value} °C"
@@ -1303,6 +1311,10 @@ msgstr "Для вас діє {value}, щоб узгодити з вашим вл
 #: src/features/printing/Recount.tsx
 msgid "{value} is more than the ticked prints made: {printed}. Check the count, or tick a print that is missing."
 msgstr "{value} — це більше, ніж дали позначені друки: {printed}. Перевірте підрахунок або позначте друк, якого бракує."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "{value} MiB"
+msgstr "{value} МіБ"
 
 #: src/features/printer/BedChart.tsx
 msgid "{value} mm"
@@ -1789,11 +1801,13 @@ msgid "A part with several colours needs a name for each of them."
 msgstr "Деталь із кількома кольорами потребує назви для кожного з них."
 
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A percent less"
 msgstr "На відсоток менше"
 
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A percent more"
 msgstr "На відсоток більше"
@@ -2503,6 +2517,10 @@ msgstr "Дозволити змішування кольорів у друці"
 #: src/features/files/DistributeDialog.tsx
 msgid "Already on {names}."
 msgstr "Уже є на {names}."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Also delete files the manager did not put there"
+msgstr "Видаляти й файли, які поклав не менеджер"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Also post in the farm’s group chat"
@@ -4737,6 +4755,14 @@ msgstr "Видалити чергу «{queueName}»?"
 msgid "Delete user"
 msgstr "Видалити користувача"
 
+#: src/features/printer/ActiveWarnings.tsx
+msgid "Deleted {subject} to keep space free"
+msgstr "Видалено {subject}, щоб на принтері лишалося вільне місце"
+
+#: src/features/printer/ActiveWarnings.tsx
+msgid "Deleted {subject}, a file the manager did not put there, to keep space free"
+msgstr "Видалено {subject} — файл, який поклав не менеджер, — щоб на принтері лишалося вільне місце"
+
 #: src/features/access/DeletedBuiltinRoles.tsx
 msgid "Deleted built-in roles"
 msgstr "Видалені вбудовані ролі"
@@ -5010,6 +5036,7 @@ msgstr "Порожнє поле бере команду ферми."
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "Empty uses the farm value: {value}."
@@ -5026,6 +5053,7 @@ msgstr "Порожнє поле бере команду моделі."
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Порожнє поле бере значення моделі: {value}."
@@ -5045,6 +5073,7 @@ msgstr "Порожнє поле бере команду профілю."
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the profile’s value: {value}."
 msgstr "Порожнє поле бере значення профілю: {value}."
@@ -5797,6 +5826,14 @@ msgstr "Вільні"
 #: src/features/production/PartsView.tsx
 msgid "Free in stock"
 msgstr "Вільних на складі"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Free space on each printer (% of its storage)"
+msgstr "Вільне місце на кожному принтері (% його пам’яті)"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Free space on each printer (MiB)"
+msgstr "Вільне місце на кожному принтері (МіБ)"
 
 #: src/features/settings/texts.ts
 msgid "Free space to keep (MiB)"
@@ -6649,6 +6686,14 @@ msgstr "Успадковано: {inheritedUtf8}"
 msgid "Inherited: {value}, {source}"
 msgstr "Успадковано: {value}, {source}"
 
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Inherited: no"
+msgstr "Успадковано: ні"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Inherited: yes"
+msgstr "Успадковано: так"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgctxt "bed measurement run"
 msgid "Interrupted"
@@ -6745,6 +6790,10 @@ msgstr "Залишити {stored}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Keep it open"
 msgstr "Лишити відкритою"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Keep space free on printers"
+msgstr "Вільне місце на принтерах"
 
 #: src/features/settings/texts.ts
 msgid "Keep the record of sent messages (days)"
@@ -8305,6 +8354,10 @@ msgstr "Наступні обходи:"
 msgid "Night at home"
 msgstr "Ніч удома"
 
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "No"
+msgstr "Ні"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "No backup of this file yet."
 msgstr "Резервної копії цього файлу ще немає."
@@ -9414,10 +9467,12 @@ msgid "One less"
 msgstr "На один менше"
 
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 msgid "One MiB less"
 msgstr "На один МіБ менше"
 
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/PrinterSpaceFields.tsx
 msgid "One MiB more"
 msgstr "На один МіБ більше"
 
@@ -12290,6 +12345,10 @@ msgstr "Сортування"
 msgid "Sort by"
 msgstr "Сортувати за"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Space on printers"
+msgstr "Місце на принтерах"
+
 #: src/features/production/OrderDetail.tsx
 msgid "Spare"
 msgstr "Запас"
@@ -12888,6 +12947,10 @@ msgstr "У цей день"
 #: src/app/api.ts
 msgid "That filament profile no longer exists. Reload the page."
 msgstr "Цього профілю філаменту вже немає. Перезавантажте сторінку."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "That is a person’s file, one taken over from the printer and one that changed after the manager sent it. Otherwise only files the manager sent are deleted."
+msgstr "Тобто файл, який поклала людина, файл, перейнятий із принтера, і файл, що змінився після того, як менеджер його надіслав. Інакше видаляються лише файли, надіслані менеджером."
 
 #: src/app/api.ts
 msgid "That light no longer exists. Reload the page."
@@ -13537,6 +13600,10 @@ msgstr "Менеджер не зміг цього зробити. Перезав
 #: src/features/printing/CheckWindow.tsx
 msgid "The manager could not record that. Try again."
 msgstr "Менеджер не зміг це записати. Спробуйте ще раз."
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "The manager deletes old files from a printer, the oldest first, so that this much space stays free: before it sends a file and every 10 minutes. It never deletes a file that is printing or about to print, a queued plate’s file, a service file or a file used in the last 24 hours. Each deleted file goes to the printer’s log. With 0 and 0 nothing is deleted; the larger of the two counts."
+msgstr "Менеджер видаляє з принтера старі файли, найстаріші першими, щоб на ньому лишалося стільки вільного місця: перед надсиланням файлу і кожні 10 хвилин. Він ніколи не видаляє файл, який друкується або от-от почне друкуватися, файл плити з черги, службовий файл чи файл, використаний за останні 24 години. Кожен видалений файл записується в журнал принтера. З 0 і 0 нічого не видаляється; діє більше з двох значень."
 
 #: src/features/settings/lightTexts.ts
 msgid "The manager owns the light, so it is off when nobody looks."
@@ -16164,6 +16231,10 @@ msgstr "Неправильне ім’я користувача або паро�
 #: src/ui/ColourChooser.tsx
 msgid "yellow"
 msgstr "жовтий"
+
+#: src/features/settings/PrinterSpaceFields.tsx
+msgid "Yes"
+msgstr "Так"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"
