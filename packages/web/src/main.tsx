@@ -9,7 +9,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
 import { activateLocale, initialLocale } from './i18n/i18n.ts';
 
-activateLocale(initialLocale());
+// Before sign-in the screen speaks the farm language unless this browser remembers a choice.
+activateLocale(await initialLocale());
 
 // The app shell works without a network once installed (spec 7.6). Browsers offer service workers
 // only over HTTPS or on localhost; elsewhere the app simply runs without one.

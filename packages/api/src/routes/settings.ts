@@ -7,6 +7,7 @@ import {
   isSettingKey,
   isValidSetting,
   LANGUAGES,
+  type Language,
   PLACES_OPEN,
   RUNOUT_POLICIES,
   SETTINGS,
@@ -1106,6 +1107,25 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
       },
     },
     async (request) => answer(request.principal?.userId ?? ''),
+  );
+
+  api.get(
+    '/api/settings/language',
+    {
+      config: { permission: null },
+      schema: {
+        tags,
+        description:
+          'The farm language, without sign-in, so a sign-in page can speak it before anyone is ' +
+          'known. Only this one value: every other setting needs sign-in.',
+        response: {
+          200: Type.Object({
+            language: Type.Unsafe<Language>({ type: 'string', enum: [...LANGUAGES] }),
+          }),
+        },
+      },
+    },
+    async () => ({ language: effectiveSettings(await deps.settings.farm(), {}).language }),
   );
 
   api.put(

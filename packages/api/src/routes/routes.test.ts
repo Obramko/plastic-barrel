@@ -17,6 +17,7 @@ const PUBLIC = new Set([
   'GET /api/auth/me',
   'GET /api/health',
   'GET /api/openapi.json',
+  'GET /api/settings/language',
 ]);
 
 /** Routes a slicer calls with its endpoint's key instead of a session or a token (M2b spec 2.6). */

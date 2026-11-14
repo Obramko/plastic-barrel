@@ -115632,6 +115632,38 @@
         }
       }
     },
+    "/api/settings/language": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "description": "The farm language, without sign-in, so a sign-in page can speak it before anyone is known. Only this one value: every other setting needs sign-in.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "language"
+                  ],
+                  "properties": {
+                    "language": {
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "uk"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/farm": {
       "put": {
         "tags": [

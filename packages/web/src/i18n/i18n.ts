@@ -14,9 +14,17 @@ function isLocale(value: string | null | undefined): value is Locale {
   return LOCALES.some((locale) => locale === value);
 }
 
-/** The remembered choice first, then the first browser language we have, then English. */
-export function pickLocale(stored: string | null, languages: readonly string[]): Locale {
+/**
+ * The remembered choice first, then the farm language, then the first browser language we have,
+ * then English.
+ */
+export function pickLocale(
+  stored: string | null,
+  farm: string | null,
+  languages: readonly string[],
+): Locale {
   if (isLocale(stored)) return stored;
+  if (isLocale(farm)) return farm;
   for (const language of languages) {
     const base = language.toLowerCase().split('-')[0];
     if (isLocale(base)) return base;
@@ -32,8 +40,35 @@ function readStored(): string | null {
   }
 }
 
-export function initialLocale(): Locale {
-  return pickLocale(readStored(), typeof navigator === 'undefined' ? [] : navigator.languages);
+/**
+ * The farm language without sign-in (`GET /api/settings/language`), or null when the server does
+ * not answer within `timeoutMs`: the first screen then waits no longer and follows the browser.
+ */
+export async function fetchFarmLanguage(
+  fetcher: (url: string, init?: RequestInit) => Promise<Response> = fetch,
+  timeoutMs = 2000,
+): Promise<string | null> {
+  try {
+    const response = await fetcher('/api/settings/language', {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    return typeof body === 'object' && body !== null && 'language' in body
+      ? String(body.language)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The language of the first screen; the farm is asked only when this browser remembers none. */
+export async function initialLocale(
+  farmLanguage: () => Promise<string | null> = fetchFarmLanguage,
+): Promise<Locale> {
+  const stored = readStored();
+  const farm = isLocale(stored) ? null : await farmLanguage();
+  return pickLocale(stored, farm, typeof navigator === 'undefined' ? [] : navigator.languages);
 }
 
 /** Switches the app language and remembers it in this browser. */
