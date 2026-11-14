@@ -1490,6 +1490,10 @@ msgstr "A file less"
 msgid "A file more"
 msgstr "A file more"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "A file outside the catalog"
+msgstr "A file outside the catalog"
+
 #. placeholder {0}: proposal.mismatch.sentThrough
 #: src/features/files/LinkFileDialog.tsx
 msgid "A file prints only on printers of the profile it was sliced for. Check the profile, or slice it again for {0}."
@@ -2532,6 +2536,10 @@ msgstr "Another light here already has this name."
 #: src/features/scheduler/decisionText.tsx
 msgid "another order"
 msgstr "another order"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Another plate"
+msgstr "Another plate"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Another plate…"
@@ -3698,6 +3706,10 @@ msgstr "Coming up"
 msgid "Comparing…"
 msgstr "Comparing…"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Comparison"
+msgstr "Comparison"
+
 #: src/features/production/OrderDetail.tsx
 msgctxt "batch state"
 msgid "Complete"
@@ -4068,6 +4080,10 @@ msgstr "Could not load the roles."
 msgid "Could not load the scheduler’s decision."
 msgstr "Could not load the scheduler’s decision."
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Could not load the scheduler’s decisions."
+msgstr "Could not load the scheduler’s decisions."
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Could not load the settings."
@@ -4416,6 +4432,14 @@ msgstr "Deadline {0}"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Deadlines"
 msgstr "Deadlines"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Decides and records what it would start, but heats and starts nothing. Each printer’s page shows its decisions next to what people started."
+msgstr "Decides and records what it would start, but heats and starts nothing. Each printer’s page shows its decisions next to what people started."
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Decision"
+msgstr "Decision"
 
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -5621,6 +5645,7 @@ msgid "from the location"
 msgstr "from the location"
 
 #: src/features/printing/NeedsDetails.tsx
+#: src/features/scheduler/ShadowComparison.tsx
 msgid "from the manager"
 msgstr "from the manager"
 
@@ -5637,6 +5662,7 @@ msgid "from the place"
 msgstr "from the place"
 
 #: src/features/printing/NeedsDetails.tsx
+#: src/features/scheduler/ShadowComparison.tsx
 msgid "from the printer"
 msgstr "from the printer"
 
@@ -5958,6 +5984,10 @@ msgstr "Heating the bed"
 #: src/features/printing/useOpenRuns.ts
 msgid "Heating the bed {now}/{target} °C"
 msgstr "Heating the bed {now}/{target} °C"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Heats the bed and starts the next plate by itself once a printer is cleared."
+msgstr "Heats the bed and starts the next plate by itself once a printer is cleared."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Height, mm"
@@ -7118,6 +7148,10 @@ msgstr "Loading the roles…"
 msgid "Loading the scheduler’s decision…"
 msgstr "Loading the scheduler’s decision…"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Loading the scheduler’s decisions…"
+msgstr "Loading the scheduler’s decisions…"
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Loading the settings…"
@@ -7490,6 +7524,7 @@ msgid "mixed"
 msgstr "mixed"
 
 #: src/features/printer/ModeSwitch.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Mode"
 msgstr "Mode"
 
@@ -8016,6 +8051,10 @@ msgstr "No customer"
 #: src/features/production/CustomersPanel.tsx
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "No customers yet. A product or an order may name the customer it is made for."
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
+msgstr "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "No dot. Nobody has to go yet."
@@ -8656,6 +8695,14 @@ msgstr "Nothing on {printerName} changes. Each file then opens “Link the file�
 msgid "Nothing on this printer waits for a start confirmation."
 msgstr "Nothing on this printer waits for a start confirmation."
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Nothing started"
+msgstr "Nothing started"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "nothing started before the next clear"
+msgstr "nothing started before the next clear"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
 msgstr "Nothing to collect"
@@ -8840,13 +8887,10 @@ msgstr "off"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
+#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Off"
 msgstr "Off"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Off (default)"
-msgstr "Off (default)"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
@@ -9577,6 +9621,14 @@ msgstr "People on shift"
 msgid "People on shift during the window"
 msgstr "People on shift during the window"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "People started"
+msgstr "People started"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "People:"
+msgstr "People:"
+
 #: src/features/production/BomEditor.tsx
 #: src/features/production/ProductDetail.tsx
 msgid "Per kit"
@@ -9851,6 +9903,10 @@ msgstr "Power sources"
 #: src/features/printing/StartOverrides.tsx
 msgid "Power: the {source} source has a free slot."
 msgstr "Power: the {source} source has a free slot."
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "pre-heat"
+msgstr "pre-heat"
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "a plate forecast"
@@ -11040,6 +11096,14 @@ msgstr "Runs that did not finish"
 msgid "Same"
 msgstr "Same"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Same plate"
+msgstr "Same plate"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Same plate in {same} of {total}"
+msgstr "Same plate in {same} of {total}"
+
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
@@ -11202,9 +11266,25 @@ msgstr "Schedule {name}"
 msgid "Scheduler"
 msgstr "Scheduler"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Scheduler in shadow mode"
+msgstr "Scheduler in shadow mode"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Scheduler mode"
+msgstr "Scheduler mode"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Scheduler settings"
 msgstr "Scheduler settings"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Scheduler would start"
+msgstr "Scheduler would start"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Scheduler:"
+msgstr "Scheduler:"
 
 #: src/app/navItems.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
@@ -11426,8 +11506,8 @@ msgid "Shade"
 msgstr "Shade"
 
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Shadow"
-msgstr "Shadow"
+msgid "Shadow mode"
+msgstr "Shadow mode"
 
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
@@ -12036,6 +12116,7 @@ msgid "started by {who}, {startedAt}"
 msgstr "started by {who}, {startedAt}"
 
 #: src/features/printing/NeedsDetails.tsx
+#: src/features/scheduler/ShadowComparison.tsx
 msgid "started elsewhere"
 msgstr "started elsewhere"
 
@@ -13558,10 +13639,6 @@ msgstr "The run will not know what {unknownNames} printed with."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "The scheduler also heats beds and starts prints by itself, on printers in auto mode whose last print was taken off. Watch its choices in shadow mode first."
-msgstr "The scheduler also heats beds and starts prints by itself, on printers in auto mode whose last print was taken off. Watch its choices in shadow mode first."
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The scheduler decides nothing. People start every print."
@@ -15148,6 +15225,10 @@ msgstr "waits for your start after"
 msgid "waits in Files that need attention"
 msgstr "waits in Files that need attention"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "waits:"
+msgstr "waits:"
+
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits:"
@@ -15239,9 +15320,9 @@ msgstr "What it can do"
 msgid "What it has goes into the box: {0}."
 msgstr "What it has goes into the box: {0}."
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "What the scheduler does"
-msgstr "What the scheduler does"
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
+msgstr "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"
@@ -15446,6 +15527,10 @@ msgstr "WLED strip"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "would end"
 msgstr "would end"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Would have waited"
+msgstr "Would have waited"
 
 #: src/app/api.ts
 #: src/features/production/AddKitsDialog.tsx

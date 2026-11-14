@@ -1,4 +1,4 @@
-import type { LoggedDecision } from '@plastic-barrel/core';
+import { type LoggedDecision, lastDecisionBefore } from '@plastic-barrel/core';
 
 /** A print a person or the printer started, as the farm's print runs record it. */
 export interface RealStart {
@@ -64,29 +64,18 @@ function verdictOf(start: RealStart, engine: LoggedDecision | null): Verdict {
 
 /**
  * For each real start, the shadow engine's last decision for that printer at or before the moment
- * of the start, and how the two compare. Starts come back oldest first.
+ * of the start (the pairing the shadow comparison of `@plastic-barrel/core` uses), and how the two
+ * compare. Starts come back oldest first.
  */
 export function compareStarts(starts: RealStart[], entries: LoggedDecision[]): ComparedStart[] {
-  const byPrinter = new Map<string, LoggedDecision[]>();
-  for (const entry of [...entries].sort((a, b) => a.decidedAt.getTime() - b.decidedAt.getTime())) {
-    const list = byPrinter.get(entry.printerId) ?? [];
-    list.push(entry);
-    byPrinter.set(entry.printerId, list);
-  }
-  return [...starts]
-    .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .map((start) => {
-      const engine =
-        (byPrinter.get(start.printerId) ?? [])
-          .filter((entry) => entry.decidedAt.getTime() <= start.at.getTime())
-          .at(-1) ?? null;
-      const verdict = verdictOf(start, engine);
-      const lateS =
-        engine?.kind === 'start' && engine.mode !== 'off' && engine.heatAt !== null
-          ? Math.round((start.at.getTime() - engine.heatAt.getTime()) / 1000)
-          : null;
-      return { start, engine, verdict, lateS };
-    });
+  return lastDecisionBefore(starts, entries).map(({ start, decision: engine }) => {
+    const verdict = verdictOf(start, engine);
+    const lateS =
+      engine?.kind === 'start' && engine.mode !== 'off' && engine.heatAt !== null
+        ? Math.round((start.at.getTime() - engine.heatAt.getTime()) / 1000)
+        : null;
+    return { start, engine, verdict, lateS };
+  });
 }
 
 /** Names to show in place of ids; an id without a name shows as itself. */

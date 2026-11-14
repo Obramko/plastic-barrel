@@ -217,7 +217,7 @@ export interface AppDeps {
   /** The scheduler's reservations (M3 plan Task 7.2). */
   reservations: ReservationStore;
   /** The scheduler's decision log (M3 plan Task 7.3). */
-  decisionLog: DecisionLog & Pick<SchedulerDecisionLogRepository, 'list'>;
+  decisionLog: DecisionLog & Pick<SchedulerDecisionLogRepository, 'list' | 'picks'>;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** Stored files (file storage design); routes that take or send files use it. */

@@ -1942,6 +1942,11 @@ person (`scheduler_person_picks`, pruned with the decision log) with who, when, 
 scheduler's plate at that moment and whether they match. A start by hand from the table is a print
 run already, which the shadow comparison pairs with the decision; it is not logged as a pick.
 
+*Item 5 built 14 November 2026.* `shadowComparison` in `packages/core/src/scheduler/shadow.ts` pairs
+each start or wait decided in shadow mode with the start that followed it and the picks made
+meanwhile, leaving out decisions replaced before anyone started; `GET /api/printers/:id/shadow-comparison`
+serves it, and the report tool takes its pairing (`lastDecisionBefore`) from the same module.
+
 1. A next plate that a person sets on a printer that prints. `switchNext` takes only a plate the
    engine can start now, so "Schedule" on a busy printer throws today. It takes a busy printer too:
    the loop keeps the person's plate until that printer's plate is cleared, then reserves it and

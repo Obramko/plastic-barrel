@@ -172,6 +172,17 @@ export class PlateRepository {
     return this.#read(this.#db, id);
   }
 
+  /** The names of the plates among `ids`, archived ones too; a deleted plate has no entry. */
+  async names(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.#db
+      .selectFrom('plates')
+      .select(['id', 'name'])
+      .where('id', 'in', [...new Set(ids)])
+      .execute();
+    return new Map(rows.map((row) => [row.id, row.name]));
+  }
+
   /** Refuses a printer profile that does not exist with `unknown_printer_profile`. */
   async create(input: NewPlate, within?: Transaction<Database>): Promise<PlateWithVersions> {
     return this.#transaction(within, async (trx) => {

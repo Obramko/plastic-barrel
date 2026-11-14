@@ -40,12 +40,13 @@ export const SCHEDULER_TAB_KEYS = [
   'startMeshMin',
 ] as const;
 
-type Section = 'choice' | 'visits' | 'clearing' | 'start' | 'presence' | 'deadlines';
+type Section = 'mode' | 'choice' | 'visits' | 'clearing' | 'start' | 'presence' | 'deadlines';
 
 /**
- * Farm settings > Scheduler (plan Task 1.2): how the scheduler picks the next plate, when it calls
- * people, what it counts for clearing and for a print start, what it assumes about drop-ins and
- * spools, and how it watches deadlines, each in a section of its own on the left (README rule 1).
+ * Farm settings > Scheduler (plan Task 1.2): its mode first, then how the scheduler picks the next
+ * plate, when it calls people, what it counts for clearing and for a print start, what it assumes
+ * about drop-ins and spools, and how it watches deadlines, each in a section of its own on the left
+ * (README rule 1).
  * The block margin and "finished prints on blocked printers call people" live on
  * the Print blocks page.
  */
@@ -53,7 +54,7 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
   const { t } = useLingui();
   const texts = useSettingTexts();
   const save = useSaveSettings();
-  const [section, setSection] = useState<Section>('choice');
+  const [section, setSection] = useState<Section>('mode');
   const [draft, setDraft] = useState(farm);
   const [state, setState] = useState<SaveState>('idle');
 
@@ -85,6 +86,7 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
       current={section}
       onChange={setSection}
       sections={[
+        { id: 'mode', label: t`Mode` },
         { id: 'choice', label: t`Choosing the plate` },
         { id: 'visits', label: t`Visits` },
         { id: 'clearing', label: t`Clearing` },
@@ -104,31 +106,33 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
         onSave={submit}
         wide
       >
+        {section === 'mode' && (
+          <ChoiceCards<SchedulerModeSetting>
+            label={t`Scheduler mode`}
+            labelHidden
+            value={draft.schedulerMode}
+            onChange={(value) => set('schedulerMode', value)}
+            options={[
+              {
+                id: 'off',
+                label: t`Off`,
+                description: t`The scheduler decides nothing. People start every print.`,
+              },
+              {
+                id: 'shadow',
+                label: t`Shadow mode`,
+                description: t`Decides and records what it would start, but heats and starts nothing. Each printer’s page shows its decisions next to what people started.`,
+              },
+              {
+                id: 'on',
+                label: t`On`,
+                description: t`Heats the bed and starts the next plate by itself once a printer is cleared.`,
+              },
+            ]}
+          />
+        )}
         {section === 'choice' && (
           <>
-            <ChoiceCards<SchedulerModeSetting>
-              label={t`What the scheduler does`}
-              columns={2}
-              value={draft.schedulerMode}
-              onChange={(value) => set('schedulerMode', value)}
-              options={[
-                {
-                  id: 'off',
-                  label: t`Off (default)`,
-                  description: t`The scheduler decides nothing. People start every print.`,
-                },
-                {
-                  id: 'shadow',
-                  label: t`Shadow`,
-                  description: texts.scheduler.schedulerMode,
-                },
-                {
-                  id: 'on',
-                  label: t`On`,
-                  description: t`The scheduler also heats beds and starts prints by itself, on printers in auto mode whose last print was taken off. Watch its choices in shadow mode first.`,
-                },
-              ]}
-            />
             <ChoiceCards<SwapStrategy>
               label={t`When the top plate is not the cheapest`}
               labelAside={levels('swapStrategy')}

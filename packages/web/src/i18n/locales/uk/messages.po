@@ -1490,6 +1490,10 @@ msgstr "На файл менше"
 msgid "A file more"
 msgstr "На файл більше"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "A file outside the catalog"
+msgstr "Файл поза каталогом"
+
 #. placeholder {0}: proposal.mismatch.sentThrough
 #: src/features/files/LinkFileDialog.tsx
 msgid "A file prints only on printers of the profile it was sliced for. Check the profile, or slice it again for {0}."
@@ -2532,6 +2536,10 @@ msgstr "Інше світло тут уже має таку назву."
 #: src/features/scheduler/decisionText.tsx
 msgid "another order"
 msgstr "інше замовлення"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Another plate"
+msgstr "Інша плита"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Another plate…"
@@ -3698,6 +3706,10 @@ msgstr "Попереду"
 msgid "Comparing…"
 msgstr "Порівнюємо…"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Comparison"
+msgstr "Порівняння"
+
 #: src/features/production/OrderDetail.tsx
 msgctxt "batch state"
 msgid "Complete"
@@ -4068,6 +4080,10 @@ msgstr "Не вдалося завантажити ролі."
 msgid "Could not load the scheduler’s decision."
 msgstr "Не вдалося завантажити рішення планувальника."
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Could not load the scheduler’s decisions."
+msgstr "Не вдалося завантажити рішення планувальника."
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Could not load the settings."
@@ -4416,6 +4432,14 @@ msgstr "Дедлайн {0}"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Deadlines"
 msgstr "Дедлайни"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Decides and records what it would start, but heats and starts nothing. Each printer’s page shows its decisions next to what people started."
+msgstr "Вирішує й записує, що запустив би, але нічого не гріє й не запускає. Сторінка кожного принтера показує його рішення поруч із тим, що запустили люди."
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Decision"
+msgstr "Рішення"
 
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -5621,6 +5645,7 @@ msgid "from the location"
 msgstr "від локації"
 
 #: src/features/printing/NeedsDetails.tsx
+#: src/features/scheduler/ShadowComparison.tsx
 msgid "from the manager"
 msgstr "з менеджера"
 
@@ -5637,6 +5662,7 @@ msgid "from the place"
 msgstr "від місця"
 
 #: src/features/printing/NeedsDetails.tsx
+#: src/features/scheduler/ShadowComparison.tsx
 msgid "from the printer"
 msgstr "з принтера"
 
@@ -5958,6 +5984,10 @@ msgstr "Гріє стіл"
 #: src/features/printing/useOpenRuns.ts
 msgid "Heating the bed {now}/{target} °C"
 msgstr "Гріє стіл {now}/{target} °C"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Heats the bed and starts the next plate by itself once a printer is cleared."
+msgstr "Сам гріє стіл і запускає наступну плиту, щойно принтер знято."
 
 #: src/features/models/ModelDialog.tsx
 msgid "Height, mm"
@@ -7118,6 +7148,10 @@ msgstr "Завантаження ролей…"
 msgid "Loading the scheduler’s decision…"
 msgstr "Завантажуємо рішення планувальника…"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Loading the scheduler’s decisions…"
+msgstr "Завантаження рішень планувальника…"
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Loading the settings…"
@@ -7490,6 +7524,7 @@ msgid "mixed"
 msgstr "змішаний"
 
 #: src/features/printer/ModeSwitch.tsx
+#: src/features/settings/SchedulerSettings.tsx
 msgid "Mode"
 msgstr "Режим"
 
@@ -8016,6 +8051,10 @@ msgstr "Без замовника"
 #: src/features/production/CustomersPanel.tsx
 msgid "No customers yet. A product or an order may name the customer it is made for."
 msgstr "Замовників ще нема. Виріб чи замовлення може вказувати, для кого його роблять."
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
+msgstr "Порівнювати ще нічого. Рядок з’явиться, коли після рішення планувальника хтось запустить друк або коли планувальник запустив би плиту, а ніхто нічого не запустив."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "No dot. Nobody has to go yet."
@@ -8656,6 +8695,14 @@ msgstr "На {printerName} нічого не змінюється. Потім к
 msgid "Nothing on this printer waits for a start confirmation."
 msgstr "На цьому принтері ніщо не чекає підтвердження старту."
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Nothing started"
+msgstr "Нічого не запущено"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "nothing started before the next clear"
+msgstr "нічого до наступного зняття"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
 msgstr "Нема чого забирати"
@@ -8840,13 +8887,10 @@ msgstr "вимкнено"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
+#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Off"
 msgstr "Вимкнено"
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "Off (default)"
-msgstr "Вимкнено (типово)"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
@@ -9577,6 +9621,14 @@ msgstr "Люди на зміні"
 msgid "People on shift during the window"
 msgstr "Людей, що на зміні у цей час"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "People started"
+msgstr "Люди запустили"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "People:"
+msgstr "Люди:"
+
 #: src/features/production/BomEditor.tsx
 #: src/features/production/ProductDetail.tsx
 msgid "Per kit"
@@ -9851,6 +9903,10 @@ msgstr "Джерела живлення"
 #: src/features/printing/StartOverrides.tsx
 msgid "Power: the {source} source has a free slot."
 msgstr "Живлення: у джерела {source} є вільне місце."
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "pre-heat"
+msgstr "нагрів"
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "a plate forecast"
@@ -11040,6 +11096,14 @@ msgstr "Запуски, що не завершилися"
 msgid "Same"
 msgstr "Той самий"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Same plate"
+msgstr "Та сама плита"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Same plate in {same} of {total}"
+msgstr "Та сама плита в {same} з {total}"
+
 #: src/features/access/RoleDialog.tsx
 #: src/features/access/UsersPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
@@ -11202,9 +11266,25 @@ msgstr "Запланувати «{name}»"
 msgid "Scheduler"
 msgstr "Планувальник"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Scheduler in shadow mode"
+msgstr "Планувальник у тіньовому режимі"
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Scheduler mode"
+msgstr "Режим планувальника"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Scheduler settings"
 msgstr "Налаштування планувальника"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Scheduler would start"
+msgstr "Планувальник запустив би"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Scheduler:"
+msgstr "Планувальник:"
 
 #: src/app/navItems.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
@@ -11426,7 +11506,7 @@ msgid "Shade"
 msgstr "Насиченість і яскравість"
 
 #: src/features/settings/SchedulerSettings.tsx
-msgid "Shadow"
+msgid "Shadow mode"
 msgstr "Тіньовий режим"
 
 #: src/features/scheduler/DecisionPanel.tsx
@@ -12036,6 +12116,7 @@ msgid "started by {who}, {startedAt}"
 msgstr "запустив(ла) {who}, {startedAt}"
 
 #: src/features/printing/NeedsDetails.tsx
+#: src/features/scheduler/ShadowComparison.tsx
 msgid "started elsewhere"
 msgstr "запущено не з менеджера"
 
@@ -13558,10 +13639,6 @@ msgstr "Запис друку не знатиме, чим друкував {unkn
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "Ті самі дії як макроси Klipper, для власної кнопки чи меню. Менеджер нічого не пише в конфігурацію принтера: скопіюйте це в printer.cfg самі."
-
-#: src/features/settings/SchedulerSettings.tsx
-msgid "The scheduler also heats beds and starts prints by itself, on printers in auto mode whose last print was taken off. Watch its choices in shadow mode first."
-msgstr "Планувальник ще й сам гріє столи й запускає друк на принтерах у режимі «Авто», з яких знято попередній друк. Спершу подивіться, як він вирішує в тіньовому режимі."
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The scheduler decides nothing. People start every print."
@@ -15148,6 +15225,10 @@ msgstr "після нього чекає вашого старту"
 msgid "waits in Files that need attention"
 msgstr "чекає у «Файли, що чекають»"
 
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "waits:"
+msgstr "чекає:"
+
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits:"
@@ -15239,9 +15320,9 @@ msgstr "Що він уміє"
 msgid "What it has goes into the box: {0}."
 msgstr "Те, що в ній є, іде в коробку: {0}."
 
-#: src/features/settings/SchedulerSettings.tsx
-msgid "What the scheduler does"
-msgstr "Що робить планувальник"
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
+msgstr "Що планувальник запустив би після кожного зняття, поруч із тим, що запустили люди. Нічого з цього не потрапило на принтер."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"
@@ -15446,6 +15527,10 @@ msgstr "Стрічка WLED"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "would end"
 msgstr "закінчилася б"
+
+#: src/features/scheduler/ShadowComparison.tsx
+msgid "Would have waited"
+msgstr "Чекав би"
 
 #: src/app/api.ts
 #: src/features/production/AddKitsDialog.tsx

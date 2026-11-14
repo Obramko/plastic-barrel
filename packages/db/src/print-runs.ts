@@ -254,10 +254,13 @@ export class PrintRunRepository {
     plateId?: string;
     orderId?: string;
     batchId?: string;
+    /** Runs created at or after this instant. */
+    from?: Date;
     limit: number;
   }): Promise<PrintRun[]> {
     let query = this.#db.selectFrom('print_runs').selectAll('print_runs');
     if (filter.printerId !== undefined) query = query.where('printer_id', '=', filter.printerId);
+    if (filter.from !== undefined) query = query.where('created_at', '>=', filter.from);
     if (filter.versionId !== undefined) query = query.where('version_id', '=', filter.versionId);
     if (filter.plateId !== undefined) {
       const versions = this.#db

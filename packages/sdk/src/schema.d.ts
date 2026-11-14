@@ -34789,6 +34789,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/printers/{id}/shadow-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The shadow comparison of a printer: each start or wait the scheduler decided in the mode `shadow`, next to the start that followed it and how the two compare, newest first. A start belongs to the printer’s last decision before it. Left out: a decision a newer one replaced before anyone started, the current decision while nobody has started anything yet, and a wait nobody overrode. `from`, `to` and `limit` apply to the decisions. 404 `printer_not_found` for no such printer. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Decisions made at or after this instant. */
+                    from?: string;
+                    /** @description Decisions made before this instant. */
+                    to?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            rows: {
+                                /**
+                                 * Format: date-time
+                                 * @description When the scheduler made the decision.
+                                 */
+                                decidedAt: string;
+                                /** @description What the scheduler would have done. */
+                                scheduler: {
+                                    kind: "start" | "wait";
+                                    /** @description For `start` the rule that chose the plate (such as `priority`), for `wait` the wait reason (such as `no_demand`), as in `GET /api/scheduler/decision-log`. */
+                                    reason: string;
+                                    plateId: string | null;
+                                    /** @description The plate’s name; null when the plate left the catalog since. */
+                                    plateName: string | null;
+                                    /** @description When the scheduler would have begun the pre-heat; null for a wait. */
+                                    heatAt: string | null;
+                                };
+                                /** @description The start that followed the decision; null for `nothing_started`. */
+                                started: {
+                                    /** Format: uuid */
+                                    runId: string;
+                                    /**
+                                     * Format: date-time
+                                     * @description When the print run opened: the moment the start was asked for.
+                                     */
+                                    at: string;
+                                    /** @description Null for a file the catalog does not know. */
+                                    plateId: string | null;
+                                    /** @description The plate’s name; null when the plate left the catalog since. */
+                                    plateName: string | null;
+                                    /** @description `manager` for a start from the manager, `printer` from the printer’s screen, `external` for a print the farm adopted. */
+                                    source: "manager" | "printer" | "external";
+                                    /** @description The account that started it; null when the farm does not know. */
+                                    startedBy: {
+                                        /** Format: uuid */
+                                        userId: string;
+                                        username: string;
+                                    } | null;
+                                } | null;
+                                /** @description `same`: people started the plate the scheduler chose. `other`: they started another plate or a file the catalog does not know. `would_wait`: the scheduler would have let the printer wait, and people started something. `nothing_started`: the scheduler would have started a plate, and nobody started anything before its next entry for the printer. */
+                                match: "same" | "other" | "would_wait" | "nothing_started";
+                                /** @description People’s picks on the printer while the scheduler wanted this, oldest first: from the decision (or the decisions it replaced) up to the start. */
+                                picks: {
+                                    /** Format: date-time */
+                                    pickedAt: string;
+                                    /** @description `switch` to a plate, or `confirm` of the scheduler’s start. */
+                                    kind: "switch" | "confirm";
+                                    by: {
+                                        /** Format: uuid */
+                                        userId: string;
+                                        username: string;
+                                    };
+                                    /** Format: uuid */
+                                    plateId: string;
+                                    /** @description The person picked the scheduler’s plate. */
+                                    matched: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scheduler/decisions": {
         parameters: {
             query?: never;

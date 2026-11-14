@@ -69,3 +69,27 @@ export function lastLoggedDecisionQuery(api: Api, printerId: string) {
     },
   });
 }
+
+type ShadowComparisonAnswer =
+  paths['/api/printers/{id}/shadow-comparison']['get']['responses'][200]['content']['application/json'];
+/** A decision the scheduler made in shadow mode next to what people started after it. */
+export type ShadowRow = ShadowComparisonAnswer['rows'][number];
+
+/**
+ * A printer's shadow comparison. Its key starts like the decisions' key, so what refreshes the
+ * decisions refreshes it too.
+ */
+export function shadowComparisonQuery(api: Api, printerId: string) {
+  return queryOptions({
+    queryKey: [...SCHEDULER_DECISIONS_KEY, 'shadow-comparison', printerId] as const,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/printers/{id}/shadow-comparison', {
+        params: { path: { id: printerId } },
+      });
+      if (data === undefined) {
+        throw new ApiError('GET /api/printers/{id}/shadow-comparison', response.status);
+      }
+      return data.rows;
+    },
+  });
+}
