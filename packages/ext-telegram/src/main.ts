@@ -75,6 +75,7 @@ const bot = createBot({
     show: (address, messageId, id, rows) => notifier.show(address, messageId, id, rows),
     finish: (address, messageId, id, done) => notifier.finish(address, messageId, id, done),
   },
+  ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
   onError: (error) => log('command failed', error),
 });
 const notifier = new Notifier({

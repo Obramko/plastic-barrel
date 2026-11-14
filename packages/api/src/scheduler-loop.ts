@@ -5,6 +5,7 @@ import {
   type FarmHooks,
   type FarmRuntime,
   type ReservationStore,
+  SchedulerConflictError,
   type SchedulerEvent,
   SchedulerLoop,
   type SchedulerMode,
@@ -26,6 +27,8 @@ export interface SchedulerLoopWiring {
   decisionLog: DecisionLog;
   blocks: Pick<PrintBlocks, 'schedule'>;
   onError: (error: unknown) => void;
+  /** Tells where a confirmation from a printer found nothing waiting there. */
+  onRefused?: (printerId: string, reason: string) => void;
 }
 
 /** A printer's state as the engine sees it, reduced to what makes it decide again. */
@@ -87,6 +90,17 @@ export async function createSchedulerLoop(
     poke({ kind: 'presence_changed', ...(change === null ? {} : { presenceChange: change }) }),
   );
   hooks.blockChanged.tapPromise(TAP, async () => poke({ kind: 'block_changed' }));
+  // Someone at the printer ran `PB_START_CONFIRM`: it confirms the start that waits there, for this
+  // print only, and with no person behind it. A printer with nothing waiting has nothing to confirm.
+  hooks.startConfirmedAtPrinter.tapPromise(TAP, async ({ printerId }) => {
+    await loop.confirmStart(printerId, null).catch((error: unknown) => {
+      if (error instanceof SchedulerConflictError) {
+        wiring.onRefused?.(printerId, error.message);
+        return;
+      }
+      wiring.onError(error);
+    });
+  });
   const stopBlocks = wiring.blocks.schedule.onChange((printerId) =>
     poke({ kind: 'block_boundary', ...(printerId === null ? {} : { printerId }) }),
   );

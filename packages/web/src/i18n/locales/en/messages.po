@@ -8308,6 +8308,10 @@ msgstr "Nothing new starts there until then."
 msgid "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
 msgstr "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
 
+#: src/app/api.ts
+msgid "Nothing on this printer waits for a start confirmation."
+msgstr "Nothing on this printer waits for a start confirmation."
+
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
 msgstr "Nothing to collect"
@@ -12988,6 +12992,10 @@ msgstr "The scheduler decides nothing. People start every print."
 msgid "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
 msgstr "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
 
+#: src/app/api.ts
+msgid "The scheduler is off, so it plans no next plate."
+msgstr "The scheduler is off, so it plans no next plate."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "The scheduler never reads it."
@@ -13724,6 +13732,10 @@ msgstr "This print’s bed target, if it has one, replaces the one set. Recorded
 #: src/app/api.ts
 msgid "This print's outcome is set. Change its rejects instead."
 msgstr "This print's outcome is set. Change its rejects instead."
+
+#: src/app/api.ts
+msgid "This printer cannot take that plate now."
+msgstr "This printer cannot take that plate now."
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."

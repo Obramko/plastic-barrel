@@ -206,6 +206,31 @@ const TEXT = {
               : 'Write when you leave, for example 18:00.',
     questionExpired: 'This question has expired. Send the command again.',
     linkPrompt: 'Send the link code from plastic-barrel.',
+    confirmNone: 'No start waits for a confirmation.',
+    confirmHeader: 'Starts that wait for a confirmation:',
+    confirmLine: (printer: string, plate: string, heat: string) =>
+      `${printer}: ${plate}, heat-up ${heat}`,
+    confirmBlock: 'after a print block',
+    confirmPauseChange: 'the plate changes filament at a pause, someone has to be there',
+    confirmSpoolFirst: 'change the spool first',
+    confirmUnmapped: (profiles: string[], spool: string) =>
+      `the filament profile ${profiles.map((name) => `“${name}”`).join(', ')} is linked to no filament yet; the printer holds ${spool}`,
+    confirmSpool: (material: string, colour: string, spoolId: string | null) =>
+      `${material || 'filament'}${colour === '' ? '' : ` #${colour}`}${spoolId === null ? '' : `, spool ${spoolId}`}`,
+    confirmNoSpool: 'no known spool',
+    confirmShadow: 'The scheduler runs in shadow mode: a confirmation reaches no printer.',
+    confirmButton: 'Confirm start',
+    confirmOnceButton: 'This time only',
+    confirmSaveButton: 'Save this compatibility',
+    confirmedAnswer: 'Start confirmed.',
+    confirmedSavedAnswer: 'Start confirmed, compatibility saved.',
+    confirmedNamed: (printer: string) => `${printer}: start confirmed.`,
+    nothingToConfirm: (printer: string) => `${printer}: nothing waits for a start confirmation.`,
+    nothingToConfirmAnswer: 'Nothing on this printer waits for a confirmation.',
+    cannotConfirm: 'Your account cannot confirm starts.',
+    cannotMap: 'Your account cannot link filaments.',
+    unknownPrinter: (name: string, names: string[]) =>
+      `There is no printer called “${name}”. Printers: ${names.join(', ')}.`,
   },
   uk: {
     help: 'Я надсилаю сповіщення з вашої ферми plastic-barrel. Створіть у plastic-barrel код для Telegram і надішліть його сюди: /link КОД',
@@ -325,6 +350,31 @@ const TEXT = {
               : 'Напишіть, о котрій ви йдете, наприклад 18:00.',
     questionExpired: 'Це питання вже застаріло. Надішліть команду ще раз.',
     linkPrompt: "Надішліть код прив'язки з plastic-barrel.",
+    confirmNone: 'Жоден старт не чекає підтвердження.',
+    confirmHeader: 'Чекають підтвердження старту:',
+    confirmLine: (printer: string, plate: string, heat: string) =>
+      `${printer}: ${plate}, нагрів ${heat}`,
+    confirmBlock: 'після блокування друку',
+    confirmPauseChange: 'плита міняє філамент на паузі, хтось має бути поруч',
+    confirmSpoolFirst: 'спершу треба замінити котушку',
+    confirmUnmapped: (profiles: string[], spool: string) =>
+      `профіль філаменту ${profiles.map((name) => `«${name}»`).join(', ')} ще не пов’язаний із жодним філаментом; на принтері ${spool}`,
+    confirmSpool: (material: string, colour: string, spoolId: string | null) =>
+      `${material || 'філамент'}${colour === '' ? '' : ` #${colour}`}${spoolId === null ? '' : `, котушка ${spoolId}`}`,
+    confirmNoSpool: 'невідома котушка',
+    confirmShadow: 'Планувальник працює в тіньовому режимі: підтвердження не дійде до принтера.',
+    confirmButton: 'Підтвердити старт',
+    confirmOnceButton: 'Лише цього разу',
+    confirmSaveButton: 'Зберегти сумісність',
+    confirmedAnswer: 'Старт підтверджено.',
+    confirmedSavedAnswer: 'Старт підтверджено, сумісність збережено.',
+    confirmedNamed: (printer: string) => `${printer}: старт підтверджено.`,
+    nothingToConfirm: (printer: string) => `${printer}: ніщо не чекає підтвердження старту.`,
+    nothingToConfirmAnswer: 'На цьому принтері ніщо не чекає підтвердження.',
+    cannotConfirm: 'Ваш акаунт не має права підтверджувати старт.',
+    cannotMap: 'Ваш акаунт не має права пов’язувати філаменти.',
+    unknownPrinter: (name: string, names: string[]) =>
+      `Принтера «${name}» немає. Принтери: ${names.join(', ')}.`,
   },
 } as const;
 

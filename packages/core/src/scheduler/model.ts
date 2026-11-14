@@ -197,13 +197,13 @@ export interface ReservationStore {
   /** Records when pre-heat was sent; null when the printer has no reservation. */
   markPreheatSent(printerId: string, at: Date): Promise<Reservation | null>;
   /**
-   * Records a person's confirmation and freezes the plate (H12); null when the printer has no
-   * reservation.
+   * Records a confirmation and freezes the plate (H12); null when the printer has no reservation.
+   * `by` is null for a confirmation given at the printer, where nobody is signed in.
    */
   markConfirmed(
     printerId: string,
     at: Date,
-    by: { userId: string; username: string },
+    by: { userId: string; username: string } | null,
   ): Promise<Reservation | null>;
 }
 

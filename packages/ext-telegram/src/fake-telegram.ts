@@ -251,12 +251,33 @@ export class FakeTelegram {
       callback_query: {
         id,
         from: { id: fromId, is_bot: false, first_name: 'Cat', language_code: languageCode },
-        message: { message_id: messageId, date: 1_790_000_000, chat, text },
+        message: {
+          message_id: messageId,
+          date: 1_790_000_000,
+          chat,
+          text,
+          ...this.#markupOf(chatId, messageId),
+        },
         chat_instance: `instance-${chatId}`,
         data,
       },
     });
     return id;
+  }
+
+  /** The buttons a message shows now, as Telegram sends them back with a press; none when it has none. */
+  #markupOf(chatId: number, messageId: number): { reply_markup?: unknown } {
+    const shown =
+      this.edits.findLast((e) => e.chatId === chatId && e.messageId === messageId) ??
+      this.sent.find((m) => m.chatId === chatId && m.messageId === messageId);
+    if (shown === undefined || shown.rows.length === 0) return {};
+    return {
+      reply_markup: {
+        inline_keyboard: shown.rows.map((row) =>
+          row.map((button) => ({ text: button.text, callback_data: button.data })),
+        ),
+      },
+    };
   }
 
   /**

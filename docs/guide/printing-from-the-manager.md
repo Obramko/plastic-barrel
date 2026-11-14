@@ -124,3 +124,35 @@ plate is cleared, every part lands as good in its batch. A cancelled or failed p
 and so does a print started with **Print once**.
 
 Each printer's page lists its last runs under **Prints from the manager**.
+
+## Confirm a start the scheduler waits for
+
+When **Settings → Scheduler → What the scheduler does** (`schedulerMode`) is not **Off**, the
+scheduler picks each printer's next plate. Some starts wait for a person: after a print block that
+does not start by itself, for a plate with a filament change at a pause, when the spool should be
+changed first, or when the plate's filament profile is linked to no filament yet. One confirmation
+covers all of these, and it keeps that plate as the printer's next one. In **Shadow** a confirmation
+changes only what the scheduler records; nothing reaches the printer.
+
+You can confirm in three places:
+
+- In the Telegram bot: `/confirm` lists the printers that wait, each with a button, and
+  `/confirm Mittens` confirms that printer's start. For an unlinked filament the bot names the loaded
+  spool and the plate's filament profile, and offers **This time only** and, if you may link
+  filaments (`filaments.map`), **Save this compatibility**, which links the profile to that filament
+  so later starts of it need no confirmation.
+- At the printer, with the Klipper macro `PB_START_CONFIRM`. It confirms for this print only.
+- Through the API: `POST /api/printers/{id}/start-confirmation`.
+
+The macro only writes a line to the console, which the manager reads; it holds no secret and changes
+nothing on the printer. Copy it into `printer.cfg`, or take it with the other macros from
+**Settings → Files → Service files**, under **Macros**:
+
+```ini
+[gcode_macro PB_START_CONFIRM]
+description: Tell the plastic-barrel manager: start the plate that waits for a confirmation
+gcode:
+  {action_respond_info("action:plastic_barrel_start_confirm")}
+```
+
+Running the macro on a printer where nothing waits does nothing.

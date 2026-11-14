@@ -65,14 +65,14 @@ export class ReservationRepository implements ReservationStore {
   async markConfirmed(
     printerId: string,
     at: Date,
-    by: { userId: string; username: string },
+    by: { userId: string; username: string } | null,
   ): Promise<Reservation | null> {
     const row = await this.#db
       .updateTable('scheduler_reservations')
       .set({
         confirmed_at: at,
-        confirmed_by_id: by.userId,
-        confirmed_by_name: by.username,
+        confirmed_by_id: by?.userId ?? null,
+        confirmed_by_name: by?.username ?? null,
         frozen: true,
       })
       .where('printer_id', '=', printerId)

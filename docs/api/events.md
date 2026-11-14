@@ -38,13 +38,14 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `external_print_adopted` | every principal | `runId` and `printerId`: the manager found a print nobody started from it and made a run of it, as it saw the print start or when it read the printer's job history after the printer came back; the run is `printer` when its file is recorded on the printer, else `external`. A client reads the run with `GET /api/print-runs/:id`; `run_changed` comes for the same run too |
 | `file_repack_changed` | every principal | `status`: the same shape as `GET /api/files/repack`. Progress comes at most twice a second; a start of cancelling and the end of a run come at once. |
 | `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, upload, recipientIds, toGroupChats, createdAt, closedAt, closedReason }` |
+| `scheduler` | principals with `printers.view` | `printerId`, and `decision`: the printer's decision of the scheduler's last run, the same shape as an entry of `decisions` in `GET /api/scheduler/decisions`, or `null` when the printer has none any more |
 | `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
 | `notification_closed` | the same streams as its `notification`: principals with `notifications.view` that it was for, and an extension's token | `id`, `closedAt` and `closedReason`: a notification closed because its state ended |
 | `notifications_changed` | principals with `notifications.view` | none |
 | `me_changed` | every principal | none |
 
 On connect the server sends one `printer` message per printer, one `hold` message, one
-`block_warnings` message, one `on_my_way` message per location, then one `visit` message per location and one `visits` message. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
+`block_warnings` message, one `on_my_way` message per location, then one `visit` message per location, one `visits` message and one `scheduler` message per printer the scheduler decided for. After that, `printer` messages for one printer are throttled to at most one per 500 ms per
 client; when updates arrive faster, the client gets the latest state at the end of each window.
 
 A `hold` message follows every time a clearing hold is set, changed or ended, by hand or at its end
@@ -79,6 +80,14 @@ without presence data has an empty list. It follows a printer update, a presence
 change that alters what a client would see: a visit moves to another minute, a printer joins or leaves
 one, someone joins or leaves it. A forecast that differs only by seconds, or in `computedAt`, is not
 sent, and a visit that is due, whose time follows the clock, is sent once when it comes due. Messages are throttled to at most one per 500 ms per client; the latest wins.
+
+A `scheduler` message (M3 plan Task 7.5) follows a decision run of the scheduler that changed what
+it decided for a printer: another plate, order or wait reason, a start that now waits for a
+confirmation or got one, or a start time that moved by five minutes or more. A start that stays due
+"now" from run to run sends nothing new. `decision: null` means the printer has no decision any more:
+it began to print, its plate waits to be cleared, or the setting `schedulerMode` went `off`. The mode
+in `decision.mode` tells whether the farm acts on it (`on`) or only shows it (`shadow`). Messages for
+one printer are throttled to one per 500 ms per client; the latest wins.
 
 A `light.changed` message says that a light's mode, its known state (on, off or unknown) or its health
 (`ok`, `not_responding`, `stuck_on`) changed. It carries only the light's id and the ids of the printers
@@ -305,6 +314,18 @@ channels:
             printerIds:
               type: array
               items: { type: string, format: uuid }
+      scheduler:
+        payload:
+          type: object
+          required: [type, printerId, decision]
+          properties:
+            type: { const: scheduler }
+            printerId: { type: string, format: uuid }
+            decision:
+              description: An entry of `decisions` in `GET /api/scheduler/decisions`, or null.
+              oneOf:
+                - type: object
+                - type: 'null'
       meChanged:
         payload:
           type: object

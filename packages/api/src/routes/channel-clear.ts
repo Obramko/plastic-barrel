@@ -9,7 +9,7 @@ import { ErrorBody, PrinterView, RepeatResult } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 import { replaceSpoolFor, SpoolRefused } from './spools.ts';
 
-const ChatParams = Type.Object({
+export const ChatParams = Type.Object({
   channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
   address: Type.String({ minLength: 1, maxLength: 200 }),
 });
@@ -34,6 +34,32 @@ const ClearBody = Type.Object({
 });
 
 /**
+ * The user of a linked private chat, who must hold `permission`; otherwise the refusal is sent and
+ * the answer is null. A group is refused: it is not one person, and acting as whoever linked it
+ * would answer for someone who did not.
+ */
+export async function linkedChatUser(
+  deps: { channels: ChannelRepository; accounts: AccountRepository },
+  params: { channel: string; address: string },
+  reply: FastifyReply,
+  permission: string,
+): Promise<{ userId: string; username: string; permissions: string[] } | null> {
+  const link = (await deps.channels.listLinks(params.channel)).find(
+    (candidate) => candidate.address === params.address && candidate.chatKind === 'private',
+  );
+  const user = link === undefined ? null : await deps.accounts.getUser(link.userId);
+  if (user === null) {
+    await reply.code(404).send(fail('link_not_found', 'No private chat is linked at that address'));
+    return null;
+  }
+  if (!user.permissions.includes(permission)) {
+    await reply.code(403).send(fail('missing_permission', `The chat’s user lacks ${permission}`));
+    return null;
+  }
+  return { userId: user.id, username: user.username, permissions: user.permissions };
+}
+
+/**
  * What a linked chat's person does on a printer's plate or spool: clear a plate with an outcome,
  * and say a spool was replaced. Both act as the person the private chat is linked to, with their
  * permissions, so a bot answers a button press for the person who pressed it.
@@ -49,32 +75,11 @@ export function channelClearRoutes(
     settings: SettingsService;
   },
 ): void {
-  /**
-   * The user of a linked private chat, who must hold `permission` when one is named; otherwise the
-   * refusal is sent. A group is refused: it is not one person, and acting as whoever linked it
-   * would answer for someone who did not.
-   */
-  async function chatUser(
+  const chatUser = (
     params: { channel: string; address: string },
     reply: FastifyReply,
     permission: string,
-  ): Promise<{ userId: string; permissions: string[] } | null> {
-    const link = (await deps.channels.listLinks(params.channel)).find(
-      (candidate) => candidate.address === params.address && candidate.chatKind === 'private',
-    );
-    const user = link === undefined ? null : await deps.accounts.getUser(link.userId);
-    if (user === null) {
-      await reply
-        .code(404)
-        .send(fail('link_not_found', 'No private chat is linked at that address'));
-      return null;
-    }
-    if (!user.permissions.includes(permission)) {
-      await reply.code(403).send(fail('missing_permission', `The chat’s user lacks ${permission}`));
-      return null;
-    }
-    return { userId: user.id, permissions: user.permissions };
-  }
+  ) => linkedChatUser(deps, params, reply, permission);
 
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
 

@@ -443,6 +443,11 @@ export interface FarmHooks {
   serviceAction: AsyncParallelHook<
     [{ printerId: string; action: ServiceAction; by: string | null }]
   >;
+  /**
+   * A printer's macro `PB_START_CONFIRM` said on the console that someone there confirms the start
+   * that waits on it (M3 plan Task 7.6). Nobody is signed in at a printer.
+   */
+  startConfirmedAtPrinter: AsyncParallelHook<[{ printerId: string }]>;
   /** A print that nobody started from the manager was recognised and given a run (M2c). */
   externalPrintAdopted: AsyncParallelHook<[{ runId: string; printerId: string }]>;
   /**
@@ -532,6 +537,7 @@ export function createFarmHooks(): FarmHooks {
     stockChanged: new AsyncParallelHook(['change']),
     plateCleared: new AsyncParallelHook(['change']),
     serviceAction: new AsyncParallelHook(['change']),
+    startConfirmedAtPrinter: new AsyncParallelHook(['change']),
     externalPrintAdopted: new AsyncParallelHook(['change']),
     runChanged: new AsyncParallelHook(['change']),
     printAnnounced: new AsyncParallelHook(['announcement']),

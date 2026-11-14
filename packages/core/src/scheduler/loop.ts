@@ -6,6 +6,7 @@ import { explain } from './explain.ts';
 import { forecastDeadlines, nextAtRisk } from './forecast.ts';
 import type {
   Decision,
+  Option,
   PresenceChange,
   Reservation,
   ReservationStore,
@@ -171,6 +172,12 @@ const FORECAST_EVENTS: ReadonlySet<SchedulerEventKind> = new Set<SchedulerEventK
   'restart',
   'settings_changed',
 ]);
+
+/** Hears the decisions of every decision run and the mode it ran in. */
+export type DecidedListener = (
+  decisions: ReadonlyMap<string, Decision>,
+  mode: SchedulerMode,
+) => void;
 
 /** A waiting `poke` and its event. */
 interface Pending {
@@ -390,6 +397,11 @@ export class SchedulerLoop {
   #only = new Map<string, string>();
   /** Running dispatch jobs by printer, with the reservation each was given. */
   #jobs = new Map<string, { job: DispatchJob; plan: string }>();
+  /** The input the last run decided on; null before one and while off. */
+  #input: SchedulerInput | null = null;
+  /** Each printer's plates from the last run that no person narrowed (see `candidates`). */
+  #candidates = new Map<string, Option[]>();
+  #listeners = new Set<DecidedListener>();
 
   constructor(deps: SchedulerLoopDeps) {
     this.#deps = deps;
@@ -453,8 +465,48 @@ export class SchedulerLoop {
     return this.#decisions;
   }
 
-  /** Confirms the start a printer's reservation awaits and freezes its plate (H12). */
-  async confirmStart(printerId: string, by: HoldActor): Promise<void> {
+  /** The mode in force now, which the next decision run takes. */
+  mode(): SchedulerMode {
+    return this.#deps.mode();
+  }
+
+  /**
+   * The input the last decision run decided on, each printer reserved as it was when the run
+   * began; null before the first run and while the mode is `off`.
+   */
+  input(): SchedulerInput | null {
+    return this.#input;
+  }
+
+  /** The orders whose deadline forecast misses, as the last forecast found them (H16). */
+  atRisk(): ReadonlySet<string> {
+    return this.#atRisk;
+  }
+
+  /**
+   * The plates the engine weighed for a printer at its last start decision: the chosen one first,
+   * then those it passed over. A printer a person told to skip its next plate or gave a plate to
+   * keeps the list from before, so the person can still pick from all of them (M8). Empty for a
+   * printer that waits, measures or is not ready.
+   */
+  candidates(printerId: string): Option[] {
+    return this.#candidates.get(printerId) ?? [];
+  }
+
+  /**
+   * Calls `listener` after every decision run with its decisions and mode, also when the mode
+   * turned `off` and the decisions went. Answers a function that stops it.
+   */
+  onDecided(listener: DecidedListener): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  /**
+   * Confirms the start a printer's reservation awaits and freezes its plate (H12). `by` is null for
+   * a confirmation given at the printer, where nobody is signed in.
+   */
+  async confirmStart(printerId: string, by: HoldActor | null): Promise<void> {
     const reservation = (await this.#deps.reservations.list()).find(
       (candidate) => candidate.printerId === printerId,
     );
@@ -558,7 +610,10 @@ export class SchedulerLoop {
       }
     }
     if (mode === 'off') {
-      if (changed || first) await this.#stopDeciding();
+      if (changed || first) {
+        await this.#stopDeciding();
+        this.#announce(mode);
+      }
       return;
     }
 
@@ -635,11 +690,40 @@ export class SchedulerLoop {
       }
     }
     this.#decisions = new Map(decided.map((decision) => [decision.printerId, decision]));
+    this.#input = input;
+    this.#keepCandidates(decided);
     await this.#record(input, mode);
     if (mode === 'on') this.#startDueJobs(input, stored, now);
     if (now.getTime() - this.#prunedAt >= PRUNE_EVERY_MS) {
       this.#prunedAt = now.getTime();
       await this.#deps.log.prune(new Date(now.getTime() - this.#keepLogMs));
+    }
+    this.#announce(mode);
+  }
+
+  /** Remembers each printer's plates, except where a person narrowed them (see `candidates`). */
+  #keepCandidates(decided: Decision[]): void {
+    const next = new Map<string, Option[]>();
+    for (const decision of decided) {
+      const { printerId } = decision;
+      if (this.#cancelled.has(printerId) || this.#only.has(printerId)) {
+        const kept = this.#candidates.get(printerId);
+        if (kept !== undefined) next.set(printerId, kept);
+        continue;
+      }
+      if (decision.kind !== 'start') continue;
+      next.set(printerId, [decision.chosen, ...decision.passedOver.map((entry) => entry.option)]);
+    }
+    this.#candidates = next;
+  }
+
+  #announce(mode: SchedulerMode): void {
+    for (const listener of this.#listeners) {
+      try {
+        listener(this.#decisions, mode);
+      } catch (error) {
+        this.#deps.onError(error);
+      }
     }
   }
 
@@ -661,6 +745,8 @@ export class SchedulerLoop {
       await this.#deps.reservations.remove(reservation.printerId);
     }
     this.#decisions = new Map();
+    this.#input = null;
+    this.#candidates = new Map();
     this.#atRisk = new Set();
     this.#forecastAt = Number.NEGATIVE_INFINITY;
     const now = this.#deps.clock.now();

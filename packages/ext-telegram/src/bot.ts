@@ -7,6 +7,7 @@ import type { LinkCache } from './links.ts';
 import { languageOf, statusText, text } from './messages.ts';
 import { addPresenceCommands } from './presence-commands.ts';
 import { BUTTON_DATA } from './reminders.ts';
+import { addStartConfirmation } from './start-confirmation.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -25,6 +26,8 @@ export interface BotDeps {
    * leaves a note; without it a press edits the message it came from.
    */
   buttons?: ControlHost;
+  /** The web app's address, for links to a printer's page; none without it. */
+  webUrl?: string;
   onError?: (error: unknown) => void;
 }
 
@@ -58,7 +61,7 @@ function answerText(
  * data. Presses in chats that are not linked get an empty answer and change nothing.
  *
  * The buttons under "print finished" (Cleared, Cleared repeat, Rejects…) and under a runout
- * ("Spool replaced") are in `clear-buttons.ts`.
+ * ("Spool replaced") are in `clear-buttons.ts`; /confirm and its buttons in `start-confirmation.ts`.
  */
 export function createBot(deps: BotDeps): Bot {
   const bot = new Bot(
@@ -177,6 +180,14 @@ export function createBot(deps: BotDeps): Bot {
     buttons: deps.buttons,
     clock: deps.clock,
     onError: deps.onError,
+  });
+
+  addStartConfirmation(bot, {
+    client: deps.client,
+    links: deps.links,
+    ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
+    ...(deps.clock === undefined ? {} : { clock: deps.clock }),
+    ...(deps.onError === undefined ? {} : { onError: deps.onError }),
   });
 
   addPresenceCommands(bot, {

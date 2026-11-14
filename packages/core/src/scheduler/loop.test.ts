@@ -72,14 +72,18 @@ class MemoryReservations implements ReservationStore {
     this.rows.set(printerId, next);
     return next;
   }
-  async markConfirmed(printerId: string, at: Date, by: { userId: string; username: string }) {
+  async markConfirmed(
+    printerId: string,
+    at: Date,
+    by: { userId: string; username: string } | null,
+  ) {
     const row = this.rows.get(printerId);
     if (row === undefined) return null;
     const next = {
       ...row,
       confirmedAt: at,
-      confirmedById: by.userId,
-      confirmedBy: by.username,
+      confirmedById: by?.userId ?? null,
+      confirmedBy: by?.username ?? null,
       frozen: true,
     };
     this.rows.set(printerId, next);
@@ -172,6 +176,17 @@ function withState(printerId: string, state: SchedulerPrinter['state']) {
       printer.id === printerId ? { ...printer, state } : printer,
     ),
   });
+}
+
+/** A second plate of mouse bodies, so Luna has two candidates. */
+function withSecondBodyPlate(base: SchedulerInput): SchedulerInput {
+  return {
+    ...base,
+    plates: [
+      ...base.plates,
+      bodyPlate({ id: 'mouse-bodies-b', versionId: 'mouse-bodies-b-v1', name: 'Mouse bodies B' }),
+    ],
+  };
 }
 
 describe('SchedulerLoop', () => {
@@ -480,6 +495,93 @@ describe('SchedulerLoop', () => {
     await context.timers.advance(1000);
     await outcome;
     expect(context.loop.decisions().get('luna')?.kind).toBe('start');
+  });
+
+  it('confirmStart from the printer records no person', async () => {
+    const context = setup();
+    await context.loop.start();
+    await context.timers.advance(500);
+    const row = context.reservations.rows.get('luna') as Reservation;
+    context.reservations.rows.set('luna', { ...row, awaitsConfirmation: true });
+    const done = context.loop.confirmStart('luna', null);
+    await context.timers.advance(500);
+    await done;
+    expect(context.reservations.rows.get('luna')).toMatchObject({
+      confirmedById: null,
+      confirmedBy: null,
+      frozen: true,
+    });
+    expect(context.reservations.rows.get('luna')?.confirmedAt).not.toBeNull();
+  });
+
+  it('switchNext reserves another candidate of the printer, in shadow mode too', async () => {
+    const context = setup({ input: withSecondBodyPlate });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(context.reservations.rows.get('luna')?.plateId).toBe('mouse-bodies');
+    const switched = context.loop.switchNext('luna', 'mouse-bodies-b', PERSON);
+    await context.timers.advance(500);
+    await switched;
+    expect(context.reservations.rows.get('luna')?.plateId).toBe('mouse-bodies-b');
+    expect(context.log.of('luna').at(-1)).toMatchObject({
+      kind: 'start',
+      plateId: 'mouse-bodies-b',
+    });
+    expect(context.jobs.factory.start).not.toHaveBeenCalled();
+  });
+
+  it('candidates lists what the printer could print, also after a person narrowed it', async () => {
+    const context = setup({ input: withSecondBodyPlate });
+    await context.loop.start();
+    await context.timers.advance(500);
+    const plates = () =>
+      context.loop
+        .candidates('luna')
+        .map((option) => option.plateId)
+        .sort();
+    expect(plates()).toEqual(['mouse-bodies', 'mouse-bodies-b']);
+    const switched = context.loop.switchNext('luna', 'mouse-bodies-b', PERSON);
+    await context.timers.advance(500);
+    await switched;
+    expect(plates()).toEqual(['mouse-bodies', 'mouse-bodies-b']);
+    const cancelled = context.loop.cancelNext('luna', PERSON);
+    await context.timers.advance(500);
+    await cancelled;
+    expect(plates()).toEqual(['mouse-bodies', 'mouse-bodies-b']);
+    expect(context.loop.candidates('tiger')).toEqual([]);
+    expect(context.loop.candidates('nobody')).toEqual([]);
+  });
+
+  it('onDecided hears every decision run, with its mode, until it stops listening', async () => {
+    const context = setup();
+    const heard: Array<{ mode: SchedulerMode; printers: string[] }> = [];
+    const stop = context.loop.onDecided((decisions, mode) =>
+      heard.push({ mode, printers: [...decisions.keys()].sort() }),
+    );
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(heard).toEqual([{ mode: 'shadow', printers: ['luna', 'tiger'] }]);
+    expect(
+      context.loop
+        .input()
+        ?.printers.map((printer) => printer.id)
+        .sort(),
+    ).toEqual(['luna', 'tiger']);
+    context.state.mode = 'off';
+    await pokeAndRun(context, { kind: 'settings_changed' });
+    expect(heard.at(-1)).toEqual({ mode: 'off', printers: [] });
+    expect(context.loop.input()).toBeNull();
+    stop();
+    context.state.mode = 'shadow';
+    await pokeAndRun(context, { kind: 'settings_changed' });
+    expect(heard).toHaveLength(2);
+  });
+
+  it('mode reads the mode in force now', async () => {
+    const context = setup();
+    expect(context.loop.mode()).toBe('shadow');
+    context.state.mode = 'off';
+    expect(context.loop.mode()).toBe('off');
   });
 
   it('a failed run reports the error and the loop carries on', async () => {

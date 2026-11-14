@@ -18,6 +18,7 @@ const DESCRIPTIONS: Record<Language, Record<string, string>> = {
     free: 'I have time for plates that take attention: /free 14:00',
     busy: 'I have no time for plates that take attention',
     skip: 'I skip part of a day: /skip tomorrow morning',
+    confirm: 'Starts that wait for a confirmation: /confirm or /confirm Mittens',
     link: 'Link this chat: /link CODE',
     unlink: 'Stop the messages in this chat',
     help: 'What this bot does',
@@ -32,6 +33,7 @@ const DESCRIPTIONS: Record<Language, Record<string, string>> = {
     free: 'У мене є час на плити з морокою: /free 14:00',
     busy: 'У мене немає часу на плити з морокою',
     skip: 'Мене не буде частину дня: /skip tomorrow morning',
+    confirm: 'Старти, що чекають підтвердження: /confirm або /confirm Mittens',
     link: 'Прив’язати цей чат: /link КОД',
     unlink: 'Більше не надсилати сюди повідомлень',
     help: 'Що вміє цей бот',
@@ -50,11 +52,12 @@ const COMMANDS = {
     'skip',
     'free',
     'busy',
+    'confirm',
     'link',
     'unlink',
     'help',
   ],
-  group: ['status', 'link', 'unlink', 'help'],
+  group: ['status', 'confirm', 'link', 'unlink', 'help'],
 } as const;
 
 /** The commands a chat of this kind can use, described in the language. */

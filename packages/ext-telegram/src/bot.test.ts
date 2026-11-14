@@ -217,6 +217,7 @@ describe('bot commands', () => {
     );
     expect(menu?.commands.map((entry) => entry.command)).toEqual([
       'status',
+      'confirm',
       'link',
       'unlink',
       'help',

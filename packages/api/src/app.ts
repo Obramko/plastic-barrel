@@ -128,6 +128,7 @@ import { queueRoutes } from './routes/queues.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
+import { decisionsAfterClear, schedulerRoutes } from './routes/scheduler.ts';
 import { schedulerDecisionLogRoutes } from './routes/scheduler-decision-log.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { serviceFileRoutes } from './routes/service-files.ts';
@@ -733,7 +734,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   servicePaths = (printerId) => serviceFiles.paths(printerId);
   ownFile = (printerId, path) => serviceFiles.ownFile(printerId, path);
   deps.onServiceFiles?.(serviceFiles);
-  printerRoutes(app, { ...deps, blocks, clearing });
+  // The scheduler's loop starts after the routes that read it; a plate clear answers with its decision.
+  let schedulerLoop: SchedulerLoop | null = null;
+  printerRoutes(app, {
+    ...deps,
+    blocks,
+    clearing,
+    afterClear: (cleared) =>
+      schedulerLoop === null
+        ? Promise.resolve([])
+        : decisionsAfterClear(schedulerLoop, deps, cleared),
+  });
   channelClearRoutes(app, { ...deps, clearing, settings });
   printStartRoutes(app, {
     ...deps,
@@ -785,9 +796,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     decisionLog: deps.decisionLog,
     blocks,
     onError: (error) => app.log.error({ err: error }, 'A scheduler decision run failed'),
+    onRefused: (printerId, reason) =>
+      app.log.info({ printerId, reason }, 'A printer confirmed a start; nothing waited there'),
   });
   app.addHook('onClose', scheduler.close);
   await scheduler.loop.start();
+  schedulerLoop = scheduler.loop;
+  schedulerRoutes(app, { ...deps, loop: scheduler.loop });
   deps.onSchedulerLoop?.(scheduler.loop);
   await registerEvents(app, {
     ...deps,
@@ -796,6 +811,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     notificationChanges,
     accountChanges,
     blocks,
+    schedulerLoop: scheduler.loop,
   });
   if (deps.webDist != null) await registerWebApp(app, deps.webDist);
   return app;

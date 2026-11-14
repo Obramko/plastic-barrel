@@ -1869,6 +1869,18 @@ is the lock this job takes (M2b plan R9). Left to this task: `DispatchJob` itsel
 
 ### Task 7.5: Decisions in the API and the event stream
 
+*Built 14 November 2026.* `GET /api/scheduler/decisions` answers each ready printer's decision of
+the loop's last run as structured fields (chosen plate, passed over with reason and saving, wait
+reason, confirmation reasons, unlinked filament profiles, loaded spool) plus the engine's English
+lines; translated text stays with the clients. The loop gained `mode()`, `input()`, `atRisk()`,
+`candidates()` (kept from before a person skipped or switched, until the next clear) and
+`onDecided()`. Skip and switch need `printers.operate` and answer 409 `scheduler_off` while off;
+confirmation answers 409 `nothing_to_confirm`. `GET /api/orders/{id}/why` lists the printers whose
+chosen plate serves the order and those that passed one over. `plate-cleared` answers `decisions`,
+and pokes the loop only for plates that waited. No `rounds` message: visits replaced rounds and
+`visits` already exists. The stream message `scheduler` goes out when a printer's decision changes
+by the decision log's rule or its confirmation changes.
+
 **Files:** Create `packages/api/src/routes/scheduler.ts`, tests; modify `events.ts` (messages `scheduler` per printer, `rounds`), `routes/printers.ts` (`plate-cleared` answers with the decision after `poke`, H22; `POST /api/printers/:id/next-plate/cancel`, `PUT /api/printers/:id/next-plate`, both through the loop, M8), `docs/api/events.md`.
 
 **Interfaces:** `GET /api/scheduler/decisions` (`printers.view`), `GET /api/printers/:id/candidates`, `POST /api/printers/:id/start-confirmation` (`printers.operate`), `GET /api/orders/{id}/why` (spec 11.3; next to M2a's `GET /api/orders/{id}`).
@@ -1878,6 +1890,13 @@ is the lock this job takes (M2b plan R9). Left to this task: `DispatchJob` itsel
 - [ ] Steps: failing route tests (`plate cleared answers with the decision`, `cancel makes the printer wait`, `switch reserves the chosen candidate`); implement; `pnpm api:generate`; commit `feat(api): scheduler decisions, candidates and start confirmation`.
 
 ### Task 7.6: Start confirmation from the printer and the bot
+
+*Built 14 November 2026.* The macro `PB_START_CONFIRM` writes `action:plastic_barrel_start_confirm`,
+in the form of the service macros (M2c R10), and the farm raises `startConfirmedAtPrinter`; the
+confirmation has no person (`confirmedBy` null). There is no round message any more, so the buttons
+sit on the answer to `/confirm`, which also works in groups and acts for the person who pressed. A
+message that a start began to wait is left for the mode `on`: in `shadow` the scheduler notifies
+nobody.
 
 **Files:** Modify `adapter.ts` (console action `action:plastic_barrel:start_confirmed`, spec 4.10.6) → loop; `ext-telegram` command `/confirm <printer>` and a "Confirm start" button on the round message for printers awaiting one; docs: the macro `PB_START_CONFIRM` with `action_respond_info`. Both confirm a start
 whatever its reasons (M2b 11.1, item 3). For `filament_unmapped` the bot's message names the loaded

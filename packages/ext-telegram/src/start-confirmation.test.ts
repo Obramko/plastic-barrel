@@ -1,0 +1,263 @@
+import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
+import type { Bot } from 'grammy';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createBot } from './bot.ts';
+import { FakeTelegram } from './fake-telegram.ts';
+import { LinkCache } from './links.ts';
+import { confirmButtonData } from './start-confirmation.ts';
+
+const MITTENS = '11111111-1111-4111-8111-111111111111';
+const LUNA = '22222222-2222-4222-8222-222222222222';
+const WEB = 'https://farm.example.cat';
+
+/** Private chats are their people's Telegram ids, so a press in the group names its sender. */
+const WHISKERS = 901;
+const SOCKS = 902;
+const NALA = 903;
+const GROUP = -905;
+
+const ALL = ['printers.view', 'printers.operate', 'filaments.map'];
+const LINKS = [
+  { address: String(WHISKERS), username: 'whiskers', permissions: ALL, chatKind: 'private' },
+  {
+    address: String(SOCKS),
+    username: 'socks',
+    permissions: ['printers.view', 'printers.operate'],
+    chatKind: 'private',
+  },
+  { address: String(NALA), username: 'nala', permissions: ['printers.view'], chatKind: 'private' },
+  { address: String(GROUP), username: 'whiskers', permissions: ALL, chatKind: 'group' },
+].map((link) => ({
+  ...link,
+  userId: `user-${link.username}`,
+  locale: 'uk',
+  language: 'uk',
+  timeZone: 'UTC',
+  groupS: 0,
+  closedMessages: 'leave',
+}));
+
+function start(printerId: string, plate: string, reasons: string[], extra: object = {}) {
+  return {
+    printerId,
+    mode: 'shadow',
+    kind: 'start',
+    wait: null,
+    measure: null,
+    explanation: [],
+    start: {
+      plate: { plateId: `${plate}-id`, plateName: plate, heatAt: '2026-11-14T08:10:00.000Z' },
+      awaitsConfirmation: true,
+      confirmationReasons: reasons,
+      confirmation: null,
+      unmappedSlots: [],
+      loadedSpool: null,
+      ...extra,
+    },
+  };
+}
+
+/** The farm as the bot reads it, and what the bot asked of it. */
+const farm = {
+  decisions: [] as object[],
+  confirmations: [] as Array<{ address: string; printerId: string; save: boolean }>,
+  refuse: null as { status: number; code: string } | null,
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+/** A plastic-barrel API with just what the confirmation reads and does. */
+async function fakeApi(input: Request | string | URL, init?: RequestInit): Promise<Response> {
+  const request = input instanceof Request ? input : new Request(input, init);
+  const { pathname } = new URL(request.url);
+  if (pathname === '/api/channel-links') return json(LINKS);
+  if (pathname === '/api/settings') return json({ farm: { notificationGroupS: 0 } });
+  if (pathname === '/api/printers') {
+    return json([
+      { id: MITTENS, name: 'Mittens' },
+      { id: LUNA, name: 'Luna' },
+    ]);
+  }
+  if (pathname === '/api/scheduler/decisions') {
+    return json({ mode: 'shadow', decisions: farm.decisions });
+  }
+  const confirm =
+    /^\/api\/channel-links\/telegram\/([^/]+)\/printers\/([^/]+)\/start-confirmation$/;
+  const match = confirm.exec(pathname);
+  if (match !== null && request.method === 'POST') {
+    const body = (await request.json()) as { saveCompatibility?: boolean };
+    if (farm.refuse !== null) {
+      return json({ error: 'refused', code: farm.refuse.code }, farm.refuse.status);
+    }
+    farm.confirmations.push({
+      address: match[1] as string,
+      printerId: match[2] as string,
+      save: body.saveCompatibility === true,
+    });
+    return json({ decision: null, linked: [] });
+  }
+  return json({ error: 'Not found', code: 'not_found' }, 404);
+}
+
+let telegram: FakeTelegram;
+let bot: Bot;
+
+const sentTo = (chatId: number) => telegram.sent.filter((message) => message.chatId === chatId);
+
+async function waitFor(check: () => boolean, what: string): Promise<void> {
+  for (let i = 0; i < 300; i++) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
+/** Sends a command and answers the bot's reply to it. */
+async function say(chatId: number, text: string, chatType: 'private' | 'group' = 'private') {
+  const before = sentTo(chatId).length;
+  telegram.say(chatId, text, 'uk', chatType);
+  await waitFor(() => sentTo(chatId).length > before, `a reply to ${text}`);
+  return sentTo(chatId).at(-1) as (typeof telegram.sent)[number];
+}
+
+/** Presses a button under the last message of a chat and answers the bot's answer. */
+async function press(
+  chatId: number,
+  data: string,
+  options: { chatType?: 'private' | 'group'; fromId?: number } = {},
+): Promise<string | null> {
+  const message = sentTo(chatId).at(-1);
+  const id = telegram.press(chatId, message?.messageId ?? 1, data, { ...options, text: 'x' });
+  await waitFor(() => telegram.handled(id), `the bot to handle ${data}`);
+  return telegram.answers.find((answer) => answer.id === id)?.text ?? null;
+}
+
+const labels = (message: { rows: Array<Array<{ text: string }>> }) =>
+  message.rows.flat().map((button) => button.text);
+
+beforeAll(async () => {
+  telegram = await FakeTelegram.start();
+  const client = createPlasticBarrelClient('http://farm.test', { fetch: fakeApi });
+  bot = createBot({
+    token: '123:test',
+    apiRoot: telegram.apiRoot,
+    client,
+    links: new LinkCache(client, 0),
+    webUrl: WEB,
+    clock: { now: () => new Date('2026-11-14T07:00:00Z') },
+  });
+  void bot.start();
+});
+
+afterAll(async () => {
+  await bot?.stop();
+  await telegram?.stop();
+});
+
+beforeEach(() => {
+  farm.decisions = [
+    start(MITTENS, 'Wand handles x4', ['filament_unmapped'], {
+      unmappedSlots: [{ slot: 0, filamentProfileId: 'pla', filamentProfileName: 'Cat PLA Black' }],
+      loadedSpool: { spoolId: '7', filamentId: '11', material: 'PLA', colour: '222222' },
+    }),
+    start(LUNA, 'Laser mice x8', ['block', 'pause_change']),
+  ];
+  farm.confirmations = [];
+  farm.refuse = null;
+});
+
+describe('start confirmation in the bot', () => {
+  it('lists the starts that wait, why, and a link to each printer’s page', async () => {
+    const message = await say(WHISKERS, '/confirm');
+    expect(message.text).toContain('Чекають підтвердження старту');
+    expect(message.text).toContain('Mittens: Wand handles x4, нагрів о 08:10');
+    expect(message.text).toContain(
+      'профіль філаменту «Cat PLA Black» ще не пов’язаний із жодним філаментом; на принтері PLA #222222, котушка 7',
+    );
+    expect(message.text).toContain(`${WEB}/printers/${MITTENS}`);
+    expect(message.text).toContain('Luna: Laser mice x8');
+    expect(message.text).toContain('після блокування друку');
+    expect(message.text).toContain('плита міняє філамент на паузі, хтось має бути поруч');
+    expect(message.text).toContain('тіньовому режимі');
+    expect(labels(message)).toEqual([
+      'Luna: Підтвердити старт',
+      'Mittens: Лише цього разу',
+      'Mittens: Зберегти сумісність',
+    ]);
+  });
+
+  it('shows only the buttons the chat user may press', async () => {
+    expect(labels(await say(SOCKS, '/confirm'))).toEqual([
+      'Luna: Підтвердити старт',
+      'Mittens: Лише цього разу',
+    ]);
+    const viewer = await say(NALA, '/confirm');
+    expect(viewer.text).toContain('Mittens');
+    expect(labels(viewer)).toEqual([]);
+  });
+
+  it('the button confirms with the chat user’s permissions and takes that printer’s buttons off', async () => {
+    await say(SOCKS, '/confirm');
+    expect(await press(SOCKS, confirmButtonData(MITTENS, false))).toBe('Старт підтверджено.');
+    expect(farm.confirmations).toEqual([
+      { address: String(SOCKS), printerId: MITTENS, save: false },
+    ]);
+    const edit = telegram.edits.filter((entry) => entry.chatId === SOCKS).at(-1);
+    expect(edit?.rows.flat().map((button) => button.text)).toEqual(['Luna: Підтвердити старт']);
+  });
+
+  it('saves the compatibility only for a user with filaments.map', async () => {
+    await say(SOCKS, '/confirm');
+    expect(await press(SOCKS, confirmButtonData(MITTENS, true))).toBe(
+      'Ваш акаунт не має права пов’язувати філаменти.',
+    );
+    expect(farm.confirmations).toEqual([]);
+    await say(WHISKERS, '/confirm');
+    expect(await press(WHISKERS, confirmButtonData(MITTENS, true))).toBe(
+      'Старт підтверджено, сумісність збережено.',
+    );
+    expect(farm.confirmations).toEqual([
+      { address: String(WHISKERS), printerId: MITTENS, save: true },
+    ]);
+  });
+
+  it('a viewer’s press confirms nothing', async () => {
+    await say(NALA, '/confirm');
+    expect(await press(NALA, confirmButtonData(LUNA, false))).toBe(
+      'Ваш акаунт не має права підтверджувати старт.',
+    );
+    expect(farm.confirmations).toEqual([]);
+  });
+
+  it('a press in a group acts for the person who pressed', async () => {
+    await say(GROUP, '/confirm', 'group');
+    expect(
+      await press(GROUP, confirmButtonData(LUNA, false), { chatType: 'group', fromId: SOCKS }),
+    ).toBe('Старт підтверджено.');
+    expect(farm.confirmations).toEqual([{ address: String(SOCKS), printerId: LUNA, save: false }]);
+  });
+
+  it('/confirm with a printer’s name confirms it for this print only', async () => {
+    expect((await say(WHISKERS, '/confirm mittens')).text).toBe('Mittens: старт підтверджено.');
+    expect(farm.confirmations).toEqual([
+      { address: String(WHISKERS), printerId: MITTENS, save: false },
+    ]);
+    expect((await say(WHISKERS, '/confirm Tiger')).text).toBe(
+      'Принтера «Tiger» немає. Принтери: Luna, Mittens.',
+    );
+  });
+
+  it('says so when nothing waits, or the start was confirmed meanwhile', async () => {
+    farm.refuse = { status: 409, code: 'nothing_to_confirm' };
+    expect((await say(WHISKERS, '/confirm Luna')).text).toBe(
+      'Luna: ніщо не чекає підтвердження старту.',
+    );
+    farm.decisions = [];
+    expect((await say(WHISKERS, '/confirm')).text).toBe('Жоден старт не чекає підтвердження.');
+  });
+});

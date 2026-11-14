@@ -38,6 +38,10 @@ export const ERROR_CODES = [
   'printer_unreachable',
   'plate_in_use',
   'stale_clear',
+  // The scheduler
+  'nothing_to_confirm',
+  'scheduler_off',
+  'plate_not_possible',
   'reject_above_yield',
   'reject_below_skipped',
   'repeat_needs_check',

@@ -8308,6 +8308,10 @@ msgstr "До того часу там нічого нового не старт�
 msgid "Nothing on {printerName} changes. Each file then opens “Link the file” in turn."
 msgstr "На {printerName} нічого не змінюється. Потім кожен файл по черзі відкриває «Привʼязати файл»."
 
+#: src/app/api.ts
+msgid "Nothing on this printer waits for a start confirmation."
+msgstr "На цьому принтері ніщо не чекає підтвердження старту."
+
 #: src/features/farm/NextVisit.tsx
 msgid "Nothing to collect"
 msgstr "Нема чого забирати"
@@ -12988,6 +12992,10 @@ msgstr "Планувальник нічого не вирішує. Кожен д
 msgid "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
 msgstr "Планувальник вирішує на живих даних ферми й записує, що запустив би сам, але не гріє стіл, не запускає друк і не надсилає повідомлень. Його вибір можна порівняти з друками, які запускають люди."
 
+#: src/app/api.ts
+msgid "The scheduler is off, so it plans no next plate."
+msgstr "Планувальник вимкнений, тож наступної плити він не планує."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "Планувальник її не читає."
@@ -13724,6 +13732,10 @@ msgstr "Температура столу для цього друку, якщо
 #: src/app/api.ts
 msgid "This print's outcome is set. Change its rejects instead."
 msgstr "Результат цього друку вже записано. Змініть його брак."
+
+#: src/app/api.ts
+msgid "This printer cannot take that plate now."
+msgstr "Цей принтер зараз не може взяти цю плиту."
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."

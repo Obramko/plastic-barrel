@@ -105,9 +105,24 @@ export function macroText(action: ServiceAction): string {
   ].join('\n');
 }
 
+/**
+ * The text of the macro that confirms the start the scheduler waits for on the printer (M3 plan
+ * Task 7.6). It is no service action: no file stands for it, and it acts on nothing but the
+ * reserved start. Whatever the start waits for, it confirms it for this print only.
+ */
+export function startConfirmMacroText(): string {
+  return [
+    '[gcode_macro PB_START_CONFIRM]',
+    'description: Tell the plastic-barrel manager: start the plate that waits for a confirmation',
+    'gcode:',
+    '  {action_respond_info("action:plastic_barrel_start_confirm")}',
+    '',
+  ].join('\n');
+}
+
 /** The text of all the macros, for a person to copy into the printer's configuration. */
 export function macrosText(): string {
-  return SERVICE_ACTIONS.map(macroText).join('\n');
+  return [...SERVICE_ACTIONS.map(macroText), startConfirmMacroText()].join('\n');
 }
 
 const CONSOLE_ACTION = /^(?:\/\/\s*)?action:plastic_barrel_([a-z_]+)\s*$/;
@@ -119,6 +134,11 @@ const CONSOLE_ACTION = /^(?:\/\/\s*)?action:plastic_barrel_([a-z_]+)\s*$/;
 export function actionFromConsole(line: string): ServiceAction | null {
   const name = CONSOLE_ACTION.exec(line.trim())?.[1];
   return SERVICE_ACTIONS.find((action) => action === name) ?? null;
+}
+
+/** Whether a console line is the one `PB_START_CONFIRM` writes, with or without Klipper's `//`. */
+export function confirmsStart(line: string): boolean {
+  return CONSOLE_ACTION.exec(line.trim())?.[1] === 'start_confirm';
 }
 
 /** One item of a thumbnail list: width, height and format, such as `32x32/PNG`. */

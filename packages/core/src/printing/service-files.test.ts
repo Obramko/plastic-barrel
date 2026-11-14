@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { markerLine } from './gcode-mark.ts';
 import {
   actionFromConsole,
+  confirmsStart,
   formatThumbnailList,
   macroName,
   macrosText,
@@ -11,6 +12,7 @@ import {
   serviceFileCommands,
   serviceFileName,
   serviceThumbnailLabel,
+  startConfirmMacroText,
 } from './service-files.ts';
 
 describe('formatThumbnailList', () => {
@@ -118,7 +120,31 @@ describe('service macros', () => {
     );
     expect(macroText('repair')).toContain('[gcode_macro PB_REPAIR]');
     expect(macroText('repair')).toContain('{action_respond_info("action:plastic_barrel_repair")}');
-    expect(macrosText().match(/\[gcode_macro /g)).toHaveLength(6);
+    expect(macrosText().match(/\[gcode_macro /g)).toHaveLength(7);
+    expect(macrosText()).toContain(startConfirmMacroText());
+  });
+});
+
+describe('the start confirmation macro', () => {
+  it('only writes its console line', () => {
+    expect(startConfirmMacroText()).toBe(
+      [
+        '[gcode_macro PB_START_CONFIRM]',
+        'description: Tell the plastic-barrel manager: start the plate that waits for a confirmation',
+        'gcode:',
+        '  {action_respond_info("action:plastic_barrel_start_confirm")}',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('is read from the console, and no service action is', () => {
+    expect(confirmsStart('// action:plastic_barrel_start_confirm')).toBe(true);
+    expect(confirmsStart('action:plastic_barrel_start_confirm ')).toBe(true);
+    expect(confirmsStart('// action:plastic_barrel_start_confirmed')).toBe(false);
+    expect(confirmsStart('// action:plastic_barrel_cleared')).toBe(false);
+    expect(confirmsStart('PB_START_CONFIRM')).toBe(false);
+    expect(actionFromConsole('// action:plastic_barrel_start_confirm')).toBeNull();
   });
 });
 
