@@ -2015,12 +2015,12 @@ msgstr "Accepted colours"
 msgid "Accepted filaments"
 msgstr "Accepted filaments"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/access/AccessView.tsx
 msgid "Access"
 msgstr "Access"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/account/AccountView.tsx
 msgid "Account"
 msgstr "Account"
@@ -3027,7 +3027,7 @@ msgstr "Capacity: {capacity} start-cost units"
 msgid "Cards"
 msgstr "Cards"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 msgid "Catalog"
 msgstr "Catalog"
 
@@ -4881,7 +4881,7 @@ msgctxt "bed measurement run"
 msgid "Failed"
 msgstr "Failed"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
 #: src/features/notifications/kinds.tsx
@@ -4896,7 +4896,7 @@ msgstr "Farm menu"
 msgid "farm settings"
 msgstr "farm settings"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Farm settings"
 msgstr "Farm settings"
@@ -5013,7 +5013,7 @@ msgstr "Filament type"
 msgid "Filament type: {0}"
 msgstr "Filament type: {0}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/pages/FilamentsPage.tsx
@@ -7489,7 +7489,7 @@ msgstr "Needs a check: the server restarted"
 msgid "Needs a check: the server stopped unexpectedly"
 msgstr "Needs a check: the server stopped unexpectedly"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/pages/NeedsDetailsPage.tsx
 msgid "Needs details"
@@ -8335,7 +8335,7 @@ msgstr "Notification list"
 msgid "Notification settings"
 msgstr "Notification settings"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -8912,7 +8912,7 @@ msgstr "Order of the “Needs you” groups"
 msgid "Order of the queues"
 msgstr "Order of the queues"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
@@ -9059,7 +9059,7 @@ msgstr "part: {text}"
 msgid "parts"
 msgstr "parts"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
@@ -9397,7 +9397,7 @@ msgstr "Plate, part, product or file"
 msgid "Plate: {name} ×{count}"
 msgstr "Plate: {name} ×{count}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
 #: src/pages/CatalogPages.tsx
@@ -9542,7 +9542,7 @@ msgstr "Print block lifted"
 msgid "Print block set"
 msgstr "Print block set"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/pages/PrintBlocksPage.tsx
@@ -9690,7 +9690,7 @@ msgstr "Printer model"
 msgid "Printer model: {0}"
 msgstr "Printer model: {0}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/models/PrinterModelsView.tsx
 msgid "Printer models"
 msgstr "Printer models"
@@ -9740,7 +9740,7 @@ msgstr "Printers"
 msgid "Printers allowed to stand idle"
 msgstr "Printers allowed to stand idle"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 msgid "Printers and places"
 msgstr "Printers and places"
 
@@ -9963,7 +9963,7 @@ msgstr "Production"
 msgid "products"
 msgstr "products"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
@@ -10022,7 +10022,7 @@ msgstr "Queue"
 msgid "Queue {queue}"
 msgstr "Queue {queue}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/queues/QueueServing.tsx
@@ -10731,7 +10731,7 @@ msgstr "Scan the QR code with your phone or open the link, then press Start in T
 msgid "Schedule"
 msgstr "Schedule"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Scheduler"
 msgstr "Scheduler"
@@ -10740,7 +10740,7 @@ msgstr "Scheduler"
 msgid "Scheduler settings"
 msgstr "Scheduler settings"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Schedules"
 msgstr "Schedules"
@@ -11582,7 +11582,7 @@ msgstr "Step by step (default)"
 msgid "Still missing: {0}. They will not be printed for it."
 msgstr "Still missing: {0}. They will not be printed for it."
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/StockHistory.tsx
 #: src/features/production/StockView.tsx
 #: src/features/settings/FeaturesForm.tsx

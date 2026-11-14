@@ -5,12 +5,13 @@
 
 const SHELL = 'pb-shell-v1';
 /**
- * Files kept at install, with the assets the page names; every other asset (a page loaded on
- * demand) is kept when the app first loads it.
+ * Files kept at install, with the assets the page names. Every other asset (a page loaded on
+ * demand) is kept when the app loads it through this worker, or when the app tells the worker it
+ * loaded it before the worker took control.
  */
 const SHELL_FILES = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
 /** Hashed assets kept at most; the oldest go first, so old builds do not pile up. */
-const ASSET_LIMIT = 100;
+const ASSET_LIMIT = 200;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(keepShell().then(() => self.skipWaiting()));
@@ -40,6 +41,35 @@ async function keepShell() {
 function assetsIn(text, pattern) {
   const paths = [...text.matchAll(pattern)].map((match) => match[1]);
   return [...new Set(paths.filter((path) => path.startsWith('/assets/')))];
+}
+
+/**
+ * The page names the assets it loaded, such as the farm page's chunks, which on a first visit load
+ * before this worker is active. Each is kept like an asset fetched through the worker, so the app
+ * opens offline after that one visit.
+ */
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (data?.type !== 'keep' || !Array.isArray(data.paths)) return;
+  event.waitUntil(keepAssets(data.paths));
+});
+
+/** Keeps the app's own hashed assets among `paths`, one at a time; one that fails is skipped. */
+async function keepAssets(paths) {
+  const cache = await caches.open(SHELL);
+  for (const path of paths.filter(isAssetPath)) {
+    if ((await cache.match(path)) !== undefined) continue;
+    try {
+      await cache.add(path);
+    } catch {
+      // Gone or offline: the next visit loads it again.
+    }
+  }
+  await prune(cache);
+}
+
+function isAssetPath(path) {
+  return typeof path === 'string' && path.startsWith('/assets/') && !path.includes('..');
 }
 
 self.addEventListener('activate', (event) => {

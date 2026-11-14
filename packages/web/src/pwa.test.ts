@@ -115,6 +115,12 @@ class Worker {
               if (response !== undefined) entries.set(key(path), response);
             });
           },
+          // Like the browser's: keeps nothing and fails when the answer is not OK.
+          add: async (path: string) => {
+            const response = await network(path);
+            if (!response.ok) throw new TypeError('Request failed');
+            entries.set(key(path), response);
+          },
           keys: async () =>
             [...entries.keys()].map((path) => ({ url: `https://farm.cats${path}` })),
           delete: async (request: string | FakeRequest) => entries.delete(key(request)),
@@ -148,6 +154,18 @@ class Worker {
     let installed: Promise<unknown> = Promise.resolve();
     this.listeners.get('install')?.({ waitUntil: (work: Promise<unknown>) => (installed = work) });
     await installed;
+  }
+
+  /** A message from the page, such as the assets it loaded; resolves when the worker is done. */
+  async message(data: unknown): Promise<void> {
+    let work: Promise<unknown> = Promise.resolve();
+    this.listeners.get('message')?.({
+      data,
+      waitUntil: (promise: Promise<unknown>) => {
+        work = promise;
+      },
+    });
+    await work;
   }
 
   /** What the worker answers, or null when it leaves the request to the browser. */
@@ -280,10 +298,57 @@ describe('the service worker', () => {
     );
   });
 
+  it('keeps the assets the page says it loaded, so the app opens offline after one visit', async () => {
+    await worker.message({
+      type: 'keep',
+      paths: ['/assets/FarmPage-mittens.js', '/assets/uk-socks.js'],
+    });
+    worker.online = false;
+    for (const path of ['/assets/FarmPage-mittens.js', '/assets/uk-socks.js']) {
+      expect(await worker.fetch(`https://farm.cats${path}`), path).toBe(`fresh ${path}`);
+    }
+  });
+
+  it("keeps only the app's own hashed assets", async () => {
+    const fetched = worker.fetched.length;
+    const cached = worker.cached();
+    await worker.message({
+      type: 'keep',
+      paths: [
+        '/api/printers',
+        '/sw.js',
+        '/assets/../manifest.webmanifest',
+        'https://cat-toys.example/assets/x.js',
+        42,
+      ],
+    });
+    await worker.message({ type: 'feed', paths: ['/assets/FarmPage-mittens.js'] });
+    await worker.message({ type: 'keep', paths: '/assets/FarmPage-mittens.js' });
+    expect(worker.fetched.length).toBe(fetched);
+    expect(worker.cached()).toEqual(cached);
+  });
+
+  it('skips an asset that cannot be fetched and keeps the rest', async () => {
+    worker.answers.set('/assets/gone-tiger.js', () => new Response('Gone', { status: 404 }));
+    await worker.message({
+      type: 'keep',
+      paths: ['/assets/gone-tiger.js', '/assets/PrinterPage-luna.js'],
+    });
+    expect(worker.cached()).toContain('/assets/PrinterPage-luna.js');
+    expect(worker.cached()).not.toContain('/assets/gone-tiger.js');
+  });
+
+  it('does not fetch again an asset it already keeps', async () => {
+    await worker.fetch('https://farm.cats/assets/FarmPage-mittens.js');
+    const fetched = worker.fetched.length;
+    await worker.message({ type: 'keep', paths: ['/assets/FarmPage-mittens.js'] });
+    expect(worker.fetched.length).toBe(fetched);
+  });
+
   it('keeps a bounded number of assets', async () => {
-    for (let i = 0; i < 150; i++) await worker.fetch(`https://farm.cats/assets/chunk-${i}.js`);
+    for (let i = 0; i < 250; i++) await worker.fetch(`https://farm.cats/assets/chunk-${i}.js`);
     const assets = worker.cached().filter((path) => path.startsWith('/assets/'));
-    expect(assets.length).toBeLessThanOrEqual(100);
-    expect(assets).toContain('/assets/chunk-149.js');
+    expect(assets).toHaveLength(200);
+    expect(assets).toContain('/assets/chunk-249.js');
   });
 });

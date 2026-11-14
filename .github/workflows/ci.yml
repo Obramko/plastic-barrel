@@ -51,3 +51,5 @@ jobs:
         run: pnpm docs:schema --check
       - name: API contract is up to date
         run: pnpm api:generate --check
+      - name: Pages stay within their JavaScript budgets
+        run: pnpm size:web

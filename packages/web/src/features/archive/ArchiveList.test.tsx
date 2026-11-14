@@ -59,6 +59,10 @@ describe('the archive', () => {
   it('shows an Archive (N) link on the farm page that leads to the archive', async () => {
     renderAt(serveArchive(viewer, { archive: [archivedPrinter(), biscuit, pumpkin] }), '/');
     const user = userEvent.setup();
+    // The shell and the farm page load on demand; the first test of the file also compiles them.
+    expect(
+      await screen.findByText('1 printer, 1 online', {}, { timeout: 10_000 }),
+    ).toBeInTheDocument();
     const link = await screen.findByRole('link', { name: 'Archive (3)' });
     await user.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Archive' })).toBeInTheDocument();

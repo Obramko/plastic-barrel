@@ -3,8 +3,8 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import type { Me } from './api.ts';
+import { hasProduction, type NavFold, type NavItem, useNavItems } from './navItems.tsx';
 import { PageHeader } from './PageHeader.tsx';
-import { hasProduction, type NavFold, type NavItem, useNavItems } from './Shell.tsx';
 import { useMe } from './session.ts';
 
 export function MoreView() {

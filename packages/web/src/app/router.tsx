@@ -13,14 +13,14 @@ import { filamentsSearch } from '../features/production/filamentSections.ts';
 import { platesSearch } from '../features/production/platesSearch.ts';
 import { farmSettingsSearch } from '../features/settings/settingsTabs.ts';
 import { walkScreenSearch } from '../features/walk/walkSearch.ts';
-import { FarmPage } from '../pages/FarmPage.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
-import { PrinterPage } from '../pages/PrinterPage.tsx';
 import { Root } from './Root.tsx';
 import { RouteError, RoutePending } from './RouteStatus.tsx';
 
-// The farm and printer pages come with the app; the rest load when first opened, so a phone shows
-// the farm sooner.
+// Every page loads when first opened, so the sign-in page and the farm show sooner on a phone. Only
+// the page for a missing route comes with the app: it is tiny and shows when a page cannot be found.
+const FarmPage = lazyRouteComponent(() => import('../pages/FarmPage.tsx'), 'FarmPage');
+const PrinterPage = lazyRouteComponent(() => import('../pages/PrinterPage.tsx'), 'PrinterPage');
 const FarmEditPage = lazyRouteComponent(() => import('../pages/FarmEditPage.tsx'), 'FarmEditPage');
 const PrinterSettingsPage = lazyRouteComponent(
   () => import('../pages/PrinterSettingsPage.tsx'),

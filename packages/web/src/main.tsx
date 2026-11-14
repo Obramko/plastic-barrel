@@ -16,8 +16,25 @@ activateLocale(await initialLocale());
 // only over HTTPS or on localhost; elsewhere the app simply runs without one.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      // What loaded before the worker took control, such as the farm page on a first visit.
+      .then((registration) => {
+        registration.active?.postMessage({ type: 'keep', paths: loadedAssets() });
+      })
+      .catch(() => {});
   });
+}
+
+/** The distinct paths of the app's own hashed assets this page has loaded. */
+function loadedAssets(): string[] {
+  const paths = performance
+    .getEntriesByType('resource')
+    .map((entry) => new URL(entry.name))
+    .filter((url) => url.origin === location.origin && url.pathname.startsWith('/assets/'))
+    .map((url) => url.pathname);
+  return [...new Set(paths)];
 }
 
 const root = document.getElementById('root');

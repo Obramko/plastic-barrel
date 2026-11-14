@@ -2015,12 +2015,12 @@ msgstr "Прийнятні кольори"
 msgid "Accepted filaments"
 msgstr "Прийнятні філаменти"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/access/AccessView.tsx
 msgid "Access"
 msgstr "Доступ"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/account/AccountView.tsx
 msgid "Account"
 msgstr "Акаунт"
@@ -3027,7 +3027,7 @@ msgstr "Потужність: {capacity} од. вартості запуску"
 msgid "Cards"
 msgstr "Картки"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 msgid "Catalog"
 msgstr "Каталог"
 
@@ -4881,7 +4881,7 @@ msgctxt "bed measurement run"
 msgid "Failed"
 msgstr "Не вдалося"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
 #: src/features/notifications/kinds.tsx
@@ -4896,7 +4896,7 @@ msgstr "Меню ферми"
 msgid "farm settings"
 msgstr "налаштування ферми"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Farm settings"
 msgstr "Налаштування ферми"
@@ -5013,7 +5013,7 @@ msgstr "Тип філаменту"
 msgid "Filament type: {0}"
 msgstr "Тип філаменту: {0}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
 #: src/pages/FilamentsPage.tsx
@@ -7489,7 +7489,7 @@ msgstr "Потрібна перевірка: сервер перезапусти
 msgid "Needs a check: the server stopped unexpectedly"
 msgstr "Потрібна перевірка: сервер несподівано зупинився"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/pages/NeedsDetailsPage.tsx
 msgid "Needs details"
@@ -8335,7 +8335,7 @@ msgstr "Список сповіщень"
 msgid "Notification settings"
 msgstr "Налаштування сповіщень"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/notifications/NotificationsView.tsx
@@ -8912,7 +8912,7 @@ msgstr "Порядок груп «Потребують вас»"
 msgid "Order of the queues"
 msgstr "Порядок черг"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
@@ -9059,7 +9059,7 @@ msgstr "деталь: {text}"
 msgid "parts"
 msgstr "шт."
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/PartDetail.tsx
@@ -9397,7 +9397,7 @@ msgstr "Плита, деталь, виріб чи файл"
 msgid "Plate: {name} ×{count}"
 msgstr "Плита: {name} ×{count}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/production/PlatesView.tsx
 #: src/pages/CatalogPages.tsx
@@ -9542,7 +9542,7 @@ msgstr "Блокування друку знято"
 msgid "Print block set"
 msgstr "Встановлено блокування друку"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/pages/PrintBlocksPage.tsx
@@ -9690,7 +9690,7 @@ msgstr "Модель принтера"
 msgid "Printer model: {0}"
 msgstr "Модель принтера: {0}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/models/PrinterModelsView.tsx
 msgid "Printer models"
 msgstr "Моделі принтерів"
@@ -9740,7 +9740,7 @@ msgstr "Принтери"
 msgid "Printers allowed to stand idle"
 msgstr "Скільки принтерів може простоювати"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 msgid "Printers and places"
 msgstr "Принтери й місця"
 
@@ -9963,7 +9963,7 @@ msgstr "Виробництво"
 msgid "products"
 msgstr "вироби"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/ProductDetail.tsx
@@ -10022,7 +10022,7 @@ msgstr "Черга"
 msgid "Queue {queue}"
 msgstr "Черга {queue}"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/queues/QueueServing.tsx
@@ -10731,7 +10731,7 @@ msgstr "Відскануйте QR-код телефоном або відкри�
 msgid "Schedule"
 msgstr "Розклад"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Scheduler"
 msgstr "Планувальник"
@@ -10740,7 +10740,7 @@ msgstr "Планувальник"
 msgid "Scheduler settings"
 msgstr "Налаштування планувальника"
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Schedules"
 msgstr "Розклади"
@@ -11582,7 +11582,7 @@ msgstr "Крок за кроком (типово)"
 msgid "Still missing: {0}. They will not be printed for it."
 msgstr "Ще бракує: {0}. Для неї їх не друкуватимуть."
 
-#: src/app/Shell.tsx
+#: src/app/navItems.tsx
 #: src/features/production/StockHistory.tsx
 #: src/features/production/StockView.tsx
 #: src/features/settings/FeaturesForm.tsx

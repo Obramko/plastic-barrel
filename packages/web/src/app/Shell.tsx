@@ -1,224 +1,27 @@
-import {
-  Box,
-  Calendar,
-  type CarbonIconType,
-  Catalog,
-  ChevronDown,
-  ChevronRight,
-  CircleDash,
-  Cube,
-  Dashboard,
-  Document,
-  DocumentTasks,
-  Grid,
-  InventoryManagement,
-  List,
-  ListNumbered,
-  Locked,
-  Notification,
-  OverflowMenuVertical,
-  Printer,
-  Roadmap,
-  Settings,
-  User,
-  UserFollow,
-} from '@carbon/icons-react';
+import { ChevronDown, ChevronRight, OverflowMenuVertical, User } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Link, Outlet, useMatchRoute } from '@tanstack/react-router';
-import { type ReactNode, useContext, useEffect, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import { BlockBanner } from '../features/blocks/BlockBanner.tsx';
-import { UploadsBadge } from '../features/files/UploadsBadge.tsx';
-import { UnreadBadge } from '../features/notifications/UnreadBadge.tsx';
 import { ClearingHost } from '../features/printing/clearing.tsx';
 import { NeedsDetailsBadge } from '../features/printing/NeedsDetailsBadge.tsx';
 import type { Me } from './api.ts';
 import { Brand } from './Brand.tsx';
-import { usePrintBlocksFeature } from './blocks.ts';
 import { ConnectionBanner } from './ConnectionBanner.tsx';
 import { ClockContext } from './clock.ts';
 import { LiveContext, useEvents } from './events.ts';
 import { HoldBanner } from './HoldBanner.tsx';
-import { PrintersBadge } from './PrintersBadge.tsx';
+import {
+  type AlsoOn,
+  hasProduction,
+  type NavFold,
+  type NavItem,
+  useNavItems,
+} from './navItems.tsx';
 import { SignOutButton } from './SignOutButton.tsx';
 import { can } from './session.ts';
-import { useEffectiveLanguage, useStockFeature } from './settings.ts';
+import { useEffectiveLanguage } from './settings.ts';
 import { TabBadge } from './TabBadge.tsx';
-
-type To =
-  | '/'
-  | '/notifications'
-  | '/orders'
-  | '/queues'
-  | '/needs-details'
-  | '/stock'
-  | '/parts'
-  | '/products'
-  | '/plates'
-  | '/filaments'
-  | '/print-blocks'
-  | '/schedules'
-  | '/farm/edit'
-  | '/printer-models'
-  | '/access'
-  | '/settings'
-  | '/more'
-  | '/account';
-
-type AlsoOn =
-  | '/printers/$printerId'
-  | '/archive'
-  | '/farm/edit'
-  | '/printer-models'
-  | '/printer-models/import'
-  | '/access'
-  | '/settings'
-  | '/orders'
-  | '/queues'
-  | '/needs-details'
-  | '/stock'
-  | '/parts'
-  | '/products'
-  | '/plates'
-  | '/filaments'
-  | '/print-blocks'
-  | '/schedules';
-
-export interface NavItem {
-  to: To;
-  label: string;
-  icon: CarbonIconType;
-  /** Also current on these routes, such as a printer page under the farm. */
-  alsoOn?: AlsoOn[];
-  /** Shows a count on the link, such as unread notifications or printers that need attention. */
-  badge?: (placement: 'side' | 'corner') => ReactNode;
-}
-
-/** A group of links that folds away under its name, such as the catalog pages. */
-export interface NavFold {
-  label: string;
-  icon: CarbonIconType;
-  items: NavItem[];
-}
-
-/** The pages of production: orders and stock, then the catalog and the scheduler, each folded. */
-export interface ProductionNav {
-  items: NavItem[];
-  catalog: NavFold;
-  scheduler: NavFold;
-}
-
-/**
- * What the signed-in user may open: day-to-day pages, production (orders, stock, the catalog and the
- * scheduler), setup pages (used rarely) and the account. Each production page needs its view
- * permission; its write controls ask for permissions themselves. With the stock feature off there
- * is no Stock page.
- */
-export function useNavItems(me: Me): {
-  main: NavItem[];
-  production: ProductionNav;
-  setup: NavItem[];
-  account: NavItem;
-} {
-  const { t } = useLingui();
-  const stock = useStockFeature();
-  const blocks = usePrintBlocksFeature();
-  const main: NavItem[] = [
-    { to: '/', label: t`Farm`, icon: Dashboard, alsoOn: ['/printers/$printerId', '/archive'] },
-  ];
-  const [farm] = main;
-  // The count reads the printer list, so only people who may see printers get it.
-  if (farm !== undefined && can(me, 'printers.view')) {
-    farm.badge = (placement) => <PrintersBadge placement={placement} />;
-  }
-  if (can(me, 'notifications.view')) {
-    main.push({
-      to: '/notifications',
-      label: t`Notifications`,
-      icon: Notification,
-      badge: (placement) => <UnreadBadge placement={placement} />,
-    });
-  }
-  // Each production page has a view permission of its own (spec 6.2c); a page you may not see has no
-  // link, and a fold with no links is left out.
-  const productionItems: NavItem[] = [];
-  if (can(me, 'orders.view')) productionItems.push({ to: '/orders', label: t`Orders`, icon: List });
-  if (can(me, 'queues.view')) {
-    productionItems.push({ to: '/queues', label: t`Queues`, icon: ListNumbered });
-  }
-  if (can(me, 'rejects.view')) {
-    productionItems.push({
-      to: '/needs-details',
-      label: t`Needs details`,
-      icon: DocumentTasks,
-      badge: (placement) => <NeedsDetailsBadge placement={placement} />,
-    });
-  }
-  if (stock && can(me, 'stock.view')) {
-    productionItems.push({ to: '/stock', label: t`Stock`, icon: InventoryManagement });
-  }
-  const catalogItems: NavItem[] = can(me, 'catalog.view')
-    ? [
-        { to: '/parts', label: t`Parts`, icon: Cube },
-        { to: '/products', label: t`Products`, icon: Box },
-        {
-          to: '/plates',
-          label: t`Plates`,
-          icon: Document,
-          // The count of files to link, for the people who link them (M2b spec 2.4).
-          ...(can(me, 'files.confirm')
-            ? { badge: (placement: 'side' | 'corner') => <UploadsBadge placement={placement} /> }
-            : {}),
-        },
-        { to: '/filaments', label: t`Filaments`, icon: CircleDash },
-      ]
-    : [];
-  const production: ProductionNav = {
-    items: productionItems,
-    catalog: { label: t`Catalog`, icon: Catalog, items: catalogItems },
-    scheduler: {
-      label: t`Scheduler`,
-      icon: Roadmap,
-      // Print blocks leave with their feature switch; everyone's schedules need presence.view.
-      items: [
-        ...(blocks ? [{ to: '/print-blocks' as const, label: t`Print blocks`, icon: Locked }] : []),
-        ...(can(me, 'presence.view')
-          ? [{ to: '/schedules' as const, label: t`Schedules`, icon: Calendar }]
-          : []),
-      ],
-    },
-  };
-  const setup: NavItem[] = [];
-  if (can(me, 'printers.manage')) {
-    setup.push({ to: '/farm/edit', label: t`Printers and places`, icon: Grid });
-    setup.push({
-      to: '/printer-models',
-      label: t`Printer models`,
-      icon: Printer,
-      alsoOn: ['/printer-models/import'],
-    });
-  }
-  if (can(me, 'users.manage') || can(me, 'roles.manage')) {
-    setup.push({ to: '/access', label: t`Access`, icon: UserFollow });
-  }
-  if (can(me, 'settings.manage')) {
-    setup.push({ to: '/settings', label: t`Farm settings`, icon: Settings });
-  }
-  return {
-    main,
-    production,
-    setup,
-    account: { to: '/account', label: t`Account`, icon: User },
-  };
-}
-
-/** Whether production has any link for this person, so its heading has something under it. */
-export function hasProduction(production: ProductionNav): boolean {
-  return (
-    production.items.length > 0 ||
-    production.catalog.items.length > 0 ||
-    production.scheduler.items.length > 0
-  );
-}
 
 function useIsAlsoCurrent(item: NavItem): boolean {
   const matchRoute = useMatchRoute();
