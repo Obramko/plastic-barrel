@@ -23,8 +23,15 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { type ReceivedFile, receiveNamedUpload, sendFileError, sendStored } from '../files.ts';
+import {
+  FILE_ERROR_STATUS,
+  type ReceivedFile,
+  receiveNamedUpload,
+  sendFileError,
+  sendStored,
+} from '../files.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
+import { UploadSessionError, type UploadSessions } from '../upload-sessions.ts';
 import {
   type ReceiveResult,
   UploadInputError,
@@ -34,6 +41,7 @@ import {
 } from '../uploads.ts';
 import { sendCatalogRuleError } from './catalog-rules.ts';
 import { VersionSchema, versionOut } from './plates.ts';
+import { sendSessionError, sessionOut, UploadSessionSchema } from './upload-sessions.ts';
 
 /** The media types a raw gcode body may say; anything else is sent as a multipart form. */
 export const GCODE_MEDIA_TYPES = ['text/x-gcode', 'application/octet-stream'] as const;
@@ -87,7 +95,7 @@ export async function receiveGcode(
 export async function storeGcode(
   deps: Pick<UploadRouteDeps, 'files' | 'settings'>,
   source: Readable,
-): Promise<{ file: StoredFile } | { refused: string }> {
+): Promise<{ file: StoredFile } | { refused: string; message: string }> {
   let refusal: GcodeRefusal | null = null;
   const kind: FileKind = {
     ...GCODE_KIND,
@@ -101,9 +109,10 @@ export async function storeGcode(
     return { file: await deps.files.put(source, kind, { maxBytes }) };
   } catch (error) {
     if (!(error instanceof FileStorageError)) throw error;
-    return {
-      refused: error.code === 'file_type_not_allowed' ? (refusal ?? 'not_gcode') : error.code,
-    };
+    if (error.code !== 'file_type_not_allowed')
+      return { refused: error.code, message: error.message };
+    const code = refusal ?? 'not_gcode';
+    return { refused: code, message: REFUSALS[code] };
   }
 }
 
@@ -118,6 +127,14 @@ export function sendGcodeError(
     return reply.code(415).send(fail(code, REFUSALS[code]));
   }
   return sendFileError(reply, error);
+}
+
+/** A refused gcode of a session, as `sendGcodeError` would answer it. */
+function gcodeSessionError(refused: { refused: string; message: string }): UploadSessionError {
+  const { refused: code, message } = refused;
+  if (code in REFUSALS) return new UploadSessionError(415, code as GcodeRefusal, message);
+  const storage = code as FileStorageError['code'];
+  return new UploadSessionError(FILE_ERROR_STATUS[storage], storage, message);
 }
 
 const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
@@ -407,6 +424,7 @@ const ConfirmBody = Type.Object({
 
 interface UploadRouteDeps {
   uploadService: UploadService;
+  uploadSessions: UploadSessions;
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
   plates: PlateRepository;
@@ -541,6 +559,70 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
       return reply
         .code(201)
         .send({ result: resultOut(result, await usernames(deps.accounts)) as never });
+    },
+  );
+
+  api.post(
+    '/api/uploads/sessions',
+    {
+      config: { permission: 'files.upload' },
+      schema: {
+        tags,
+        description:
+          'Opens an upload session for a gcode file too large for one request, such as behind a proxy that limits a request body (upload sessions design). Send the parts to `PATCH /api/upload-sessions/{id}`, then `POST /api/upload-sessions/{id}/finish`; the session’s `result` is then what `POST /api/uploads` answers. 413 `file_too_large` for a size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it; a head that is not plain gcode ends the session with 415 as soon as it arrives.',
+        body: Type.Object({
+          name: Type.String({ minLength: 1, maxLength: 255 }),
+          sizeBytes: Type.Integer({ minimum: 1 }),
+          source: Type.Optional(
+            Type.Union([Type.Literal('browser'), Type.Literal('api')], {
+              description: 'As `source` of `POST /api/uploads`.',
+            }),
+          ),
+        }),
+        response: { 201: UploadSessionSchema, 413: ErrorBody, 507: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const { name, sizeBytes } = request.body;
+      const source = request.body.source ?? 'api';
+      const by = request.principal?.userId;
+      if (by === undefined) throw new Error('An upload session without a signed-in caller');
+      const maxBytes = effectiveSettings(await deps.settings.farm(), {}).gcodeMaxMiB * MIB;
+      if (sizeBytes > maxBytes) {
+        return reply
+          .code(413)
+          .send(fail('file_too_large', `The file is larger than ${maxBytes} bytes`));
+      }
+      try {
+        const opened = await deps.uploadSessions.open({
+          owner: by,
+          permission: 'files.upload',
+          name,
+          sizeBytes,
+          head: {
+            bytes: GCODE_KIND.headBytes,
+            check: (head) => {
+              const code = gcodeRefusal(head);
+              return code === null ? null : { status: 415, code, message: REFUSALS[code] };
+            },
+          },
+          finish: async (bytes) => {
+            const stored = await storeGcode(deps, bytes);
+            if ('refused' in stored) throw gcodeSessionError(stored);
+            const result = await deps.uploadService.receive(stored.file, {
+              name,
+              source,
+              by,
+              endpoint: null,
+            });
+            return { result: resultOut(result, await usernames(deps.accounts)) };
+          },
+        });
+        return reply.code(201).send(sessionOut(opened));
+      } catch (error) {
+        if (error instanceof FileStorageError) return sendFileError(reply, error);
+        return sendSessionError(reply, error);
+      }
     },
   );
 

@@ -130,6 +130,7 @@ describe('access control', () => {
       schedules: t.schedules,
       models: t.models,
       files: t.files,
+      uploadSessionsDir: `${t.disk.tempDir}/sessions`,
       secrets: t.secrets,
       notifications: t.notifications,
       printerLog: t.printerLog,

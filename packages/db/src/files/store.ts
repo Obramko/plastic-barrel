@@ -232,6 +232,14 @@ export class FileStore {
     };
   }
 
+  /**
+   * Throws `storage_full` when `bytes` more on the disk would drop its free space below the farm's
+   * reserve; for bytes staged outside the store, such as an upload arriving in parts.
+   */
+  async ensureRoom(bytes: number): Promise<void> {
+    await this.#checkSpace(this.#backend('disk'), bytes);
+  }
+
   /** Refuses `bytes` more on a backend whose free space would drop below the farm's reserve. */
   async #checkSpace(backend: StorageBackend, bytes: number): Promise<void> {
     const space = await backend.space();

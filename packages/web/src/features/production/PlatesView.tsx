@@ -22,6 +22,7 @@ import { waitingUploadsQuery } from '../files/queries.ts';
 import {
   AlreadyDialog,
   FileDropZone,
+  SendingProgress,
   UploadButton,
   useFileUploads,
 } from '../files/UploadButton.tsx';
@@ -106,6 +107,7 @@ export function PlatesView({ linkId = null }: { linkId?: string | null }) {
           <Trans>Or drop gcode files anywhere on this page</Trans>
         </p>
       )}
+      {uploads.progress !== null && <SendingProgress sending={uploads.progress} />}
       {uploads.problems.length > 0 && (
         <Alert tone="error">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">

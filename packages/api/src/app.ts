@@ -150,6 +150,7 @@ import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
 import { stockRoutes } from './routes/stock.ts';
 import { tokenRoutes } from './routes/tokens.ts';
+import { uploadSessionRoutes } from './routes/upload-sessions.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
 import { userRoutes } from './routes/users.ts';
 import { visitRoutes } from './routes/visit.ts';
@@ -168,6 +169,7 @@ import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { registerWebApp } from './static.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
+import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
 
 export interface AppDeps {
@@ -228,6 +230,8 @@ export interface AppDeps {
   models: PrinterModelRepository;
   /** Stored files (file storage design); routes that take or send files use it. */
   files: FileStore;
+  /** Where uploads in parts keep their bytes: a folder in the disk backend's `tmp/`. */
+  uploadSessionsDir: string;
   secrets: FarmSecretRepository;
   /** Printer databases models can be imported from (ADR 0012); none by default. */
   catalogs?: CatalogSource[];
@@ -590,7 +594,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   partRoutes(app, deps);
   productRoutes(app, deps);
   plateRoutes(app, deps);
-  uploadRoutes(app, { ...deps, uploadService });
+  const uploadSessions = new UploadSessions({
+    dir: deps.uploadSessionsDir,
+    clock: deps.clock,
+    room: (bytes) => deps.files.ensureRoom(bytes),
+    onError: (error) => app.log.error({ err: error }, 'An upload in parts failed'),
+  });
+  const sweepSessions = setInterval(() => {
+    uploadSessions
+      .sweep()
+      .catch((error: unknown) => app.log.warn({ err: error }, 'Upload session cleanup failed'));
+  }, 10 * 60_000);
+  sweepSessions.unref();
+  app.addHook('onClose', async () => {
+    clearInterval(sweepSessions);
+    await uploadSessions.stop();
+  });
+  uploadSessionRoutes(app, { uploadSessions });
+  uploadRoutes(app, { ...deps, uploadService, uploadSessions });
   plateFileRoutes(app, deps);
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });

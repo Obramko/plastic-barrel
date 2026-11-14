@@ -220,6 +220,11 @@ export class DiskBackend implements StorageBackend {
   }
 
   #tempDir(): string {
+    return this.tempDir;
+  }
+
+  /** The folder of bytes on their way in, emptied at every start; it belongs to this one process. */
+  get tempDir(): string {
     return join(this.#dir, 'tmp');
   }
 }

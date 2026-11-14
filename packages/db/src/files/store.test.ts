@@ -204,6 +204,19 @@ describe('FileStore.put', () => {
     await remove();
   });
 
+  it('tells whether bytes still fit on the disk above the reserve', async () => {
+    const { files, remove } = await setup({
+      freeBytes: 10 * MiB,
+      policy: { reserveBytes: async () => 4 * MiB },
+    });
+    await expect(files.ensureRoom(6 * MiB)).resolves.toBeUndefined();
+    await expect(files.ensureRoom(6 * MiB + 1)).rejects.toMatchObject({
+      code: 'storage_full',
+      details: { freeBytes: 10 * MiB, neededBytes: 10 * MiB + 1 },
+    });
+    await remove();
+  });
+
   it('stores the same bytes again on a full disk, since nothing new is written', async () => {
     const { files, dir, remove } = await setup();
     await files.put(from(toy('mouse')), catToy);

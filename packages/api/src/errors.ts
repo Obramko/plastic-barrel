@@ -251,6 +251,13 @@ export const ERROR_CODES = [
   'file_damaged',
   'repack_running',
   'repack_nothing',
+  // Uploads in parts
+  'upload_session_not_found',
+  'upload_session_closed',
+  'upload_incomplete',
+  'wrong_offset',
+  'past_declared_size',
+  'part_interrupted',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

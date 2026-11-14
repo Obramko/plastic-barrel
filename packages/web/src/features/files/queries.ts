@@ -27,6 +27,9 @@ type ImportResults =
   paths['/api/printers/{id}/gcode-files/import']['post']['responses'][200]['content']['application/json']['results'];
 
 export const UPLOADS_KEY = ['uploads'] as const;
+
+/** A file larger than this goes in parts; a smaller one in one request (upload sessions design). */
+const ONE_REQUEST_BYTES = 8 * 1024 * 1024;
 export const PRINTER_FILES_KEY = ['printer-files'] as const;
 
 /** One folder of a printer, `''` being the `gcodes` root. */
@@ -157,11 +160,21 @@ export function uploadQuery(api: Api, id: string) {
   });
 }
 
-/** Sends a gcode file as the raw body of `POST /api/uploads`, from the browser. */
+/**
+ * Sends a gcode file from the browser: up to one part's size as the raw body of `POST /api/uploads`,
+ * a larger one in parts through an upload session, so a proxy that limits a request body lets it
+ * through. `onProgress` hears the bytes the server holds after each part of a large file.
+ */
 export async function sendFile(
   api: Api,
   file: File,
+  onProgress?: (sentBytes: number) => void,
 ): Promise<{ result: ReceiveResult } | { error: unknown }> {
+  if (file.size > ONE_REQUEST_BYTES) {
+    // Loaded only when needed: this module is in every page's first load, the sender is not.
+    const { sendInParts } = await import('./sendInParts.ts');
+    return sendInParts<ReceiveResult>(api, file, onProgress === undefined ? {} : { onProgress });
+  }
   const { data, error } = await api.POST('/api/uploads', {
     params: { query: { source: 'browser', name: file.name } },
     body: file as never,

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
 import { createMoonrakerAdapter } from '@plastic-barrel/adapter-moonraker';
 import {
   BUILTIN_ROLES,
@@ -361,6 +362,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     schedules,
     models,
     files: storage.files,
+    uploadSessionsDir: join(storage.disk.tempDir, 'sessions'),
     secrets,
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,

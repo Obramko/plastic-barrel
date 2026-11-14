@@ -91,6 +91,8 @@ const app = await buildApp({
     modes: async () => [],
   } as never,
   files: unused,
+  // No session is opened while the schema is read, so the folder is never made.
+  uploadSessionsDir: '/nonexistent',
   secrets: unused,
   notifications: unused,
   printerLog: unused,

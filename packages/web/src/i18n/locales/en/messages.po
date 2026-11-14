@@ -1121,6 +1121,10 @@ msgstr "{sending} sending"
 msgid "{sent} / {total}"
 msgstr "{sent} / {total}"
 
+#: src/features/files/UploadButton.tsx
+msgid "{sent} / {total} MB"
+msgstr "{sent} / {total} MB"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} MB/s, about {left} s left"
@@ -1723,6 +1727,10 @@ msgstr "A new version comes from a new file linked to this plate. A version neve
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 msgstr "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 
+#: src/app/api.ts
+msgid "A newer part replaced this one."
+msgstr "A newer part replaced this one."
+
 #: src/features/settings/texts.ts
 msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
 msgstr "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
@@ -1751,6 +1759,10 @@ msgstr "A part can be printed in several colours at once, like a body and ears. 
 #: src/app/api.ts
 msgid "A part keeps at least one colour."
 msgstr "A part keeps at least one colour."
+
+#: src/app/api.ts
+msgid "A part of the file arrived out of order."
+msgstr "A part of the file arrived out of order."
 
 #: src/app/api.ts
 msgid "A part with several colours needs a name for each of them."
@@ -5325,6 +5337,7 @@ msgstr "File of {name}"
 msgid "file of version {number}"
 msgstr "file of version {number}"
 
+#: src/features/files/UploadButton.tsx
 #: src/features/printing/RunStatus.tsx
 msgid "File sent"
 msgstr "File sent"
@@ -8607,6 +8620,10 @@ msgstr "Not copied this time: {unread}. The last copies stay."
 #: src/features/production/StockHistory.tsx
 msgid "Not counted"
 msgstr "Not counted"
+
+#: src/app/api.ts
+msgid "Not every part of the file has arrived yet."
+msgstr "Not every part of the file has arrived yet."
 
 #: src/features/printer/lights.ts
 msgid "Not found on this printer"
@@ -12867,6 +12884,10 @@ msgstr "The file does not say which slicer made it. The manager found {found} an
 msgid "The file does not say which slicer made it. The manager found {found}; fill in the rest."
 msgstr "The file does not say which slicer made it. The manager found {found}; fill in the rest."
 
+#: src/app/api.ts
+msgid "The file grew while it was being sent. Send it again."
+msgstr "The file grew while it was being sent. Send it again."
+
 #. placeholder {0}: counts.join(', ')
 #. placeholder {1}: quantities.join(', ')
 #: src/features/files/ProductCards.tsx
@@ -14024,6 +14045,14 @@ msgstr "The server does not know this setting."
 msgid "The server is almost out of disk space, so it did not store the file."
 msgstr "The server is almost out of disk space, so it did not store the file."
 
+#: src/features/files/UploadButton.tsx
+msgid "The server is reading the file"
+msgstr "The server is reading the file"
+
+#: src/app/api.ts
+msgid "The server no longer has the parts sent so far. Send the file again."
+msgstr "The server no longer has the parts sent so far. Send the file again."
+
 #: src/app/api.ts
 msgid "The server no longer has this file. Upload it again."
 msgstr "The server no longer has this file. Upload it again."
@@ -14581,6 +14610,10 @@ msgstr "This start is no longer unclear. Reload the page."
 #: src/features/printing/SpoolWarnings.tsx
 msgid "This time only"
 msgstr "This time only"
+
+#: src/app/api.ts
+msgid "This upload has already ended. Send the file again."
+msgstr "This upload has already ended. Send the file again."
 
 #: src/app/api.ts
 msgid "This version has no file for printers."

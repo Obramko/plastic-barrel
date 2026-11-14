@@ -6,6 +6,7 @@ import { DropZone, FileTrigger, isFileDropItem } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { FileThumb } from './FilesNeedingAttention.tsx';
 import { sendFile, UPLOADS_KEY } from './queries.ts';
 
@@ -16,10 +17,17 @@ export interface AlreadyThere {
   fileName: string;
 }
 
+/** A large file on its way to the server, part by part. */
+export interface SendingFile {
+  name: string;
+  sentBytes: number;
+  totalBytes: number;
+}
+
 /**
  * Sends files dropped or chosen in the browser, one after another (M2b spec 2.1): the first that
  * waits opens "Link the file" through `onWaiting`, one that is a version already is said, and a
- * refused file gives its reason.
+ * refused file gives its reason. A file sent in parts reports its progress in `progress`.
  */
 export function useFileUploads(onWaiting: (uploadId: string) => void) {
   const { t } = useLingui();
@@ -28,6 +36,7 @@ export function useFileUploads(onWaiting: (uploadId: string) => void) {
   const [sending, setSending] = useState(false);
   const [already, setAlready] = useState<AlreadyThere | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
+  const [progress, setProgress] = useState<SendingFile | null>(null);
 
   async function send(files: File[]) {
     setSending(true);
@@ -36,7 +45,10 @@ export function useFileUploads(onWaiting: (uploadId: string) => void) {
     const refused: string[] = [];
     for (const file of files) {
       try {
-        const answer = await sendFile(api, file);
+        const answer = await sendFile(api, file, (sentBytes) =>
+          setProgress({ name: file.name, sentBytes, totalBytes: file.size }),
+        );
+        setProgress(null);
         if ('error' in answer) {
           const why = errorMessage(answer.error) ?? t`The server did not take it.`;
           const name = file.name;
@@ -55,6 +67,7 @@ export function useFileUploads(onWaiting: (uploadId: string) => void) {
           });
         }
       } catch {
+        setProgress(null);
         const name = file.name;
         refused.push(t`${name}: could not reach the server.`);
       }
@@ -64,7 +77,32 @@ export function useFileUploads(onWaiting: (uploadId: string) => void) {
     await queryClient.invalidateQueries({ queryKey: UPLOADS_KEY });
   }
 
-  return { send, sending, already, closeAlready: () => setAlready(null), problems };
+  return { send, sending, progress, already, closeAlready: () => setAlready(null), problems };
+}
+
+/**
+ * How far a large file has come: a bar with the megabytes sent, then, with every byte in, that the
+ * server is reading it.
+ */
+export function SendingProgress({ sending }: { sending: SendingFile }) {
+  const { t, i18n } = useLingui();
+  const megabytes = (bytes: number) =>
+    i18n.number(bytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const { name, sentBytes, totalBytes } = sending;
+  const sent = megabytes(sentBytes);
+  const total = megabytes(totalBytes);
+  const reading = sentBytes >= totalBytes;
+  return (
+    <div className="flex flex-col gap-2 rounded-surface border border-control-edge px-4 py-3">
+      <p className="m-0 flex flex-wrap justify-between gap-x-4">
+        <span className="mono min-w-0 break-all">{name}</span>
+        <span className="text-muted text-sm">
+          {reading ? t`The server is reading the file` : t`${sent} / ${total} MB`}
+        </span>
+      </p>
+      <ProgressBar label={t`File sent`} value={sentBytes / totalBytes} size="medium" />
+    </div>
+  );
 }
 
 /** "Upload a file": picks gcode files and hands them on. */

@@ -120,6 +120,8 @@ receiving and stops the upload when the limit is crossed, before anything reache
 ## 4. Storing a file
 
 `receiveUpload(request, kind)` reads the request body as a stream. It accepts a raw body and multipart.
+A file too large for one request behind a proxy arrives in parts through an upload session instead
+(`2026-11-14-upload-sessions-design.md`); its finished bytes then go through `put` the same way.
 It never holds the file in memory: on a Raspberry Pi with 50 printers that is a requirement, and a test
 checks that memory stays flat for a large upload.
 

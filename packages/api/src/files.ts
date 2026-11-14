@@ -15,7 +15,8 @@ import { UploadRejected } from './upload-refusal.ts';
 /** What the bytes of a stored file allow: they never change, so a browser keeps them for a year. */
 const CACHE_CONTROL = 'private, max-age=31536000, immutable';
 
-const STATUS: Record<FileStorageError['code'], number> = {
+/** The HTTP status that answers each failure of the file storage. */
+export const FILE_ERROR_STATUS: Record<FileStorageError['code'], number> = {
   file_too_large: 413,
   file_type_not_allowed: 415,
   storage_full: 507,
@@ -202,7 +203,7 @@ export function receiveNamedUpload(
 
 /** Answers a failure of the file storage with its status and an error body. */
 export function sendFileError(reply: FastifyReply, error: FileStorageError): FastifyReply {
-  return reply.code(STATUS[error.code]).send(fail(error.code, error.message));
+  return reply.code(FILE_ERROR_STATUS[error.code]).send(fail(error.code, error.message));
 }
 
 /** The span a `Range` header asks for, `'whole'` when it is absent or not one we follow, else null. */

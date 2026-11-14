@@ -180,6 +180,7 @@ const app = await buildApp({
   places: new PlaceRepository(db),
   models: new PrinterModelRepository(db, files),
   files,
+  uploadSessionsDir: join(disk.tempDir, 'sessions'),
   locations,
   powerSources: new PowerSourceRepository(db),
   customers: new CustomerRepository(db),

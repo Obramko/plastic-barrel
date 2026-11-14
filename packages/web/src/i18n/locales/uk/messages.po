@@ -1121,6 +1121,10 @@ msgstr "Надсилається: {sending}"
 msgid "{sent} / {total}"
 msgstr "{sent} / {total}"
 
+#: src/features/files/UploadButton.tsx
+msgid "{sent} / {total} MB"
+msgstr "{sent} / {total} МБ"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} МБ/с, ще близько {left} с"
@@ -1723,6 +1727,10 @@ msgstr "Нова версія зʼявляється з нового файлу,
 msgid "A new version is kept only when a file changes. Older ones are deleted at the next backup."
 msgstr "Нова версія зберігається, лише коли файл змінюється. Старіші видаляються під час наступного резервного копіювання."
 
+#: src/app/api.ts
+msgid "A newer part replaced this one."
+msgstr "Цю частину замінила новіша."
+
 #: src/features/settings/texts.ts
 msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
 msgstr "Сповіщення стає неактуальним, наприклад, коли друк знято. Оберіть, чи канал залишає вже надіслані повідомлення, чи позначає цей рядок закритим. Telegram підтримує обидва варіанти."
@@ -1751,6 +1759,10 @@ msgstr "Деталь може друкуватися кількома кольо
 #: src/app/api.ts
 msgid "A part keeps at least one colour."
 msgstr "У деталі лишається щонайменше один колір."
+
+#: src/app/api.ts
+msgid "A part of the file arrived out of order."
+msgstr "Частина файлу надійшла не в тому порядку."
 
 #: src/app/api.ts
 msgid "A part with several colours needs a name for each of them."
@@ -5325,6 +5337,7 @@ msgstr "Файл для «{name}»"
 msgid "file of version {number}"
 msgstr "файл версії {number}"
 
+#: src/features/files/UploadButton.tsx
 #: src/features/printing/RunStatus.tsx
 msgid "File sent"
 msgstr "Файл надіслано"
@@ -8607,6 +8620,10 @@ msgstr "Цього разу не скопійовано: {unread}. Останн�
 #: src/features/production/StockHistory.tsx
 msgid "Not counted"
 msgstr "Не враховано"
+
+#: src/app/api.ts
+msgid "Not every part of the file has arrived yet."
+msgstr "Ще не всі частини файлу надійшли."
 
 #: src/features/printer/lights.ts
 msgid "Not found on this printer"
@@ -12867,6 +12884,10 @@ msgstr "Файл не каже, який слайсер його зробив. �
 msgid "The file does not say which slicer made it. The manager found {found}; fill in the rest."
 msgstr "Файл не каже, який слайсер його зробив. Менеджер знайшов {found}; решту заповніть самі."
 
+#: src/app/api.ts
+msgid "The file grew while it was being sent. Send it again."
+msgstr "Файл збільшився, поки надсилався. Надішліть його ще раз."
+
 #. placeholder {0}: counts.join(', ')
 #. placeholder {1}: quantities.join(', ')
 #: src/features/files/ProductCards.tsx
@@ -14024,6 +14045,14 @@ msgstr "Сервер не знає такого налаштування."
 msgid "The server is almost out of disk space, so it did not store the file."
 msgstr "На сервері майже закінчилося місце на диску, тому файл не збережено."
 
+#: src/features/files/UploadButton.tsx
+msgid "The server is reading the file"
+msgstr "Сервер читає файл"
+
+#: src/app/api.ts
+msgid "The server no longer has the parts sent so far. Send the file again."
+msgstr "На сервері вже немає надісланих частин. Надішліть файл ще раз."
+
 #: src/app/api.ts
 msgid "The server no longer has this file. Upload it again."
 msgstr "Сервер більше не має цього файлу. Завантажте його ще раз."
@@ -14581,6 +14610,10 @@ msgstr "Цей запуск уже не є незрозумілим. Перез�
 #: src/features/printing/SpoolWarnings.tsx
 msgid "This time only"
 msgstr "Лише цього разу"
+
+#: src/app/api.ts
+msgid "This upload has already ended. Send the file again."
+msgstr "Це завантаження вже завершилося. Надішліть файл ще раз."
 
 #: src/app/api.ts
 msgid "This version has no file for printers."
