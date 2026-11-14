@@ -56,6 +56,7 @@ import {
   type ScheduleRepository,
   type SchedulerDecisionLogRepository,
   type SettingsRepository,
+  type ShiftEndQuestionRepository,
   type SlicerEndpointRepository,
   type StockRepository,
   type SystemStateRepository,
@@ -84,6 +85,7 @@ import { NotificationChanges } from './notification-changes.ts';
 import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { createFarmPower } from './power.ts';
+import { announcePresence } from './presence.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
 import { PrintTimeBackfill } from './print-time-backfill.ts';
@@ -140,6 +142,7 @@ import { scheduleRoutes } from './routes/schedules.ts';
 import { serviceFileRoutes } from './routes/service-files.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
 import { settingsRoutes } from './routes/settings.ts';
+import { shiftEndQuestionRoutes } from './routes/shift-end-questions.ts';
 import { slicerRoutes } from './routes/slicer.ts';
 import { slicerEndpointRoutes } from './routes/slicer-endpoints.ts';
 import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history.ts';
@@ -159,6 +162,7 @@ import { createSchedulerLoop } from './scheduler-loop.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
+import { ShiftEndQuestions } from './shift-end-questions.ts';
 import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
@@ -219,6 +223,8 @@ export interface AppDeps {
   /** The scheduler's decision log (M3 plan Task 7.3). */
   decisionLog: DecisionLog & Pick<SchedulerDecisionLogRepository, 'list' | 'picks'>;
   schedules: ScheduleRepository;
+  /** The questions until when a person on site stays (shift-end spec 11.2). */
+  shiftEndQuestions: ShiftEndQuestionRepository;
   models: PrinterModelRepository;
   /** Stored files (file storage design); routes that take or send files use it. */
   files: FileStore;
@@ -274,6 +280,8 @@ export interface AppDeps {
   allowPublicLightAddresses?: boolean;
   /** Called with the scheduler's loop once it runs, for tests that poke it directly. */
   onSchedulerLoop?: (loop: SchedulerLoop) => void;
+  /** Called with the questions until when once they run, for tests that feed them directly. */
+  onShiftEnds?: (questions: ShiftEndQuestions) => void;
   /** Called with the scheduler's dispatch jobs once they exist, for tests. */
   onDispatchJobs?: (jobs: DispatchJobs) => void;
   /** Called with the light service once it runs, for tests that drive it directly. */
@@ -830,7 +838,28 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   deps.onDispatchJobs?.(dispatchJobs);
   app.addHook('onClose', async () => dispatchJobs.close());
+  const shiftEnds = new ShiftEndQuestions({
+    questions: deps.shiftEndQuestions,
+    clock: deps.clock,
+    settings,
+    stayUntil: async (userId, locationId, until, via) => {
+      const user = await deps.accounts.getUser(userId);
+      const change = { kind: 'stay_until' as const, userId, locationId, until };
+      await deps.schedules.addChange(
+        change,
+        { id: userId, name: user?.username ?? '' },
+        deps.clock.now(),
+        via,
+      );
+      await announcePresence({ hooks: deps.hooks, log: app.log }, locationId, change);
+    },
+    poke: () => void schedulerLoop?.poke({ kind: 'shift_end_wait' }),
+  });
+  await shiftEnds.start();
+  deps.onShiftEnds?.(shiftEnds);
+  shiftEndQuestionRoutes(app, { ...deps, settings, shiftEnds });
   const scheduler = await createSchedulerLoop({
+    shiftEnds,
     farm: deps.farm,
     hooks: deps.hooks,
     clock: deps.clock,

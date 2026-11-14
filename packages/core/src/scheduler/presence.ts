@@ -1,6 +1,8 @@
 import type { Presence, PresenceChange, WeeklyBreak, WeeklyStretch } from './model.ts';
 import { addDays, expandWeekly, localDate, localToInstant } from './time.ts';
 
+const DAY_MS = 86_400_000;
+
 /**
  * What presence is built from at one location (scheduler spec 4.1, 4.1a, 4.1b): staffed hours, each
  * person's weekly schedule and its breaks, date exceptions and the changes announced so far.
@@ -90,6 +92,18 @@ function ordered(presence: Presence[]): Presence[] {
     );
 }
 
+/** The stretch with its end moved, so its flexible end no longer holds (shift-end spec 2.4). */
+function endMoved(p: Presence, to: Date): Presence {
+  const { latestEnd: _known, ...rest } = p;
+  return { ...rest, to };
+}
+
+/** A piece of `p` from `from` to `to`: it keeps the flexible end only when it ends where `p` ends. */
+function pieceOf(p: Presence, from: number, to: number): Presence {
+  const piece = to === p.to.getTime() ? { ...p } : endMoved(p, p.to);
+  return { ...piece, from: new Date(from), to: new Date(to) };
+}
+
 /** The span a `coming` adds: one whose `to` equals its `from` lasts `dropInS`. */
 function comingSpan(change: { from: Date; to: Date }, dropInS: number): Span {
   const from = change.from.getTime();
@@ -125,16 +139,13 @@ export function applyPresenceChange(
       if (current === undefined) return ordered([...presence, stretch(now, change.until)]);
       return ordered([
         ...others,
-        ...mine.map((p) => (p === current ? { ...p, to: change.until } : p)),
+        ...mine.map((p) => (p === current ? endMoved(p, change.until) : p)),
       ]);
     }
     case 'leave_at': {
       const current = mine.find((p) => p.from <= change.at && change.at < p.to);
       if (current === undefined) return ordered(presence);
-      return ordered([
-        ...others,
-        ...mine.map((p) => (p === current ? { ...p, to: change.at } : p)),
-      ]);
+      return ordered([...others, ...mine.map((p) => (p === current ? endMoved(p, change.at) : p))]);
     }
     case 'not_coming':
       return ordered([
@@ -142,7 +153,7 @@ export function applyPresenceChange(
         ...mine.flatMap((p) => {
           if (p.to <= change.from || p.from >= change.to) return [p];
           const pieces: Presence[] = [];
-          if (p.from < change.from) pieces.push({ ...p, to: change.from });
+          if (p.from < change.from) pieces.push(endMoved(p, change.from));
           if (change.to < p.to) pieces.push({ ...p, from: change.to });
           return pieces;
         }),
@@ -155,9 +166,16 @@ export function applyPresenceChange(
         ...mine.map((p) => ({ from: p.from.getTime(), to: p.to.getTime() })),
         comingSpan(change, dropInS),
       ]);
+      // A stretch that still ends where it did keeps its flexible end.
+      const latestOf = (to: number) =>
+        mine.find((p) => p.to.getTime() === to && p.latestEnd !== undefined)?.latestEnd;
       return ordered([
         ...others,
-        ...spans.map((span) => stretch(new Date(span.from), new Date(span.to))),
+        ...spans.map((span) => {
+          const latestEnd = latestOf(span.to);
+          const one = stretch(new Date(span.from), new Date(span.to));
+          return latestEnd === undefined ? one : { ...one, latestEnd };
+        }),
       ]);
     }
   }
@@ -179,11 +197,19 @@ function expandOwner(
   const exceptions = input.exceptions.filter((e) => e.userId === userId);
   const off = new Set(exceptions.filter((e) => e.kind === 'off').map((e) => e.date));
   const weeklySpans: Span[] = [];
+  /** The flexible end of each weekly stretch, by the instant it ends (shift-end spec 2). */
+  const latestAt = new Map<number, number>();
   // Each stretch on its own, so an `off` day removes just the stretches that start on it.
   for (const one of weekly) {
     for (const span of expandWeekly([one], input.zone, from, to)) {
-      if (!off.has(localDate(span.from, input.zone))) {
-        weeklySpans.push({ from: span.from.getTime(), to: span.to.getTime() });
+      const date = localDate(span.from, input.zone);
+      if (off.has(date)) continue;
+      weeklySpans.push({ from: span.from.getTime(), to: span.to.getTime() });
+      if (one.latest === undefined) continue;
+      const latestDate = one.latest <= one.from ? addDays(date, 1) : date;
+      const latest = localToInstant(latestDate, one.latest, input.zone).getTime();
+      if (latest > span.to.getTime() && latest - span.from.getTime() <= DAY_MS) {
+        latestAt.set(span.to.getTime(), Math.max(latest, latestAt.get(span.to.getTime()) ?? 0));
       }
     }
   }
@@ -205,12 +231,16 @@ function expandOwner(
     new Date(reachTo),
   ).map((span) => ({ from: span.from.getTime(), to: span.to.getTime() }));
   return {
-    presence: merge([...weeklySpans, ...present]).map((span) => ({
-      locationId: input.locationId,
-      userId,
-      from: new Date(span.from),
-      to: new Date(span.to),
-    })),
+    presence: merge([...weeklySpans, ...present]).map((span) => {
+      const latest = latestAt.get(span.to);
+      return {
+        locationId: input.locationId,
+        userId,
+        from: new Date(span.from),
+        to: new Date(span.to),
+        ...(latest === undefined ? {} : { latestEnd: new Date(latest) }),
+      };
+    }),
     pauses: without(within(breakSpans, merge(weeklySpans)), merge(present)),
   };
 }
@@ -293,13 +323,13 @@ export function presenceWithBreaks(
     const own = (p: Presence) => p.userId === owner.userId && p.locationId === input.locationId;
     presence = [
       ...presence.filter((p) => !own(p)),
-      ...presence.filter(own).flatMap((p) =>
-        without([{ from: p.from.getTime(), to: p.to.getTime() }], pauses).map((span) => ({
-          ...p,
-          from: new Date(span.from),
-          to: new Date(span.to),
-        })),
-      ),
+      ...presence
+        .filter(own)
+        .flatMap((p) =>
+          without([{ from: p.from.getTime(), to: p.to.getTime() }], pauses).map((span) =>
+            pieceOf(p, span.from, span.to),
+          ),
+        ),
     ];
   }
   const breaks = owners.flatMap((owner) => {
@@ -383,9 +413,7 @@ export function markFree(presence: Presence[], marks: FreeMark[]): Presence[] {
       if (cuts.length === 0) return [p];
       const whole = [{ from: p.from.getTime(), to: p.to.getTime() }];
       const piece = (span: Span, free: boolean): Presence => ({
-        ...p,
-        from: new Date(span.from),
-        to: new Date(span.to),
+        ...pieceOf(p, span.from, span.to),
         ...(free ? { free: true } : {}),
       });
       return [

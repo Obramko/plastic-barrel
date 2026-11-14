@@ -114,6 +114,12 @@ const USER_FIELDS = {
     description:
       'How many minutes after the last visit or print start at a location a chat hears of the next visit there (spec 4.8.10); 0 sends nothing.',
   },
+  shiftEndAskLeadMin: {
+    type: 'integer',
+    ...bounds('shiftEndAskLeadMin'),
+    description:
+      'How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2).',
+  },
   closedMessages: {
     type: 'string',
     enum: choices('closedMessages'),
@@ -449,6 +455,12 @@ const FARM_FIELDS = {
     ...bounds('dropInMin'),
     description: 'How many minutes a drop-in lasts when the person does not say.',
   },
+  shiftEndWaitMin: {
+    type: 'integer',
+    ...bounds('shiftEndWaitMin'),
+    description:
+      'How many minutes the printers whose plate depends on until when a person stays wait for the answer once a chat asked; 0 does not wait (shift-end spec 5.1).',
+  },
   fullSpoolG: {
     type: 'integer',
     ...bounds('fullSpoolG'),
@@ -748,6 +760,7 @@ const AllSettings = Type.Object({
   onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
   deliveryLogDays: field('deliveryLogDays'),
   visitNoticeDelayMin: field('visitNoticeDelayMin'),
+  shiftEndAskLeadMin: field('shiftEndAskLeadMin'),
   configBackupIntervalH: field('configBackupIntervalH'),
   configBackupKeepVersions: field('configBackupKeepVersions'),
   fileBackendImage: field('fileBackendImage'),
@@ -782,6 +795,7 @@ const AllSettings = Type.Object({
   homeWhileHeating: field('homeWhileHeating'),
   startCost: field('startCost'),
   dropInMin: field('dropInMin'),
+  shiftEndWaitMin: field('shiftEndWaitMin'),
   fullSpoolG: field('fullSpoolG'),
   runoutIdleMaxMin: field('runoutIdleMaxMin'),
   displayStyleComputer: field('displayStyleComputer'),
@@ -879,6 +893,7 @@ const FARM_ONLY = [
   'homeWhileHeating',
   'startCost',
   'dropInMin',
+  'shiftEndWaitMin',
   'fullSpoolG',
   'runoutIdleMaxMin',
   'lightOnDelayS',
@@ -954,6 +969,7 @@ const AllChanges = Type.Object({
   onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),
   deliveryLogDays: nullable('deliveryLogDays'),
   visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
+  shiftEndAskLeadMin: nullable('shiftEndAskLeadMin'),
   configBackupIntervalH: nullable('configBackupIntervalH'),
   configBackupKeepVersions: nullable('configBackupKeepVersions'),
   fileBackendImage: nullable('fileBackendImage'),
@@ -988,6 +1004,7 @@ const AllChanges = Type.Object({
   homeWhileHeating: nullable('homeWhileHeating'),
   startCost: nullable('startCost'),
   dropInMin: nullable('dropInMin'),
+  shiftEndWaitMin: nullable('shiftEndWaitMin'),
   fullSpoolG: nullable('fullSpoolG'),
   runoutIdleMaxMin: nullable('runoutIdleMaxMin'),
   displayStyleComputer: nullable('displayStyleComputer'),

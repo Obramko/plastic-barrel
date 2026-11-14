@@ -753,6 +753,21 @@ erDiagram
     uuid driving_printer_id FK
     timestamptz created_at
   }
+  shift_end_questions {
+    uuid id PK
+    uuid user_id FK
+    uuid location_id FK
+    date day
+    timestamptz shown_at
+    timestamptz asked_at
+    integer asks
+    timestamptz waits_until
+    text answer
+    timestamptz answered_at
+    text answered_via
+    timestamptz answered_until
+    jsonb outcome
+  }
   slicer_endpoints {
     uuid id PK
     uuid printer_profile_id FK
@@ -938,6 +953,8 @@ erDiagram
   shared_lights ||--o{ shared_light_printers : "light_id"
   printers ||--o{ shared_light_printers : "printer_id"
   printers |o--o{ shared_lights : "driving_printer_id"
+  locations ||--o{ shift_end_questions : "location_id"
+  users ||--o{ shift_end_questions : "user_id"
   printer_profiles ||--o{ slicer_endpoints : "printer_profile_id"
   users ||--o{ slicer_endpoints : "user_id"
   batches |o--o{ stock_lots : "batch_id"
@@ -1516,7 +1533,7 @@ Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedul
 
 - Primary key: `id`
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
-- Referenced by: [`channel_messages`](#channel_messages)`.location_id`, [`farm_actions`](#farm_actions)`.location_id`, [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`
+- Referenced by: [`channel_messages`](#channel_messages)`.location_id`, [`farm_actions`](#farm_actions)`.location_id`, [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`, [`shift_end_questions`](#shift_end_questions)`.location_id`
 
 ## named_colours
 
@@ -1714,7 +1731,7 @@ A person's weekly schedule at one location (scheduler spec 4.1): the stretches t
 |---|---|---|---|---|
 | `user_id` | `uuid` | no |  | The person. |
 | `location_id` | `uuid` | no |  | The location the schedule is for. |
-| `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches, each with day (ISO weekday, 1 is Monday), from and to (local "HH:MM"; a to at or before from ends the next day). |
+| `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches, each with day (ISO weekday, 1 is Monday), from and to (local "HH:MM"; a to at or before from ends the next day), and an optional latest (local "HH:MM"): the flexible end until which the person may stay (shift-end spec 2). |
 | `updated_at` | `timestamp with time zone` | no |  | When the schedule was last set. |
 | `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
 
@@ -2483,6 +2500,33 @@ One physical light that several printers use, such as a lamp over a table (camer
 - Check: `CHECK ((kind = ANY (ARRAY['klipper_pin'::text, 'klipper_led'::text, 'klipper_macro'::text, 'moonraker_power'::text, 'moonraker_wled'::text, 'wled_http'::text])))`
 - Referenced by: [`light_modes`](#light_modes)`.shared_light_id`, [`shared_light_printers`](#shared_light_printers)`.light_id`
 
+## shift_end_questions
+
+The question until when a person on site stays, when their shift has a flexible end (shift-end spec 11.2): one per person, location and local day, with its asks, the wait for the answer and the answer.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The question. |
+| `user_id` | `uuid` | no |  | The person asked. |
+| `location_id` | `uuid` | no |  | The location their shift is at. |
+| `day` | `date` | no |  | The local date in the location's time zone. |
+| `shown_at` | `timestamp with time zone` | no |  | When the app first showed the question. |
+| `asked_at` | `timestamp with time zone` | yes |  | When a chat last asked; null while only the app has shown it. |
+| `asks` | `integer` | no | `0` | How many times a chat asked that day (at most 3). |
+| `waits_until` | `timestamp with time zone` | yes |  | Until when the printers that depend on the answer wait for it; null when they do not. |
+| `answer` | `text` | yes |  | `time` (the person said until when; answered_until holds it), `unknown` ("Don't know yet") or `stop_today` ("Don't ask today"); null while unanswered. |
+| `answered_at` | `timestamp with time zone` | yes |  | When the last answer came. |
+| `answered_via` | `text` | yes |  | Where it came from: `web` or `bot`. |
+| `answered_until` | `timestamp with time zone` | yes |  | The time the person gave, for `time`. |
+| `outcome` | `jsonb` | yes |  | What the scheduler planned when the wait of the last ask ran out with no answer: when, the end it planned for, whether it started the prints, and per printer the plate and its end. Null otherwise. |
+
+- Primary key: `id`
+- Unique: `user_id`, `location_id`, `day`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((answer = ANY (ARRAY['time'::text, 'unknown'::text, 'stop_today'::text])))`
+- Check: `CHECK ((answered_via = ANY (ARRAY['web'::text, 'bot'::text])))`
+
 ## slicer_endpoints
 
 A slicer address of one person for one printer profile (personal slicer addresses design): its own address under /slicer/ and a key, through which a slicer sends files as it would to OctoPrint. A file sent through it is recorded as sent by its owner.
@@ -2630,4 +2674,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

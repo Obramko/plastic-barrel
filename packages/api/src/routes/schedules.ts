@@ -11,6 +11,10 @@ import { ErrorBody, IdParams } from '../schemas.ts';
 const LocationNotFound = fail('location_not_found', 'No such location');
 const UserNotFound = fail('user_not_found', 'No such user');
 const ExceptionNotFound = fail('exception_not_found', 'No such schedule exception');
+const LatestOutOfOrder = fail(
+  'latest_end_out_of_order',
+  'A flexible end must come after the end, within 24 hours of the start',
+);
 const BreakOutOfOrder = fail(
   'break_ends_before_start',
   'A break must end after it starts, on the same day',
@@ -40,6 +44,20 @@ export const Stretch = Type.Object({
     pattern: HHMM,
     description: 'A local time, "HH:MM"; at or before `from` it ends the next day.',
   }),
+});
+
+/** A stretch of a person's week: it may have a flexible end (shift-end spec 2). */
+export const PersonStretch = Type.Object({
+  ...Stretch.properties,
+  latest: Type.Optional(
+    Type.String({
+      pattern: HHMM,
+      description:
+        'A flexible end, local "HH:MM": the person may stay until then, and the farm asks until ' +
+        'when when it matters. After `to` and within 24 hours of `from`; at or before `from` it ' +
+        'falls on the next day.',
+    }),
+  ),
 });
 
 export const Break = Type.Object({
@@ -75,11 +93,38 @@ const Weekly = Type.Object({
   breaks: Breaks,
 });
 
+/** A person's week as the API sends it, with flexible ends (shift-end spec 2). */
+const PersonWeekly = Type.Object({
+  weekly: Type.Array(PersonStretch, {
+    maxItems: 56,
+    description: 'The stretches of a week; an empty list means none.',
+  }),
+  breaks: Breaks,
+});
+
 /** A week as the API takes it: without `breaks`, the stored breaks stay. */
 const WeeklyBody = Type.Object({
   weekly: Weekly.properties.weekly,
   breaks: Type.Optional(Breaks),
 });
+
+/** A person's week as the API takes it. */
+const PersonWeeklyBody = Type.Object({
+  weekly: PersonWeekly.properties.weekly,
+  breaks: Type.Optional(Breaks),
+});
+
+const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** Whether every flexible end comes after its stretch's end, within 24 hours of its start. */
+function latestInOrder(weekly: Array<{ from: string; to: string; latest?: string }>): boolean {
+  return weekly.every(({ from, to, latest }) => {
+    if (latest === undefined) return true;
+    const start = minutes(from);
+    const unroll = (hhmm: string) => (hhmm <= from ? minutes(hhmm) + 1440 : minutes(hhmm));
+    return unroll(latest) > unroll(to) && unroll(latest) - start <= 1440;
+  });
+}
 
 /** Whether every break ends after it starts. */
 const inOrder = (breaks: WeeklyBreak[] | undefined) =>
@@ -146,7 +191,7 @@ export function scheduleRoutes(
         tags,
         description: 'Your weekly schedule at a location; empty when you have none.',
         params: LocationParams,
-        response: { 200: Weekly, 404: ErrorBody },
+        response: { 200: PersonWeekly, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -170,8 +215,8 @@ export function scheduleRoutes(
           'stored breaks stay. Only people who can operate printers make presence, so the ' +
           'schedule of anyone else has no effect.',
         params: LocationParams,
-        body: WeeklyBody,
-        response: { 200: Weekly, 400: ErrorBody, 404: ErrorBody },
+        body: PersonWeeklyBody,
+        response: { 200: PersonWeekly, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -180,6 +225,7 @@ export function scheduleRoutes(
         return reply.code(404).send(LocationNotFound);
       }
       if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
+      if (!latestInOrder(request.body.weekly)) return reply.code(400).send(LatestOutOfOrder);
       const userId = request.principal?.userId ?? '';
       await deps.schedules.setPersonSchedule(
         userId,
@@ -201,7 +247,7 @@ export function scheduleRoutes(
         tags,
         description: 'Another person’s weekly schedule at a location; empty when they have none.',
         params: UserLocationParams,
-        response: { 200: Weekly, 404: ErrorBody },
+        response: { 200: PersonWeekly, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -224,8 +270,8 @@ export function scheduleRoutes(
           'Sets another person’s weekly schedule at a location, replacing the old one; without ' +
           '`breaks` the stored breaks stay.',
         params: UserLocationParams,
-        body: WeeklyBody,
-        response: { 200: Weekly, 400: ErrorBody, 404: ErrorBody },
+        body: PersonWeeklyBody,
+        response: { 200: PersonWeekly, 400: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
@@ -235,6 +281,7 @@ export function scheduleRoutes(
       }
       if ((await deps.accounts.getUser(userId)) === null) return reply.code(404).send(UserNotFound);
       if (!inOrder(request.body.breaks)) return reply.code(400).send(BreakOutOfOrder);
+      if (!latestInOrder(request.body.weekly)) return reply.code(400).send(LatestOutOfOrder);
       await deps.schedules.setPersonSchedule(
         userId,
         locationId,

@@ -54,6 +54,7 @@ import {
   ScheduleRepository,
   SchedulerDecisionLogRepository,
   SettingsRepository,
+  ShiftEndQuestionRepository,
   SlicerEndpointRepository,
   SpoolHistoryRepository,
   StockRepository,
@@ -78,6 +79,7 @@ import type { PrinterDistributions } from './printer-distributions.ts';
 import type { PrinterFileService } from './printer-files.ts';
 import type { Reconciler } from './reconciler.ts';
 import type { ServiceFiles } from './service-files.ts';
+import type { ShiftEndQuestions } from './shift-end-questions.ts';
 import { createFarmStore } from './store.ts';
 import { TrustedProxies } from './trusted-proxies.ts';
 
@@ -144,12 +146,15 @@ export interface TestApp {
   readonly reconciler: Reconciler;
   /** The running scheduler loop, to poke it and wait for its decision run. */
   readonly schedulerLoop: SchedulerLoop;
+  /** The questions until when, to feed them decision runs directly. */
+  readonly shiftEnds: ShiftEndQuestions;
   readonly dispatchJobs: DispatchJobs;
   /** The app's own distributions and file service. */
   readonly distributionService: PrinterDistributions;
   readonly printerFileService: PrinterFileService;
   printBlocks: PrintBlockRepository;
   reservations: ReservationRepository;
+  shiftEndQuestions: ShiftEndQuestionRepository;
   decisionLog: SchedulerDecisionLogRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
@@ -236,6 +241,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
   let schedulerLoop: SchedulerLoop | null = null;
+  let shiftEnds: ShiftEndQuestions | null = null;
   let dispatchJobs: DispatchJobs | null = null;
   let printStarts: PrinterStarts | null = null;
   let clearing: PlateClearing | null = null;
@@ -244,6 +250,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
   const reservations = new ReservationRepository(database.db);
+  const shiftEndQuestions = new ShiftEndQuestionRepository(database.db);
   const decisionLog = new SchedulerDecisionLogRepository(database.db);
   const channelRecord = new ChannelMessageRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
@@ -338,6 +345,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     onSchedulerLoop: (loop) => {
       schedulerLoop = loop;
     },
+    onShiftEnds: (questions) => {
+      shiftEnds = questions;
+    },
     onDispatchJobs: (jobs) => {
       dispatchJobs = jobs;
     },
@@ -345,6 +355,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     wledDriver: options.wledDriver ?? (() => offlineWled),
     printBlocks,
     reservations,
+    shiftEndQuestions,
     decisionLog,
     channelRecord,
     schedules,
@@ -428,6 +439,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       if (schedulerLoop === null) throw new Error('The scheduler loop has not started');
       return schedulerLoop;
     },
+    get shiftEnds(): ShiftEndQuestions {
+      if (shiftEnds === null) throw new Error('The questions until when have not started');
+      return shiftEnds;
+    },
     get dispatchJobs(): DispatchJobs {
       if (dispatchJobs === null) throw new Error('The dispatch jobs have not started');
       return dispatchJobs;
@@ -438,6 +453,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     },
     printBlocks,
     reservations,
+    shiftEndQuestions,
     decisionLog,
     schedules,
     models,

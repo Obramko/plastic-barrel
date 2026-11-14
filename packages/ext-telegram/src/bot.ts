@@ -8,6 +8,7 @@ import { languageOf, statusText, text } from './messages.ts';
 import { addPresenceCommands } from './presence-commands.ts';
 import { type ChannelRecord, recording } from './record.ts';
 import { BUTTON_DATA } from './reminders.ts';
+import { addShiftEndAnswers } from './shift-end-question.ts';
 import { addStartConfirmation } from './start-confirmation.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -31,6 +32,8 @@ export interface BotDeps {
   webUrl?: string;
   /** Where every press and every answer the bot sends is reported (notifications plan R2). */
   record?: ChannelRecord;
+  /** Called after someone answered the question until when, so its message is edited. */
+  onShiftEndAnswer?: () => Promise<void> | void;
   onError?: (error: unknown) => void;
 }
 
@@ -192,6 +195,12 @@ export function createBot(deps: BotDeps): Bot {
     ...(deps.webUrl === undefined ? {} : { webUrl: deps.webUrl }),
     ...(deps.clock === undefined ? {} : { clock: deps.clock }),
     ...(deps.onError === undefined ? {} : { onError: deps.onError }),
+  });
+
+  addShiftEndAnswers(bot, {
+    client: deps.client,
+    clock: deps.clock ?? systemClock,
+    ...(deps.onShiftEndAnswer === undefined ? {} : { onAnswered: deps.onShiftEndAnswer }),
   });
 
   addPresenceCommands(bot, {

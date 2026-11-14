@@ -19,6 +19,10 @@ msgstr "“Enter later” clears the plate now. The details wait on the <0>Needs
 msgid "“For printers” is the original with one line added that tells the printer which version it prints."
 msgstr "“For printers” is the original with one line added that tells the printer which version it prints."
 
+#: src/app/api.ts
+msgid "“Maybe until” must come after the end of the hours, within a day of their start."
+msgstr "“Maybe until” must come after the end of the hours, within a day of their start."
+
 #. placeholder {0}: left.length
 #: src/features/queues/QueueDialog.tsx
 msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
@@ -466,8 +470,16 @@ msgid "{day}, {time}"
 msgstr "{day}, {time}"
 
 #: src/features/schedule/WeeklyEditor.tsx
+msgid "{dayName} stretch {number}: you may stay longer"
+msgstr "{dayName} stretch {number}: you may stay longer"
+
+#: src/features/schedule/WeeklyEditor.tsx
 msgid "{dayName}, stretch {number}, from"
 msgstr "{dayName}, stretch {number}, from"
+
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "{dayName}, stretch {number}, maybe until"
+msgstr "{dayName}, stretch {number}, maybe until"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "{dayName}, stretch {number}, to"
@@ -612,6 +624,10 @@ msgstr "{hours} h {rest} min"
 #: src/features/schedule/WeekTracks.tsx
 msgid "{hours}, break {pauses}"
 msgstr "{hours}, break {pauses}"
+
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "{hours}, maybe until {latest}"
+msgstr "{hours}, maybe until {latest}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
@@ -4198,6 +4214,7 @@ msgstr "Could not reach the server."
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/QuickChange.tsx
+#: src/features/schedule/ShiftEndQuestion.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
@@ -4652,6 +4669,14 @@ msgstr "does not answer"
 #: src/features/production/PlatesView.tsx
 msgid "does not say which slot prints a new colour"
 msgstr "does not say which slot prints a new colour"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Don’t ask today"
+msgstr "Don’t ask today"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Don’t know yet"
+msgstr "Don’t know yet"
 
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
@@ -7448,6 +7473,10 @@ msgstr "material"
 msgid "Material"
 msgstr "Material"
 
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "maybe until"
+msgstr "maybe until"
+
 #: src/features/settings/texts.ts
 msgid "MCU board warning temperature (°C)"
 msgstr "MCU board warning temperature (°C)"
@@ -9395,6 +9424,10 @@ msgstr "Other spools"
 msgid "Other spools: {0}"
 msgstr "Other spools: {0}"
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Other time…"
+msgstr "Other time…"
+
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
 #: src/features/files/DistributeDialog.tsx
@@ -10800,6 +10833,10 @@ msgstr "Remove the API key"
 msgid "Remove the exception on {day}"
 msgstr "Remove the exception on {day}"
 
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "Remove the flexible end of {dayName} stretch {number}"
+msgstr "Remove the flexible end of {dayName} stretch {number}"
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
 msgstr "Remove the photo"
@@ -11205,6 +11242,10 @@ msgstr "Saved."
 #: src/features/access/permissions.ts
 msgid "say that parts of a print were rejected when clearing a plate"
 msgstr "say that parts of a print were rejected when clearing a plate"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Say until when you stay today; the farm plans the last prints of the day for it."
+msgstr "Say until when you stay today; the farm plans the last prints of the day for it."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Say until when you stay; the visits and reminders follow it."
@@ -12554,6 +12595,10 @@ msgid "That product no longer exists. Reload the page."
 msgstr "That product no longer exists. Reload the page."
 
 #: src/app/api.ts
+msgid "That question is closed. Reload the page."
+msgstr "That question is closed. Reload the page."
+
+#: src/app/api.ts
 msgid "That queue no longer exists. Reload the page."
 msgstr "That queue no longer exists. Reload the page."
 
@@ -13894,6 +13939,10 @@ msgstr "The server did not take it."
 msgid "The server did not take that."
 msgstr "The server did not take that."
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "The server did not take the answer."
+msgstr "The server did not take the answer."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "The server did not take the block. Check the fields."
 msgstr "The server did not take the block. Check the fields."
@@ -14799,6 +14848,14 @@ msgstr "Untick the prints whose parts are not in the pile you are counting. A pr
 msgid "Until"
 msgstr "Until"
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Until {time}"
+msgstr "Until {time}"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Until {time}, clears {names}"
+msgstr "Until {time}, clears {names}"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "until {until}"
 msgstr "until {until}"
@@ -14810,6 +14867,10 @@ msgstr "until the next day"
 #: src/features/schedule/QuickChange.tsx
 msgid "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
 msgstr "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Until when are you staying today?"
+msgstr "Until when are you staying today?"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, date"
@@ -15219,6 +15280,10 @@ msgstr "Waiting for {printerName} to report the print. From here the print is {p
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Waiting for power"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Waiting for your answer until {waitsUntil}: {waiting}"
+msgstr "Waiting for your answer until {waitsUntil}: {waiting}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"

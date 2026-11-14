@@ -657,6 +657,23 @@ export interface SchedulerPersonPicksTable {
   matched: boolean;
 }
 
+export interface ShiftEndQuestionsTable {
+  id: Generated<string>;
+  user_id: string;
+  location_id: string;
+  /** A `date` column; read as "YYYY-MM-DD" text. */
+  day: ColumnType<string, string, string>;
+  shown_at: Date;
+  asked_at: Date | null;
+  asks: Generated<number>;
+  waits_until: Date | null;
+  answer: string | null;
+  answered_at: Date | null;
+  answered_via: string | null;
+  answered_until: Date | null;
+  outcome: NullableJson;
+}
+
 export interface SchedulerReservationsTable {
   printer_id: string;
   plate_id: string;
@@ -957,6 +974,7 @@ export interface Database {
   scheduler_reservations: SchedulerReservationsTable;
   scheduler_decision_log: SchedulerDecisionLogTable;
   scheduler_person_picks: SchedulerPersonPicksTable;
+  shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;

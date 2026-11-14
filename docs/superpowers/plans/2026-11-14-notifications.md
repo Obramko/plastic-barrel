@@ -221,6 +221,12 @@ ruled on those marked so there and on every **[default]** value of both specs.
   the existing `POST /api/channel-links/:channel/:address/presence`: "1 hour" and "2 hours" are
   `stay_until` now plus that; "Until 22:00" offers the whole hour two hours ahead, rounded up (a clear at
   19:40 offers 22:00); "Leaving now" changes nothing and is only recorded as a press.
+  Amended on 2026-11-14 by the question until when (`2026-11-14-shift-end-question-design.md`,
+  section 9): the question reuses its feed, message and answers (`ShiftEndQuestions`,
+  `GET /api/channel-links/shift-end-questions`, `ShiftEndQuestionMessages`); when the planner has
+  visits to offer, they replace "1 hour" and "2 hours"; and "once a day" holds after a time or
+  "Don't ask today", while after "Don't know yet" or silence the chat may ask again, an hour apart and
+  at most three times a day.
 - **R13. Checks that are nobody's news (7.3)** are those with reason `restart` or `unclean_shutdown` (a
   restart of the manager), `left_out_of_service` and `first_connection` (a person caused them). They go to
   the Log shelf. `reconnected`, `klipper_error`, `emergency_stop`, `print_failed`, `print_cancelled`,
@@ -732,6 +738,11 @@ on the farm for a few days before Phase 2 merges, so the record has a "before".
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run**; expected PASS. `pnpm api:generate`.
 - [ ] **Step 5: Commit** `feat: ask a person who works off shift whether they are at the farm`
+
+Note of 2026-11-14: build this on the question until when (R12 as amended). The trigger "a clear
+outside presence" is new; the record, the feed, the message, the answers and the limits exist. A person
+without a schedule gets an open end with `E` now and the latest end at midnight or the next presence at
+the location, whichever is earlier.
 
 ### Task 3.7: The visit settings on screen
 

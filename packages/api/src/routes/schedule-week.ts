@@ -14,7 +14,14 @@ import { fail } from '../errors.ts';
 import { presenceAndFreeAt, WORKED_WITHIN_MS } from '../presence.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
-import { Breaks, ExceptionSchema, isRealDate, LocalDate, Stretch } from './schedules.ts';
+import {
+  Breaks,
+  ExceptionSchema,
+  isRealDate,
+  LocalDate,
+  PersonStretch,
+  Stretch,
+} from './schedules.ts';
 
 /** How far ahead a person's exceptions are counted. */
 const UPCOMING_DAYS = 366;
@@ -41,7 +48,7 @@ const WeekSchema = Type.Object({
     Type.Object({
       userId: Type.String({ format: 'uuid' }),
       username: Type.String(),
-      weekly: Type.Array(Stretch),
+      weekly: Type.Array(PersonStretch),
       breaks: Breaks,
       upcomingExceptions: Type.Integer({
         minimum: 0,

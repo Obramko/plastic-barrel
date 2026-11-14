@@ -55,6 +55,7 @@ const WAIT_TEXT: Record<Exclude<WaitDecision['reason'], 'print_block'>, string> 
   cancelled_by_person: 'cancelled by a person',
   start_failed: 'its last start failed',
   better_plate_available: 'a better plate is available',
+  awaits_shift_end: 'it waits for an answer about the end of a shift',
 };
 
 const MEASUREMENT_SKIPPED_TEXT: Record<NonNullable<StartDecision['measurementSkipped']>, string> = {
@@ -95,12 +96,15 @@ export function explain(
     ];
   }
   if (decision.kind === 'wait') {
+    const awaits = decision.awaits;
     const reason =
       decision.reason === 'print_block'
         ? decision.stretch === undefined
           ? 'print block'
           : stretchText(decision.stretch)
-        : (decision.text ?? WAIT_TEXT[decision.reason]);
+        : awaits !== undefined
+          ? `until ${formatTime(awaits.until)} for ${input.people[awaits.userId]?.name ?? awaits.userId} to say until when they stay`
+          : (decision.text ?? WAIT_TEXT[decision.reason]);
     const lines = [`${name}: waits: ${reason}`];
     if (decision.cancelsPreheat) lines.push('pre-heat stopped; the reserved plate goes back');
     if (decision.skipped !== undefined && decision.skipped.length > 0)

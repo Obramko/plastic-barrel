@@ -15,6 +15,7 @@ import type { PrintBlocks } from './print-blocks.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
 import { stateOf } from './scheduler-input.ts';
 import type { SettingsService } from './settings.ts';
+import type { ShiftEndQuestions } from './shift-end-questions.ts';
 
 const TAP = 'scheduler-loop';
 
@@ -30,6 +31,8 @@ export interface SchedulerLoopWiring {
   /** The dispatch jobs the loop hands due reservations to in the mode `on` (M3 plan Task 7.4). */
   jobs: DispatchJobFactory;
   onError: (error: unknown) => void;
+  /** The questions until when a person on site stays; without them the scheduler asks nothing. */
+  shiftEnds?: ShiftEndQuestions;
   /** Tells where a confirmation from a printer found nothing waiting there. */
   onRefused?: (printerId: string, reason: string) => void;
 }
@@ -62,7 +65,16 @@ export async function createSchedulerLoop(
     jobs: wiring.jobs,
     onError: wiring.onError,
     hooks,
+    ...(wiring.shiftEnds === undefined ? {} : { shiftEnd: wiring.shiftEnds }),
   });
+  const shiftEnds = wiring.shiftEnds;
+  if (shiftEnds !== undefined) {
+    loop.onDecided((decisions, decidedMode) => {
+      shiftEnds
+        .update(loop.shiftEnds(), decisions, loop.input(), decidedMode)
+        .catch(wiring.onError);
+    });
+  }
   // A hook's caller must not wait for a decision run; the loop gathers the events itself.
   const poke = (event: SchedulerEvent) => {
     void loop.poke(event);

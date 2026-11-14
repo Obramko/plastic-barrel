@@ -85,6 +85,25 @@ describe('person schedules', () => {
     ).toBe(400);
   });
 
+  it('keeps a flexible end and refuses one that is not after the end (shift-end spec 2)', async () => {
+    const url = `/api/schedules/me/${farmId}`;
+    const flexible = [
+      { day: 5, from: '09:00', to: '18:00', latest: '23:00' },
+      { day: 6, from: '20:00', to: '02:00', latest: '04:00' },
+    ];
+    const put = await call('PUT', tiger, url, { weekly: flexible });
+    expect(put.statusCode).toBe(200);
+    expect(put.json().weekly).toEqual(flexible);
+    for (const latest of ['17:00', '18:00', '09:30']) {
+      const wrong = await call('PUT', tiger, url, {
+        weekly: [{ day: 5, from: '09:00', to: '18:00', latest }],
+      });
+      expect(wrong.statusCode, latest).toBe(400);
+      expect(wrong.json().code).toBe('latest_end_out_of_order');
+    }
+    await call('PUT', tiger, url, { weekly: [] });
+  });
+
   it('keeps the breaks of a week, and keeps them when a body leaves them out', async () => {
     const url = `/api/schedules/me/${farmId}`;
     const breaks = [{ days: [1, 3], from: '12:40', to: '13:40' }];

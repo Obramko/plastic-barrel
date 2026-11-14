@@ -911,3 +911,116 @@ describe('free and busy (scheduler spec 17.4)', () => {
     expect(rows(apply(presence, busy('09:00'), at('09:00')))).toEqual(rows(presence));
   });
 });
+
+describe('a flexible end (shift-end spec 2)', () => {
+  const ann = (latest: string, extra: Record<string, unknown> = {}) => ({
+    userId: 'ann',
+    mayOperate: true,
+    weekly: ([1, 2, 3, 4, 5] as const).map((day) => ({ day, from: '09:00', to: '18:00', latest })),
+    ...extra,
+  });
+  const friday = (people: ScheduleInput['people'], changes: ScheduleInput['changes'] = []) =>
+    presenceFor(input({ people, changes }), at('00:00'), at('23:59'), at('08:00'));
+  const ends = (presence: Presence[]) =>
+    presence.map(
+      (p) => `${p.userId ?? 'hours'} ${show(p.to)} ${p.latestEnd ? show(p.latestEnd) : '-'}`,
+    );
+
+  it("Ann's 09:00 to 18:00, maybe until 23:00, ends at 18:00 with a latest end of 23:00", () => {
+    expect(ends(friday([ann('23:00')]))).toEqual([`ann ${show(at('18:00'))} ${show(at('23:00'))}`]);
+  });
+
+  it('a latest end at or before the start of the day falls on the next day', () => {
+    expect(ends(friday([ann('01:30')]))).toEqual([
+      `ann ${show(at('18:00'))} ${show(at('01:30', '2026-11-07'))}`,
+    ]);
+  });
+
+  it('lunch keeps the latest end on the afternoon only', () => {
+    const lunch = { days: [5] as Array<5>, from: '12:40', to: '13:40' };
+    expect(ends(friday([ann('23:00', { breaks: [lunch] })]))).toEqual([
+      `ann ${show(at('12:40'))} -`,
+      `ann ${show(at('18:00'))} ${show(at('23:00'))}`,
+    ]);
+  });
+
+  it('stay_until makes the end known', () => {
+    const change = {
+      kind: 'stay_until' as const,
+      userId: 'ann',
+      locationId: 'farm',
+      until: at('19:20'),
+      saidAt: at('15:00'),
+    };
+    expect(ends(friday([ann('23:00')], [change]))).toEqual([`ann ${show(at('19:20'))} -`]);
+  });
+
+  it('leave_at makes the end known', () => {
+    const change = {
+      kind: 'leave_at' as const,
+      userId: 'ann',
+      locationId: 'farm',
+      at: at('17:00'),
+      saidAt: at('15:00'),
+    };
+    expect(ends(friday([ann('23:00')], [change]))).toEqual([`ann ${show(at('17:00'))} -`]);
+  });
+
+  it('a not_coming over the end makes it known, one inside the shift does not', () => {
+    const over = {
+      kind: 'not_coming' as const,
+      userId: 'ann',
+      locationId: 'farm',
+      from: at('17:00'),
+      to: at('20:00'),
+      saidAt: at('15:00'),
+    };
+    expect(ends(friday([ann('23:00')], [over]))).toEqual([`ann ${show(at('17:00'))} -`]);
+    const inside = { ...over, from: at('15:00'), to: at('15:30') };
+    expect(ends(friday([ann('23:00')], [inside]))).toEqual([
+      `ann ${show(at('15:00'))} -`,
+      `ann ${show(at('18:00'))} ${show(at('23:00'))}`,
+    ]);
+  });
+
+  it("a coming on another day leaves today's latest end alone", () => {
+    const tomorrow = {
+      kind: 'coming' as const,
+      userId: 'ann',
+      locationId: 'farm',
+      from: at('10:00', '2026-11-07'),
+      to: at('12:00', '2026-11-07'),
+      saidAt: at('15:00'),
+    };
+    expect(ends(friday([ann('23:00')], [tomorrow])).slice(0, 1)).toEqual([
+      `ann ${show(at('18:00'))} ${show(at('23:00'))}`,
+    ]);
+  });
+
+  it('a present exception and the staffed hours have none', () => {
+    const result = presenceFor(
+      input({
+        hours: hoursWeek('08:00', '20:00'),
+        people: [{ userId: 'ann', mayOperate: true, weekly: [] }],
+        exceptions: [
+          { userId: 'ann', date: '2026-11-06', kind: 'present', from: '10:00', to: '18:00' },
+        ],
+      }),
+      at('00:00'),
+      at('23:59'),
+      at('08:00'),
+    );
+    expect(result.every((p) => p.latestEnd === undefined)).toBe(true);
+  });
+
+  it('free marks keep the latest end on the piece that ends the stretch', () => {
+    const marked = markFree(friday([ann('23:00')]), [
+      { locationId: 'farm', userId: 'ann', from: at('16:00'), to: at('17:00') },
+    ]);
+    expect(ends(marked)).toEqual([
+      `ann ${show(at('16:00'))} -`,
+      `ann ${show(at('17:00'))} -`,
+      `ann ${show(at('18:00'))} ${show(at('23:00'))}`,
+    ]);
+  });
+});

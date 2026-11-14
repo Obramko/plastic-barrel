@@ -295,6 +295,11 @@ export interface WeeklyStretch {
   from: string;
   /** Local end, "HH:MM"; at or before `from` it ends the next day. */
   to: string;
+  /**
+   * A flexible end (shift-end spec 2): the person may stay until this local "HH:MM", within 24
+   * hours of `from`. The planner plans with `to`; this only bounds the question until when.
+   */
+  latest?: string;
 }
 
 /**
@@ -321,6 +326,11 @@ export interface Presence {
   to: Date;
   /** Marked free, with time for hassle plates (scheduler spec 17.4); absent or false is busy. */
   free?: boolean;
+  /**
+   * The latest the person may stay past `to` when their end is flexible and not known yet
+   * (shift-end spec 2); absent once a change moved the end, and on every other stretch.
+   */
+  latestEnd?: Date;
 }
 
 /**
@@ -832,7 +842,12 @@ export type WaitReason =
    * next plate clear, or for the next tick when nothing reached the printer.
    */
   | 'start_failed'
-  | 'better_plate_available';
+  | 'better_plate_available'
+  /**
+   * The plate depends on until when a person on site stays, and the farm waits for their answer
+   * (shift-end spec 5.1).
+   */
+  | 'awaits_shift_end';
 
 /**
  * Why a start needs a person: a print block that does not start by itself, a slot whose filament
@@ -854,6 +869,8 @@ export interface WaitDecision {
   skipped?: SkippedPlate[];
   /** Free text, such as a guard's veto (H32). */
   text?: string;
+  /** For `awaits_shift_end`: whose answer, and until when the farm waits for it. */
+  awaits?: { userId: string; until: Date };
 }
 
 /** A printer with nothing to print, or a forced one, measures its bed (scheduler spec 2.2, bed level 6.2). */

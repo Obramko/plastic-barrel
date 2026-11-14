@@ -91,6 +91,8 @@ const DEFAULTS = {
   printerPathTemplate: '{customer}/{plate} v{version}',
   printerPathPrefix: '',
   sharedFolderName: 'Shared',
+  shiftEndAskLeadMin: 180,
+  shiftEndWaitMin: 15,
   printerUploadConcurrency: 2,
   gcodeMaxMiB: 512,
   fileBackendGcode: 'disk',

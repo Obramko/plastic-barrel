@@ -121,7 +121,7 @@ function PersonDialog({
       }}
     >
       <div className="flex flex-col gap-4">
-        <WeeklyEditor label={t`${name}’s week`} value={weekly} onChange={setDraft} />
+        <WeeklyEditor label={t`${name}’s week`} flexibleEnd value={weekly} onChange={setDraft} />
         <BreaksEditor
           label={t`${name}’s week`}
           value={breaks}

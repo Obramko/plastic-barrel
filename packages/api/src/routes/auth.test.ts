@@ -124,6 +124,7 @@ describe('access control', () => {
       lightSchedule: t.lightSchedule,
       printBlocks: t.printBlocks,
       reservations: t.reservations,
+      shiftEndQuestions: t.shiftEndQuestions,
       decisionLog: t.decisionLog,
       channelRecord: new ChannelMessageRepository(t.database.db),
       schedules: t.schedules,

@@ -1,9 +1,12 @@
-import { Add, Close, Copy } from '@carbon/icons-react';
+import { Add, Close, Copy, Time } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { readClockTime } from '../../app/clockTime.ts';
 import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
 import { Button } from '../../ui/Button.tsx';
+
+/** A stretch of a person's week, which may have a flexible end (shift-end spec 2). */
+export type EditorStretch = WeeklyStretch & { latest?: string };
 
 /** An ISO weekday: 1 is Monday, 7 is Sunday. */
 export type IsoDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -46,14 +49,18 @@ function dayRuns(days: readonly IsoDay[], short: Record<IsoDay, string>): string
  * "Mon–Fri 08:00–18:00, Sat 10:00–14:00 · break Mon–Fri 12:40–13:40": days with the same hours run
  * together, and the breaks follow.
  */
-export function useWeekSummary(): (weekly: WeeklyStretch[], breaks?: WeeklyBreak[]) => string {
+export function useWeekSummary(): (weekly: EditorStretch[], breaks?: WeeklyBreak[]) => string {
   const { i18n, t } = useLingui();
   const short = useDayNames('short');
   return (weekly, breaks = []) => {
     const byDay = ISO_DAYS.map((day) =>
       weekly
         .filter((stretch) => stretch.day === day)
-        .map((stretch) => `${stretch.from}–${stretch.to}`)
+        .map((stretch) => {
+          const hours = `${stretch.from}–${stretch.to}`;
+          const latest = stretch.latest;
+          return latest === undefined ? hours : t`${hours}, maybe until ${latest}`;
+        })
         .join(', '),
     );
     const parts: string[] = [];
@@ -124,13 +131,24 @@ export function TimeInput({
   );
 }
 
+/** "HH:MM" `hours` later on the clock, wrapping past midnight. */
+function laterBy(hhmm: string, hours: number): string {
+  const minutes = (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) + hours * 60) % 1440;
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 export interface WeeklyEditorProps {
   /** What the rows are, for the labels of their controls: "Staffed hours", "My week". */
   label: string;
-  value: WeeklyStretch[];
-  onChange: (weekly: WeeklyStretch[]) => void;
+  value: EditorStretch[];
+  onChange: (weekly: EditorStretch[]) => void;
   /** Only these days, such as the one day a dialog changes; every day by default. */
   days?: readonly IsoDay[];
+  /**
+   * Whether a stretch may have a flexible end: a person's week has one, staffed hours do not
+   * (shift-end spec 2.3).
+   */
+  flexibleEnd?: boolean;
 }
 
 /**
@@ -138,12 +156,18 @@ export interface WeeklyEditorProps {
  * whose end is at or before its start ends the next day and says so. The plus adds a stretch to
  * the day; the first row can copy its hours to every other day.
  */
-export function WeeklyEditor({ label, value, onChange, days = ISO_DAYS }: WeeklyEditorProps) {
+export function WeeklyEditor({
+  label,
+  value,
+  onChange,
+  days = ISO_DAYS,
+  flexibleEnd = false,
+}: WeeklyEditorProps) {
   const { t } = useLingui();
   const names = useDayNames();
   const first = value.filter((stretch) => stretch.day === 1);
 
-  function replaceDay(day: IsoDay, stretches: Omit<WeeklyStretch, 'day'>[]) {
+  function replaceDay(day: IsoDay, stretches: Omit<EditorStretch, 'day'>[]) {
     onChange(
       [
         ...value.filter((stretch) => stretch.day !== day),
@@ -171,48 +195,88 @@ export function WeeklyEditor({ label, value, onChange, days = ISO_DAYS }: Weekly
               ) : (
                 own.map((stretch, index) => {
                   const number = index + 1;
-                  const update = (patch: Partial<WeeklyStretch>) =>
+                  const update = (patch: Partial<EditorStretch>) =>
                     replaceDay(
                       day,
                       own.map((other, i) => (i === index ? { ...other, ...patch } : other)),
                     );
                   return (
-                    <span
-                      // biome-ignore lint/suspicious/noArrayIndexKey: stretches have no id; their place in the day is theirs
-                      key={index}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-control border border-control-edge pl-2.5"
-                    >
-                      <TimeInput
-                        label={t`${dayName}, stretch ${number}, from`}
-                        value={stretch.from}
-                        onChange={(from) => update({ from })}
-                      />
-                      <span aria-hidden="true">–</span>
-                      <TimeInput
-                        label={t`${dayName}, stretch ${number}, to`}
-                        value={stretch.to}
-                        onChange={(to) => update({ to })}
-                      />
-                      {endsNextDay(stretch) && (
-                        <span className="text-meta text-pause">
-                          <Trans>until the next day</Trans>
+                    // biome-ignore lint/suspicious/noArrayIndexKey: stretches have no id; their place in the day is theirs
+                    <Fragment key={index}>
+                      <span className="inline-flex min-h-9 items-center gap-1 rounded-control border border-control-edge pl-2.5">
+                        <TimeInput
+                          label={t`${dayName}, stretch ${number}, from`}
+                          value={stretch.from}
+                          onChange={(from) => update({ from })}
+                        />
+                        <span aria-hidden="true">–</span>
+                        <TimeInput
+                          label={t`${dayName}, stretch ${number}, to`}
+                          value={stretch.to}
+                          onChange={(to) => update({ to })}
+                        />
+                        {endsNextDay(stretch) && (
+                          <span className="text-meta text-pause">
+                            <Trans>until the next day</Trans>
+                          </span>
+                        )}
+                        {flexibleEnd && stretch.latest === undefined && (
+                          <Button
+                            variant="quiet"
+                            size="icon"
+                            className="size-9"
+                            aria-label={t`${dayName} stretch ${number}: you may stay longer`}
+                            onPress={() => update({ latest: laterBy(stretch.to, 3) })}
+                          >
+                            <Time size={16} aria-hidden="true" />
+                          </Button>
+                        )}
+                        <Button
+                          variant="quiet"
+                          size="icon"
+                          className="size-9"
+                          aria-label={t`Remove ${dayName} stretch ${number}`}
+                          onPress={() =>
+                            replaceDay(
+                              day,
+                              own.filter((_, i) => i !== index),
+                            )
+                          }
+                        >
+                          <Close size={16} aria-hidden="true" />
+                        </Button>
+                      </span>
+                      {flexibleEnd && stretch.latest !== undefined && (
+                        <span className="inline-flex min-h-9 items-center gap-1 rounded-control border border-control-edge pl-2.5">
+                          <span className="whitespace-nowrap text-meta text-muted">
+                            <Trans>maybe until</Trans>
+                          </span>
+                          <TimeInput
+                            label={t`${dayName}, stretch ${number}, maybe until`}
+                            value={stretch.latest}
+                            onChange={(latest) => update({ latest })}
+                          />
+                          <Button
+                            variant="quiet"
+                            size="icon"
+                            className="size-9"
+                            aria-label={t`Remove the flexible end of ${dayName} stretch ${number}`}
+                            onPress={() =>
+                              replaceDay(
+                                day,
+                                own.map((other, i) => {
+                                  if (i !== index) return other;
+                                  const { latest: _dropped, ...fixed } = other;
+                                  return fixed;
+                                }),
+                              )
+                            }
+                          >
+                            <Close size={16} aria-hidden="true" />
+                          </Button>
                         </span>
                       )}
-                      <Button
-                        variant="quiet"
-                        size="icon"
-                        className="size-9"
-                        aria-label={t`Remove ${dayName} stretch ${number}`}
-                        onPress={() =>
-                          replaceDay(
-                            day,
-                            own.filter((_, i) => i !== index),
-                          )
-                        }
-                      >
-                        <Close size={16} aria-hidden="true" />
-                      </Button>
-                    </span>
+                    </Fragment>
                   );
                 })
               )}

@@ -157,6 +157,8 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   repack_nothing: msg`All stored files already match the settings.`,
   exception_not_found: msg`That schedule exception no longer exists.`,
   break_ends_before_start: msg`A break must end after it starts, on the same day.`,
+  latest_end_out_of_order: msg`“Maybe until” must come after the end of the hours, within a day of their start.`,
+  question_not_found: msg`That question is closed. Reload the page.`,
   block_not_found: msg`That print block no longer exists. Reload the page.`,
   unknown_block_target: msg`The location, place or printer for this print block no longer exists. Reload the page.`,
   location_required: msg`Choose a location: the farm has more than one.`,

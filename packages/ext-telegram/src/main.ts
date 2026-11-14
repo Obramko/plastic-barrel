@@ -13,6 +13,7 @@ import { Notifier } from './notifier.ts';
 import { ChannelRecord } from './record.ts';
 import { botOutbox, VisitReminders } from './reminders.ts';
 import { announceBot } from './report.ts';
+import { rowsOutbox, ShiftEndQuestionMessages } from './shift-end-question.ts';
 import { plainOutbox, VisitAnnouncer } from './visits.ts';
 
 /** Linked chats, their permissions and languages, and the group window are re-read at least this often. */
@@ -76,6 +77,7 @@ const bot = createBot({
   client,
   links,
   onOnMyWayChange: () => reminders.refresh(),
+  onShiftEndAnswer: () => shiftEndQuestions.refresh(),
   // The notifier sent the messages with the clear and spool buttons, so it takes them off.
   buttons: {
     show: (address, messageId, id, rows) => notifier.show(address, messageId, id, rows),
@@ -100,6 +102,13 @@ const reminders = new VisitReminders({
   pollMs: REMINDERS_POLL_MS,
   record,
   onError: (error) => log('could not send a visit reminder', error),
+});
+const shiftEndQuestions = new ShiftEndQuestionMessages({
+  client,
+  ...rowsOutbox(bot.api),
+  pollMs: REMINDERS_POLL_MS,
+  record,
+  onError: (error) => log('could not ask until when', error),
 });
 const announcer = new VisitAnnouncer({
   client,
@@ -138,6 +147,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['polling', () => (bot.isRunning() ? bot.stop() : Promise.resolve())],
     ['event stream', () => events.stop()],
     ['visit reminders', () => reminders.stop()],
+    ['questions until when', () => shiftEndQuestions.stop()],
     ['visit announcements', () => announcer.stop()],
     ['notifications', () => notifier.stop()],
     ['the record', () => record.whenIdle()],
@@ -189,4 +199,5 @@ links
   .then((chats) => setChatMenus(bot.api, chats, { log }))
   .catch((error: unknown) => log('could not read the linked chats for their menus', error));
 await reminders.start();
+await shiftEndQuestions.start();
 await announcer.start();

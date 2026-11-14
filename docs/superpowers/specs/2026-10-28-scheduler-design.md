@@ -159,6 +159,11 @@ Example: Luna works 09:00 to 18:00 with lunch from 12:40 to 13:40. At 13:00 the 
 a break until 13:40: Luna" instead of "Next at the farm: 13:40, Luna", and her quick changes say "You are
 on a break until 13:40".
 
+{4.1c} A stretch of a person's weekly schedule may have a flexible end: "until 18:00, maybe until 23:00".
+The planner plans with the end; when the answer would change what it starts, the farm asks the person
+until when they stay and offers the ends of the visits that would clear more printers. Designed in
+`2026-11-14-shift-end-question-design.md` (backlog F61).
+
 {4.2} A change is about one person's presence:
 
 | Said | Change | Effect on presence |
@@ -170,6 +175,8 @@ on a break until 13:40".
 | "Tomorrow I'll be here 10 to 20" | `coming` 10:00 to 20:00 | a new stretch |
 | "I'll drop by at 20:00 and 22:00" | two `coming` | two short stretches, `dropInMin` each (20 minutes by default) unless the person says otherwise |
 | "I have time until 14:00", "busy" | `free` from now to 14:00, `busy` now | none: they only say whether the person has time for hassle plates (17.4) |
+
+The answer to the question until when (4.1c) is a `stay_until` too.
 
 Everyone changes their own presence. The permission `presence.manage`, held only by admins by default,
 lets a person change anyone's. "Nobody tomorrow" for a whole location is `not_coming` for everyone who

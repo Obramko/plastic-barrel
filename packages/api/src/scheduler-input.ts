@@ -493,11 +493,12 @@ export class SchedulerInputs {
       );
       free.push(...marks);
       for (const stretch of stretches) {
-        const one = {
+        const one: Presence = {
           locationId: location.id,
           userId: stretch.userId,
           from: stretch.from,
           to: stretch.to,
+          ...(stretch.latestEnd === undefined ? {} : { latestEnd: stretch.latestEnd }),
         };
         recentPresence.push(one);
         if (stretch.to <= now) continue;

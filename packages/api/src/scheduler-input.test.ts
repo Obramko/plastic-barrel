@@ -527,6 +527,28 @@ describe('the scheduler input', () => {
       { from: hour(0), to: hour(4) },
     ]);
   });
+  it('carries a flexible end into the presence (shift-end spec 2)', async () => {
+    const tabby = await t.createUser('tabby', 'purr-purr-purr', ['operator']);
+    const locationId = (await t.locations.list())[0]?.id ?? '';
+    // The test clock stands at 03:00 UTC on Monday 26 October 2026, the farm on UTC.
+    await t.schedules.setPersonSchedule(
+      tabby.id,
+      locationId,
+      [{ day: 1, from: '01:00', to: '05:00', latest: '09:00' }],
+      t.clock.now(),
+    );
+    await t.hooks.presenceChanged.promise({ locationId, change: null });
+    const built = await inputs.visitInput();
+    expect(
+      built.presence
+        .filter((stretch) => stretch.userId === tabby.id)
+        .map(({ to, latestEnd }) => ({ to, latestEnd })),
+    ).toContainEqual({
+      to: new Date('2026-10-26T05:00:00Z'),
+      latestEnd: new Date('2026-10-26T09:00:00Z'),
+    });
+  });
+
   it('remaining demand counts a running plate and not a reservation (I17)', async () => {
     const seeded = await seedCatalog(t.database.db, t.files);
     const { order } = await t.orders.create(

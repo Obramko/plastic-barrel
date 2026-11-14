@@ -14,6 +14,7 @@ export * from './power.ts';
 export * from './presence.ts';
 export * from './print-time.ts';
 export * from './shadow.ts';
+export * from './shift-end.ts';
 export * from './spools.ts';
 export * from './time.ts';
 export * from './visits.ts';

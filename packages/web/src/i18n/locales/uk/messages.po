@@ -19,6 +19,10 @@ msgstr "«Вказати пізніше» знімає плиту зараз. Ч
 msgid "“For printers” is the original with one line added that tells the printer which version it prints."
 msgstr "«Для принтерів» — це оригінал з одним доданим рядком, що каже принтеру, яку версію він друкує."
 
+#: src/app/api.ts
+msgid "“Maybe until” must come after the end of the hours, within a day of their start."
+msgstr "«Можливо до» має бути пізніше за кінець годин і в межах доби від їхнього початку."
+
 #. placeholder {0}: left.length
 #: src/features/queues/QueueDialog.tsx
 msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
@@ -466,8 +470,16 @@ msgid "{day}, {time}"
 msgstr "{day}, {time}"
 
 #: src/features/schedule/WeeklyEditor.tsx
+msgid "{dayName} stretch {number}: you may stay longer"
+msgstr "Проміжок {number}: {dayName}, можете залишитися довше"
+
+#: src/features/schedule/WeeklyEditor.tsx
 msgid "{dayName}, stretch {number}, from"
 msgstr "{dayName}, проміжок {number}, з"
+
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "{dayName}, stretch {number}, maybe until"
+msgstr "{dayName}, проміжок {number}, можливо до"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "{dayName}, stretch {number}, to"
@@ -612,6 +624,10 @@ msgstr "{hours} год {rest} хв"
 #: src/features/schedule/WeekTracks.tsx
 msgid "{hours}, break {pauses}"
 msgstr "{hours}, перерва {pauses}"
+
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "{hours}, maybe until {latest}"
+msgstr "{hours}, можливо до {latest}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "{idle, plural, one {Nobody is called: # printer idle, within the allowance} other {Nobody is called: # printers idle, within the allowance}}"
@@ -4198,6 +4214,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/QuickChange.tsx
+#: src/features/schedule/ShiftEndQuestion.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/GitHubTokenForm.tsx
@@ -4652,6 +4669,14 @@ msgstr "не відповідає"
 #: src/features/production/PlatesView.tsx
 msgid "does not say which slot prints a new colour"
 msgstr "не вказано, який слот друкує новий колір"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Don’t ask today"
+msgstr "Не питати сьогодні"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Don’t know yet"
+msgstr "Ще не знаю"
 
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
@@ -7448,6 +7473,10 @@ msgstr "матеріал"
 msgid "Material"
 msgstr "Матеріал"
 
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "maybe until"
+msgstr "можливо до"
+
 #: src/features/settings/texts.ts
 msgid "MCU board warning temperature (°C)"
 msgstr "Температура попередження для плати MCU (°C)"
@@ -9395,6 +9424,10 @@ msgstr "Інші котушки"
 msgid "Other spools: {0}"
 msgstr "Інші котушки: {0}"
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Other time…"
+msgstr "Інший час…"
+
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
 #: src/features/files/DistributeDialog.tsx
@@ -10800,6 +10833,10 @@ msgstr "Видалити ключ API"
 msgid "Remove the exception on {day}"
 msgstr "Прибрати виняток на {day}"
 
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "Remove the flexible end of {dayName} stretch {number}"
+msgstr "Прибрати гнучкий кінець проміжку {number}: {dayName}"
+
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
 msgstr "Прибрати фото"
@@ -11205,6 +11242,10 @@ msgstr "Збережено."
 #: src/features/access/permissions.ts
 msgid "say that parts of a print were rejected when clearing a plate"
 msgstr "казати, що частину деталей друку відбраковано, коли знімаєте плиту"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Say until when you stay today; the farm plans the last prints of the day for it."
+msgstr "Скажіть, до котрої ви сьогодні залишаєтеся; ферма спланує під це останні друки дня."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Say until when you stay; the visits and reminders follow it."
@@ -12554,6 +12595,10 @@ msgid "That product no longer exists. Reload the page."
 msgstr "Цього виробу вже немає. Перезавантажте сторінку."
 
 #: src/app/api.ts
+msgid "That question is closed. Reload the page."
+msgstr "Це питання вже закрите. Перезавантажте сторінку."
+
+#: src/app/api.ts
 msgid "That queue no longer exists. Reload the page."
 msgstr "Цієї черги вже немає. Перезавантажте сторінку."
 
@@ -13894,6 +13939,10 @@ msgstr "Сервер його не прийняв."
 msgid "The server did not take that."
 msgstr "Сервер цього не прийняв."
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "The server did not take the answer."
+msgstr "Сервер не прийняв відповідь."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "The server did not take the block. Check the fields."
 msgstr "Сервер не прийняв блокування. Перевірте поля."
@@ -14799,6 +14848,14 @@ msgstr "Зніміть позначку з друків, деталей яких
 msgid "Until"
 msgstr "До"
 
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Until {time}"
+msgstr "До {time}"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Until {time}, clears {names}"
+msgstr "До {time}, знімаєте: {names}"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "until {until}"
 msgstr "до {until}"
@@ -14810,6 +14867,10 @@ msgstr "до наступного дня"
 #: src/features/schedule/QuickChange.tsx
 msgid "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
 msgstr "До цього часу ферма дає вам плити, що потребують уваги, наприклад багато дрібних деталей, які треба зняти й розсортувати. Без цієї позначки ви вважаєтеся зайнятими."
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Until when are you staying today?"
+msgstr "До котрої ви сьогодні залишаєтеся?"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Until, date"
@@ -15219,6 +15280,10 @@ msgstr "Чекаємо, поки {printerName} повідомить про др�
 #: src/features/printing/useOpenRuns.ts
 msgid "Waiting for power"
 msgstr "Чекає на живлення"
+
+#: src/features/schedule/ShiftEndQuestion.tsx
+msgid "Waiting for your answer until {waitsUntil}: {waiting}"
+msgstr "На вашу відповідь до {waitsUntil} чекають: {waiting}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "waiting since <0>{clock}</0>"

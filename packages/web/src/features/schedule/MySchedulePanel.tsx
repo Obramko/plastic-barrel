@@ -126,6 +126,7 @@ function WeekForm({ locationId, stored }: { locationId: string; stored: WeekSche
       {view === 'rows' ? (
         <WeeklyEditor
           label={t`My week`}
+          flexibleEnd
           value={draft}
           onChange={(next) => {
             setDraft(next);
@@ -188,6 +189,7 @@ function WeekForm({ locationId, stored }: { locationId: string; stored: WeekSche
             <WeeklyEditor
               label={long[day]}
               days={[day]}
+              flexibleEnd
               value={draft}
               onChange={(next) => {
                 setDraft(next);

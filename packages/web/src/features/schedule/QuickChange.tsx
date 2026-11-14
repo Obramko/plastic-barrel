@@ -31,6 +31,7 @@ import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
+import { ShiftEndQuestion } from './ShiftEndQuestion.tsx';
 
 type Dialog = 'stay' | 'break' | 'free' | 'dropin' | null;
 type Change =
@@ -73,6 +74,8 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  /** The answer "Other time…" of the question until when gives, while its dialog is open. */
+  const [otherTime, setOtherTime] = useState<((time: string) => Promise<boolean>) | null>(null);
   const today = localDay(now, zone);
   const presence = useQuery({
     queryKey: ['presence', locationId],
@@ -164,6 +167,7 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
           <Trans>You are on a break until {back}</Trans>
         </span>
       )}
+      <ShiftEndQuestion locationId={locationId} onOtherTime={(say) => setOtherTime(() => say)} />
       {device === 'computer' ? (
         <div className="flex flex-wrap items-center gap-1">
           {items.map((item) => {
@@ -254,6 +258,14 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
             t`You are staying until ${time}.`,
           );
         }}
+      />
+      <TimeDialog
+        title={t`Staying until`}
+        explanation={t`Say until when you stay today; the farm plans the last prints of the day for it.`}
+        field={t`Until`}
+        isOpen={otherTime !== null}
+        onClose={() => setOtherTime(null)}
+        onSay={(time) => otherTime?.(time) ?? Promise.resolve(false)}
       />
       <TimeDialog
         title={t`I have time until`}

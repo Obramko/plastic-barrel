@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { FakeClock } from '../clock.ts';
 import { createFarmHooks, type FarmHooks, type SchedulerDecided } from '../hooks.ts';
 import type { Scheduler } from '../light/runner.ts';
-import { bodyPlate, laserMouse } from './fixtures/laser-mouse.ts';
+import { bodyPlate, laserMouse, mouseOrder } from './fixtures/laser-mouse.ts';
+import { exampleTime } from './fixtures/worked-example.ts';
 import {
   type DecisionLog,
   type DispatchJobEnd,
@@ -13,6 +14,7 @@ import {
   type SchedulerInputSource,
   SchedulerLoop,
   type SchedulerMode,
+  type ShiftEndGate,
   sameLoggedDecision,
 } from './loop.ts';
 import type {
@@ -151,6 +153,7 @@ function setup(
     mode?: SchedulerMode;
     input?: (base: SchedulerInput) => SchedulerInput;
     hooks?: FarmHooks;
+    shiftEnd?: ShiftEndGate;
   } = {},
 ) {
   const clock = new FakeClock(START);
@@ -176,6 +179,7 @@ function setup(
     onError: (error) => errors.push(error),
     timers,
     ...(options.hooks === undefined ? {} : { hooks: options.hooks }),
+    ...(options.shiftEnd === undefined ? {} : { shiftEnd: options.shiftEnd }),
   });
   return { clock, timers, reservations, log, jobs, errors, state, source, loop };
 }
@@ -986,5 +990,115 @@ describe('SchedulerLoop hooks', () => {
       expect.stringContaining('hairball'),
       expect.stringContaining('hairball'),
     ]);
+  });
+});
+
+describe('SchedulerLoop and the end of a shift (shift-end spec 4, 5)', () => {
+  /**
+   * At 20:00 Ann is on site until 21:00, maybe until 23:30, and nobody comes before 08:00. Luna is
+   * ready. The mouse tails come first but take two hours: if Ann leaves at 21:00 they would wait
+   * all night, so Luna gets the half-hour bodies; if she stays, Luna gets the tails.
+   */
+  function annAndTails(base: SchedulerInput): SchedulerInput {
+    const tails = bodyPlate({
+      id: 'mouse-tails',
+      versionId: 'mouse-tails-v1',
+      name: 'Mouse tails x4',
+      yields: { 'mouse-tail': 4 },
+      roles: [{ partId: 'mouse-tail', roleId: 'body', slot: 0 }],
+    });
+    const tailOrder = mouseOrder('tails');
+    const firstDemand = tailOrder.demand[0];
+    if (firstDemand === undefined) throw new Error('no demand');
+    return {
+      ...base,
+      plates: [bodyPlate({ durationS: 30 * 60 }), tails],
+      orders: [
+        { ...mouseOrder('laser-mice'), priority: 2 },
+        { ...tailOrder, demand: [{ ...firstDemand, partId: 'mouse-tail' }] },
+      ],
+      people: { ...base.people, ann: { name: 'Ann' } },
+      presence: [
+        {
+          locationId: 'farm',
+          userId: 'ann',
+          from: exampleTime('19:00'),
+          to: exampleTime('21:00'),
+          latestEnd: exampleTime('23:30'),
+        },
+        {
+          locationId: 'farm',
+          userId: 'whiskers',
+          from: exampleTime('08:00', 1),
+          to: exampleTime('20:00', 1),
+        },
+      ],
+    };
+  }
+
+  const waiting = (until: Date | null): ShiftEndGate => ({
+    closed: () => false,
+    waitsFor: () => until,
+  });
+
+  it('lists Ann with Luna depending on her answer, and the choices', async () => {
+    const context = setup({ input: annAndTails, shiftEnd: waiting(null) });
+    await context.loop.start();
+    await context.timers.advance(500);
+    const [end] = context.loop.shiftEnds();
+    expect(end).toMatchObject({
+      userId: 'ann',
+      earliestEnd: exampleTime('21:00'),
+      latestEnd: exampleTime('23:30'),
+      dependent: ['luna'],
+      waitsUntil: null,
+    });
+    // The tails end at 22:10; with the clearing time the visit is done after it, rounded up.
+    expect(end?.choices.map((c) => c.until)).toEqual([exampleTime('21:00'), exampleTime('22:15')]);
+    expect(context.loop.decisions().get('luna')).toMatchObject({
+      kind: 'start',
+      chosen: { plateId: 'mouse-bodies' },
+    });
+  });
+
+  it('Luna waits while the farm waits for the answer, and is planned for 21:00 once it ends', async () => {
+    const until = new Date(START.getTime() + 15 * MINUTE);
+    const context = setup({ input: annAndTails, shiftEnd: waiting(until) });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(context.loop.decisions().get('luna')).toEqual({
+      printerId: 'luna',
+      kind: 'wait',
+      reason: 'awaits_shift_end',
+      awaits: { userId: 'ann', until },
+    });
+    expect(context.reservations.rows.has('luna')).toBe(false);
+    expect(context.log.of('luna').at(-1)?.explanation.join(' ')).toContain('for Ann to say');
+
+    // The wait ends before the slow tick, and the loop decides again at once.
+    await context.timers.advance(15 * MINUTE - 500);
+    expect(context.loop.decisions().get('luna')).toMatchObject({
+      kind: 'start',
+      chosen: { plateId: 'mouse-bodies' },
+    });
+  });
+
+  it('a closed question leaves Ann out', async () => {
+    const context = setup({
+      input: annAndTails,
+      shiftEnd: { closed: () => true, waitsFor: () => exampleTime('23:00') },
+    });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(context.loop.shiftEnds()).toEqual([]);
+    expect(context.loop.decisions().get('luna')?.kind).toBe('start');
+  });
+
+  it('without a gate nothing waits', async () => {
+    const context = setup({ input: annAndTails });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(context.loop.shiftEnds()).toEqual([]);
+    expect(context.loop.decisions().get('luna')?.kind).toBe('start');
   });
 });

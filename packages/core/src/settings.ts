@@ -257,6 +257,16 @@ export interface Settings {
   homeWhileHeating: OnOff;
   /** How many minutes a drop-in lasts when the person does not say (scheduler spec 4.2). */
   dropInMin: number;
+  /**
+   * How many minutes before the end of a shift with a flexible end a chat may first ask until
+   * when the person stays (shift-end spec 4.2).
+   */
+  shiftEndAskLeadMin: number;
+  /**
+   * How many minutes the printers whose plate depends on until when a person stays wait for their
+   * answer once a chat asked; 0 does not wait (shift-end spec 5.1).
+   */
+  shiftEndWaitMin: number;
   /** The shortest time a person takes to change a spool, in seconds (scheduler spec 4.13). */
   spoolChangeMinS: number;
   /** Units of its power source's capacity a printer holds while its bed heats (spec 4.4). */
@@ -410,6 +420,7 @@ export type UserSettingKey =
   | 'notificationGroupS'
   | 'closedMessages'
   | 'visitNoticeDelayMin'
+  | 'shiftEndAskLeadMin'
   | 'spoolChangeMinS'
   | 'spoolChangeMaxS'
   | 'displayStyleComputer'
@@ -800,6 +811,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   dropInMin: {
     type: { kind: 'integer', minimum: 5, maximum: 240 },
     default: 20,
+    scopes: ['farm'],
+  },
+  shiftEndAskLeadMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 720 },
+    default: 180,
+    scopes: BOTH,
+  },
+  shiftEndWaitMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 60 },
+    default: 15,
     scopes: ['farm'],
   },
   spoolChangeMinS: {

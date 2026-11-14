@@ -76,6 +76,7 @@ const app = await buildApp({
   spoolHistory: unused,
   filamentCurves: unused,
   printBlocks: { listOpen: async () => [] } as never,
+  shiftEndQuestions: { from: async () => [] } as never,
   // The scheduler loop starts while the app is built; it is off with these settings.
   reservations: { list: async () => [] } as never,
   decisionLog: { latest: async () => [], append: async () => {} } as never,

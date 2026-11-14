@@ -220,6 +220,11 @@ actions (scheduler design 4.10, 14.3): the answer is an announced change, like `
 Example. Bob has no schedule. At 20:00 he clears the first plate, answers "Until 22:00" and is called for
 the 20:45 visit. Without the question he is addressed nothing all evening.
 
+Changed on 2026-11-14 by the question until when (`2026-11-14-shift-end-question-design.md`, section 9):
+this question and that one are one question. It offers the ends of the visits worth staying until when
+the planner has any, and "1 hour", "2 hours" and the next whole hour plus two otherwise. A person who
+answered either with a time is not asked the other that day.
+
 ## 7. Now: a print that stands still or is lost
 
 ### 7.1 What goes here

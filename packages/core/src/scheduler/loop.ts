@@ -18,6 +18,7 @@ import type {
   SchedulerPrinter,
   StartDecision,
 } from './model.ts';
+import { type EndChoice, endChoices, endDependence, type OpenEnd, openEnds } from './shift-end.ts';
 
 /**
  * What the loop does with its decisions (scheduler spec 3.3):
@@ -53,6 +54,7 @@ export type SchedulerEventKind =
   | 'cancelled_by_person'
   | 'switched_by_person'
   | 'heat_at'
+  | 'shift_end_wait'
   | 'restart'
   | 'tick';
 
@@ -177,6 +179,26 @@ export class SchedulerConflictError extends Error {
   override name = 'SchedulerConflictError';
 }
 
+/**
+ * What the farm knows of the questions about the end of a shift (shift-end spec 4, 5): whose
+ * question of the day is closed, and until when the farm waits for a person's answer.
+ */
+export interface ShiftEndGate {
+  closed(userId: string, locationId: string, now: Date): boolean;
+  /** The end of the wait for the person's answer; null, or a time past, when the farm does not wait. */
+  waitsFor(userId: string, locationId: string, now: Date): Date | null;
+}
+
+/** An open end as the last decision run saw it (shift-end spec 3, 4.1, 6). */
+export interface ShiftEndView extends OpenEnd {
+  /** The ready printers of the location whose decision depends on the answer. */
+  dependent: string[];
+  /** The times the question offers; empty when there is nothing to offer (spec 6.5). */
+  choices: EndChoice[];
+  /** Until when the dependent printers wait for the answer; null when they do not. */
+  waitsUntil: Date | null;
+}
+
 export interface SchedulerLoopDeps {
   clock: Clock;
   input: SchedulerInputSource;
@@ -186,6 +208,8 @@ export interface SchedulerLoopDeps {
   mode: () => SchedulerMode;
   /** Dispatch jobs for the mode `on`; null while the farm has none (M3 plan Task 7.4). */
   jobs: DispatchJobFactory | null;
+  /** The questions about the end of a shift; without it no open end is looked at. */
+  shiftEnd?: ShiftEndGate;
   /** Errors of a decision run, of a job's recovery and of hook taps; the loop carries on. */
   onError: (error: unknown) => void;
   /**
@@ -467,6 +491,8 @@ export class SchedulerLoop {
    * null) or until `until`, so a refusal is not tried again at once (M3 plan Task 7.4).
    */
   #failed = new Map<string, { text: string; until: number | null }>();
+  /** The open ends of the last run (shift-end spec 3). */
+  #shiftEnds: ShiftEndView[] = [];
 
   constructor(deps: SchedulerLoopDeps) {
     this.#deps = deps;
@@ -550,6 +576,15 @@ export class SchedulerLoop {
    */
   input(): SchedulerInput | null {
     return this.#input;
+  }
+
+  /**
+   * The open ends of shifts as the last decision run saw them, each with the printers that depend
+   * on the answer, the choices and the wait (shift-end spec 3 to 6). Empty without a gate and while
+   * the mode is `off`.
+   */
+  shiftEnds(): readonly ShiftEndView[] {
+    return this.#shiftEnds;
   }
 
   /** The orders whose deadline forecast misses, as the last forecast found them (H16). */
@@ -681,6 +716,15 @@ export class SchedulerLoop {
     this.#cancelTimer?.();
     let wait = this.#tickMs;
     let kind: SchedulerEventKind = 'tick';
+    const nowMs = this.#deps.clock.now().getTime();
+    for (const end of this.#shiftEnds) {
+      if (end.waitsUntil === null) continue;
+      const until = end.waitsUntil.getTime() - nowMs;
+      if (until > 0 && until < wait) {
+        wait = until;
+        kind = 'shift_end_wait';
+      }
+    }
     if (this.#mode === 'on') {
       const now = this.#deps.clock.now().getTime();
       for (const decision of this.#decisions.values()) {
@@ -720,6 +764,7 @@ export class SchedulerLoop {
       }
     }
     if (mode === 'off') {
+      this.#shiftEnds = [];
       if (changed || first) {
         await this.#stopDeciding();
         this.#announce(mode);
@@ -777,16 +822,33 @@ export class SchedulerLoop {
       (event) => event.presenceChange !== undefined,
     )?.presenceChange;
     const rank = this.#rank();
-    const decided = decide(input, {
+    const options = {
       ...rank,
       atRisk: this.#atRisk,
-      allowed: (printerId, plateId) =>
+      allowed: (printerId: string, plateId: string) =>
         !this.#cancelled.has(printerId) &&
         !this.#failed.has(printerId) &&
         (this.#only.get(printerId) ?? plateId) === plateId,
       ...(presenceChange === undefined ? {} : { presenceChange }),
-    }).map((decision): Decision => {
+    };
+    const raw = decide(input, options);
+    this.#shiftEnds = this.#viewShiftEnds(input, raw, (other) => decide(other, options));
+    const awaiting = new Map<string, { userId: string; until: Date }>();
+    for (const end of this.#shiftEnds) {
+      if (end.waitsUntil === null) continue;
+      for (const printerId of end.dependent) {
+        const held = awaiting.get(printerId);
+        if (held === undefined || held.until < end.waitsUntil) {
+          awaiting.set(printerId, { userId: end.userId, until: end.waitsUntil });
+        }
+      }
+    }
+    const decided = raw.map((decision): Decision => {
       const { printerId } = decision;
+      const awaits = awaiting.get(printerId);
+      if (awaits !== undefined) {
+        return { printerId, kind: 'wait', reason: 'awaits_shift_end', awaits };
+      }
       if (this.#cancelled.has(printerId)) {
         return { printerId, kind: 'wait', reason: 'cancelled_by_person' };
       }
@@ -833,6 +895,31 @@ export class SchedulerLoop {
       await this.#deps.log.prune(new Date(now.getTime() - this.#keepLogMs));
     }
     this.#announce(mode);
+  }
+
+  /**
+   * The open ends of the input (shift-end spec 3), each with the printers whose decision changes
+   * with the answer, the choices, and the wait the gate says is running.
+   */
+  #viewShiftEnds(
+    input: SchedulerInput,
+    early: Decision[],
+    decideFn: (other: SchedulerInput) => Decision[],
+  ): ShiftEndView[] {
+    const gate = this.#deps.shiftEnd;
+    if (gate === undefined) return [];
+    const now = input.now;
+    return openEnds(input, (userId, locationId) => gate.closed(userId, locationId, now)).map(
+      (end) => {
+        const until = gate.waitsFor(end.userId, end.locationId, now);
+        return {
+          ...end,
+          dependent: endDependence(input, end, early, decideFn),
+          choices: endChoices(input, end, decideFn),
+          waitsUntil: until !== null && until > now ? until : null,
+        };
+      },
+    );
   }
 
   /** Remembers each printer's plates, except where a person narrowed them (see `candidates`). */

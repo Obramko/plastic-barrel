@@ -419,3 +419,121 @@ describe('the schedules page', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('the question until when (shift-end spec 8.1)', () => {
+  const QUESTION = {
+    id: '00000000-0000-4000-8000-0000000000c1',
+    location: { id: CAT_ROOM.id, name: 'Cat room' },
+    severalLocations: false,
+    timeZone: 'UTC',
+    earliestEnd: '2026-10-26T23:50:00.000Z',
+    latestEnd: '2026-10-27T03:00:00.000Z',
+    choices: [
+      { until: '2026-10-26T23:50:00.000Z', printers: [] },
+      { until: '2026-10-27T00:40:00.000Z', printers: [{ id: 'm', name: 'Mittens' }] },
+    ],
+    waitsUntil: '2026-10-26T23:55:00.000Z',
+    waiting: [{ id: 'm', name: 'Mittens' }],
+    askedAt: '2026-10-26T23:40:00.000Z',
+    asks: 1,
+    answer: null,
+    answeredAt: null,
+    answeredVia: null,
+    answeredUntil: null,
+    outcome: null,
+  };
+
+  function asking() {
+    return serve(TABBY, (method, path) => {
+      if (method === 'GET' && path === '/api/presence/shift-end') {
+        return { status: 200, body: { questions: [QUESTION] } };
+      }
+      if (method === 'POST' && path === '/api/presence/shift-end/answer') return { status: 204 };
+      return null;
+    });
+  }
+
+  it('offers the times, says who waits, and answers with the time pressed', async () => {
+    const user = userEvent.setup();
+    const fetch = asking();
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    expect(await screen.findByText('Until when are you staying today?')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for your answer until 23:55: Mittens')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Until 23:50' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Until 00:40, clears Mittens' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/shift-end/answer',
+        body: { locationId: CAT_ROOM.id, answer: 'time', until: '2026-10-27T00:40:00.000Z' },
+      }),
+    );
+  });
+
+  it('answers Don’t ask today and Don’t know yet', async () => {
+    const user = userEvent.setup();
+    const fetch = asking();
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Don’t ask today' }));
+    await user.click(screen.getByRole('button', { name: 'Don’t know yet' }));
+    await waitFor(() =>
+      expect(fetch.calls.filter((call) => call.path === '/api/presence/shift-end/answer')).toEqual([
+        {
+          method: 'POST',
+          path: '/api/presence/shift-end/answer',
+          body: { locationId: CAT_ROOM.id, answer: 'stop_today' },
+        },
+        {
+          method: 'POST',
+          path: '/api/presence/shift-end/answer',
+          body: { locationId: CAT_ROOM.id, answer: 'unknown' },
+        },
+      ]),
+    );
+  });
+
+  it('Other time… answers with the typed time, tomorrow once it has passed today', async () => {
+    const user = userEvent.setup();
+    const fetch = asking();
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Other time…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Staying until' });
+    await user.type(within(dialog).getByRole('textbox', { name: /Until/ }), '01:15');
+    await user.click(within(dialog).getByRole('button', { name: 'Announce' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'POST',
+        path: '/api/presence/shift-end/answer',
+        body: { locationId: CAT_ROOM.id, answer: 'time', until: '2026-10-27T01:15:00.000Z' },
+      }),
+    );
+  });
+
+  it('shows nothing without a question', async () => {
+    renderInApp(<QuickChange locationId={CAT_ROOM.id} zone="UTC" />, { clock, fetch: serve() });
+    expect(await screen.findByRole('button', { name: 'Staying until…' })).toBeInTheDocument();
+    expect(screen.queryByText('Until when are you staying today?')).not.toBeInTheDocument();
+  });
+
+  it('a stretch of my week may have a flexible end', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path, body) =>
+      method === 'PUT' && path.startsWith('/api/schedules/me/') ? { status: 200, body } : null,
+    );
+    renderInApp(<MySchedulePanel />, { clock, fetch });
+    await user.click(await screen.findByRole('radio', { name: 'Rows' }));
+    await user.click(await screen.findByRole('button', { name: 'Add hours on Friday' }));
+    await user.click(screen.getByRole('button', { name: 'Friday stretch 1: you may stay longer' }));
+    fireEvent.change(screen.getByLabelText('Friday, stretch 1, maybe until'), {
+      target: { value: '22:30' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: `/api/schedules/me/${CAT_ROOM.id}`,
+        body: { weekly: [{ day: 5, from: '09:00', to: '17:00', latest: '22:30' }], breaks: [] },
+      }),
+    );
+  });
+});

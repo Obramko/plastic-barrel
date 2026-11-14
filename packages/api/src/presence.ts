@@ -41,6 +41,8 @@ export interface PresenceStretch {
   username: string | null;
   from: Date;
   to: Date;
+  /** A flexible end not known yet (shift-end spec 2); absent otherwise. */
+  latestEnd?: Date;
 }
 
 type PresenceDeps = {
@@ -123,7 +125,9 @@ export async function presenceAndFreeAt(
     now,
   );
   const names = new Map(users.map((user) => [user.id, user.username]));
-  const named = (spans: Array<{ userId: string | null; from: Date; to: Date }>) =>
+  const named = (
+    spans: Array<{ userId: string | null; from: Date; to: Date; latestEnd?: Date }>,
+  ): PresenceStretch[] =>
     spans
       .filter((p) => p.to > from && p.from < to)
       .map((p) => ({
@@ -131,6 +135,7 @@ export async function presenceAndFreeAt(
         username: p.userId === null ? null : (names.get(p.userId) ?? null),
         from: p.from,
         to: p.to,
+        ...(p.latestEnd === undefined ? {} : { latestEnd: p.latestEnd }),
       }));
   return {
     stretches: named(presence),

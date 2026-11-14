@@ -378,6 +378,57 @@ const TEXT = {
   },
 } as const;
 
+/** The question until when a person on site stays (shift-end spec 6 to 8). */
+const SHIFT_END = {
+  en: {
+    question: (location: string | null) =>
+      `Until when are you staying today${location === null ? '' : ` at ${location}`}?`,
+    waiting: (printers: string[], until: string) =>
+      `Waiting for your answer until ${until}: ${printers.join(', ')}.`,
+    otherButton: 'Other time',
+    unknownButton: 'Don’t know yet',
+    stopButton: 'Don’t ask today',
+    typeTime: 'Send the time, such as 20:15.',
+    notATime: 'That is not a time. Send it as 20:15.',
+    noted: (until: string) => `Until ${until}, noted.`,
+    notedUnknown: 'Noted. I will ask again later.',
+    notedStop: 'Noted. No more questions today.',
+    closed: 'This question is closed.',
+    printLine: (printer: string, plate: string, until: string) =>
+      `${printer} prints ${plate} until ${until}`,
+    waitLine: (printer: string) => `${printer} waits`,
+    noAnswer: (at: string, started: boolean, plannedFor: string, lines: string[]) =>
+      `No answer by ${at}. ${started ? 'Started' : 'Planned'} for an end at ${plannedFor}` +
+      (lines.length === 0 ? '.' : `: ${lines.join(', ')}.`),
+  },
+  uk: {
+    question: (location: string | null) =>
+      `До котрої ви сьогодні залишаєтеся${location === null ? '' : ` (${location})`}?`,
+    waiting: (printers: string[], until: string) =>
+      `На вашу відповідь до ${until} чекають: ${printers.join(', ')}.`,
+    otherButton: 'Інший час',
+    unknownButton: 'Ще не знаю',
+    stopButton: 'Не питати сьогодні',
+    typeTime: 'Надішліть час, наприклад 20:15.',
+    notATime: 'Це не час. Надішліть його як 20:15.',
+    noted: (until: string) => `До ${until}, записано.`,
+    notedUnknown: 'Записано. Спитаю пізніше.',
+    notedStop: 'Записано. Сьогодні більше не питатиму.',
+    closed: 'Це питання вже закрите.',
+    printLine: (printer: string, plate: string, until: string) =>
+      `${printer} друкує «${plate}» до ${until}`,
+    waitLine: (printer: string) => `${printer} чекає`,
+    noAnswer: (at: string, started: boolean, plannedFor: string, lines: string[]) =>
+      `Відповіді до ${at} не було. ${started ? 'Запущено' : 'Заплановано'} з розрахунку на ${plannedFor}` +
+      (lines.length === 0 ? '.' : `: ${lines.join(', ')}.`),
+  },
+} as const;
+
+/** The texts of the question until when, in the chat's language. */
+export function shiftEndText(language: Language) {
+  return SHIFT_END[language];
+}
+
 export function text(language: Language) {
   return TEXT[language];
 }
