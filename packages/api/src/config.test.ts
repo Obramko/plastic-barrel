@@ -22,7 +22,21 @@ describe('loadConfig', () => {
       filesDir: '/data/files',
       filesAccelPrefix: null,
       trustedProxies: [],
+      migrationLockWaitMin: 10,
     });
+  });
+
+  it("reads how long to wait for another copy's migrations", () => {
+    expect(loadConfig({ ...base, PB_MIGRATION_LOCK_WAIT_MIN: '3' }).migrationLockWaitMin).toBe(3);
+    expect(loadConfig({ ...base, PB_MIGRATION_LOCK_WAIT_MIN: '' }).migrationLockWaitMin).toBe(10);
+  });
+
+  it('refuses a migration wait that is not a whole number of minutes from 1 to 1440', () => {
+    for (const value of ['0', '-1', '1.5', 'ten', '1441']) {
+      expect(() => loadConfig({ ...base, PB_MIGRATION_LOCK_WAIT_MIN: value })).toThrow(
+        `PB_MIGRATION_LOCK_WAIT_MIN must be a whole number of minutes from 1 to 1440, got ${value}`,
+      );
+    }
   });
 
   it('reads the trusted proxies and refuses an entry it cannot read', () => {

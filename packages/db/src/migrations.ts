@@ -104,6 +104,44 @@ export interface MigrateOptions {
    * it; a database with nothing to move migrates without it.
    */
   filesDir?: string;
+  /**
+   * Called once when another session holds the migration lock and this run starts to wait for it,
+   * with that session's PostgreSQL process id (null when it cannot be read).
+   */
+  waiting?: (holder: { pid: number | null }) => void;
+  /**
+   * How long to wait for the migration lock; `MIGRATION_LOCK_WAIT_MS` by default. The server sets it
+   * from `PB_MIGRATION_LOCK_WAIT_MIN`; tests shorten it.
+   */
+  lockWaitMs?: number;
+}
+
+/** The advisory lock key for migrations: "barr" in ASCII. No other lock in the code uses it. */
+export const MIGRATION_LOCK_KEY = 1_650_553_458;
+
+/** How long a second copy waits for the migration lock by default (spec 9.3). */
+export const MIGRATION_LOCK_WAIT_MS = 10 * 60_000;
+
+/** A wait in whole minutes, rounded down; one under a minute, which only tests use, in seconds. */
+function waitedFor(ms: number): string {
+  if (ms < 60_000) return `${ms / 1000} seconds`;
+  const minutes = Math.floor(ms / 60_000);
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
+/** Another session held the migration lock for longer than the run would wait. */
+export class MigrationLockTimeoutError extends Error {
+  /** The PostgreSQL process id of the session that held the lock, when it could be read. */
+  readonly holderPid: number | null;
+
+  constructor(waitedMs: number, holderPid: number | null) {
+    const holder = holderPid === null ? 'process unknown' : `PostgreSQL process ${holderPid}`;
+    super(
+      `Waited ${waitedFor(waitedMs)} for the migration lock. Another copy of the server holds it (${holder}). Stop that copy, or let it finish migrating, and start this one again.`,
+    );
+    this.name = 'MigrationLockTimeoutError';
+    this.holderPid = holderPid;
+  }
 }
 
 /** Migrations in order. New ones are added here; names never change once released. */
@@ -242,12 +280,64 @@ function raise(error: unknown): void {
   }
 }
 
+/** SQLSTATE `lock_not_available`: PostgreSQL gave up waiting for a lock after `lock_timeout`. */
+const LOCK_NOT_AVAILABLE = '55P03';
+
+/**
+ * The process id of the session that holds the migration lock in this database, or null when none
+ * does. A bigint key below 2³¹ shows in `pg_locks` as `classid` 0 and `objid` the key.
+ */
+async function lockHolder(conn: Kysely<Database>): Promise<number | null> {
+  const { rows } = await sql<{ pid: number }>`
+    select pid from pg_locks
+    where locktype = 'advisory' and granted
+      and database = (select oid from pg_database where datname = current_database())
+      and classid = 0 and objid = ${MIGRATION_LOCK_KEY} and objsubid = 1
+    limit 1`.execute(conn);
+  return rows[0]?.pid ?? null;
+}
+
+/**
+ * Runs `run` on one connection that holds the migration lock (spec 9.3) for the whole run. When
+ * another session holds it, says so through `waiting` and waits up to `lockWaitMs`; `lock_timeout`
+ * is set for the waiting statement only, so it does not stay on the pooled connection.
+ */
+async function underMigrationLock<T>(
+  db: Kysely<Database>,
+  options: MigrateOptions,
+  run: (conn: Kysely<Database>) => Promise<T>,
+): Promise<T> {
+  const waitMs = options.lockWaitMs ?? MIGRATION_LOCK_WAIT_MS;
+  return db.connection().execute(async (conn) => {
+    const { rows } = await sql<{ taken: boolean }>`
+      select pg_try_advisory_lock(${MIGRATION_LOCK_KEY}) as taken`.execute(conn);
+    if (rows[0]?.taken !== true) {
+      options.waiting?.({ pid: await lockHolder(conn) });
+      try {
+        await sql`
+          with wait as (select set_config('lock_timeout', ${String(waitMs)}, true))
+          select pg_advisory_lock(${MIGRATION_LOCK_KEY}) from wait`.execute(conn);
+      } catch (error) {
+        if ((error as { code?: unknown }).code !== LOCK_NOT_AVAILABLE) throw error;
+        throw new MigrationLockTimeoutError(waitMs, await lockHolder(conn));
+      }
+    }
+    try {
+      return await run(conn);
+    } finally {
+      await sql`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`.execute(conn);
+    }
+  });
+}
+
 export async function migrateToLatest(
   db: Kysely<Database>,
   options: MigrateOptions = {},
 ): Promise<void> {
-  await keepFilesVolumeId(db);
-  raise((await migrator(db, options).migrateToLatest()).error);
+  await underMigrationLock(db, options, async (conn) => {
+    await keepFilesVolumeId(conn);
+    raise((await migrator(conn, options).migrateToLatest()).error);
+  });
 }
 
 /** Migrates up or down to the named migration; tests use it to check how a migration moves data. */
@@ -257,6 +347,8 @@ export async function migrateTo(
   options: MigrateOptions = {},
 ): Promise<void> {
   if (!Object.hasOwn(MIGRATIONS, name)) throw new Error(`Unknown migration ${name}`);
-  await keepFilesVolumeId(db);
-  raise((await migrator(db, options).migrateTo(name)).error);
+  await underMigrationLock(db, options, async (conn) => {
+    await keepFilesVolumeId(conn);
+    raise((await migrator(conn, options).migrateTo(name)).error);
+  });
 }

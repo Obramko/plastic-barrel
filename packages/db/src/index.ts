@@ -90,7 +90,7 @@ export {
   LocationRuleError,
   type NewLocation,
 } from './locations.ts';
-export { type MigrateOptions, migrateToLatest } from './migrations.ts';
+export { type MigrateOptions, MigrationLockTimeoutError, migrateToLatest } from './migrations.ts';
 export {
   type NotificationBed,
   type NotificationHold,

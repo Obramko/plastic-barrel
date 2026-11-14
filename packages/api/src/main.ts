@@ -72,7 +72,15 @@ let warnLostConnection = (error: Error) =>
   console.warn(`Lost a database connection, connecting again: ${error.message}`);
 const db = createDatabase(config.databaseUrl, undefined, (error) => warnLostConnection(error));
 // The server's log does not exist yet; a migration's warning goes to stderr as one line.
-await migrateToLatest(db, { warn: (message) => console.warn(message), filesDir: config.filesDir });
+await migrateToLatest(db, {
+  warn: (message) => console.warn(message),
+  filesDir: config.filesDir,
+  lockWaitMs: config.migrationLockWaitMin * 60_000,
+  waiting: ({ pid }) =>
+    console.warn(
+      `Another copy of the server is migrating the database (PostgreSQL process ${pid ?? 'unknown'}); waiting up to ${config.migrationLockWaitMin} minutes (PB_MIGRATION_LOCK_WAIT_MIN).`,
+    ),
+});
 const disk = new DiskBackend({ dir: config.filesDir, accelPrefix: config.filesAccelPrefix });
 // Stops the start when PB_FILES_DIR is not the volume that holds this farm's files.
 await disk.claim(db);

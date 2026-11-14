@@ -38,7 +38,15 @@ export interface ServerConfig {
    * addresses, CIDR ranges or host names); empty trusts none, so the client is the connection's peer.
    */
   trustedProxies: string[];
+  /**
+   * How long a start waits for another copy's migrations, in minutes (`PB_MIGRATION_LOCK_WAIT_MIN`,
+   * 10 when unset; spec 9.3).
+   */
+  migrationLockWaitMin: number;
 }
+
+/** How long a start waits for another copy's migrations when `PB_MIGRATION_LOCK_WAIT_MIN` is unset. */
+const MIGRATION_LOCK_WAIT_MIN = 10;
 
 /**
  * Bootstrap settings from the environment (spec 9.4). Everything else lives in the database.
@@ -85,6 +93,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
   const trustedProxies = parseTrustedProxies(env.PB_TRUSTED_PROXIES);
   problems.push(...trustedProxies.problems);
 
+  const lockWait = env.PB_MIGRATION_LOCK_WAIT_MIN ?? '';
+  const migrationLockWaitMin = lockWait === '' ? MIGRATION_LOCK_WAIT_MIN : Number(lockWait);
+  if (!/^\d*$/.test(lockWait) || migrationLockWaitMin < 1 || migrationLockWaitMin > 1440) {
+    problems.push(
+      `PB_MIGRATION_LOCK_WAIT_MIN must be a whole number of minutes from 1 to 1440, got ${lockWait}`,
+    );
+  }
+
   if (problems.length > 0) {
     throw new Error(`Invalid configuration:\n- ${problems.join('\n- ')}`);
   }
@@ -105,6 +121,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     allowPublicLightAddresses: env.PB_ALLOW_PUBLIC_LIGHT_ADDRESSES === 'true',
     printWriteHosts: printWriteHosts(env.PB_PRINT_WRITE_HOSTS),
     trustedProxies: trustedProxies.entries,
+    migrationLockWaitMin,
   };
 }
 
