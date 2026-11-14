@@ -268,6 +268,9 @@ The address and key name the profile and the person, who is recorded as the send
 comes through it. A wrong key, or an owner who no longer holds `files.upload`, gets 403. The endpoint's
 routes do nothing else. Until 2026-11-14 an endpoint belonged to the profile and everyone shared it; see
 `2026-11-14-personal-slicer-addresses-design.md`.
+The same address also answers the upload part of Moonraker's API (`GET /server/info`, `POST
+/server/files/upload`), for slicers set up with host type "Moonraker"; see
+`2026-11-14-slicer-moonraker-api-design.md`.
 
 "Upload and print" sends `print=true`. The endpoint answers as if the file was stored and nothing
 started, stores it as a plain upload, and the notification about it carries a "Print" link that opens
