@@ -1944,6 +1944,17 @@ built after {12.4br}. Raised by the owner on 13 November 2026.
 `sparse_infill_density`. OrcaSlicer's labels and categories ("Sparse infill density", under "Strength") live
 in its C++ option definitions, not in its profile files, so the catalog import cannot read them today.
 
+{12.4bu} An OrcaSlicer plugin that sends the project with the gcode. OrcaSlicer 2.5.0 runs plugins written in
+Python, and a plugin can save the open project with its models and unsaved changes
+(`orca.host.plater().export_3mf_copy`). A plugin of ours would send the gcode to the person's slicer
+address and the project to the project routes of `2026-11-14-plate-version-project-design.md`, so nobody
+drags the project by hand. OrcaSlicer's plugin API is not final yet. Raised by the owner on 14 November 2026.
+
+{12.4bv} Slicing on the server. With the project of a version stored, the farm could slice it again with the
+OrcaSlicer command line, for example for another printer profile or another filament. The command line
+slices a project without a display in seconds; pictures need software OpenGL. Raised by the owner on 14
+November 2026 and set aside for later.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
