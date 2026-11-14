@@ -472,7 +472,7 @@ msgstr "{dayName}, stretch {number}, from"
 msgid "{dayName}, stretch {number}, to"
 msgstr "{dayName}, stretch {number}, to"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation} over the {limit} limit"
 
@@ -1161,7 +1161,7 @@ msgstr "{start} until lifted"
 msgid "{startedByName}, {where}"
 msgstr "{startedByName}, {where}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "{subject} started a print over heaters left on"
 msgstr "{subject} started a print over heaters left on"
 
@@ -1495,7 +1495,7 @@ msgstr "A gram more"
 msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
 msgstr "A green dot. You can go to the printers now, but nobody is calling you yet."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "A hardware warning"
 msgstr "A hardware warning"
 
@@ -1764,11 +1764,11 @@ msgstr "A print may continue on any filament when a spool runs out."
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "A print started over heaters left on"
 msgstr "A print started over heaters left on"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "A print started over the power budget"
 msgstr "A print started over the power budget"
 
@@ -2504,7 +2504,7 @@ msgstr "Archive printer…"
 msgid "archived"
 msgstr "archived"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
@@ -2516,7 +2516,7 @@ msgstr "Archived"
 msgid "Archived {archivedOn}"
 msgstr "Archived {archivedOn}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Archived by {subject}"
 msgstr "Archived by {subject}"
 
@@ -3584,7 +3584,7 @@ msgstr "Configuration backups"
 msgid "Configuration files"
 msgstr "Configuration files"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Configuration files changed: {subject}"
 msgstr "Configuration files changed: {subject}"
 
@@ -4054,7 +4054,7 @@ msgstr "Could not start repacking."
 msgid "Could not switch the light off"
 msgstr "Could not switch the light off"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Could not switch the light off: {subject}"
 msgstr "Could not switch the light off: {subject}"
 
@@ -4573,12 +4573,12 @@ msgid "emergency stop"
 msgstr "emergency stop"
 
 #: src/features/farm/states.tsx
+#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/EmergencyStop.tsx
-#: src/features/printer/HealthPanel.tsx
 msgid "Emergency stop"
 msgstr "Emergency stop"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Emergency stop by {subject}"
 msgstr "Emergency stop by {subject}"
 
@@ -5132,11 +5132,11 @@ msgstr "Finished prints on blocked printers call people"
 msgid "Finished, clear the plate"
 msgstr "Finished, clear the plate"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Firmware restarted"
 msgstr "Firmware restarted"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Firmware restarted by {subject}"
 msgstr "Firmware restarted by {subject}"
 
@@ -5687,11 +5687,11 @@ msgstr "Heaters"
 msgid "Heaters on, no print"
 msgstr "Heaters on, no print"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Heaters turned off"
 msgstr "Heaters turned off"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Heaters turned off by {subject}"
 msgstr "Heaters turned off by {subject}"
 
@@ -6275,19 +6275,19 @@ msgstr "Klipper pin"
 msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 msgstr "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper restarted"
 msgstr "Klipper restarted"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper restarted by {subject}"
 msgstr "Klipper restarted by {subject}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper shut down"
 msgstr "Klipper shut down"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper stopped with an error"
 msgstr "Klipper stopped with an error"
 
@@ -6442,7 +6442,7 @@ msgstr "Light the neighbours"
 msgid "Light: {camera}"
 msgstr "Light: {camera}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Light: {subject}"
 msgstr "Light: {subject}"
 
@@ -6865,6 +6865,7 @@ msgstr "Loading your schedule…"
 
 #: src/app/Root.tsx
 #: src/app/RouteStatus.tsx
+#: src/features/printer/PrinterDetail.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -6926,7 +6927,7 @@ msgid "Looks like the pictures of plates."
 msgstr "Looks like the pictures of plates."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Low voltage on the host board"
 msgstr "Low voltage on the host board"
 
@@ -7965,7 +7966,7 @@ msgid "No print since the printer connected."
 msgstr "No print since the printer connected."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "No print, but a heater or the motors are on"
 msgstr "No print, but a heater or the motors are on"
 
@@ -9164,7 +9165,7 @@ msgstr "Pause the slideshow"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/panels.tsx
 msgid "Paused"
 msgstr "Paused"
@@ -9193,11 +9194,11 @@ msgstr "Paused, filament stuck"
 msgid "Paused, no filament"
 msgstr "Paused, no filament"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Paused: filament stuck"
 msgstr "Paused: filament stuck"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Paused: out of filament"
 msgstr "Paused: out of filament"
 
@@ -9624,11 +9625,11 @@ msgstr "Print paused: filament stuck"
 msgid "Print paused: out of filament"
 msgstr "Print paused: out of filament"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Print resumed"
 msgstr "Print resumed"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Print resumed by {subject}"
 msgstr "Print resumed by {subject}"
 
@@ -10510,11 +10511,11 @@ msgstr "Restore defaults for {label}?"
 msgid "Restore to the farm"
 msgstr "Restore to the farm"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Restored"
 msgstr "Restored"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Restored by {subject}"
 msgstr "Restored by {subject}"
 
@@ -11303,7 +11304,7 @@ msgstr "Spool"
 msgid "Spool #{0} is on {1}. Pick another spool."
 msgstr "Spool #{0} is on {1}. Pick another spool."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
 msgstr "Spool #{subject} archived in Spoolman: nothing was left on it"
 
@@ -12012,7 +12013,7 @@ msgstr "the bed did not reach {temperature} °C in {minutes} min"
 msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 msgstr "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The bed is out of level"
 msgstr "The bed is out of level"
 
@@ -12296,21 +12297,21 @@ msgid "The height the head waits at over the centre of the bed while it soaks. A
 msgstr "The height the head waits at over the centre of the bed while it soaks. A probe in the head warms as it does when printing."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board had low voltage since it started"
 msgstr "The host board had low voltage since it started"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board is overheating"
 msgstr "The host board is overheating"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board is overheating: {temperature} °C"
 msgstr "The host board is overheating: {temperature} °C"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board is throttling"
 msgstr "The host board is throttling"
 
@@ -12447,11 +12448,11 @@ msgid "The material starts as the profile’s own. Filaments already linked to t
 msgstr "The material starts as the profile’s own. Filaments already linked to this profile are not listed."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The MCU board is overheating"
 msgstr "The MCU board is overheating"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The MCU board is overheating: {temperature} °C"
 msgstr "The MCU board is overheating: {temperature} °C"
 
@@ -12713,7 +12714,7 @@ msgstr "The printer did not confirm the stop. It may still be running: switch it
 msgid "The printer did not report its lights. Type the name."
 msgstr "The printer did not report its lights. Type the name."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The printer did not send these configuration files: {subject}"
 msgstr "The printer did not send these configuration files: {subject}"
 
@@ -12847,7 +12848,7 @@ msgid "The printer skipped {skipped} during the print: the count cannot go below
 msgstr "The printer skipped {skipped} during the print: the count cannot go below that."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The printer software warns about something"
 msgstr "The printer software warns about something"
 
@@ -12864,7 +12865,7 @@ msgid "the printer stopped printing"
 msgstr "the printer stopped printing"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The printer uses another Spoolman than the farm"
 msgstr "The printer uses another Spoolman than the farm"
 
@@ -13380,15 +13381,15 @@ msgstr "The start was sent, then {printerName} stopped answering. Look at the ca
 msgid "The start was sent, then {printerName} stopped answering. The manager looks in {printerName}’s job history when it is back and ends this by itself."
 msgstr "The start was sent, then {printerName} stopped answering. The manager looks in {printerName}’s job history when it is back and ends this by itself."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The stepper driver of {subject} is overheating"
 msgstr "The stepper driver of {subject} is overheating"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The stepper driver of {subject} overheated"
 msgstr "The stepper driver of {subject} overheated"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The stepper driver of {subject} reports a short circuit"
 msgstr "The stepper driver of {subject} reports a short circuit"
 

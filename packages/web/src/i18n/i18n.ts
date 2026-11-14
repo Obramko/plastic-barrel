@@ -1,6 +1,4 @@
-import { i18n } from '@lingui/core';
-import { messages as en } from './locales/en/messages.po';
-import { messages as uk } from './locales/uk/messages.po';
+import { i18n, type Messages } from '@lingui/core';
 
 /** The languages the app ships. There is no Russian translation and there will be none. */
 export const LOCALES = ['en', 'uk'] as const;
@@ -8,7 +6,16 @@ export type Locale = (typeof LOCALES)[number];
 
 const STORAGE_KEY = 'pb.locale';
 
-i18n.load({ en, uk });
+/** Each language's messages are a chunk of their own, so a page loads only the language it shows. */
+const CATALOGS: Record<Locale, () => Promise<{ messages: Messages }>> = {
+  en: () => import('./locales/en/messages.po'),
+  uk: () => import('./locales/uk/messages.po'),
+};
+
+const loading = new Map<Locale, Promise<void>>();
+const loaded = new Set<Locale>();
+/** The language asked for last, so a slow load cannot switch back to a language left since. */
+let wanted: Locale | undefined;
 
 function isLocale(value: string | null | undefined): value is Locale {
   return LOCALES.some((locale) => locale === value);
@@ -71,8 +78,40 @@ export async function initialLocale(
   return pickLocale(stored, farm, typeof navigator === 'undefined' ? [] : navigator.languages);
 }
 
-/** Switches the app language and remembers it in this browser. */
+/** Loads a language's messages once; the app shows a language only after this. */
+export function loadLocale(locale: Locale): Promise<void> {
+  let pending = loading.get(locale);
+  if (pending === undefined) {
+    pending = CATALOGS[locale]().then(
+      ({ messages }) => {
+        i18n.load(locale, messages);
+        loaded.add(locale);
+      },
+      (error: unknown) => {
+        // A failed load is tried again on the next request, such as when the network is back.
+        loading.delete(locale);
+        throw error;
+      },
+    );
+    loading.set(locale, pending);
+  }
+  return pending;
+}
+
+/** Loads the language, then switches to it and remembers it when asked. */
+export async function switchLocale(locale: Locale, remember = false): Promise<void> {
+  wanted = locale;
+  await loadLocale(locale);
+  if (wanted === locale) activateLocale(locale, remember);
+}
+
+/**
+ * Switches the app to a language whose messages are loaded, and remembers it in this browser when
+ * asked. Throws for a language not loaded yet; `switchLocale` loads first.
+ */
 export function activateLocale(locale: Locale, remember = false): void {
+  if (!loaded.has(locale)) throw new Error(`The messages of ${locale} are not loaded`);
+  wanted = locale;
   i18n.activate(locale);
   document.documentElement.lang = locale;
   if (!remember) return;

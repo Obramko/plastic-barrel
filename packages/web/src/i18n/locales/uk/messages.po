@@ -472,7 +472,7 @@ msgstr "{dayName}, проміжок {number}, з"
 msgid "{dayName}, stretch {number}, to"
 msgstr "{dayName}, проміжок {number}, до"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation}, межа {limit}"
 
@@ -1161,7 +1161,7 @@ msgstr "{start}, доки не знімуть"
 msgid "{startedByName}, {where}"
 msgstr "{startedByName}, {where}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "{subject} started a print over heaters left on"
 msgstr "Друк запущено попри ввімкнені нагрівачі: {subject}"
 
@@ -1495,7 +1495,7 @@ msgstr "На грам більше"
 msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
 msgstr "Зелена крапка. Можна йти до принтерів, але вас ще не кличуть."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "A hardware warning"
 msgstr "Попередження про обладнання"
 
@@ -1764,11 +1764,11 @@ msgstr "Друк може продовжитися на будь-якому фі
 msgid "A print may still run after it begins for, min"
 msgstr "Друк може тривати після початку ще, хв"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "A print started over heaters left on"
 msgstr "Друк запущено попри ввімкнені нагрівачі"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "A print started over the power budget"
 msgstr "Друк запущено понад ліміт живлення"
 
@@ -2504,7 +2504,7 @@ msgstr "Архівувати принтер…"
 msgid "archived"
 msgstr "в архіві"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
@@ -2516,7 +2516,7 @@ msgstr "Архівовано"
 msgid "Archived {archivedOn}"
 msgstr "Архівовано {archivedOn}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Archived by {subject}"
 msgstr "Архівація: {subject}"
 
@@ -3584,7 +3584,7 @@ msgstr "Резервні копії конфігурації"
 msgid "Configuration files"
 msgstr "Файли конфігурації"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Configuration files changed: {subject}"
 msgstr "Змінилися файли конфігурації: {subject}"
 
@@ -4054,7 +4054,7 @@ msgstr "Не вдалося почати перепаковування."
 msgid "Could not switch the light off"
 msgstr "Не вдалося вимкнути світло"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Could not switch the light off: {subject}"
 msgstr "Не вдалося вимкнути світло: {subject}"
 
@@ -4573,12 +4573,12 @@ msgid "emergency stop"
 msgstr "аварійна зупинка"
 
 #: src/features/farm/states.tsx
+#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/EmergencyStop.tsx
-#: src/features/printer/HealthPanel.tsx
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Emergency stop by {subject}"
 msgstr "Аварійна зупинка: {subject}"
 
@@ -5132,11 +5132,11 @@ msgstr "Завершені друки на заблокованих принте
 msgid "Finished, clear the plate"
 msgstr "Готово, зніміть друк"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Firmware restarted"
 msgstr "Прошивку перезапущено"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Firmware restarted by {subject}"
 msgstr "Прошивку перезапущено: {subject}"
 
@@ -5687,11 +5687,11 @@ msgstr "Нагрівачі"
 msgid "Heaters on, no print"
 msgstr "Нагрівачі ввімкнені, друку немає"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Heaters turned off"
 msgstr "Нагрівачі вимкнено"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Heaters turned off by {subject}"
 msgstr "Нагрівачі вимкнено: {subject}"
 
@@ -6275,19 +6275,19 @@ msgstr "Пін Klipper"
 msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 msgstr "Klipper перечитає конфігурацію, а плати керування залишаться як є. Це не позначає принтер перевіреним."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper restarted"
 msgstr "Klipper перезапущено"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper restarted by {subject}"
 msgstr "Klipper перезапущено: {subject}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper shut down"
 msgstr "Klipper вимкнувся"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper stopped with an error"
 msgstr "Klipper зупинився з помилкою"
 
@@ -6442,7 +6442,7 @@ msgstr "Підсвічувати сусідів"
 msgid "Light: {camera}"
 msgstr "Світло: {camera}"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Light: {subject}"
 msgstr "Світло: {subject}"
 
@@ -6865,6 +6865,7 @@ msgstr "Завантажуємо ваш розклад…"
 
 #: src/app/Root.tsx
 #: src/app/RouteStatus.tsx
+#: src/features/printer/PrinterDetail.tsx
 msgid "Loading…"
 msgstr "Завантаження…"
 
@@ -6926,7 +6927,7 @@ msgid "Looks like the pictures of plates."
 msgstr "Схоже на мініатюри плит."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Low voltage on the host board"
 msgstr "Низька напруга живлення плати хоста"
 
@@ -7965,7 +7966,7 @@ msgid "No print since the printer connected."
 msgstr "Відколи принтер під’єднано, друку не було."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "No print, but a heater or the motors are on"
 msgstr "Немає друку, але ввімкнено нагрівач або мотори"
 
@@ -9164,7 +9165,7 @@ msgstr "Призупинити автопоказ"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/panels.tsx
 msgid "Paused"
 msgstr "На паузі"
@@ -9193,11 +9194,11 @@ msgstr "На паузі, філамент застряг"
 msgid "Paused, no filament"
 msgstr "На паузі, немає філаменту"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Paused: filament stuck"
 msgstr "На паузі: філамент застряг"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Paused: out of filament"
 msgstr "На паузі: закінчився філамент"
 
@@ -9624,11 +9625,11 @@ msgstr "Друк на паузі: філамент застряг"
 msgid "Print paused: out of filament"
 msgstr "Друк на паузі: закінчився філамент"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Print resumed"
 msgstr "Друк продовжено"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Print resumed by {subject}"
 msgstr "{subject} продовжує друк"
 
@@ -10510,11 +10511,11 @@ msgstr "Відновити типові налаштування для {label}?
 msgid "Restore to the farm"
 msgstr "Повернути на ферму"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Restored"
 msgstr "Відновлено"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Restored by {subject}"
 msgstr "Відновлення: {subject}"
 
@@ -11303,7 +11304,7 @@ msgstr "Котушка"
 msgid "Spool #{0} is on {1}. Pick another spool."
 msgstr "Котушка №{0} стоїть на {1}. Виберіть іншу котушку."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
 msgstr "Котушку №{subject} заархівовано в Spoolman: на ній нічого не лишилося"
 
@@ -12012,7 +12013,7 @@ msgstr "стіл не нагрівся до {temperature} °C за {minutes} х�
 msgid "The bed has a shaped outline from its source. Changing its size here makes it a plain rectangle or circle."
 msgstr "Стіл має фігурний контур із джерела. Якщо змінити розмір тут, він стане звичайним прямокутником або колом."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The bed is out of level"
 msgstr "Стіл не вирівняний"
 
@@ -12296,21 +12297,21 @@ msgid "The height the head waits at over the centre of the bed while it soaks. A
 msgstr "Висота, на якій голова чекає над центром столу під час витримки. Щуп у голові прогрівається так само, як під час друку."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board had low voltage since it started"
 msgstr "Напруга живлення плати хоста просідала після запуску"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board is overheating"
 msgstr "Плата хоста перегрівається"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board is overheating: {temperature} °C"
 msgstr "Плата хоста перегрівається: {temperature} °C"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The host board is throttling"
 msgstr "Плата хоста знижує частоту (тротлінг)"
 
@@ -12447,11 +12448,11 @@ msgid "The material starts as the profile’s own. Filaments already linked to t
 msgstr "Матеріал спочатку такий, як у профілі. Філаменти, уже привʼязані до цього профілю, не показано."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The MCU board is overheating"
 msgstr "Плата MCU перегрівається"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The MCU board is overheating: {temperature} °C"
 msgstr "Плата MCU перегрівається: {temperature} °C"
 
@@ -12713,7 +12714,7 @@ msgstr "Принтер не підтвердив зупинку. Можливо,
 msgid "The printer did not report its lights. Type the name."
 msgstr "Принтер не повідомив про своє світло. Введіть назву."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The printer did not send these configuration files: {subject}"
 msgstr "Принтер не надіслав ці файли конфігурації: {subject}"
 
@@ -12847,7 +12848,7 @@ msgid "The printer skipped {skipped} during the print: the count cannot go below
 msgstr "Під час друку принтер виключив {skipped}: менше вказати не можна."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The printer software warns about something"
 msgstr "Програма принтера про щось попереджає"
 
@@ -12864,7 +12865,7 @@ msgid "the printer stopped printing"
 msgstr "принтер припинив друк"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The printer uses another Spoolman than the farm"
 msgstr "Принтер використовує інший Spoolman, ніж ферма"
 
@@ -13380,15 +13381,15 @@ msgstr "Запуск надіслано, потім {printerName} переста
 msgid "The start was sent, then {printerName} stopped answering. The manager looks in {printerName}’s job history when it is back and ends this by itself."
 msgstr "Запуск надіслано, потім {printerName} перестав відповідати. Коли принтер повернеться, менеджер подивиться в його історію завдань і сам завершить цей друк."
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The stepper driver of {subject} is overheating"
 msgstr "Драйвер крокового двигуна {subject} перегрівається"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The stepper driver of {subject} overheated"
 msgstr "Драйвер крокового двигуна {subject} перегрівся"
 
-#: src/features/printer/HealthPanel.tsx
+#: src/features/printer/ActiveWarnings.tsx
 msgid "The stepper driver of {subject} reports a short circuit"
 msgstr "Драйвер крокового двигуна {subject} повідомляє про коротке замикання"
 

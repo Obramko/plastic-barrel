@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react';
 import type { paths } from '@plastic-barrel/sdk';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { activateLocale } from '../i18n/i18n.ts';
+import { switchLocale } from '../i18n/i18n.ts';
 import { type Api, ApiError, errorMessage, type SettingsBody, useApi } from './api.ts';
 
 export const SETTINGS_KEY = ['settings'] as const;
@@ -35,7 +35,7 @@ export function useEffectiveLanguage(): void {
   const { i18n } = useLingui();
   const language = useSettings().data?.effective.language;
   useEffect(() => {
-    if (language !== undefined && language !== i18n.locale) activateLocale(language, true);
+    if (language !== undefined && language !== i18n.locale) void switchLocale(language, true);
   }, [language, i18n]);
 }
 

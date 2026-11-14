@@ -1,7 +1,7 @@
 import { useLingui as useLinguiRuntime } from '@lingui/react';
 import { useLingui } from '@lingui/react/macro';
 import type { ReactNode } from 'react';
-import { activateLocale, LOCALES, type Locale } from '../i18n/i18n.ts';
+import { LOCALES, type Locale, switchLocale } from '../i18n/i18n.ts';
 import { SegmentedControl } from '../ui/SegmentedControl.tsx';
 
 /** Each language names itself in full, so these labels are not translated ("UK" reads as Britain). */
@@ -12,7 +12,7 @@ export const AUTONYMS: Record<Locale, string> = { en: 'English', uk: 'Украї
  * page; signed in, `onChange` saves it as the user's setting.
  */
 export function LanguageSwitch({
-  onChange = (locale) => activateLocale(locale, true),
+  onChange = (locale) => void switchLocale(locale, true),
   value,
   description,
   labelAside,

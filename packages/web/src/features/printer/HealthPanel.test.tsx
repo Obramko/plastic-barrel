@@ -7,7 +7,8 @@ import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
 import { fakeFetch, me, printer } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import { ActiveWarnings, HealthPanel, type PrinterLogEntry } from './HealthPanel.tsx';
+import { ActiveWarnings } from './ActiveWarnings.tsx';
+import { HealthPanel, type PrinterLogEntry } from './HealthPanel.tsx';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
 

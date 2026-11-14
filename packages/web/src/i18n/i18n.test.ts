@@ -1,5 +1,14 @@
+import { msg } from '@lingui/core/macro';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchFarmLanguage, initialLocale, pickLocale } from './i18n.ts';
+import {
+  activateLocale,
+  fetchFarmLanguage,
+  i18n,
+  initialLocale,
+  loadLocale,
+  pickLocale,
+  switchLocale,
+} from './i18n.ts';
 
 describe('pickLocale', () => {
   it('prefers the remembered choice', () => {
@@ -60,5 +69,30 @@ describe('fetchFarmLanguage', () => {
         init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
       });
     expect(await fetchFarmLanguage(hanging, 10)).toBeNull();
+  });
+});
+
+describe('loading the messages', () => {
+  afterEach(() => localStorage.clear());
+
+  it("loads a language's messages once", async () => {
+    const first = loadLocale('uk');
+    expect(loadLocale('uk')).toBe(first);
+    await first;
+    activateLocale('uk');
+    expect(i18n._(msg`Close`)).toBe('Закрити');
+  });
+
+  it('switchLocale loads, then switches and remembers', async () => {
+    await switchLocale('uk', true);
+    expect(i18n.locale).toBe('uk');
+    expect(localStorage.getItem('pb.locale')).toBe('uk');
+    expect(document.documentElement.lang).toBe('uk');
+  });
+
+  it('activateLocale refuses a language that is not loaded', async () => {
+    vi.resetModules();
+    const fresh = await import('./i18n.ts');
+    expect(() => fresh.activateLocale('uk')).toThrow('The messages of uk are not loaded');
   });
 });

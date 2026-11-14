@@ -495,7 +495,7 @@ describe('printer page', () => {
     await user.click(screen.getByRole('tab', { name: 'System' }));
     await waitFor(() => expect(history.location.search).toBe('?tab=system'));
     const panel = screen.getByRole('tabpanel', { name: 'System' });
-    expect(within(panel).getByRole('region', { name: 'Printer log' })).toBeInTheDocument();
+    expect(await within(panel).findByRole('region', { name: 'Printer log' })).toBeInTheDocument();
     expect(within(panel).getByRole('region', { name: 'Host' })).toBeInTheDocument();
     expect(within(panel).getByRole('region', { name: 'Configuration files' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Heaters' })).toBeNull();

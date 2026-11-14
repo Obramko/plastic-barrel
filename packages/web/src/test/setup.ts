@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
-import { activateLocale } from '../i18n/i18n.ts';
+import { activateLocale, loadLocale } from '../i18n/i18n.ts';
 
 // happy-dom leaves `display` empty on elements a browser shows inline. Accessible names add a space
 // around every element that is not inline, so "Farm, 2 printers" would read "Farm , 2 printers".
@@ -26,6 +26,8 @@ if (!(document instanceof Document)) {
 // Whole-app renders wait for several fake requests; with every worker busy one second is too tight.
 configure({ asyncUtilTimeout: 3000 });
 
+// The app loads one language's messages on demand; tests switch freely, so both are here up front.
+await Promise.all([loadLocale('en'), loadLocale('uk')]);
 activateLocale('en');
 
 afterEach(() => {

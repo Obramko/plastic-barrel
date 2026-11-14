@@ -2,7 +2,7 @@ import { ArrowLeft, Play, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -25,13 +25,10 @@ import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
 import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
 import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
-import { BedLevelPanel } from './BedLevelPanel.tsx';
+import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
-import { ConfigFilesPanel } from './ConfigFiles.tsx';
 import { EmergencyStop } from './EmergencyStop.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
-import { ActiveWarnings, HealthPanel } from './HealthPanel.tsx';
-import { HostPanel } from './HostPanel.tsx';
 import { KlipperRestart } from './KlipperRestart.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 import { OtherPrinters } from './OtherPrinters.tsx';
@@ -46,6 +43,14 @@ import {
 import type { PrinterTab } from './printerTabs.ts';
 import { SpoolCard } from './SpoolCard.tsx';
 import { TemperaturePanel } from './TemperatureChart.tsx';
+
+const loadSystemTab = () => import('./SystemTab.tsx');
+const SystemTab = lazy(() => loadSystemTab().then((module) => ({ default: module.SystemTab })));
+
+/** Starts loading the System tab before it opens; on a failure the tab asks again when it opens. */
+function preloadSystemTab() {
+  loadSystemTab().catch(() => {});
+}
 
 function StateLine({ printer, places }: { printer: PrinterView; places: Place[] }) {
   const stale = useIsStale();
@@ -238,7 +243,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           <Tab id="files" className={PAGE_TAB_CLASS}>
             <Trans>Files</Trans>
           </Tab>
-          <Tab id="system" className={PAGE_TAB_CLASS}>
+          <Tab id="system" className={PAGE_TAB_CLASS} onHoverStart={preloadSystemTab}>
             <Trans>System</Trans>
           </Tab>
         </TabList>
@@ -278,12 +283,15 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           </TabPanel>
           {/* What the printer's software and host say about themselves, seldom needed. */}
           <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>
-            <HealthPanel printer={printer} />
-            <div className="grid items-start gap-6 desk:grid-cols-2">
-              <HostPanel printerId={printer.id} />
-              <ConfigFilesPanel printerId={printer.id} canManage={canManage} />
-            </div>
-            <BedLevelPanel printer={printer} />
+            <Suspense
+              fallback={
+                <p role="status" className="m-0 text-muted">
+                  <Trans>Loading…</Trans>
+                </p>
+              }
+            >
+              <SystemTab printer={printer} canManage={canManage} />
+            </Suspense>
           </TabPanel>
         </LastKnown>
       </Tabs>
