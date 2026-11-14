@@ -227,4 +227,28 @@ describe('the camera light lease engine', () => {
     clock.advance(20_000);
     expect(engine.wanted(HEAD, grace).reason).toBe('grace');
   });
+
+  it('forgetting a light drops its manual mode and its off grace', () => {
+    const { engine, ann } = setup();
+    engine.setMode(FRAME, 'on', { brightnessPct: 40, colour: null });
+    const lease = engine.openLease(ann());
+    engine.release(lease.id);
+    expect(engine.lightsWithMode()).toEqual([FRAME]);
+    expect(engine.wanted(HEAD, grace).reason).toBe('grace');
+    engine.forget([HEAD, FRAME]);
+    expect(engine.lightsWithMode()).toEqual([]);
+    expect(engine.mode(FRAME)).toEqual({ mode: 'auto', level: null });
+    expect(engine.wanted(HEAD, grace)).toMatchObject({ on: false, reason: 'idle' });
+  });
+
+  it('a forgotten light gets no off grace from a lease that held it and runs out later', () => {
+    const { clock, engine, ann } = setup();
+    engine.openLease(ann({ lightIds: [HEAD, FRAME] }));
+    engine.forget([HEAD]);
+    expect(engine.wanted(HEAD, grace)).toMatchObject({ on: false, reason: 'idle' });
+    clock.advance(46_000);
+    engine.tick();
+    expect(engine.wanted(HEAD, grace)).toMatchObject({ on: false, reason: 'idle' });
+    expect(engine.wanted(FRAME, grace).reason).toBe('grace');
+  });
 });

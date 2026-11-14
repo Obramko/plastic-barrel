@@ -111,7 +111,9 @@ the camera in manual mode; auto takes them from the settings (section 7).
 
 To keep people from forgetting a light on, the manual controls are hidden in a menu behind the camera's light
 control rather than shown as buttons, and while a light is in a manual mode a note by the camera says "Light
-switched on by hand" (or "off by hand"). Auto is the mode a light starts in.
+switched on by hand" (or "off by hand"). Auto is the mode a light starts in. A light that is disabled or
+removed forgets its manual mode, so enabling it again starts it in auto rather than in an "on" set weeks
+before (answer 3 in the [tails plan](../plans/2026-10-31-camera-light-tails.md#questions-for-the-owner)).
 
 Changing the mode needs `lights.control` (section 8).
 

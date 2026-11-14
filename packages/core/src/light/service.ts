@@ -134,6 +134,11 @@ interface Running {
 }
 
 const LEASE_TTL_S = 45;
+/**
+ * How long printers that ask for a reload must stay quiet before it runs. Printers that start
+ * together then cost one reload instead of one each; it is a speed measure, not a rule of the spec.
+ */
+const PRINTER_RELOAD_QUIET_MS = 250;
 
 function holderKey(holder: LeaseHolder): string {
   switch (holder.kind) {
@@ -177,6 +182,10 @@ export class LightService {
   #cancelTick: (() => void) | null = null;
   /** Re-resolutions run one after the other. */
   #queue: Promise<void> = Promise.resolve();
+  /** Ends the quiet window of the reload printers asked for, while one is open. */
+  #cancelQuiet: (() => void) | null = null;
+  /** Printers that connected and wait for the reload that covers them before they are checked. */
+  #connectedWaiting = new Set<string>();
 
   constructor(deps: LightServiceDeps) {
     this.#deps = deps;
@@ -198,11 +207,22 @@ export class LightService {
     const tap = 'camera-light';
     hooks.printerUpdated.tapPromise(tap, async (view) => this.#seen(view));
     hooks.printerRemoved.tapPromise(tap, async ({ id }) => {
+      // Its own lights, known now and with a mode, before the reload drops them from the list.
+      const own = this.#lights
+        .filter((light) => !light.shared && light.printerIds[0] === id)
+        .map((light) => light.id);
       try {
         await this.reload();
       } finally {
         // After the reload, which retires the printer's own lights.
         this.runner.dropPrinter(id);
+        this.#ready.delete(id);
+        this.#connectedWaiting.delete(id);
+        const prefix = `${id}:`;
+        this.engine.forget([
+          ...own,
+          ...this.engine.lightsWithMode().filter((lightId) => lightId.startsWith(prefix)),
+        ]);
       }
     });
     this.#stops.push(
@@ -227,6 +247,8 @@ export class LightService {
   stop(): void {
     this.#cancelTick?.();
     this.#cancelTick = null;
+    this.#cancelQuiet?.();
+    this.#cancelQuiet = null;
     for (const stop of this.#stops) stop();
     this.#stops = [];
     this.runner.stop();
@@ -480,18 +502,37 @@ export class LightService {
     else this.#ready.delete(view.id);
     const connected = ready && !was;
     // A new printer, or one moved to another profile, gets its lights worked out again. The farm's
-    // update does not wait for it, and later updates of the printer do not queue another one.
+    // update does not wait for it, and later updates of the printer do not ask for another one.
     if (!this.#profiles.has(view.id) || this.#profiles.get(view.id) !== view.profileId) {
       this.#profiles.set(view.id, view.profileId);
-      this.reload().then(
-        () => {
-          if (connected) this.runner.printerConnected(view.id);
-        },
-        (error: unknown) => this.#deps.onError?.(error),
-      );
+      if (connected) this.#connectedWaiting.add(view.id);
+      this.#reloadWhenQuiet();
       return;
     }
     if (connected) this.runner.printerConnected(view.id);
+  }
+
+  /**
+   * Reloads once printers have stopped asking for PRINTER_RELOAD_QUIET_MS, so printers that start
+   * together share one reload. Each new request restarts the window. A printer that asks while a
+   * reload runs is covered by the next one, which queues behind it. A printer that connected is
+   * checked after the reload that covers it.
+   */
+  #reloadWhenQuiet(): void {
+    this.#cancelQuiet?.();
+    this.#cancelQuiet = this.#deps.schedule.after(PRINTER_RELOAD_QUIET_MS, () => {
+      this.#cancelQuiet = null;
+      const connected = [...this.#connectedWaiting];
+      this.#connectedWaiting.clear();
+      this.reload().then(
+        () => {
+          for (const printerId of connected) {
+            if (this.#ready.has(printerId)) this.runner.printerConnected(printerId);
+          }
+        },
+        (error: unknown) => this.#deps.onError?.(error),
+      );
+    });
   }
 
   /** The profile of each printer when lights were last resolved. */

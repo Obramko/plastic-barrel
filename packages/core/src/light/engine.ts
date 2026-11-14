@@ -70,6 +70,13 @@ export interface LightEngine {
   /** A manual mode, and the level it shows; `auto` returns the light to its leases. */
   setMode(lightId: string, mode: LightMode, level?: LightLevel | null): void;
   mode(lightId: string): { mode: LightMode; level: LightLevel | null };
+  /** The lights in a manual mode. */
+  lightsWithMode(): string[];
+  /**
+   * Forgets lights that no longer exist: their manual modes, their off grace, and the hold of every
+   * lease on them. Tells no listener, since nothing runs these lights any more.
+   */
+  forget(lightIds: string[]): void;
   wanted(lightId: string, tuning: { offGraceS: number }): WantedLight;
   /** Ends the leases that ran out and returns the lights they covered. */
   tick(): string[];
@@ -219,6 +226,21 @@ export function createLightEngine(options: {
 
     mode(lightId) {
       return modes.get(lightId) ?? { mode: 'auto', level: null };
+    },
+
+    lightsWithMode() {
+      return [...modes.keys()];
+    },
+
+    forget(lightIds) {
+      const gone = new Set(lightIds);
+      for (const lightId of gone) {
+        modes.delete(lightId);
+        endedAt.delete(lightId);
+      }
+      for (const lease of leases.values()) {
+        lease.lightIds = lease.lightIds.filter((lightId) => !gone.has(lightId));
+      }
     },
 
     wanted(lightId, tuning) {

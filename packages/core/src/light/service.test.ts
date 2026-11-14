@@ -589,6 +589,46 @@ describe('the light service', () => {
     service.stop();
   });
 
+  it('the manual mode of a disabled light is forgotten, so enabling it again starts in auto', async () => {
+    const store = new Store();
+    const { service } = setup({ store, views: [view('whiskers')] });
+    await service.start();
+    await service.setMode('whiskers:Head', 'on', null, 'ann');
+    store.printer.set('whiskers', [{ ...head, disabled: true }]);
+    await service.reload();
+    expect(service.light('whiskers:Head')).toBeNull();
+    expect(store.stored).toEqual([]);
+    store.printer.delete('whiskers');
+    await service.reload();
+    expect(service.light('whiskers:Head')?.mode).toBe('auto');
+    service.stop();
+  });
+
+  it('the engine keeps no mode for a printer that was removed', async () => {
+    const store = new Store();
+    const views = [view('mittens'), view('whiskers')];
+    const { service, hooks } = setup({ store, views });
+    await service.start();
+    await service.setMode('mittens:Head', 'on', null, 'ann');
+    await service.setMode('whiskers:Head', 'off', null, 'ann');
+    // The database drops the printer's modes with it.
+    store.stored = store.stored.filter((entry) => !entry.lightId.startsWith('mittens:'));
+    views.splice(0, 1);
+    await hooks.printerRemoved.promise({ id: 'mittens' });
+    expect(service.engine.lightsWithMode()).toEqual(['whiskers:Head']);
+    service.stop();
+  });
+
+  it('a start before the printers load keeps every stored mode', async () => {
+    const store = new Store();
+    store.stored = [{ lightId: 'tiger:Head', mode: 'on', level: null }];
+    const { service } = setup({ store, views: [] });
+    await service.start();
+    expect(service.engine.lightsWithMode()).toEqual(['tiger:Head']);
+    expect(store.stored).toEqual([{ lightId: 'tiger:Head', mode: 'on', level: null }]);
+    service.stop();
+  });
+
   it('the mode of a light of a printer that is not loaded yet is kept', async () => {
     const store = new Store();
     store.stored = [{ lightId: 'tiger:Head', mode: 'on', level: null }];
@@ -685,6 +725,106 @@ describe('the light service', () => {
         async () => 'dark',
       ),
     ).resolves.toEqual({ result: 'dark', lightFailed: false });
+    service.stop();
+  });
+});
+
+/** A store whose reads take a few ticks, and that counts how often the descriptors are read. */
+class SlowStore extends Store {
+  reads = 0;
+  /** While set, a read of the descriptors waits for it. */
+  held: Promise<void> | null = null;
+
+  override async descriptors() {
+    this.reads += 1;
+    if (this.held !== null) await this.held;
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+    return super.descriptors();
+  }
+}
+
+describe('reloads that printers ask for', () => {
+  const cats = ['mittens', 'whiskers', 'socks', 'tiger', 'luna', 'ginger'];
+
+  it('printers announced one after another inside the quiet window cause one reload', async () => {
+    const store = new SlowStore();
+    const views: PrinterView[] = [];
+    const { service, hooks, scheduler } = setup({ store, views });
+    await service.start();
+    expect(store.reads).toBe(1);
+    for (const id of cats) {
+      views.push(view(id));
+      await hooks.printerUpdated.promise(view(id));
+      await scheduler.advance(100);
+    }
+    await scheduler.advance(1_000);
+    expect(store.reads).toBe(2);
+    expect(cats.map((id) => service.lightsOf(id).length)).toEqual([1, 1, 1, 1, 1, 1]);
+    service.stop();
+  });
+
+  it('a printer announced while a reload runs is covered by the next reload', async () => {
+    const store = new SlowStore();
+    const views: PrinterView[] = [];
+    const { service, hooks, scheduler } = setup({ store, views });
+    await service.start();
+    views.push(view('mittens'));
+    await hooks.printerUpdated.promise(view('mittens'));
+    let release = () => {};
+    store.held = new Promise((resolve) => {
+      release = resolve;
+    });
+    await scheduler.advance(250);
+    expect(store.reads).toBe(2);
+    views.push(view('whiskers'));
+    await hooks.printerUpdated.promise(view('whiskers'));
+    store.held = null;
+    release();
+    await scheduler.advance(1_000);
+    expect(store.reads).toBe(3);
+    expect(service.lightsOf('mittens')).toHaveLength(1);
+    expect(service.lightsOf('whiskers')).toHaveLength(1);
+    service.stop();
+  });
+
+  it('a reload the API asks for does not wait for the quiet window', async () => {
+    const store = new SlowStore();
+    const views: PrinterView[] = [];
+    const { service, hooks } = setup({ store, views });
+    await service.start();
+    views.push(view('mittens'));
+    await hooks.printerUpdated.promise(view('mittens'));
+    await service.reload();
+    expect(store.reads).toBe(2);
+    expect(service.lightsOf('mittens')).toHaveLength(1);
+    service.stop();
+  });
+
+  it('printerConnected runs once per connected printer, after the reload that covers it', async () => {
+    const store = new SlowStore();
+    const views: PrinterView[] = [];
+    const { service, hooks, scheduler } = setup({ store, views });
+    await service.start();
+    const connected: Array<[string, number]> = [];
+    const printerConnected = service.runner.printerConnected.bind(service.runner);
+    service.runner.printerConnected = (printerId) => {
+      connected.push([printerId, service.lightsOf(printerId).length]);
+      printerConnected(printerId);
+    };
+    for (const [id, ready] of [
+      ['mittens', true],
+      ['whiskers', false],
+      ['socks', true],
+    ] as const) {
+      views.push(view(id, { ready }));
+      await hooks.printerUpdated.promise(view(id, { ready }));
+      await scheduler.advance(50);
+    }
+    await scheduler.advance(1_000);
+    expect(connected).toEqual([
+      ['mittens', 1],
+      ['socks', 1],
+    ]);
     service.stop();
   });
 });

@@ -590,6 +590,20 @@ this file describes, apart from what follows.
 - **A stuck light that is changed.** The job takes over the failure time and the stuck state of the light it
   replaces, so the warning stays open instead of closing and notifying again 3 minutes later.
 
+### Phase 2
+
+- **A window that restarts.** The quiet window starts again with every printer that asks, so printers that
+  arrive less than 250 ms apart share one reload however many there are; that is what the acceptance in numbers
+  asks for. Printers that keep arriving faster than that hold the reload back until they stop, which a farm's
+  start does not do for long. Measured with the service test's slow store and six printers 100 ms apart: 7 reads
+  of the descriptors before, 2 after (the start and one reload).
+- **A printer that connects while it waits.** It is checked by `printerConnected` after the reload that covers
+  it, and only if it is still ready then. A printer already known that connects is checked at once, as before.
+- **Forgetting a removed printer's lights** also drops them from the leases that held them, so a lease that runs
+  out later does not write a new off grace for a light that no longer exists. The lights are the printer's own
+  lights known before the reload, and every light with a mode whose id starts with the printer's id; shared
+  lights are left to `#forgetModes`.
+
 ### Phase 3
 
 - **The limit and #129.** Since #129 a pin, LED or macro command may wait 20 minutes behind Klipper's queue,
