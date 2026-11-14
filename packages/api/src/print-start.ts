@@ -1,7 +1,9 @@
 import {
+  type Allocation,
   type AllocationLine,
   type Clock,
   callSafely,
+  type DispatchJobEnd,
   type FarmHooks,
   type FarmRuntime,
   type KlipperRestartKind,
@@ -67,6 +69,31 @@ const EMERGENCY_STOP = 'emergency_stop';
 /** A person cancelled the start (spec 5.7). */
 class StartCancelled extends Error {}
 
+/** The scheduler took its start back: the reservation changed or went (M3 plan Task 7.4). */
+class StartWithdrawn extends StartCancelled {}
+
+/**
+ * The scheduler's own check refused the next command of its start: the printer was taken, a block
+ * began, a guard vetoed (M3 plan Task 7.4). Nothing went wrong on the printer.
+ */
+export class ScheduledStop extends Error {}
+
+/** The steps of a scheduled start at which the scheduler checks the printer again. */
+export type ScheduledStep = 'open' | 'upload' | 'preheat' | 'start';
+
+/** A start the scheduler asks for: its reservation's plate for its orders (M3 plan Task 7.4). */
+export interface ScheduledStartRequest {
+  printerId: string;
+  plate: SchedulerPlate;
+  allocation: Allocation;
+  leadOrderId: string;
+  slots: RunSlot[];
+  /** Throws `ScheduledStop` when the printer may not take the command of `step` now. */
+  check(step: ScheduledStep): Promise<void>;
+  /** Called once the printer acknowledged the pre-heat. */
+  preheatSent(): Promise<void>;
+}
+
 /** The bed did not reach its temperature in time; the message is the run's reason. */
 class PreheatTimedOut extends Error {}
 
@@ -96,6 +123,8 @@ interface OpenStart {
   halt: AbortController;
   claim: PowerClaim | null;
   finished: Promise<void>;
+  /** Whether a scheduled start runs here; a person's start cannot take its place (M3 plan 7.4). */
+  scheduled: boolean;
 }
 
 function plateFor(
@@ -151,6 +180,7 @@ export class PrinterStarts {
       halt: new AbortController(),
       claim: null,
       finished: Promise.resolve(),
+      scheduled: false,
     };
     this.#open.set(printerId, open);
     const running = work();
@@ -179,6 +209,67 @@ export class PrinterStarts {
         await this.#sequence(request, plate, run, open);
       }).catch(reject);
     });
+  }
+
+  /**
+   * Runs the scheduler's start of a reserved plate under the printer's lock, which a person's start
+   * shares: the same sequence as `start`, with the scheduler's checks before the upload, the
+   * pre-heat and the print (M3 plan Task 7.4). Opens no run when the reservation's lead order gets
+   * nothing. Aborting `signal` takes the start back until the print is sent. Resolves with how the
+   * start ended; never rejects for the printer's sake.
+   */
+  async startScheduled(
+    request: ScheduledStartRequest,
+    signal: AbortSignal,
+  ): Promise<DispatchJobEnd | { kind: 'no_run' }> {
+    const { printerId, plate } = request;
+    try {
+      return await this.withLock(printerId, async () => {
+        const open = this.#open.get(printerId);
+        if (open === undefined) throw new Error('The lock is gone');
+        open.scheduled = true;
+        const withdraw = () =>
+          open.control.abort(new StartWithdrawn(String(signal.reason ?? 'withdrawn')));
+        if (signal.aborted) return { kind: 'aborted' as const };
+        signal.addEventListener('abort', withdraw);
+        try {
+          await request.check('open');
+          const opened = await this.#deps.dispatcher.openRun(printerId, plate, {
+            allocation: {
+              kind: 'orders',
+              allocation: request.allocation,
+              leadOrderId: request.leadOrderId,
+            },
+            slots: request.slots,
+            startedBy: null,
+            overrides: { block: null, overBudget: false },
+          });
+          if (opened === null) return { kind: 'no_run' as const };
+          const run = await this.#deps.runs.get(opened.runId);
+          if (run === null) throw new Error('The scheduled run is gone');
+          open.runId = run.id;
+          const start: StartRequest = {
+            printerId,
+            target: { kind: 'version', versionId: plate.versionId, lines: opened.allocation },
+            slots: request.slots,
+            by: null,
+            overrideBlock: false,
+            power: 'wait',
+          };
+          return await this.#sequence(start, plate, run, open, request);
+        } finally {
+          signal.removeEventListener('abort', withdraw);
+        }
+      });
+    } catch (error) {
+      if (error instanceof StartConflict) {
+        return { kind: 'failed', reason: 'a start is under way', retry: 'after_tick' };
+      }
+      if (error instanceof ScheduledStop) {
+        return { kind: 'failed', reason: error.message, retry: 'after_tick' };
+      }
+      throw error;
+    }
   }
 
   /** Stops a start that has not reached `starting`; after it, the print is the printer's. */
@@ -387,7 +478,8 @@ export class PrinterStarts {
     plate: SchedulerPlate | null,
     run: PrintRun,
     open: OpenStart,
-  ): Promise<void> {
+    scheduled?: ScheduledStartRequest,
+  ): Promise<DispatchJobEnd> {
     const { printerId, target } = request;
     const { dispatcher, runs, printerLog, clock } = this.#deps;
     const { signal } = open.control;
@@ -402,29 +494,40 @@ export class PrinterStarts {
           clock.now(),
         );
       }
-      if (plate !== null) await dispatcher.uploadPlate(printerId, plate, signal);
+      if (plate !== null) {
+        await scheduled?.check('upload');
+        await dispatcher.uploadPlate(printerId, plate, signal);
+      }
       const path = target.kind === 'file' ? target.path : (await runs.get(run.id))?.path;
       if (path === null || path === undefined) throw new StartRefused('The run has no file');
       const bedTempC = plate === null ? this.#fileBed(target) : plate.bedTempC || null;
       await this.#claimPower(request, run, open);
       if (bedTempC !== null) {
+        await scheduled?.check('preheat');
         await dispatcher.preheat(printerId, bedTempC, signal, overHeat);
+        await scheduled?.preheatSent();
         const homing = this.#homeWhileHeating(printerId);
-        await this.#waitForBed(printerId, bedTempC, AbortSignal.any([signal, homing.failed]));
+        await this.#waitForBed(
+          printerId,
+          bedTempC,
+          AbortSignal.any([signal, homing.failed]),
+          scheduled !== undefined,
+        );
         // The bed is warm: the heat-up the farm started is over (spec 4.4.2).
         open.claim?.release();
         open.claim = null;
         await homing.done;
       }
-      await this.#lastChecks(request, path);
+      await this.#lastChecks(request, path, scheduled);
       signal.throwIfAborted();
       const also = new Set(target.kind === 'file' ? [path] : []);
       await dispatcher.startPath(printerId, path, also, signal, open.halt.signal);
       // A start without a known bed temperature had no heat-up to wait for; it holds until it prints.
       open.claim?.release();
       open.claim = null;
+      return { kind: 'started' };
     } catch (error) {
-      await this.#stopped(request, run, open, error);
+      return await this.#stopped(request, run, open, error);
     }
   }
 
@@ -489,8 +592,16 @@ export class PrinterStarts {
     return { failed: failed.signal, done };
   }
 
-  /** Step 4: the bed within tolerance, in at most three times `preheatMin` (spec 11.1, item 4). */
-  async #waitForBed(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void> {
+  /**
+   * Step 4: the bed within tolerance, in at most three times `preheatMin` (spec 11.1, item 4). A
+   * scheduled start also ends when a bed target the farm set changes on the printer (M3 plan 7.4).
+   */
+  async #waitForBed(
+    printerId: string,
+    bedTempC: number,
+    signal: AbortSignal,
+    endWhenTargetChanged = false,
+  ): Promise<void> {
     const { dispatcher, schedule, farm } = this.#deps;
     const preheatMin = farm.printerSettings(printerId)?.preheatMin.value ?? 10;
     const limitMin = preheatMin * 3;
@@ -501,20 +612,37 @@ export class PrinterStarts {
       ),
     );
     try {
-      await dispatcher.waitForBed(printerId, bedTempC, AbortSignal.any([signal, patience.signal]));
+      await dispatcher.waitForBed(
+        printerId,
+        bedTempC,
+        AbortSignal.any([signal, patience.signal]),
+        endWhenTargetChanged,
+      );
     } finally {
       stop();
     }
   }
 
-  /** Step 5: the printer is still ready, nothing blocks it and the file is the one recorded. */
-  async #lastChecks(request: StartRequest, path: string): Promise<void> {
+  /**
+   * Step 5: the printer is still ready, nothing blocks it and the file is the one recorded. A
+   * scheduled start runs the scheduler's checks first, and a guard's veto stops it the same way.
+   */
+  async #lastChecks(
+    request: StartRequest,
+    path: string,
+    scheduled?: ScheduledStartRequest,
+  ): Promise<void> {
     const { farm, hooks, dispatcher, printerFiles } = this.#deps;
     const { printerId, target } = request;
+    await scheduled?.check('start');
     const view = farm.view(printerId);
     if (view === null) throw new StartRefused('The printer is gone');
     const verdict = await hooks.beforeStart.promise({ printer: view });
-    if (verdict !== undefined) throw new StartRefused(verdict.reason);
+    if (verdict !== undefined) {
+      throw scheduled === undefined
+        ? new StartRefused(verdict.reason)
+        : new ScheduledStop(`a guard vetoed: ${verdict.reason}`);
+    }
     const ours = dispatcher.ourBedTargets(printerId);
     if (!readyForCommand(view, ours, request.overHeat !== undefined)) {
       throw new StartRefused(`${view.name} is not ready`);
@@ -542,29 +670,46 @@ export class PrinterStarts {
     }
   }
 
-  /** Ends a start that did not reach the printer, or leaves an unclear one held (spec 5.7). */
+  /**
+   * Ends a start that did not reach the printer, or leaves an unclear one held (spec 5.7), and says
+   * how it ended. A scheduled start that its own check stopped ends `cancelled` and tells nobody.
+   */
   async #stopped(
     request: StartRequest,
     run: PrintRun,
     open: OpenStart,
     error: unknown,
-  ): Promise<void> {
+  ): Promise<DispatchJobEnd> {
     const { printerId, by } = request;
     const { dispatcher, farm, onHookError } = this.#deps;
     const { signal } = open.control;
     const claim = open.claim;
     open.claim = null;
+    let end: DispatchJobEnd = {
+      kind: 'failed',
+      reason: this.#reasonOf(error),
+      retry: 'after_clear',
+    };
     try {
       if (error instanceof StartUnclear) {
         await this.#tell(printerId, run.id, 'unclear', by);
-        return;
+        return { kind: 'started' };
       }
       await dispatcher
         .heatersOff(printerId)
         .catch((failure: unknown) => onHookError(failure, 'print-start'));
       if (signal.aborted && signal.reason instanceof StartCancelled) {
         await dispatcher.endRun(printerId, 'cancelled', signal.reason.message);
-        return;
+        end =
+          signal.reason instanceof StartWithdrawn
+            ? { kind: 'aborted' }
+            : { kind: 'cancelled_by_person' };
+        return end;
+      }
+      if (error instanceof ScheduledStop) {
+        end = { kind: 'failed', reason: error.message, retry: 'after_tick' };
+        await dispatcher.endRun(printerId, 'cancelled', error.message);
+        return end;
       }
       const reason = this.#reasonOf(error);
       if (error instanceof PreheatTimedOut) {
@@ -580,6 +725,7 @@ export class PrinterStarts {
     } finally {
       claim?.release();
     }
+    return end;
   }
 
   #reasonOf(error: unknown): string {

@@ -814,6 +814,11 @@ export type WaitReason =
   | 'print_block'
   | 'guard_vetoed'
   | 'cancelled_by_person'
+  /**
+   * The printer's last scheduled start ended without a print (M3 plan Task 7.4); it waits for its
+   * next plate clear, or for the next tick when nothing reached the printer.
+   */
+  | 'start_failed'
   | 'better_plate_available';
 
 /**

@@ -67,6 +67,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
 import type { PlateClearing } from './clearing.ts';
+import type { DispatchJobs } from './dispatch-jobs.ts';
 import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import type { PrinterStarts } from './print-start.ts';
@@ -140,6 +141,7 @@ export interface TestApp {
   readonly reconciler: Reconciler;
   /** The running scheduler loop, to poke it and wait for its decision run. */
   readonly schedulerLoop: SchedulerLoop;
+  readonly dispatchJobs: DispatchJobs;
   /** The app's own distributions and file service. */
   readonly distributionService: PrinterDistributions;
   readonly printerFileService: PrinterFileService;
@@ -230,6 +232,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
   let schedulerLoop: SchedulerLoop | null = null;
+  let dispatchJobs: DispatchJobs | null = null;
   let printStarts: PrinterStarts | null = null;
   let clearing: PlateClearing | null = null;
   let serviceFiles: ServiceFiles | null = null;
@@ -328,6 +331,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     onSchedulerLoop: (loop) => {
       schedulerLoop = loop;
     },
+    onDispatchJobs: (jobs) => {
+      dispatchJobs = jobs;
+    },
     allowPublicLightAddresses: options.allowPublicLightAddresses ?? false,
     wledDriver: options.wledDriver ?? (() => offlineWled),
     printBlocks,
@@ -412,6 +418,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     get schedulerLoop(): SchedulerLoop {
       if (schedulerLoop === null) throw new Error('The scheduler loop has not started');
       return schedulerLoop;
+    },
+    get dispatchJobs(): DispatchJobs {
+      if (dispatchJobs === null) throw new Error('The dispatch jobs have not started');
+      return dispatchJobs;
     },
     get lightService(): LightService {
       if (lightService === null) throw new Error('The light service has not started');

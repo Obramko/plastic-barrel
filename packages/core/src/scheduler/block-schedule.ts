@@ -140,6 +140,26 @@ export class BlockSchedule {
     );
   }
 
+  /**
+   * Whether a print from `from` to `to` respects the printer's blocks (scheduler spec 5.5), as the
+   * engine plans it: no stretch is in force at `from`, and a stretch that begins during the print
+   * leaves it its overrun less the margin, the larger of `share` of the print's length and `minS`.
+   * A dispatch job asks this right before it sends the print (C2).
+   */
+  printFits(printerId: string, from: Date, to: Date): boolean {
+    const { share, minS } = this.#deps.blockMargin();
+    const lengthMs = to.getTime() - from.getTime();
+    const marginMs = Math.max(share * lengthMs, minS * 1000);
+    const stretches = this.stretches(printerId, from, to);
+    if (stretchAt(stretches, from) !== null) return false;
+    return stretches.every(
+      (stretch) =>
+        stretch.from.getTime() < from.getTime() ||
+        stretch.from.getTime() >= to.getTime() ||
+        to.getTime() + marginMs <= stretch.from.getTime() + stretch.policy.overrunMin * 60_000,
+    );
+  }
+
   /** The first boundary of any printer after `after`, for the loop's timer (C2); null for none. */
   nextBoundary(after: Date): Date | null {
     const to = new Date(after.getTime() + HORIZON_MS);

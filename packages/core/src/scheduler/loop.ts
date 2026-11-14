@@ -66,6 +66,23 @@ export interface SchedulerInputSource {
   snapshot(): Promise<SchedulerInput>;
 }
 
+/** How a dispatch job ended (M3 plan Task 7.4). */
+export type DispatchJobEnd =
+  /** The print runs, or its start is unclear and the run holds the printer for a person. */
+  | { kind: 'started' }
+  /** The loop aborted it: the reservation changed or went, or the loop left the mode `on`. */
+  | { kind: 'aborted' }
+  /** A person cancelled the start or stopped the printer. */
+  | { kind: 'cancelled_by_person' }
+  /**
+   * It ended without a print; `reason` says why, in English, for the log and the explanation.
+   * `retry` says when the printer may get another start: `after_clear` when the printer or the
+   * start went wrong and a person should look (a refused start, a pre-heat that timed out, a failed
+   * upload), `after_tick` when the scheduler's own check stopped it (the printer was taken, a block,
+   * a guard, an order that needs the plate no more).
+   */
+  | { kind: 'failed'; reason: string; retry: 'after_clear' | 'after_tick' };
+
 /** One printer's way from a reservation to a running print (M3 plan Task 7.4). */
 export interface DispatchJob {
   /** Stops the job; a job that already sent the print ignores it. */
@@ -81,7 +98,11 @@ export interface DispatchJobFactory {
    * Starts the job that heats the printer and starts the reservation's plate. `done` is called once
    * the job has nothing more to do: the print runs, or the job ended without one.
    */
-  start(reservation: Reservation, plate: SchedulerPlate, done: () => void): DispatchJob;
+  start(
+    reservation: Reservation,
+    plate: SchedulerPlate,
+    done: (end: DispatchJobEnd) => void,
+  ): DispatchJob;
   /**
    * After a restart, a reservation whose pre-heat was sent and that no print took over: the job
    * switches off the heaters the farm turned on, once the printer is idle (H11).
@@ -402,6 +423,11 @@ export class SchedulerLoop {
   /** Each printer's plates from the last run that no person narrowed (see `candidates`). */
   #candidates = new Map<string, Option[]>();
   #listeners = new Set<DecidedListener>();
+  /**
+   * Printers whose last scheduled start failed, with why: until their next plate clear (`until`
+   * null) or until `until`, so a refusal is not tried again at once (M3 plan Task 7.4).
+   */
+  #failed = new Map<string, { text: string; until: number | null }>();
 
   constructor(deps: SchedulerLoopDeps) {
     this.#deps = deps;
@@ -539,6 +565,7 @@ export class SchedulerLoop {
     const previous = this.#only.get(printerId);
     this.#only.set(printerId, plateId);
     this.#cancelled.delete(printerId);
+    this.#failed.delete(printerId);
     await this.poke({ kind: 'switched_by_person', printerId });
     const decision = this.#decisions.get(printerId);
     if (decision?.kind === 'start' && decision.chosen.plateId === plateId) return;
@@ -600,6 +627,7 @@ export class SchedulerLoop {
     if (changed) {
       this.#cancelled.clear();
       this.#only.clear();
+      this.#failed.clear();
       if (mode !== 'on') this.#abortJobs('the scheduler left the mode on');
     }
     this.#mode = mode;
@@ -607,6 +635,7 @@ export class SchedulerLoop {
       if (event.kind === 'plate_cleared' && event.printerId !== undefined) {
         this.#cancelled.delete(event.printerId);
         this.#only.delete(event.printerId);
+        this.#failed.delete(event.printerId);
       }
     }
     if (mode === 'off') {
@@ -629,9 +658,19 @@ export class SchedulerLoop {
     for (const printerId of stored.keys()) {
       if (!known.has(printerId)) await this.#drop(stored, printerId, 'the printer is gone');
     }
+    for (const [printerId, failure] of this.#failed) {
+      if (failure.until !== null && failure.until <= now.getTime()) this.#failed.delete(printerId);
+    }
     const printers: SchedulerPrinter[] = [];
     for (const printer of snapshot.printers) {
       const reservation = stored.get(printer.id);
+      // A held printer loses its reservation, and a job still under way for it stops: the engine
+      // leaves a reservation whose pre-heat was sent alone, and it must not go to a new job.
+      if (reservation !== undefined && this.#held(printer.id)) {
+        await this.#drop(stored, printer.id, 'the printer waits for a person');
+        printers.push(printer);
+        continue;
+      }
       if (reservation !== undefined && printer.state.kind === 'ready') {
         printers.push({ ...printer, state: reservedState(reservation) });
         continue;
@@ -659,14 +698,21 @@ export class SchedulerLoop {
     const decided = decide(input, {
       atRisk: this.#atRisk,
       allowed: (printerId, plateId) =>
-        !this.#cancelled.has(printerId) && (this.#only.get(printerId) ?? plateId) === plateId,
+        !this.#cancelled.has(printerId) &&
+        !this.#failed.has(printerId) &&
+        (this.#only.get(printerId) ?? plateId) === plateId,
       ...(presenceChange === undefined ? {} : { presenceChange }),
-    }).map(
-      (decision): Decision =>
-        this.#cancelled.has(decision.printerId)
-          ? { printerId: decision.printerId, kind: 'wait', reason: 'cancelled_by_person' }
-          : decision,
-    );
+    }).map((decision): Decision => {
+      const { printerId } = decision;
+      if (this.#cancelled.has(printerId)) {
+        return { printerId, kind: 'wait', reason: 'cancelled_by_person' };
+      }
+      const failure = this.#failed.get(printerId);
+      if (failure !== undefined) {
+        return { printerId, kind: 'wait', reason: 'start_failed', text: failure.text };
+      }
+      return decision;
+    });
 
     for (const decision of decided) {
       const before = stored.get(decision.printerId);
@@ -800,23 +846,46 @@ export class SchedulerLoop {
     for (const entry of entries) this.#logged.set(entry.printerId, entry);
   }
 
+  /**
+   * What a job's end means for its printer: a person's cancel skips the plate until the next clear
+   * (M8); a failure waits for the next clear or the next tick, as the job says.
+   */
+  #ended(printerId: string, end: DispatchJobEnd): void {
+    if (end.kind === 'cancelled_by_person') {
+      this.#cancelled.add(printerId);
+      return;
+    }
+    if (end.kind !== 'failed') return;
+    this.#failed.set(printerId, {
+      text: `its last start failed: ${end.reason}`,
+      until: end.retry === 'after_clear' ? null : this.#deps.clock.now().getTime() + this.#tickMs,
+    });
+  }
+
+  /** Whether a person's cancel or a failed start holds the printer from a new start. */
+  #held(printerId: string): boolean {
+    return this.#cancelled.has(printerId) || this.#failed.has(printerId);
+  }
+
   /** Hands each reservation whose pre-heat time has come to a dispatch job (mode `on` only). */
   #startDueJobs(input: SchedulerInput, stored: Map<string, Reservation>, now: Date): void {
     const { jobs } = this.#deps;
     if (jobs === null) return;
     for (const reservation of stored.values()) {
-      if (this.#jobs.has(reservation.printerId)) continue;
+      if (this.#jobs.has(reservation.printerId) || this.#held(reservation.printerId)) continue;
       if (reservation.heatAt.getTime() > now.getTime()) continue;
       if (reservation.awaitsConfirmation && reservation.confirmedAt === null) continue;
       const plate = input.plates.find((candidate) => candidate.id === reservation.plateId);
       if (plate === undefined) continue;
+      const { printerId } = reservation;
       const entry = {
         plan: jobPlanOf(reservation),
-        job: jobs.start(reservation, plate, () => {
-          if (this.#jobs.get(reservation.printerId) === entry) {
-            this.#jobs.delete(reservation.printerId);
-          }
-          void this.poke({ kind: 'run_changed', printerId: reservation.printerId });
+        job: jobs.start(reservation, plate, (end) => {
+          // A job the loop aborted or replaced has no say over the printer any more.
+          if (this.#jobs.get(printerId) !== entry) return;
+          this.#jobs.delete(printerId);
+          this.#ended(printerId, end);
+          void this.poke({ kind: 'run_changed', printerId });
         }),
       };
       this.#jobs.set(reservation.printerId, entry);

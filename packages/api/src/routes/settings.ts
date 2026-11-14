@@ -519,7 +519,7 @@ const FARM_FIELDS = {
     type: 'string',
     enum: choices('schedulerMode'),
     description:
-      'What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.',
+      'What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone. `on` does as `shadow` and also hands each reservation whose pre-heat time has come to a dispatch job, which uploads the plate, heats the bed and starts the print on a printer in auto mode; only a person sets it.',
   },
   plateAutoVersion: {
     type: 'string',

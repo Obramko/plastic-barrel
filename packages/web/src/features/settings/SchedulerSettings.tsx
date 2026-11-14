@@ -122,6 +122,11 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
                   label: t`Shadow`,
                   description: texts.scheduler.schedulerMode,
                 },
+                {
+                  id: 'on',
+                  label: t`On`,
+                  description: t`The scheduler also heats beds and starts prints by itself, on printers in auto mode whose last print was taken off. Watch its choices in shadow mode first.`,
+                },
               ]}
             />
             <ChoiceCards<SwapStrategy>

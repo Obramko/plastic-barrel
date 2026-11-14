@@ -53,6 +53,7 @@ const WAIT_TEXT: Record<Exclude<WaitDecision['reason'], 'print_block'>, string> 
   over_power_capacity: 'its start cost is more than its power source can take',
   guard_vetoed: 'a guard vetoed every plate',
   cancelled_by_person: 'cancelled by a person',
+  start_failed: 'its last start failed',
   better_plate_available: 'a better plate is available',
 };
 

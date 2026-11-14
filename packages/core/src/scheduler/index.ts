@@ -3,6 +3,7 @@ export * from './block-warnings.ts';
 export * from './blocks.ts';
 export * from './candidates.ts';
 export * from './decide.ts';
+export * from './dispatch.ts';
 export * from './explain.ts';
 export * from './forecast.ts';
 export * from './loop.ts';

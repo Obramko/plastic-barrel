@@ -556,7 +556,7 @@ export function strayHeat(view: HeatView, openRun: boolean): boolean {
  * `ignoreStrayHeat` is a person's word to start over stray heat: any target will do then (spec 5.6).
  */
 export function readyForCommand(
-  view: PrinterView,
+  view: Pick<PrinterView, 'mode' | 'needsCheck' | 'state' | 'snapshot'>,
   ourBedTargets: ReadonlyMap<string, number> | null,
   ignoreStrayHeat = false,
 ): boolean {

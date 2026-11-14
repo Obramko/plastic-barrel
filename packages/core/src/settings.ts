@@ -78,10 +78,11 @@ export const SWAP_STRATEGIES = [
 ] as const satisfies readonly SwapStrategy[];
 /** How a predicted runout weighs against priority (scheduler spec 8.3). */
 /**
- * What the scheduler's loop does with its decisions (M3 plan Task 7.3): nothing, or decide and record
- * without acting. Starting prints by itself (`on`) comes with dispatch jobs (Task 7.4).
+ * What the scheduler's loop does with its decisions (M3 plan Tasks 7.3 and 7.4): nothing, decide and
+ * record without acting, or also heat beds and start prints through dispatch jobs. Only a person
+ * switches it to `on`; the default is `off`.
  */
-export const SCHEDULER_MODES = ['off', 'shadow'] as const;
+export const SCHEDULER_MODES = ['off', 'shadow', 'on'] as const;
 export type SchedulerModeSetting = (typeof SCHEDULER_MODES)[number];
 
 export const RUNOUT_POLICIES = [

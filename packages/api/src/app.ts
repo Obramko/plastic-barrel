@@ -67,6 +67,7 @@ import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
 import { PlateClearing } from './clearing.ts';
+import { DispatchJobs } from './dispatch-jobs.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
 import { registerErrorHandler } from './errors.ts';
@@ -264,6 +265,8 @@ export interface AppDeps {
   allowPublicLightAddresses?: boolean;
   /** Called with the scheduler's loop once it runs, for tests that poke it directly. */
   onSchedulerLoop?: (loop: SchedulerLoop) => void;
+  /** Called with the scheduler's dispatch jobs once they exist, for tests. */
+  onDispatchJobs?: (jobs: DispatchJobs) => void;
   /** Called with the light service once it runs, for tests that drive it directly. */
   onLights?: (lights: LightService) => void;
   /** A driver for WLED over HTTP; the real one, with the network limits, by default. */
@@ -786,6 +789,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await spoolRunouts.stop();
   });
   schedulerDecisionLogRoutes(app, deps);
+  const dispatchJobs = new DispatchJobs({
+    ...deps,
+    printStarts,
+    dispatcher,
+    blocks: blocks.schedule,
+    onError: (error) => app.log.error({ err: error }, 'A scheduled start failed'),
+  });
+  deps.onDispatchJobs?.(dispatchJobs);
   const scheduler = await createSchedulerLoop({
     farm: deps.farm,
     hooks: deps.hooks,
@@ -795,6 +806,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reservations: deps.reservations,
     decisionLog: deps.decisionLog,
     blocks,
+    jobs: dispatchJobs,
     onError: (error) => app.log.error({ err: error }, 'A scheduler decision run failed'),
     onRefused: (printerId, reason) =>
       app.log.info({ printerId, reason }, 'A printer confirmed a start; nothing waited there'),

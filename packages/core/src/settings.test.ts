@@ -19,6 +19,7 @@ import {
   resolvePrinterSettings,
   resolveSetting,
   resolveSettings,
+  SCHEDULER_MODES,
   SETTING_KEYS,
   SETTINGS,
   type SettingContext,
@@ -292,6 +293,12 @@ describe('settings registry', () => {
     expect(SETTINGS.spoolAutoArchive.scopes).toEqual(['farm']);
     expect(DEFAULT_SETTINGS.schedulerMode).toBe('off');
     expect(SETTINGS.schedulerMode.scopes).toEqual(['farm']);
+  });
+
+  it('the scheduler mode offers on, and is never on by default', () => {
+    expect(SCHEDULER_MODES).toEqual(['off', 'shadow', 'on']);
+    expect(isValidSetting('schedulerMode', 'on')).toBe(true);
+    expect(DEFAULT_SETTINGS.schedulerMode).toBe('off');
   });
 
   it('the M2b settings have the spec defaults and levels', () => {

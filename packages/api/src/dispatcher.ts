@@ -35,6 +35,9 @@ const START_CONFIRM_MS = 30_000;
 /** The printer went away or its bed stopped being the farm's during a start. */
 export class PrinterAwayError extends Error {}
 
+/** A bed target the farm set changed on the printer while the farm waited for the bed. */
+export class BedTargetChangedError extends Error {}
+
 export interface DispatcherDeps {
   farm: FarmRuntime;
   hooks: FarmHooks;
@@ -72,15 +75,52 @@ export class MoonrakerDispatcher implements Dispatcher {
   readonly #offWhenBack = new Set<string>();
   readonly #watchers = new Map<string, Set<() => void>>();
   readonly #uploads = new Map<string, UploadProgress>();
+  /** Bed temperatures of pre-heats sent before a restart, to switch off once the printer is back. */
+  readonly #offAfterRestart = new Map<string, number>();
 
   constructor(deps: DispatcherDeps) {
     this.#deps = deps;
     deps.hooks.printerUpdated.tapPromise(TAP, async (view) => {
       for (const look of [...(this.#watchers.get(view.id) ?? [])]) look();
+      const restarted = this.#offAfterRestart.get(view.id);
+      if (restarted !== undefined && reachable(view)) {
+        this.#offAfterRestart.delete(view.id);
+        await this.#adoptAndSwitchOff(view, restarted);
+      }
       if (this.#offWhenBack.has(view.id) && reachable(view)) {
         await this.#switchOff(view.id, true);
       }
     });
+  }
+
+  /**
+   * After a restart, switches off the bed a pre-heat of the farm heated before it, once the printer
+   * is reachable (H11): only beds whose target is still the one that pre-heat set, clamped as it was,
+   * and nothing while a print runs. The one command the farm sends a latched printer. The scheduler
+   * asks before the farm has loaded its printers, so a printer it does not know yet waits too.
+   */
+  async offAfterRestart(printerId: string, bedTempC: number): Promise<void> {
+    if (this.#targets.has(printerId)) return;
+    const view = this.#deps.farm.view(printerId);
+    if (view === null || !reachable(view)) {
+      this.#offAfterRestart.set(printerId, bedTempC);
+      return;
+    }
+    await this.#adoptAndSwitchOff(view, bedTempC);
+  }
+
+  async #adoptAndSwitchOff(view: PrinterView, bedTempC: number): Promise<void> {
+    if (this.#targets.has(view.id)) return;
+    const limits = this.#deps.farm.adapter(view.id)?.heaterLimits?.() ?? [];
+    const targets = view.snapshot.heaters
+      .filter((heater) => heater.kind === 'bed')
+      .map(({ id }) => {
+        const limit = limits.find((candidate) => candidate.id === id)?.maxTempC ?? bedTempC;
+        return [id, Math.min(bedTempC, limit)] as const;
+      });
+    if (targets.length === 0) return;
+    this.#targets.set(view.id, new Map(targets));
+    await this.#switchOff(view.id, true);
   }
 
   /** The bed targets the farm holds on a printer, for `readyForCommand`; null when it holds none. */
@@ -202,8 +242,15 @@ export class MoonrakerDispatcher implements Dispatcher {
    * waits before it calls a printer offline (`offlineNotifyMin`), since a short loss of the link
    * leaves the printer heating; one that stays away longer, or whose Klipper shuts down, ends it.
    */
-  async waitForBed(printerId: string, bedTempC: number, signal: AbortSignal): Promise<void> {
+  async waitForBed(
+    printerId: string,
+    bedTempC: number,
+    signal: AbortSignal,
+    endWhenTargetChanged = false,
+  ): Promise<void> {
     const ours = this.#targets.get(printerId);
+    /** Beds the printer has shown at the farm's target since the pre-heat. */
+    const seen = new Set<string>();
     const graceMs =
       (this.#deps.farm.printerSettings(printerId)?.offlineNotifyMin.value ?? 0) * 60_000;
     const gone = new AbortController();
@@ -219,14 +266,22 @@ export class MoonrakerDispatcher implements Dispatcher {
       grace.cancel?.();
       grace.cancel = null;
       const beds = view.snapshot.heaters.filter((heater) => heater.kind === 'bed');
-      return beds.every((bed) => {
+      // Every bed is looked at, so a target changed on any of them is seen.
+      const hot = beds.map((bed) => {
         const target = ours?.get(bed.id) ?? bedTempC;
+        if (bed.target === target) seen.add(bed.id);
         if (bed.target !== target && ours !== undefined) {
+          if (endWhenTargetChanged && seen.has(bed.id)) {
+            throw new BedTargetChangedError(
+              `the bed target of ${view.name} changed to ${bed.target} °C on the printer`,
+            );
+          }
           // The first reading after `preheat` may be older than the command.
           return false;
         }
         return Math.abs(bed.temperature - target) <= BED_TOLERANCE_C;
       });
+      return hot.every(Boolean);
     };
     try {
       await this.#until(printerId, AbortSignal.any([signal, gone.signal]), check);

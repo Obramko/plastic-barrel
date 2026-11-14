@@ -1,6 +1,7 @@
 import {
   type Clock,
   type DecisionLog,
+  type DispatchJobFactory,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
@@ -26,6 +27,8 @@ export interface SchedulerLoopWiring {
   reservations: ReservationStore;
   decisionLog: DecisionLog;
   blocks: Pick<PrintBlocks, 'schedule'>;
+  /** The dispatch jobs the loop hands due reservations to in the mode `on` (M3 plan Task 7.4). */
+  jobs: DispatchJobFactory;
   onError: (error: unknown) => void;
   /** Tells where a confirmation from a printer found nothing waiting there. */
   onRefused?: (printerId: string, reason: string) => void;
@@ -40,9 +43,8 @@ function stateKey(state: ReturnType<typeof stateOf>): string {
  * The scheduler's loop on the running farm (M3 plan Task 7.3), in the mode of the farm setting
  * `schedulerMode`. It decides again on every farm event that changes the picture: a plate cleared,
  * a run that changed, a printer whose state changed for the engine, an order, stock, a queue, a
- * spool, power, presence, a print block or a setting. It gets no dispatch jobs yet (Task 7.4), so
- * it never heats, uploads or starts a print in any mode; the farm setting offers `off` and
- * `shadow`.
+ * spool, power, presence, a print block or a setting. Only in the mode `on`, which a person sets,
+ * does it hand reservations to dispatch jobs that heat beds and start prints (Task 7.4).
  */
 export async function createSchedulerLoop(
   wiring: SchedulerLoopWiring,
@@ -57,7 +59,7 @@ export async function createSchedulerLoop(
     reservations: wiring.reservations,
     log: wiring.decisionLog,
     mode: () => mode,
-    jobs: null,
+    jobs: wiring.jobs,
     onError: wiring.onError,
   });
   // A hook's caller must not wait for a decision run; the loop gathers the events itself.

@@ -170,6 +170,31 @@ describe('BlockSchedule', () => {
     ).toBe(true);
   });
 
+  it('printFits keeps the margin before a block’s start plus its overrun', () => {
+    const overrun = night({ policy: { ...policy(10, false), overrunMin: 30 } });
+    const { schedule } = setup('2026-11-06T12:00:00Z', [overrun]);
+    // A print of two hours keeps the larger of 5% (6 min) and 10 minutes before 21:30.
+    expect(
+      schedule.printFits('tiger', at('2026-11-06T19:20:00Z'), at('2026-11-06T21:20:00Z')),
+    ).toBe(true);
+    expect(
+      schedule.printFits('tiger', at('2026-11-06T19:21:00Z'), at('2026-11-06T21:21:00Z')),
+    ).toBe(false);
+    expect(schedule.printFits('luna', at('2026-11-06T19:21:00Z'), at('2026-11-06T21:21:00Z'))).toBe(
+      true,
+    );
+  });
+
+  it('printFits refuses a start inside a block, even one that lets pre-heat begin', () => {
+    const { schedule } = setup('2026-11-06T12:00:00Z');
+    expect(
+      schedule.printFits('tiger', at('2026-11-07T05:55:00Z'), at('2026-11-07T07:00:00Z')),
+    ).toBe(false);
+    expect(
+      schedule.printFits('tiger', at('2026-11-07T06:00:00Z'), at('2026-11-07T07:00:00Z')),
+    ).toBe(true);
+  });
+
   it('a lifted block fires onChange', () => {
     const { schedule, heard, setBlocks } = setup('2026-11-06T22:00:00Z');
     setBlocks([night({ liftedAt: at('2026-11-06T22:00:00Z'), liftedBy: 'whiskers' })]);

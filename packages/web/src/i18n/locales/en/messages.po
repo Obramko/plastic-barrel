@@ -8571,6 +8571,7 @@ msgstr "on"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/Personalisation.tsx
+#: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "On"
 msgstr "On"
@@ -12987,6 +12988,10 @@ msgstr "The run will not know what {unknownNames} printed with."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "The scheduler also heats beds and starts prints by itself, on printers in auto mode whose last print was taken off. Watch its choices in shadow mode first."
+msgstr "The scheduler also heats beds and starts prints by itself, on printers in auto mode whose last print was taken off. Watch its choices in shadow mode first."
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The scheduler decides nothing. People start every print."

@@ -4,6 +4,7 @@ import type { Scheduler } from '../light/runner.ts';
 import { bodyPlate, laserMouse } from './fixtures/laser-mouse.ts';
 import {
   type DecisionLog,
+  type DispatchJobEnd,
   type DispatchJobFactory,
   type LoggedDecision,
   SchedulerConflictError,
@@ -116,16 +117,19 @@ function jobFactory() {
   const aborted: string[] = [];
   const started: Reservation[] = [];
   const interrupted: Reservation[] = [];
+  /** How each started job reports its end, by printer: the latest job's. */
+  const ends = new Map<string, (end: DispatchJobEnd) => void>();
   const factory: DispatchJobFactory = {
-    start: vi.fn((reservation: Reservation) => {
+    start: vi.fn((reservation: Reservation, _plate, done: (end: DispatchJobEnd) => void) => {
       started.push(reservation);
+      ends.set(reservation.printerId, done);
       return { abort: (reason: string) => aborted.push(`${reservation.plateId}: ${reason}`) };
     }),
     interrupted: vi.fn(async (reservation: Reservation) => {
       interrupted.push(reservation);
     }),
   };
-  return { factory, aborted, started, interrupted };
+  return { factory, aborted, started, interrupted, ends };
 }
 
 const PERSON = { userId: 'u-cat', username: 'whiskers' };
@@ -439,6 +443,147 @@ describe('SchedulerLoop', () => {
     await pokeAndRun(context, { kind: 'settings_changed' });
     expect(context.jobs.aborted).toHaveLength(1);
     expect(context.jobs.started).toHaveLength(1);
+  });
+
+  it('no job before a confirmation the reservation awaits', async () => {
+    // A slot without linked filaments needs a person to confirm the start.
+    const context = setup({
+      mode: 'on',
+      input: (base) => ({
+        ...base,
+        plates: base.plates.map((plate) => ({
+          ...plate,
+          slots: plate.slots.map((slot) => ({ ...slot, compatibleFilamentIds: null })),
+        })),
+      }),
+    });
+    await context.loop.start();
+    await context.timers.advance(30 * MINUTE);
+    expect(context.loop.decisions().get('luna')).toMatchObject({
+      kind: 'start',
+      awaitsConfirmation: true,
+    });
+    expect(context.jobs.started).toEqual([]);
+  });
+
+  it('a job that ends with its print leaves the printer to its run', async () => {
+    const context = setup({ mode: 'on' });
+    await context.loop.start();
+    await context.timers.advance(500);
+    context.state.shape = withState('luna', {
+      kind: 'busy',
+      endsAt: new Date(START.getTime() + 60 * MINUTE),
+      plateId: 'mouse-bodies',
+      parts: [],
+      paused: false,
+    });
+    context.jobs.ends.get('luna')?.({ kind: 'started' });
+    await context.timers.advance(500);
+    expect(context.reservations.rows.has('luna')).toBe(false);
+    expect(context.jobs.started).toHaveLength(1);
+  });
+
+  it('a printer busy with its job keeps the reservation; the job is not started twice', async () => {
+    const context = setup({ mode: 'on' });
+    await context.loop.start();
+    await context.timers.advance(500);
+    context.state.shape = withState('luna', {
+      kind: 'busy',
+      endsAt: new Date(Number.NaN),
+      plateId: 'mouse-bodies',
+      parts: [],
+      paused: false,
+    });
+    await pokeAndRun(context, { kind: 'run_changed', printerId: 'luna' });
+    await context.timers.advance(10 * MINUTE);
+    expect(context.reservations.rows.has('luna')).toBe(true);
+    expect(context.jobs.started).toHaveLength(1);
+    expect(context.jobs.aborted).toEqual([]);
+  });
+
+  it('a start a person cancelled makes the printer wait until its next clear', async () => {
+    const context = setup({ mode: 'on' });
+    await context.loop.start();
+    await context.timers.advance(500);
+    context.jobs.ends.get('luna')?.({ kind: 'cancelled_by_person' });
+    await context.timers.advance(500);
+    expect(context.loop.decisions().get('luna')).toMatchObject({
+      kind: 'wait',
+      reason: 'cancelled_by_person',
+    });
+    await context.timers.advance(30 * MINUTE);
+    expect(context.jobs.started).toHaveLength(1);
+    await pokeAndRun(context, { kind: 'plate_cleared', printerId: 'luna' });
+    expect(context.jobs.started).toHaveLength(2);
+  });
+
+  it('a start ended after its pre-heat was sent never starts again before the next clear', async () => {
+    for (const end of [
+      { kind: 'cancelled_by_person' as const },
+      { kind: 'failed' as const, reason: 'the printer refused it', retry: 'after_clear' as const },
+    ]) {
+      const context = setup({ mode: 'on' });
+      await context.loop.start();
+      await context.timers.advance(500);
+      // The job recorded its pre-heat, as a real one does once the printer acknowledged it.
+      await context.reservations.markPreheatSent('luna', context.clock.now());
+      context.jobs.ends.get('luna')?.(end);
+      await context.timers.advance(500);
+      await context.timers.advance(30 * MINUTE);
+      expect(context.jobs.started, end.kind).toHaveLength(1);
+      expect(context.reservations.rows.has('luna'), end.kind).toBe(false);
+      await pokeAndRun(context, { kind: 'plate_cleared', printerId: 'luna' });
+      expect(context.jobs.started, end.kind).toHaveLength(2);
+    }
+  });
+
+  it('cancelNext during a job’s pre-heat stops the job', async () => {
+    const context = setup({ mode: 'on' });
+    await context.loop.start();
+    await context.timers.advance(500);
+    await context.reservations.markPreheatSent('luna', context.clock.now());
+    const cancelled = context.loop.cancelNext('luna', PERSON);
+    await context.timers.advance(500);
+    await cancelled;
+    expect(context.jobs.aborted).toEqual(['mouse-bodies: the printer waits for a person']);
+    expect(context.reservations.rows.has('luna')).toBe(false);
+    await context.timers.advance(30 * MINUTE);
+    expect(context.jobs.started).toHaveLength(1);
+  });
+
+  it('a start the printer refused waits until the next clear', async () => {
+    const context = setup({ mode: 'on' });
+    await context.loop.start();
+    await context.timers.advance(500);
+    context.jobs.ends.get('luna')?.({
+      kind: 'failed',
+      reason: 'the printer refused it',
+      retry: 'after_clear',
+    });
+    await context.timers.advance(500);
+    expect(context.loop.decisions().get('luna')).toMatchObject({
+      kind: 'wait',
+      reason: 'start_failed',
+      text: 'its last start failed: the printer refused it',
+    });
+    expect(context.reservations.rows.has('luna')).toBe(false);
+    await context.timers.advance(60 * MINUTE);
+    expect(context.jobs.started).toHaveLength(1);
+    await pokeAndRun(context, { kind: 'plate_cleared', printerId: 'luna' });
+    expect(context.jobs.started).toHaveLength(2);
+  });
+
+  it('a start the scheduler’s own check stopped tries again at the tick, not at once', async () => {
+    const context = setup({ mode: 'on' });
+    await context.loop.start();
+    await context.timers.advance(500);
+    context.jobs.ends.get('luna')?.({ kind: 'failed', reason: 'manual', retry: 'after_tick' });
+    await context.timers.advance(500);
+    expect(context.loop.decisions().get('luna')).toMatchObject({ reason: 'start_failed' });
+    await pokeAndRun(context, { kind: 'order_changed' });
+    expect(context.jobs.started).toHaveLength(1);
+    await context.timers.advance(5 * MINUTE);
+    expect(context.jobs.started).toHaveLength(2);
   });
 
   it('confirmStart on a printer not awaiting one throws', async () => {
