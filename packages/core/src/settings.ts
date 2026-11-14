@@ -1153,6 +1153,41 @@ export function resolveSetting<K extends SettingKey>(
   return { value: definition.default, from: 'farm' };
 }
 
+/** A value that applies in a context, and the level it came from, as `resolveSetting` gives it. */
+export type ResolvedSettings<K extends SettingKey> = {
+  [P in K]: { value: Settings[P]; from: SettingScope };
+};
+
+/**
+ * What `resolveSetting` gives for each of `keys` in `context`, from one walk over the levels: the
+ * levels the context reaches are looked up once, then each key takes the first of them its scopes
+ * name that holds a value, else its default, reported as `farm`.
+ */
+export function resolveSettings<K extends SettingKey>(
+  keys: readonly K[],
+  values: SettingValues,
+  context: SettingContext,
+): ResolvedSettings<K> {
+  const reached: { level: SettingScope; stored: Partial<Settings> }[] = [];
+  for (const level of SPECIFICITY) {
+    const target = level === 'farm' ? FARM_TARGET : context[level];
+    if (target === undefined) continue;
+    const stored = values[level]?.[target];
+    if (stored !== undefined) reached.push({ level, stored });
+  }
+  const result: Partial<Record<K, { value: unknown; from: SettingScope }>> = {};
+  for (const key of keys) {
+    const { scopes } = SETTINGS[key];
+    const found = reached.find(
+      ({ level, stored }) => scopes.includes(level) && stored[key] !== undefined,
+    );
+    result[key] = found
+      ? { value: found.stored[key], from: found.level }
+      : { value: SETTINGS[key].default, from: 'farm' };
+  }
+  return result as ResolvedSettings<K>;
+}
+
 /** A setting's definition with its key, as `resolveSetting` takes it. */
 export function settingDefinition<K extends SettingKey>(key: K): SettingDefinition<K> & { key: K } {
   return { key, ...SETTINGS[key] };
@@ -1167,6 +1202,17 @@ export interface ResolvedSetting<T> {
 export type ResolvedPrinterSettings = {
   [K in PrinterSettingKey]: ResolvedSetting<Settings[K]>;
 };
+
+/**
+ * The printer settings whose scale has a place. The printer's overrides carry no place, so these
+ * skip the location too (see `resolvePrinterSettings`); the rest take the location's values.
+ */
+const PRINTER_KEYS_WITH_PLACE = PRINTER_SETTING_KEYS.filter((key) =>
+  SETTINGS[key].scopes.includes('place'),
+);
+const PRINTER_KEYS_WITH_LOCATION = PRINTER_SETTING_KEYS.filter(
+  (key) => !SETTINGS[key].scopes.includes('place'),
+);
 
 /**
  * What applies to one printer: its own value, else its profile's, else its model's, else the farm
@@ -1188,15 +1234,8 @@ export function resolvePrinterSettings(
     location: { location: overrides.location ?? {} },
   };
   const context = { model: 'model', profile: 'profile', printer: 'printer' };
-  const withLocation = { ...context, location: 'location' };
-  const result: Record<string, unknown> = {};
-  for (const key of PRINTER_SETTING_KEYS) {
-    const definition = settingDefinition(key);
-    result[key] = resolveSetting(
-      definition,
-      values,
-      definition.scopes.includes('place') ? context : withLocation,
-    );
-  }
-  return result as unknown as ResolvedPrinterSettings;
+  return {
+    ...resolveSettings(PRINTER_KEYS_WITH_LOCATION, values, { ...context, location: 'location' }),
+    ...resolveSettings(PRINTER_KEYS_WITH_PLACE, values, context),
+  } as unknown as ResolvedPrinterSettings;
 }

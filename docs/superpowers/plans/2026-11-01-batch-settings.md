@@ -258,3 +258,17 @@ The owner confirmed every **[default]** in this file on 2026-11-01.
 
 The pull request adds its own rulings here, each with a link to the owner's comment when it records a
 decision.
+
+Decided while building issue #84, without the owner (the owner reviews them in the pull request):
+
+- `resolvePrinterSettings` calls `resolveSettings` twice, not once. Since this plan was written,
+  `main` resolves a printer setting whose scale has a place without the location level, and every
+  other printer setting with it. One context cannot give both, so the keys are split into two
+  module-level lists by that rule and each list gets its own walk. The result object lists the
+  keys in that split order instead of the order of `PRINTER_SETTING_KEYS`; every caller reads it by
+  key.
+- The guard test of Task 2 for `resolvePrinterSettings` lays the values out as `main` does now: it
+  stores the location's values and compares against `resolveSetting` with the location in the
+  context for the settings without a place.
+- `resolveSettings` has one extra test beyond Task 1: a stored `0` and a stored empty text win over
+  the farm's value, for the first point of "Review Focus".

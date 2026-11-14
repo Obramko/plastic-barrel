@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isValidSetting, SETTINGS, type SettingValues } from '../settings.ts';
+import {
+  isValidSetting,
+  resolveSetting,
+  SETTINGS,
+  type SettingValues,
+  settingDefinition,
+} from '../settings.ts';
 import type { LightTuning } from './light.ts';
 import { resolveLightSettings, tuningFor } from './settings.ts';
 
@@ -122,6 +128,55 @@ describe('resolveLightSettings', () => {
     expect(resolved.onDelayS).toBe(4);
     expect(resolved.offGraceS).toBe(30);
     expect(resolved.control).toBe('enforced');
+  });
+  it('gives the same values as resolving each light setting alone, with and without a person', () => {
+    const values: SettingValues = {
+      farm: {
+        farm: {
+          lightAuto: 'off',
+          lightIdleMin: 10,
+          lightOnDelayS: 1,
+          lightOffGraceS: 20,
+          lightControl: 'together',
+          lightBrightnessPct: 90,
+          lightColour: '#ffffff',
+        },
+      },
+      model: {
+        'cat-m': {
+          lightIdleMin: 15,
+          lightOnDelayS: 3,
+          lightBrightnessPct: 80,
+          lightColour: '#ffaa00',
+        },
+      },
+      profile: { 'cat-p': { lightOffGraceS: 40, lightControl: 'manager', lightBrightnessPct: 70 } },
+      printer: { luna: { lightAuto: 'on', lightIdleMin: 0, lightControl: 'enforced' } },
+      user: { whiskers: { lightAuto: 'off', lightIdleMin: 30 } },
+    };
+    for (const context of [PRINTER, { ...PRINTER, user: 'whiskers' }]) {
+      const one = <K extends Parameters<typeof settingDefinition>[0]>(key: K) =>
+        resolveSetting(settingDefinition(key), values, context).value;
+      const idleMin = one('lightIdleMin');
+      const colour = one('lightColour');
+      expect(resolveLightSettings(values, context), JSON.stringify(context)).toEqual({
+        auto: one('lightAuto') === 'on',
+        idleLimitS: idleMin === 0 ? null : idleMin * 60,
+        onDelayS: one('lightOnDelayS'),
+        offGraceS: one('lightOffGraceS'),
+        control: one('lightControl'),
+        level: {
+          brightnessPct: one('lightBrightnessPct'),
+          colour: colour.toLowerCase() === '#ffffff' ? null : colour,
+        },
+      });
+    }
+    expect(resolveLightSettings(values, PRINTER)).toMatchObject({ auto: true, idleLimitS: null });
+    expect(resolveLightSettings(values, { ...PRINTER, user: 'whiskers' })).toMatchObject({
+      auto: false,
+      idleLimitS: 1800,
+      level: { brightnessPct: 70, colour: '#ffaa00' },
+    });
   });
 });
 

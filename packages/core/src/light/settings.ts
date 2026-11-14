@@ -1,10 +1,4 @@
-import {
-  resolveSetting,
-  type SettingContext,
-  type SettingKey,
-  type SettingValues,
-  settingDefinition,
-} from '../settings.ts';
+import { resolveSettings, type SettingContext, type SettingValues } from '../settings.ts';
 import type { LightControl, LightLevel, LightTuning } from './light.ts';
 
 /** The camera light settings that apply in one context, in the shapes the light engine uses. */
@@ -19,6 +13,17 @@ export interface ResolvedLightSettings {
   level: LightLevel;
 }
 
+/** The settings `resolveLightSettings` reads, resolved together. */
+const LIGHT_KEYS = [
+  'lightAuto',
+  'lightIdleMin',
+  'lightOnDelayS',
+  'lightOffGraceS',
+  'lightControl',
+  'lightBrightnessPct',
+  'lightColour',
+] as const;
+
 /** White in the `#rrggbb` form the colour setting is stored in; the light level calls it null. */
 const WHITE = '#ffffff';
 
@@ -26,25 +31,24 @@ const WHITE = '#ffffff';
  * The light settings for a context (camera light spec, section 7). The caller fills the context
  * with the printer, its model and its profile, and with `user` for a person's view; a context
  * without `user` skips the person's level, as a picture the server takes for itself does. A
- * person's own value beats the printer's, whichever way it points (`resolveSetting` orders the
+ * person's own value beats the printer's, whichever way it points (`resolveSettings` orders the
  * levels).
  */
 export function resolveLightSettings(
   values: SettingValues,
   context: SettingContext,
 ): ResolvedLightSettings {
-  const value = <K extends SettingKey>(key: K) =>
-    resolveSetting(settingDefinition(key), values, context).value;
-  const idleMin = value('lightIdleMin');
-  const colour = value('lightColour');
+  const resolved = resolveSettings(LIGHT_KEYS, values, context);
+  const idleMin = resolved.lightIdleMin.value;
+  const colour = resolved.lightColour.value;
   return {
-    auto: value('lightAuto') === 'on',
+    auto: resolved.lightAuto.value === 'on',
     idleLimitS: idleMin === 0 ? null : idleMin * 60,
-    onDelayS: value('lightOnDelayS'),
-    offGraceS: value('lightOffGraceS'),
-    control: value('lightControl'),
+    onDelayS: resolved.lightOnDelayS.value,
+    offGraceS: resolved.lightOffGraceS.value,
+    control: resolved.lightControl.value,
     level: {
-      brightnessPct: value('lightBrightnessPct'),
+      brightnessPct: resolved.lightBrightnessPct.value,
       colour: colour.toLowerCase() === WHITE ? null : colour,
     },
   };

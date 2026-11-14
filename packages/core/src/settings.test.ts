@@ -8,17 +8,26 @@ import {
   DISPLAY_STYLES,
   EQUIPMENT,
   effectiveSettings,
+  FARM_TARGET,
   FILE_BACKENDS,
   isValidSetting,
   NO_OVERRIDES,
   PRINTER_SETTING_KEYS,
+  type PrinterOverrides,
   RUNOUT_POLICIES,
   readSettings,
   resolvePrinterSettings,
   resolveSetting,
+  resolveSettings,
   SETTING_KEYS,
   SETTINGS,
+  type SettingContext,
+  type SettingKey,
+  type SettingScope,
+  type Settings,
+  type SettingValues,
   SWAP_STRATEGIES,
+  settingDefinition,
   spoolChangeRangeInverted,
   USER_SETTING_KEYS,
 } from './settings.ts';
@@ -758,6 +767,138 @@ describe('resolveSetting', () => {
   });
 });
 
+describe('resolveSettings', () => {
+  const TARGETS = {
+    location: 'cattery',
+    place: 'cat-tree',
+    printer: 'luna',
+    model: 'kitten',
+    profile: 'kitten-fine',
+    order: 'laser-mouse',
+    user: 'whiskers',
+  } as const satisfies Record<Exclude<SettingScope, 'farm'>, string>;
+  /** The levels in the order of `SPECIFICITY`, which `settings.ts` does not export. */
+  const LEVELS: readonly SettingScope[] = [
+    'user',
+    'order',
+    'printer',
+    'profile',
+    'model',
+    'place',
+    'location',
+    'farm',
+  ];
+  const BELOW_FARM = LEVELS.filter((level) => level !== 'farm') as Exclude<SettingScope, 'farm'>[];
+
+  /** A stored value per level: each level holds every key its scopes allow, marked by level. */
+  function storedAt(level: SettingScope, keep: (key: SettingKey) => boolean): SettingValues {
+    const stored = Object.fromEntries(
+      SETTING_KEYS.filter((key) => SETTINGS[key].scopes.includes(level) && keep(key)).map((key) => [
+        key,
+        `${level}:${key}`,
+      ]),
+    ) as Partial<Settings>;
+    const target = level === 'farm' ? FARM_TARGET : TARGETS[level];
+    return { [level]: { [target]: stored } };
+  }
+
+  const full: SettingValues = Object.assign(
+    {},
+    ...LEVELS.map((level) => storedAt(level, () => true)),
+  );
+  const sparse: SettingValues = Object.assign(
+    {},
+    ...LEVELS.map((level, i) =>
+      storedAt(level, (key) => (SETTING_KEYS.indexOf(key) + i) % 2 === 0),
+    ),
+  );
+
+  /** Every context the seven levels below the farm make, one per subset of them: 128. */
+  const contexts: SettingContext[] = Array.from({ length: 2 ** BELOW_FARM.length }, (_, mask) =>
+    Object.fromEntries(
+      BELOW_FARM.filter((_, bit) => mask & (1 << bit)).map((level) => [level, TARGETS[level]]),
+    ),
+  );
+
+  /** `resolveSetting` key by key: the reference the batch form must match. */
+  function oneByOne(keys: readonly SettingKey[], values: SettingValues, context: SettingContext) {
+    return Object.fromEntries(
+      keys.map((key) => [key, resolveSetting(settingDefinition(key), values, context)]),
+    );
+  }
+
+  it('gives what resolveSetting gives, for every key and every set of levels the context reaches', () => {
+    expect(contexts).toHaveLength(128);
+    for (const context of contexts) {
+      expect(resolveSettings(SETTING_KEYS, full, context), JSON.stringify(context)).toEqual(
+        oneByOne(SETTING_KEYS, full, context),
+      );
+    }
+  });
+
+  it('falls through a level that holds nothing for a key, as resolveSetting does', () => {
+    for (const context of contexts) {
+      expect(resolveSettings(SETTING_KEYS, sparse, context), JSON.stringify(context)).toEqual(
+        oneByOne(SETTING_KEYS, sparse, context),
+      );
+    }
+  });
+
+  it('keeps a stored 0 or empty text instead of falling through', () => {
+    const values: SettingValues = {
+      farm: { [FARM_TARGET]: { coolingMin: 30, bedCommand: 'BED_MESH_CALIBRATE' } },
+      printer: { luna: { coolingMin: 0, bedCommand: '' } },
+    };
+    const context = { printer: 'luna' };
+    const resolved = resolveSettings(['coolingMin', 'bedCommand'], values, context);
+    expect(resolved).toEqual({
+      coolingMin: { value: 0, from: 'printer' },
+      bedCommand: { value: '', from: 'printer' },
+    });
+    expect(resolved).toEqual(oneByOne(['coolingMin', 'bedCommand'], values, context));
+  });
+
+  it('skips a level whose target holds no values', () => {
+    const context = { printer: 'tom', user: 'felix', profile: TARGETS.profile };
+    expect(resolveSettings(SETTING_KEYS, full, context)).toEqual(
+      oneByOne(SETTING_KEYS, full, context),
+    );
+    expect(resolveSettings(['coolingMin'], full, context).coolingMin).toEqual({
+      value: 'profile:coolingMin',
+      from: 'profile',
+    });
+  });
+
+  it('takes the defaults, from the farm, when nothing is stored', () => {
+    expect(resolveSettings(SETTING_KEYS, {}, {})).toEqual(
+      Object.fromEntries(
+        SETTING_KEYS.map((key) => [key, { value: SETTINGS[key].default, from: 'farm' }]),
+      ),
+    );
+    expect(resolveSettings(['displaySortComputer'], {}, { user: 'whiskers' })).toEqual({
+      displaySortComputer: { value: 'name:asc', from: 'farm' },
+    });
+  });
+
+  it('resolves only the keys it is given', () => {
+    expect(resolveSettings([], full, {})).toEqual({});
+    expect(Object.keys(resolveSettings(['coolingMin', 'lightColour'], full, {}))).toEqual([
+      'coolingMin',
+      'lightColour',
+    ]);
+    expect(Object.keys(resolveSettings(['coolingMin', 'coolingMin'], full, {}))).toEqual([
+      'coolingMin',
+    ]);
+  });
+
+  it('types each value by its key', () => {
+    expectTypeOf(resolveSettings(['coolingMin', 'lightControl'], {}, {})).toEqualTypeOf<{
+      coolingMin: { value: number; from: SettingScope };
+      lightControl: { value: 'together' | 'manager' | 'enforced'; from: SettingScope };
+    }>();
+  });
+});
+
 describe('resolvePrinterSettings', () => {
   it('takes the camera access of the printer’s location, under the model, profile and printer', () => {
     const location = { cameraAccess: 'direct' as const };
@@ -830,6 +971,48 @@ describe('resolvePrinterSettings', () => {
       bedLimitMm: { value: 0.3, from: 'model' },
       bedCheck: { value: 'on', from: 'profile' },
     });
+  });
+
+  it('gives what resolveSetting gives for each printer setting', () => {
+    /** Each level's place in `SPECIFICITY`, for the sparse rule of the `resolveSettings` tests. */
+    const RANK = { printer: 2, profile: 3, model: 4, location: 6, farm: 7 } as const;
+    type Level = keyof typeof RANK;
+    const layer = (level: Level, keep: (key: SettingKey, rank: number) => boolean) =>
+      Object.fromEntries(
+        PRINTER_SETTING_KEYS.filter(
+          (key) => SETTINGS[key].scopes.includes(level) && keep(key, RANK[level]),
+        ).map((key) => [key, `${level}:${key}`]),
+      ) as Partial<Settings>;
+    const everywhere = () => true;
+    const sparse = (key: SettingKey, rank: number) => (SETTING_KEYS.indexOf(key) + rank) % 2 === 0;
+    for (const keep of [everywhere, sparse]) {
+      const farm = layer('farm', keep);
+      const overrides = {
+        location: layer('location', keep),
+        model: layer('model', keep),
+        profile: layer('profile', keep),
+        printer: layer('printer', keep),
+      } as PrinterOverrides;
+      const values: SettingValues = {
+        farm: { [FARM_TARGET]: farm },
+        location: { location: overrides.location ?? {} },
+        model: { model: overrides.model },
+        profile: { profile: overrides.profile },
+        printer: { printer: overrides.printer },
+      };
+      const context = { model: 'model', profile: 'profile', printer: 'printer' };
+      const expected = Object.fromEntries(
+        PRINTER_SETTING_KEYS.map((key) => [
+          key,
+          resolveSetting(
+            settingDefinition(key),
+            values,
+            SETTINGS[key].scopes.includes('place') ? context : { ...context, location: 'location' },
+          ),
+        ]),
+      );
+      expect(resolvePrinterSettings(farm, overrides), keep.name).toEqual(expected);
+    }
   });
 
   it('ignores an override of a setting the level may not hold', () => {
