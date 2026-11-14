@@ -76,6 +76,9 @@ const app = await buildApp({
   spoolHistory: unused,
   filamentCurves: unused,
   printBlocks: { listOpen: async () => [] } as never,
+  // The scheduler loop starts while the app is built; it is off with these settings.
+  reservations: { list: async () => [] } as never,
+  decisionLog: { latest: async () => [], append: async () => {} } as never,
   schedules: unused,
   // The lights load while the app is built.
   models: { listProfiles: async () => [] } as never,

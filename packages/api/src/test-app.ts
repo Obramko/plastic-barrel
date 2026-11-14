@@ -10,6 +10,7 @@ import {
   FarmRuntime,
   type LightDriver,
   type LightService,
+  type SchedulerLoop,
 } from '@plastic-barrel/core';
 import {
   AccountRepository,
@@ -46,7 +47,9 @@ import {
   PrintRunRepository,
   ProductRepository,
   QueueRepository,
+  ReservationRepository,
   ScheduleRepository,
+  SchedulerDecisionLogRepository,
   SettingsRepository,
   SlicerEndpointRepository,
   SpoolHistoryRepository,
@@ -135,10 +138,14 @@ export interface TestApp {
   /** The running service files, to bring a printer's files up to date as a reconnect does. */
   readonly serviceFiles: ServiceFiles;
   readonly reconciler: Reconciler;
+  /** The running scheduler loop, to poke it and wait for its decision run. */
+  readonly schedulerLoop: SchedulerLoop;
   /** The app's own distributions and file service. */
   readonly distributionService: PrinterDistributions;
   readonly printerFileService: PrinterFileService;
   printBlocks: PrintBlockRepository;
+  reservations: ReservationRepository;
+  decisionLog: SchedulerDecisionLogRepository;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** The file store over a throwaway folder, which `close` removes. */
@@ -222,12 +229,15 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
+  let schedulerLoop: SchedulerLoop | null = null;
   let printStarts: PrinterStarts | null = null;
   let clearing: PlateClearing | null = null;
   let serviceFiles: ServiceFiles | null = null;
   let reconciler: Reconciler | null = null;
   let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
   const printBlocks = new PrintBlockRepository(database.db);
+  const reservations = new ReservationRepository(database.db);
+  const decisionLog = new SchedulerDecisionLogRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
@@ -315,9 +325,14 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     onLights: (service) => {
       lightService = service;
     },
+    onSchedulerLoop: (loop) => {
+      schedulerLoop = loop;
+    },
     allowPublicLightAddresses: options.allowPublicLightAddresses ?? false,
     wledDriver: options.wledDriver ?? (() => offlineWled),
     printBlocks,
+    reservations,
+    decisionLog,
     schedules,
     models,
     files: storage.files,
@@ -394,11 +409,17 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       if (printStarts === null) throw new Error('The print starts have not started');
       return printStarts;
     },
+    get schedulerLoop(): SchedulerLoop {
+      if (schedulerLoop === null) throw new Error('The scheduler loop has not started');
+      return schedulerLoop;
+    },
     get lightService(): LightService {
       if (lightService === null) throw new Error('The light service has not started');
       return lightService;
     },
     printBlocks,
+    reservations,
+    decisionLog,
     schedules,
     models,
     files: storage.files,

@@ -114,6 +114,7 @@ describe('settings registry', () => {
       stockFeature: 'on',
       printBlocksFeature: 'on',
       spoolAutoArchive: 'off',
+      schedulerMode: 'off',
       plateAutoVersion: 'off',
       plateNameModel: 'off',
       plateNameProfile: 'on',
@@ -289,6 +290,8 @@ describe('settings registry', () => {
   it('archiving an empty spool is a farm setting, off by default', () => {
     expect(DEFAULT_SETTINGS.spoolAutoArchive).toBe('off');
     expect(SETTINGS.spoolAutoArchive.scopes).toEqual(['farm']);
+    expect(DEFAULT_SETTINGS.schedulerMode).toBe('off');
+    expect(SETTINGS.schedulerMode.scopes).toEqual(['farm']);
   });
 
   it('the M2b settings have the spec defaults and levels', () => {

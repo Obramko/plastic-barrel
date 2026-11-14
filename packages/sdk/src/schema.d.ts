@@ -18986,6 +18986,11 @@ export interface paths {
                                  */
                                 spoolAutoArchive: "on" | "off";
                                 /**
+                                 * @description What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.
+                                 * @enum {string}
+                                 */
+                                schedulerMode: "off" | "shadow";
+                                /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
@@ -19410,6 +19415,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.
+                                 * @enum {string}
+                                 */
+                                schedulerMode: "off" | "shadow";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -19794,6 +19804,11 @@ export interface paths {
                          */
                         spoolAutoArchive?: "on" | "off" | null;
                         /**
+                         * @description What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.
+                         * @enum {string|null}
+                         */
+                        schedulerMode?: "off" | "shadow" | null;
+                        /**
                          * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                          * @enum {string|null}
                          */
@@ -20116,6 +20131,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.
+                                 * @enum {string}
+                                 */
+                                schedulerMode: "off" | "shadow";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -20541,6 +20561,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.
+                                 * @enum {string}
+                                 */
+                                schedulerMode: "off" | "shadow";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -21009,6 +21034,11 @@ export interface paths {
                                  */
                                 spoolAutoArchive: "on" | "off";
                                 /**
+                                 * @description What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.
+                                 * @enum {string}
+                                 */
+                                schedulerMode: "off" | "shadow";
+                                /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
                                  */
@@ -21433,6 +21463,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 spoolAutoArchive: "on" | "off";
+                                /**
+                                 * @description What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.
+                                 * @enum {string}
+                                 */
+                                schedulerMode: "off" | "shadow";
                                 /**
                                  * @description Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.
                                  * @enum {string}
@@ -33979,6 +34014,73 @@ export interface paths {
                             sentBytes: number;
                             totalBytes: number;
                         }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scheduler/decision-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The scheduler’s decisions, newest first. An entry is written for a printer whenever its decision differs from its previous one: another plate, order or wait reason, a start time that moved by five minutes or more, or the printer left out. With the setting `schedulerMode` at `shadow` the engine decides on the farm’s data without acting, so the log shows what it would have done. Entries are kept 90 days. */
+        get: {
+            parameters: {
+                query?: {
+                    printerId?: string;
+                    /** @description Entries decided at or after this instant. */
+                    from?: string;
+                    /** @description Entries decided before this instant. */
+                    to?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries: {
+                                /** Format: uuid */
+                                printerId: string;
+                                /** Format: date-time */
+                                decidedAt: string;
+                                /** @description The scheduler mode the decision was made in. `off` marks the moment the scheduler stopped deciding. */
+                                mode: "off" | "shadow" | "on";
+                                /** @description `start`: the printer would get a plate. `wait`: it would wait. `measure`: it would measure its bed. `none`: the engine left the printer out, for example because it prints or its plate waits to be cleared. */
+                                kind: "start" | "wait" | "measure" | "none";
+                                /** @description For `start` the rule that chose the plate (such as `priority` or `idle_swap`), for `wait` the wait reason (such as `no_demand`), for `measure` its reason, and for `none` why the printer was left out (such as `busy`, `not_cleared` or `off`). */
+                                reason: string;
+                                plateId: string | null;
+                                versionId: string | null;
+                                /** @description The lead order of a start. */
+                                orderId: string | null;
+                                /** @description When pre-heat would begin, or when a measurement would. */
+                                heatAt: string | null;
+                                printAt: string | null;
+                                endsAt: string | null;
+                                awaitsConfirmation: boolean;
+                                /** @description The engine’s explanation, one line each, in English. */
+                                explanation: string[];
+                            }[];
+                        };
                     };
                 };
             };

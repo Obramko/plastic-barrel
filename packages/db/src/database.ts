@@ -602,6 +602,23 @@ export interface ClearingHoldsTable {
   ended_by_name: string | null;
 }
 
+export interface SchedulerDecisionLogTable {
+  id: Generated<string>;
+  printer_id: string;
+  decided_at: Date;
+  mode: string;
+  kind: string;
+  reason: string;
+  plate_id: string | null;
+  plate_version_id: string | null;
+  order_id: string | null;
+  heat_at: Date | null;
+  print_at: Date | null;
+  ends_at: Date | null;
+  awaits_confirmation: Generated<boolean>;
+  explanation: Json;
+}
+
 export interface SchedulerReservationsTable {
   printer_id: string;
   plate_id: string;
@@ -857,6 +874,7 @@ export interface Database {
   farm_secrets: FarmSecretsTable;
   clearing_holds: ClearingHoldsTable;
   scheduler_reservations: SchedulerReservationsTable;
+  scheduler_decision_log: SchedulerDecisionLogTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;

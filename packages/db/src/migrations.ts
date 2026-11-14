@@ -93,6 +93,7 @@ import * as m0087 from './migrations/0087-schedule-breaks.ts';
 import * as m0088 from './migrations/0088-hassle-and-free-time.ts';
 import * as m0089 from './migrations/0089-print-run-filament-curve.ts';
 import * as m0090 from './migrations/0090-scheduler-reservations.ts';
+import * as m0091 from './migrations/0091-scheduler-decision-log.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -196,6 +197,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0088-hassle-and-free-time': m0088,
   '0089-print-run-filament-curve': m0089,
   '0090-scheduler-reservations': m0090,
+  '0091-scheduler-decision-log': m0091,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

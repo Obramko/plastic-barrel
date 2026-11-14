@@ -77,6 +77,13 @@ export const SWAP_STRATEGIES = [
   'priority_only',
 ] as const satisfies readonly SwapStrategy[];
 /** How a predicted runout weighs against priority (scheduler spec 8.3). */
+/**
+ * What the scheduler's loop does with its decisions (M3 plan Task 7.3): nothing, or decide and record
+ * without acting. Starting prints by itself (`on`) comes with dispatch jobs (Task 7.4).
+ */
+export const SCHEDULER_MODES = ['off', 'shadow'] as const;
+export type SchedulerModeSetting = (typeof SCHEDULER_MODES)[number];
+
 export const RUNOUT_POLICIES = [
   'product_first',
   'spool_timing_first',
@@ -293,6 +300,11 @@ export interface Settings {
    * says nothing is left on it (spec 4.5.15).
    */
   spoolAutoArchive: OnOff;
+  /**
+   * What the scheduler's loop does (M3 plan Task 7.3): `off` decides nothing; `shadow` decides on
+   * the farm's data and records each printer's decision, and never heats, starts or notifies.
+   */
+  schedulerMode: SchedulerModeSetting;
   /**
    * Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next
    * version without a person (M2b spec 2.4). Off by default: a person confirms each version.
@@ -849,6 +861,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     scopes: ['farm'],
   },
   spoolAutoArchive: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
+  schedulerMode: {
+    type: { kind: 'choice', values: SCHEDULER_MODES },
+    default: 'off',
+    scopes: ['farm'],
+  },
   // Files and printing (M2b spec, section 7).
   plateAutoVersion: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },
   plateNameModel: { type: { kind: 'choice', values: ON_OFF }, default: 'off', scopes: ['farm'] },

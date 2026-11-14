@@ -5,6 +5,7 @@ import { SETTINGS, type SettingKey } from '@plastic-barrel/core';
 
 /** The scheduler's settings, each with the description the screen shows next to its control. */
 export const SCHEDULER_SETTING_KEYS = [
+  'schedulerMode',
   'swapThresholdMin',
   'swapStrategy',
   'reservationMinSavingMin',
@@ -29,6 +30,7 @@ export type SchedulerSettingKey = (typeof SCHEDULER_SETTING_KEYS)[number];
  * language (`i18n._`); the hook below gives them as text.
  */
 export const SCHEDULER_HELP = {
+  schedulerMode: msg`The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start.`,
   swapThresholdMin: msg`How many minutes of idle time a plate with a lower priority must save to go ahead of the plate the scheduler would otherwise pick.`,
   swapStrategy: msg`How the scheduler goes through the plates that could run next. Step by step checks each plate against the one before it. Cheapest saving takes the cheapest plate that saves enough against the top one, and skips the steps between. Priority only turns off the idle-time rule and keeps the order of priority.`,
   reservationMinSavingMin: msg`How many minutes a new choice must save before it replaces a plate that is already reserved for a printer. A deadline or a change of presence replaces it anyway.`,

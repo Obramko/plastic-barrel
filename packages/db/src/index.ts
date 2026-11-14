@@ -208,6 +208,10 @@ export {
 export { type NewQueue, type QueueChanges, QueueRepository } from './queues.ts';
 export { ReservationRepository } from './reservations.ts';
 export {
+  type DecisionLogQuery,
+  SchedulerDecisionLogRepository,
+} from './scheduler-decision-log.ts';
+export {
   type LocatedScheduleException,
   type ScheduleChange,
   type ScheduleException,

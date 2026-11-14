@@ -620,6 +620,22 @@ erDiagram
     boolean avoid_runouts
     timestamptz created_at
   }
+  scheduler_decision_log {
+    uuid id PK
+    uuid printer_id FK
+    timestamptz decided_at
+    text mode
+    text kind
+    text reason
+    uuid plate_id
+    uuid plate_version_id
+    uuid order_id
+    timestamptz heat_at
+    timestamptz print_at
+    timestamptz ends_at
+    boolean awaits_confirmation
+    jsonb explanation
+  }
   scheduler_reservations {
     uuid printer_id PK,FK
     uuid plate_id FK
@@ -826,6 +842,7 @@ erDiagram
   customers |o--o{ queues : "customer_id"
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "user_id"
+  printers ||--o{ scheduler_decision_log : "printer_id"
   users |o--o{ scheduler_reservations : "confirmed_by_id"
   orders ||--o{ scheduler_reservations : "order_id"
   plates ||--o{ scheduler_reservations : "plate_id"
@@ -2038,7 +2055,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -2122,6 +2139,33 @@ A day that differs from the weekly schedule (scheduler spec 4.1): a person's day
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((kind = ANY (ARRAY['off'::text, 'present'::text])))`
+
+## scheduler_decision_log
+
+The scheduler's decision for a printer, written whenever it differs from the printer's previous one (M3 plan Task 7.3), so what the engine wanted can be set against the starts people made (backlog F160). Kept 90 days. The plate, version and order are kept as ids without a reference, so an entry outlives them.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The entry. |
+| `printer_id` | `uuid` | no |  | The printer; deleting it deletes its entries. |
+| `decided_at` | `timestamp with time zone` | no |  | When the decision run that made it read the farm. |
+| `mode` | `text` | no |  | The scheduler mode it ran in: `shadow` decides without acting, `on` acts, and `off` marks when the scheduler stopped deciding. |
+| `kind` | `text` | no |  | `start`, `wait` or `measure` from the engine, or `none` for a printer it left out. |
+| `reason` | `text` | no |  | For `start` the rule that chose the plate, for `wait` the wait reason, for `measure` its reason, and for `none` why the printer was left out, such as `busy`, `not_cleared` or `off`. |
+| `plate_id` | `uuid` | yes |  | The plate a start would print; null for any other kind. |
+| `plate_version_id` | `uuid` | yes |  | The plate version a start would print; null for any other kind. |
+| `order_id` | `uuid` | yes |  | The lead order of a start; null for any other kind. |
+| `heat_at` | `timestamp with time zone` | yes |  | When pre-heat would begin, or when a measurement would; null otherwise. |
+| `print_at` | `timestamp with time zone` | yes |  | When the print would begin; null for anything but a start. |
+| `ends_at` | `timestamp with time zone` | yes |  | When the print or the measurement would end; null otherwise. |
+| `awaits_confirmation` | `boolean` | no | `false` | The start would wait for a person to confirm it. |
+| `explanation` | `jsonb` | no |  | The engine's explanation (scheduler spec 11), in English, as a JSON array of lines. |
+
+- Primary key: `id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((jsonb_typeof(explanation) = 'array'::text))`
+- Check: `CHECK ((kind = ANY (ARRAY['start'::text, 'wait'::text, 'measure'::text, 'none'::text])))`
+- Check: `CHECK ((mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
 
 ## scheduler_reservations
 

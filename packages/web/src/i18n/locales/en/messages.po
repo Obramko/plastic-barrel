@@ -8495,6 +8495,10 @@ msgstr "off"
 msgid "Off"
 msgstr "Off"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Off (default)"
+msgstr "Off (default)"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
 msgstr "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
@@ -10962,6 +10966,10 @@ msgstr "several colours"
 msgid "Shade"
 msgstr "Shade"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Shadow"
+msgstr "Shadow"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
 msgstr "Share of the plate’s duration, %"
@@ -12971,6 +12979,14 @@ msgstr "The run will not know what {unknownNames} printed with."
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "The scheduler decides nothing. People start every print."
+msgstr "The scheduler decides nothing. People start every print."
+
+#: src/features/settings/texts.ts
+msgid "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
+msgstr "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "The scheduler never reads it."
@@ -14575,6 +14591,10 @@ msgstr "What it can do"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "What it has goes into the box: {0}."
 msgstr "What it has goes into the box: {0}."
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "What the scheduler does"
+msgstr "What the scheduler does"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"

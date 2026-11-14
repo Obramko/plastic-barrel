@@ -5,6 +5,7 @@ export * from './candidates.ts';
 export * from './decide.ts';
 export * from './explain.ts';
 export * from './forecast.ts';
+export * from './loop.ts';
 export * from './measurement.ts';
 export * from './model.ts';
 export * from './power.ts';

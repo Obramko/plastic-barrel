@@ -79,6 +79,7 @@ const DEFAULTS = {
   stockFeature: 'on',
   printBlocksFeature: 'on',
   spoolAutoArchive: 'off',
+  schedulerMode: 'off',
   plateAutoVersion: 'off',
   plateNameModel: 'off',
   plateNameProfile: 'on',

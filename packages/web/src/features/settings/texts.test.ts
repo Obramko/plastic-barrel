@@ -10,7 +10,7 @@ function helpIn(locale: 'en' | 'uk', key: (typeof SCHEDULER_SETTING_KEYS)[number
 
 describe('the scheduler setting texts', () => {
   it('has a description in both languages for every scheduler setting', () => {
-    expect(SCHEDULER_SETTING_KEYS).toHaveLength(16);
+    expect(SCHEDULER_SETTING_KEYS).toHaveLength(17);
     for (const key of SCHEDULER_SETTING_KEYS) {
       const english = helpIn('en', key);
       const ukrainian = helpIn('uk', key);

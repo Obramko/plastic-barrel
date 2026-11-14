@@ -1765,6 +1765,16 @@ A reservation has an order and no batch; the run gets its batch when the job ope
 
 ### Task 7.3: The loop: decision runs, events and timers
 
+*Built 14 November 2026, with a shadow mode.* `SchedulerLoop` reads `mode()` at every run: `off`
+decides nothing and drops the reservations, `shadow` decides, keeps reservations and records each
+changed decision in `scheduler_decision_log` (90 days, `GET /api/scheduler/decision-log`) but never
+calls the job factory, and `on` hands due reservations to `DispatchJobFactory.start`. The farm setting
+`schedulerMode` offers `off` and `shadow`; Task 7.4 adds `on` to it and passes a real factory in
+`packages/api/src/scheduler-loop.ts` (`jobs: null` today). Left out here: the hooks
+`schedulerDecided`, `roundsChanged`, `filterCandidates`, `rankCandidates` and `printEnded` (the loop
+listens to `runChanged` and to printer updates that change the engine's state), `forecast()` and
+`likelyNext`. `tools/scheduler-shadow/report.ts` compares the log with real starts (F160).
+
 **Files:** Create `packages/core/src/scheduler/loop.ts`, tests; modify `hooks.ts` (`plateCleared`, `printEnded` fired from `FarmRuntime` (I5), `schedulerDecided`, `roundsChanged`, `filterCandidates: AsyncSeriesWaterfallHook`, `rankCandidates: SyncWaterfallHook`).
 
 **Interfaces:**

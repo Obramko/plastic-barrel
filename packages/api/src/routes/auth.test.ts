@@ -123,6 +123,8 @@ describe('access control', () => {
       lights: t.lights,
       lightSchedule: t.lightSchedule,
       printBlocks: t.printBlocks,
+      reservations: t.reservations,
+      decisionLog: t.decisionLog,
       schedules: t.schedules,
       models: t.models,
       files: t.files,

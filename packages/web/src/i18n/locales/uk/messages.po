@@ -8495,6 +8495,10 @@ msgstr "вимкнено"
 msgid "Off"
 msgstr "Вимкнено"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Off (default)"
+msgstr "Вимкнено (типово)"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
 msgstr "Типово вимкнено. Поки перевірка вимкнена, сітки не читаються, історія не ведеться й попередження не з’являються. Налаштування нижче діють лише за ввімкненої перевірки."
@@ -10962,6 +10966,10 @@ msgstr "кілька кольорів"
 msgid "Shade"
 msgstr "Насиченість і яскравість"
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "Shadow"
+msgstr "Тіньовий режим"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "Share of the plate’s duration, %"
 msgstr "Частка тривалості плити, %"
@@ -12971,6 +12979,14 @@ msgstr "Запис друку не знатиме, чим друкував {unkn
 msgid "The same actions as Klipper macros, for a button or a menu of your own. The manager writes nothing into the printer’s configuration: copy this into printer.cfg yourself."
 msgstr "Ті самі дії як макроси Klipper, для власної кнопки чи меню. Менеджер нічого не пише в конфігурацію принтера: скопіюйте це в printer.cfg самі."
 
+#: src/features/settings/SchedulerSettings.tsx
+msgid "The scheduler decides nothing. People start every print."
+msgstr "Планувальник нічого не вирішує. Кожен друк запускають люди."
+
+#: src/features/settings/texts.ts
+msgid "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
+msgstr "Планувальник вирішує на живих даних ферми й записує, що запустив би сам, але не гріє стіл, не запускає друк і не надсилає повідомлень. Його вибір можна порівняти з друками, які запускають люди."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "The scheduler never reads it."
 msgstr "Планувальник її не читає."
@@ -14575,6 +14591,10 @@ msgstr "Що він уміє"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "What it has goes into the box: {0}."
 msgstr "Те, що в ній є, іде в коробку: {0}."
+
+#: src/features/settings/SchedulerSettings.tsx
+msgid "What the scheduler does"
+msgstr "Що робить планувальник"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "What to do with the link"

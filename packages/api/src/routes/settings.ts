@@ -515,6 +515,12 @@ const FARM_FIELDS = {
     description:
       'Whether the farm archives a spool in Spoolman by itself (`on`) when the spool history records it leaving a printer and Spoolman says 0 g or less is left on it. A spool still on another printer or tool, or taken to another printer, is left alone. `off` by default.',
   },
+  schedulerMode: {
+    type: 'string',
+    enum: choices('schedulerMode'),
+    description:
+      'What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.',
+  },
   plateAutoVersion: {
     type: 'string',
     enum: choices('plateAutoVersion'),
@@ -796,6 +802,7 @@ const AllSettings = Type.Object({
   stockFeature: field('stockFeature'),
   printBlocksFeature: field('printBlocksFeature'),
   spoolAutoArchive: field('spoolAutoArchive'),
+  schedulerMode: field('schedulerMode'),
   plateAutoVersion: field('plateAutoVersion'),
   plateNameModel: field('plateNameModel'),
   plateNameProfile: field('plateNameProfile'),
@@ -875,6 +882,7 @@ const FARM_ONLY = [
   'stockFeature',
   'printBlocksFeature',
   'spoolAutoArchive',
+  'schedulerMode',
   'plateAutoVersion',
   'plateNameModel',
   'plateNameProfile',
@@ -997,6 +1005,7 @@ const AllChanges = Type.Object({
   stockFeature: nullable('stockFeature'),
   printBlocksFeature: nullable('printBlocksFeature'),
   spoolAutoArchive: nullable('spoolAutoArchive'),
+  schedulerMode: nullable('schedulerMode'),
   plateAutoVersion: nullable('plateAutoVersion'),
   plateNameModel: nullable('plateNameModel'),
   plateNameProfile: nullable('plateNameProfile'),

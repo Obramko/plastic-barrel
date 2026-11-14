@@ -6,13 +6,16 @@ import {
   type Clock,
   ConfigBackups,
   callSafely,
+  type DecisionLog,
   effectiveSettings,
   type FarmHooks,
   type FarmRuntime,
   type LightDriver,
   type LightService,
   PRINTER_SETTING_KEYS,
+  type ReservationStore,
   type Scheduler,
+  type SchedulerLoop,
   timerScheduler,
 } from '@plastic-barrel/core';
 import {
@@ -49,6 +52,7 @@ import {
   type ProductRepository,
   type QueueRepository,
   type ScheduleRepository,
+  type SchedulerDecisionLogRepository,
   type SettingsRepository,
   type SlicerEndpointRepository,
   type StockRepository,
@@ -124,6 +128,7 @@ import { queueRoutes } from './routes/queues.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
+import { schedulerDecisionLogRoutes } from './routes/scheduler-decision-log.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { serviceFileRoutes } from './routes/service-files.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
@@ -143,6 +148,7 @@ import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.t
 import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
+import { createSchedulerLoop } from './scheduler-loop.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
@@ -201,6 +207,10 @@ export interface AppDeps {
   /** The farm's external services: its one Spoolman (M2a plan R2). */
   externalServices: ExternalServiceRepository;
   printBlocks: PrintBlockRepository;
+  /** The scheduler's reservations (M3 plan Task 7.2). */
+  reservations: ReservationStore;
+  /** The scheduler's decision log (M3 plan Task 7.3). */
+  decisionLog: DecisionLog & Pick<SchedulerDecisionLogRepository, 'list'>;
   schedules: ScheduleRepository;
   models: PrinterModelRepository;
   /** Stored files (file storage design); routes that take or send files use it. */
@@ -251,6 +261,8 @@ export interface AppDeps {
    * default, and the web interface cannot change it.
    */
   allowPublicLightAddresses?: boolean;
+  /** Called with the scheduler's loop once it runs, for tests that poke it directly. */
+  onSchedulerLoop?: (loop: SchedulerLoop) => void;
   /** Called with the light service once it runs, for tests that drive it directly. */
   onLights?: (lights: LightService) => void;
   /** A driver for WLED over HTTP; the real one, with the network limits, by default. */
@@ -762,6 +774,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await tracker.stop();
     await spoolRunouts.stop();
   });
+  schedulerDecisionLogRoutes(app, deps);
+  const scheduler = await createSchedulerLoop({
+    farm: deps.farm,
+    hooks: deps.hooks,
+    clock: deps.clock,
+    settings,
+    schedulerInputs,
+    reservations: deps.reservations,
+    decisionLog: deps.decisionLog,
+    blocks,
+    onError: (error) => app.log.error({ err: error }, 'A scheduler decision run failed'),
+  });
+  app.addHook('onClose', scheduler.close);
+  await scheduler.loop.start();
+  deps.onSchedulerLoop?.(scheduler.loop);
   await registerEvents(app, {
     ...deps,
     settings,

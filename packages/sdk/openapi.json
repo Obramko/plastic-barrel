@@ -114670,6 +114670,7 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "spoolAutoArchive",
+                        "schedulerMode",
                         "plateAutoVersion",
                         "plateNameModel",
                         "plateNameProfile",
@@ -115195,6 +115196,14 @@
                             "off"
                           ]
                         },
+                        "schedulerMode": {
+                          "type": "string",
+                          "description": "What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.",
+                          "enum": [
+                            "off",
+                            "shadow"
+                          ]
+                        },
                         "plateAutoVersion": {
                           "type": "string",
                           "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
@@ -115691,6 +115700,7 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "spoolAutoArchive",
+                        "schedulerMode",
                         "plateAutoVersion",
                         "plateNameModel",
                         "plateNameProfile",
@@ -116259,6 +116269,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "schedulerMode": {
+                          "type": "string",
+                          "description": "What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.",
+                          "enum": [
+                            "off",
+                            "shadow"
                           ]
                         },
                         "plateAutoVersion": {
@@ -117227,6 +117245,18 @@
                       null
                     ]
                   },
+                  "schedulerMode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.",
+                    "enum": [
+                      "off",
+                      "shadow",
+                      null
+                    ]
+                  },
                   "plateAutoVersion": {
                     "type": [
                       "string",
@@ -117584,6 +117614,7 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "spoolAutoArchive",
+                        "schedulerMode",
                         "plateAutoVersion",
                         "plateNameModel",
                         "plateNameProfile",
@@ -118109,6 +118140,14 @@
                             "off"
                           ]
                         },
+                        "schedulerMode": {
+                          "type": "string",
+                          "description": "What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.",
+                          "enum": [
+                            "off",
+                            "shadow"
+                          ]
+                        },
                         "plateAutoVersion": {
                           "type": "string",
                           "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
@@ -118605,6 +118644,7 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "spoolAutoArchive",
+                        "schedulerMode",
                         "plateAutoVersion",
                         "plateNameModel",
                         "plateNameProfile",
@@ -119173,6 +119213,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "schedulerMode": {
+                          "type": "string",
+                          "description": "What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.",
+                          "enum": [
+                            "off",
+                            "shadow"
                           ]
                         },
                         "plateAutoVersion": {
@@ -120034,6 +120082,7 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "spoolAutoArchive",
+                        "schedulerMode",
                         "plateAutoVersion",
                         "plateNameModel",
                         "plateNameProfile",
@@ -120559,6 +120608,14 @@
                             "off"
                           ]
                         },
+                        "schedulerMode": {
+                          "type": "string",
+                          "description": "What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.",
+                          "enum": [
+                            "off",
+                            "shadow"
+                          ]
+                        },
                         "plateAutoVersion": {
                           "type": "string",
                           "description": "Whether a re-sliced file from a slicer endpoint that matches a known plate becomes its next version without a person: `on` or `off`, by default `off`. It does when its object names, slots, filament profiles and feeds match the newest version; the maps and tags are copied.",
@@ -121055,6 +121112,7 @@
                         "stockFeature",
                         "printBlocksFeature",
                         "spoolAutoArchive",
+                        "schedulerMode",
                         "plateAutoVersion",
                         "plateNameModel",
                         "plateNameProfile",
@@ -121623,6 +121681,14 @@
                           "enum": [
                             "on",
                             "off"
+                          ]
+                        },
+                        "schedulerMode": {
+                          "type": "string",
+                          "description": "What the scheduler does with its decisions. `off` (the default) decides nothing. `shadow` decides on the farm’s data, keeps its reservations and records each printer’s decision when it changes (`GET /api/scheduler/decision-log`), but never heats, uploads, starts a print or notifies anyone.",
+                          "enum": [
+                            "off",
+                            "shadow"
                           ]
                         },
                         "plateAutoVersion": {
@@ -198122,6 +198188,238 @@
                       },
                       "totalBytes": {
                         "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scheduler/decision-log": {
+      "get": {
+        "tags": [
+          "scheduler"
+        ],
+        "description": "The scheduler’s decisions, newest first. An entry is written for a printer whenever its decision differs from its previous one: another plate, order or wait reason, a start time that moved by five minutes or more, or the printer left out. With the setting `schedulerMode` at `shadow` the engine decides on the farm’s data without acting, so the log shows what it would have done. Entries are kept 90 days.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "printerId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "description": "Entries decided at or after this instant."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "description": "Entries decided before this instant."
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 200
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "entries"
+                  ],
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "printerId",
+                          "decidedAt",
+                          "mode",
+                          "kind",
+                          "reason",
+                          "plateId",
+                          "versionId",
+                          "orderId",
+                          "heatAt",
+                          "printAt",
+                          "endsAt",
+                          "awaitsConfirmation",
+                          "explanation"
+                        ],
+                        "properties": {
+                          "printerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "decidedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "mode": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "off"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "shadow"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "on"
+                                ]
+                              }
+                            ],
+                            "description": "The scheduler mode the decision was made in. `off` marks the moment the scheduler stopped deciding."
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "start"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "wait"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "measure"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "none"
+                                ]
+                              }
+                            ],
+                            "description": "`start`: the printer would get a plate. `wait`: it would wait. `measure`: it would measure its bed. `none`: the engine left the printer out, for example because it prints or its plate waits to be cleared."
+                          },
+                          "reason": {
+                            "type": "string",
+                            "description": "For `start` the rule that chose the plate (such as `priority` or `idle_swap`), for `wait` the wait reason (such as `no_demand`), for `measure` its reason, and for `none` why the printer was left out (such as `busy`, `not_cleared` or `off`)."
+                          },
+                          "plateId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "versionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "orderId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The lead order of a start."
+                          },
+                          "heatAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When pre-heat would begin, or when a measurement would."
+                          },
+                          "printAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "awaitsConfirmation": {
+                            "type": "boolean"
+                          },
+                          "explanation": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The engine’s explanation, one line each, in English."
+                          }
+                        }
                       }
                     }
                   }

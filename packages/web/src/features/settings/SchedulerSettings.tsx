@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import type { RunoutPolicy, SwapStrategy } from '@plastic-barrel/core';
+import type { RunoutPolicy, SchedulerModeSetting, SwapStrategy } from '@plastic-barrel/core';
 import { useState } from 'react';
 import type { SettingsBody } from '../../app/api.ts';
 import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts';
@@ -17,6 +17,7 @@ type FarmSettings = SettingsBody['farm'];
 
 /** The settings on the Scheduler tab; the General form leaves them alone. */
 export const SCHEDULER_TAB_KEYS = [
+  'schedulerMode',
   'swapStrategy',
   'swapThresholdMin',
   'reservationMinSavingMin',
@@ -105,6 +106,24 @@ export function SchedulerSettings({ farm }: { farm: FarmSettings }) {
       >
         {section === 'choice' && (
           <>
+            <ChoiceCards<SchedulerModeSetting>
+              label={t`What the scheduler does`}
+              columns={2}
+              value={draft.schedulerMode}
+              onChange={(value) => set('schedulerMode', value)}
+              options={[
+                {
+                  id: 'off',
+                  label: t`Off (default)`,
+                  description: t`The scheduler decides nothing. People start every print.`,
+                },
+                {
+                  id: 'shadow',
+                  label: t`Shadow`,
+                  description: texts.scheduler.schedulerMode,
+                },
+              ]}
+            />
             <ChoiceCards<SwapStrategy>
               label={t`When the top plate is not the cheapest`}
               labelAside={levels('swapStrategy')}
