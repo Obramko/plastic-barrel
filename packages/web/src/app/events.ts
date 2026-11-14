@@ -15,6 +15,7 @@ import {
 } from '../features/printing/queries.ts';
 import type { UploadReports } from '../features/printing/useOpenRuns.ts';
 import { ORDERS_KEY, PLATES_KEY, QUEUES_KEY, STOCK_KEY } from '../features/production/queries.ts';
+import { SCHEDULER_DECISIONS_KEY } from '../features/scheduler/queries.ts';
 import { REPACK_KEY, type RepackStatus } from '../features/settings/repackQuery.ts';
 import type {
   ClearingHold,
@@ -98,7 +99,8 @@ export type EventMessage =
   | { type: 'visits'; forecast: VisitForecast }
   | { type: 'presence'; locationId: string }
   | { type: 'blocks'; blockId: string }
-  | { type: 'block_warnings'; warnings: BlockWarning[] };
+  | { type: 'block_warnings'; warnings: BlockWarning[] }
+  | { type: 'scheduler'; printerId: string };
 
 const TYPES = new Set<unknown>([
   'printer',
@@ -123,6 +125,7 @@ const TYPES = new Set<unknown>([
   'presence',
   'blocks',
   'block_warnings',
+  'scheduler',
 ]);
 
 /** Failed attempts after which the stream counts as offline rather than reconnecting. */
@@ -211,7 +214,8 @@ export interface UseEventsOptions {
  * Follows `GET /api/events` and keeps the query cache live: printer messages update the
  * `['printers']` list and printer_removed messages take a printer out of it, visit and on_my_way
  * messages replace one location's plan in `['visit']`, hold messages replace `['hold']`, visits
- * messages replace the forecast, queue_changed messages make `['queues']` stale, presence messages
+ * messages replace the forecast, queue_changed messages make `['queues']` stale, scheduler messages
+ * make the scheduler's decisions stale, presence messages
  * make a location's presence stale, notification,
  * notifications_changed and notification_closed messages (someone read or deleted notifications, or
  * the state one was about ended) make `['notifications']` stale, and me_changed (the
@@ -404,6 +408,9 @@ export function useEvents(options: UseEventsOptions = {}): LiveState {
           void queryClient.invalidateQueries({ queryKey: BLOCKS_KEY });
         } else if (message.type === 'block_warnings') {
           queryClient.setQueryData(BLOCK_WARNINGS_KEY, message.warnings);
+        } else if (message.type === 'scheduler') {
+          // The stream leaves out the likely decisions of printing printers, so all are read again.
+          void queryClient.invalidateQueries({ queryKey: SCHEDULER_DECISIONS_KEY });
         } else if (message.type === 'hold') {
           queryClient.setQueryData<HoldBody>(HOLD_KEY, { hold: message.hold });
         } else {

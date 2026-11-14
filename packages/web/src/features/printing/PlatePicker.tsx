@@ -23,6 +23,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { useDuration } from '../files/describe.tsx';
@@ -73,6 +74,28 @@ export interface PlatePickerProps {
   /** Prints the plate this printer printed last again, through the start dialog. */
   onRepeat: (target: PlateTarget) => void;
   onClose: () => void;
+  /** Shown as a section of the printer's Print tab instead of a dialog; it has no Cancel then. */
+  inline?: boolean;
+}
+
+/** A dialog, or a section of a page when `inline`. */
+function PickerShell({
+  inline,
+  title,
+  onClose,
+  children,
+}: {
+  inline: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  if (inline) return <Section title={title}>{children}</Section>;
+  return (
+    <Modal title={title} isOpen onOpenChange={(open) => !open && onClose()} wide>
+      {children}
+    </Modal>
+  );
 }
 
 /** A version's thumbnail, or an empty frame for a file without one or a picture that fails. */
@@ -333,6 +356,7 @@ export function PlatePicker({
   onLinked,
   onRepeat,
   onClose,
+  inline = false,
 }: PlatePickerProps) {
   const { t } = useLingui();
   const api = useApi();
@@ -665,11 +689,10 @@ export function PlatePicker({
   );
 
   return (
-    <Modal
-      title={t`Print on ${printerName}`}
-      isOpen
-      onOpenChange={(open) => !open && onClose()}
-      wide
+    <PickerShell
+      inline={inline}
+      title={inline ? t`Choose a plate yourself` : t`Print on ${printerName}`}
+      onClose={onClose}
     >
       <div className="flex min-w-0 flex-col gap-3">
         <PrinterSays printer={printer} />
@@ -707,7 +730,9 @@ export function PlatePicker({
         ) : (
           <>
             <LastPrint printerId={printer.id} onRepeat={onRepeat} />
-            <div className="-mx-4 desk:-mx-6 sticky top-0 z-10 flex flex-col gap-2 border-rule border-b bg-surface px-4 pb-3 desk:px-6">
+            <div
+              className={`flex flex-col gap-2 border-rule border-b pb-3 ${inline ? '' : '-mx-4 desk:-mx-6 sticky top-0 z-10 bg-surface px-4 desk:px-6'}`}
+            >
               <SearchField
                 aria-label={t`Plate, part, product or file`}
                 value={search}
@@ -821,7 +846,9 @@ export function PlatePicker({
             {body}
           </>
         )}
-        <div className="-mx-4 desk:-mx-6 sticky bottom-0 z-10 flex items-center gap-2 border-rule border-t bg-surface px-4 pt-3 desk:px-6">
+        <div
+          className={`flex items-center gap-2 ${inline ? '' : '-mx-4 desk:-mx-6 sticky bottom-0 z-10 border-rule border-t bg-surface px-4 pt-3 desk:px-6'}`}
+        >
           {!filesOpen && (
             <Button variant="plain" onPress={() => setFilesOpen(true)}>
               <Folder size={16} aria-hidden="true" />
@@ -829,9 +856,11 @@ export function PlatePicker({
             </Button>
           )}
           <span className="grow" />
-          <Button variant="quiet" onPress={onClose}>
-            <Trans>Cancel</Trans>
-          </Button>
+          {!inline && (
+            <Button variant="quiet" onPress={onClose}>
+              <Trans>Cancel</Trans>
+            </Button>
+          )}
         </div>
       </div>
       {zoomed !== null && zoomed.thumbnailUrl !== null && (
@@ -841,6 +870,6 @@ export function PlatePicker({
           onClose={() => setZoomed(null)}
         />
       )}
-    </Modal>
+    </PickerShell>
   );
 }

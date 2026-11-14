@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DETAILS_COUNT_KEY, DETAILS_KEY } from '../features/printing/queries.ts';
 import { ORDERS_KEY } from '../features/production/queries.ts';
+import { SCHEDULER_DECISIONS_KEY } from '../features/scheduler/queries.ts';
 import { REPACK_KEY } from '../features/settings/repackQuery.ts';
 import { FARM_LOCATION, printer, visitPlan, visitResponse } from '../test/fixtures.ts';
 import type { PrinterView, VisitResponse } from './api.ts';
@@ -355,6 +356,17 @@ describe('useEvents', () => {
     expect(queryClient.getQueryState(['queues'])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
     // A queue change is not a notification.
+    expect(queryClient.getQueryState(['notifications'])).toBeUndefined();
+  });
+
+  it('makes the scheduler decisions stale when a printer’s decision changes', () => {
+    mountHook();
+    act(() => sockets[0]?.open());
+    queryClient.setQueryData(SCHEDULER_DECISIONS_KEY, { mode: 'on', decisions: [] });
+    queryClient.setQueryData(['parts'], []);
+    act(() => sockets[0]?.send({ type: 'scheduler', printerId: 'printer-1', decision: null }));
+    expect(queryClient.getQueryState(SCHEDULER_DECISIONS_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['parts'])?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(['notifications'])).toBeUndefined();
   });
 

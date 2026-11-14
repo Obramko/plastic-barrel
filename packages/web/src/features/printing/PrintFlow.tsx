@@ -26,6 +26,11 @@ export interface PrintFlowProps {
   startWithPlate?: PlateTarget;
   /** Puts this order first in the start dialog, for a start from an order's page. */
   orderId?: string;
+  /**
+   * The plate picker is a section of the printer's Print tab instead of a dialog: the start dialog
+   * opens over it, and closing that returns to the list.
+   */
+  inline?: boolean;
 }
 
 /** Why the plate a person asked for does not print here; the plate picker lists none of these. */
@@ -75,6 +80,7 @@ export function PrintFlow({
   startWithVersion,
   startWithPlate,
   orderId,
+  inline = false,
 }: PrintFlowProps) {
   const api = useApi();
   const client = useQueryClient();
@@ -131,42 +137,53 @@ export function PrintFlow({
   if (printer === undefined) return null;
   const printerName = printer.name;
 
-  if (target !== null) {
-    if (waits || (sawWait && !goneOn)) {
-      return <CheckWindow printer={printer} onGoOn={() => setGoneOn(true)} onClose={onClose} />;
-    }
-    return <StartDialog printer={printer} target={target} onClose={onClose} />;
-  }
-  if (answer !== undefined && choice === undefined) {
-    return (
+  // Inline, the picker stays and a closed dialog leads back to it.
+  const close = inline
+    ? () => {
+        setTarget(null);
+        setWanted(null);
+      }
+    : onClose;
+  const dialog =
+    target !== null ? (
+      waits || (sawWait && !goneOn) ? (
+        <CheckWindow printer={printer} onGoOn={() => setGoneOn(true)} onClose={close} />
+      ) : (
+        <StartDialog printer={printer} target={target} onClose={close} />
+      )
+    ) : answer !== undefined && choice === undefined ? (
       <PlateRefused
         printerName={printerName}
         refused={answer.refused.find(isWanted)}
+        onClose={close}
+      />
+    ) : null;
+  if (dialog !== null && !inline) return dialog;
+  return (
+    <>
+      {dialog}
+      <PlatePicker
+        inline={inline}
+        printer={printer}
+        onPick={(choice, orderId) => {
+          setWanted(null);
+          setTarget({ kind: 'plate', choice, ...(orderId === undefined ? {} : { orderId }) });
+        }}
+        onPickPlate={(plateId) => setWanted({ plateId })}
+        onPrintOnce={(file) => {
+          setWanted(null);
+          setTarget({ kind: 'file', file });
+        }}
+        onRepeat={(choice) => {
+          setWanted(null);
+          setTarget({ kind: 'plate', choice });
+        }}
+        onLinked={(versionId) => {
+          setWanted({ versionId });
+          setReading(true);
+        }}
         onClose={onClose}
       />
-    );
-  }
-  return (
-    <PlatePicker
-      printer={printer}
-      onPick={(choice, orderId) => {
-        setWanted(null);
-        setTarget({ kind: 'plate', choice, ...(orderId === undefined ? {} : { orderId }) });
-      }}
-      onPickPlate={(plateId) => setWanted({ plateId })}
-      onPrintOnce={(file) => {
-        setWanted(null);
-        setTarget({ kind: 'file', file });
-      }}
-      onRepeat={(choice) => {
-        setWanted(null);
-        setTarget({ kind: 'plate', choice });
-      }}
-      onLinked={(versionId) => {
-        setWanted({ versionId });
-        setReading(true);
-      }}
-      onClose={onClose}
-    />
+    </>
   );
 }

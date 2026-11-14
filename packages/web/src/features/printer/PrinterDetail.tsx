@@ -2,7 +2,7 @@ import { ArrowLeft, Play, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -19,12 +19,13 @@ import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
 import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
-import { PrintFlow } from '../printing/PrintFlow.tsx';
+import { PrintFlow, type PrintFlowProps } from '../printing/PrintFlow.tsx';
 import { RunHistory } from '../printing/RunHistory.tsx';
 import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
 import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
 import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
+import { DecisionPanel } from '../scheduler/DecisionPanel.tsx';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
 import { EmergencyStop } from './EmergencyStop.tsx';
@@ -123,7 +124,12 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   const canManage = me != null && can(me, 'printers.manage');
   const canArchive = me != null && can(me, 'printers.archive');
   const canPrint = me != null && can(me, 'prints.start');
-  const [printing, setPrinting] = useState<{ startWithFile?: OnceFile } | null>(null);
+  /** A start by hand in a dialog: a file from the Files tab, or a plate the Print tab compared. */
+  const [printing, setPrinting] = useState<Pick<
+    PrintFlowProps,
+    'startWithFile' | 'startWithVersion' | 'orderId'
+  > | null>(null);
+  const picker = useRef<HTMLDivElement>(null);
   const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
@@ -199,7 +205,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
                 <div className="flex flex-wrap items-center gap-2">
                   <EmergencyStop printer={printer} />
                   {canPrint && (
-                    <Button variant="brass" onPress={() => setPrinting({})}>
+                    <Button variant="brass" onPress={() => changeTab('print')}>
                       <Play size={16} aria-hidden="true" />
                       <Trans>Print</Trans>
                     </Button>
@@ -237,6 +243,9 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           <Tab id="overview" className={PAGE_TAB_CLASS}>
             <Trans>Overview</Trans>
           </Tab>
+          <Tab id="print" className={PAGE_TAB_CLASS}>
+            <Trans context="a printer page tab">Print</Trans>
+          </Tab>
           <Tab id="history" className={PAGE_TAB_CLASS}>
             <Trans>History</Trans>
           </Tab>
@@ -266,6 +275,21 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
               {canSeeEvents && <RecentEvents printerId={printer.id} now={now} />}
             </div>
             <TemperaturePanel printer={printer} canOperate={canOperate} />
+          </TabPanel>
+          {/* What the scheduler would print next and why, then the choice by hand. */}
+          <TabPanel id="print" className={PAGE_TAB_PANEL_CLASS}>
+            <DecisionPanel
+              printer={printer}
+              onAnother={() => picker.current?.scrollIntoView?.()}
+              onStartByHand={({ versionId, orderId }) =>
+                setPrinting({ startWithVersion: versionId, orderId })
+              }
+            />
+            {canPrint && (
+              <div ref={picker} className="flex flex-col gap-6">
+                <PrintFlow printerId={printer.id} onClose={() => {}} inline />
+              </div>
+            )}
           </TabPanel>
           {/* What the printer printed, with the rejects to enter; kept off the overview. */}
           <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>

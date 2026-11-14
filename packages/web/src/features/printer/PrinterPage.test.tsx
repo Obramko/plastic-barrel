@@ -579,6 +579,36 @@ describe('printer page', () => {
     expect(prints).toHaveTextContent('Laser mice, version 2');
   });
 
+  it('the Print button opens the Print tab with the plate choice inline', async () => {
+    const starter = me({ permissions: [...operator.permissions, 'prints.start'] });
+    const history = renderPrinter(serve(starter, luna));
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { level: 1, name: 'Luna' });
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(tabs.slice(0, 3)).toEqual(['Overview', 'Print', 'History']);
+
+    await user.click(screen.getByRole('button', { name: 'Print' }));
+    await waitFor(() => expect(history.location.search).toBe('?tab=print'));
+    expect(screen.getByRole('tab', { name: 'Print' })).toHaveAttribute('aria-selected', 'true');
+    const panel = screen.getByRole('tabpanel', { name: 'Print' });
+    expect(
+      await within(panel).findByRole('region', { name: 'Choose a plate yourself' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens the Print tab from a link, in Ukrainian too', async () => {
+    activateLocale('uk');
+    try {
+      const history = createMemoryHistory({ initialEntries: [`/printers/${luna.id}?tab=print`] });
+      render(<App fetch={serve(operator, luna)} clock={clock} history={history} />);
+      const tab = await screen.findByRole('tab', { name: 'Друк' });
+      expect(tab).toHaveAttribute('aria-selected', 'true');
+    } finally {
+      activateLocale('en');
+    }
+  });
+
   describe('a print in the History tab', () => {
     const finished = printRun({
       state: 'ended',

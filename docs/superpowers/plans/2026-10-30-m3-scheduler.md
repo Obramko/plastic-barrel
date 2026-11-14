@@ -2031,6 +2031,11 @@ there lists the owner's choices. The prototype code is where this task starts. T
 - Later, not in M3: a manual queue on the Print tab, several prints in a row. The tab then holds
   controls too, which is why the Overview link says "Детальніше" and not "Чому ця плита".
 
+*The Print tab built 14 November 2026* (decision panel with the table, its buttons, the confirmation
+dialog and the inline picker). What the API does not give is left out: "then likely" on rows other
+than the chosen one, thumbnails of plates left out for a block, the grams left on the spool, the
+power source's name and the presence change behind a replacement.
+
 **Files (amended):** Create `packages/web/src/features/scheduler/DecisionPanel.tsx` (with the table),
 `NextPrintPanel.tsx`, `StartConfirmation.tsx`, `ConfirmStartGroup.tsx`, `LikelyNext.tsx`,
 `SchedulerMode.tsx`, `ShadowComparison.tsx`, `DeadlineWarnings.tsx`; modify
