@@ -14,6 +14,8 @@ export const CLOSE_REASONS = [
   'printer_archived',
   'details_entered',
   'upload_decided',
+  'version_seen',
+  'retried',
 ] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
@@ -32,7 +34,9 @@ const HOLD_KINDS: ReadonlySet<NotificationKind> = new Set([
  * happened, and a print block's notification names no block, so they never close. A run that
  * needs details closes when the code that raised it says so (`details_entered`); printer state
  * never closes it, only the printer going away does. A waiting upload closes the same way once
- * the upload is confirmed or discarded (`upload_decided`).
+ * the upload is confirmed or discarded (`upload_decided`), a version made by itself once someone
+ * who confirms files has looked at its plate (`version_seen`), and a distribution that failed
+ * once no printer of it is left failed after it was tried again (`retried`).
  */
 export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...PRINT_KINDS,
@@ -46,6 +50,8 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'print_start_failed',
   'repeat_not_started',
   'upload_waiting',
+  'plate_version_added',
+  'distribution_failed',
 ];
 
 /** What the farm knows about one printer now, as far as its notifications care. */

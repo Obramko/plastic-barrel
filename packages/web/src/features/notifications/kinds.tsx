@@ -110,6 +110,8 @@ export function useClosedText(): (closedReason: string | null) => string {
     printer_archived: t`the printer was archived`,
     details_entered: t`the numbers were entered`,
     upload_decided: t`the file was linked or discarded`,
+    version_seen: t`someone looked at the version`,
+    retried: t`the file was sent again`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];
@@ -143,6 +145,35 @@ function useHoldText(): (notification: Pick<Notification, 'kind' | 'hold'>) => s
     return until === null
       ? t`Clearing on hold, set by ${by}: ${note}`
       : t`Clearing on hold until ${until}, set by ${by}: ${note}`;
+  };
+}
+
+/**
+ * "Print block set by whiskers: cleaning day", for a print block notification; one from before the
+ * server named the person says the note alone.
+ */
+function useBlockText(): (
+  notification: Pick<Notification, 'kind' | 'hold' | 'reason'>,
+) => string | null {
+  const { t } = useLingui();
+  return ({ kind, hold, reason }) => {
+    const by = hold?.by ?? null;
+    const note = hold?.note ?? reason;
+    if (note === null) return null;
+    switch (kind) {
+      case 'print_block_set':
+        return by === null ? t`Print block set: ${note}` : t`Print block set by ${by}: ${note}`;
+      case 'print_block_changed':
+        return by === null
+          ? t`Print block changed: ${note}`
+          : t`Print block changed by ${by}: ${note}`;
+      case 'print_block_lifted':
+        return by === null
+          ? t`Print block lifted: ${note}`
+          : t`Print block lifted by ${by}: ${note}`;
+      default:
+        return null;
+    }
   };
 }
 
@@ -275,6 +306,7 @@ export function useNotificationText(): (
   const { t } = useLingui();
   const look = useKindLook();
   const holdText = useHoldText();
+  const blockText = useBlockText();
   const bedText = useBedText();
   const uploadText = useUploadText();
   const repeatText = useRepeatText();
@@ -315,6 +347,7 @@ export function useNotificationText(): (
   };
   return ({ kind, reason, hold, bed, upload }) =>
     uploadText({ kind, upload, reason }) ??
+    blockText({ kind, hold: hold ?? null, reason }) ??
     (kind === 'printer_warning' ? bedText(bed) : undefined) ??
     (kind === 'repeat_not_started' ? repeatText(reason ?? null) : undefined) ??
     (reason === null

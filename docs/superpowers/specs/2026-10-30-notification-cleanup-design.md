@@ -47,6 +47,8 @@ happened never closes.
 | `print_start_failed` (M2b design 9) | a print starts on that printer | `print_started` |
 | `repeat_not_started` (M2c design 6) | a print starts on that printer | `print_started` |
 | `upload_waiting` (M2b design 9) | the upload is confirmed or discarded | `upload_decided` |
+| `plate_version_added` (M2b design 9) | someone with `files.confirm` opens the plate's page | `version_seen` |
+| `distribution_failed` (M2b design 9) | a retry leaves no printer of the distribution failed | `retried` |
 | `printer_online`, `clearing_hold_ended`, `catalog_rate_limited` | never | |
 
 The `print_start_failed` and `upload_waiting` rows were added on 2026-11-10: both stayed open after
@@ -55,6 +57,11 @@ they were settled, and a channel then sent them as news.
 The `repeat_not_started` row was added on 2026-11-11 for the same reason. A repeat refused at 09:40, a
 person started the print by hand at 09:42, and a chat that groups notices over ten minutes still sent
 "the repeat did not start" after the print was running.
+
+The `plate_version_added` and `distribution_failed` rows were added on 2026-11-14 (notifications
+design, section 9). M2b says nothing about when a version made by itself is done with, so looking at
+its plate counts. A retry closes the failure even before the file arrives: if it fails again, that is
+a new notification.
 
 Example. Whiskers finishes at 10:00 and Socks at 10:05. Someone clears Whiskers at 10:20. Whiskers'
 notification closes; Socks' stays open and unread. A new print starting on a plate that waited counts as

@@ -145,6 +145,16 @@ export class ChannelRepository {
     return rows.map(toLink);
   }
 
+  /** How many group chats are linked, over every channel. */
+  async groupChatCount(): Promise<number> {
+    const row = await this.#db
+      .selectFrom('channel_links')
+      .select((eb) => eb.fn.countAll<string>().as('count'))
+      .where('chat_kind', '=', 'group')
+      .executeTakeFirstOrThrow();
+    return Number(row.count);
+  }
+
   async listLinksForUser(userId: string): Promise<ChannelLink[]> {
     const rows = await this.#db
       .selectFrom('channel_links')

@@ -494,6 +494,17 @@ export class UploadService {
     await this.#decided(uploadId);
   }
 
+  /**
+   * Someone who confirms files has looked at a plate's versions, so the notices of versions made by
+   * themselves for it close. Nothing in M2b says when such a notice is done with; looking at the
+   * plate is the act it asks for.
+   */
+  async versionsSeen(plateId: string): Promise<void> {
+    await this.#deps.farm
+      .closeAbout('plate_version_added', null, 'version_seen', (n) => n.upload?.plateId === plateId)
+      .catch((error: unknown) => this.#deps.onHookError?.(error, 'closeAbout'));
+  }
+
   /** Closes the upload's waiting notice and tells how many uploads still wait. */
   async #decided(uploadId: string): Promise<void> {
     await this.#deps.farm

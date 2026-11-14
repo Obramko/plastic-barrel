@@ -135,4 +135,21 @@ describe('a plate’s files and prints', () => {
     await screen.findByText('Version 1');
     expect(screen.queryByRole('button', { name: /Delete the file/ })).toBeNull();
   });
+
+  it('a confirmer who opens the page has looked at its versions; someone else has not', async () => {
+    const seen = `/api/plates/${PLATE}/versions-seen`;
+    const confirmer = serve(CONFIRM);
+    renderInApp(<PlateDetail plateId={PLATE} />, { fetch: confirmer, clock: clock() });
+    await waitFor(() =>
+      expect(confirmer.calls).toContainEqual(
+        expect.objectContaining({ method: 'POST', path: seen }),
+      ),
+    );
+    expect(confirmer.calls.filter((call) => call.path === seen)).toHaveLength(1);
+
+    const viewer = serve(['plates.view']);
+    renderInApp(<PlateDetail plateId={PLATE} />, { fetch: viewer, clock: clock() });
+    await screen.findAllByText('Version 1');
+    expect(viewer.calls.some((call) => call.path === seen)).toBe(false);
+  });
 });

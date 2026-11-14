@@ -376,6 +376,42 @@ describe('distributing a plate', { timeout: 30_000 }, () => {
     });
     expect(again.statusCode).toBe(200);
     await until('the file', () => holds(socks.sim, 'Failed wand'));
+    // Mittens is still failed, so the notification still says something true.
+    expect((await failedNotes())[0].closedAt).toBeNull();
+  });
+
+  it('a distribution that reached every printer on a retry closes its notification', async () => {
+    const { t } = farm;
+    const plate = await farm.plateOf('Retried wand', WAND);
+    const luna = await farm.addPrinter('Luna retried');
+    const tiger = await farm.addPrinter('Tiger retried');
+    for (const { sim } of [luna, tiger]) {
+      sim.files.failChecksumOnce();
+      sim.files.failChecksumOnce();
+    }
+    const { id } = await distribute(plate.id, [luna.id, tiger.id]);
+    const failedNotes = async () => {
+      const list = (await send('GET', '/api/notifications', admin)).json();
+      return (list.items ?? list).filter(
+        (note: { kind: string; upload: { plateId: string } | null }) =>
+          note.kind === 'distribution_failed' && note.upload?.plateId === plate.id,
+      );
+    };
+    await until('the notification', async () => (await failedNotes()).length > 0);
+    expect((await failedNotes())[0]).toMatchObject({ closedAt: null });
+
+    const again = await send('POST', `/api/distributions/${id}/retry`, admin, {});
+    expect(again.statusCode).toBe(200);
+    await until(
+      'the files',
+      () => holds(luna.sim, 'Retried wand') && holds(tiger.sim, 'Retried wand'),
+    );
+    const notes = await failedNotes();
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ closedAt: expect.any(String), closedReason: 'retried' });
+    expect((await t.notifications.open(['distribution_failed'])).map((n) => n.id)).not.toContain(
+      notes[0].id,
+    );
   });
 
   it('printers failing in line are one notification', async () => {

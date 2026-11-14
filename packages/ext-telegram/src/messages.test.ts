@@ -48,6 +48,33 @@ describe('notificationLine', () => {
     }
   });
 
+  it('names who set a print block and its note', () => {
+    const line = (language: 'en' | 'uk', kind: string, by: string | null) =>
+      notificationLine(language, kind, '', 'cleaning day', null, null, by);
+    expect(line('en', 'print_block_set', 'whiskers')).toBe(
+      'Print block set by whiskers: cleaning day. New prints will not start during it.',
+    );
+    expect(line('en', 'print_block_changed', 'mittens')).toBe(
+      'Print block changed by mittens: cleaning day.',
+    );
+    expect(line('en', 'print_block_lifted', 'whiskers')).toBe(
+      'Print block lifted by whiskers: cleaning day. Prints may start again.',
+    );
+    expect(line('uk', 'print_block_set', 'whiskers')).toBe(
+      'Блокування друку встановлено користувачем whiskers: cleaning day. Поки воно діє, нові друки не почнуться.',
+    );
+    expect(line('uk', 'print_block_changed', 'mittens')).toBe(
+      'Блокування друку змінено користувачем mittens: cleaning day.',
+    );
+    expect(line('uk', 'print_block_lifted', 'whiskers')).toBe(
+      'Блокування друку знято користувачем whiskers: cleaning day. Друки знову можуть починатися.',
+    );
+    // A notification from an older server names nobody and keeps its plain text.
+    expect(line('en', 'print_block_lifted', null)).toBe(
+      'A print block was lifted: prints may start again.',
+    );
+  });
+
   it('says a print did not start, and why when the reason is known', () => {
     expect(notificationLine('en', 'print_start_failed', 'Tiger', 'The printer answered 500')).toBe(
       'Tiger: the print did not start',
@@ -312,6 +339,8 @@ describe('closedSuffix', () => {
       ['✓ printer archived', '✓ принтер в архіві'],
       ['✓ numbers entered', '✓ числа внесено'],
       ['✓ file linked or discarded', '✓ файл прив’язано або відкинуто'],
+      ['✓ version looked at', '✓ версію переглянуто'],
+      ['✓ sent again', '✓ надіслано ще раз'],
     ]);
   });
 

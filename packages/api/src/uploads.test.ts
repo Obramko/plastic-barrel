@@ -451,6 +451,39 @@ describe('UploadService', () => {
     );
   });
 
+  it('a plate version a person looked at closes its notification, and only its plate’s', async () => {
+    async function versionNotice(plateName: string) {
+      const first = await uploads.receive(await store(resliced(WAND, `${plateName} 1`)), {
+        name: `${plateName}.gcode`,
+        source: 'browser',
+        by: mittens,
+        endpoint: null,
+      });
+      if (first.kind !== 'waiting') throw new Error(`answered ${first.kind}`);
+      await uploads.confirm(first.upload.id, await confirmWand(plateName), mittens);
+      notifications.length = 0;
+      const second = await uploads.receive(await store(resliced(WAND, `${plateName} 2`)), {
+        name: `${plateName} v1.gcode`,
+        source: 'slicer',
+        by: null,
+        endpoint: { id: null, profileId: catTower },
+      });
+      if (second.kind !== 'version_added') throw new Error(`answered ${second.kind}`);
+      const notice = notifications.find((n) => n.kind === 'plate_version_added');
+      if (notice?.upload?.plateId == null) throw new Error('No notice');
+      return { notice, plateId: notice.upload.plateId };
+    }
+    const seen = await versionNotice('Seen wand');
+    const unseen = await versionNotice('Unseen wand');
+
+    await uploads.versionsSeen(seen.plateId);
+
+    const open = (await t.notifications.open(['plate_version_added'])).map((n) => n.id);
+    expect(open).not.toContain(seen.notice.id);
+    expect(open).toContain(unseen.notice.id);
+    expect(closed.find((n) => n.id === seen.notice.id)?.closedReason).toBe('version_seen');
+  });
+
   it('a re-slice of a plate whose files have no objects becomes its next version with the same yields', async () => {
     const plain = (note: string) =>
       Buffer.from(

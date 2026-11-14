@@ -3611,7 +3611,7 @@ export interface paths {
                                     /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
                                     measurementsAllowed: boolean;
                                 };
-                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note as `reason`, and in `hold` who set, changed or lifted it with the note. */
                                 announce: {
                                     recipients: "nobody" | "on_shift" | "location" | "admins" | {
                                         userIds: string[];
@@ -3708,7 +3708,7 @@ export interface paths {
                             /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
                             measurementsAllowed?: boolean;
                         };
-                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note as `reason`, and in `hold` who set, changed or lifted it with the note. */
                         announce?: {
                             recipients: "nobody" | "on_shift" | "location" | "admins" | {
                                 userIds: string[];
@@ -3769,7 +3769,7 @@ export interface paths {
                                     /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
                                     measurementsAllowed: boolean;
                                 };
-                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note as `reason`, and in `hold` who set, changed or lifted it with the note. */
                                 announce: {
                                     recipients: "nobody" | "on_shift" | "location" | "admins" | {
                                         userIds: string[];
@@ -3887,7 +3887,7 @@ export interface paths {
                             /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
                             measurementsAllowed?: boolean;
                         };
-                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note as `reason`, and in `hold` who set, changed or lifted it with the note. */
                         announce?: {
                             recipients: "nobody" | "on_shift" | "location" | "admins" | {
                                 userIds: string[];
@@ -3948,7 +3948,7 @@ export interface paths {
                                     /** @description Whether an automatic bed measurement may run inside the window. false: none inside it. */
                                     measurementsAllowed: boolean;
                                 };
-                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                                /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note as `reason`, and in `hold` who set, changed or lifted it with the note. */
                                 announce: {
                                     recipients: "nobody" | "on_shift" | "location" | "admins" | {
                                         userIds: string[];
@@ -4029,7 +4029,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note. */
+                        /** @description Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, everyone who works at the block’s location (every location for a farm-wide block), the admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The notification names the block’s note as `reason`, and in `hold` who set, changed or lifted it with the note. */
                         announce?: {
                             recipients: "nobody" | "on_shift" | "location" | "admins" | {
                                 userIds: string[];
@@ -7764,6 +7764,59 @@ export interface paths {
                 };
                 /** @description Default Response */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plates/{id}/versions-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says that the caller looked at the plate’s versions: the `plate_version_added` notifications of the plate close with `version_seen`. 404 `plate_not_found` for an unknown plate. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -18112,7 +18165,7 @@ export interface paths {
                             createdAt: string;
                             readAt: string | null;
                             closedAt: string | null;
-                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided") | null;
+                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried") | null;
                         }[];
                     };
                 };
@@ -18698,6 +18751,44 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-links/group-chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How many group chats are linked to the farm, over every channel. A choice that tells only the group chats reaches nobody while there are none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

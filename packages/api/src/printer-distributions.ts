@@ -248,7 +248,10 @@ export class PrinterDistributions {
     return found;
   }
 
-  /** Puts failed folders back in line; with `printerId` only that one. */
+  /**
+   * Puts failed folders back in line; with `printerId` only that one. Once no folder of it is left
+   * failed, its failure notification closes: a new failure is told anew.
+   */
   async retry(id: string, printerId: string | null): Promise<StoredDistribution | null> {
     const { distributions, clock } = this.#deps;
     const found = await distributions.get(id);
@@ -258,6 +261,19 @@ export class PrinterDistributions {
     if (newest?.id !== found.versionId) return found;
     const owner = printerId === null ? null : await this.#ownerOf(printerId);
     await distributions.retry(id, owner, clock.now());
+    const after = await distributions.get(id);
+    if (after?.targets.every((target) => target.state !== 'failed') === true) {
+      await this.#deps.farm
+        .closeAbout(
+          'distribution_failed',
+          null,
+          'retried',
+          (notice) =>
+            notice.upload?.plateId === found.plateId &&
+            notice.upload.versionNumber === newest.number,
+        )
+        .catch((error: unknown) => this.#deps.onHookError(error, 'closeAbout'));
+    }
     await this.#changed(found.plateId);
     this.#pump();
     return found;

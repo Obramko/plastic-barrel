@@ -45,6 +45,7 @@ import {
   callSafely,
   type FarmHooks,
   type FarmNotification,
+  type HoldNotice,
   type NotificationKind,
   type PauseChangeNotice,
   type PrinterLocation,
@@ -2795,7 +2796,11 @@ export class FarmRuntime {
       recipientIds: null,
       toGroupChats: true,
     },
-    about: { upload?: UploadNotice; printer?: { id: string; name: string } } = {},
+    about: {
+      upload?: UploadNotice;
+      printer?: { id: string; name: string };
+      hold?: HoldNotice;
+    } = {},
   ): Promise<FarmNotification> {
     const toPrivateChats = audience.toPrivateChats ?? true;
     const locationId =
@@ -2807,7 +2812,7 @@ export class FarmRuntime {
       printerId: about.printer?.id ?? null,
       printerName: about.printer?.name ?? '',
       reason,
-      hold: null,
+      hold: about.hold ?? null,
       bed: null,
       upload: about.upload ?? null,
       recipientIds: audience.recipientIds,

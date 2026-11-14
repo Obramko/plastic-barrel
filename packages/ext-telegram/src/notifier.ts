@@ -462,6 +462,7 @@ export class Notifier implements ControlHost {
         event.reason ?? null,
         event.bed ?? null,
         event.upload ?? null,
+        event.hold?.by ?? null,
       );
       // What a person did says more than that the notification closed, so it wins.
       const did = done.get(event.id);

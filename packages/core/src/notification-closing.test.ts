@@ -228,6 +228,11 @@ describe('CLOSING_KINDS', () => {
     expect(CLOSING_KINDS).toContain('repeat_not_started');
     expect(CLOSING_KINDS).toContain('upload_waiting');
   });
+
+  it('watches automatic plate versions and failed distributions, which their code closes', () => {
+    expect(CLOSING_KINDS).toContain('plate_version_added');
+    expect(CLOSING_KINDS).toContain('distribution_failed');
+  });
 });
 
 describe('settleFarm', () => {

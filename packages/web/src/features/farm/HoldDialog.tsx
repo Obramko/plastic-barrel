@@ -17,6 +17,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
+import { NoGroupChatWarning } from './NoGroupChatWarning.tsx';
 
 /** As the server allows. */
 const NOTE_MAX = 200;
@@ -221,6 +222,14 @@ function HoldForm({ hold, onDone }: { hold: ClearingHold | null; onDone: () => v
         <Checkbox isSelected={groupChats} onChange={setGroupChats}>
           <Trans>Tell the group chats too</Trans>
         </Checkbox>
+        <NoGroupChatWarning
+          onlyGroupChats={
+            groupChats &&
+            tell === 'nobody' &&
+            // People picked by hand show as nobody and are kept while the choice is untouched.
+            !(hold !== null && typeof stored === 'object' && groupChats === loaded.groupChats)
+          }
+        />
         {error !== null && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onPress={() => unsaved.confirmLeave(onDone)}>

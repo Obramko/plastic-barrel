@@ -22,6 +22,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { NoGroupChatWarning } from '../farm/NoGroupChatWarning.tsx';
 import { addDays, localDay } from '../schedule/ExceptionsList.tsx';
 import {
   endsNextDay,
@@ -637,6 +638,7 @@ function BlockForm({ target, onDone }: { target: PrintBlockView | null; onDone: 
       <Checkbox isSelected={draft.groupChats} onChange={(on) => set('groupChats', on)}>
         <Trans>Also post in the farm’s group chat</Trans>
       </Checkbox>
+      <NoGroupChatWarning onlyGroupChats={draft.groupChats && draft.tell === 'nobody'} />
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="quiet" onPress={onDone}>

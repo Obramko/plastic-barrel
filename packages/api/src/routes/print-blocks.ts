@@ -104,7 +104,8 @@ const AnnounceSchema = Type.Object(
       'Whom the author tells (scheduler spec 5.8): nobody, the people on shift during the window, ' +
       'everyone who works at the block’s location (every location for a farm-wide block), the ' +
       'admins, or `{ userIds }` picked by hand. Left out it means nobody and no group chat. The ' +
-      'notification names the block’s note.',
+      'notification names the block’s note as `reason`, and in `hold` who set, changed or lifted ' +
+      'it with the note.',
   },
 );
 
@@ -320,7 +321,10 @@ export function printBlockRoutes(
     return [...people];
   }
 
-  /** Tells the people the author chose, and the group chats if asked; nothing for "nobody". */
+  /**
+   * Tells the people the author chose, and the group chats if asked; nothing for "nobody". The
+   * notification names who set, changed or lifted the block, and its note.
+   */
   async function tell(kind: NotificationKind, block: PrintBlock, announcement: Announcement) {
     if (announcesNothing(announcement)) return;
     const now = deps.clock.now();
@@ -331,11 +335,12 @@ export function printBlockRoutes(
         recipients === 'location' ? await atLocations(deps, await locationsOf(block.scope)) : [],
       admins: recipients === 'admins' ? await adminIds(deps) : [],
     });
-    await deps.farm.announce(kind, block.note, {
-      recipientIds,
-      toGroupChats: announcement.groupChats,
-      toPrivateChats: true,
-    });
+    await deps.farm.announce(
+      kind,
+      block.note,
+      { recipientIds, toGroupChats: announcement.groupChats, toPrivateChats: true },
+      { hold: { by: block.liftedBy ?? block.setBy, note: block.note, endsAt: null } },
+    );
   }
 
   const nobody: Announcement = { recipients: 'nobody', groupChats: false };

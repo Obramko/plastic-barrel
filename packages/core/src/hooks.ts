@@ -250,9 +250,15 @@ export type NotificationKind =
    */
   | 'repeat_not_started';
 
-/** What a notification about the clearing hold says (spec 4.2.15). */
+/**
+ * What a notification about the clearing hold (spec 4.2.15) or a print block says: who and why. A
+ * print block's notice has no end, since a weekly block has many.
+ */
 export interface HoldNotice {
-  /** Who set, changed or ended the hold; null when it ran out at its end time. */
+  /**
+   * Who set, changed or ended the hold, or set, changed or lifted the block; null when a hold ran
+   * out at its end time.
+   */
   by: string | null;
   note: string;
   endsAt: Date | null;
@@ -312,7 +318,11 @@ export interface FarmNotification {
    * kind.
    */
   reason: string | null;
-  /** The hold, for the `clearing_hold_*` kinds; null for every other kind. */
+  /**
+   * The hold, for the `clearing_hold_*` kinds, and who changed the block and its note, for the
+   * `print_block_*` kinds; null for every other kind and for a block notification raised before
+   * it was kept.
+   */
   hold: HoldNotice | null;
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: BedNotice | null;

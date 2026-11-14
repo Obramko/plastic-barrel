@@ -550,6 +550,31 @@ const OTHER_WARNING: Record<Language, string> = {
   uk: 'попередження про обладнання',
 };
 
+/**
+ * What a print block notification says when it names who changed the block (`by`) and its note
+ * (`reason`); one from an older server names neither and keeps the plain text below.
+ */
+const BLOCK_NOTIFICATIONS: Record<
+  Language,
+  Record<string, (by: string, note: string) => string>
+> = {
+  en: {
+    print_block_set: (by, note) =>
+      `Print block set by ${by}: ${endSentence(note)} New prints will not start during it.`,
+    print_block_changed: (by, note) => `Print block changed by ${by}: ${endSentence(note)}`,
+    print_block_lifted: (by, note) =>
+      `Print block lifted by ${by}: ${endSentence(note)} Prints may start again.`,
+  },
+  uk: {
+    print_block_set: (by, note) =>
+      `Блокування друку встановлено користувачем ${by}: ${endSentence(note)} Поки воно діє, нові друки не почнуться.`,
+    print_block_changed: (by, note) =>
+      `Блокування друку змінено користувачем ${by}: ${endSentence(note)}`,
+    print_block_lifted: (by, note) =>
+      `Блокування друку знято користувачем ${by}: ${endSentence(note)} Друки знову можуть починатися.`,
+  },
+};
+
 /** Notifications about the farm rather than one printer, by kind and reason. */
 const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null) => string>> = {
   en: {
@@ -755,8 +780,11 @@ export function notificationLine(
   reason: string | null = null,
   bed: BedNotice | null = null,
   upload: UploadNotice | null = null,
+  by: string | null = null,
 ): string {
   if (upload !== null) return uploadLine(language, kind, upload, reason);
+  const block = BLOCK_NOTIFICATIONS[language][kind];
+  if (block !== undefined && by !== null && reason !== null) return block(by, reason);
   if (kind === 'printer_warning') {
     if (bed !== null) return `${printer}: ${bedText(language, bed)}`;
     const what =
@@ -935,6 +963,8 @@ const CLOSED: Record<Language, Record<string, string>> = {
     printer_archived: 'printer archived',
     details_entered: 'numbers entered',
     upload_decided: 'file linked or discarded',
+    version_seen: 'version looked at',
+    retried: 'sent again',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -949,6 +979,8 @@ const CLOSED: Record<Language, Record<string, string>> = {
     printer_archived: 'принтер в архіві',
     details_entered: 'числа внесено',
     upload_decided: 'файл прив’язано або відкинуто',
+    version_seen: 'версію переглянуто',
+    retried: 'надіслано ще раз',
   },
 };
 

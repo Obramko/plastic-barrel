@@ -9853,6 +9853,14 @@ msgstr "блокування {span} ({notes})"
 msgid "Print block changed"
 msgstr "Блокування друку змінено"
 
+#: src/features/notifications/kinds.tsx
+msgid "Print block changed by {by}: {note}"
+msgstr "Блокування друку змінено користувачем {by}: {note}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block changed: {note}"
+msgstr "Блокування друку змінено: {note}"
+
 #: src/features/blocks/BlockBanner.tsx
 msgid "Print block in force: {note}"
 msgstr "Діє блокування друку: {note}"
@@ -9862,8 +9870,24 @@ msgid "Print block lifted"
 msgstr "Блокування друку знято"
 
 #: src/features/notifications/kinds.tsx
+msgid "Print block lifted by {by}: {note}"
+msgstr "Блокування друку знято користувачем {by}: {note}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block lifted: {note}"
+msgstr "Блокування друку знято: {note}"
+
+#: src/features/notifications/kinds.tsx
 msgid "Print block set"
 msgstr "Встановлено блокування друку"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block set by {by}: {note}"
+msgstr "Блокування друку встановлено користувачем {by}: {note}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block set: {note}"
+msgstr "Встановлено блокування друку: {note}"
 
 #: src/app/navItems.tsx
 #: src/features/blocks/BlocksPage.tsx
@@ -11593,6 +11617,10 @@ msgstr "Хтось буде на місці, щоб її замінити."
 msgid "Someone linked or discarded this file already."
 msgstr "Хтось уже прив’язав або відкинув цей файл."
 
+#: src/features/notifications/kinds.tsx
+msgid "someone looked at the version"
+msgstr "версію переглянуто"
+
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Хтось має зберегти роль admin. Спершу надайте її іншому користувачеві."
@@ -12474,6 +12502,10 @@ msgstr "Ферма не знає, що вони підходять до цьог
 msgid "The farm has never reached it. Nothing is read until Spoolman answers."
 msgstr "Ферма ще жодного разу до нього не достукалася. Нічого не читається, доки Spoolman не відповість."
 
+#: src/features/farm/NoGroupChatWarning.tsx
+msgid "The farm has no group chat, so nobody will be told."
+msgstr "У ферми немає групового чату, тож сповіщення ніхто не отримає."
+
 #: src/features/production/RulePreview.tsx
 msgid "The farm has no Spoolman"
 msgstr "Ферма не має Spoolman"
@@ -12646,6 +12678,10 @@ msgstr "Файл не видалено."
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not moved."
 msgstr "Файл не переміщено."
+
+#: src/features/notifications/kinds.tsx
+msgid "the file was sent again"
+msgstr "файл надіслано ще раз"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "The file’s thumbnail"

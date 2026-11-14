@@ -231,6 +231,24 @@ describe('upload routes', () => {
     expect(again.json().code).toBe('upload_decided');
   });
 
+  it('a confirmer says they looked at a plate’s versions; a viewer gets 403, an unknown plate 404', async () => {
+    const received = (await upload(operator, unique(WAND, 'seen'), 'Seen wand x4.gcode')).json()
+      .result.upload;
+    await send(
+      'POST',
+      `/api/uploads/${received.id}/confirm`,
+      operator,
+      await wandConfirm(received.id, 'Seen wand x4'),
+    );
+    const plate = (await t.plates.list()).find((p) => p.name === 'Seen wand x4');
+    if (plate === undefined) throw new Error('No plate');
+    const url = `/api/plates/${plate.id}/versions-seen`;
+    expect((await send('POST', url, viewer)).statusCode).toBe(403);
+    expect((await send('POST', url, operator)).statusCode).toBe(204);
+    const unknown = '/api/plates/00000000-0000-4000-8000-000000000000/versions-seen';
+    expect((await send('POST', unknown, operator)).statusCode).toBe(404);
+  });
+
   it('confirm makes a new product with its parts in one go', async () => {
     const uploaded = await upload(admin, unique(WAND, 'new product'), 'Product set.gcode');
     const id = uploaded.json().result.upload.id;

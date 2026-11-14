@@ -9853,6 +9853,14 @@ msgstr "print block {span} ({notes})"
 msgid "Print block changed"
 msgstr "Print block changed"
 
+#: src/features/notifications/kinds.tsx
+msgid "Print block changed by {by}: {note}"
+msgstr "Print block changed by {by}: {note}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block changed: {note}"
+msgstr "Print block changed: {note}"
+
 #: src/features/blocks/BlockBanner.tsx
 msgid "Print block in force: {note}"
 msgstr "Print block in force: {note}"
@@ -9862,8 +9870,24 @@ msgid "Print block lifted"
 msgstr "Print block lifted"
 
 #: src/features/notifications/kinds.tsx
+msgid "Print block lifted by {by}: {note}"
+msgstr "Print block lifted by {by}: {note}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block lifted: {note}"
+msgstr "Print block lifted: {note}"
+
+#: src/features/notifications/kinds.tsx
 msgid "Print block set"
 msgstr "Print block set"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block set by {by}: {note}"
+msgstr "Print block set by {by}: {note}"
+
+#: src/features/notifications/kinds.tsx
+msgid "Print block set: {note}"
+msgstr "Print block set: {note}"
 
 #: src/app/navItems.tsx
 #: src/features/blocks/BlocksPage.tsx
@@ -11593,6 +11617,10 @@ msgstr "Someone is there to change it."
 msgid "Someone linked or discarded this file already."
 msgstr "Someone linked or discarded this file already."
 
+#: src/features/notifications/kinds.tsx
+msgid "someone looked at the version"
+msgstr "someone looked at the version"
+
 #: src/app/api.ts
 msgid "Someone must keep the admin role. Give it to another user first."
 msgstr "Someone must keep the admin role. Give it to another user first."
@@ -12474,6 +12502,10 @@ msgstr "The farm does not know that these suit this profile. You can still use o
 msgid "The farm has never reached it. Nothing is read until Spoolman answers."
 msgstr "The farm has never reached it. Nothing is read until Spoolman answers."
 
+#: src/features/farm/NoGroupChatWarning.tsx
+msgid "The farm has no group chat, so nobody will be told."
+msgstr "The farm has no group chat, so nobody will be told."
+
 #: src/features/production/RulePreview.tsx
 msgid "The farm has no Spoolman"
 msgstr "The farm has no Spoolman"
@@ -12646,6 +12678,10 @@ msgstr "The file was not deleted."
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "The file was not moved."
 msgstr "The file was not moved."
+
+#: src/features/notifications/kinds.tsx
+msgid "the file was sent again"
+msgstr "the file was sent again"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "The file’s thumbnail"

@@ -233,6 +233,42 @@ describe('the block dialog', () => {
     expect(within(dialog).getByRole('textbox', { name: /Until, time/ })).toHaveValue('16:00');
   });
 
+  describe('group chats only', () => {
+    const NO_GROUP = 'The farm has no group chat, so nobody will be told.';
+
+    async function chooseGroupChatsOnly(count: number) {
+      const user = userEvent.setup();
+      const fetch = blocksFetch([], 'on', (method, path) =>
+        method === 'GET' && path === '/api/channel-links/group-chats'
+          ? { status: 200, body: { count } }
+          : null,
+      );
+      renderInApp(<BlocksPage />, { clock, fetch });
+      await user.click(await screen.findByRole('button', { name: 'Add block' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Add block' });
+      await user.click(within(dialog).getByRole('checkbox', { name: /group chat/ }));
+      await waitFor(() =>
+        expect(fetch.calls.some((call) => call.path === '/api/channel-links/group-chats')).toBe(
+          true,
+        ),
+      );
+      return { user, dialog };
+    }
+
+    it('on a farm without one shows the warning', async () => {
+      const { user, dialog } = await chooseGroupChatsOnly(0);
+      expect(await within(dialog).findByText(NO_GROUP)).toBeInTheDocument();
+      // Telling people too reaches someone, so the warning goes.
+      await user.click(within(dialog).getByRole('radio', { name: 'Admins only' }));
+      expect(within(dialog).queryByText(NO_GROUP)).not.toBeInTheDocument();
+    });
+
+    it('on a farm with one shows nothing', async () => {
+      const { dialog } = await chooseGroupChatsOnly(1);
+      expect(within(dialog).queryByText(NO_GROUP)).not.toBeInTheDocument();
+    });
+  });
+
   it('the announcement choice defaults to nobody', async () => {
     const { user, fetch, dialog } = await openDialog();
     expect(within(dialog).getByRole('radio', { name: 'Nobody' })).toBeChecked();

@@ -386,6 +386,23 @@ export function channelRoutes(
   );
 
   api.get(
+    '/api/channel-links/group-chats',
+    {
+      config: signedIn,
+      schema: {
+        tags,
+        description:
+          'How many group chats are linked to the farm, over every channel. A choice that tells ' +
+          'only the group chats reaches nobody while there are none.',
+        response: {
+          200: Type.Object({ count: Type.Integer({ minimum: 0 }) }),
+        },
+      },
+    },
+    async () => ({ count: await deps.channels.groupChatCount() }),
+  );
+
+  api.get(
     '/api/channel-links/mine',
     { config: signedIn, schema: { tags, response: { 200: Type.Array(Link) } } },
     async (request) => deps.channels.listLinksForUser(request.principal?.userId ?? ''),

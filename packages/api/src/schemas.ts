@@ -748,7 +748,8 @@ export const Notification = Type.Object({
         by: Nullable(
           Type.String({
             description:
-              'Who set, changed or ended the hold; null when it ran out at its end time.',
+              'Who set, changed or ended the hold, or set, changed or lifted the block; null ' +
+              'when a hold ran out at its end time.',
           }),
         ),
         note: Type.String(),
@@ -757,7 +758,9 @@ export const Notification = Type.Object({
       {
         description:
           'The clearing hold, for `clearing_hold_set`, `clearing_hold_changed` and ' +
-          '`clearing_hold_ended`; null for other kinds.',
+          '`clearing_hold_ended`; who changed a print block and its note, for ' +
+          '`print_block_set`, `print_block_changed` and `print_block_lifted`, with `endsAt` ' +
+          'null; null for other kinds and for a block notification from before it was kept.',
       },
     ),
   ),

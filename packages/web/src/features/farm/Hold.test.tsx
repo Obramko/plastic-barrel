@@ -60,7 +60,7 @@ const holder = me({
 function serve(
   user: Me,
   printers: PrinterView[],
-  options: { hold?: ClearingHold | null; onHold?: boolean } = {},
+  options: { hold?: ClearingHold | null; onHold?: boolean; groupChats?: number } = {},
 ) {
   let hold = options.hold ?? null;
   return fakeFetch((method, path, body) => {
@@ -89,6 +89,9 @@ function serve(
       };
     }
     if (path === '/api/hold' && method === 'GET') return { status: 200, body: { hold } };
+    if (path === '/api/channel-links/group-chats' && options.groupChats !== undefined) {
+      return { status: 200, body: { count: options.groupChats } };
+    }
     if (path === '/api/hold' && method === 'PUT') {
       const { note, endsAt, announce } = body as Pick<ClearingHold, 'note' | 'endsAt'> &
         Partial<Pick<ClearingHold, 'announce'>>;
@@ -306,6 +309,19 @@ describe('clearing hold (spec 4.2.15)', () => {
       announce: nobody,
     });
     expect(await screen.findByText(/— set by whiskers/)).toBeInTheDocument();
+  });
+
+  it('choosing group chats only on a farm without one shows the warning', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(holder, [felix], { groupChats: 0 });
+    renderApp(fetch);
+    await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    const warning = 'The farm has no group chat, so nobody will be told.';
+    expect(within(dialog).queryByText(warning)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Tell the group chats too' }));
+    expect(await within(dialog).findByText(warning)).toBeInTheDocument();
   });
 
   it('takes a time already past today as tomorrow, and an open hold without one', async () => {

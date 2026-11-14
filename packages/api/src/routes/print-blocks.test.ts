@@ -259,6 +259,36 @@ describe('print block routes', () => {
     expect((await read(admin)).json().blocks).toEqual([]);
   });
 
+  it("a block's notification says set by whiskers: cleaning day", async () => {
+    const tell = { recipients: { userIds: [users.tiger as string] }, groupChats: false };
+    const created = await create(admin, {
+      scope: { kind: 'farm' },
+      note: 'cleaning day',
+      timing: nightly,
+      announce: tell,
+    });
+    await lift(admin, created.json().block.id, { announce: tell });
+    // Both are raised at the same instant of the test clock, and the list breaks that tie by a
+    // random id, so they are put in order of kind here.
+    const heard = (
+      await t.notifications.list({ userId: users.tiger as string, limit: 50, unreadOnly: false })
+    )
+      .filter((n) => n.reason === 'cleaning day')
+      .sort((a, b) => a.kind.localeCompare(b.kind));
+    expect(heard.map(({ kind, reason, hold }) => ({ kind, reason, hold }))).toEqual([
+      {
+        kind: 'print_block_lifted',
+        reason: 'cleaning day',
+        hold: { by: 'whiskers', note: 'cleaning day', endsAt: null },
+      },
+      {
+        kind: 'print_block_set',
+        reason: 'cleaning day',
+        hold: { by: 'whiskers', note: 'cleaning day', endsAt: null },
+      },
+    ]);
+  });
+
   it('announces a new block to the admins, and a change to the people at the location', async () => {
     await t.schedules.setPersonSchedule(
       users.nala as string,

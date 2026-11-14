@@ -2,7 +2,7 @@ import { Add, Close, Edit, Play } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Input, TextField } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { profilesQuery } from '../../app/models.ts';
@@ -54,6 +54,16 @@ export function PlateDetail({ plateId }: { plateId: string }) {
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState(false);
   const plate = plates.data?.find((candidate) => candidate.id === plateId);
+  const confirmer = me != null && can(me, 'files.confirm');
+
+  // Someone who confirms files has now seen the plate's versions, so the notices of versions made
+  // by themselves close. Best effort: a failure leaves them open and changes nothing here.
+  useEffect(() => {
+    if (!confirmer) return;
+    void api
+      .POST('/api/plates/{id}/versions-seen', { params: { path: { id: plateId } } })
+      .catch(() => undefined);
+  }, [api, confirmer, plateId]);
 
   function replace(next: Plate) {
     queryClient.setQueryData<Plate[]>(PLATES_KEY, (list) =>

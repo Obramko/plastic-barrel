@@ -722,4 +722,27 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
       }
     },
   );
+
+  api.post(
+    '/api/plates/:id/versions-seen',
+    {
+      config: { permission: 'files.confirm' },
+      schema: {
+        tags,
+        description:
+          'Says that the caller looked at the plate’s versions: the `plate_version_added` ' +
+          'notifications of the plate close with `version_seen`. 404 `plate_not_found` for an ' +
+          'unknown plate.',
+        params: IdParams,
+        response: { 204: Type.Null(), 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      if ((await deps.plates.get(request.params.id)) === null) {
+        return reply.code(404).send(fail('plate_not_found', 'No such plate'));
+      }
+      await deps.uploadService.versionsSeen(request.params.id);
+      return reply.code(204).send(null);
+    },
+  );
 }

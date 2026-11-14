@@ -33,8 +33,22 @@ afterAll(async () => {
 const asExtension = () => ({ authorization: `Bearer ${extensionToken}` });
 const asOtherExtension = () => ({ authorization: `Bearer ${otherToken}` });
 
+/** How many group chats the farm has, as anyone signed in reads it. */
+const groupChats = async () =>
+  (
+    await t.app.inject({
+      method: 'GET',
+      url: '/api/channel-links/group-chats',
+      cookies: { pb_session: viewer },
+    })
+  ).json();
+
 describe('channel links', () => {
   let code: string;
+
+  it('counts no group chat on a farm that has only private ones', async () => {
+    expect(await groupChats()).toEqual({ count: 0 });
+  });
 
   it('gives a signed-in user a one-time code', async () => {
     const response = await t.app.inject({
@@ -302,6 +316,10 @@ describe('channel links', () => {
       payload: { channel: 'telegram', address: '2003', code: 'AAAAAAAA', chatKind: 'supergroup' },
     });
     expect(response.statusCode).toBe(400);
+  });
+
+  it('counts the group chats linked so far', async () => {
+    expect(await groupChats()).toEqual({ count: 2 });
   });
 });
 

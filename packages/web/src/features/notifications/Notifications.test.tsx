@@ -217,6 +217,8 @@ const CLOSED_REASONS = [
     'the file was linked or discarded',
     'файл прив’язано або відкинуто',
   ],
+  ['version_seen', 'Socks', 'someone looked at the version', 'версію переглянуто'],
+  ['retried', 'Oreo', 'the file was sent again', 'файл надіслано ще раз'],
 ] as const;
 
 function closedForEveryReason() {
@@ -396,6 +398,33 @@ describe('notifications', () => {
       within(list).getByText('Clearing on hold, set by whiskers: visitors on site'),
     ).toBeVisible();
     expect(within(list).getByText('Clearing hold over at its end time')).toBeVisible();
+  });
+
+  it('names who set a print block and its note', async () => {
+    const block = (index: number, kind: string, by: string | null) =>
+      notification({
+        id: idFor(8, index),
+        kind,
+        printerId: null,
+        printerName: '',
+        reason: 'cleaning day',
+        hold: by === null ? null : { by, note: 'cleaning day', endsAt: null },
+        createdAt: `2026-10-26T23:0${index}:00.000Z`,
+      });
+    renderNotifications(
+      serve([
+        block(1, 'print_block_set', 'whiskers'),
+        block(2, 'print_block_changed', 'mittens'),
+        block(3, 'print_block_lifted', 'whiskers'),
+        block(4, 'print_block_set', null),
+      ]),
+    );
+    const list = await screen.findByRole('region', { name: 'Notification list' });
+    await within(list).findByText('Print block set by whiskers: cleaning day');
+    expect(within(list).getByText('Print block changed by mittens: cleaning day')).toBeVisible();
+    expect(within(list).getByText('Print block lifted by whiskers: cleaning day')).toBeVisible();
+    // A notification from before the server named the person still says the note.
+    expect(within(list).getByText('Print block set: cleaning day')).toBeVisible();
   });
 
   it.each([
