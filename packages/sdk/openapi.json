@@ -174981,6 +174981,7 @@
                         "type": "object",
                         "required": [
                           "printerId",
+                          "likely",
                           "mode",
                           "kind",
                           "start",
@@ -174992,6 +174993,10 @@
                           "printerId": {
                             "type": "string",
                             "description": "An id; uuids on a running farm."
+                          },
+                          "likely": {
+                            "type": "boolean",
+                            "description": "For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision."
                           },
                           "mode": {
                             "anyOf": [
@@ -175074,7 +175079,9 @@
                                       "idleS",
                                       "runoutAt",
                                       "spoolFirst",
-                                      "confirmationReasons"
+                                      "confirmationReasons",
+                                      "grams",
+                                      "thumbnailUrl"
                                     ],
                                     "properties": {
                                       "plateId": {
@@ -175240,6 +175247,22 @@
                                           "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                         },
                                         "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                      },
+                                      "grams": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "description": "Filament the plate takes, all slots together."
+                                      },
+                                      "thumbnailUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                       }
                                     }
                                   },
@@ -175498,7 +175521,9 @@
                                             "idleS",
                                             "runoutAt",
                                             "spoolFirst",
-                                            "confirmationReasons"
+                                            "confirmationReasons",
+                                            "grams",
+                                            "thumbnailUrl"
                                           ],
                                           "properties": {
                                             "plateId": {
@@ -175664,6 +175689,22 @@
                                                 "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                               },
                                               "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                            },
+                                            "grams": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "description": "Filament the plate takes, all slots together."
+                                            },
+                                            "thumbnailUrl": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                             }
                                           }
                                         },
@@ -200936,6 +200977,7 @@
                         "type": "object",
                         "required": [
                           "printerId",
+                          "likely",
                           "mode",
                           "kind",
                           "start",
@@ -200947,6 +200989,10 @@
                           "printerId": {
                             "type": "string",
                             "description": "An id; uuids on a running farm."
+                          },
+                          "likely": {
+                            "type": "boolean",
+                            "description": "For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision."
                           },
                           "mode": {
                             "anyOf": [
@@ -201029,7 +201075,9 @@
                                       "idleS",
                                       "runoutAt",
                                       "spoolFirst",
-                                      "confirmationReasons"
+                                      "confirmationReasons",
+                                      "grams",
+                                      "thumbnailUrl"
                                     ],
                                     "properties": {
                                       "plateId": {
@@ -201195,6 +201243,22 @@
                                           "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                         },
                                         "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                      },
+                                      "grams": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "description": "Filament the plate takes, all slots together."
+                                      },
+                                      "thumbnailUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                       }
                                     }
                                   },
@@ -201453,7 +201517,9 @@
                                             "idleS",
                                             "runoutAt",
                                             "spoolFirst",
-                                            "confirmationReasons"
+                                            "confirmationReasons",
+                                            "grams",
+                                            "thumbnailUrl"
                                           ],
                                           "properties": {
                                             "plateId": {
@@ -201619,6 +201685,22 @@
                                                 "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                               },
                                               "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                            },
+                                            "grams": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "description": "Filament the plate takes, all slots together."
+                                            },
+                                            "thumbnailUrl": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                             }
                                           }
                                         },
@@ -202042,7 +202124,9 @@
                           "idleS",
                           "runoutAt",
                           "spoolFirst",
-                          "confirmationReasons"
+                          "confirmationReasons",
+                          "grams",
+                          "thumbnailUrl"
                         ],
                         "properties": {
                           "plateId": {
@@ -202208,6 +202292,22 @@
                               "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                             },
                             "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                          },
+                          "grams": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Filament the plate takes, all slots together."
+                          },
+                          "thumbnailUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                           }
                         }
                       }
@@ -202512,6 +202612,7 @@
                           "type": "object",
                           "required": [
                             "printerId",
+                            "likely",
                             "mode",
                             "kind",
                             "start",
@@ -202523,6 +202624,10 @@
                             "printerId": {
                               "type": "string",
                               "description": "An id; uuids on a running farm."
+                            },
+                            "likely": {
+                              "type": "boolean",
+                              "description": "For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision."
                             },
                             "mode": {
                               "anyOf": [
@@ -202605,7 +202710,9 @@
                                         "idleS",
                                         "runoutAt",
                                         "spoolFirst",
-                                        "confirmationReasons"
+                                        "confirmationReasons",
+                                        "grams",
+                                        "thumbnailUrl"
                                       ],
                                       "properties": {
                                         "plateId": {
@@ -202771,6 +202878,22 @@
                                             "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                           },
                                           "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                        },
+                                        "grams": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "description": "Filament the plate takes, all slots together."
+                                        },
+                                        "thumbnailUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                         }
                                       }
                                     },
@@ -203029,7 +203152,9 @@
                                               "idleS",
                                               "runoutAt",
                                               "spoolFirst",
-                                              "confirmationReasons"
+                                              "confirmationReasons",
+                                              "grams",
+                                              "thumbnailUrl"
                                             ],
                                             "properties": {
                                               "plateId": {
@@ -203195,6 +203320,22 @@
                                                   "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                                 },
                                                 "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                              },
+                                              "grams": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "description": "Filament the plate takes, all slots together."
+                                              },
+                                              "thumbnailUrl": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                               }
                                             }
                                           },
@@ -204391,6 +204532,7 @@
                           "type": "object",
                           "required": [
                             "printerId",
+                            "likely",
                             "mode",
                             "kind",
                             "start",
@@ -204402,6 +204544,10 @@
                             "printerId": {
                               "type": "string",
                               "description": "An id; uuids on a running farm."
+                            },
+                            "likely": {
+                              "type": "boolean",
+                              "description": "For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision."
                             },
                             "mode": {
                               "anyOf": [
@@ -204484,7 +204630,9 @@
                                         "idleS",
                                         "runoutAt",
                                         "spoolFirst",
-                                        "confirmationReasons"
+                                        "confirmationReasons",
+                                        "grams",
+                                        "thumbnailUrl"
                                       ],
                                       "properties": {
                                         "plateId": {
@@ -204650,6 +204798,22 @@
                                             "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                           },
                                           "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                        },
+                                        "grams": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "description": "Filament the plate takes, all slots together."
+                                        },
+                                        "thumbnailUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                         }
                                       }
                                     },
@@ -204908,7 +205072,9 @@
                                               "idleS",
                                               "runoutAt",
                                               "spoolFirst",
-                                              "confirmationReasons"
+                                              "confirmationReasons",
+                                              "grams",
+                                              "thumbnailUrl"
                                             ],
                                             "properties": {
                                               "plateId": {
@@ -205074,6 +205240,22 @@
                                                   "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                                 },
                                                 "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                              },
+                                              "grams": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "description": "Filament the plate takes, all slots together."
+                                              },
+                                              "thumbnailUrl": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                               }
                                             }
                                           },
@@ -206234,6 +206416,7 @@
                           "type": "object",
                           "required": [
                             "printerId",
+                            "likely",
                             "mode",
                             "kind",
                             "start",
@@ -206245,6 +206428,10 @@
                             "printerId": {
                               "type": "string",
                               "description": "An id; uuids on a running farm."
+                            },
+                            "likely": {
+                              "type": "boolean",
+                              "description": "For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision."
                             },
                             "mode": {
                               "anyOf": [
@@ -206327,7 +206514,9 @@
                                         "idleS",
                                         "runoutAt",
                                         "spoolFirst",
-                                        "confirmationReasons"
+                                        "confirmationReasons",
+                                        "grams",
+                                        "thumbnailUrl"
                                       ],
                                       "properties": {
                                         "plateId": {
@@ -206493,6 +206682,22 @@
                                             "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                           },
                                           "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                        },
+                                        "grams": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "description": "Filament the plate takes, all slots together."
+                                        },
+                                        "thumbnailUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                         }
                                       }
                                     },
@@ -206751,7 +206956,9 @@
                                               "idleS",
                                               "runoutAt",
                                               "spoolFirst",
-                                              "confirmationReasons"
+                                              "confirmationReasons",
+                                              "grams",
+                                              "thumbnailUrl"
                                             ],
                                             "properties": {
                                               "plateId": {
@@ -206917,6 +207124,22 @@
                                                   "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                                 },
                                                 "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                              },
+                                              "grams": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "description": "Filament the plate takes, all slots together."
+                                              },
+                                              "thumbnailUrl": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                               }
                                             }
                                           },
@@ -207831,6 +208054,7 @@
                           "type": "object",
                           "required": [
                             "printerId",
+                            "likely",
                             "mode",
                             "kind",
                             "start",
@@ -207842,6 +208066,10 @@
                             "printerId": {
                               "type": "string",
                               "description": "An id; uuids on a running farm."
+                            },
+                            "likely": {
+                              "type": "boolean",
+                              "description": "For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision."
                             },
                             "mode": {
                               "anyOf": [
@@ -207924,7 +208152,9 @@
                                         "idleS",
                                         "runoutAt",
                                         "spoolFirst",
-                                        "confirmationReasons"
+                                        "confirmationReasons",
+                                        "grams",
+                                        "thumbnailUrl"
                                       ],
                                       "properties": {
                                         "plateId": {
@@ -208090,6 +208320,22 @@
                                             "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                           },
                                           "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                        },
+                                        "grams": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "description": "Filament the plate takes, all slots together."
+                                        },
+                                        "thumbnailUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                         }
                                       }
                                     },
@@ -208348,7 +208594,9 @@
                                               "idleS",
                                               "runoutAt",
                                               "spoolFirst",
-                                              "confirmationReasons"
+                                              "confirmationReasons",
+                                              "grams",
+                                              "thumbnailUrl"
                                             ],
                                             "properties": {
                                               "plateId": {
@@ -208514,6 +208762,22 @@
                                                   "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                                 },
                                                 "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                                              },
+                                              "grams": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "description": "Filament the plate takes, all slots together."
+                                              },
+                                              "thumbnailUrl": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                                               }
                                             }
                                           },
@@ -209489,7 +209753,9 @@
                               "idleS",
                               "runoutAt",
                               "spoolFirst",
-                              "confirmationReasons"
+                              "confirmationReasons",
+                              "grams",
+                              "thumbnailUrl"
                             ],
                             "properties": {
                               "plateId": {
@@ -209655,6 +209921,22 @@
                                   "description": "`block`: a print block that does not start by itself. `filament_unmapped`: a slot’s filament profile is linked to no filament yet. `pause_change`: the plate changes filament at a pause, so someone has to be there. `spool_first`: the spool is to be changed before the start."
                                 },
                                 "description": "Why a person must confirm a start of this plate, apart from print blocks."
+                              },
+                              "grams": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "Filament the plate takes, all slots together."
+                              },
+                              "thumbnailUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The plate version’s thumbnail; null when the file has none or the list has none."
                               }
                             }
                           },

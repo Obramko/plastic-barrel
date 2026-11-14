@@ -13,6 +13,7 @@ import type {
   ChannelRepository,
   ColourRepository,
   OrderRepository,
+  PlateFileRepository,
   PlateRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -28,6 +29,7 @@ import {
   OrderWhySchema,
   orderWhy,
   type SlotProfiles,
+  thumbnailsOf,
 } from '../scheduler-decisions.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
 import { ChatParams, linkedChatUser } from './channel-clear.ts';
@@ -77,6 +79,7 @@ export interface SchedulerRouteDeps {
   farm: Pick<FarmRuntime, 'view'>;
   reservations: ReservationStore;
   plates: Pick<PlateRepository, 'version'>;
+  plateFiles: Pick<PlateFileRepository, 'files'>;
   colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
   orders: Pick<OrderRepository, 'get'>;
   channels: ChannelRepository;
@@ -84,8 +87,14 @@ export interface SchedulerRouteDeps {
 }
 
 /** The filament profiles of a plate version's slots, read from the catalog. */
-export function slotProfiles(deps: Pick<SchedulerRouteDeps, 'plates' | 'colours'>): SlotProfiles {
+export function slotProfiles(
+  deps: Pick<SchedulerRouteDeps, 'plates' | 'plateFiles' | 'colours'>,
+): SlotProfiles {
   return {
+    thumbnailUrl: async (versionId) =>
+      (await deps.plateFiles.files(versionId)).thumbnail === null
+        ? null
+        : `/api/plate-versions/${versionId}/files/thumbnail`,
     slots: async (versionId) => {
       const version = await deps.plates.version(versionId);
       if (version === null) return [];
@@ -108,7 +117,7 @@ async function reservationOf(
 
 /** A printer's decision of the last run, as the API shows it. */
 export async function printerDecision(
-  deps: Pick<SchedulerRouteDeps, 'loop' | 'reservations' | 'plates' | 'colours'>,
+  deps: Pick<SchedulerRouteDeps, 'loop' | 'reservations' | 'plates' | 'plateFiles' | 'colours'>,
   printerId: string,
 ) {
   return decisionOut(
@@ -126,7 +135,7 @@ export async function printerDecision(
  */
 export async function decisionsAfterClear(
   loop: SchedulerLoop,
-  deps: Pick<SchedulerRouteDeps, 'reservations' | 'plates' | 'colours'>,
+  deps: Pick<SchedulerRouteDeps, 'reservations' | 'plates' | 'plateFiles' | 'colours'>,
   cleared: ReadonlyArray<{ printerId: string; waited: boolean }>,
 ): Promise<DecisionOut[]> {
   if (loop.mode() === 'off') return [];
@@ -248,9 +257,9 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
       }
       const input = loop.input();
-      return {
-        candidates: loop.candidates(request.params.id).map((option) => candidateOut(option, input)),
-      };
+      const options = loop.candidates(request.params.id);
+      const thumbnails = await thumbnailsOf(options, input, slotProfiles(deps));
+      return { candidates: options.map((option) => candidateOut(option, input, thumbnails)) };
     },
   );
 

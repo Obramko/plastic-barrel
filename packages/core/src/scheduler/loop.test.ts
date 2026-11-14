@@ -304,6 +304,31 @@ describe('SchedulerLoop', () => {
     expect(vi.mocked(context.source.snapshot).mock.calls.length - before).toBe(3);
   });
 
+  it('a printing printer gets a likely decision, and a ready one none', async () => {
+    const context = setup({
+      input: withState('luna', {
+        kind: 'busy',
+        endsAt: new Date(START.getTime() + 60 * MINUTE),
+        plateId: null,
+        parts: [],
+        paused: false,
+      }),
+    });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(context.loop.decisions().has('luna')).toBe(false);
+    expect(context.loop.likely().get('luna')?.kind).toBe('start');
+    expect(context.loop.likely().has('tiger')).toBe(false);
+    expect(context.reservations.rows.has('luna')).toBe(false);
+  });
+
+  it('keeps no likely decisions while off', async () => {
+    const context = setup({ mode: 'off' });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(context.loop.likely().size).toBe(0);
+  });
+
   it('a printer that is no longer ready loses its reservation', async () => {
     const context = setup();
     await context.loop.start();

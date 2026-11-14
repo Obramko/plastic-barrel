@@ -30413,6 +30413,8 @@ export interface paths {
                             decisions: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
+                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
+                                likely: boolean;
                                 /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
                                 mode: "shadow" | "on";
                                 kind: "start" | "wait" | "measure";
@@ -30458,6 +30460,10 @@ export interface paths {
                                         spoolFirst: boolean;
                                         /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                         confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                        /** @description Filament the plate takes, all slots together. */
+                                        grams: number;
+                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                        thumbnailUrl: string | null;
                                     };
                                     /** @description Why the plate won (scheduler spec 11.1). */
                                     rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
@@ -30540,6 +30546,10 @@ export interface paths {
                                             spoolFirst: boolean;
                                             /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                             confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                            /** @description Filament the plate takes, all slots together. */
+                                            grams: number;
+                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                            thumbnailUrl: string | null;
                                         };
                                         reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
                                         /** @description Idle time the chosen plate saves against this one. */
@@ -34337,6 +34347,8 @@ export interface paths {
                             decisions: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
+                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
+                                likely: boolean;
                                 /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
                                 mode: "shadow" | "on";
                                 kind: "start" | "wait" | "measure";
@@ -34382,6 +34394,10 @@ export interface paths {
                                         spoolFirst: boolean;
                                         /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                         confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                        /** @description Filament the plate takes, all slots together. */
+                                        grams: number;
+                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                        thumbnailUrl: string | null;
                                     };
                                     /** @description Why the plate won (scheduler spec 11.1). */
                                     rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
@@ -34464,6 +34480,10 @@ export interface paths {
                                             spoolFirst: boolean;
                                             /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                             confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                            /** @description Filament the plate takes, all slots together. */
+                                            grams: number;
+                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                            thumbnailUrl: string | null;
                                         };
                                         reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
                                         /** @description Idle time the chosen plate saves against this one. */
@@ -34611,6 +34631,10 @@ export interface paths {
                                 spoolFirst: boolean;
                                 /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                 confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                /** @description Filament the plate takes, all slots together. */
+                                grams: number;
+                                /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                thumbnailUrl: string | null;
                             }[];
                         };
                     };
@@ -34681,6 +34705,8 @@ export interface paths {
                             decision: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
+                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
+                                likely: boolean;
                                 /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
                                 mode: "shadow" | "on";
                                 kind: "start" | "wait" | "measure";
@@ -34726,6 +34752,10 @@ export interface paths {
                                         spoolFirst: boolean;
                                         /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                         confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                        /** @description Filament the plate takes, all slots together. */
+                                        grams: number;
+                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                        thumbnailUrl: string | null;
                                     };
                                     /** @description Why the plate won (scheduler spec 11.1). */
                                     rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
@@ -34808,6 +34838,10 @@ export interface paths {
                                             spoolFirst: boolean;
                                             /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                             confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                            /** @description Filament the plate takes, all slots together. */
+                                            grams: number;
+                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                            thumbnailUrl: string | null;
                                         };
                                         reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
                                         /** @description Idle time the chosen plate saves against this one. */
@@ -34985,6 +35019,8 @@ export interface paths {
                             decision: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
+                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
+                                likely: boolean;
                                 /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
                                 mode: "shadow" | "on";
                                 kind: "start" | "wait" | "measure";
@@ -35030,6 +35066,10 @@ export interface paths {
                                         spoolFirst: boolean;
                                         /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                         confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                        /** @description Filament the plate takes, all slots together. */
+                                        grams: number;
+                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                        thumbnailUrl: string | null;
                                     };
                                     /** @description Why the plate won (scheduler spec 11.1). */
                                     rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
@@ -35112,6 +35152,10 @@ export interface paths {
                                             spoolFirst: boolean;
                                             /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                             confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                            /** @description Filament the plate takes, all slots together. */
+                                            grams: number;
+                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                            thumbnailUrl: string | null;
                                         };
                                         reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
                                         /** @description Idle time the chosen plate saves against this one. */
@@ -35280,6 +35324,8 @@ export interface paths {
                             decision: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
+                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
+                                likely: boolean;
                                 /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
                                 mode: "shadow" | "on";
                                 kind: "start" | "wait" | "measure";
@@ -35325,6 +35371,10 @@ export interface paths {
                                         spoolFirst: boolean;
                                         /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                         confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                        /** @description Filament the plate takes, all slots together. */
+                                        grams: number;
+                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                        thumbnailUrl: string | null;
                                     };
                                     /** @description Why the plate won (scheduler spec 11.1). */
                                     rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
@@ -35407,6 +35457,10 @@ export interface paths {
                                             spoolFirst: boolean;
                                             /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                             confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                            /** @description Filament the plate takes, all slots together. */
+                                            grams: number;
+                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                            thumbnailUrl: string | null;
                                         };
                                         reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
                                         /** @description Idle time the chosen plate saves against this one. */
@@ -35558,6 +35612,8 @@ export interface paths {
                             decision: {
                                 /** @description An id; uuids on a running farm. */
                                 printerId: string;
+                                /** @description For a printer that prints: the decision the scheduler expects once its plate is cleared, a forecast that nothing reserves or starts. False for a ready printer’s decision. */
+                                likely: boolean;
                                 /** @description The mode the decision was made in; in `shadow` the farm does not act on it. */
                                 mode: "shadow" | "on";
                                 kind: "start" | "wait" | "measure";
@@ -35603,6 +35659,10 @@ export interface paths {
                                         spoolFirst: boolean;
                                         /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                         confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                        /** @description Filament the plate takes, all slots together. */
+                                        grams: number;
+                                        /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                        thumbnailUrl: string | null;
                                     };
                                     /** @description Why the plate won (scheduler spec 11.1). */
                                     rule: "only_option" | "priority" | "idle_swap" | "free_swap" | "deadline" | "free_time" | "kept_reservation" | "measurement_first" | "frozen";
@@ -35685,6 +35745,10 @@ export interface paths {
                                             spoolFirst: boolean;
                                             /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                             confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                            /** @description Filament the plate takes, all slots together. */
+                                            grams: number;
+                                            /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                            thumbnailUrl: string | null;
                                         };
                                         reason: "swapped_out" | "same_priority" | "lower_priority" | "runout_unattended" | "kept_reservation" | "hassle_busy";
                                         /** @description Idle time the chosen plate saves against this one. */
@@ -35875,6 +35939,10 @@ export interface paths {
                                     spoolFirst: boolean;
                                     /** @description Why a person must confirm a start of this plate, apart from print blocks. */
                                     confirmationReasons: ("block" | "filament_unmapped" | "pause_change" | "spool_first")[];
+                                    /** @description Filament the plate takes, all slots together. */
+                                    grams: number;
+                                    /** @description The plate version’s thumbnail; null when the file has none or the list has none. */
+                                    thumbnailUrl: string | null;
                                 };
                                 /** @description For `chosen` the rule that chose the plate, for `passed_over` why it lost (as `passedOver[].reason` of a decision). */
                                 reason: string;

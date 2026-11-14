@@ -884,6 +884,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
   const context = contextFor(input, options);
   const plateById = (id: string) => input.plates.find((plate) => plate.id === id);
   let demand: Demand = demandOf(input.orders);
+  for (const allocation of options.taken ?? []) demand = consume(demand, allocation);
   const holds: PowerHold[] = [...input.powerHolds];
   const addFinish = (printer: SchedulerPrinter, endsAt: number, parts: string[]) =>
     context.finishes.push({

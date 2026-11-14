@@ -13,7 +13,7 @@ import {
   type SchedulerLoop,
   sameLoggedDecision,
 } from '@plastic-barrel/core';
-import type { ColourRepository, PlateRepository } from '@plastic-barrel/db';
+import type { ColourRepository, PlateFileRepository, PlateRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { AccountChanges } from './account-changes.ts';
@@ -213,6 +213,7 @@ export async function registerEvents(
     schedulerLoop: SchedulerLoop;
     reservations: ReservationStore;
     plates: Pick<PlateRepository, 'version'>;
+    plateFiles: Pick<PlateFileRepository, 'files'>;
     colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
   },
 ): Promise<void> {

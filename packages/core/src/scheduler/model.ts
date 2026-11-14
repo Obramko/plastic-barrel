@@ -758,6 +758,8 @@ export interface DecideOptions {
   rank?: (printerId: string, options: Option[]) => Option[];
   /** Orders whose forecast misses their deadline (H16). */
   atRisk?: Set<string>;
+  /** Plates already given elsewhere, such as the starts of the run a likely decision follows. */
+  taken?: Allocation[];
 }
 
 /** A printer gets a plate (scheduler spec 2.2). */

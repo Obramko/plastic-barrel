@@ -1916,6 +1916,13 @@ filament for this print only`, `the bot saves the compatibility only for a user 
 *Added on 14 November 2026, after the owner reviewed the mockups of Task 7.7.* The screens of Task
 7.7 need five things that Tasks 7.3 and 7.5 left out.
 
+*Items 3 and 4 built 14 November 2026.* `likelyDecisions` in `packages/core/src/scheduler/likely.ts`
+runs `decide` for each printing printer alone at the end of the forecast visit that clears it, with
+the run's own starts taken out of the demand (`DecideOptions.taken`); `SchedulerLoop.likely()` keeps
+them, and `GET /api/scheduler/decisions` lists them with `likely: true`. Every plate in a decision
+and in `/candidates` carries `grams` and `thumbnailUrl`. The event stream does not send likely
+decisions; a client reads them again when it reads the decisions.
+
 1. A next plate that a person sets on a printer that prints. `switchNext` takes only a plate the
    engine can start now, so "Schedule" on a busy printer throws today. It takes a busy printer too:
    the loop keeps the person's plate until that printer's plate is cleared, then reserves it and

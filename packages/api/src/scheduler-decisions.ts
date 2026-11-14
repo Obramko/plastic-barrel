@@ -71,6 +71,10 @@ export const CandidateSchema = Type.Object({
   confirmationReasons: Type.Array(ConfirmationReasonSchema, {
     description: 'Why a person must confirm a start of this plate, apart from print blocks.',
   }),
+  grams: Type.Number({ minimum: 0, description: 'Filament the plate takes, all slots together.' }),
+  thumbnailUrl: Type.Union([Type.String(), Type.Null()], {
+    description: 'The plate version’s thumbnail; null when the file has none or the list has none.',
+  }),
 });
 export type CandidateOut = Static<typeof CandidateSchema>;
 
@@ -196,6 +200,11 @@ const StartSchema = Type.Object({
 
 export const DecisionSchema = Type.Object({
   printerId: Id,
+  likely: Type.Boolean({
+    description:
+      'For a printer that prints: the decision the scheduler expects once its plate is cleared, ' +
+      'a forecast that nothing reserves or starts. False for a ready printer’s decision.',
+  }),
   mode: Type.Union([Type.Literal('shadow'), Type.Literal('on')], {
     description: 'The mode the decision was made in; in `shadow` the farm does not act on it.',
   }),
@@ -241,17 +250,25 @@ export type DecisionOut = Static<typeof DecisionSchema>;
 export interface SlotProfiles {
   /** The filament profile of each slot of a plate version, with its name. */
   slots(versionId: string): Promise<Array<{ slot: number; id: string; name: string }>>;
+  /** Where a plate version's thumbnail is served; null when its file has none. */
+  thumbnailUrl(versionId: string): Promise<string | null>;
 }
 
 /** What a decision is read from: the loop's last run. */
 export interface DecisionSource {
   decisions(): ReadonlyMap<string, Decision>;
+  /** What printing printers would likely get once cleared (`SchedulerLoop.likely`). */
+  likely(): ReadonlyMap<string, Decision>;
   input(): SchedulerInput | null;
   mode(): SchedulerMode;
 }
 
 /** A plate the engine weighed, as the API shows it. */
-export function candidateOut(option: Option, input: SchedulerInput | null): CandidateOut {
+export function candidateOut(
+  option: Option,
+  input: SchedulerInput | null,
+  thumbnails: ReadonlyMap<string, string | null> = new Map(),
+): CandidateOut {
   const plate = input?.plates.find((candidate) => candidate.id === option.plateId);
   return {
     plateId: option.plateId,
@@ -271,7 +288,24 @@ export function candidateOut(option: Option, input: SchedulerInput | null): Cand
     runoutAt: option.runoutAt,
     spoolFirst: option.spoolFirst,
     confirmationReasons: option.confirmationReasons,
+    grams: plate?.filamentG ?? 0,
+    thumbnailUrl: plate === undefined ? null : (thumbnails.get(plate.versionId) ?? null),
   };
+}
+
+/** The thumbnails of the plates of `options`, by version id. */
+export async function thumbnailsOf(
+  options: readonly Option[],
+  input: SchedulerInput | null,
+  profiles: Pick<SlotProfiles, 'thumbnailUrl'>,
+): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>();
+  for (const option of options) {
+    const plate = input?.plates.find((candidate) => candidate.id === option.plateId);
+    if (plate === undefined || out.has(plate.versionId)) continue;
+    out.set(plate.versionId, await profiles.thumbnailUrl(plate.versionId));
+  }
+  return out;
 }
 
 const iso = (at: Date) => at.toISOString();
@@ -286,12 +320,14 @@ export async function decisionOut(
   reservation: Reservation | undefined,
   profiles: SlotProfiles,
 ): Promise<DecisionOut | null> {
-  const decision = source.decisions().get(printerId);
+  const ready = source.decisions().get(printerId);
+  const decision = ready ?? source.likely().get(printerId);
   const input = source.input();
   const mode = source.mode();
   if (decision === undefined || input === null || mode === 'off') return null;
   const base = {
     printerId,
+    likely: ready === undefined,
     mode,
     start: null,
     wait: null,
@@ -318,7 +354,10 @@ export async function decisionOut(
   }
   const plateName = (plateId: string) =>
     input.plates.find((plate) => plate.id === plateId)?.name ?? null;
-  const reserved = reservation?.plateId === decision.chosen.plateId ? reservation : undefined;
+  const reserved =
+    ready !== undefined && reservation?.plateId === decision.chosen.plateId
+      ? reservation
+      : undefined;
   const plate = input.plates.find((candidate) => candidate.id === decision.chosen.plateId);
   const printer = input.printers.find((candidate) => candidate.id === printerId);
   const unmapped =
@@ -326,11 +365,16 @@ export async function decisionOut(
       ? []
       : await unmappedSlots(plate.versionId, plate.slots, profiles);
   const { followUp } = decision.chosen;
+  const thumbnails = await thumbnailsOf(
+    [decision.chosen, ...decision.passedOver.map((entry) => entry.option)],
+    input,
+    profiles,
+  );
   return {
     ...base,
     kind: 'start',
     start: {
-      plate: candidateOut(decision.chosen, input),
+      plate: candidateOut(decision.chosen, input, thumbnails),
       rule: decision.rule,
       awaitsConfirmation: decision.awaitsConfirmation,
       confirmationReasons: decision.confirmationReasons,
@@ -355,7 +399,7 @@ export async function decisionOut(
               idleS: followUp.idleS,
             },
       passedOver: decision.passedOver.map((entry) => ({
-        plate: candidateOut(entry.option, input),
+        plate: candidateOut(entry.option, input, thumbnails),
         reason: entry.reason,
         savedS: entry.savedS,
       })),
@@ -418,7 +462,8 @@ export async function decisionsOut(
     reservations.map((reservation) => [reservation.printerId, reservation]),
   );
   const out: DecisionOut[] = [];
-  for (const printerId of [...source.decisions().keys()].sort()) {
+  const printerIds = new Set([...source.decisions().keys(), ...source.likely().keys()]);
+  for (const printerId of [...printerIds].sort()) {
     const decision = await decisionOut(source, printerId, byPrinter.get(printerId), profiles);
     if (decision !== null) out.push(decision);
   }

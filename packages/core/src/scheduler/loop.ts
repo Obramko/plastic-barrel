@@ -4,6 +4,7 @@ import { type Scheduler, timerScheduler } from '../light/runner.ts';
 import { decide } from './decide.ts';
 import { explain } from './explain.ts';
 import { forecastDeadlines, nextAtRisk } from './forecast.ts';
+import { likelyDecisions } from './likely.ts';
 import type {
   Decision,
   Option,
@@ -406,6 +407,8 @@ export class SchedulerLoop {
   #running: Promise<void> | null = null;
   #cancelTimer: (() => void) | null = null;
   #decisions = new Map<string, Decision>();
+  /** What each printing printer would likely get at its clear, as of the last run (Task 7.6a). */
+  #likely = new Map<string, Decision>();
   #atRisk = new Set<string>();
   /** When the deadline forecast last ran. */
   #forecastAt = Number.NEGATIVE_INFINITY;
@@ -489,6 +492,15 @@ export class SchedulerLoop {
   /** The decisions of the last run, by printer. */
   decisions(): ReadonlyMap<string, Decision> {
     return this.#decisions;
+  }
+
+  /**
+   * What each printing printer would most likely be given once its plate is cleared, as of the
+   * last run (`likelyDecisions`): a forecast for people, never reserved or started. Empty while the
+   * mode is `off`.
+   */
+  likely(): ReadonlyMap<string, Decision> {
+    return this.#likely;
   }
 
   /** The mode in force now, which the next decision run takes. */
@@ -736,6 +748,10 @@ export class SchedulerLoop {
       }
     }
     this.#decisions = new Map(decided.map((decision) => [decision.printerId, decision]));
+    this.#likely = likelyDecisions(input, decided, {
+      atRisk: this.#atRisk,
+      allowed: (printerId, plateId) => (this.#only.get(printerId) ?? plateId) === plateId,
+    });
     this.#input = input;
     this.#keepCandidates(decided);
     await this.#record(input, mode);
@@ -791,6 +807,7 @@ export class SchedulerLoop {
       await this.#deps.reservations.remove(reservation.printerId);
     }
     this.#decisions = new Map();
+    this.#likely = new Map();
     this.#input = null;
     this.#candidates = new Map();
     this.#atRisk = new Set();

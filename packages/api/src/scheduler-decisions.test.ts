@@ -1,6 +1,7 @@
 import {
   type Decision,
   decide,
+  likelyDecisions,
   type Reservation,
   type SchedulerInput,
   type SchedulerMode,
@@ -9,7 +10,7 @@ import { laserMouse } from '@plastic-barrel/core/testing';
 import { describe, expect, it } from 'vitest';
 import { decisionOut, decisionsOut, orderWhy, type SlotProfiles } from './scheduler-decisions.ts';
 
-const noProfiles: SlotProfiles = { slots: async () => [] };
+const noProfiles: SlotProfiles = { slots: async () => [], thumbnailUrl: async () => null };
 
 /** The loop's last run, as a source of decisions, over `input`. */
 function source(input: SchedulerInput, mode: SchedulerMode = 'shadow') {
@@ -20,6 +21,29 @@ function source(input: SchedulerInput, mode: SchedulerMode = 'shadow') {
     input: () => input,
     mode: () => mode,
     atRisk: () => new Set<string>(['laser-mice']),
+    likely: () => likelyDecisions(input, decided),
+  };
+}
+
+/** Luna prints a plate that ends in an hour; the rest of the example as it is. */
+function lunaPrinting(): SchedulerInput {
+  const base = laserMouse();
+  return {
+    ...base,
+    printers: base.printers.map((printer) =>
+      printer.id === 'luna'
+        ? {
+            ...printer,
+            state: {
+              kind: 'busy',
+              endsAt: new Date(base.now.getTime() + 3_600_000),
+              plateId: null,
+              parts: [],
+              paused: false,
+            },
+          }
+        : printer,
+    ),
   };
 }
 
@@ -68,6 +92,27 @@ describe('decisionOut', () => {
     expect(out?.explanation[0]).toContain('Laser mouse bodies x4');
   });
 
+  it('gives each plate its grams and thumbnail', async () => {
+    const profiles: SlotProfiles = {
+      slots: async () => [],
+      thumbnailUrl: async (versionId) => `/api/plate-versions/${versionId}/files/thumbnail`,
+    };
+    const input = laserMouse();
+    const out = await decisionOut(source(input), 'luna', undefined, profiles);
+    const plate = input.plates.find((candidate) => candidate.id === 'mouse-bodies');
+    expect(out?.likely).toBe(false);
+    expect(out?.start?.plate).toMatchObject({
+      grams: plate?.filamentG,
+      thumbnailUrl: '/api/plate-versions/mouse-bodies-v1/files/thumbnail',
+    });
+  });
+
+  it('answers a printing printer with its likely decision', async () => {
+    const out = await decisionOut(source(lunaPrinting()), 'luna', undefined, noProfiles);
+    expect(out).toMatchObject({ printerId: 'luna', kind: 'start', likely: true });
+    expect(out?.start?.plate.plateId).toBe('mouse-bodies');
+  });
+
   it('shows a wait with its one reason', async () => {
     const out = await decisionOut(source(laserMouse()), 'tiger', undefined, noProfiles);
     expect(out).toMatchObject({
@@ -102,6 +147,7 @@ describe('decisionOut', () => {
       })),
     };
     const profiles: SlotProfiles = {
+      thumbnailUrl: async () => null,
       slots: async (versionId) =>
         versionId === 'mouse-bodies-v1' ? [{ slot: 0, id: 'pla-cat', name: 'Cat PLA' }] : [],
     };
@@ -126,6 +172,14 @@ describe('decisionsOut', () => {
     expect(out.map((decision) => [decision.printerId, decision.kind])).toEqual([
       ['luna', 'start'],
       ['tiger', 'wait'],
+    ]);
+  });
+
+  it('lists a printing printer’s likely decision with the others', async () => {
+    const out = await decisionsOut(source(lunaPrinting()), [], noProfiles);
+    expect(out.map((decision) => [decision.printerId, decision.likely])).toEqual([
+      ['luna', true],
+      ['tiger', false],
     ]);
   });
 });

@@ -6,6 +6,7 @@ export * from './decide.ts';
 export * from './dispatch.ts';
 export * from './explain.ts';
 export * from './forecast.ts';
+export * from './likely.ts';
 export * from './loop.ts';
 export * from './measurement.ts';
 export * from './model.ts';
