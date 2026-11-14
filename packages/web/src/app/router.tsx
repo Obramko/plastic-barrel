@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { accountSearch } from '../features/account/accountTabs.ts';
 import { walkSearch } from '../features/farm/farmOrder.ts';
+import { pairSearch } from '../features/kiosk/pairSearch.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
 import { settingsSearch } from '../features/printer/settingsOrigin.ts';
 import { filamentsSearch } from '../features/production/filamentSections.ts';
@@ -83,6 +84,7 @@ const SchedulesPage = lazyRouteComponent(
 );
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 const WalkPage = lazyRouteComponent(() => import('../pages/WalkPage.tsx'), 'WalkPage');
+const PairPage = lazyRouteComponent(() => import('../pages/PairPage.tsx'), 'PairPage');
 
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage });
 
@@ -193,6 +195,12 @@ const routeTree = rootRoute.addChildren([
     path: '/account',
     validateSearch: accountSearch,
     component: AccountPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/pair',
+    validateSearch: pairSearch,
+    component: PairPage,
   }),
 ]);
 

@@ -1,5 +1,10 @@
 import { Trans } from '@lingui/react/macro';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  forgetKioskDevice,
+  isKioskDevice,
+  markKioskDevice,
+} from '../features/kiosk/kioskDevice.ts';
 import { Button } from '../ui/Button.tsx';
 import { SignIn } from './SignIn.tsx';
 import { useMe } from './session.ts';
@@ -7,10 +12,24 @@ import { useMe } from './session.ts';
 /** The signed-in frame loads on its own, so the sign-in page does not wait for it. */
 const loadShell = () => import('./Shell.tsx');
 const Shell = lazy(() => loadShell().then((module) => ({ default: module.Shell })));
+/** A kiosk screen's parts load only on a kiosk, so nobody else downloads them. */
+const loadKiosk = () => import('../features/kiosk/screens.ts');
+const ConnectScreen = lazy(() => loadKiosk().then((module) => ({ default: module.ConnectScreen })));
+const KioskShell = lazy(() => loadKiosk().then((module) => ({ default: module.KioskShell })));
 
 /** `GET /api/auth/me` decides between the app and the sign-in page; a 401 anywhere comes back here. */
 export function Root() {
   const me = useMe();
+  // A kiosk screen whose session ended or was disconnected shows the connect screen again, never the
+  // password sign-in (kiosk design, section 4).
+  const [kioskDevice, setKioskDevice] = useState(isKioskDevice);
+  const kiosk = me.data?.kiosk ?? null;
+  useEffect(() => {
+    if (kiosk !== null) {
+      markKioskDevice();
+      setKioskDevice(true);
+    }
+  }, [kiosk]);
   const loading = (
     <main className="flex min-h-dvh items-center justify-center">
       <p role="status" className="m-0 text-muted">
@@ -19,11 +38,37 @@ export function Root() {
     </main>
   );
 
-  if (me.data === null) return <SignIn />;
-  if (me.data !== undefined) {
+  if (me.data === null) {
+    if (!kioskDevice) {
+      return (
+        <SignIn
+          onKioskMode={() => {
+            markKioskDevice();
+            setKioskDevice(true);
+          }}
+        />
+      );
+    }
     return (
       <Suspense fallback={loading}>
-        <Shell me={me.data} />
+        <ConnectScreen
+          onPassword={() => {
+            forgetKioskDevice();
+            setKioskDevice(false);
+          }}
+        />
+      </Suspense>
+    );
+  }
+  if (me.data !== undefined) {
+    const data = me.data;
+    return (
+      <Suspense fallback={loading}>
+        {data.kiosk != null ? (
+          <KioskShell me={{ ...data, kiosk: data.kiosk }} />
+        ) : (
+          <Shell me={data} />
+        )}
       </Suspense>
     );
   }

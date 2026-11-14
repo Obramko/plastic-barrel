@@ -1,6 +1,7 @@
 import { Add, Edit, TrashCan } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 import { errorMessage, useApi } from '../../app/api.ts';
@@ -14,6 +15,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
+import { kioskCountQuery } from '../kiosk/queries.ts';
 import { useRoleLabel } from './labels.ts';
 import { type Role, USERS_KEY, type User, usersQuery } from './queries.ts';
 
@@ -337,6 +339,7 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
           </table>
         </div>
       )}
+      <KioskCountLine />
       <Modal
         title={target?.kind === 'edit' ? t`Edit ${name}` : t`Add user`}
         isOpen={target !== null && target.kind !== 'delete'}
@@ -363,5 +366,22 @@ export function UsersPanel({ meId, roles }: UsersPanelProps) {
         </Trans>
       </ConfirmDialog>
     </Section>
+  );
+}
+
+/** "Kiosks: 2. They are managed in Farm settings → Kiosks." Kiosks are not people (kiosk design, 1). */
+function KioskCountLine() {
+  const count = useQuery(kioskCountQuery(useApi())).data ?? 0;
+  if (count === 0) return null;
+  return (
+    <p className="m-0 text-meta text-muted">
+      <Trans>
+        Kiosks: {count}. They are managed in{' '}
+        <Link to="/settings" search={{ tab: 'kiosks' }} className="text-brass-hi underline">
+          Farm settings → Kiosks
+        </Link>
+        .
+      </Trans>
+    </p>
   );
 }

@@ -233,6 +233,21 @@ describe('roles API', () => {
     expect((await readWithToken()).statusCode).toBe(403);
   });
 
+  it('GET /api/roles works with kiosks.manage alone, for the kiosk dialog', async () => {
+    await t.accounts.createRole('screen_keepers', {
+      labels: { en: 'Screen keepers' },
+      permissions: ['kiosks.manage'],
+    });
+    await t.createUser('pumpkin', 'pumpkin-purrs', ['screen_keepers']);
+    const pumpkin = await t.login('pumpkin', 'pumpkin-purrs');
+    const allowed = await t.app.inject({
+      method: 'GET',
+      url: '/api/roles',
+      cookies: { pb_session: pumpkin },
+    });
+    expect(allowed.statusCode).toBe(200);
+  });
+
   it('GET /api/roles works with users.manage alone and is 403 without either permission', async () => {
     await t.accounts.createRole('door_keepers', {
       labels: { en: 'Door keepers' },

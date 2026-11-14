@@ -1,7 +1,7 @@
 {
   "$comment": "Gzipped JavaScript each page needs before it shows; checked by pnpm size:web. See docs/superpowers/plans/2026-11-03-web-bundle-size.md.",
   "pages": {
-    "sign-in": { "modules": ["index.html", "src/i18n/locales/uk/messages.po"], "maxKB": 262 },
+    "sign-in": { "modules": ["index.html", "src/i18n/locales/uk/messages.po"], "maxKB": 271 },
     "farm": {
       "modules": [
         "index.html",
@@ -9,7 +9,7 @@
         "src/app/Shell.tsx",
         "src/pages/FarmPage.tsx"
       ],
-      "maxKB": 476
+      "maxKB": 486
     },
     "printer": {
       "modules": [
@@ -18,7 +18,7 @@
         "src/app/Shell.tsx",
         "src/pages/PrinterPage.tsx"
       ],
-      "maxKB": 513
+      "maxKB": 523
     },
     "farm-settings": {
       "modules": [

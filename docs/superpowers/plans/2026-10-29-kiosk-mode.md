@@ -79,6 +79,15 @@ printer goes through `showsPrinter`.
 - The clear button now offers ways to clear (all good, some rejected, all rejected, repeat). A kiosk
   holds no `prints.reject`, so it gets "Some rejected" without numbers, as any such person does.
 
+**Tasks 9 and 13, as built.**
+- Until Task 10, a signed-in kiosk gets a frame of its own (`features/kiosk/KioskShell.tsx`) that only
+  names the kiosk and the screen; the app's frame would open pages a kiosk is refused.
+- The connect screen and the kiosk frame load in one chunk only kiosks download
+  (`features/kiosk/screens.ts`); the Kiosks tab loads when opened.
+- `GET /api/roles` is readable with `kiosks.manage`, since the kiosk dialog offers roles.
+- The kiosk dialog sets a kiosk's own language and animations but not its time zone; the farm's applies.
+- A screen is renamed through a small dialog from its row.
+
 **Left out.** The walk-through on a kiosk (kiosk design, section 12, with `kioskWalkTimers`) is not in
 the tasks below and stays for later.
 

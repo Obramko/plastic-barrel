@@ -193,7 +193,7 @@ export function useNavItems(me: Me): {
   if (can(me, 'users.manage') || can(me, 'roles.manage')) {
     setup.push({ to: '/access', label: t`Access`, icon: UserFollow });
   }
-  if (can(me, 'settings.manage')) {
+  if (can(me, 'settings.manage') || can(me, 'kiosks.manage')) {
     setup.push({ to: '/settings', label: t`Farm settings`, icon: Settings });
   }
   return {

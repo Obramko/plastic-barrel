@@ -11,6 +11,10 @@ msgstr ""
 msgid "— set by {by}"
 msgstr "— встановлено користувачем {by}"
 
+#: src/features/kiosk/PairView.tsx
+msgid "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
+msgstr "«{screen}» тепер працює як «{kiosk}». Відключити його можна на сторінці {kiosksLink}."
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "“Enter later” clears the plate now. The details wait on the <0>Needs details</0> page for the numbers."
 msgstr "«Вказати пізніше» знімає плиту зараз. Числа чекають на сторінці «<0>Потребує уточнення</0>»."
@@ -1375,6 +1379,10 @@ msgstr "≈ {left} г залишилось"
 msgid "≈ {left} g left, needs {grams} g"
 msgstr "≈ {left} г, потрібно {grams} г"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "0 minutes means never. Keeping the screen on works only over HTTPS."
+msgstr "0 хвилин означає «ніколи». Тримати екран увімкненим можна лише через HTTPS."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "0: no pre-heat inside the block."
 msgstr "0: без нагріву всередині блокування."
@@ -1597,6 +1605,10 @@ msgstr "Локацію"
 msgid "A location is a site with its own clock, places, printers and people on shift."
 msgstr "Локація — це майданчик з власним часом, місцями, принтерами й людьми на зміні."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "A location shows every printer in it, a place every printer on it. Notifications are not narrowed."
+msgstr "Локація показує всі принтери в ній, місце — усі принтери на ньому. Сповіщення не звужуються."
+
 #: src/app/api.ts
 msgid "A location, place or printer you chose no longer exists. Choose again."
 msgstr "Вибраної локації, місця чи принтера вже немає. Виберіть ще раз."
@@ -1718,6 +1730,10 @@ msgstr "Новий принтер долучається до верхньої �
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
 msgstr "Нова роль потребує назви й машинного імені з малих латинських літер, цифр і підкреслень."
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "A new screen for “{name}”"
+msgstr "Новий екран для кіоска «{name}»"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A new spool weighs, g"
@@ -1981,6 +1997,10 @@ msgstr "Повтор друку не почався: {why}"
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "Відновлена роль повертається з типовими дозволами й без жодного власника."
 
+#: src/features/kiosk/PairView.tsx
+msgid "A screen asks to sign in. Choose the kiosk it works as."
+msgstr "Екран просить входу. Виберіть, яким кіоском він працюватиме."
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -2166,6 +2186,11 @@ msgstr "Додати колір"
 msgid "Add a filament"
 msgstr "Додати філамент"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Add a kiosk"
+msgstr "Додати кіоск"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Add a Klipper printer in <0>Edit farm</0>."
 msgstr "Додайте принтер Klipper у розділі <0>Редагувати ферму</0>."
@@ -2319,6 +2344,10 @@ msgstr "Додати роль"
 msgid "Add Spoolman"
 msgstr "Додати Spoolman"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Add the kiosk"
+msgstr "Додати кіоск"
+
 #: src/features/production/ProductDetail.tsx
 msgid "Add the parts one kit is made of: one the farm already has, or a new one."
 msgstr "Додайте деталі, з яких складається один комплект: ті, що вже є на фермі, або нові."
@@ -2434,6 +2463,10 @@ msgstr "Усе в один виріб"
 #: src/features/farm/display.ts
 msgid "All open"
 msgstr "Усі розгорнуті"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "All places"
+msgstr "Усі місця"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "All printers"
@@ -2563,6 +2596,7 @@ msgstr "Замовлення, пріоритет {priority}, не встигає
 msgid "An unknown slicer"
 msgstr "Невідомий слайсер"
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Animations"
 msgstr "Анімації"
@@ -2831,6 +2865,14 @@ msgstr "Назад на склад"
 msgid "Back to the farm"
 msgstr "Назад до ферми"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Back to the overview"
+msgstr "Повертатися на огляд"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Back to the overview, min"
+msgstr "Повертатися на огляд, хв"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Back to the printer models"
 msgstr "Назад до моделей принтерів"
@@ -2960,6 +3002,10 @@ msgstr "Обабіч камери"
 msgid "Better"
 msgstr "Краща"
 
+#: src/features/kiosk/texts.ts
+msgid "Big buttons: clear plates, mark checks, change modes"
+msgstr "Великі кнопки: зняти друк, перевірити, змінити режим"
+
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Bind to a plate"
@@ -3059,6 +3105,10 @@ msgstr "до {day}"
 msgid "by name"
 msgstr "за назвою"
 
+#: src/features/kiosk/PairView.tsx
+msgid "By the rack"
+msgstr "Біля стелажа"
+
 #: src/features/production/bits.tsx
 msgid "Calm"
 msgstr "Спокійна"
@@ -3105,6 +3155,8 @@ msgstr "Можна йти"
 #: src/features/files/FilesNeedingAttention.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/LightsBlock.tsx
@@ -3486,6 +3538,10 @@ msgstr "Вибір плити"
 msgid "Chosen"
 msgstr "Обрано"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Chosen ones"
+msgstr "Вибрані"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Chosen saves"
 msgstr "Обрана заощаджує"
@@ -3677,6 +3733,10 @@ msgstr "Закрито: {reason}"
 msgid "closest to a visit"
 msgstr "найближче до обходу"
 
+#: src/features/kiosk/Keypad.tsx
+msgid "Code typed so far"
+msgstr "Набраний код"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "coextruded"
 msgstr "співекструзія"
@@ -3826,6 +3886,27 @@ msgstr "підтверджено о {time}, {who}"
 msgid "Confirmed at the printer at {time}, so the plate stays."
 msgstr "Плиту підтверджено на принтері о {time}, тому вона лишається."
 
+#: src/features/kiosk/PairView.tsx
+msgid "Connect"
+msgstr "Підключити"
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+msgid "Connect a screen"
+msgstr "Підключити екран"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Connect this screen"
+msgstr "Підключити цей екран"
+
+#: src/features/kiosk/KioskShell.tsx
+msgid "Connected as “{kiosk}” · {screen}"
+msgstr "Підключено як «{kiosk}» · {screen}"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "connected by {by}, {when}"
+msgstr "підключив {by}, {when}"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
 msgstr "під’єднується"
@@ -3969,6 +4050,10 @@ msgstr "Не вдалося відкинути файл."
 msgid "Could not do that."
 msgstr "Не вдалося це зробити."
 
+#: src/features/kiosk/CodeDialog.tsx
+msgid "Could not get a code. Try again in a moment."
+msgstr "Не вдалося отримати код. Спробуйте ще раз за хвилину."
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Could not import from {printerName}."
 msgstr "Не вдалося імпортувати з {printerName}."
@@ -4028,6 +4113,11 @@ msgstr "Не вдалося завантажити історію."
 #: src/features/printer/HostPanel.tsx
 msgid "Could not load the host details."
 msgstr "Не вдалося завантажити відомості про хост."
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+msgid "Could not load the kiosks."
+msgstr "Не вдалося завантажити кіоски."
 
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
@@ -4122,6 +4212,7 @@ msgstr "Не вдалося завантажити черги."
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/kiosk/KioskDialog.tsx
 msgid "Could not load the roles."
 msgstr "Не вдалося завантажити ролі."
 
@@ -4201,6 +4292,10 @@ msgstr "Не вдалося зв’язатися з базою принтері
 msgid "Could not reach the server."
 msgstr "Не вдалося зв’язатися із сервером."
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Could not reach the server. The screen asks again in a moment."
+msgstr "Не вдалося зв’язатися із сервером. Екран спробує ще раз за мить."
+
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
@@ -4212,6 +4307,10 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/farm/farmChanges.ts
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/kiosk/ConnectScreen.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/LightsBlock.tsx
@@ -4470,6 +4569,10 @@ msgstr "Дні перерви {number}"
 msgid "Days of stretch {number}"
 msgstr "Дні проміжку {number}"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Days without contact before the screen has to be connected again."
+msgstr "Скільки днів без зв’язку, перш ніж екран доведеться підключати знову."
+
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
 msgid "Deadline"
@@ -4503,6 +4606,11 @@ msgstr "Типово"
 #: src/features/production/PartDetail.tsx
 msgid "Delete"
 msgstr "Видалити"
+
+#: src/features/kiosk/Keypad.tsx
+msgctxt "keypad"
+msgid "Delete"
+msgstr "Стерти"
 
 #. placeholder {0}: profile.name
 #: src/features/production/FilamentsView.tsx
@@ -4612,6 +4720,15 @@ msgstr "Видалити файл версії {number}"
 msgid "Delete the file of version {number}?"
 msgstr "Видалити файл версії {number}?"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Delete the kiosk"
+msgstr "Видалити кіоск"
+
+#. placeholder {0}: existing.name
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Delete the kiosk “{0}”?"
+msgstr "Видалити кіоск «{0}»?"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "Delete the queue {queueName}?"
 msgstr "Видалити чергу «{queueName}»?"
@@ -4672,9 +4789,21 @@ msgstr "Відкинути {name}?"
 msgid "Discard the file"
 msgstr "Відкинути файл"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Disconnect"
+msgstr "Відключити"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Disconnect “{name}”?"
+msgstr "Відключити «{name}»?"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
 msgstr "Диск"
+
+#: src/features/kiosk/texts.ts
+msgid "Display board"
+msgstr "Табло"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Distribute to printers…"
@@ -4710,6 +4839,7 @@ msgstr "Ще не знаю"
 
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
+#: src/features/kiosk/CodeDialog.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Done"
@@ -4801,6 +4931,7 @@ msgid "Earlier"
 msgstr "Раніше"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/models/LightsBlock.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -4816,6 +4947,7 @@ msgstr "Змінити {label}"
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/models/LightsBlock.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -5062,6 +5194,10 @@ msgstr "Кожен філамент має назву кольору."
 msgid "Every filament is accepted."
 msgstr "Підходить будь-який філамент."
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Every kiosk"
+msgstr "Усі кіоски"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Every open batch has its parts or running prints that will give them."
 msgstr "Кожна відкрита партія має свої деталі або друки, що їх дадуть."
@@ -5187,6 +5323,10 @@ msgstr "Ферма"
 msgid "Farm menu"
 msgstr "Меню ферми"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Farm screen"
+msgstr "Екран ферми"
+
 #: src/features/access/permissions.ts
 msgid "farm settings"
 msgstr "налаштування ферми"
@@ -5197,8 +5337,8 @@ msgid "Farm settings"
 msgstr "Налаштування ферми"
 
 #: src/features/settings/FarmSettingsView.tsx
-msgid "Farm settings need the settings.manage permission."
-msgstr "Для налаштувань ферми потрібен дозвіл settings.manage."
+msgid "Farm settings need the settings.manage or kiosks.manage permission."
+msgstr "Для налаштувань ферми потрібен дозвіл settings.manage або kiosks.manage."
 
 #: src/features/settings/LightFields.tsx
 msgid "Farm value"
@@ -5207,6 +5347,15 @@ msgstr "Значення ферми"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Farm-wide. Who may change them: people who manage settings."
 msgstr "Для всієї ферми. Змінювати можуть ті, хто керує налаштуваннями."
+
+#. placeholder {0}: farm[key]
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Farm: {0}"
+msgstr "Ферма: {0}"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Farm: {text}"
+msgstr "Ферма: {text}"
 
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/texts.ts
@@ -5549,6 +5698,10 @@ msgstr "Для"
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "Для «Знято, повторити» з принтера, бота й застосунку. Увімкнено: коли на котушці лишилося 40 г, плита на 55 г не повторюється, а сповіщення пояснює чому. Вимкнено: плита повторюється, а котушку ви заміните, коли вона закінчиться. Будь-яка інша причина й далі зупиняє повтор."
 
+#: src/app/SignIn.tsx
+msgid "For a shared screen at the farm"
+msgstr "Для спільного екрана на фермі"
+
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "Для всіх принтерів цієї моделі; принтер усе одно може задати власне."
@@ -5815,6 +5968,10 @@ msgstr "друкуватиметься"
 msgid "Gets the file at the start"
 msgstr "Отримає файл на старті"
 
+#: src/features/kiosk/CodeDialog.tsx
+msgid "Getting a code…"
+msgstr "Отримання коду…"
+
 #: src/features/farm/PrinterTables.tsx
 #: src/features/farm/PrinterTile.tsx
 msgid "Getting a file"
@@ -5863,6 +6020,10 @@ msgstr "Вкажіть адресу контролера."
 #: src/features/blocks/BlockDialog.tsx
 msgid "Give the date too, or clear the time."
 msgstr "Вкажіть і дату або очистьте час."
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Give the kiosk a name."
+msgstr "Дайте кіоску назву."
 
 #: src/features/settings/LightFields.tsx
 msgid "Give the light a name."
@@ -6561,6 +6722,10 @@ msgstr "свій інструмент"
 msgid "Its parts have not landed yet. Saving lands the good ones in their batches."
 msgstr "Його деталі ще не надійшли на склад. Збереження зарахує придатні до їхніх партій."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Its screens are signed out at once and show the connect screen."
+msgstr "Його екрани одразу вийдуть і покажуть екран підключення."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Its spool counts as an unknown filament until this is fixed."
 msgstr "Її котушка вважається невідомим філаментом, доки це не виправлять."
@@ -6585,15 +6750,43 @@ msgstr "Лишити відкритою"
 msgid "Keep the record of sent messages (days)"
 msgstr "Зберігати журнал надісланих повідомлень (днів)"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Keep the screen on"
+msgstr "Не вимикати екран"
+
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Kind"
 msgstr "Вид"
 
+#: src/features/kiosk/PairView.tsx
+msgid "Kiosk"
+msgstr "Кіоск"
+
+#. placeholder {0}: kiosk.name
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Kiosk “{0}”"
+msgstr "Кіоск «{0}»"
+
+#: src/app/SignIn.tsx
+msgid "Kiosk mode"
+msgstr "Режим кіоска"
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Kiosks"
+msgstr "Кіоски"
+
 #: src/features/access/permissions.ts
 msgid "kiosks and their screens"
 msgstr "кіоски та їхні екрани"
+
+#: src/features/access/UsersPanel.tsx
+msgid "Kiosks: {count}. They are managed in <0>Farm settings → Kiosks</0>."
+msgstr "Кіоски: {count}. Ними керують на сторінці <0>Налаштування ферми → Кіоски</0>."
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "kit"
@@ -6670,6 +6863,7 @@ msgid "Klipper stopped with an error."
 msgstr "Klipper зупинився з помилкою."
 
 #: src/app/LanguageSwitch.tsx
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/texts.ts
 msgid "Language"
 msgstr "Мова"
@@ -6755,6 +6949,11 @@ msgstr "Лишилось на котушці"
 #: src/features/settings/SwapTimeline.tsx
 msgid "Legend"
 msgstr "Легенда"
+
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Less"
+msgstr "Менше"
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -7089,6 +7288,12 @@ msgstr "Завантажуємо відомості про хост…"
 msgid "Loading the hours…"
 msgstr "Завантажуємо години…"
 
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Loading the kiosks…"
+msgstr "Завантаження кіосків…"
+
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
 msgid "Loading the lights…"
@@ -7203,6 +7408,10 @@ msgstr "Завантажуємо вироби…"
 msgid "Loading the profile…"
 msgstr "Завантаження профілю…"
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Loading the QR code…"
+msgstr "Завантаження QR-коду…"
+
 #: src/features/queues/QueueServing.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the queues…"
@@ -7210,6 +7419,7 @@ msgstr "Завантажуємо черги…"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/kiosk/KioskDialog.tsx
 msgid "Loading the roles…"
 msgstr "Завантаження ролей…"
 
@@ -7269,6 +7479,7 @@ msgstr "Завантаження…"
 msgid "Location"
 msgstr "Локація"
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Locations"
 msgstr "Локації"
@@ -7595,6 +7806,14 @@ msgstr "Мінімальна економія, щоб замінити заре�
 msgid "Minimum time between visits (minutes)"
 msgstr "Найменший проміжок між обходами (хвилини)"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Minutes without a touch before a touch screen goes back to the overview; 0 means never."
+msgstr "Скільки хвилин без дотиків, перш ніж сенсорний екран повернеться на огляд; 0 — ніколи."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Minutes without a touch before the screen saver; 0 means never."
+msgstr "Скільки хвилин без дотиків до заставки; 0 — ніколи."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "misses the {missed} visit by {by}"
 msgstr "розминеться з обходом {missed} на {by}"
@@ -7651,6 +7870,8 @@ msgid "Moonraker WLED strip"
 msgstr "Стрічка WLED через Moonraker"
 
 #: src/app/Shell.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 msgid "More"
 msgstr "Ще"
 
@@ -7770,6 +7991,7 @@ msgstr "назва"
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/farm/Places.tsx
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -7928,6 +8150,10 @@ msgstr "Ніколи"
 msgid "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
 msgstr "Не кликати людей частіше, ніж раз на цей проміжок. Піти раніше, щойно принтери готові, може будь-хто. 0 — без обмеження."
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "never seen"
+msgstr "ще не був на зв’язку"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Never used"
 msgstr "Ще не використовувався"
@@ -7951,6 +8177,10 @@ msgstr "Нові"
 #: src/features/printer/PrinterSettings.tsx
 msgid "New API key"
 msgstr "Новий ключ API"
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "New code"
+msgstr "Новий код"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "New colour"
@@ -8215,6 +8445,14 @@ msgstr "На цьому принтері не ввімкнено жодного 
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "No kiosks yet. A kiosk is a shared screen at the farm: a touch screen by the printers or a board on a wall."
+msgstr "Кіосків ще немає. Кіоск — це спільний екран на фермі: сенсорний біля принтерів або табло на стіні."
+
+#: src/features/kiosk/PairView.tsx
+msgid "No kiosks yet. Add one in {kiosksLink}, then scan the code again."
+msgstr "Кіосків ще немає. Додайте кіоск на сторінці {kiosksLink} і відскануйте код ще раз."
 
 #: src/features/models/LightsBlock.tsx
 msgid "No lights described here yet."
@@ -8515,6 +8753,10 @@ msgstr "причину не вказано"
 #: src/features/printing/Recount.tsx
 msgid "no rejects, {goodWords}"
 msgstr "браку немає, {goodWords}"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "No screen is connected."
+msgstr "Жоден екран не підключено."
 
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
@@ -8974,6 +9216,8 @@ msgstr "Від роботи, що лишилась у замовленні; по
 msgid "off"
 msgstr "вимкнено"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -9044,6 +9288,8 @@ msgstr "Старші версії"
 msgid "on"
 msgstr "увімкнено"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -9071,6 +9317,10 @@ msgstr "На перерві до <0/>: <1>{names}</1>"
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
 msgstr "На комп’ютері"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "On a kiosk only these permissions work: see printers, work with printers, read notifications. A display board can only see."
+msgstr "На кіоску діють лише ці дозволи: бачити принтери, працювати з принтерами, читати сповіщення. Табло може лише дивитися."
 
 #: src/features/settings/Personalisation.tsx
 msgid "On a phone"
@@ -9254,6 +9504,10 @@ msgstr "Окремі дні, що відрізняються від вашого
 msgid "online"
 msgstr "на зв’язку"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "online now"
+msgstr "на зв’язку зараз"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Only {freeSpace} free"
 msgstr "Вільно лише {freeSpace}"
@@ -9293,6 +9547,10 @@ msgstr "Поки що є лише одна версія. Нова з’явит�
 #: src/features/production/AddKitsDialog.tsx
 msgid "Only orders that accept any colour will take them."
 msgstr "Їх братимуть лише замовлення, яким підходить будь-який колір."
+
+#: src/features/kiosk/PairView.tsx
+msgid "Only people allowed to manage kiosks can connect a screen."
+msgstr "Підключати екрани можуть лише ті, кому дозволено керувати кіосками."
 
 #: src/features/production/OrderForm.tsx
 msgid "Only people who manage orders can create or change them."
@@ -9353,6 +9611,10 @@ msgstr "Відкрити трансляцію"
 msgid "Open the block"
 msgstr "Відкрити блокування"
 
+#: src/features/kiosk/PairView.tsx
+msgid "Open the kiosks"
+msgstr "Відкрити кіоски"
+
 #: src/features/files/UploadButton.tsx
 msgid "Open the plate"
 msgstr "Відкрити плиту"
@@ -9385,9 +9647,18 @@ msgstr "Необовʼязково. Порожнє — береться {farmFul
 msgid "Optional. Empty uses the farm’s full spool weight."
 msgstr "Необовʼязково. Порожнє — береться вага повної котушки ферми."
 
+#: src/app/SignIn.tsx
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "or"
+msgstr "або"
+
 #: src/features/production/PlatesView.tsx
 msgid "Or drop gcode files anywhere on this page"
 msgstr "Або перетягніть gcode-файли будь-куди на цю сторінку"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Or type the code from the farm settings"
+msgstr "Або наберіть код із налаштувань ферми"
 
 #: src/ui/ColourChooser.tsx
 msgid "orange"
@@ -9503,6 +9774,10 @@ msgstr "Обходити блокування й ліміт живлення п�
 msgid "Overview"
 msgstr "Огляд"
 
+#: src/features/kiosk/texts.ts
+msgid "Overview and places on one screen, nothing to press"
+msgstr "Огляд і місця на одному екрані, без кнопок"
+
 #: src/features/access/permissions.ts
 msgid "own access tokens"
 msgstr "власні токени доступу"
@@ -9517,6 +9792,7 @@ msgstr "Мати власні токени доступу"
 msgid "Own bed: {0}, {1}"
 msgstr "Свій стіл: {0}, {1}"
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
@@ -9847,6 +10123,8 @@ msgstr "Місце"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Places"
 msgstr "Місця"
@@ -10612,9 +10890,17 @@ msgstr "заборона зняття"
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
 msgstr "Переводить принтер у режим «Не працює», як однойменна кнопка. Повернути його до роботи можна в застосунку."
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "QR code"
+msgstr "QR-код"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "QR code of {url}"
 msgstr "QR-код посилання {url}"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "QR code to connect this screen"
+msgstr "QR-код для підключення цього екрана"
 
 #: src/features/production/OrderForm.tsx
 #: src/features/queues/QueuesView.tsx
@@ -10919,6 +11205,7 @@ msgstr "Буде видалено {name} та його історію. Цю ді
 msgid "Rename"
 msgstr "Перейменувати"
 
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartColoursEditor.tsx
 msgid "Rename {name}"
@@ -10935,6 +11222,10 @@ msgstr "Перейменувати замовника"
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Rename the plate"
 msgstr "Перейменувати плиту"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Rename the screen"
+msgstr "Перейменувати екран"
 
 #: src/features/settings/RepackPanel.tsx
 msgid "Repack"
@@ -11161,6 +11452,7 @@ msgid "Revoke token"
 msgstr "Відкликати токен"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/kiosk/KioskDialog.tsx
 msgid "Roles"
 msgstr "Ролі"
 
@@ -11211,6 +11503,8 @@ msgstr "Та сама плита в {same} з {total}"
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/ModelDialog.tsx
@@ -11351,6 +11645,10 @@ msgstr "Напишіть причину, щоб люди розуміли."
 msgid "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
 msgstr "Відскануйте QR-код телефоном або відкрийте посилання, потім натисніть «Почати» в Telegram. Або надішліть <0>{command}</0> боту <1>{handle}</1> до <2>{until}</2>."
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Scan with the phone of an administrator"
+msgstr "Відскануйте телефоном адміністратора"
+
 #: src/features/account/AccountView.tsx
 msgid "Schedule"
 msgstr "Розклад"
@@ -11399,6 +11697,23 @@ msgstr "Розклади"
 #: src/features/settings/SwapTimeline.tsx
 msgid "Scratching post base"
 msgstr "Основа для когтеточки"
+
+#: src/features/kiosk/PairView.tsx
+msgid "Screen connected"
+msgstr "Екран підключено"
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+msgid "Screen name"
+msgstr "Назва екрана"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Screen saver"
+msgstr "Заставка"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Screen saver, min"
+msgstr "Заставка, хв"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Search"
@@ -11462,6 +11777,18 @@ msgstr "перегляд сторінки «Черги»; входить у «К
 #: src/features/farm/NextVisit.tsx
 msgid "See why it paused"
 msgstr "З'ясувати, чому пауза"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "seen {days, plural, one {# day} other {# days}} ago"
+msgstr "був на зв’язку {days, plural, one {# день} few {# дні} many {# днів} other {# дня}} тому"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "seen {hours, plural, one {# hour} other {# hours}} ago"
+msgstr "був на зв’язку {hours, plural, one {# годину} few {# години} many {# годин} other {# години}} тому"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "seen {minutes, plural, one {# min} other {# min}} ago"
+msgstr "був на зв’язку {minutes, plural, one {# хв} few {# хв} many {# хв} other {# хв}} тому"
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Select all"
@@ -11589,6 +11916,10 @@ msgstr "Задайте тут джерело, яке живить лише це 
 msgid "Set up a slicer address"
 msgstr "Налаштувати адресу для слайсера"
 
+#: src/features/kiosk/PairView.tsx
+msgid "Settings → Kiosks"
+msgstr "Налаштування → Кіоски"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "Settings for all blocks"
 msgstr "Налаштування для всіх блокувань"
@@ -11679,6 +12010,8 @@ msgstr "Показувати на сторінці принтера"
 msgid "Show pellet printers"
 msgstr "Показати гранульні принтери"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Show printers as"
 msgstr "Показувати принтери як"
@@ -11707,6 +12040,10 @@ msgstr "Показувати тиждень як"
 msgid "Shown on every screen, such as \"visitors on site\"."
 msgstr "Видно на кожному екрані, наприклад «на фермі гості»."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Shows"
+msgstr "Показує"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Shows a dot on the tab icon when the farm needs you."
 msgstr "Показує крапку на іконці вкладки, коли ферма на вас чекає."
@@ -11718,6 +12055,10 @@ msgstr "зупинений"
 #: src/app/SignIn.tsx
 msgid "Sign in"
 msgstr "Увійти"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Sign in with a password"
+msgstr "Увійти з паролем"
 
 #: src/app/SignOutButton.tsx
 msgid "Sign out"
@@ -11750,6 +12091,15 @@ msgstr "з {start}, доки не знімуть"
 #: src/app/LiveIndicator.tsx
 msgid "since {time}"
 msgstr "з {time}"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Single printers"
+msgstr "Окремі принтери"
+
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Size"
+msgstr "Розмір"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Sizes and formats"
@@ -12262,6 +12612,14 @@ msgstr "Стан"
 msgid "Stay"
 msgstr "Залишитися"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Stay signed in"
+msgstr "Не виходити"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Stay signed in, days"
+msgstr "Не виходити, днів"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Staying until"
 msgstr "Лишаюсь до"
@@ -12755,6 +13113,10 @@ msgstr "обрана заощаджує"
 msgid "the clearing hold ended"
 msgstr "заборона зняття закінчилася"
 
+#: src/features/kiosk/CodeRing.tsx
+msgid "The code changes in {minutes, plural, one {# minute} other {# minutes}}"
+msgstr "Код зміниться за {minutes, plural, one {# хвилину} few {# хвилини} many {# хвилин} other {# хвилини}}"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "Термін дії коду минув. Отримайте новий."
@@ -12886,6 +13248,10 @@ msgstr "Значення ферми: {farmValue}"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The farm’s value: {value}"
 msgstr "Значення ферми: {value}"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The farm’s values. A kiosk can set its own."
+msgstr "Значення ферми. Кожен кіоск може мати власні."
 
 #: src/features/printing/PauseChange.tsx
 msgid "The filament must be in the nozzle: the print goes on at once."
@@ -13055,6 +13421,14 @@ msgstr "Ключ показано лише зараз. Якщо ви його з
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key was shown when the address was made. If no slicer has it any more, replace it."
 msgstr "Ключ показано, коли створили адресу. Якщо його вже немає в жодному слайсері, замініть його."
+
+#: src/features/kiosk/KioskShell.tsx
+msgid "The kiosk screens are not built yet. This screen stays signed in meanwhile."
+msgstr "Екранів кіоска ще немає. Цей екран тим часом лишається підключеним."
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "The kiosk was not deleted."
+msgstr "Кіоск не видалено."
 
 #: src/features/production/AddKitsDialog.tsx
 msgid "The kits were not added."
@@ -13798,6 +14172,22 @@ msgstr "Тоді планувальник вважає, що вистачить.
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "Планувальник вважає закінчення філаменту без людей на місці крайнім варіантом."
 
+#: src/features/kiosk/PairView.tsx
+msgid "The screen"
+msgstr "Екран"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The screen shows the connect screen within seconds. It can be connected again with a new code."
+msgstr "За кілька секунд екран покаже екран підключення. Підключити його знову можна новим кодом."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The screen was not disconnected."
+msgstr "Екран не відключено."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The screen was not renamed."
+msgstr "Екран не перейменовано."
+
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
 msgid "The server cannot reach this camera."
@@ -13899,6 +14289,10 @@ msgstr "Сервер не змінив порядок. Спробуйте ще �
 msgid "The server did not change the password."
 msgstr "Сервер не змінив пароль."
 
+#: src/features/kiosk/PairView.tsx
+msgid "The server did not connect the screen."
+msgstr "Сервер не підключив екран."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
 msgstr "Сервер не створив токен."
@@ -13975,10 +14369,15 @@ msgstr "Сервер не відновив роль."
 msgid "The server did not revoke the token."
 msgstr "Сервер не відкликав токен."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "The server did not save the kiosk."
+msgstr "Сервер не зберіг кіоск."
+
 #: src/features/access/roleActions.ts
 msgid "The server did not save the role."
 msgstr "Сервер не зберіг роль."
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/SettingsForm.tsx
 msgid "The server did not save the settings."
 msgstr "Сервер не зберіг налаштування."
@@ -14359,9 +14758,17 @@ msgstr "Цей браузер не знає часового поясу {unknown
 msgid "This cannot be undone."
 msgstr "Це не можна скасувати."
 
+#: src/features/kiosk/PairView.tsx
+msgid "This code has expired or was used. Show a new one on the screen, or type a code from {kiosksLink}."
+msgstr "Цей код уже минув або використаний. Покажіть новий на екрані або наберіть код зі сторінки {kiosksLink}."
+
 #: src/app/api.ts
 msgid "This code has expired or was used. Show a new one on the screen."
 msgstr "Цей код уже минув або використаний. Покажіть новий на екрані."
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "This code has expired. Get a new one."
+msgstr "Цей код минув. Візьміть новий."
 
 #: src/features/farm/NeedsYou.tsx
 msgid "This confirms that you have looked at {names}."
@@ -14851,6 +15258,10 @@ msgstr "Забагато невдалих спроб. Зачекайте кіл�
 msgid "top-ranked"
 msgstr "найвищий ранг"
 
+#: src/features/kiosk/texts.ts
+msgid "Touch screen"
+msgstr "Сенсорний екран"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Tracks"
 msgstr "Доріжки"
@@ -14905,6 +15316,10 @@ msgstr "Вмикає світло камер у принтерів обабіч 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
 msgstr "Введіть {name} для підтвердження"
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "Type this code on the kiosk. It works once, for 10 minutes."
+msgstr "Наберіть цей код на кіоску. Він спрацює один раз і діє 10 хвилин."
 
 #: src/features/printing/runText.ts
 msgid "Under way"
@@ -15706,6 +16121,10 @@ msgstr "WLED через HTTP"
 msgid "WLED strip"
 msgstr "Стрічка WLED"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Works only when the farm is opened over HTTPS."
+msgstr "Працює, лише коли ферму відкрито через HTTPS."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "would end"
 msgstr "закінчилася б"
@@ -15733,6 +16152,7 @@ msgid "write the density used-up spools give to Spoolman"
 msgstr "записувати в Spoolman густину, яку дають відпрацьовані котушки"
 
 #: src/app/api.ts
+#: src/features/kiosk/ConnectScreen.tsx
 msgid "Wrong code. Ask for a new one in Settings → Kiosks."
 msgstr "Код не підійшов. Новий можна взяти в Налаштуваннях → Кіоски."
 

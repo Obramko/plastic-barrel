@@ -9,7 +9,7 @@ import { ErrorBody, Labels, Role } from '../schemas.ts';
 
 const config = { permission: 'roles.manage' as const };
 /** The user form needs the list and the two permissions are equally strong, so either may read it. */
-const readConfig = { permission: ['roles.manage', 'users.manage'] as const };
+const readConfig = { permission: ['roles.manage', 'users.manage', 'kiosks.manage'] as const };
 const NameParams = Type.Object({ name: Type.String({ pattern: '^[a-z][a-z0-9_-]{0,39}$' }) });
 /**
  * Any name: the farm's permission registry decides which are known, and a role may keep a name a

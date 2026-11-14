@@ -11,6 +11,10 @@ msgstr ""
 msgid "— set by {by}"
 msgstr "— set by {by}"
 
+#: src/features/kiosk/PairView.tsx
+msgid "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
+msgstr "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "“Enter later” clears the plate now. The details wait on the <0>Needs details</0> page for the numbers."
 msgstr "“Enter later” clears the plate now. The details wait on the <0>Needs details</0> page for the numbers."
@@ -1375,6 +1379,10 @@ msgstr "≈ {left} g left"
 msgid "≈ {left} g left, needs {grams} g"
 msgstr "≈ {left} g left, needs {grams} g"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "0 minutes means never. Keeping the screen on works only over HTTPS."
+msgstr "0 minutes means never. Keeping the screen on works only over HTTPS."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "0: no pre-heat inside the block."
 msgstr "0: no pre-heat inside the block."
@@ -1597,6 +1605,10 @@ msgstr "A location"
 msgid "A location is a site with its own clock, places, printers and people on shift."
 msgstr "A location is a site with its own clock, places, printers and people on shift."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "A location shows every printer in it, a place every printer on it. Notifications are not narrowed."
+msgstr "A location shows every printer in it, a place every printer on it. Notifications are not narrowed."
+
 #: src/app/api.ts
 msgid "A location, place or printer you chose no longer exists. Choose again."
 msgstr "A location, place or printer you chose no longer exists. Choose again."
@@ -1718,6 +1730,10 @@ msgstr "A new printer joins the top queue. Untick it to keep the printer out of 
 #: src/app/api.ts
 msgid "A new role needs a label and a machine name of lower-case letters, digits and underscores."
 msgstr "A new role needs a label and a machine name of lower-case letters, digits and underscores."
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "A new screen for “{name}”"
+msgstr "A new screen for “{name}”"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A new spool weighs, g"
@@ -1981,6 +1997,10 @@ msgstr "A repeat did not start: {why}"
 msgid "A restored role starts with its default permissions and no holders."
 msgstr "A restored role starts with its default permissions and no holders."
 
+#: src/features/kiosk/PairView.tsx
+msgid "A screen asks to sign in. Choose the kiosk it works as."
+msgstr "A screen asks to sign in. Choose the kiosk it works as."
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -2166,6 +2186,11 @@ msgstr "Add a colour"
 msgid "Add a filament"
 msgstr "Add a filament"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Add a kiosk"
+msgstr "Add a kiosk"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Add a Klipper printer in <0>Edit farm</0>."
 msgstr "Add a Klipper printer in <0>Edit farm</0>."
@@ -2319,6 +2344,10 @@ msgstr "Add role"
 msgid "Add Spoolman"
 msgstr "Add Spoolman"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Add the kiosk"
+msgstr "Add the kiosk"
+
 #: src/features/production/ProductDetail.tsx
 msgid "Add the parts one kit is made of: one the farm already has, or a new one."
 msgstr "Add the parts one kit is made of: one the farm already has, or a new one."
@@ -2434,6 +2463,10 @@ msgstr "All in one product"
 #: src/features/farm/display.ts
 msgid "All open"
 msgstr "All open"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "All places"
+msgstr "All places"
 
 #: src/features/farm/FarmOverview.tsx
 msgid "All printers"
@@ -2563,6 +2596,7 @@ msgstr "An order, priority {priority}, deadline at risk"
 msgid "An unknown slicer"
 msgstr "An unknown slicer"
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Animations"
 msgstr "Animations"
@@ -2831,6 +2865,14 @@ msgstr "Back to stock"
 msgid "Back to the farm"
 msgstr "Back to the farm"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Back to the overview"
+msgstr "Back to the overview"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Back to the overview, min"
+msgstr "Back to the overview, min"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Back to the printer models"
 msgstr "Back to the printer models"
@@ -2960,6 +3002,10 @@ msgstr "Beside the camera"
 msgid "Better"
 msgstr "Better"
 
+#: src/features/kiosk/texts.ts
+msgid "Big buttons: clear plates, mark checks, change modes"
+msgstr "Big buttons: clear plates, mark checks, change modes"
+
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Bind to a plate"
@@ -3059,6 +3105,10 @@ msgstr "by {day}"
 msgid "by name"
 msgstr "by name"
 
+#: src/features/kiosk/PairView.tsx
+msgid "By the rack"
+msgstr "By the rack"
+
 #: src/features/production/bits.tsx
 msgid "Calm"
 msgstr "Calm"
@@ -3105,6 +3155,8 @@ msgstr "Can go"
 #: src/features/files/FilesNeedingAttention.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/LightsBlock.tsx
@@ -3486,6 +3538,10 @@ msgstr "Choosing the plate"
 msgid "Chosen"
 msgstr "Chosen"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Chosen ones"
+msgstr "Chosen ones"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Chosen saves"
 msgstr "Chosen saves"
@@ -3677,6 +3733,10 @@ msgstr "Closed: {reason}"
 msgid "closest to a visit"
 msgstr "closest to a visit"
 
+#: src/features/kiosk/Keypad.tsx
+msgid "Code typed so far"
+msgstr "Code typed so far"
+
 #: src/features/spools/SpoolPicker.tsx
 msgid "coextruded"
 msgstr "coextruded"
@@ -3826,6 +3886,27 @@ msgstr "confirmed at {time}, {who}"
 msgid "Confirmed at the printer at {time}, so the plate stays."
 msgstr "Confirmed at the printer at {time}, so the plate stays."
 
+#: src/features/kiosk/PairView.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+msgid "Connect a screen"
+msgstr "Connect a screen"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Connect this screen"
+msgstr "Connect this screen"
+
+#: src/features/kiosk/KioskShell.tsx
+msgid "Connected as “{kiosk}” · {screen}"
+msgstr "Connected as “{kiosk}” · {screen}"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "connected by {by}, {when}"
+msgstr "connected by {by}, {when}"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "connecting"
 msgstr "connecting"
@@ -3969,6 +4050,10 @@ msgstr "Could not discard the file."
 msgid "Could not do that."
 msgstr "Could not do that."
 
+#: src/features/kiosk/CodeDialog.tsx
+msgid "Could not get a code. Try again in a moment."
+msgstr "Could not get a code. Try again in a moment."
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Could not import from {printerName}."
 msgstr "Could not import from {printerName}."
@@ -4028,6 +4113,11 @@ msgstr "Could not load the history."
 #: src/features/printer/HostPanel.tsx
 msgid "Could not load the host details."
 msgstr "Could not load the host details."
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+msgid "Could not load the kiosks."
+msgstr "Could not load the kiosks."
 
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
@@ -4122,6 +4212,7 @@ msgstr "Could not load the queues."
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/kiosk/KioskDialog.tsx
 msgid "Could not load the roles."
 msgstr "Could not load the roles."
 
@@ -4201,6 +4292,10 @@ msgstr "Could not reach the printer database. Try again in a moment."
 msgid "Could not reach the server."
 msgstr "Could not reach the server."
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Could not reach the server. The screen asks again in a moment."
+msgstr "Could not reach the server. The screen asks again in a moment."
+
 #: src/app/SignIn.tsx
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
@@ -4212,6 +4307,10 @@ msgstr "Could not reach the server."
 #: src/features/farm/farmChanges.ts
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/kiosk/ConnectScreen.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/LightsBlock.tsx
@@ -4470,6 +4569,10 @@ msgstr "Days of break {number}"
 msgid "Days of stretch {number}"
 msgstr "Days of stretch {number}"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Days without contact before the screen has to be connected again."
+msgstr "Days without contact before the screen has to be connected again."
+
 #: src/features/production/OrderForm.tsx
 #: src/features/production/OrdersView.tsx
 msgid "Deadline"
@@ -4501,6 +4604,11 @@ msgstr "Default"
 #: src/features/locations/LocationDialog.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/PartDetail.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/features/kiosk/Keypad.tsx
+msgctxt "keypad"
 msgid "Delete"
 msgstr "Delete"
 
@@ -4612,6 +4720,15 @@ msgstr "Delete the file of version {number}"
 msgid "Delete the file of version {number}?"
 msgstr "Delete the file of version {number}?"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Delete the kiosk"
+msgstr "Delete the kiosk"
+
+#. placeholder {0}: existing.name
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Delete the kiosk “{0}”?"
+msgstr "Delete the kiosk “{0}”?"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "Delete the queue {queueName}?"
 msgstr "Delete the queue {queueName}?"
@@ -4672,9 +4789,21 @@ msgstr "Discard {name}?"
 msgid "Discard the file"
 msgstr "Discard the file"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Disconnect “{name}”?"
+msgstr "Disconnect “{name}”?"
+
 #: src/features/printer/HostPanel.tsx
 msgid "Disk"
 msgstr "Disk"
+
+#: src/features/kiosk/texts.ts
+msgid "Display board"
+msgstr "Display board"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Distribute to printers…"
@@ -4710,6 +4839,7 @@ msgstr "Don’t know yet"
 
 #: src/features/account/TokensPanel.tsx
 #: src/features/files/SlicerEndpoint.tsx
+#: src/features/kiosk/CodeDialog.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Done"
@@ -4801,6 +4931,7 @@ msgid "Earlier"
 msgstr "Earlier"
 
 #: src/features/farm/FarmEdit.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/models/LightsBlock.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -4816,6 +4947,7 @@ msgstr "Edit {label}"
 #: src/features/access/UsersPanel.tsx
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/models/LightsBlock.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -5062,6 +5194,10 @@ msgstr "Every filament has a colour name."
 msgid "Every filament is accepted."
 msgstr "Every filament is accepted."
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Every kiosk"
+msgstr "Every kiosk"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Every open batch has its parts or running prints that will give them."
 msgstr "Every open batch has its parts or running prints that will give them."
@@ -5187,6 +5323,10 @@ msgstr "Farm"
 msgid "Farm menu"
 msgstr "Farm menu"
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Farm screen"
+msgstr "Farm screen"
+
 #: src/features/access/permissions.ts
 msgid "farm settings"
 msgstr "farm settings"
@@ -5197,8 +5337,8 @@ msgid "Farm settings"
 msgstr "Farm settings"
 
 #: src/features/settings/FarmSettingsView.tsx
-msgid "Farm settings need the settings.manage permission."
-msgstr "Farm settings need the settings.manage permission."
+msgid "Farm settings need the settings.manage or kiosks.manage permission."
+msgstr "Farm settings need the settings.manage or kiosks.manage permission."
 
 #: src/features/settings/LightFields.tsx
 msgid "Farm value"
@@ -5207,6 +5347,15 @@ msgstr "Farm value"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Farm-wide. Who may change them: people who manage settings."
 msgstr "Farm-wide. Who may change them: people who manage settings."
+
+#. placeholder {0}: farm[key]
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Farm: {0}"
+msgstr "Farm: {0}"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Farm: {text}"
+msgstr "Farm: {text}"
 
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/texts.ts
@@ -5549,6 +5698,10 @@ msgstr "For"
 msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 msgstr "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
 
+#: src/app/SignIn.tsx
+msgid "For a shared screen at the farm"
+msgstr "For a shared screen at the farm"
+
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "For every printer of this model; a printer can still set its own."
@@ -5815,6 +5968,10 @@ msgstr "gets printed"
 msgid "Gets the file at the start"
 msgstr "Gets the file at the start"
 
+#: src/features/kiosk/CodeDialog.tsx
+msgid "Getting a code…"
+msgstr "Getting a code…"
+
 #: src/features/farm/PrinterTables.tsx
 #: src/features/farm/PrinterTile.tsx
 msgid "Getting a file"
@@ -5863,6 +6020,10 @@ msgstr "Give the address of the controller."
 #: src/features/blocks/BlockDialog.tsx
 msgid "Give the date too, or clear the time."
 msgstr "Give the date too, or clear the time."
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Give the kiosk a name."
+msgstr "Give the kiosk a name."
 
 #: src/features/settings/LightFields.tsx
 msgid "Give the light a name."
@@ -6561,6 +6722,10 @@ msgstr "its own tool"
 msgid "Its parts have not landed yet. Saving lands the good ones in their batches."
 msgstr "Its parts have not landed yet. Saving lands the good ones in their batches."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Its screens are signed out at once and show the connect screen."
+msgstr "Its screens are signed out at once and show the connect screen."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Its spool counts as an unknown filament until this is fixed."
 msgstr "Its spool counts as an unknown filament until this is fixed."
@@ -6585,15 +6750,43 @@ msgstr "Keep it open"
 msgid "Keep the record of sent messages (days)"
 msgstr "Keep the record of sent messages (days)"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Keep the screen on"
+msgstr "Keep the screen on"
+
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/settings/LightFields.tsx
 msgid "Kind"
 msgstr "Kind"
 
+#: src/features/kiosk/PairView.tsx
+msgid "Kiosk"
+msgstr "Kiosk"
+
+#. placeholder {0}: kiosk.name
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Kiosk “{0}”"
+msgstr "Kiosk “{0}”"
+
+#: src/app/SignIn.tsx
+msgid "Kiosk mode"
+msgstr "Kiosk mode"
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Kiosks"
+msgstr "Kiosks"
+
 #: src/features/access/permissions.ts
 msgid "kiosks and their screens"
 msgstr "kiosks and their screens"
+
+#: src/features/access/UsersPanel.tsx
+msgid "Kiosks: {count}. They are managed in <0>Farm settings → Kiosks</0>."
+msgstr "Kiosks: {count}. They are managed in <0>Farm settings → Kiosks</0>."
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "kit"
@@ -6670,6 +6863,7 @@ msgid "Klipper stopped with an error."
 msgstr "Klipper stopped with an error."
 
 #: src/app/LanguageSwitch.tsx
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/texts.ts
 msgid "Language"
 msgstr "Language"
@@ -6755,6 +6949,11 @@ msgstr "Left on the spool"
 #: src/features/settings/SwapTimeline.tsx
 msgid "Legend"
 msgstr "Legend"
+
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Less"
+msgstr "Less"
 
 #: src/app/ConnectionBanner.tsx
 msgid "less than a minute ago"
@@ -7089,6 +7288,12 @@ msgstr "Loading the host details…"
 msgid "Loading the hours…"
 msgstr "Loading the hours…"
 
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Loading the kiosks…"
+msgstr "Loading the kiosks…"
+
 #: src/features/models/LightsBlock.tsx
 #: src/features/settings/LightsTab.tsx
 msgid "Loading the lights…"
@@ -7203,6 +7408,10 @@ msgstr "Loading the products…"
 msgid "Loading the profile…"
 msgstr "Loading the profile…"
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Loading the QR code…"
+msgstr "Loading the QR code…"
+
 #: src/features/queues/QueueServing.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Loading the queues…"
@@ -7210,6 +7419,7 @@ msgstr "Loading the queues…"
 
 #: src/features/access/RolesPanel.tsx
 #: src/features/access/UsersPanel.tsx
+#: src/features/kiosk/KioskDialog.tsx
 msgid "Loading the roles…"
 msgstr "Loading the roles…"
 
@@ -7269,6 +7479,7 @@ msgstr "Loading…"
 msgid "Location"
 msgstr "Location"
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Locations"
 msgstr "Locations"
@@ -7595,6 +7806,14 @@ msgstr "Minimum saving to replace a reserved plate, min"
 msgid "Minimum time between visits (minutes)"
 msgstr "Minimum time between visits (minutes)"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Minutes without a touch before a touch screen goes back to the overview; 0 means never."
+msgstr "Minutes without a touch before a touch screen goes back to the overview; 0 means never."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Minutes without a touch before the screen saver; 0 means never."
+msgstr "Minutes without a touch before the screen saver; 0 means never."
+
 #: src/features/printing/PlatePicker.tsx
 msgid "misses the {missed} visit by {by}"
 msgstr "misses the {missed} visit by {by}"
@@ -7651,6 +7870,8 @@ msgid "Moonraker WLED strip"
 msgstr "Moonraker WLED strip"
 
 #: src/app/Shell.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 msgid "More"
 msgstr "More"
 
@@ -7770,6 +7991,7 @@ msgstr "name"
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/farm/Places.tsx
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
@@ -7928,6 +8150,10 @@ msgstr "Never"
 msgid "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
 msgstr "Never call people more often than this. Anyone can still go earlier, once the printers are ready. 0 means no limit."
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "never seen"
+msgstr "never seen"
+
 #: src/features/account/TokensPanel.tsx
 msgid "Never used"
 msgstr "Never used"
@@ -7951,6 +8177,10 @@ msgstr "New"
 #: src/features/printer/PrinterSettings.tsx
 msgid "New API key"
 msgstr "New API key"
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "New code"
+msgstr "New code"
 
 #: src/features/production/PartColoursEditor.tsx
 msgid "New colour"
@@ -8215,6 +8445,14 @@ msgstr "No heater of this printer is on."
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "No heaters reported yet."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "No kiosks yet. A kiosk is a shared screen at the farm: a touch screen by the printers or a board on a wall."
+msgstr "No kiosks yet. A kiosk is a shared screen at the farm: a touch screen by the printers or a board on a wall."
+
+#: src/features/kiosk/PairView.tsx
+msgid "No kiosks yet. Add one in {kiosksLink}, then scan the code again."
+msgstr "No kiosks yet. Add one in {kiosksLink}, then scan the code again."
 
 #: src/features/models/LightsBlock.tsx
 msgid "No lights described here yet."
@@ -8515,6 +8753,10 @@ msgstr "no reason given"
 #: src/features/printing/Recount.tsx
 msgid "no rejects, {goodWords}"
 msgstr "no rejects, {goodWords}"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "No screen is connected."
+msgstr "No screen is connected."
 
 #: src/features/settings/LightsTab.tsx
 msgid "No shared lights yet."
@@ -8974,6 +9216,8 @@ msgstr "Of the work still left on the order; it absorbs a printer failing on the
 msgid "off"
 msgstr "off"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -9044,6 +9288,8 @@ msgstr "Older versions"
 msgid "on"
 msgstr "on"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/printer/LightControl.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -9071,6 +9317,10 @@ msgstr "On a break until <0/>: <1>{names}</1>"
 #: src/features/settings/Personalisation.tsx
 msgid "On a computer"
 msgstr "On a computer"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "On a kiosk only these permissions work: see printers, work with printers, read notifications. A display board can only see."
+msgstr "On a kiosk only these permissions work: see printers, work with printers, read notifications. A display board can only see."
 
 #: src/features/settings/Personalisation.tsx
 msgid "On a phone"
@@ -9254,6 +9504,10 @@ msgstr "One-off days that differ from your week: a day off, or extra hours."
 msgid "online"
 msgstr "online"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "online now"
+msgstr "online now"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Only {freeSpace} free"
 msgstr "Only {freeSpace} free"
@@ -9293,6 +9547,10 @@ msgstr "Only one version so far. A new one appears when the file changes."
 #: src/features/production/AddKitsDialog.tsx
 msgid "Only orders that accept any colour will take them."
 msgstr "Only orders that accept any colour will take them."
+
+#: src/features/kiosk/PairView.tsx
+msgid "Only people allowed to manage kiosks can connect a screen."
+msgstr "Only people allowed to manage kiosks can connect a screen."
 
 #: src/features/production/OrderForm.tsx
 msgid "Only people who manage orders can create or change them."
@@ -9353,6 +9611,10 @@ msgstr "Open stream"
 msgid "Open the block"
 msgstr "Open the block"
 
+#: src/features/kiosk/PairView.tsx
+msgid "Open the kiosks"
+msgstr "Open the kiosks"
+
 #: src/features/files/UploadButton.tsx
 msgid "Open the plate"
 msgstr "Open the plate"
@@ -9385,9 +9647,18 @@ msgstr "Optional. Empty uses the farm’s {farmFull} g."
 msgid "Optional. Empty uses the farm’s full spool weight."
 msgstr "Optional. Empty uses the farm’s full spool weight."
 
+#: src/app/SignIn.tsx
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "or"
+msgstr "or"
+
 #: src/features/production/PlatesView.tsx
 msgid "Or drop gcode files anywhere on this page"
 msgstr "Or drop gcode files anywhere on this page"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Or type the code from the farm settings"
+msgstr "Or type the code from the farm settings"
 
 #: src/ui/ColourChooser.tsx
 msgid "orange"
@@ -9503,6 +9774,10 @@ msgstr "Override blocks and power at a start"
 msgid "Overview"
 msgstr "Overview"
 
+#: src/features/kiosk/texts.ts
+msgid "Overview and places on one screen, nothing to press"
+msgstr "Overview and places on one screen, nothing to press"
+
 #: src/features/access/permissions.ts
 msgid "own access tokens"
 msgstr "own access tokens"
@@ -9517,6 +9792,7 @@ msgstr "Own access tokens"
 msgid "Own bed: {0}, {1}"
 msgstr "Own bed: {0}, {1}"
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
@@ -9847,6 +10123,8 @@ msgstr "Place"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/Places.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Places"
 msgstr "Places"
@@ -10612,9 +10890,17 @@ msgstr "put clearing on hold"
 msgid "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
 msgstr "Puts the printer out of service, as the \"Out of service\" button does. Bring it back in the app."
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "QR code"
+msgstr "QR code"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "QR code of {url}"
 msgstr "QR code of {url}"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "QR code to connect this screen"
+msgstr "QR code to connect this screen"
 
 #: src/features/production/OrderForm.tsx
 #: src/features/queues/QueuesView.tsx
@@ -10919,6 +11205,7 @@ msgstr "Removes {name} and its history. This cannot be undone."
 msgid "Rename"
 msgstr "Rename"
 
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartColoursEditor.tsx
 msgid "Rename {name}"
@@ -10935,6 +11222,10 @@ msgstr "Rename the customer"
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Rename the plate"
 msgstr "Rename the plate"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Rename the screen"
+msgstr "Rename the screen"
 
 #: src/features/settings/RepackPanel.tsx
 msgid "Repack"
@@ -11161,6 +11452,7 @@ msgid "Revoke token"
 msgstr "Revoke token"
 
 #: src/features/access/UsersPanel.tsx
+#: src/features/kiosk/KioskDialog.tsx
 msgid "Roles"
 msgstr "Roles"
 
@@ -11211,6 +11503,8 @@ msgstr "Same plate in {same} of {total}"
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
 #: src/features/models/ModelDialog.tsx
@@ -11351,6 +11645,10 @@ msgstr "Say why, so people understand."
 msgid "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
 msgstr "Scan the QR code with your phone or open the link, then press Start in Telegram. Or send <0>{command}</0> to <1>{handle}</1> by <2>{until}</2>."
 
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Scan with the phone of an administrator"
+msgstr "Scan with the phone of an administrator"
+
 #: src/features/account/AccountView.tsx
 msgid "Schedule"
 msgstr "Schedule"
@@ -11399,6 +11697,23 @@ msgstr "Schedules"
 #: src/features/settings/SwapTimeline.tsx
 msgid "Scratching post base"
 msgstr "Scratching post base"
+
+#: src/features/kiosk/PairView.tsx
+msgid "Screen connected"
+msgstr "Screen connected"
+
+#: src/features/kiosk/KiosksTab.tsx
+#: src/features/kiosk/PairView.tsx
+msgid "Screen name"
+msgstr "Screen name"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Screen saver"
+msgstr "Screen saver"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Screen saver, min"
+msgstr "Screen saver, min"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Search"
@@ -11462,6 +11777,18 @@ msgstr "see the Queues page; Manage queues includes it"
 #: src/features/farm/NextVisit.tsx
 msgid "See why it paused"
 msgstr "See why it paused"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "seen {days, plural, one {# day} other {# days}} ago"
+msgstr "seen {days, plural, one {# day} other {# days}} ago"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "seen {hours, plural, one {# hour} other {# hours}} ago"
+msgstr "seen {hours, plural, one {# hour} other {# hours}} ago"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "seen {minutes, plural, one {# min} other {# min}} ago"
+msgstr "seen {minutes, plural, one {# min} other {# min}} ago"
 
 #: src/features/printing/PrinterChooser.tsx
 msgid "Select all"
@@ -11589,6 +11916,10 @@ msgstr "Set one here for a source that feeds only this place."
 msgid "Set up a slicer address"
 msgstr "Set up a slicer address"
 
+#: src/features/kiosk/PairView.tsx
+msgid "Settings → Kiosks"
+msgstr "Settings → Kiosks"
+
 #: src/features/blocks/BlocksPage.tsx
 msgid "Settings for all blocks"
 msgstr "Settings for all blocks"
@@ -11679,6 +12010,8 @@ msgstr "Show on the printer page"
 msgid "Show pellet printers"
 msgstr "Show pellet printers"
 
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
 #: src/features/settings/Personalisation.tsx
 msgid "Show printers as"
 msgstr "Show printers as"
@@ -11707,6 +12040,10 @@ msgstr "Show the week as"
 msgid "Shown on every screen, such as \"visitors on site\"."
 msgstr "Shown on every screen, such as \"visitors on site\"."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Shows"
+msgstr "Shows"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Shows a dot on the tab icon when the farm needs you."
 msgstr "Shows a dot on the tab icon when the farm needs you."
@@ -11718,6 +12055,10 @@ msgstr "shut down"
 #: src/app/SignIn.tsx
 msgid "Sign in"
 msgstr "Sign in"
+
+#: src/features/kiosk/ConnectScreen.tsx
+msgid "Sign in with a password"
+msgstr "Sign in with a password"
 
 #: src/app/SignOutButton.tsx
 msgid "Sign out"
@@ -11750,6 +12091,15 @@ msgstr "since {start} until lifted"
 #: src/app/LiveIndicator.tsx
 msgid "since {time}"
 msgstr "since {time}"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Single printers"
+msgstr "Single printers"
+
+#: src/features/kiosk/KioskDialog.tsx
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Size"
+msgstr "Size"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Sizes and formats"
@@ -12262,6 +12612,14 @@ msgstr "State"
 msgid "Stay"
 msgstr "Stay"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Stay signed in"
+msgstr "Stay signed in"
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "Stay signed in, days"
+msgstr "Stay signed in, days"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Staying until"
 msgstr "Staying until"
@@ -12755,6 +13113,10 @@ msgstr "the chosen one saves"
 msgid "the clearing hold ended"
 msgstr "the clearing hold ended"
 
+#: src/features/kiosk/CodeRing.tsx
+msgid "The code changes in {minutes, plural, one {# minute} other {# minutes}}"
+msgstr "The code changes in {minutes, plural, one {# minute} other {# minutes}}"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "The code has expired. Get a new one."
 msgstr "The code has expired. Get a new one."
@@ -12886,6 +13248,10 @@ msgstr "The farm’s value: {farmValue}"
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The farm’s value: {value}"
 msgstr "The farm’s value: {value}"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The farm’s values. A kiosk can set its own."
+msgstr "The farm’s values. A kiosk can set its own."
 
 #: src/features/printing/PauseChange.tsx
 msgid "The filament must be in the nozzle: the print goes on at once."
@@ -13055,6 +13421,14 @@ msgstr "The key is shown only now. If you lose it, replace it; the address stays
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The key was shown when the address was made. If no slicer has it any more, replace it."
 msgstr "The key was shown when the address was made. If no slicer has it any more, replace it."
+
+#: src/features/kiosk/KioskShell.tsx
+msgid "The kiosk screens are not built yet. This screen stays signed in meanwhile."
+msgstr "The kiosk screens are not built yet. This screen stays signed in meanwhile."
+
+#: src/features/kiosk/KioskDialog.tsx
+msgid "The kiosk was not deleted."
+msgstr "The kiosk was not deleted."
 
 #: src/features/production/AddKitsDialog.tsx
 msgid "The kits were not added."
@@ -13798,6 +14172,22 @@ msgstr "The scheduler then assumes there is enough."
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "The scheduler treats a runout with nobody there as a last resort."
 
+#: src/features/kiosk/PairView.tsx
+msgid "The screen"
+msgstr "The screen"
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The screen shows the connect screen within seconds. It can be connected again with a new code."
+msgstr "The screen shows the connect screen within seconds. It can be connected again with a new code."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The screen was not disconnected."
+msgstr "The screen was not disconnected."
+
+#: src/features/kiosk/KiosksTab.tsx
+msgid "The screen was not renamed."
+msgstr "The screen was not renamed."
+
 #: src/app/api.ts
 #: src/features/printer/Cameras.tsx
 msgid "The server cannot reach this camera."
@@ -13899,6 +14289,10 @@ msgstr "The server did not change the order. Try again."
 msgid "The server did not change the password."
 msgstr "The server did not change the password."
 
+#: src/features/kiosk/PairView.tsx
+msgid "The server did not connect the screen."
+msgstr "The server did not connect the screen."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The server did not create the token."
 msgstr "The server did not create the token."
@@ -13975,10 +14369,15 @@ msgstr "The server did not restore the role."
 msgid "The server did not revoke the token."
 msgstr "The server did not revoke the token."
 
+#: src/features/kiosk/KioskDialog.tsx
+msgid "The server did not save the kiosk."
+msgstr "The server did not save the kiosk."
+
 #: src/features/access/roleActions.ts
 msgid "The server did not save the role."
 msgstr "The server did not save the role."
 
+#: src/features/kiosk/KioskDialog.tsx
 #: src/features/settings/SettingsForm.tsx
 msgid "The server did not save the settings."
 msgstr "The server did not save the settings."
@@ -14359,9 +14758,17 @@ msgstr "This browser does not know the time zone {unknown}."
 msgid "This cannot be undone."
 msgstr "This cannot be undone."
 
+#: src/features/kiosk/PairView.tsx
+msgid "This code has expired or was used. Show a new one on the screen, or type a code from {kiosksLink}."
+msgstr "This code has expired or was used. Show a new one on the screen, or type a code from {kiosksLink}."
+
 #: src/app/api.ts
 msgid "This code has expired or was used. Show a new one on the screen."
 msgstr "This code has expired or was used. Show a new one on the screen."
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "This code has expired. Get a new one."
+msgstr "This code has expired. Get a new one."
 
 #: src/features/farm/NeedsYou.tsx
 msgid "This confirms that you have looked at {names}."
@@ -14851,6 +15258,10 @@ msgstr "Too many failed attempts. Wait a few minutes and try again."
 msgid "top-ranked"
 msgstr "top-ranked"
 
+#: src/features/kiosk/texts.ts
+msgid "Touch screen"
+msgstr "Touch screen"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Tracks"
 msgstr "Tracks"
@@ -14905,6 +15316,10 @@ msgstr "Turns on the camera light of the printers on each side of the one on scr
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Type {name} to confirm"
 msgstr "Type {name} to confirm"
+
+#: src/features/kiosk/CodeDialog.tsx
+msgid "Type this code on the kiosk. It works once, for 10 minutes."
+msgstr "Type this code on the kiosk. It works once, for 10 minutes."
 
 #: src/features/printing/runText.ts
 msgid "Under way"
@@ -15706,6 +16121,10 @@ msgstr "WLED over HTTP"
 msgid "WLED strip"
 msgstr "WLED strip"
 
+#: src/features/kiosk/KiosksTab.tsx
+msgid "Works only when the farm is opened over HTTPS."
+msgstr "Works only when the farm is opened over HTTPS."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "would end"
 msgstr "would end"
@@ -15733,6 +16152,7 @@ msgid "write the density used-up spools give to Spoolman"
 msgstr "write the density used-up spools give to Spoolman"
 
 #: src/app/api.ts
+#: src/features/kiosk/ConnectScreen.tsx
 msgid "Wrong code. Ask for a new one in Settings → Kiosks."
 msgstr "Wrong code. Ask for a new one in Settings → Kiosks."
 

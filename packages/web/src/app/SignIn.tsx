@@ -1,3 +1,4 @@
+import { Screen } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
 import { Form } from 'react-aria-components';
@@ -9,8 +10,13 @@ import { Brand } from './Brand.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
 import { TooManyAttemptsError, useSignIn, WrongCredentialsError } from './session.ts';
 
+export interface SignInProps {
+  /** Turns this browser into a kiosk screen and shows the connect screen (kiosk design, section 3). */
+  onKioskMode?: () => void;
+}
+
 /** The sign-in page (`POST /api/auth/login`). On success the session query switches to the app. */
-export function SignIn() {
+export function SignIn({ onKioskMode }: SignInProps) {
   const { t } = useLingui();
   const signIn = useSignIn();
   const [username, setUsername] = useState('');
@@ -78,6 +84,26 @@ export function SignIn() {
               {pending ? <Trans>Signing in…</Trans> : <Trans>Sign in</Trans>}
             </Button>
           </Form>
+          {onKioskMode !== undefined && (
+            <>
+              <div className="flex items-center gap-3 text-meta text-muted">
+                <span className="h-px flex-1 bg-rule" />
+                <Trans>or</Trans>
+                <span className="h-px flex-1 bg-rule" />
+              </div>
+              <Button onPress={onKioskMode} className="w-full justify-start py-2 text-left">
+                <Screen size={20} aria-hidden className="shrink-0" />
+                <span className="flex flex-col">
+                  <span>
+                    <Trans>Kiosk mode</Trans>
+                  </span>
+                  <span className="text-meta text-muted">
+                    <Trans>For a shared screen at the farm</Trans>
+                  </span>
+                </span>
+              </Button>
+            </>
+          )}
         </section>
         <LanguageSwitch />
       </div>

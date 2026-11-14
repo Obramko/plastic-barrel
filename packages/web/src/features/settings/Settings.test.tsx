@@ -167,7 +167,9 @@ describe('settings', () => {
   it('hides farm settings from a viewer without settings.manage', async () => {
     renderAt('/settings', serve({ user: me() }));
     expect(await screen.findByRole('heading', { name: 'Farm settings' })).toBeInTheDocument();
-    expect(await screen.findByText(/the settings\.manage permission/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/the settings\.manage or kiosks\.manage permission/),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save farm settings' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Farm settings' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Setup' })).toBeNull();

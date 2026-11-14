@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { BED_SETTING_KEYS, type ClosedMessages } from '@plastic-barrel/core';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -31,6 +31,11 @@ import {
   type FarmSettingsTab,
 } from './settingsTabs.ts';
 import { bounds, useSettingTexts } from './texts.ts';
+
+/** The Kiosks tab loads when opened: only people who manage kiosks need it. */
+const KiosksTab = lazy(() =>
+  import('../kiosk/KiosksTab.tsx').then((module) => ({ default: module.KiosksTab })),
+);
 
 type FarmSettings = SettingsBody['farm'];
 
@@ -280,13 +285,20 @@ export interface FarmSettingsViewProps {
 export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSettingsViewProps) {
   const { t } = useLingui();
   const me = useMe().data;
-  const allowed = me != null && can(me, 'settings.manage');
+  const farmWide = me != null && can(me, 'settings.manage');
+  const kiosks = me != null && can(me, 'kiosks.manage');
+  const allowed = farmWide || kiosks;
   const lights = me != null && can(me, 'lights.manage');
   const settings = useSettings();
   const [ownTab, setOwnTab] = useState<FarmSettingsTab>('general');
   const wanted = tab ?? ownTab;
-  // A link to the Lights tab opens General for someone who may not manage lights.
-  const current = wanted === 'lights' && !lights ? 'general' : wanted;
+  // A link to a tab the person may not use opens one they may: General, or Kiosks for someone who
+  // manages kiosks alone.
+  const current: FarmSettingsTab = !farmWide
+    ? 'kiosks'
+    : (wanted === 'lights' && !lights) || (wanted === 'kiosks' && !kiosks)
+      ? 'general'
+      : wanted;
   const changeTab = onTabChange ?? setOwnTab;
 
   return (
@@ -294,7 +306,7 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
       <PageHeader title={t`Farm settings`} />
       {!allowed ? (
         <p className="m-0 text-muted">
-          <Trans>Farm settings need the settings.manage permission.</Trans>
+          <Trans>Farm settings need the settings.manage or kiosks.manage permission.</Trans>
         </p>
       ) : settings.data === undefined ? (
         <p role={settings.isError ? 'alert' : 'status'} className="m-0 text-muted">
@@ -314,66 +326,92 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
           className="flex min-w-0 max-w-[62.5rem] flex-col gap-6"
         >
           <TabList aria-label={t`Farm settings`} className={PAGE_TAB_LIST_CLASS}>
-            <Tab id="general" className={PAGE_TAB_CLASS}>
-              <Trans>General</Trans>
-            </Tab>
-            <Tab id="maintenance" className={PAGE_TAB_CLASS}>
-              <Trans>Maintenance</Trans>
-            </Tab>
-            <Tab id="personalisation" className={PAGE_TAB_CLASS}>
-              <Trans>Personalisation</Trans>
-            </Tab>
-            {lights && (
-              <Tab id="lights" className={PAGE_TAB_CLASS}>
-                <Trans>Lights</Trans>
+            {farmWide && (
+              <>
+                <Tab id="general" className={PAGE_TAB_CLASS}>
+                  <Trans>General</Trans>
+                </Tab>
+                <Tab id="maintenance" className={PAGE_TAB_CLASS}>
+                  <Trans>Maintenance</Trans>
+                </Tab>
+                <Tab id="personalisation" className={PAGE_TAB_CLASS}>
+                  <Trans>Personalisation</Trans>
+                </Tab>
+                {lights && (
+                  <Tab id="lights" className={PAGE_TAB_CLASS}>
+                    <Trans>Lights</Trans>
+                  </Tab>
+                )}
+                <Tab id="locations" className={PAGE_TAB_CLASS}>
+                  <Trans>Locations</Trans>
+                </Tab>
+                <Tab id="scheduler" className={PAGE_TAB_CLASS}>
+                  <Trans>Scheduler</Trans>
+                </Tab>
+                <Tab id="power" className={PAGE_TAB_CLASS}>
+                  <Trans>Power</Trans>
+                </Tab>
+                <Tab id="external-services" className={PAGE_TAB_CLASS}>
+                  <Trans>External services</Trans>
+                </Tab>
+                <Tab id="files" className={PAGE_TAB_CLASS}>
+                  <Trans>Files</Trans>
+                </Tab>
+              </>
+            )}
+            {kiosks && (
+              <Tab id="kiosks" className={PAGE_TAB_CLASS}>
+                <Trans>Kiosks</Trans>
               </Tab>
             )}
-            <Tab id="locations" className={PAGE_TAB_CLASS}>
-              <Trans>Locations</Trans>
-            </Tab>
-            <Tab id="scheduler" className={PAGE_TAB_CLASS}>
-              <Trans>Scheduler</Trans>
-            </Tab>
-            <Tab id="power" className={PAGE_TAB_CLASS}>
-              <Trans>Power</Trans>
-            </Tab>
-            <Tab id="external-services" className={PAGE_TAB_CLASS}>
-              <Trans>External services</Trans>
-            </Tab>
-            <Tab id="files" className={PAGE_TAB_CLASS}>
-              <Trans>Files</Trans>
-            </Tab>
           </TabList>
-          <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
-            <FarmSettingsForm farm={settings.data.farm} />
-            <FarmFeaturesForm farm={settings.data.farm} />
-          </TabPanel>
-          <TabPanel id="maintenance" className={PAGE_TAB_PANEL_CLASS}>
-            <FarmMaintenanceForm farm={settings.data.farm} />
-          </TabPanel>
-          <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
-            <FarmPersonalisation settings={settings.data} />
-          </TabPanel>
-          {lights && (
-            <TabPanel id="lights" className={PAGE_TAB_PANEL_CLASS}>
-              <LightsTab farm={settings.data.farm} />
+          {farmWide && (
+            <>
+              <TabPanel id="general" className={PAGE_TAB_PANEL_CLASS}>
+                <FarmSettingsForm farm={settings.data.farm} />
+                <FarmFeaturesForm farm={settings.data.farm} />
+              </TabPanel>
+              <TabPanel id="maintenance" className={PAGE_TAB_PANEL_CLASS}>
+                <FarmMaintenanceForm farm={settings.data.farm} />
+              </TabPanel>
+              <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
+                <FarmPersonalisation settings={settings.data} />
+              </TabPanel>
+              {lights && (
+                <TabPanel id="lights" className={PAGE_TAB_PANEL_CLASS}>
+                  <LightsTab farm={settings.data.farm} />
+                </TabPanel>
+              )}
+              <TabPanel id="locations" className={PAGE_TAB_PANEL_CLASS}>
+                <LocationsPanel farmZone={settings.data.farm.timeZone} />
+              </TabPanel>
+              <TabPanel id="scheduler" className={PAGE_TAB_PANEL_CLASS}>
+                <SchedulerSettings farm={settings.data.farm} />
+              </TabPanel>
+              <TabPanel id="power" className={PAGE_TAB_PANEL_CLASS}>
+                <PowerSettings farm={settings.data.farm} />
+              </TabPanel>
+              <TabPanel id="external-services" className={PAGE_TAB_PANEL_CLASS}>
+                <ExternalServices initialSection={externalSection} />
+              </TabPanel>
+              <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
+                <FilesSettings farm={settings.data.farm} />
+              </TabPanel>
+            </>
+          )}
+          {kiosks && (
+            <TabPanel id="kiosks" className={PAGE_TAB_PANEL_CLASS}>
+              <Suspense
+                fallback={
+                  <p role="status" className="m-0 text-muted">
+                    <Trans>Loading the kiosks…</Trans>
+                  </p>
+                }
+              >
+                <KiosksTab />
+              </Suspense>
             </TabPanel>
           )}
-          <TabPanel id="locations" className={PAGE_TAB_PANEL_CLASS}>
-            <LocationsPanel farmZone={settings.data.farm.timeZone} />
-          </TabPanel>
-          <TabPanel id="scheduler" className={PAGE_TAB_PANEL_CLASS}>
-            <SchedulerSettings farm={settings.data.farm} />
-          </TabPanel>
-          <TabPanel id="power" className={PAGE_TAB_PANEL_CLASS}>
-            <PowerSettings farm={settings.data.farm} />
-          </TabPanel>
-          <TabPanel id="external-services" className={PAGE_TAB_PANEL_CLASS}>
-            <ExternalServices initialSection={externalSection} />
-          </TabPanel>
-          <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
-            <FilesSettings farm={settings.data.farm} />
-          </TabPanel>
         </Tabs>
       )}
     </>
