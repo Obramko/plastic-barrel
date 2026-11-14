@@ -21,7 +21,17 @@ describe('loadConfig', () => {
       orcaProfilesDir: null,
       filesDir: '/data/files',
       filesAccelPrefix: null,
+      trustedProxies: [],
     });
+  });
+
+  it('reads the trusted proxies and refuses an entry it cannot read', () => {
+    expect(loadConfig({ ...base, PB_TRUSTED_PROXIES: 'nginx, 10.0.0.0/8' }).trustedProxies).toEqual(
+      ['nginx', '10.0.0.0/8'],
+    );
+    expect(() => loadConfig({ ...base, PB_TRUSTED_PROXIES: '*' })).toThrow(
+      /PB_TRUSTED_PROXIES: \* is not an address, a range or a host name/,
+    );
   });
 
   it('lists every problem at once', () => {

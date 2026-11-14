@@ -51,6 +51,34 @@ describe('sign-in', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 
+  it('says how long to wait after too many failed attempts', async () => {
+    const fetch = fakeFetch((method, path) => {
+      if (path === '/api/auth/me')
+        return { status: 401, body: { error: 'Authentication required' } };
+      if (method === 'POST' && path === '/api/auth/login') {
+        return {
+          status: 429,
+          body: {
+            code: 'too_many_attempts',
+            error: 'Too many failed sign-in attempts; try again later',
+            retryAfterSec: 30,
+          },
+        };
+      }
+      return { status: 404 };
+    });
+    renderApp(fetch);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Username'), 'whiskers');
+    await user.type(screen.getByLabelText('Password'), 'not-the-treats');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many failed attempts. Try again in 1 minute.',
+    );
+  });
+
   it('keeps the field labels at the small size they had before settings got bigger labels', async () => {
     const fetch = fakeFetch((_method, path) =>
       path === '/api/auth/me'

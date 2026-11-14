@@ -29,6 +29,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `authentication_required` | 401 | No valid session cookie or API token. |
 | `invalid_credentials` | 401 | Wrong username or password at sign-in. Unknown users get the same answer. |
 | `wrong_current_password` | 400 | Changing your own password (`POST /api/auth/password`) with a current password that is not yours. Nothing changed. |
+| `too_many_attempts` | 429 | Too many wrong passwords, at sign-in or as the current password of a password change. The body's `retryAfterSec` and the `Retry-After` header give the seconds to wait. Unknown users get the same answer. |
 | `missing_permission` | 403 | The caller lacks the route's permission (`docs/api/permissions.md`). |
 | `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, marking notifications read, creating chat link codes. |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |

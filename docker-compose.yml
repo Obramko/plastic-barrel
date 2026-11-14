@@ -31,6 +31,8 @@ services:
       PB_BOOTSTRAP_PASSWORD: ${PB_BOOTSTRAP_PASSWORD:-}
       PB_ALLOW_PUBLIC_LIGHT_ADDRESSES: ${PB_ALLOW_PUBLIC_LIGHT_ADDRESSES:-false}
       PB_PRINT_WRITE_HOSTS: ${PB_PRINT_WRITE_HOSTS:-}
+      # The proxies whose X-Forwarded-For names the client: nginx, and the tunnel when it runs.
+      PB_TRUSTED_PROXIES: ${PB_TRUSTED_PROXIES:-nginx,cloudflared}
     volumes:
       - files:/data/files
     depends_on:

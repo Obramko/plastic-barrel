@@ -58,6 +58,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
+import { SignInThrottle } from './auth/sign-in-throttle.ts';
 import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
@@ -149,6 +150,7 @@ import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
 import { registerWebApp } from './static.ts';
+import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadService } from './uploads.ts';
 
 export interface AppDeps {
@@ -217,6 +219,11 @@ export interface AppDeps {
   /** Set the Secure flag on the session cookie (behind HTTPS). */
   cookieSecure: boolean;
   logger?: boolean;
+  /**
+   * The proxies whose `X-Forwarded-For` names the client (`PB_TRUSTED_PROXIES`); none by default,
+   * so the client is the peer of the connection.
+   */
+  trustedProxies?: TrustedProxies;
   /** How often open event streams re-check their credentials; 30 s by default. */
   eventsRecheckMs?: number;
   /** A built web app to serve at `/`, or null to serve only the API. */
@@ -355,7 +362,22 @@ async function followPrintBlocks(
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
-  const app = Fastify({ logger: deps.logger ?? false });
+  const proxies = deps.trustedProxies;
+  const app = Fastify({
+    logger: deps.logger ?? false,
+    // A function, so a proxy named by host name is trusted at the address it has now.
+    trustProxy: proxies?.any ? (address: string) => proxies.trusts(address) : false,
+  });
+  const signInThrottle = new SignInThrottle({
+    clock: deps.clock,
+    onLock: ({ account, address, until }) =>
+      app.log.warn(
+        { account, address, until: until.toISOString() },
+        account === null
+          ? 'Locked password checks from an address after too many failures across accounts'
+          : 'Locked password checks for an account from an address after too many failures',
+      ),
+  });
   const settings = new SettingsService(deps.settings, deps.clock);
   const notificationChanges = new NotificationChanges();
   const accountChanges = new AccountChanges();
@@ -493,7 +515,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     app.swagger(),
   );
 
-  authRoutes(app, { ...deps, accountChanges });
+  authRoutes(app, {
+    ...deps,
+    accountChanges,
+    signInThrottle,
+    clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
+  });
   userRoutes(app, { ...deps, accountChanges });
   roleRoutes(app, { ...deps, accountChanges });
   tokenRoutes(app, { ...deps, accountChanges });

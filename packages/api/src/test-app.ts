@@ -72,6 +72,7 @@ import type { PrinterFileService } from './printer-files.ts';
 import type { Reconciler } from './reconciler.ts';
 import type { ServiceFiles } from './service-files.ts';
 import { createFarmStore } from './store.ts';
+import { TrustedProxies } from './trusted-proxies.ts';
 
 /** A WLED controller that is always off and takes every command, so a test calls no address. */
 const offlineWled: LightDriver = {
@@ -174,6 +175,8 @@ export interface TestAppOptions {
   wledDriver?: (address: string) => LightDriver;
   /** The printer hosts that may be written to, as `PB_PRINT_WRITE_HOSTS` does; every host by default. */
   printWriteHosts?: string[];
+  /** The proxies whose `X-Forwarded-For` names the client, as `PB_TRUSTED_PROXIES` does; none by default. */
+  trustedProxies?: string[];
 }
 
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
@@ -331,6 +334,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     webDist: options.webDist ?? null,
     printWriteHosts: options.printWriteHosts ?? null,
     ...(options.kioskCounts === undefined ? {} : { kioskCounts: options.kioskCounts }),
+    ...(options.trustedProxies === undefined
+      ? {}
+      : { trustedProxies: new TrustedProxies(options.trustedProxies) }),
   });
   await app.ready();
   return {

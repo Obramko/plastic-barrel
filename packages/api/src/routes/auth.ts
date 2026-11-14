@@ -1,13 +1,14 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Clock } from '@plastic-barrel/core';
 import type { AccountRepository } from '@plastic-barrel/db';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import type { AccountChanges } from '../account-changes.ts';
 import { DUMMY_HASH, hashPassword, verifyPassword } from '../auth/passwords.ts';
 import { type Principal, SESSION_COOKIE } from '../auth/plugin.ts';
+import type { SignInThrottle } from '../auth/sign-in-throttle.ts';
 import { newToken } from '../auth/tokens.ts';
-import { fail } from '../errors.ts';
+import { fail, TooManyAttempts } from '../errors.ts';
 import { ErrorBody, Me, NewPassword, Password, Username } from '../schemas.ts';
 
 const SESSION_DAYS = 14;
@@ -21,6 +22,17 @@ function me(principal: Principal) {
   };
 }
 
+/** Refuses a password check while its account or address is locked (429 with `Retry-After`). */
+function tooManyAttempts(reply: FastifyReply, retryAfterSec: number) {
+  return reply
+    .code(429)
+    .header('retry-after', String(retryAfterSec))
+    .send({
+      ...fail('too_many_attempts', 'Too many failed sign-in attempts; try again later'),
+      retryAfterSec,
+    });
+}
+
 export function authRoutes(
   app: FastifyInstance,
   deps: {
@@ -28,9 +40,13 @@ export function authRoutes(
     accountChanges: AccountChanges;
     clock: Clock;
     cookieSecure: boolean;
+    signInThrottle: SignInThrottle;
+    /** The client's address, through trusted proxies only; the counts of the throttle key on it. */
+    clientAddress: (request: FastifyRequest) => string;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  const throttle = deps.signInThrottle;
 
   api.post(
     '/api/auth/login',
@@ -39,16 +55,25 @@ export function authRoutes(
       schema: {
         tags: ['auth'],
         body: Type.Object({ username: Username, password: Password }),
-        response: { 200: Me, 401: ErrorBody },
+        response: { 200: Me, 401: ErrorBody, 429: TooManyAttempts },
       },
     },
     async (request, reply) => {
-      const user = await deps.accounts.findUserByUsername(request.body.username);
+      const { username } = request.body;
+      const address = deps.clientAddress(request);
+      // Checked before the password and keyed by the name as typed, so a lock is the same for an
+      // account that does not exist.
+      const locked = throttle.check(username, address);
+      if (locked.locked) return tooManyAttempts(reply, locked.retryAfterSec);
+      const user = await deps.accounts.findUserByUsername(username);
       // Verify against a dummy hash for unknown users so both failures take the same time.
       const valid = await verifyPassword(request.body.password, user?.passwordHash ?? DUMMY_HASH);
       if (user === null || !valid) {
+        const verdict = throttle.fail(username, address);
+        if (verdict.locked) return tooManyAttempts(reply, verdict.retryAfterSec);
         return reply.code(401).send(fail('invalid_credentials', 'Invalid username or password'));
       }
+      throttle.succeed(username, address);
       const session = newToken();
       const expiresAt = new Date(deps.clock.now().getTime() + SESSION_DAYS * 24 * 3600 * 1000);
       await deps.accounts.createSession(user.id, session.hash, expiresAt);
@@ -93,7 +118,7 @@ export function authRoutes(
           /** Signs the person out everywhere but here; API tokens are kept either way. */
           endOtherSessions: Type.Boolean(),
         }),
-        response: { 204: Type.Null(), 400: ErrorBody, 403: ErrorBody },
+        response: { 204: Type.Null(), 400: ErrorBody, 403: ErrorBody, 429: TooManyAttempts },
       },
     },
     async (request, reply) => {
@@ -104,6 +129,10 @@ export function authRoutes(
           .code(403)
           .send(fail('session_required', 'Change your password from a signed-in session'));
       }
+      // The same counts as signing in: a guess here is a guess at the sign-in page.
+      const address = deps.clientAddress(request);
+      const locked = throttle.check(principal.username, address);
+      if (locked.locked) return tooManyAttempts(reply, locked.retryAfterSec);
       const user = await deps.accounts.findUserByUsername(principal.username);
       // The same full check as signing in, so guessing here is no cheaper than at the sign-in page.
       const valid = await verifyPassword(
@@ -111,10 +140,13 @@ export function authRoutes(
         user?.passwordHash ?? DUMMY_HASH,
       );
       if (user === null || user.id !== principal.userId || !valid) {
+        const verdict = throttle.fail(principal.username, address);
+        if (verdict.locked) return tooManyAttempts(reply, verdict.retryAfterSec);
         return reply
           .code(400)
           .send(fail('wrong_current_password', 'The current password is wrong'));
       }
+      throttle.succeed(principal.username, address);
       await deps.accounts.setPassword(user.id, await hashPassword(request.body.newPassword));
       if (request.body.endOtherSessions) {
         const ended = await deps.accounts.deleteOtherSessions(user.id, principal.sessionHash);

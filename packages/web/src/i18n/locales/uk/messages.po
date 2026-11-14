@@ -688,6 +688,10 @@ msgstr "{minutes, plural, one {за # хвилину} few {за # хвилини
 msgid "{minutes, plural, one {Temperatures over the last # minute} other {Temperatures over the last # minutes}}"
 msgstr "{minutes, plural, one {Температури за останню # хвилину} few {Температури за останні # хвилини} many {Температури за останні # хвилин} other {Температури за останні # хвилини}}"
 
+#: src/app/api.ts
+msgid "{minutes, plural, one {Too many failed attempts. Try again in # minute.} other {Too many failed attempts. Try again in # minutes.}}"
+msgstr "{minutes, plural, one {Забагато невдалих спроб. Спробуйте ще раз через # хвилину.} few {Забагато невдалих спроб. Спробуйте ще раз через # хвилини.} many {Забагато невдалих спроб. Спробуйте ще раз через # хвилин.} other {Забагато невдалих спроб. Спробуйте ще раз через # хвилини.}}"
+
 #: src/features/farm/time.ts
 #: src/features/files/describe.tsx
 msgid "{minutes} min"
@@ -13951,6 +13955,10 @@ msgstr "Токени"
 #: src/features/printing/PlatePicker.tsx
 msgid "tomorrow {time}"
 msgstr "завтра {time}"
+
+#: src/app/api.ts
+msgid "Too many failed attempts. Wait a few minutes and try again."
+msgstr "Забагато невдалих спроб. Зачекайте кілька хвилин і спробуйте ще раз."
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "top-ranked"

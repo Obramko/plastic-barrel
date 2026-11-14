@@ -1,5 +1,5 @@
 import type { MessageDescriptor } from '@lingui/core';
-import { msg } from '@lingui/core/macro';
+import { msg, plural } from '@lingui/core/macro';
 import { createPlasticBarrelClient, type paths } from '@plastic-barrel/sdk';
 import { createContext, useContext } from 'react';
 import { i18n } from '../i18n/i18n.ts';
@@ -54,6 +54,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   authentication_required: msg`Your session has ended. Sign in again.`,
   invalid_credentials: msg`Wrong username or password.`,
   wrong_current_password: msg`The current password is wrong.`,
+  too_many_attempts: msg`Too many failed attempts. Wait a few minutes and try again.`,
   missing_permission: msg`You do not have permission to do this.`,
   session_required: msg`This works only from a signed-in browser, not with an API token.`,
   not_found: msg`The server does not know this address. Reload the page.`,
@@ -274,10 +275,34 @@ function isErrorCode(code: unknown): code is ErrorCode {
  */
 export function errorMessage(body: unknown): string | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { message, error, code } = body as { message?: unknown; error?: unknown; code?: unknown };
+  const { message, error, code, retryAfterSec } = body as {
+    message?: unknown;
+    error?: unknown;
+    code?: unknown;
+    retryAfterSec?: unknown;
+  };
+  if (code === 'too_many_attempts' && typeof retryAfterSec === 'number') {
+    return tooManyAttemptsText(retryAfterSec);
+  }
   if (isErrorCode(code)) return i18n._(ERROR_TEXTS[code]);
   if (typeof message === 'string') return message;
   return typeof error === 'string' ? error : null;
+}
+
+/**
+ * Password checks are locked for a while after too many failures (`too_many_attempts`); this says
+ * for how long, in whole minutes rounded up.
+ */
+export function tooManyAttemptsText(retryAfterSec: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSec / 60));
+  return i18n._(
+    msg({
+      message: plural(minutes, {
+        one: 'Too many failed attempts. Try again in # minute.',
+        other: 'Too many failed attempts. Try again in # minutes.',
+      }),
+    }),
+  );
 }
 
 /** A request the server answered with an error status. */

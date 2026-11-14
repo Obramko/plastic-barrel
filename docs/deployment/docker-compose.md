@@ -96,6 +96,37 @@ and no certificate of its own.
 Cloudflare's free plan takes request bodies up to 100 MB, so a larger gcode does not upload through the
 tunnel. Upload it from the local network, or put it on the printer and import it from there.
 
+## Failed sign-ins and client addresses
+
+The server limits wrong passwords, at the sign-in page and as the current password of a password change:
+
+- 5 failures for one account from one address within 15 minutes lock that account from that address for
+  15 minutes. A correct password resets that count.
+- 20 failures from one address, whatever the accounts, lock the address for 15 minutes.
+
+A locked attempt gets `429` with `Retry-After`, the same for an account that does not exist. Each lock is
+logged as a warning with the account and the address. The counts live in the server's memory, so a restart
+clears them.
+
+The limit is only as good as the address the server sees. Behind nginx, the peer of every connection is
+nginx, so the server reads the client from `X-Forwarded-For`, which nginx appends to. It believes that list
+only from the proxies in `PB_TRUSTED_PROXIES` and walks it from the end: the first address that is not a
+trusted proxy is the client. A client that sends its own `X-Forwarded-For` only adds addresses in front of
+the real one, which the server never reaches.
+
+`PB_TRUSTED_PROXIES` takes addresses, CIDR ranges and host names, comma-separated. The default,
+`nginx,cloudflared`, names the stack's own services; the server looks the names up again every 10 seconds,
+so a container that restarts with a new address is trusted again soon after. Add your own proxy if you
+put one in front of nginx, by address or range. Leave out ranges a client could connect from, such as
+the local network: a trusted address may name any client it likes.
+
+Through the Cloudflare tunnel, the client address comes from the `X-Forwarded-For` that Cloudflare sends.
+When the tunnel passes none, the walk through `X-Forwarded-For` ends at a trusted proxy without naming a
+client, and the server takes the client from `CF-Connecting-IP` instead. It believes that header only
+then: when the walk found a client, the header came from that client, since nginx passes on whatever a
+client sends. A lock warning in the server log names the address the server settled on; it should be a
+visitor's, not the tunnel container's.
+
 ## Telegram
 
 1. Create an API token on an admin's account page, with the permissions `channels.link`,

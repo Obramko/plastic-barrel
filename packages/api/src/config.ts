@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path';
 import { secretKeyFromEnv } from '@plastic-barrel/db';
+import { parseTrustedProxies } from './trusted-proxies.ts';
 
 export interface ServerConfig {
   databaseUrl: string;
@@ -32,6 +33,11 @@ export interface ServerConfig {
    * (`PB_ALLOW_PUBLIC_LIGHT_ADDRESSES=true`; camera light spec, section 8).
    */
   allowPublicLightAddresses: boolean;
+  /**
+   * The proxies whose `X-Forwarded-For` names the client (`PB_TRUSTED_PROXIES`, comma-separated
+   * addresses, CIDR ranges or host names); empty trusts none, so the client is the connection's peer.
+   */
+  trustedProxies: string[];
 }
 
 /**
@@ -76,6 +82,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     problems.push('PB_FILES_ACCEL_PREFIX must start and end with "/", such as /_files/');
   }
 
+  const trustedProxies = parseTrustedProxies(env.PB_TRUSTED_PROXIES);
+  problems.push(...trustedProxies.problems);
+
   if (problems.length > 0) {
     throw new Error(`Invalid configuration:\n- ${problems.join('\n- ')}`);
   }
@@ -95,6 +104,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     filesAccelPrefix: accelPrefix === '' ? null : accelPrefix,
     allowPublicLightAddresses: env.PB_ALLOW_PUBLIC_LIGHT_ADDRESSES === 'true',
     printWriteHosts: printWriteHosts(env.PB_PRINT_WRITE_HOSTS),
+    trustedProxies: trustedProxies.entries,
   };
 }
 

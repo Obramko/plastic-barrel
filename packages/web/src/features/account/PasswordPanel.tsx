@@ -48,8 +48,10 @@ export function PasswordPanel() {
       });
       if (!response.ok) {
         const message = errorMessage(error) ?? t`The server did not change the password.`;
-        if (error?.code === 'wrong_current_password') setWrongCurrent(message);
-        else setOutcome({ kind: 'refused', message });
+        // Too many wrong current passwords lock the check for a while; the wait shows at the field.
+        if (error?.code === 'wrong_current_password' || error?.code === 'too_many_attempts') {
+          setWrongCurrent(message);
+        } else setOutcome({ kind: 'refused', message });
         return false;
       }
       setCurrent('');

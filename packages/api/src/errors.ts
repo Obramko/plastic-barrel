@@ -13,6 +13,7 @@ export const ERROR_CODES = [
   'authentication_required',
   'invalid_credentials',
   'wrong_current_password',
+  'too_many_attempts',
   'missing_permission',
   'session_required',
   'not_found',
@@ -259,6 +260,16 @@ export const ErrorCodeSchema = Type.Unsafe<ErrorCode>({
 export const ErrorBody = Type.Object({
   error: Type.String({ description: 'What went wrong, in English, for people and logs.' }),
   code: Type.Optional(ErrorCodeSchema),
+});
+
+/** A refused password check after too many failures (`too_many_attempts`), with the wait. */
+export const TooManyAttempts = Type.Object({
+  error: Type.String({ description: 'What went wrong, in English, for people and logs.' }),
+  code: ErrorCodeSchema,
+  retryAfterSec: Type.Integer({
+    minimum: 1,
+    description: 'Seconds until a new attempt is accepted; the `Retry-After` header says the same.',
+  }),
 });
 
 /** An error body for `reply.send`. */

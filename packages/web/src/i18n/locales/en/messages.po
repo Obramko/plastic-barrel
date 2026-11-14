@@ -688,6 +688,10 @@ msgstr "{minutes, plural, one {in # min} other {in # min}}"
 msgid "{minutes, plural, one {Temperatures over the last # minute} other {Temperatures over the last # minutes}}"
 msgstr "{minutes, plural, one {Temperatures over the last # minute} other {Temperatures over the last # minutes}}"
 
+#: src/app/api.ts
+msgid "{minutes, plural, one {Too many failed attempts. Try again in # minute.} other {Too many failed attempts. Try again in # minutes.}}"
+msgstr "{minutes, plural, one {Too many failed attempts. Try again in # minute.} other {Too many failed attempts. Try again in # minutes.}}"
+
 #: src/features/farm/time.ts
 #: src/features/files/describe.tsx
 msgid "{minutes} min"
@@ -13951,6 +13955,10 @@ msgstr "Tokens"
 #: src/features/printing/PlatePicker.tsx
 msgid "tomorrow {time}"
 msgstr "tomorrow {time}"
+
+#: src/app/api.ts
+msgid "Too many failed attempts. Wait a few minutes and try again."
+msgstr "Too many failed attempts. Wait a few minutes and try again."
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "top-ranked"

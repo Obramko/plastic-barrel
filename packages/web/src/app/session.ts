@@ -4,6 +4,17 @@ import { type Api, ApiError, type Me, useApi } from './api.ts';
 
 export const ME_KEY = ['me'] as const;
 
+/** Thrown by `signIn` while sign-in is locked after too many failed attempts. */
+export class TooManyAttemptsError extends Error {
+  readonly retryAfterSec: number;
+
+  constructor(retryAfterSec: number) {
+    super(`Too many failed sign-in attempts; try again in ${retryAfterSec} s`);
+    this.name = 'TooManyAttemptsError';
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
 /** Thrown by `signIn` when the username or password is wrong. */
 export class WrongCredentialsError extends Error {
   constructor() {
@@ -39,8 +50,16 @@ export function useSignIn() {
   const api = useApi();
   const queryClient = useQueryClient();
   return async (username: string, password: string): Promise<void> => {
-    const { data, response } = await api.POST('/api/auth/login', { body: { username, password } });
+    const { data, error, response } = await api.POST('/api/auth/login', {
+      body: { username, password },
+    });
     if (response.status === 401) throw new WrongCredentialsError();
+    if (response.status === 429) {
+      const header = Number(response.headers.get('retry-after'));
+      const seconds =
+        error !== undefined && 'retryAfterSec' in error ? error.retryAfterSec : header;
+      throw new TooManyAttemptsError(Number.isFinite(seconds) && seconds > 0 ? seconds : 60);
+    }
     if (data === undefined) throw new ApiError('POST /api/auth/login', response.status);
     queryClient.setQueryData(ME_KEY, data);
   };

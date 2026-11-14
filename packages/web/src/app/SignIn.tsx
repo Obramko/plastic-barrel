@@ -4,9 +4,10 @@ import { Form } from 'react-aria-components';
 import { Alert } from '../ui/Alert.tsx';
 import { Button } from '../ui/Button.tsx';
 import { TextField } from '../ui/TextField.tsx';
+import { tooManyAttemptsText } from './api.ts';
 import { Brand } from './Brand.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
-import { useSignIn, WrongCredentialsError } from './session.ts';
+import { TooManyAttemptsError, useSignIn, WrongCredentialsError } from './session.ts';
 
 /** The sign-in page (`POST /api/auth/login`). On success the session query switches to the app. */
 export function SignIn() {
@@ -27,7 +28,9 @@ export function SignIn() {
       setError(
         failure instanceof WrongCredentialsError
           ? t`Wrong username or password.`
-          : t`Could not reach the server. Try again in a moment.`,
+          : failure instanceof TooManyAttemptsError
+            ? tooManyAttemptsText(failure.retryAfterSec)
+            : t`Could not reach the server. Try again in a moment.`,
       );
       setPending(false);
     }

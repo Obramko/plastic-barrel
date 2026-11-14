@@ -31,6 +31,16 @@ function serve({ language }: { language?: 'en' | 'uk' } = {}) {
     }
     if (path === '/api/auth/password' && method === 'POST') {
       const { currentPassword } = body as { currentPassword: string };
+      if (currentPassword === 'one-guess-too-many') {
+        return {
+          status: 429,
+          body: {
+            code: 'too_many_attempts',
+            error: 'Too many failed sign-in attempts; try again later',
+            retryAfterSec: 801,
+          },
+        };
+      }
       return currentPassword === 'purr-purr'
         ? { status: 204 }
         : {
@@ -138,6 +148,20 @@ describe('changing my password', () => {
     expect(within(form).getByLabelText(/^New password/)).toHaveValue('meow-meow-meow');
   });
 
+  it('says how long to wait after too many wrong current passwords', async () => {
+    renderPassword(serve());
+    const { user, form } = await fill('one-guess-too-many', 'meow-meow-meow');
+
+    await user.click(within(form).getByRole('button', { name: 'Change password' }));
+
+    const current = within(form).getByLabelText(/^Current password/);
+    await waitFor(() =>
+      expect(current).toHaveAccessibleDescription(
+        'Too many failed attempts. Try again in 14 minutes.',
+      ),
+    );
+  });
+
   it('does not send a new password that the repeat does not match', async () => {
     const fetch = serve();
     renderPassword(fetch);
@@ -174,5 +198,21 @@ describe('changing my password', () => {
       within(form).getByRole('checkbox', { name: /Вийти скрізь, крім цього браузера/ }),
     ).toBeChecked();
     expect(within(form).getByRole('button', { name: 'Змінити пароль' })).toBeInTheDocument();
+  });
+
+  it('says the wait in Ukrainian', async () => {
+    renderPassword(serve({ language: 'uk' }));
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Зміна пароля' });
+    await user.type(within(form).getByLabelText(/^Поточний пароль/), 'one-guess-too-many');
+    await user.type(within(form).getByLabelText(/^Новий пароль/), 'meow-meow-meow');
+    await user.type(within(form).getByLabelText(/^Повторіть новий пароль/), 'meow-meow-meow');
+    await user.click(within(form).getByRole('button', { name: 'Змінити пароль' }));
+
+    await waitFor(() =>
+      expect(within(form).getByLabelText(/^Поточний пароль/)).toHaveAccessibleDescription(
+        'Забагато невдалих спроб. Спробуйте ще раз через 14 хвилин.',
+      ),
+    );
   });
 });

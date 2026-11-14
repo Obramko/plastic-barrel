@@ -61,6 +61,7 @@ import { filePolicy } from './file-policy.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
 import { closeApp, stopInOrder } from './stop.ts';
 import { createFarmStore } from './store.ts';
+import { TrustedProxies } from './trusted-proxies.ts';
 import { VERSION } from './version.ts';
 
 const config = loadConfig(process.env);
@@ -149,6 +150,10 @@ const farm = new FarmRuntime({
 });
 const runs = new PrintRunRepository(db);
 const bookStore = new OrderBookStore(db, { clock: systemClock, running: runs.toRunningWork() });
+const trustedProxies = new TrustedProxies(config.trustedProxies);
+await trustedProxies.refresh();
+// A proxy container that restarts gets a new address; it is trusted again at the next lookup.
+const stopFollowingProxies = trustedProxies.follow(10_000);
 const app = await buildApp({
   permissions,
   system,
@@ -196,6 +201,7 @@ const app = await buildApp({
   clock: systemClock,
   cookieSecure: config.cookieSecure,
   logger: true,
+  trustedProxies,
   webDist: webBuilt ? webDist : null,
 });
 warnLostConnection = (error) =>
@@ -220,6 +226,7 @@ async function shutdown(signal: string): Promise<void> {
   stopping = true;
   app.log.info({ signal }, 'shutting down');
   stopFileCleanup();
+  stopFollowingProxies();
   // farm.stop records the clean stop (spec 4.7.4), so a step before it must not keep it from running.
   await stopInOrder(
     [
