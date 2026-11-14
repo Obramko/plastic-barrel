@@ -103,7 +103,9 @@ export {
   KioskRuleError,
   type KioskShows,
   type NewKiosk,
+  type NewPairing,
   type NewScreen,
+  type PairingClaim,
   SCREEN_TOUCH_MS,
   type ScreenRecord,
 } from './kiosks.ts';

@@ -68,7 +68,26 @@ export interface NewScreen {
   connectedBy: string;
 }
 
-export type KioskRuleCode = 'kiosk_name_taken' | 'unknown_roles' | 'admin_role_protected';
+export interface NewPairing {
+  kind: 'qr' | 'code';
+  codeHash: string;
+  /** For a QR pairing, the hash of the secret only the asking screen holds. */
+  secretHash: string | null;
+  kioskId: string | null;
+  screenName: string | null;
+  approvedBy: string | null;
+  expiresAt: Date;
+}
+
+export type PairingClaim =
+  | { status: 'waiting' }
+  | { status: 'approved'; kioskId: string; screenName: string | null; approvedBy: string };
+
+export type KioskRuleCode =
+  | 'kiosk_name_taken'
+  | 'unknown_roles'
+  | 'admin_role_protected'
+  | 'shows_not_found';
 
 /** A kiosk change the rules refuse; nothing was written. */
 export class KioskRuleError extends Error {
@@ -349,6 +368,104 @@ export class KioskRepository {
     return Number(result.numUpdatedRows) > 0;
   }
 
+  /**
+   * Starts a pairing (kiosk design, section 3). Answers false when the code is taken, so the caller
+   * draws another. Expired pairings are swept on the way.
+   */
+  async createPairing(pairing: NewPairing, now: Date): Promise<boolean> {
+    await this.#db.deleteFrom('kiosk_pairings').where('expires_at', '<=', now).execute();
+    const row = await this.#db
+      .insertInto('kiosk_pairings')
+      .values({
+        kind: pairing.kind,
+        code_hash: pairing.codeHash,
+        secret_hash: pairing.secretHash,
+        kiosk_id: pairing.kioskId,
+        screen_name: pairing.screenName,
+        approved_by: pairing.approvedBy,
+        created_at: now,
+        expires_at: pairing.expiresAt,
+      })
+      .onConflict((oc) => oc.doNothing())
+      .returning('id')
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
+  /** A QR pairing that still works, by the hash of its code; null when unknown or expired. */
+  async findQrPairing(codeHash: string, now: Date): Promise<{ expiresAt: Date } | null> {
+    const row = await this.#db
+      .selectFrom('kiosk_pairings')
+      .select('expires_at')
+      .where('code_hash', '=', codeHash)
+      .where('kind', '=', 'qr')
+      .where('expires_at', '>', now)
+      .executeTakeFirst();
+    return row === undefined ? null : { expiresAt: row.expires_at };
+  }
+
+  /** Approves a QR pairing for a kiosk; false when the pairing is unknown or expired. */
+  async approvePairing(
+    codeHash: string,
+    approval: { kioskId: string; screenName: string | null; approvedBy: string },
+    now: Date,
+  ): Promise<boolean> {
+    const result = await this.#db
+      .updateTable('kiosk_pairings')
+      .set({
+        kiosk_id: approval.kioskId,
+        screen_name: approval.screenName,
+        approved_by: approval.approvedBy,
+      })
+      .where('code_hash', '=', codeHash)
+      .where('kind', '=', 'qr')
+      .where('expires_at', '>', now)
+      .executeTakeFirst();
+    return Number(result.numUpdatedRows) > 0;
+  }
+
+  /**
+   * What the screen holding a QR pairing's secret gets: `waiting` until it is approved, then the
+   * approved pairing, once (it is deleted). Null when unknown or expired.
+   */
+  async claimPairing(secretHash: string, now: Date): Promise<PairingClaim | null> {
+    return this.#db.transaction().execute(async (trx) => {
+      const row = await trx
+        .selectFrom('kiosk_pairings')
+        .select(['id', 'kiosk_id', 'screen_name', 'approved_by'])
+        .where('secret_hash', '=', secretHash)
+        .where('kind', '=', 'qr')
+        .where('expires_at', '>', now)
+        .forUpdate()
+        .executeTakeFirst();
+      if (row === undefined) return null;
+      if (row.kiosk_id === null || row.approved_by === null) return { status: 'waiting' };
+      await trx.deleteFrom('kiosk_pairings').where('id', '=', row.id).execute();
+      return {
+        status: 'approved',
+        kioskId: row.kiosk_id,
+        screenName: row.screen_name,
+        approvedBy: row.approved_by,
+      };
+    });
+  }
+
+  /** Takes a typed code: the pairing it belongs to, once (it is deleted); null when unknown or expired. */
+  async takeCode(
+    codeHash: string,
+    now: Date,
+  ): Promise<{ kioskId: string; approvedBy: string } | null> {
+    const row = await this.#db
+      .deleteFrom('kiosk_pairings')
+      .where('code_hash', '=', codeHash)
+      .where('kind', '=', 'code')
+      .where('expires_at', '>', now)
+      .returning(['kiosk_id', 'approved_by'])
+      .executeTakeFirst();
+    if (row === undefined || row.kiosk_id === null) return null;
+    return { kioskId: row.kiosk_id, approvedBy: row.approved_by ?? '' };
+  }
+
   async #shows(kioskId: string): Promise<KioskShows> {
     const rows = await this.#db
       .selectFrom('kiosk_shows')
@@ -421,5 +538,16 @@ async function setShows(
     ...[...new Set(shows.places)].map((id) => ({ kiosk_id: kioskId, place_id: id })),
     ...[...new Set(shows.printers)].map((id) => ({ kiosk_id: kioskId, printer_id: id })),
   ];
-  if (rows.length > 0) await trx.insertInto('kiosk_shows').values(rows).execute();
+  if (rows.length === 0) return;
+  try {
+    await trx.insertInto('kiosk_shows').values(rows).execute();
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === '23503') {
+      throw new KioskRuleError(
+        'shows_not_found',
+        'A location, place or printer to show does not exist',
+      );
+    }
+    throw error;
+  }
 }

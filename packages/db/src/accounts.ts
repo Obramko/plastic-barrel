@@ -133,8 +133,20 @@ export class AccountRepository {
     return row === undefined ? null : { id: row.id, passwordHash: row.password_hash };
   }
 
+  /** The people: every user but kiosks, which the Kiosks tab manages (kiosk design, section 1). */
   async listUsers(): Promise<UserRecord[]> {
-    const rows = await this.#db.selectFrom('users').select('id').orderBy('username').execute();
+    const rows = await this.#db
+      .selectFrom('users')
+      .select('id')
+      .where(({ not, exists, selectFrom }) =>
+        not(
+          exists(
+            selectFrom('kiosks').select('user_id').whereRef('kiosks.user_id', '=', 'users.id'),
+          ),
+        ),
+      )
+      .orderBy('username')
+      .execute();
     const users = await Promise.all(rows.map((row) => this.getUser(row.id)));
     return users.filter((user): user is UserRecord => user !== null);
   }

@@ -19,6 +19,7 @@ import type { WebSocket } from 'ws';
 import type { AccountChanges } from './account-changes.ts';
 import { type Principal, routesNotifications } from './auth/plugin.ts';
 import { fail } from './errors.ts';
+import { narrowFarm, type ShownPrinter, shownBy, showsPrinter } from './kiosk-shows.ts';
 import type { NotificationChanges } from './notification-changes.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
@@ -119,6 +120,35 @@ interface Client {
   warningsKey: string | null;
   /** How many credential re-checks have started; only the latest one's answer is applied. */
   rechecks: number;
+  /** A printer as the farm has it now, so a kiosk's stream can leave out what it does not show. */
+  lookup: (printerId: string) => ShownPrinter | null;
+}
+
+/**
+ * Whether a message must not reach this stream because it is about a printer the kiosk does not
+ * show (kiosk design, section 13a). A printer that is gone is still announced as removed.
+ */
+function hidden(client: Client, message: unknown): boolean {
+  const shows = shownBy(client.principal);
+  if (shows === null) return false;
+  const shown = (id: unknown) => {
+    if (typeof id !== 'string') return true;
+    const printer = client.lookup(id);
+    return printer !== null && showsPrinter(shows, printer);
+  };
+  const m = message as {
+    type?: unknown;
+    printerId?: unknown;
+    printer?: { id?: unknown };
+    printerIds?: unknown;
+  };
+  if (m.type === 'printer_removed') return false;
+  // The farm-wide forecast names printers of every location; a narrowed kiosk does not read it.
+  if (m.type === 'visits') return true;
+  if (m.printerId !== undefined && !shown(m.printerId)) return true;
+  if (m.printer?.id !== undefined && !shown(m.printer.id)) return true;
+  if (Array.isArray(m.printerIds) && !m.printerIds.some(shown)) return true;
+  return false;
 }
 
 /**
@@ -141,6 +171,7 @@ function sameOrigin(origin: string, host: string | undefined): boolean {
 }
 
 function send(client: Client, message: unknown): void {
+  if (hidden(client, message)) return;
   if (client.socket.readyState === client.socket.OPEN) client.socket.send(JSON.stringify(message));
 }
 
@@ -158,6 +189,7 @@ function accessChanged(before: Principal, after: Principal): boolean {
     [...a].sort().join('\n') === [...b].sort().join('\n');
   return (
     before.username !== after.username ||
+    JSON.stringify(shownBy(before)) !== JSON.stringify(shownBy(after)) ||
     !same(before.roles, after.roles) ||
     !same(before.permissions, after.permissions)
   );
@@ -240,12 +272,16 @@ export async function registerEvents(
     }
     for (const client of viewers) {
       const settings: VisitSettings = await deps.settings.effective(client.principal.userId);
-      for (const location of locations) {
-        const cacheKey = `${location.id}/${visitSettingsKey(settings)}`;
+      const shows = shownBy(client.principal);
+      const farm = narrowFarm(deps.farm, shows);
+      // A kiosk that shows only part of the farm gets a plan of its own printers.
+      const scope = shows === null ? '' : `${client.principal.userId}/`;
+      for (const location of shows === null ? locations : farm.locations()) {
+        const cacheKey = `${scope}${location.id}/${visitSettingsKey(settings)}`;
         let visit = plans.get(cacheKey);
         if (visit === undefined) {
           const known = presence.get(location.id) as VisitPresence;
-          visit = visitPlan(deps.farm, deps.clock, settings, location.id, blocks, known);
+          visit = visitPlan(farm, deps.clock, settings, location.id, blocks, known);
           plans.set(cacheKey, visit);
         }
         const key = visitPlanKey(visit);
@@ -287,9 +323,14 @@ export async function registerEvents(
       client.principal.permissions.has('printers.view'),
     );
     if (viewers.length === 0) return;
-    const warnings = deps.blocks.warnings();
-    const key = warningsKey(warnings);
+    const all = deps.blocks.warnings();
     for (const client of viewers) {
+      const shows = shownBy(client.principal);
+      const warnings = all.filter((warning) => {
+        const printer = shows === null ? null : deps.farm.view(warning.printerId);
+        return shows === null || (printer !== null && showsPrinter(shows, printer));
+      });
+      const key = warningsKey(warnings);
       if (key === client.warningsKey) continue;
       client.warningsKey = key;
       sendThrottled(client, 'block_warnings', { type: 'block_warnings', warnings });
@@ -433,6 +474,9 @@ export async function registerEvents(
     const before = client.principal;
     if (!accessChanged(before, fresh)) return;
     client.principal = fresh;
+    // What a kiosk shows may have changed: its visits go out again for what it shows now.
+    client.visitKeys.clear();
+    client.warningsKey = null;
     if (!fresh.permissions.has('printers.view')) {
       for (const key of client.pending.keys()) dropThrottled(client, key);
       // Should printers.view come back, the visits go out again even if they have not changed.
@@ -655,6 +699,7 @@ export async function registerEvents(
         forecastKey: null,
         warningsKey: null,
         rechecks: 0,
+        lookup: (printerId) => deps.farm.view(printerId),
       };
       clients.add(client);
       const timer = setInterval(() => {

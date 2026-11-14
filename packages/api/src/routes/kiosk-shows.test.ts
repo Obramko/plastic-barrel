@@ -1,0 +1,178 @@
+import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+import { newToken } from '../auth/tokens.ts';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let sim: MoonrakerSim;
+let admin: string;
+let base: string;
+const DAY = 24 * 3600 * 1000;
+const ids: Record<string, string> = {};
+let sill: string;
+let shelf: string;
+let attic: string;
+let atticLocation: string;
+/** A screen of a kiosk that shows the window sill and Luna on the top shelf. */
+let narrow: string;
+/** A screen of a kiosk that shows everything. */
+let wide: string;
+
+const call = (cookie: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
+  t.app.inject({ method, url, cookies: { pb_session: cookie }, ...(payload ? { payload } : {}) });
+
+async function screenOf(name: string, shows: object | null): Promise<string> {
+  const made = await call(admin, 'POST', '/api/kiosks', { name, kind: 'touch', shows });
+  expect(made.statusCode).toBe(201);
+  const session = newToken();
+  await t.kiosks.createScreenSession(
+    { kioskId: made.json().id, tokenHash: session.hash, name: null, connectedBy: 'whiskers' },
+    (n) => `Screen ${n}`,
+    t.clock.now(),
+    new Date(t.clock.now().getTime() + 14 * DAY),
+  );
+  return session.value;
+}
+
+beforeAll(async () => {
+  t = await createTestApp({ eventsRecheckMs: 60_000 });
+  sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  admin = await t.login('whiskers', 'purr-purr');
+  sill = (await t.places.create({ name: 'Window sill', kind: 'rack', rows: 1, columns: 2 })).id;
+  shelf = (await t.places.create({ name: 'Top shelf', kind: 'rack', rows: 1, columns: 2 })).id;
+  atticLocation = (await t.locations.create({ name: 'Attic', timeZone: null })).id;
+  attic = (
+    await t.places.create({
+      name: 'Attic table',
+      kind: 'table',
+      rows: 1,
+      columns: 1,
+      locationId: atticLocation,
+    })
+  ).id;
+  for (const [name, placeId, column] of [
+    ['Mittens', sill, 0],
+    ['Pumpkin', sill, 1],
+    ['Luna', shelf, 0],
+    ['Oreo', shelf, 1],
+    ['Ginger', attic, 0],
+  ] as const) {
+    const created = await call(admin, 'POST', '/api/printers', {
+      name,
+      baseUrl: sim.url,
+      apiKey: 'cat-key',
+      placement: { placeId, row: 0, column },
+    });
+    expect(created.statusCode).toBe(201);
+    ids[name] = created.json().id;
+  }
+  narrow = await screenOf('Sill screen', {
+    locations: [],
+    places: [sill],
+    printers: [ids.Luna],
+  });
+  wide = await screenOf('Farm screen', null);
+  base = (await t.app.listen({ port: 0, host: '127.0.0.1' })).replace('http', 'ws');
+});
+
+afterAll(async () => {
+  await t?.close();
+  await sim?.stop();
+});
+
+const names = (list: Array<{ name: string }>) => list.map((item) => item.name).sort();
+
+describe('what a kiosk shows', () => {
+  it('lists only the printers it shows', async () => {
+    expect(names((await call(narrow, 'GET', '/api/printers')).json())).toEqual([
+      'Luna',
+      'Mittens',
+      'Pumpkin',
+    ]);
+    expect(names((await call(wide, 'GET', '/api/printers')).json())).toEqual([
+      'Ginger',
+      'Luna',
+      'Mittens',
+      'Oreo',
+      'Pumpkin',
+    ]);
+  });
+
+  it('answers 404 for a printer it does not show, at every printer door', async () => {
+    const oreo = ids.Oreo as string;
+    for (const [method, url, payload] of [
+      ['GET', `/api/printers/${oreo}`, undefined],
+      ['GET', `/api/printers/${oreo}/temperatures`, undefined],
+      ['PUT', `/api/printers/${oreo}/mode`, { mode: 'manual' }],
+      ['POST', `/api/printers/${oreo}/heaters-off`, {}],
+      ['POST', '/api/printers/plate-cleared', { printers: [{ id: oreo }] }],
+      ['POST', '/api/printers/needs-check/clear', { ids: [ids.Mittens, oreo] }],
+    ] as const) {
+      const response = await call(narrow, method, url, payload);
+      expect(response.statusCode, `${method} ${url}`).toBe(404);
+      expect(response.json().code, `${method} ${url}`).toBe('printer_not_found');
+    }
+    expect((await call(narrow, 'GET', `/api/printers/${ids.Luna}`)).statusCode).toBe(200);
+    expect((await call(wide, 'GET', `/api/printers/${oreo}`)).statusCode).toBe(200);
+  });
+
+  it('lists a place it chose or one that holds a printer it shows', async () => {
+    expect(names((await call(narrow, 'GET', '/api/places')).json())).toEqual([
+      'Top shelf',
+      'Window sill',
+    ]);
+    expect(names((await call(wide, 'GET', '/api/places')).json())).toHaveLength(3);
+  });
+
+  it('lists only the locations with something it shows', async () => {
+    const locations = names((await call(narrow, 'GET', '/api/locations')).json());
+    expect(locations).not.toContain('Attic');
+    expect(names((await call(wide, 'GET', '/api/locations')).json())).toContain('Attic');
+  });
+
+  it('a whole location shows every printer in it', async () => {
+    const attics = await screenOf('Attic screen', {
+      locations: [atticLocation],
+      places: [],
+      printers: [],
+    });
+    expect(names((await call(attics, 'GET', '/api/printers')).json())).toEqual(['Ginger']);
+  });
+
+  it('plans the visit from its own printers only', async () => {
+    const visit = (await call(narrow, 'GET', '/api/visit')).json();
+    expect(
+      visit.locations.map((entry: { location: { name: string } }) => entry.location.name),
+    ).not.toContain('Attic');
+    const named = JSON.stringify(visit);
+    expect(named).not.toContain(ids.Oreo);
+    expect(named).not.toContain(ids.Ginger);
+  });
+
+  it('the event stream sends nothing about a printer it does not show', async () => {
+    const socket = new WebSocket(`${base}/api/events`, {
+      headers: { cookie: `pb_session=${narrow}` },
+    });
+    const messages: Array<{ type: string; printer?: { id: string }; printerId?: string }> = [];
+    socket.on('message', (data) => messages.push(JSON.parse(String(data))));
+    await new Promise<void>((resolve, reject) => {
+      socket.once('open', () => resolve());
+      socket.once('error', reject);
+    });
+    for (let i = 0; i < 100 && !messages.some((m) => m.type === 'printer'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    socket.close();
+    const printers = messages
+      .filter((m) => m.type === 'printer')
+      .map((m) => m.printer?.id)
+      .sort();
+    expect(printers).toEqual([ids.Luna, ids.Mittens, ids.Pumpkin].sort());
+    const named = JSON.stringify(messages);
+    expect(named).not.toContain(ids.Oreo);
+    expect(named).not.toContain(ids.Ginger);
+  });
+});

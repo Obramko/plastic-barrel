@@ -75,12 +75,13 @@ import { DeliveryLog } from './delivery-log.ts';
 import { DispatchJobs } from './dispatch-jobs.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
-import { registerErrorHandler } from './errors.ts';
+import { fail, registerErrorHandler } from './errors.ts';
 import { registerEvents } from './events.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
 import { HeatWatch } from './heat-watch.ts';
+import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { announceTouched } from './order-events.ts';
@@ -114,6 +115,8 @@ import { fileRepackRoutes } from './routes/file-repack.ts';
 import { githubTokenRoutes } from './routes/github-token.ts';
 import { holdRoutes } from './routes/hold.ts';
 import { imageRoutes } from './routes/images.ts';
+import { kioskPairingRoutes } from './routes/kiosk-pairing.ts';
+import { kioskRoutes } from './routes/kiosks.ts';
 import { lightRoutes } from './routes/lights.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { notificationRoutes } from './routes/notifications.ts';
@@ -494,9 +497,35 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     cookieSecure: deps.cookieSecure,
     kiosks: {
       findScreen: (hash) => deps.kiosks.findScreen(hash),
+      isKiosk: async (userId) => (await deps.kiosks.findByUser(userId)) !== null,
       sessionDays: async (kioskId) => (await settings.effective(kioskId)).kioskSessionDays,
       touchScreen: (hash, now, expiresAt) => deps.kiosks.touchScreen(hash, now, expiresAt),
     },
+  });
+  // A kiosk that shows only part of the farm gets 404 for a printer outside it, at every route that
+  // names one (kiosk design, section 13a). The lists narrow themselves in their routes.
+  app.addHook('preHandler', async (request, reply) => {
+    const shows = shownBy(request.principal);
+    if (shows === null) return;
+    const named: string[] = [];
+    const url = request.routeOptions.url ?? '';
+    const params = request.params as { id?: unknown } | undefined;
+    if (url.startsWith('/api/printers/:id') && typeof params?.id === 'string')
+      named.push(params.id);
+    const body = request.body as { ids?: unknown; printers?: unknown } | undefined;
+    if (Array.isArray(body?.ids)) named.push(...body.ids.filter((id) => typeof id === 'string'));
+    if (Array.isArray(body?.printers)) {
+      for (const printer of body.printers as Array<{ id?: unknown }>) {
+        if (typeof printer?.id === 'string') named.push(printer.id);
+      }
+    }
+    const hidden = named.filter((id) => {
+      const view = deps.farm.view(id);
+      return view === null || !showsPrinter(shows, view);
+    });
+    if (hidden.length > 0) {
+      return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+    }
   });
   const onHookError = (error: unknown, tap: string) =>
     app.log.error({ err: error, tap }, 'hook failed');
@@ -586,6 +615,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
   });
   userRoutes(app, { ...deps, accountChanges });
+  kioskRoutes(app, {
+    kiosks: deps.kiosks,
+    accounts: deps.accounts,
+    settings,
+    accountChanges,
+    now: () => deps.clock.now(),
+  });
+  kioskPairingRoutes(app, {
+    kiosks: deps.kiosks,
+    accounts: deps.accounts,
+    settings,
+    clock: deps.clock,
+    cookieSecure: deps.cookieSecure,
+    clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
+  });
   roleRoutes(app, {
     ...deps,
     accountChanges,

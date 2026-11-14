@@ -18,6 +18,9 @@ const PUBLIC = new Set([
   'GET /api/health',
   'GET /api/openapi.json',
   'GET /api/settings/language',
+  'POST /api/kiosk/pairings',
+  'POST /api/kiosk/pairings/claim',
+  'POST /api/kiosk/redeem',
 ]);
 
 /**

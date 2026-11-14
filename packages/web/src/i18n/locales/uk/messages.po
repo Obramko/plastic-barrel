@@ -1598,6 +1598,10 @@ msgid "A location is a site with its own clock, places, printers and people on s
 msgstr "Локація — це майданчик з власним часом, місцями, принтерами й людьми на зміні."
 
 #: src/app/api.ts
+msgid "A location, place or printer you chose no longer exists. Choose again."
+msgstr "Вибраної локації, місця чи принтера вже немає. Виберіть ще раз."
+
+#: src/app/api.ts
 msgid "A lot cannot go below 0 parts."
 msgstr "У пачці не може бути менше ніж 0 деталей."
 
@@ -2556,6 +2560,10 @@ msgstr "Анімації"
 #: src/features/schedule/QuickChange.tsx
 msgid "Announce"
 msgstr "Оголосити"
+
+#: src/app/api.ts
+msgid "Another kiosk already has this name."
+msgstr "Кіоск із такою назвою вже є."
 
 #: src/app/api.ts
 msgid "Another light already has this name."
@@ -14333,6 +14341,10 @@ msgstr "Цей браузер не знає часового поясу {unknown
 msgid "This cannot be undone."
 msgstr "Це не можна скасувати."
 
+#: src/app/api.ts
+msgid "This code has expired or was used. Show a new one on the screen."
+msgstr "Цей код уже минув або використаний. Покажіть новий на екрані."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "This confirms that you have looked at {names}."
 msgstr "Цим ви підтверджуєте, що оглянули {names}."
@@ -14480,6 +14492,10 @@ msgctxt "set for"
 msgid "this kiosk"
 msgstr "цього кіоска"
 
+#: src/app/api.ts
+msgid "This kiosk no longer exists. Reload the page."
+msgstr "Цього кіоска вже немає. Перезавантажте сторінку."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "This location has no power sources yet; add them on the Power tab."
 msgstr "У цієї локації ще немає джерел живлення; додайте їх на вкладці «Живлення»."
@@ -14603,6 +14619,10 @@ msgstr "Буде видалено:"
 #: src/features/production/RulePreview.tsx
 msgid "This rule accepts"
 msgstr "Це правило приймає"
+
+#: src/app/api.ts
+msgid "This screen is no longer connected. Reload the page."
+msgstr "Цей екран уже не підключено. Перезавантажте сторінку."
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -15693,6 +15713,10 @@ msgstr "Пишіть розміри так: 32x32/PNG, через кому. Ко
 #: src/features/access/permissions.ts
 msgid "write the density used-up spools give to Spoolman"
 msgstr "записувати в Spoolman густину, яку дають відпрацьовані котушки"
+
+#: src/app/api.ts
+msgid "Wrong code. Ask for a new one in Settings → Kiosks."
+msgstr "Код не підійшов. Новий можна взяти в Налаштуваннях → Кіоски."
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx

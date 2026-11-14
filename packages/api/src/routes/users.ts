@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type AccountRepository, AccountRuleError } from '@plastic-barrel/db';
+import { type AccountRepository, AccountRuleError, type KioskRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import type { AccountChanges } from '../account-changes.ts';
@@ -11,9 +11,12 @@ const config = { permission: 'users.manage' as const };
 
 export function userRoutes(
   app: FastifyInstance,
-  deps: { accounts: AccountRepository; accountChanges: AccountChanges },
+  deps: { accounts: AccountRepository; kiosks: KioskRepository; accountChanges: AccountChanges },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  /** A person, not a kiosk: kiosks are changed on the Kiosks tab only, so they never get a password. */
+  const isPerson = async (id: string) =>
+    (await deps.accounts.getUser(id)) !== null && (await deps.kiosks.findByUser(id)) === null;
 
   api.get(
     '/api/users',
@@ -67,7 +70,7 @@ export function userRoutes(
       },
     },
     async (request, reply) => {
-      if ((await deps.accounts.getUser(request.params.id)) === null) {
+      if (!(await isPerson(request.params.id))) {
         return reply.code(404).send(fail('user_not_found', 'No such user'));
       }
       if (request.body.roles !== undefined) {
@@ -102,9 +105,16 @@ export function userRoutes(
     '/api/users/:id',
     {
       config,
-      schema: { tags: ['users'], params: IdParams, response: { 204: Type.Null(), 400: ErrorBody } },
+      schema: {
+        tags: ['users'],
+        params: IdParams,
+        response: { 204: Type.Null(), 400: ErrorBody, 404: ErrorBody },
+      },
     },
     async (request, reply) => {
+      if ((await deps.kiosks.findByUser(request.params.id)) !== null) {
+        return reply.code(404).send(fail('user_not_found', 'No such user'));
+      }
       if (request.principal?.userId === request.params.id) {
         return reply.code(400).send(fail('cannot_delete_self', 'You cannot delete yourself'));
       }

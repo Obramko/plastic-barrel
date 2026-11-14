@@ -15,6 +15,12 @@ server closes the socket with code `4401`. When the user's roles or
 permissions changed, the new permissions apply from that check on and the stream sends `me_changed`;
 printer updates and visits still held back by the throttle are dropped when `printers.view` went.
 
+A kiosk screen's stream closes with `4401` as soon as the screen is disconnected or its kiosk deleted
+on the Kiosks tab. A kiosk that shows only part of the farm gets no message about a printer outside it:
+no `printer`, `scheduler` or other message that names one, visits planned from its own printers only,
+block warnings for its own printers only, and no `visits` forecast. `printer_removed` still comes. When
+what the kiosk shows changes, the stream sends `me_changed` and the visits again.
+
 The server only sends; it ignores incoming messages. Every message is one JSON object with a `type`.
 
 | `type` | Sent to | Payload |

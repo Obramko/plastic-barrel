@@ -9,6 +9,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { shownBy, showsLocation } from '../kiosk-shows.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { DateTime, DisplayName, ErrorBody, IdParams } from '../schemas.ts';
 import { powerSourceRuleBody } from './power-sources.ts';
@@ -94,7 +95,13 @@ export function locationRoutes(
         response: { 200: Type.Array(LocationSchema) },
       },
     },
-    async () => (await deps.locations.list()).map(locationOut),
+    async (request) => {
+      const shows = shownBy(request.principal);
+      const views = deps.farm.views();
+      return (await deps.locations.list())
+        .filter((location) => showsLocation(shows, location.id, views))
+        .map(locationOut);
+    },
   );
 
   api.post(

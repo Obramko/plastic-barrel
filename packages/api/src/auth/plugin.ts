@@ -1,5 +1,5 @@
 import { type Clock, withIncludedViews } from '@plastic-barrel/core';
-import type { AccountRepository, KioskIdentity } from '@plastic-barrel/db';
+import type { AccountRepository, KioskIdentity, KioskKind } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { fail } from '../errors.ts';
 import { BOARD_PERMISSIONS, KIOSK_PERMISSIONS, type Permission } from '../permissions.ts';
@@ -23,6 +23,8 @@ export interface KioskAuth {
   findScreen(
     sessionHash: string,
   ): Promise<{ screenId: string; screenName: string; kiosk: KioskIdentity } | null>;
+  /** Whether the user is a kiosk; a kiosk's session that is not a screen's gives nothing. */
+  isKiosk(userId: string): Promise<boolean>;
   /** How many days without contact the kiosk's screens stay signed in. */
   sessionDays(kioskId: string): Promise<number>;
   /** Moves a screen's expiry; answers whether it wrote (at most once a minute). */
@@ -135,6 +137,9 @@ async function resolvePrincipal(
   const user = await accounts.getUser(session.userId);
   if (user === null) return null;
   const screen = kiosks === null ? null : await kiosks.findScreen(sessionHash);
+  // A kiosk signs in only as a screen. Any other session of a kiosk user, however it came about,
+  // would carry the kiosk's roles uncut, so it gives nothing.
+  if (screen === null && kiosks !== null && (await kiosks.isKiosk(user.id))) return null;
   if (screen === null) {
     return {
       userId: user.id,
@@ -152,12 +157,11 @@ async function resolvePrincipal(
   const days = await (kiosks as KioskAuth).sessionDays(screen.kiosk.id);
   const expiresAt = new Date(now.getTime() + days * DAY_MS);
   const renewed = await (kiosks as KioskAuth).touchScreen(sessionHash, now, expiresAt);
-  const cap = screen.kiosk.kind === 'board' ? BOARD_PERMISSIONS : KIOSK_PERMISSIONS;
   return {
     userId: user.id,
     username: user.username,
     roles: user.roles,
-    permissions: new Set(user.permissions.filter((p) => cap.has(p as Permission))),
+    permissions: new Set(kioskPermissions(screen.kiosk.kind, user.permissions)),
     via: 'session',
     tokenName: null,
     sessionHash,
@@ -168,6 +172,15 @@ async function resolvePrincipal(
       renewedUntil: renewed ? expiresAt : null,
     },
   };
+}
+
+/**
+ * A kiosk's permissions: its roles' permissions cut to what a kiosk may hold, and to `printers.view`
+ * on a display board (kiosk design, section 1).
+ */
+export function kioskPermissions(kind: KioskKind, permissions: Iterable<string>): string[] {
+  const cap = kind === 'board' ? BOARD_PERMISSIONS : KIOSK_PERMISSIONS;
+  return [...permissions].filter((p) => cap.has(p as Permission)).sort();
 }
 
 /** How the session cookie is set; the same at sign-in and when a kiosk screen's session renews. */

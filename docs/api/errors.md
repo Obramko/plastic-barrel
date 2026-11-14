@@ -32,6 +32,12 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `too_many_attempts` | 429 | Too many wrong passwords, at sign-in or as the current password of a password change. The body's `retryAfterSec` and the `Retry-After` header give the seconds to wait. Unknown users get the same answer. |
 | `missing_permission` | 403 | The caller lacks the route's permission (`docs/api/permissions.md`). |
 | `kiosk_forbidden` | 403 | A kiosk screen called a route that is not for kiosks, such as the users list or a person's own settings. A kiosk reaches only what a screen at the printers needs, whatever its roles hold (`docs/api/permissions.md`, "Kiosks"). |
+| `kiosk_not_found` | 404 | No kiosk with this id (`/api/kiosks/{id}`). |
+| `kiosk_name_taken` | 400 | Another kiosk has this name. |
+| `screen_not_found` | 404 | The kiosk has no connected screen with this id. |
+| `shows_not_found` | 400 | A location, place or printer a kiosk should show does not exist. |
+| `pairing_not_found` | 404 | A QR pairing that is unknown, expired or already used: approving it, or claiming it with a secret it does not have. |
+| `wrong_code` | 400 | A typed kiosk code that is wrong, used or expired (`POST /api/kiosk/redeem`). Five in a minute from one address answer `too_many_attempts` for a minute. |
 | `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, marking notifications read, creating chat link codes. |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `cross_origin` | 403 | A browser opened the event stream from another site. |

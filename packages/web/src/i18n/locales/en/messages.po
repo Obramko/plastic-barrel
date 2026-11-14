@@ -1598,6 +1598,10 @@ msgid "A location is a site with its own clock, places, printers and people on s
 msgstr "A location is a site with its own clock, places, printers and people on shift."
 
 #: src/app/api.ts
+msgid "A location, place or printer you chose no longer exists. Choose again."
+msgstr "A location, place or printer you chose no longer exists. Choose again."
+
+#: src/app/api.ts
 msgid "A lot cannot go below 0 parts."
 msgstr "A lot cannot go below 0 parts."
 
@@ -2556,6 +2560,10 @@ msgstr "Animations"
 #: src/features/schedule/QuickChange.tsx
 msgid "Announce"
 msgstr "Announce"
+
+#: src/app/api.ts
+msgid "Another kiosk already has this name."
+msgstr "Another kiosk already has this name."
 
 #: src/app/api.ts
 msgid "Another light already has this name."
@@ -14333,6 +14341,10 @@ msgstr "This browser does not know the time zone {unknown}."
 msgid "This cannot be undone."
 msgstr "This cannot be undone."
 
+#: src/app/api.ts
+msgid "This code has expired or was used. Show a new one on the screen."
+msgstr "This code has expired or was used. Show a new one on the screen."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "This confirms that you have looked at {names}."
 msgstr "This confirms that you have looked at {names}."
@@ -14480,6 +14492,10 @@ msgctxt "set for"
 msgid "this kiosk"
 msgstr "this kiosk"
 
+#: src/app/api.ts
+msgid "This kiosk no longer exists. Reload the page."
+msgstr "This kiosk no longer exists. Reload the page."
+
 #: src/features/locations/LocationDialog.tsx
 msgid "This location has no power sources yet; add them on the Power tab."
 msgstr "This location has no power sources yet; add them on the Power tab."
@@ -14603,6 +14619,10 @@ msgstr "This removes:"
 #: src/features/production/RulePreview.tsx
 msgid "This rule accepts"
 msgstr "This rule accepts"
+
+#: src/app/api.ts
+msgid "This screen is no longer connected. Reload the page."
+msgstr "This screen is no longer connected. Reload the page."
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -15693,6 +15713,10 @@ msgstr "Write sizes as 32x32/PNG, separated by commas. Each side is 1 to 1024 pi
 #: src/features/access/permissions.ts
 msgid "write the density used-up spools give to Spoolman"
 msgstr "write the density used-up spools give to Spoolman"
+
+#: src/app/api.ts
+msgid "Wrong code. Ask for a new one in Settings → Kiosks."
+msgstr "Wrong code. Ask for a new one in Settings → Kiosks."
 
 #: src/app/api.ts
 #: src/app/SignIn.tsx

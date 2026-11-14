@@ -29,6 +29,7 @@ import Type from 'typebox';
 import { ClearError, type ClearRequest, type PlateClearing } from '../clearing.ts';
 import { fail } from '../errors.ts';
 import { receiveUpload, sendFileError } from '../files.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { type DecisionOut, DecisionSchema } from '../scheduler-decisions.ts';
 import {
@@ -117,7 +118,13 @@ export function printerRoutes(
       config: { permission: 'printers.view', kiosk: true },
       schema: { tags, response: { 200: Type.Array(PrinterView) } },
     },
-    async () => deps.farm.views().sort((a, b) => a.name.localeCompare(b.name)),
+    async (request) => {
+      const shows = shownBy(request.principal);
+      return deps.farm
+        .views()
+        .filter((view) => showsPrinter(shows, view))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
   );
 
   api.get(

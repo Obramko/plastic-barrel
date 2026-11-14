@@ -47,6 +47,12 @@ before the merge.
   session sends the cookie again whenever it moves the expiry, so the browser keeps it as long as the
   server does.
 
+**Task 5, managing kiosks.** The user routes answer 404 for a kiosk, so nobody can give one a
+password through them, and a kiosk session that is not a screen's gives nothing. A new pairing from one
+address is limited to 30 a minute, since the route is public and writes a row.
+
+**Task 3 and 6.** The repository's pairing methods came with Task 6, which uses them.
+
 **Task 6, signing a screen in.** The wrong-code limit reuses `SignInThrottle` (`auth/sign-in-throttle.ts`)
 with its own limits (5 wrong codes from one address in a minute, then a minute's lock) instead of a new
 `RateLimit` class.

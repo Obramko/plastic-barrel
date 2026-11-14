@@ -23,6 +23,7 @@ import type { AccountRepository, ChannelRepository } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { narrowFarm, shownBy } from '../kiosk-shows.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import type { SchedulerInputs } from '../scheduler-input.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
@@ -637,7 +638,7 @@ export function visitRoutes(
     async (request) => {
       const settings = await deps.settings.effective(request.principal?.userId ?? '');
       return visitPlans(
-        deps.farm,
+        narrowFarm(deps.farm, shownBy(request.principal)),
         deps.clock,
         settings,
         deps.blocks.inForce(),

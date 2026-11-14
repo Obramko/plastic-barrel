@@ -126,6 +126,13 @@ export const ERROR_CODES = [
   'user_not_found',
   'name_taken',
   'unknown_roles',
+  // Kiosks
+  'kiosk_not_found',
+  'kiosk_name_taken',
+  'screen_not_found',
+  'shows_not_found',
+  'pairing_not_found',
+  'wrong_code',
   'cannot_delete_self',
   'last_admin',
   'admin_role_protected',

@@ -25,6 +25,7 @@ import type {
 import type { FastifyInstance } from 'fastify';
 import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import { BLOCK_HORIZON_MS, type PrintBlocks } from '../print-blocks.ts';
 import { adminIds, atLocations, onShiftAt } from '../recipients.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
@@ -371,12 +372,13 @@ export function printBlockRoutes(
         },
       },
     },
-    async () => {
+    async (request) => {
       await deps.blocks.load();
       const stretches = deps.blocks.stretches();
       return {
         blocks: deps.blocks.open().map(blockOut),
         printers: deps.farm.views().flatMap((view) => {
+          if (!showsPrinter(shownBy(request.principal), view)) return [];
           const own = stretches.get(view.id);
           return own === undefined ? [] : [{ id: view.id, name: view.name, stretches: own }];
         }),

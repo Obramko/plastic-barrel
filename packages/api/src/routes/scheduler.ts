@@ -19,6 +19,7 @@ import type {
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import {
   CandidateSchema,
   candidateOut,
@@ -228,10 +229,21 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
         },
       },
     },
-    async () => ({
-      mode: loop.mode(),
-      decisions: await decisionsOut(loop, await deps.reservations.list(), slotProfiles(deps)),
-    }),
+    async (request) => {
+      const shows = shownBy(request.principal);
+      const decisions = await decisionsOut(
+        loop,
+        await deps.reservations.list(),
+        slotProfiles(deps),
+      );
+      return {
+        mode: loop.mode(),
+        decisions: decisions.filter((decision) => {
+          const view = deps.farm.view(decision.printerId);
+          return shows === null || (view !== null && showsPrinter(shows, view));
+        }),
+      };
+    },
   );
 
   api.get(

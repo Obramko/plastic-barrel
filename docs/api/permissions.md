@@ -89,6 +89,18 @@ The routes are:
 
 `routes.test.ts` pins the list. A route opens to kiosks with `config.kiosk: true`.
 
+A kiosk can show only part of the farm: whole locations, places and single printers. It then lists only
+those printers, the places and locations that hold them, plans its visit from them alone and answers
+`404 printer_not_found` for any other printer, also in its event stream. Notifications are not
+narrowed.
+
+`kiosks.manage` covers `/api/kiosks` (making, changing and deleting kiosks, their own settings and the
+farm's kiosk values, renaming and disconnecting screens), the codes a screen types
+(`POST /api/kiosks/{id}/codes`) and approving a QR code (`/api/kiosk/pairings/{code}`). A screen starts
+a pairing, claims it and redeems a code without signing in. Kiosks are not users on the Access page:
+`GET /api/users` leaves them out, `/api/users/{id}` answers 404 for one, and `GET /api/kiosks/count`
+(`users.manage`) gives their number.
+
 Whoever holds `kiosks.manage` can connect a screen that clears plates, confirms checks and changes
 modes, without being able to do so themselves. It is not restricted the way `users.manage` is, because
 no kiosk can hold more than those three permissions.

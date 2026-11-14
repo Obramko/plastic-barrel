@@ -4,6 +4,7 @@ import { type PlaceRepository, PlaceRuleError, PowerSourceRuleError } from '@pla
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
+import { shownBy, showsPlace } from '../kiosk-shows.ts';
 import type { PrintBlocks } from '../print-blocks.ts';
 import { DisplayName, ErrorBody, IdParams, MAX_PLACE_SIZE, Place, PlaceKind } from '../schemas.ts';
 import { powerSourceRuleBody } from './power-sources.ts';
@@ -61,7 +62,11 @@ export function placeRoutes(
       config: { permission: 'printers.view', kiosk: true },
       schema: { tags, response: { 200: Type.Array(Place) } },
     },
-    async () => deps.places.list(),
+    async (request) => {
+      const shows = shownBy(request.principal);
+      const views = deps.farm.views();
+      return (await deps.places.list()).filter((place) => showsPlace(shows, place, views));
+    },
   );
 
   api.post(
