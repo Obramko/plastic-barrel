@@ -234,6 +234,48 @@ describe('repeating a plate', () => {
     await send('PUT', `/api/printers/${mittens.id}/filament`, operator, LOADED);
   });
 
+  it('with the spool switch off, a repeat goes ahead on a spool that may run short', async () => {
+    const off = await send('PUT', `/api/printers/${mittens.id}/settings`, admin, {
+      repeatStopsOnShortSpool: 'off',
+    });
+    expect(off.statusCode).toBe(200);
+    const runId = await printed(mittens);
+    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    const cleared = await clearAndRepeat(mittens, runId);
+    const [repeat] = cleared.json().repeats;
+    expect(repeat).toMatchObject({ started: true });
+    await repeatPrinting(mittens, repeat.runId);
+    await reset(mittens);
+    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, LOADED);
+    await send('PUT', `/api/printers/${mittens.id}/settings`, admin, {
+      repeatStopsOnShortSpool: null,
+    });
+  });
+
+  it('with the spool switch off, the other reasons still stop a repeat', async () => {
+    await send('PUT', `/api/printers/${mittens.id}/settings`, admin, {
+      repeatStopsOnShortSpool: 'off',
+    });
+    const runId = await printed(mittens);
+    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    const block = await send('POST', '/api/print-blocks', admin, {
+      scope: { kind: 'printer', id: mittens.id },
+      note: 'cat nap',
+      timing: { kind: 'once', until: null },
+    });
+    const cleared = await clearAndRepeat(mittens, runId);
+    expect(cleared.json().repeats).toMatchObject([{ started: false, reasons: ['print_blocked'] }]);
+    await send('DELETE' as 'GET', `/api/print-blocks/${block.json().block.id}`, admin);
+    await send('PUT', `/api/printers/${mittens.id}/filament`, operator, LOADED);
+    await send('PUT', `/api/printers/${mittens.id}/settings`, admin, {
+      repeatStopsOnShortSpool: null,
+    });
+  });
+
   it('a repeat after a cancelled print is refused until Checked', async () => {
     const runId = await printed(mittens, 'cancelled');
     expect(view(mittens.id).needsCheck).not.toBeNull();

@@ -19025,6 +19025,11 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                repeatStopsOnShortSpool: "on" | "off";
+                                /**
                                  * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
@@ -19449,6 +19454,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
+                                /**
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                repeatStopsOnShortSpool: "on" | "off";
                                 /**
                                  * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
@@ -19823,6 +19833,11 @@ export interface paths {
                          */
                         serviceFileRepeat?: "on" | "off" | null;
                         /**
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                         * @enum {string|null}
+                         */
+                        repeatStopsOnShortSpool?: "on" | "off" | null;
+                        /**
                          * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                          * @enum {string|null}
                          */
@@ -20140,6 +20155,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
+                                /**
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                repeatStopsOnShortSpool: "on" | "off";
                                 /**
                                  * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
@@ -20565,6 +20585,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
+                                /**
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                repeatStopsOnShortSpool: "on" | "off";
                                 /**
                                  * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
@@ -21023,6 +21048,11 @@ export interface paths {
                                  */
                                 serviceFileRepeat: "on" | "off";
                                 /**
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                repeatStopsOnShortSpool: "on" | "off";
+                                /**
                                  * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
                                  */
@@ -21447,6 +21477,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceFileRepeat: "on" | "off";
+                                /**
+                                 * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.
+                                 * @enum {string}
+                                 */
+                                repeatStopsOnShortSpool: "on" | "off";
                                 /**
                                  * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.
                                  * @enum {string}
@@ -22210,6 +22245,24 @@ export interface paths {
                                 profile: ("on" | "off") | null;
                                 printer: ("on" | "off") | null;
                             };
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            repeatStopsOnShortSpool: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
                             /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
@@ -22423,6 +22476,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepeat?: "on" | "off" | null;
+                        /**
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        repeatStopsOnShortSpool?: "on" | "off" | null;
                         /**
                          * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -22964,6 +23022,24 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
+                                /**
+                                 * @description What applies to the printer.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                                printer: ("on" | "off") | null;
+                            };
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies to the printer.
                                  * @enum {string}
@@ -23534,6 +23610,22 @@ export interface paths {
                                 farm: "on" | "off";
                                 model: ("on" | "off") | null;
                             };
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            repeatStopsOnShortSpool: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
                             /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
@@ -23730,6 +23822,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepeat?: "on" | "off" | null;
+                        /**
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        repeatStopsOnShortSpool?: "on" | "off" | null;
                         /**
                          * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -24160,6 +24257,22 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
+                                /**
+                                 * @description What applies.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                            };
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies.
                                  * @enum {string}
@@ -24755,6 +24868,23 @@ export interface paths {
                                 model: ("on" | "off") | null;
                                 profile: ("on" | "off") | null;
                             };
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            repeatStopsOnShortSpool: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
                             /** @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileSpoolReplaced: {
                                 /**
@@ -24955,6 +25085,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceFileRepeat?: "on" | "off" | null;
+                        /**
+                         * @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
+                         * @enum {string|null}
+                         */
+                        repeatStopsOnShortSpool?: "on" | "off" | null;
                         /**
                          * @description Whether the printer gets the service file "Spool replaced": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -25419,6 +25554,23 @@ export interface paths {
                             };
                             /** @description Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value. */
                             serviceFileRepeat: {
+                                /**
+                                 * @description What applies to the profile.
+                                 * @enum {string}
+                                 */
+                                value: "on" | "off";
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /**
+                                 * @description The farm value, or the default.
+                                 * @enum {string}
+                                 */
+                                farm: "on" | "off";
+                                model: ("on" | "off") | null;
+                                profile: ("on" | "off") | null;
+                            };
+                            /** @description Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. */
+                            repeatStopsOnShortSpool: {
                                 /**
                                  * @description What applies to the profile.
                                  * @enum {string}

@@ -343,6 +343,12 @@ export interface Settings {
   serviceFileSomeRejected: OnOff;
   /** Whether a printer gets the service file that clears a plate and prints the same again (M2c). */
   serviceFileRepeat: OnOff;
+  /**
+   * Whether a repeat stops when the spool may run short, that is when what is left on it is less
+   * than the plate needs (M2c spec 6.2). `off` lets a repeat go ahead on that warning, for a person
+   * who watches the spools; every other reason still stops a repeat.
+   */
+  repeatStopsOnShortSpool: OnOff;
   /** Whether a printer gets the service file that tells the manager a spool was replaced (M2c). */
   serviceFileSpoolReplaced: OnOff;
   /** Whether a printer gets the service file that puts it out of service; on unless switched off (M2c). */
@@ -433,6 +439,7 @@ export type PrinterSettingKey =
   | 'serviceFileAllRejected'
   | 'serviceFileSomeRejected'
   | 'serviceFileRepeat'
+  | 'repeatStopsOnShortSpool'
   | 'serviceFileSpoolReplaced'
   | 'serviceFileRepair'
   | 'serviceThumbnails'
@@ -911,6 +918,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     scopes: CATALOG,
   },
   serviceFileRepeat: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: CATALOG },
+  repeatStopsOnShortSpool: {
+    type: { kind: 'choice', values: ON_OFF },
+    default: 'on',
+    scopes: CATALOG,
+  },
   serviceFileSpoolReplaced: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',

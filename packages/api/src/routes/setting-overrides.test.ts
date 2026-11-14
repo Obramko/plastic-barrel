@@ -111,6 +111,7 @@ const SERVICE_FARM_VALUES = {
   serviceFileAllRejected: 'on',
   serviceFileSomeRejected: 'on',
   serviceFileRepeat: 'on',
+  repeatStopsOnShortSpool: 'on',
   serviceFileSpoolReplaced: 'on',
   serviceFileRepair: 'on',
   serviceThumbnails: '32x32/PNG,300x300/PNG',

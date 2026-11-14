@@ -227,7 +227,8 @@ describe('the service files settings', () => {
       ['Spool replaced', 'spool_replaced', 'Spool replaced.gcode'],
       ['Repair', 'repair', 'Repair.gcode'],
     ];
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    // One switch for each file, and one for the repeat on a short spool.
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
     for (const [title, action, file] of names) {
       const row = screen.getByRole('group', { name: title });
       expect(within(row).getByText(file)).toBeInTheDocument();
@@ -306,6 +307,39 @@ describe('the service files settings', () => {
         serviceThumbnailStyle: 'dark',
       }),
     );
+  });
+
+  it('the farm lets a repeat go ahead on a spool that may run short', async () => {
+    const user = userEvent.setup();
+    const { fetch } = openFarm();
+    await openServiceFiles(user);
+    const group = screen.getByRole('group', { name: 'Repeating a plate' });
+    const stop = within(group).getByRole('switch', {
+      name: 'Stop a repeat when the spool may run short',
+    });
+    expect(stop).toBeChecked();
+    expect(stop).toHaveAccessibleDescription(/40 g left on the spool, a plate of 55 g/);
+    await user.click(stop);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls.find((call) => call.method === 'PUT')?.body).toEqual({
+        repeatStopsOnShortSpool: 'off',
+      }),
+    );
+  });
+
+  it('a printer inherits the repeat on a short spool and sets its own', async () => {
+    const user = userEvent.setup();
+    const { fetch } = openPrinter('service', { profile: { repeatStopsOnShortSpool: 'off' } });
+    const field = await screen.findByRole('button', {
+      name: /Stop a repeat when the spool may run short$/,
+    });
+    expect(field).toHaveTextContent('Inherited: off, from the profile');
+    await user.click(field);
+    await user.click(await screen.findByRole('option', { name: 'On' }));
+    await user.click(screen.getByRole('button', { name: 'Save own settings' }));
+    await waitFor(() => expect(saved(fetch)).toHaveLength(1));
+    expect(saved(fetch)[0]?.body).toEqual({ repeatStopsOnShortSpool: 'on' });
   });
 
   it('refuses sizes that are not a list of WxH/FORMAT', async () => {

@@ -349,6 +349,65 @@ function FileRow({
   );
 }
 
+/**
+ * Whether a repeat stops on a spool that may run short (M2c spec 6.2). It covers every repeat, from
+ * the printer's file, the bot and the app, so it stands beside the files rather than in one of them.
+ */
+function RepeatSpoolField({ level, values, inherited, onChange }: ServiceFilesSettingsProps) {
+  const { t } = useLingui();
+  const inheritedLabel = useInheritedLabel();
+  const helpId = useId();
+  const title = t`Stop a repeat when the spool may run short`;
+  const help = t`For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat.`;
+
+  if (level === 'farm') {
+    return (
+      <FieldGroup legend={t`Repeating a plate`}>
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Switch
+              isSelected={values.repeatStopsOnShortSpool === 'on'}
+              onChange={(on) => onChange({ repeatStopsOnShortSpool: on ? 'on' : 'off' })}
+              aria-describedby={helpId}
+            >
+              {title}
+            </Switch>
+            <SettingLevels setting="repeatStopsOnShortSpool" editing="farm" />
+          </div>
+          <p id={helpId} className="m-0 max-w-prose text-meta text-muted">
+            {help}
+          </p>
+        </div>
+      </FieldGroup>
+    );
+  }
+
+  const stored = values.repeatStopsOnShortSpool;
+  const effective = stored ?? inherited?.repeatStopsOnShortSpool.value ?? 'on';
+  return (
+    <Select
+      label={title}
+      layout="stacked"
+      description={help}
+      value={stored ?? INHERITED}
+      onChange={(next) =>
+        onChange({ repeatStopsOnShortSpool: next === INHERITED ? null : (next as 'on' | 'off') })
+      }
+      options={[
+        {
+          id: INHERITED,
+          label: inheritedLabel(
+            effective === 'on' ? t`on` : t`off`,
+            inherited?.repeatStopsOnShortSpool.from,
+          ),
+        },
+        { id: 'on', label: t`On` },
+        { id: 'off', label: t`Off` },
+      ]}
+    />
+  );
+}
+
 /** "Inherited: on, from the farm": what applies while the field is empty, and where it comes from. */
 function useInheritedLabel(): (value: string, from: Source | undefined) => string {
   const { t } = useLingui();
@@ -492,6 +551,7 @@ export function ServiceFilesSettings(props: ServiceFilesSettingsProps) {
         <div className="@container flex flex-col divide-y divide-rule border-rule border-t">
           {rows}
         </div>
+        <RepeatSpoolField {...props} />
       </>
     );
     // `data-wide` lets a dialog keep its other fields narrow and give this block the room it needs.
@@ -532,6 +592,9 @@ export function ServiceFilesSettings(props: ServiceFilesSettingsProps) {
           </div>
         ))}
       </FieldGroup>
+      <div className="border-rule border-t pt-6">
+        <RepeatSpoolField {...props} />
+      </div>
       <div className="border-rule border-t pt-6">
         <FieldGroup legend={t`Thumbnails`}>
           {sizeField}

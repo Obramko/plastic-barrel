@@ -5240,6 +5240,10 @@ msgstr "Стежить за тим, хто дивиться"
 msgid "For"
 msgstr "Для"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "For “Cleared, repeat” from the printer, the bot and the app. On: with 40 g left on the spool, a plate of 55 g does not repeat, and a notification says why. Off: it repeats, and you change the spool when it runs out. Every other reason still stops a repeat."
+msgstr "Для «Знято, повторити» з принтера, бота й застосунку. Увімкнено: коли на котушці лишилося 40 г, плита на 55 г не повторюється, а сповіщення пояснює чому. Вимкнено: плита повторюється, а котушку ви заміните, коли вона закінчиться. Будь-яка інша причина й далі зупиняє повтор."
+
 #: src/features/models/ModelDialog.tsx
 msgid "For every printer of this model; a printer can still set its own."
 msgstr "Для всіх принтерів цієї моделі; принтер усе одно може задати власне."
@@ -10365,6 +10369,10 @@ msgstr "Повтор не почався"
 msgid "Repeat the new password"
 msgstr "Повторіть новий пароль"
 
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Repeating a plate"
+msgstr "Повтор плити"
+
 #: src/features/production/PartDetail.tsx
 msgid "Replace"
 msgstr "Замінити"
@@ -11611,6 +11619,10 @@ msgstr "Зупинити"
 #: src/features/printer/EmergencyStop.tsx
 msgid "Stop {0} now?"
 msgstr "Зупинити {0} зараз?"
+
+#: src/features/settings/ServiceFilesSettings.tsx
+msgid "Stop a repeat when the spool may run short"
+msgstr "Зупиняти повтор, коли котушки може не вистачити"
 
 #: src/features/printer/EmergencyStop.tsx
 msgid "Stop now"

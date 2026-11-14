@@ -310,6 +310,10 @@ gives 2 to the batch and 4 to stock, and Whiskers no longer prints the clip, sin
 - Decided on 2026-11-13, not built yet: a spool that may run short stops a repeat from a channel or a
   service file only when the advice of main design 4.5.14 is to change the spool first. When the advice is
   to use the spool up, the repeat starts (`2026-11-13-notifications-design.md`, 5.7). **[owner]**
+- The setting "Stop a repeat when the spool may run short" (`repeatStopsOnShortSpool`, set for the farm, a
+  model, a profile or a printer, on by default) turns that warning off for a repeat. Off, a repeat starts
+  even when the spool holds less than the plate needs, for a person who watches the spools; every other reason
+  still stops it. It has no margin in grams. Decided on 2026-11-09. **[owner]**
 - A repeat needs `prints.start`, like any start. **[owner]**
 
 Example. Mittens, Whiskers, Socks, Tiger and Luna share a power source of four units. Ann clears all five with

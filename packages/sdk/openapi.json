@@ -113886,6 +113886,7 @@
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
                         "serviceFileRepeat",
+                        "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
                         "serviceThumbnails",
@@ -114528,6 +114529,14 @@
                             "off"
                           ]
                         },
+                        "repeatStopsOnShortSpool": {
+                          "type": "string",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
@@ -114899,6 +114908,7 @@
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
                         "serviceFileRepeat",
+                        "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
                         "serviceThumbnails",
@@ -115588,6 +115598,14 @@
                         "serviceFileRepeat": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "repeatStopsOnShortSpool": {
+                          "type": "string",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -116613,6 +116631,18 @@
                       null
                     ]
                   },
+                  "repeatStopsOnShortSpool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceFileSpoolReplaced": {
                     "type": [
                       "string",
@@ -116770,6 +116800,7 @@
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
                         "serviceFileRepeat",
+                        "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
                         "serviceThumbnails",
@@ -117412,6 +117443,14 @@
                             "off"
                           ]
                         },
+                        "repeatStopsOnShortSpool": {
+                          "type": "string",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
@@ -117783,6 +117822,7 @@
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
                         "serviceFileRepeat",
+                        "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
                         "serviceThumbnails",
@@ -118472,6 +118512,14 @@
                         "serviceFileRepeat": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "repeatStopsOnShortSpool": {
+                          "type": "string",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -119201,6 +119249,7 @@
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
                         "serviceFileRepeat",
+                        "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
                         "serviceThumbnails",
@@ -119843,6 +119892,14 @@
                             "off"
                           ]
                         },
+                        "repeatStopsOnShortSpool": {
+                          "type": "string",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
                         "serviceFileSpoolReplaced": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Spool replaced\": `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
@@ -120214,6 +120271,7 @@
                         "serviceFileAllRejected",
                         "serviceFileSomeRejected",
                         "serviceFileRepeat",
+                        "repeatStopsOnShortSpool",
                         "serviceFileSpoolReplaced",
                         "serviceFileRepair",
                         "serviceThumbnails",
@@ -120903,6 +120961,14 @@
                         "serviceFileRepeat": {
                           "type": "string",
                           "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "repeatStopsOnShortSpool": {
+                          "type": "string",
+                          "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.",
                           "enum": [
                             "on",
                             "off"
@@ -122025,6 +122091,7 @@
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
                     "serviceFileRepeat",
+                    "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
                     "serviceThumbnails",
@@ -125494,6 +125561,110 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "repeatStopsOnShortSpool": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -126521,6 +126692,18 @@
                       null
                     ]
                   },
+                  "repeatStopsOnShortSpool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceFileSpoolReplaced": {
                     "type": [
                       "string",
@@ -126627,6 +126810,7 @@
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
                     "serviceFileRepeat",
+                    "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
                     "serviceThumbnails",
@@ -130097,6 +130281,110 @@
                       },
                       "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
                     },
+                    "repeatStopsOnShortSpool": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the printer.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The printer’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
                       "required": [
@@ -131035,6 +131323,7 @@
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
                     "serviceFileRepeat",
+                    "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
                     "serviceThumbnails",
@@ -132855,6 +133144,66 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "repeatStopsOnShortSpool": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -133683,6 +134032,18 @@
                       null
                     ]
                   },
+                  "repeatStopsOnShortSpool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceFileSpoolReplaced": {
                     "type": [
                       "string",
@@ -133786,6 +134147,7 @@
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
                     "serviceFileRepeat",
+                    "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
                     "serviceThumbnails",
@@ -135606,6 +135968,66 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "repeatStopsOnShortSpool": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The model’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -136377,6 +136799,7 @@
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
                     "serviceFileRepeat",
+                    "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
                     "serviceThumbnails",
@@ -138872,6 +139295,88 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "repeatStopsOnShortSpool": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",
@@ -139784,6 +140289,18 @@
                       null
                     ]
                   },
+                  "repeatStopsOnShortSpool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value. Null clears the override, so the next level up applies.",
+                    "enum": [
+                      "on",
+                      "off",
+                      null
+                    ]
+                  },
                   "serviceFileSpoolReplaced": {
                     "type": [
                       "string",
@@ -139887,6 +140404,7 @@
                     "serviceFileAllRejected",
                     "serviceFileSomeRejected",
                     "serviceFileRepeat",
+                    "repeatStopsOnShortSpool",
                     "serviceFileSpoolReplaced",
                     "serviceFileRepair",
                     "serviceThumbnails",
@@ -142382,6 +142900,88 @@
                         }
                       },
                       "description": "Whether the printer gets the service file \"Cleared, repeat\", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value."
+                    },
+                    "repeatStopsOnShortSpool": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "What applies to the profile.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "string",
+                          "description": "The farm value, or the default.",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The value of the profile’s model; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "The profile’s own value; null when it has none.",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value."
                     },
                     "serviceFileSpoolReplaced": {
                       "type": "object",

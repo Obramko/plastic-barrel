@@ -30,12 +30,16 @@ export const LIGHT_SETTING_KEYS = [
   'lightColour',
 ] as const satisfies readonly SettingKey[];
 export type LightSettingKey = (typeof LIGHT_SETTING_KEYS)[number];
-/** The service file settings (M2c): which files a printer holds, and how their pictures are drawn. */
+/**
+ * The service file settings (M2c): which files a printer holds, how their pictures are drawn, and
+ * whether a repeat stops on a spool that may run short, which the same block shows.
+ */
 export const SERVICE_SETTING_KEYS = [
   'serviceFileCleared',
   'serviceFileAllRejected',
   'serviceFileSomeRejected',
   'serviceFileRepeat',
+  'repeatStopsOnShortSpool',
   'serviceFileSpoolReplaced',
   'serviceFileRepair',
   'serviceThumbnails',

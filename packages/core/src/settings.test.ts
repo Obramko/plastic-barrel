@@ -134,6 +134,7 @@ describe('settings registry', () => {
       serviceFileAllRejected: 'on',
       serviceFileSomeRejected: 'on',
       serviceFileRepeat: 'on',
+      repeatStopsOnShortSpool: 'on',
       serviceFileSpoolReplaced: 'on',
       serviceFileRepair: 'on',
       serviceThumbnails: '32x32/PNG,300x300/PNG',
@@ -195,6 +196,18 @@ describe('settings registry', () => {
       expect(isValidSetting(key, 'on'), key).toBe(true);
       expect(isValidSetting(key, 'maybe'), key).toBe(false);
     }
+  });
+
+  it('a repeat stops on a spool that may run short unless switched off, on every catalog level', () => {
+    expect(DEFAULT_SETTINGS.repeatStopsOnShortSpool).toBe('on');
+    expect(SETTINGS.repeatStopsOnShortSpool.scopes).toEqual([
+      'farm',
+      'model',
+      'profile',
+      'printer',
+    ]);
+    expect(isValidSetting('repeatStopsOnShortSpool', 'off')).toBe(true);
+    expect(isValidSetting('repeatStopsOnShortSpool', 'maybe')).toBe(false);
   });
 
   it('keeps the configuration backup schedule and history for the farm', () => {
@@ -462,6 +475,7 @@ describe('settings registry', () => {
       'serviceFileAllRejected',
       'serviceFileSomeRejected',
       'serviceFileRepeat',
+      'repeatStopsOnShortSpool',
       'serviceFileSpoolReplaced',
       'serviceFileRepair',
       'serviceThumbnails',

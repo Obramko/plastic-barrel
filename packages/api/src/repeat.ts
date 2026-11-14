@@ -74,7 +74,8 @@ export interface RepeatsDeps {
  * with the allocation a manual start would propose now. A repeat starts a real print, so it starts
  * only when nothing stands in the way, and never with an override: a refusal of the start, a
  * warning about the spool, a print block or a check the printer waits for each stop it, and the
- * reasons come back instead. A power source with no free unit now does not: the repeat waits for
+ * reasons come back instead. The one exception is a spool that may run short, which does not stop a
+ * repeat where `repeatStopsOnShortSpool` is off. A power source with no free unit now does not: the repeat waits for
  * power like any start.
  */
 export class Repeats {
@@ -185,7 +186,12 @@ export class Repeats {
       book,
       roles: version.roles,
     });
-    reasons.push(...warnings.map(({ kind }) => kind));
+    // A person who watches the spools may let a repeat go ahead on a spool that may run short.
+    const stopsOnShort =
+      this.#deps.farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';
+    for (const { kind } of warnings) {
+      if (kind !== 'may_run_short' || stopsOnShort) reasons.push(kind);
+    }
     return { reasons: [...new Set(reasons)], allocation };
   }
 

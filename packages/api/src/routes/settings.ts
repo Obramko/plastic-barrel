@@ -628,6 +628,12 @@ const FARM_FIELDS = {
     description:
       'Whether the printer gets the service file "Cleared, repeat", which clears the plate and prints the same again: `on` or `off`. On unless switched off. A model, a profile or a printer may have its own value.',
   },
+  repeatStopsOnShortSpool: {
+    type: 'string',
+    enum: choices('repeatStopsOnShortSpool'),
+    description:
+      'Whether a repeat stops when the spool may run short, that is when what is left on it is less than the plate needs: `on` or `off`. With `off` the repeat starts anyway: 40 g left for a plate of 55 g prints, and the person changes the spool when it runs out. Every other reason still stops a repeat. On unless switched off. A model, a profile or a printer may have its own value.',
+  },
   serviceFileSpoolReplaced: {
     type: 'string',
     enum: choices('serviceFileSpoolReplaced'),
@@ -810,6 +816,7 @@ const AllSettings = Type.Object({
   serviceFileAllRejected: field('serviceFileAllRejected'),
   serviceFileSomeRejected: field('serviceFileSomeRejected'),
   serviceFileRepeat: field('serviceFileRepeat'),
+  repeatStopsOnShortSpool: field('repeatStopsOnShortSpool'),
   serviceFileSpoolReplaced: field('serviceFileSpoolReplaced'),
   serviceFileRepair: field('serviceFileRepair'),
   serviceThumbnails: field('serviceThumbnails'),
@@ -888,6 +895,7 @@ const FARM_ONLY = [
   'serviceFileAllRejected',
   'serviceFileSomeRejected',
   'serviceFileRepeat',
+  'repeatStopsOnShortSpool',
   'serviceFileSpoolReplaced',
   'serviceFileRepair',
   'serviceThumbnails',
@@ -1009,6 +1017,7 @@ const AllChanges = Type.Object({
   serviceFileAllRejected: nullable('serviceFileAllRejected'),
   serviceFileSomeRejected: nullable('serviceFileSomeRejected'),
   serviceFileRepeat: nullable('serviceFileRepeat'),
+  repeatStopsOnShortSpool: nullable('repeatStopsOnShortSpool'),
   serviceFileSpoolReplaced: nullable('serviceFileSpoolReplaced'),
   serviceFileRepair: nullable('serviceFileRepair'),
   serviceThumbnails: nullable('serviceThumbnails'),
