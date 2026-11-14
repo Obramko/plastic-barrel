@@ -1,21 +1,28 @@
 # Sending files from a slicer
 
-Each printer profile can have a slicer address. A slicer sends its files there the way it sends them to
-OctoPrint, and every file that arrives is taken for that printer profile. This page sets one up for the
-profile "Cat Tower 0.4" in OrcaSlicer; PrusaSlicer, SuperSlicer and Bambu Studio work the same way.
+Each person has their own slicer address for each printer profile. A slicer sends its files there the way
+it sends them to OctoPrint; every file that arrives is taken for that printer profile and recorded as sent
+by the address's owner. This page sets one up for the profile "Cat Tower 0.4" in OrcaSlicer; PrusaSlicer,
+SuperSlicer and Bambu Studio work the same way.
 
 ## Make the address
 
-You need the `slicer.keys` permission (admins have it).
+You need the `files.upload` permission (operators and admins have it) and `printers.view`. Your address is
+yours alone: nobody else sees it or replaces its key, and files sent through it show your name under
+**Files that need attention** and in the plate's **Versions** table.
 
-1. Open **Printer models** and find the profile "Cat Tower 0.4".
+1. Open **Printer models** and find the profile "Cat Tower 0.4". Without `printers.manage` the page is
+   read-only apart from the slicer addresses.
 2. Press **Set up a slicer address**. The manager shows the address and the key once. Copy both now: the
    key is not shown again, and the manager keeps only a hash of it.
 
 The address looks like `https://farm.example/slicer/Xy3kP0qWm8sT1aB2/`, where the last part is random.
+Do not share it with the key: anything sent with them is recorded as yours.
 
-Through the API: `POST /api/slicer-endpoints` with `{ "printerProfileId": "…" }` answers the endpoint and
+Through the API: `POST /api/slicer-endpoints` with `{ "printerProfileId": "…" }` answers your address and
 its `key`.
+
+The address stops working when your account is deleted or loses `files.upload`.
 
 ## Set up the slicer
 

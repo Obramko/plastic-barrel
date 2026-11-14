@@ -58,9 +58,12 @@ export function useOrigin(): (
         upload.proposal.mismatch === null ? upload.proposal.profileId : null,
       );
       const through = upload.proposal.mismatch?.sentThrough ?? profile;
-      return through === null
-        ? t`From the slicer, ${when}`
-        : t`From the slicer, through the ${through} address, ${when}`;
+      if (through === null) {
+        return who === '' ? t`From the slicer, ${when}` : t`From the slicer, by ${who}, ${when}`;
+      }
+      return who === ''
+        ? t`From the slicer, through the ${through} address, ${when}`
+        : t`From the slicer, through the ${through} address, by ${who}, ${when}`;
     }
     if (upload.source === 'printer')
       return who === '' ? t`Imported from a printer, ${when}` : t`Imported by ${who}, ${when}`;

@@ -429,6 +429,14 @@ describe('files that need attention and linking a file', () => {
     expect(screen.getByText(/^Imported by whiskers/)).toBeVisible();
   });
 
+  it('a file from a slicer address names its owner', async () => {
+    const sliced = upload(UPLOAD, 4, { source: 'slicer', sentByName: 'ginger' });
+    renderAt('/plates', serve({ waiting: [sliced] }));
+    expect(
+      await screen.findByText(/^From the slicer, through the Cat Tower 0\.4 address, by ginger, /),
+    ).toBeVisible();
+  });
+
   it('a file from a printer can be linked and sent on, or only linked', async () => {
     const user = userEvent.setup();
     const imported = upload(UPLOAD, 4, { source: 'printer' });

@@ -1,6 +1,11 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Clock } from '@plastic-barrel/core';
-import type { FileStore, SettingsRepository, SlicerEndpointRepository } from '@plastic-barrel/db';
+import type {
+  AccountRepository,
+  FileStore,
+  SettingsRepository,
+  SlicerEndpointRepository,
+} from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
@@ -18,13 +23,15 @@ const truthy = (value: string | undefined) => value === 'true' || value === '1';
 
 /**
  * The part of the OctoPrint API that slicers use for "Upload" and "Upload and print" (M2b spec
- * 2.6), at `/slicer/<endpoint>/`: the key in `X-Api-Key` names the printer profile. A file is
- * stored as a plain upload and nothing starts; the endpoint answers nothing else.
+ * 2.6), at `/slicer/<endpoint>/`. The address and the key in `X-Api-Key` name a person's address for
+ * a printer profile (personal slicer addresses design); a file is stored as a plain upload sent by that
+ * person, and nothing starts. The endpoint answers nothing else.
  */
 export function slicerRoutes(
   app: FastifyInstance,
   deps: {
     slicerEndpoints: SlicerEndpointRepository;
+    accounts: Pick<AccountRepository, 'getUser'>;
     uploadService: UploadService;
     files: FileStore;
     settings: SettingsRepository;
@@ -33,14 +40,18 @@ export function slicerRoutes(
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['slicer'];
-  // The key is the endpoint's own credential: no session or token is asked for.
+  // The key is the address's own credential: no session or token is asked for.
   const config = { permission: null };
 
+  /** The address of this segment and key, while its owner may upload files; else null. */
   async function endpointOf(request: FastifyRequest<{ Params: { segment: string } }>) {
     const header = request.headers['x-api-key'];
     const key = Array.isArray(header) ? header[0] : header;
     if (key === undefined || key === '') return null;
-    return deps.slicerEndpoints.verify(request.params.segment, key);
+    const endpoint = await deps.slicerEndpoints.verify(request.params.segment, key);
+    if (endpoint === null) return null;
+    const owner = await deps.accounts.getUser(endpoint.userId);
+    return owner?.permissions.includes('files.upload') === true ? endpoint : null;
   }
 
   function refuse(reply: FastifyReply): FastifyReply {
@@ -104,7 +115,7 @@ export function slicerRoutes(
       await deps.uploadService.receive(received.file, {
         name,
         source: 'slicer',
-        by: null,
+        by: endpoint.userId,
         endpoint: { id: endpoint.id, profileId: endpoint.printerProfileId },
         printRequested: truthy(received.fields.print),
       });

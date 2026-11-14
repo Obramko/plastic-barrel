@@ -483,6 +483,9 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                 <Trans>On printers</Trans>
               </th>
               <th className={TH}>
+                <Trans>Sent by</Trans>
+              </th>
+              <th className={TH}>
                 <Trans>File</Trans>
               </th>
             </tr>
@@ -530,6 +533,12 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                     <Trans>On printers:</Trans>
                   </span>
                   <span className="mono">{onPrinters(version.id)}</span>
+                </td>
+                <td className={CELL}>
+                  <span className={INLINE}>
+                    <Trans>Sent by:</Trans>
+                  </span>
+                  {version.sentByName ?? <span className="text-muted">—</span>}
                 </td>
                 <td className={CELL}>
                   <span className={INLINE}>

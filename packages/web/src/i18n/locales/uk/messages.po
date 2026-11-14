@@ -4112,10 +4112,6 @@ msgstr "Завантаження процесора"
 msgid "Create a part"
 msgstr "Створити деталь"
 
-#: src/features/access/permissions.ts
-msgid "create and replace the keys slicers send files with"
-msgstr "створювати й замінювати ключі, з якими слайсери надсилають файли"
-
 #: src/features/production/OrderForm.tsx
 msgid "Create order"
 msgstr "Створити замовлення"
@@ -5425,8 +5421,16 @@ msgid "From the slicer, {when}"
 msgstr "Зі слайсера, {when}"
 
 #: src/features/files/describe.tsx
+msgid "From the slicer, by {who}, {when}"
+msgstr "Зі слайсера, надіслав(ла) {who}, {when}"
+
+#: src/features/files/describe.tsx
 msgid "From the slicer, through the {through} address, {when}"
 msgstr "Зі слайсера, через адресу {through}, {when}"
+
+#: src/features/files/describe.tsx
+msgid "From the slicer, through the {through} address, by {who}, {when}"
+msgstr "Зі слайсера, через адресу {through}, надіслав(ла) {who}, {when}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "From, date"
@@ -7040,10 +7044,6 @@ msgstr "Керувати ролями"
 #: src/features/access/permissions.ts
 msgid "Manage settings"
 msgstr "Керувати налаштуваннями"
-
-#: src/features/access/permissions.ts
-msgid "Manage slicer keys"
-msgstr "Керувати ключами слайсерів"
 
 #: src/features/access/permissions.ts
 msgid "Manage the catalog"
@@ -9716,8 +9716,8 @@ msgid "Printer models"
 msgstr "Моделі принтерів"
 
 #: src/features/models/PrinterModelsView.tsx
-msgid "Printer models need the printers.manage permission."
-msgstr "Для моделей принтерів потрібен дозвіл printers.manage."
+msgid "Printer models need the printers.manage or files.upload permission."
+msgstr "Для моделей принтерів потрібен дозвіл printers.manage або files.upload."
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "Printer page"
@@ -10884,6 +10884,14 @@ msgstr "Датчик вимкнено"
 #: src/features/printing/RunStatus.tsx
 msgid "sent at {sentTime}"
 msgstr "надіслано о {sentTime}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Sent by"
+msgstr "Хто надіслав"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Sent by:"
+msgstr "Хто надіслав:"
 
 #: src/features/files/describe.tsx
 msgid "Sent through the API by {who}, {when}"

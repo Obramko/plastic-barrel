@@ -92,11 +92,10 @@ describe('built-in roles', () => {
     for (const role of BUILTIN_ROLES) expect(role.permissions).not.toContain('filaments.density');
   });
 
-  it('operators get files.upload, files.confirm and prints.start, not prints.override or slicer.keys', () => {
+  it('operators get files.upload, files.confirm and prints.start, not prints.override', () => {
     const held = builtinRole('operator')?.permissions ?? [];
     expect(held).toEqual(expect.arrayContaining(['files.upload', 'files.confirm', 'prints.start']));
     expect(held).not.toContain('prints.override');
-    expect(held).not.toContain('slicer.keys');
     expect(builtinRole('viewer')?.permissions).not.toContain('files.upload');
   });
 

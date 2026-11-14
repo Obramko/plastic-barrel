@@ -84,3 +84,11 @@ export function useSignOut() {
 export function can(me: Me, permission: string): boolean {
   return me.permissions.some((held) => held === permission || INCLUDED_VIEWS[held] === permission);
 }
+
+/**
+ * Whether the user may open Printer models: to manage them, or, read-only, to set up their own slicer
+ * addresses there (personal slicer addresses), which takes reading printers too.
+ */
+export function canSeePrinterModels(me: Me): boolean {
+  return can(me, 'printers.manage') || (can(me, 'files.upload') && can(me, 'printers.view'));
+}

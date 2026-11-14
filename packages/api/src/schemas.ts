@@ -1059,7 +1059,7 @@ export const PrinterProfile = Type.Object({
         },
         {
           description:
-            'Its slicer address and when the last file came through it; null without one. Only for principals with `slicer.keys`; left out for everyone else.',
+            'Your own slicer address for the profile and when the last file came through it; null without one. Only for principals with `files.upload`; left out for everyone else.',
         },
       ),
     ),

@@ -66,6 +66,11 @@ export interface StoredPlateVersion extends PlateVersion {
   pauseChanges: Array<{ toSlot: number | null; share: number | null; position?: number | null }>;
   /** When a person deleted its files (M2b spec 2.5); null while it has them. */
   filesDeletedAt: Date | null;
+  /**
+   * The username of the person who sent the file it was made from (personal slicer addresses); null
+   * when the file had no known sender, the account is gone or no upload made it.
+   */
+  sentByName: string | null;
 }
 
 export interface PlateWithVersions extends Plate {
@@ -457,9 +462,9 @@ export class PlateRepository {
       .orderBy('number')
       .execute();
     const ids = versionRows.map((version) => version.id);
-    const [yields, slots, roles, files, printed] =
+    const [yields, slots, roles, files, printed, senders] =
       ids.length === 0
-        ? [[], [], [], [], []]
+        ? [[], [], [], [], [], []]
         : await Promise.all([
             db
               .selectFrom('plate_version_parts')
@@ -484,9 +489,20 @@ export class PlateRepository {
               .where('version_id', 'in', ids)
               .execute(),
             lastPrinted(db, ids),
+            // The first upload with a known sender that became each version.
+            db
+              .selectFrom('plate_uploads')
+              .innerJoin('users', 'users.id', 'plate_uploads.sent_by')
+              .distinctOn('plate_uploads.version_id')
+              .select(['plate_uploads.version_id', 'users.username'])
+              .where('plate_uploads.version_id', 'in', ids)
+              .orderBy('plate_uploads.version_id')
+              .orderBy('plate_uploads.created_at')
+              .execute(),
           ]);
     const parts = await partsById(db, [...new Set(yields.map((entry) => entry.part_id))]);
     const withFile = new Set(files.map((file) => file.ref_id));
+    const senderOf = new Map(senders.map((row) => [row.version_id, row.username]));
     const yieldsOf = Map.groupBy(yields, (entry) => entry.version_id);
     const slotsOf = Map.groupBy(slots, (slot) => slot.version_id);
     const rolesOf = Map.groupBy(roles, (entry) => entry.version_id);
@@ -525,6 +541,7 @@ export class PlateRepository {
           unmapped: unmappedRoles(stored, parts),
           pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
           filesDeletedAt: version.files_deleted_at,
+          sentByName: senderOf.get(version.id) ?? null,
         },
       ];
     });

@@ -1,7 +1,8 @@
 import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
-import type { KyselyPlugin } from 'kysely';
+import { type KyselyPlugin, sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AccountRepository } from './accounts.ts';
 import { CatalogRuleError } from './catalog-errors.ts';
 import { ColourRepository } from './colours.ts';
 import { GCODE_KIND } from './files/gcode-kind.ts';
@@ -209,6 +210,40 @@ describe('PlateRepository', () => {
     const read = await plates.get(plate.id);
     expect(read?.versions[0]?.unmapped).toEqual([
       { partId: ball.id, roleId: withBell.roles[1]?.id },
+    ]);
+  });
+
+  it('a version names who sent the file it was made from, once, or nobody', async () => {
+    const accounts = new AccountRepository(test.db, () => []);
+    const ginger = await accounts.createUser('ginger', 'hash', []);
+    const part = await parts.create('Laser mouse shell');
+    const plate = await plates.create({
+      name: 'Laser mice',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    const version = (n: number) =>
+      plates.addVersion(plate.id, {
+        yields: { [part.id]: n },
+        slots: [{ slot: 0, filamentProfileId: basic, grams: 10 }],
+      });
+    const sent = await version(1);
+    const anonymous = await version(2);
+    const byHand = await version(3);
+    const upload = (versionId: string, sentBy: string | null, sha: string) =>
+      sql`insert into plate_uploads
+        (original_name, source, sha256, analysis, proposal, reasons, state, version_id, sent_by)
+        values ('Laser mice.gcode', 'slicer', ${sha}, '{}', '{}', '{}', 'confirmed', ${versionId},
+          ${sentBy})`.execute(test.db);
+    await upload(sent.id, ginger.id, 'a'.repeat(64));
+    await upload(sent.id, null, 'b'.repeat(64));
+    await upload(anonymous.id, null, 'c'.repeat(64));
+
+    const read = await plates.get(plate.id);
+    expect(read?.versions.map((v) => [v.id, v.sentByName])).toEqual([
+      [sent.id, 'ginger'],
+      [anonymous.id, null],
+      [byHand.id, null],
     ]);
   });
 

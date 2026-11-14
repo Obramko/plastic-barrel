@@ -6,6 +6,10 @@ import { createTestApp, type TestApp } from '../test-app.ts';
 let t: TestApp;
 let admin: string;
 let operator: string;
+/** Ginger may upload files but not link them, so a notification reaches Ginger only as the sender. */
+let slicer: string;
+let gingerId: string;
+let viewer: string;
 let catTower: string;
 let kittenMini: string;
 const notifications: FarmNotification[] = [];
@@ -72,6 +76,14 @@ beforeAll(async () => {
   await t.createUser('mittens', 'mew-mew-mew', ['operator']);
   admin = await t.login('whiskers', 'purr-purr');
   operator = await t.login('mittens', 'mew-mew-mew');
+  await t.accounts.createRole('slicers', {
+    labels: { en: 'Slicers' },
+    permissions: ['files.upload', 'printers.view'],
+  });
+  gingerId = (await t.createUser('ginger', 'purr-purr-purr', ['slicers'])).id;
+  slicer = await t.login('ginger', 'purr-purr-purr');
+  await t.createUser('tabby', 'mrrp-mrrp', ['viewer']);
+  viewer = await t.login('tabby', 'mrrp-mrrp');
   const bed = { polygon: rectangleBed(220, 220), exclude: [], maxHeight: 250 };
   const tower = await t.models.createModel({ vendor: 'Whisker Works', name: 'Cat Tower', bed });
   catTower = (
@@ -94,12 +106,13 @@ afterAll(async () => {
 });
 
 describe('slicer endpoint management', () => {
-  it('needs slicer.keys, shows the key once and lists without it', async () => {
+  it('needs files.upload, gives each person their own address and lists only their own', async () => {
     expect(
-      (await send('POST', '/api/slicer-endpoints', operator, { printerProfileId: catTower }))
+      (await send('POST', '/api/slicer-endpoints', viewer, { printerProfileId: catTower }))
         .statusCode,
     ).toBe(403);
-    const created = await send('POST', '/api/slicer-endpoints', admin, {
+    expect((await send('GET', '/api/slicer-endpoints', viewer)).statusCode).toBe(403);
+    const created = await send('POST', '/api/slicer-endpoints', slicer, {
       printerProfileId: catTower,
     });
     expect(created.statusCode).toBe(201);
@@ -110,20 +123,43 @@ describe('slicer endpoint management', () => {
       address: `/slicer/${endpoint.segment}/`,
     });
     expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    const list = await send('GET', '/api/slicer-endpoints', admin);
-    expect(list.json()).toHaveLength(1);
+    const other = (
+      await send('POST', '/api/slicer-endpoints', operator, { printerProfileId: catTower })
+    ).json();
+    expect(other.endpoint.segment).not.toBe(endpoint.segment);
+    const list = await send('GET', '/api/slicer-endpoints', slicer);
+    expect(list.json().map((e: { id: string }) => e.id)).toEqual([endpoint.id]);
     expect(list.body).not.toContain(key);
-    expect((await send('GET', '/api/slicer-endpoints', operator)).statusCode).toBe(403);
-    const twice = await send('POST', '/api/slicer-endpoints', admin, {
+    expect(
+      (await send('GET', '/api/slicer-endpoints', operator))
+        .json()
+        .map((e: { id: string }) => e.id),
+    ).toEqual([other.endpoint.id]);
+    const twice = await send('POST', '/api/slicer-endpoints', slicer, {
       printerProfileId: catTower,
     });
     expect(twice.statusCode).toBe(409);
     expect(twice.json().code).toBe('slicer_endpoint_exists');
   });
 
+  it('a person cannot replace or delete another person’s address', async () => {
+    const [own] = (await send('GET', '/api/slicer-endpoints', operator)).json();
+    const replaced = (await send('POST', `/api/slicer-endpoints/${own.id}/key`, operator)).json();
+    expect((await send('POST', `/api/slicer-endpoints/${own.id}/key`, slicer)).statusCode).toBe(
+      404,
+    );
+    expect((await send('DELETE', `/api/slicer-endpoints/${own.id}`, admin)).statusCode).toBe(404);
+    const version = await t.app.inject({
+      method: 'GET',
+      url: `/slicer/${own.segment}/api/version`,
+      headers: { 'x-api-key': replaced.key },
+    });
+    expect(version.statusCode).toBe(200);
+  });
+
   it('replacing the key makes the old one fail', async () => {
     const { endpoint, key } = (
-      await send('POST', '/api/slicer-endpoints', admin, { printerProfileId: kittenMini })
+      await send('POST', '/api/slicer-endpoints', slicer, { printerProfileId: kittenMini })
     ).json();
     const version = () =>
       t.app.inject({
@@ -133,15 +169,39 @@ describe('slicer endpoint management', () => {
       });
     let current = key;
     expect((await version()).statusCode).toBe(200);
-    const replaced = await send('POST', `/api/slicer-endpoints/${endpoint.id}/key`, admin);
+    const replaced = await send('POST', `/api/slicer-endpoints/${endpoint.id}/key`, slicer);
     expect(replaced.statusCode).toBe(200);
     expect((await version()).statusCode).toBe(403);
     current = replaced.json().key;
     expect((await version()).statusCode).toBe(200);
-    expect((await send('DELETE', `/api/slicer-endpoints/${endpoint.id}`, admin)).statusCode).toBe(
+    expect((await send('DELETE', `/api/slicer-endpoints/${endpoint.id}`, slicer)).statusCode).toBe(
       204,
     );
     expect((await version()).statusCode).toBe(403);
+  });
+
+  it('an address stops working when its owner loses files.upload', async () => {
+    const socks = await t.createUser('socks', 'mew-mew-socks', ['operator']);
+    const session = await t.login('socks', 'mew-mew-socks');
+    const { endpoint, key } = (
+      await send('POST', '/api/slicer-endpoints', session, { printerProfileId: kittenMini })
+    ).json();
+    const version = () =>
+      t.app.inject({
+        method: 'GET',
+        url: `/slicer/${endpoint.segment}/api/version`,
+        headers: { 'x-api-key': key },
+      });
+    expect((await version()).statusCode).toBe(200);
+    await t.accounts.setUserRoles(socks.id, ['viewer']);
+    expect((await version()).statusCode).toBe(403);
+    const before = await counts();
+    const upload = await slicerUpload(endpoint.segment, key, unique('lost permission'));
+    expect(upload.statusCode).toBe(403);
+    expect(upload.json().code).toBe('invalid_slicer_key');
+    expect(await counts()).toEqual(before);
+    await t.accounts.setUserRoles(socks.id, ['operator']);
+    expect((await version()).statusCode).toBe(200);
   });
 });
 
@@ -150,8 +210,8 @@ describe('the slicer endpoint', () => {
   let key: string;
 
   beforeAll(async () => {
-    const list = (await send('GET', '/api/slicer-endpoints', admin)).json();
-    const replaced = (await send('POST', `/api/slicer-endpoints/${list[0].id}/key`, admin)).json();
+    const list = (await send('GET', '/api/slicer-endpoints', slicer)).json();
+    const replaced = (await send('POST', `/api/slicer-endpoints/${list[0].id}/key`, slicer)).json();
     segment = replaced.endpoint.segment;
     key = replaced.key;
   });
@@ -189,10 +249,11 @@ describe('the slicer endpoint', () => {
     const [upload] = (await send('GET', '/api/uploads?state=waiting', admin)).json();
     expect(upload).toMatchObject({
       source: 'slicer',
+      sentByName: 'ginger',
       proposal: { profileId: catTower },
       printRequested: false,
     });
-    const [endpoint] = (await send('GET', '/api/slicer-endpoints', admin)).json();
+    const [endpoint] = (await send('GET', '/api/slicer-endpoints', slicer)).json();
     expect(endpoint.lastFileAt).toBe(t.clock.now().toISOString());
   });
 
@@ -207,6 +268,7 @@ describe('the slicer endpoint', () => {
       kind: 'upload_waiting',
       upload: { uploadId: waiting[0].id, printRequested: true },
     });
+    expect(notifications[0]?.recipientIds).toContain(gingerId);
   });
 
   it('a gcode the endpoint refuses answers 415', async () => {
@@ -250,6 +312,7 @@ describe('the slicer endpoint', () => {
     const plates = (await send('GET', '/api/plates', admin)).json();
     const plate = plates.find((p: { id: string }) => p.id === linked.json().plateId);
     expect(plate.versions).toHaveLength(1);
+    expect(plate.versions[0].sentByName).toBe('ginger');
   });
 
   it('the endpoint answers nothing but its two routes', async () => {

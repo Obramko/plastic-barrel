@@ -690,6 +690,7 @@ erDiagram
     timestamptz created_at
     timestamptz replaced_at
     timestamptz last_file_at
+    uuid user_id FK
   }
   stock_lots {
     uuid id PK
@@ -855,6 +856,7 @@ erDiagram
   printers ||--o{ shared_light_printers : "printer_id"
   printers |o--o{ shared_lights : "driving_printer_id"
   printer_profiles ||--o{ slicer_endpoints : "printer_profile_id"
+  users ||--o{ slicer_endpoints : "user_id"
   batches |o--o{ stock_lots : "batch_id"
   parts ||--o{ stock_lots : "part_id"
   batches |o--o{ stock_movements : "batch_id"
@@ -2268,22 +2270,24 @@ One physical light that several printers use, such as a lamp over a table (camer
 
 ## slicer_endpoints
 
-A slicer endpoint of a printer profile (M2b spec 2.6): its own address under /slicer/ and a key, through which a slicer sends files as it would to OctoPrint.
+A slicer address of one person for one printer profile (personal slicer addresses design): its own address under /slicer/ and a key, through which a slicer sends files as it would to OctoPrint. A file sent through it is recorded as sent by its owner.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
-| `printer_profile_id` | `uuid` | no |  | The printer profile every file sent here is taken for; one endpoint each. |
+| `printer_profile_id` | `uuid` | no |  | The printer profile every file sent here is taken for; one address per person and profile. |
 | `segment` | `text` | no |  | The part of the address after /slicer/, random and unique. |
 | `key_hash` | `text` | no |  | The SHA-256 of the key, in hex; the key itself is shown once and never stored. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the endpoint was made. |
 | `replaced_at` | `timestamp with time zone` | yes |  | When its key was last replaced; null while it has its first key. |
 | `last_file_at` | `timestamp with time zone` | yes |  | When the last file came through it; null before the first. |
+| `user_id` | `uuid` | no |  | The person it belongs to, recorded as the sender of every file that comes through it; it works only while they hold files.upload, and goes with their account. |
 
 - Primary key: `id`
-- Unique: `printer_profile_id`
+- Unique: `printer_profile_id`, `user_id`
 - Unique: `segment`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete cascade)
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Referenced by: [`plate_uploads`](#plate_uploads)`.slicer_endpoint_id`
 
 ## stock_lots
@@ -2411,4 +2415,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

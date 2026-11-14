@@ -91,7 +91,8 @@ function AddressDialog({
 /**
  * A printer profile's slicer address on its row in Printer models (M2b spec 2.6, screens README 3):
  * whether it has one and when the last file came, with "Set up a slicer address", "Show the address"
- * and "Replace the key…". Shown to people with `slicer.keys` only.
+ * and "Replace the key…", acting on the address of the person who uses them. Shown to people with
+ * `files.upload` only.
  */
 export function SlicerEndpoint({
   profile,

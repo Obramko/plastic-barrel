@@ -54,6 +54,10 @@ export const VersionSchema = Type.Object({
   filesDeletedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
     description: 'When a person deleted its files; null while it has them.',
   }),
+  sentByName: Type.Union([Type.String(), Type.Null()], {
+    description:
+      'The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone.',
+  }),
   pauseChanges: Type.Array(
     Type.Object({
       toSlot: Type.Union([Type.Integer(), Type.Null()]),
@@ -117,6 +121,7 @@ export function versionOut(version: StoredPlateVersion) {
     unmapped: version.unmapped,
     pauseChanges: version.pauseChanges,
     filesDeletedAt: version.filesDeletedAt?.toISOString() ?? null,
+    sentByName: version.sentByName,
   };
 }
 

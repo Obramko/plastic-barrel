@@ -256,9 +256,10 @@ export function printerModelRoutes(
     },
     async (request) => {
       const profiles = (await deps.models.listProfiles()).map(profileView);
-      // Slicer addresses are for the people who manage their keys (M2b spec 2.6).
-      if (request.principal?.permissions.has('slicer.keys') !== true) return profiles;
-      const endpoints = await deps.slicerEndpoints.list();
+      // Each person who may upload files sees their own slicer addresses (personal slicer addresses).
+      const principal = request.principal;
+      if (principal?.permissions.has('files.upload') !== true) return profiles;
+      const endpoints = await deps.slicerEndpoints.list(principal.userId);
       return profiles.map((profile) => {
         const endpoint = endpoints.find((e) => e.printerProfileId === profile.id);
         return {

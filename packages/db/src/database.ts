@@ -245,6 +245,7 @@ export interface PlateUploadsTable {
 export interface SlicerEndpointsTable {
   id: Generated<string>;
   printer_profile_id: string;
+  user_id: string;
   segment: string;
   key_hash: string;
   created_at: Generated<Date>;

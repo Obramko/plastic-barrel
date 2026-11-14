@@ -17,7 +17,7 @@ import {
 } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { PRINTERS_KEY } from '../../app/printers.ts';
-import { can, useMe } from '../../app/session.ts';
+import { can, canSeePrinterModels, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
@@ -43,9 +43,11 @@ interface ProfileRowProps {
   /** The model's other profiles, where printers of this one can move when it is deleted. */
   others: PrinterProfile[];
   onAddProfile: () => void;
+  /** False for someone who only sets up their slicer addresses here. */
+  manage: boolean;
 }
 
-function ProfileRow({ model, profile, others, onAddProfile }: ProfileRowProps) {
+function ProfileRow({ model, profile, others, onAddProfile, manage }: ProfileRowProps) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -96,24 +98,26 @@ function ProfileRow({ model, profile, others, onAddProfile }: ProfileRowProps) {
           <SlicerEndpoint profile={{ ...profile, slicerEndpoint: profile.slicerEndpoint }} />
         </span>
       )}
-      <span className="flex gap-1">
-        <Button
-          variant="quiet"
-          size="icon"
-          aria-label={t`Change ${name}`}
-          onPress={() => setEditing(true)}
-        >
-          <Edit size={16} aria-hidden="true" />
-        </Button>
-        <Button
-          variant="quietDanger"
-          size="icon"
-          aria-label={t`Delete ${name}`}
-          onPress={() => setDeleting(true)}
-        >
-          <TrashCan size={16} aria-hidden="true" />
-        </Button>
-      </span>
+      {manage && (
+        <span className="flex gap-1">
+          <Button
+            variant="quiet"
+            size="icon"
+            aria-label={t`Change ${name}`}
+            onPress={() => setEditing(true)}
+          >
+            <Edit size={16} aria-hidden="true" />
+          </Button>
+          <Button
+            variant="quietDanger"
+            size="icon"
+            aria-label={t`Delete ${name}`}
+            onPress={() => setDeleting(true)}
+          >
+            <TrashCan size={16} aria-hidden="true" />
+          </Button>
+        </span>
+      )}
       {editing && (
         <ProfileDialog model={model} profile={profile} isOpen onClose={() => setEditing(false)} />
       )}
@@ -186,7 +190,16 @@ function ProfileRow({ model, profile, others, onAddProfile }: ProfileRowProps) {
   );
 }
 
-function ModelCard({ model, profiles }: { model: PrinterModel; profiles: PrinterProfile[] }) {
+function ModelCard({
+  model,
+  profiles,
+  manage,
+}: {
+  model: PrinterModel;
+  profiles: PrinterProfile[];
+  /** False for someone who only sets up their slicer addresses here: no changes to models. */
+  manage: boolean;
+}) {
   const { t } = useLingui();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -251,24 +264,26 @@ function ModelCard({ model, profiles }: { model: PrinterModel; profiles: Printer
             </span>
           )}
         </div>
-        <span className="flex shrink-0 gap-1">
-          <Button
-            variant="quiet"
-            size="icon"
-            aria-label={t`Change ${name}`}
-            onPress={() => setEditing(true)}
-          >
-            <Edit size={16} aria-hidden="true" />
-          </Button>
-          <Button
-            variant="quietDanger"
-            size="icon"
-            aria-label={t`Delete ${name}`}
-            onPress={() => setDeleting(true)}
-          >
-            <TrashCan size={16} aria-hidden="true" />
-          </Button>
-        </span>
+        {manage && (
+          <span className="flex shrink-0 gap-1">
+            <Button
+              variant="quiet"
+              size="icon"
+              aria-label={t`Change ${name}`}
+              onPress={() => setEditing(true)}
+            >
+              <Edit size={16} aria-hidden="true" />
+            </Button>
+            <Button
+              variant="quietDanger"
+              size="icon"
+              aria-label={t`Delete ${name}`}
+              onPress={() => setDeleting(true)}
+            >
+              <TrashCan size={16} aria-hidden="true" />
+            </Button>
+          </span>
+        )}
       </div>
       {profiles.length > 0 && (
         <ul className="m-0 list-none p-0 desk:pl-24">
@@ -279,22 +294,25 @@ function ModelCard({ model, profiles }: { model: PrinterModel; profiles: Printer
               profile={profile}
               others={profiles.filter((other) => other.id !== profile.id)}
               onAddProfile={() => setAdding(true)}
+              manage={manage}
             />
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2 desk:pl-24">
-        <Button onPress={() => setAdding(true)}>
-          <Add size={16} aria-hidden="true" />
-          <Trans>Add profile</Trans>
-        </Button>
-        {model.source === null && (
-          <PictureUpload
-            label={model.imageId === null ? t`Upload a picture` : t`Replace the picture`}
-            onFile={upload}
-          />
-        )}
-      </div>
+      {manage && (
+        <div className="flex flex-wrap gap-2 desk:pl-24">
+          <Button onPress={() => setAdding(true)}>
+            <Add size={16} aria-hidden="true" />
+            <Trans>Add profile</Trans>
+          </Button>
+          {model.source === null && (
+            <PictureUpload
+              label={model.imageId === null ? t`Upload a picture` : t`Replace the picture`}
+              onFile={upload}
+            />
+          )}
+        </div>
+      )}
       {editing && <ModelDialog model={model} isOpen onClose={() => setEditing(false)} />}
       {adding && (
         <ProfileDialog model={model} profile={null} isOpen onClose={() => setAdding(false)} />
@@ -315,13 +333,15 @@ function ModelCard({ model, profiles }: { model: PrinterModel; profiles: Printer
 
 /**
  * Printer models and their profiles (spec 3.2a, 3.2b), for `printers.manage`: entered by hand or
- * imported from Orca Slicer's printer database.
+ * imported from Orca Slicer's printer database. People who may upload files see it read-only and set
+ * up their own slicer addresses on the profile rows (personal slicer addresses).
  */
 export function PrinterModelsView() {
   const { t } = useLingui();
   const api = useApi();
   const me = useMe().data;
-  const allowed = me != null && can(me, 'printers.manage');
+  const allowed = me != null && canSeePrinterModels(me);
+  const manage = me != null && can(me, 'printers.manage');
   const models = useQuery({ ...modelsQuery(api), enabled: allowed });
   const profiles = useQuery({ ...profilesQuery(api), enabled: allowed });
   const [adding, setAdding] = useState(false);
@@ -337,7 +357,7 @@ export function PrinterModelsView() {
           )
         }
         actions={
-          allowed && (
+          manage && (
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/printer-models/import"
@@ -356,7 +376,7 @@ export function PrinterModelsView() {
       />
       {!allowed ? (
         <p className="m-0 text-muted">
-          <Trans>Printer models need the printers.manage permission.</Trans>
+          <Trans>Printer models need the printers.manage or files.upload permission.</Trans>
         </p>
       ) : models.data === undefined || profiles.data === undefined ? (
         <p
@@ -383,6 +403,7 @@ export function PrinterModelsView() {
               key={model.id}
               model={model}
               profiles={(profiles.data ?? []).filter((profile) => profile.modelId === model.id)}
+              manage={manage}
             />
           ))}
         </ul>

@@ -41,7 +41,7 @@ backlog (`link-bedmap` shows the idea). Frames `link-next`, `link-new`, `link-mi
 **3. The slicer address lives on the printer profile, in Printer models (D2, variant A).** Each profile row
 says whether it has an address and when the last file came, with "Show the address", "Replace the key…" or
 "Set up a slicer address". The address and the key are shown once, each with "Copy". Replacing the key asks
-first. The block is visible to people with `slicer.keys`. The page of its own (`slicer-page`) was not
+first. The block is visible to people with `slicer.keys` (since 2026-11-14: each person has their own address and the block shows to `files.upload`; see `docs/superpowers/specs/2026-11-14-personal-slicer-addresses-design.md`). The page of its own (`slicer-page`) was not
 chosen. Frames `slicer-models`, `slicer-created`, `slicer-replace`.
 
 **4. A version's files on the plate page, as drawn.** The newest version has a card with the thumbnail,

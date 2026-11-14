@@ -781,8 +781,9 @@ a file nobody uses is deleted. Designed in `2026-10-30-file-storage-design.md` (
 pictures of 3.2c and the configuration copies of 4.15 move onto it.
 
 {4.6.2} Files arrive by drag-and-drop in the UI, through OctoPrint-compatible upload endpoints that let
-slicers upload straight to the farm, and through the public API. There is one slicer endpoint per printer
-profile (its own URL and key), so each slicer printer preset uploads to the right profile.
+slicers upload straight to the farm, and through the public API. Each person has one slicer endpoint per
+printer profile (its own URL and key), so each slicer printer preset uploads to the right profile and every
+file is recorded as sent by that person (personal slicer addresses design, 2026-11-14).
 
 {4.6.3} On upload, the manager reads slicer metadata (print time, filament weight, material,
 temperatures, nozzle, thumbnails) and object names. 3MF support comes later.

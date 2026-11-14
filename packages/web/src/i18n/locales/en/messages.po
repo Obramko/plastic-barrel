@@ -4112,10 +4112,6 @@ msgstr "CPU usage"
 msgid "Create a part"
 msgstr "Create a part"
 
-#: src/features/access/permissions.ts
-msgid "create and replace the keys slicers send files with"
-msgstr "create and replace the keys slicers send files with"
-
 #: src/features/production/OrderForm.tsx
 msgid "Create order"
 msgstr "Create order"
@@ -5425,8 +5421,16 @@ msgid "From the slicer, {when}"
 msgstr "From the slicer, {when}"
 
 #: src/features/files/describe.tsx
+msgid "From the slicer, by {who}, {when}"
+msgstr "From the slicer, by {who}, {when}"
+
+#: src/features/files/describe.tsx
 msgid "From the slicer, through the {through} address, {when}"
 msgstr "From the slicer, through the {through} address, {when}"
+
+#: src/features/files/describe.tsx
+msgid "From the slicer, through the {through} address, by {who}, {when}"
+msgstr "From the slicer, through the {through} address, by {who}, {when}"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "From, date"
@@ -7040,10 +7044,6 @@ msgstr "Manage roles"
 #: src/features/access/permissions.ts
 msgid "Manage settings"
 msgstr "Manage settings"
-
-#: src/features/access/permissions.ts
-msgid "Manage slicer keys"
-msgstr "Manage slicer keys"
 
 #: src/features/access/permissions.ts
 msgid "Manage the catalog"
@@ -9716,8 +9716,8 @@ msgid "Printer models"
 msgstr "Printer models"
 
 #: src/features/models/PrinterModelsView.tsx
-msgid "Printer models need the printers.manage permission."
-msgstr "Printer models need the printers.manage permission."
+msgid "Printer models need the printers.manage or files.upload permission."
+msgstr "Printer models need the printers.manage or files.upload permission."
 
 #: src/features/printer/PrinterDetail.tsx
 msgid "Printer page"
@@ -10884,6 +10884,14 @@ msgstr "Sensor off"
 #: src/features/printing/RunStatus.tsx
 msgid "sent at {sentTime}"
 msgstr "sent at {sentTime}"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Sent by"
+msgstr "Sent by"
+
+#: src/features/production/PlateDetail.tsx
+msgid "Sent by:"
+msgstr "Sent by:"
 
 #: src/features/files/describe.tsx
 msgid "Sent through the API by {who}, {when}"

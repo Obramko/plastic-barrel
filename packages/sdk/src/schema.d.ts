@@ -882,7 +882,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        permissions: ("batches.close" | "blocks.manage" | "catalog.manage" | "catalog.view" | "channels.link" | "clearing.hold" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "power.manage" | "presence.manage" | "presence.view" | "printers.archive" | "printers.delete" | "printers.manage" | "printers.operate" | "printers.view" | "prints.override" | "prints.reject" | "prints.start" | "queues.manage" | "queues.view" | "rejects.view" | "roles.manage" | "settings.manage" | "slicer.keys" | "stock.adjust" | "stock.view" | "tokens.own" | "users.manage")[];
+                        permissions: ("batches.close" | "blocks.manage" | "catalog.manage" | "catalog.view" | "channels.link" | "clearing.hold" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "power.manage" | "presence.manage" | "presence.view" | "printers.archive" | "printers.delete" | "printers.manage" | "printers.operate" | "printers.view" | "prints.override" | "prints.reject" | "prints.start" | "queues.manage" | "queues.view" | "rejects.view" | "roles.manage" | "settings.manage" | "stock.adjust" | "stock.view" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -1870,6 +1870,8 @@ export interface paths {
                                         hasFile: boolean;
                                         /** @description When a person deleted its files; null while it has them. */
                                         filesDeletedAt: string | null;
+                                        /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                                        sentByName: string | null;
                                         /** @description The filament changes at a pause, in file order. */
                                         pauseChanges: {
                                             toSlot: number | null;
@@ -2099,6 +2101,8 @@ export interface paths {
                                     hasFile: boolean;
                                     /** @description When a person deleted its files; null while it has them. */
                                     filesDeletedAt: string | null;
+                                    /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                                    sentByName: string | null;
                                     /** @description The filament changes at a pause, in file order. */
                                     pauseChanges: {
                                         toSlot: number | null;
@@ -6368,6 +6372,8 @@ export interface paths {
                                 hasFile: boolean;
                                 /** @description When a person deleted its files; null while it has them. */
                                 filesDeletedAt: string | null;
+                                /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                                sentByName: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -6468,6 +6474,8 @@ export interface paths {
                                 hasFile: boolean;
                                 /** @description When a person deleted its files; null while it has them. */
                                 filesDeletedAt: string | null;
+                                /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                                sentByName: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -6640,6 +6648,8 @@ export interface paths {
                                 hasFile: boolean;
                                 /** @description When a person deleted its files; null while it has them. */
                                 filesDeletedAt: string | null;
+                                /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                                sentByName: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -6777,6 +6787,8 @@ export interface paths {
                                 hasFile: boolean;
                                 /** @description When a person deleted its files; null while it has them. */
                                 filesDeletedAt: string | null;
+                                /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                                sentByName: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -7114,6 +7126,8 @@ export interface paths {
                                     hasFile: boolean;
                                     /** @description When a person deleted its files; null while it has them. */
                                     filesDeletedAt: string | null;
+                                    /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                                    sentByName: string | null;
                                     /** @description The filament changes at a pause, in file order. */
                                     pauseChanges: {
                                         toSlot: number | null;
@@ -7582,6 +7596,8 @@ export interface paths {
                             hasFile: boolean;
                             /** @description When a person deleted its files; null while it has them. */
                             filesDeletedAt: string | null;
+                            /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
+                            sentByName: string | null;
                             /** @description The filament changes at a pause, in file order. */
                             pauseChanges: {
                                 toSlot: number | null;
@@ -7958,7 +7974,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every slicer endpoint, oldest first. A key is never listed. */
+        /** @description Your own slicer addresses, oldest first. A key is never listed. */
         get: {
             parameters: {
                 query?: never;
@@ -7993,7 +8009,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** @description Makes the slicer endpoint of a printer profile and answers its address and key, shown this once. 409 `slicer_endpoint_exists` when the profile has one; replace its key instead. */
+        /** @description Makes your own slicer address for a printer profile and answers it with its key, shown this once. Files sent through it are recorded as sent by you. 409 `slicer_endpoint_exists` when you have one for the profile; replace its key instead. */
         post: {
             parameters: {
                 query?: never;
@@ -8087,7 +8103,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Gives the endpoint a new key, shown this once; the old key stops working at once. The address stays. */
+        /** @description Gives your address a new key, shown this once; the old key stops working at once. The address stays. 404 for an address that is not yours. */
         post: {
             parameters: {
                 query?: never;
@@ -8160,7 +8176,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Deletes the endpoint; slicers set up with it get 403 from then on. */
+        /** @description Deletes your address; slicers set up with it get 403 from then on. 404 for an address that is not yours. */
         delete: {
             parameters: {
                 query?: never;

@@ -25,11 +25,16 @@ class SilentSocket {
 
 const admin = me({
   username: 'whiskers',
-  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'printers.manage', 'slicer.keys'],
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'printers.manage', 'files.upload'],
 });
 const manager = me({
   username: 'mittens',
   permissions: ['printers.view', ...PRODUCTION_VIEWS, 'printers.manage'],
+});
+/** Sends files from a slicer but does not manage printers. */
+const sender = me({
+  username: 'ginger',
+  permissions: ['printers.view', ...PRODUCTION_VIEWS, 'files.upload'],
 });
 const viewer = me({ username: 'socks', permissions: ['printers.view', ...PRODUCTION_VIEWS] });
 
@@ -42,7 +47,7 @@ const ENDPOINT = '00000000-0000-4000-8000-00000000ee01';
 const KEY = 'kG3pXl0aQ9w2sZr5mN8vB1cD4eF7hJ6uYtRiOpLkMnA';
 
 function serveModels(user: Me) {
-  const withKeys = user.permissions.includes('slicer.keys');
+  const withKeys = user.permissions.includes('files.upload');
   const profiles = [
     {
       ...TOWER,
@@ -140,17 +145,41 @@ describe('slicer addresses on printer profiles', () => {
     expect(within(shown).getByRole('textbox', { name: 'API key' })).toHaveValue(KEY);
   });
 
-  it('a viewer sees no endpoint section', async () => {
+  it('someone who may not upload files sees no slicer address', async () => {
     renderAt('/printer-models', serveModels(manager));
     expect(await screen.findByText('Cat Tower 0.4')).toBeVisible();
     expect(screen.queryByText('No slicer address yet.')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Set up a slicer address' })).toBeNull();
-    void viewer;
+  });
+
+  it('someone who sends files but does not manage printers sees the page read-only', async () => {
+    renderAt('/printer-models', serveModels(sender));
+    expect(await screen.findByText('Cat Tower 0.4')).toBeVisible();
+    expect(screen.getAllByRole('link', { name: 'Printer models' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Set up a slicer address' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Show the address' })).toBeVisible();
+    for (const name of [/^Change /, /^Delete /, 'Add profile', 'Add model', 'Upload a picture']) {
+      expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
+    }
+    expect(
+      screen.queryByRole('link', { name: 'Update the printer database from Orca Slicer' }),
+    ).toBeNull();
+  });
+
+  it('someone who only views printers gets no Printer models in the menu', async () => {
+    renderAt('/printer-models', serveModels(viewer));
+    expect(
+      await screen.findByText(
+        'Printer models need the printers.manage or files.upload permission.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Printer models' })).toBeNull();
   });
 });
 
 const PLATE = '00000000-0000-4000-8000-00000000c002';
 const VERSION = '00000000-0000-4000-8000-0000000f0003';
+const OLDER = '00000000-0000-4000-8000-0000000f0002';
 const HANDLE = '00000000-0000-4000-8000-00000000a001';
 
 function servePlate() {
@@ -166,6 +195,8 @@ function servePlate() {
     hasFile: true,
     unmapped: [],
     pauseChanges: [],
+    filesDeletedAt: null,
+    sentByName: 'ginger',
   };
   return fakeFetch((_method, path) => {
     if (path === '/api/auth/me') return { status: 200, body: viewer };
@@ -193,7 +224,7 @@ function servePlate() {
       printerProfileId: TOWER.id,
       requiredTags: [],
       archived: false,
-      versions: [version],
+      versions: [{ ...version, id: OLDER, number: 2, hasFile: false, sentByName: null }, version],
     };
     if (path === '/api/plates') return { status: 200, body: [plate] };
     if (path === `/api/plates/${PLATE}`) return { status: 200, body: plate };
@@ -243,5 +274,14 @@ describe('a version’s files on the plate page', () => {
     expect(within(card).getByText('farm/Cat Café/Wand handles x4 v3.gcode')).toBeVisible();
     expect(within(card).getByText(/OrcaSlicer, through the Cat Tower 0\.4 address/)).toBeVisible();
     expect(within(card).getByText('whiskers')).toBeVisible();
+  });
+
+  it('the versions table says who sent each version’s file', async () => {
+    renderAt(`/plates/${PLATE}`, servePlate());
+    const table = await screen.findByRole('table', { name: 'Versions' });
+    expect(within(table).getByRole('columnheader', { name: 'Sent by' })).toBeInTheDocument();
+    const [newest, older] = within(table).getAllByRole('row').slice(1);
+    expect(within(newest as HTMLElement).getByText('ginger')).toBeVisible();
+    expect(within(older as HTMLElement).getByText('—')).toBeVisible();
   });
 });

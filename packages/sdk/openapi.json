@@ -5040,12 +5040,6 @@
                         {
                           "type": "string",
                           "enum": [
-                            "slicer.keys"
-                          ]
-                        },
-                        {
-                          "type": "string",
-                          "enum": [
                             "stock.adjust"
                           ]
                         },
@@ -11684,6 +11678,7 @@
                                           "roles",
                                           "hasFile",
                                           "filesDeletedAt",
+                                          "sentByName",
                                           "pauseChanges",
                                           "unmapped"
                                         ],
@@ -11828,6 +11823,17 @@
                                               }
                                             ],
                                             "description": "When a person deleted its files; null while it has them."
+                                          },
+                                          "sentByName": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                                           },
                                           "pauseChanges": {
                                             "type": "array",
@@ -13033,6 +13039,7 @@
                                       "roles",
                                       "hasFile",
                                       "filesDeletedAt",
+                                      "sentByName",
                                       "pauseChanges",
                                       "unmapped"
                                     ],
@@ -13177,6 +13184,17 @@
                                           }
                                         ],
                                         "description": "When a person deleted its files; null while it has them."
+                                      },
+                                      "sentByName": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                                       },
                                       "pauseChanges": {
                                         "type": "array",
@@ -38082,6 +38100,7 @@
                             "roles",
                             "hasFile",
                             "filesDeletedAt",
+                            "sentByName",
                             "pauseChanges",
                             "unmapped"
                           ],
@@ -38226,6 +38245,17 @@
                                 }
                               ],
                               "description": "When a person deleted its files; null while it has them."
+                            },
+                            "sentByName": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                             },
                             "pauseChanges": {
                               "type": "array",
@@ -38398,6 +38428,7 @@
                           "roles",
                           "hasFile",
                           "filesDeletedAt",
+                          "sentByName",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -38542,6 +38573,17 @@
                               }
                             ],
                             "description": "When a person deleted its files; null while it has them."
+                          },
+                          "sentByName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                           },
                           "pauseChanges": {
                             "type": "array",
@@ -39005,6 +39047,7 @@
                           "roles",
                           "hasFile",
                           "filesDeletedAt",
+                          "sentByName",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -39149,6 +39192,17 @@
                               }
                             ],
                             "description": "When a person deleted its files; null while it has them."
+                          },
+                          "sentByName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                           },
                           "pauseChanges": {
                             "type": "array",
@@ -40326,6 +40380,7 @@
                           "roles",
                           "hasFile",
                           "filesDeletedAt",
+                          "sentByName",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -40470,6 +40525,17 @@
                               }
                             ],
                             "description": "When a person deleted its files; null while it has them."
+                          },
+                          "sentByName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                           },
                           "pauseChanges": {
                             "type": "array",
@@ -42048,6 +42114,7 @@
                                 "roles",
                                 "hasFile",
                                 "filesDeletedAt",
+                                "sentByName",
                                 "pauseChanges",
                                 "unmapped"
                               ],
@@ -42192,6 +42259,17 @@
                                     }
                                   ],
                                   "description": "When a person deleted its files; null while it has them."
+                                },
+                                "sentByName": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                                 },
                                 "pauseChanges": {
                                   "type": "array",
@@ -45972,6 +46050,7 @@
                         "roles",
                         "hasFile",
                         "filesDeletedAt",
+                        "sentByName",
                         "pauseChanges",
                         "unmapped"
                       ],
@@ -46116,6 +46195,17 @@
                             }
                           ],
                           "description": "When a person deleted its files; null while it has them."
+                        },
+                        "sentByName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                         },
                         "pauseChanges": {
                           "type": "array",
@@ -49159,7 +49249,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "Every slicer endpoint, oldest first. A key is never listed.",
+        "description": "Your own slicer addresses, oldest first. A key is never listed.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -49233,7 +49323,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "Makes the slicer endpoint of a printer profile and answers its address and key, shown this once. 409 `slicer_endpoint_exists` when the profile has one; replace its key instead.",
+        "description": "Makes your own slicer address for a printer profile and answers it with its key, shown this once. Files sent through it are recorded as sent by you. 409 `slicer_endpoint_exists` when you have one for the profile; replace its key instead.",
         "requestBody": {
           "required": true,
           "content": {
@@ -49820,7 +49910,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "Gives the endpoint a new key, shown this once; the old key stops working at once. The address stays.",
+        "description": "Gives your address a new key, shown this once; the old key stops working at once. The address stays. 404 for an address that is not yours.",
         "parameters": [
           {
             "schema": {
@@ -50158,7 +50248,7 @@
         "tags": [
           "slicer"
         ],
-        "description": "Deletes the endpoint; slicers set up with it get 403 from then on.",
+        "description": "Deletes your address; slicers set up with it get 403 from then on. 404 for an address that is not yours.",
         "parameters": [
           {
             "schema": {
@@ -104981,7 +105071,7 @@
                                 ]
                               }
                             },
-                            "description": "Its slicer address and when the last file came through it; null without one. Only for principals with `slicer.keys`; left out for everyone else."
+                            "description": "Your own slicer address for the profile and when the last file came through it; null without one. Only for principals with `files.upload`; left out for everyone else."
                           },
                           {
                             "type": "null"
@@ -105352,7 +105442,7 @@
                               ]
                             }
                           },
-                          "description": "Its slicer address and when the last file came through it; null without one. Only for principals with `slicer.keys`; left out for everyone else."
+                          "description": "Your own slicer address for the profile and when the last file came through it; null without one. Only for principals with `files.upload`; left out for everyone else."
                         },
                         {
                           "type": "null"
@@ -105967,7 +106057,7 @@
                               ]
                             }
                           },
-                          "description": "Its slicer address and when the last file came through it; null without one. Only for principals with `slicer.keys`; left out for everyone else."
+                          "description": "Your own slicer address for the profile and when the last file came through it; null without one. Only for principals with `files.upload`; left out for everyone else."
                         },
                         {
                           "type": "null"

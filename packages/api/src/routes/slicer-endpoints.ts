@@ -6,7 +6,7 @@ import {
   SlicerEndpointExistsError,
   type SlicerEndpointRepository,
 } from '@plastic-barrel/db';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
 import { ErrorBody, IdParams } from '../schemas.ts';
@@ -43,14 +43,19 @@ export function endpointOut(endpoint: SlicerEndpoint) {
   };
 }
 
-/** Creating, listing, replacing and deleting slicer endpoints (M2b spec 2.6), for `slicer.keys`. */
+/**
+ * Creating, listing, replacing and deleting one's own slicer addresses (personal slicer addresses
+ * design), for `files.upload`. Another person's address answers as one that does not exist.
+ */
 export function slicerEndpointRoutes(
   app: FastifyInstance,
   deps: { slicerEndpoints: SlicerEndpointRepository; models: PrinterModelRepository; clock: Clock },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['slicer'];
-  const config = { permission: 'slicer.keys' } as const;
+  const config = { permission: 'files.upload' } as const;
+  // The permission check has run, so a principal is there.
+  const me = (request: FastifyRequest) => request.principal?.userId ?? '';
   const NotFound = fail('slicer_endpoint_not_found', 'No such slicer endpoint');
 
   api.get(
@@ -59,11 +64,11 @@ export function slicerEndpointRoutes(
       config,
       schema: {
         tags,
-        description: 'Every slicer endpoint, oldest first. A key is never listed.',
+        description: 'Your own slicer addresses, oldest first. A key is never listed.',
         response: { 200: Type.Array(EndpointSchema) },
       },
     },
-    async () => (await deps.slicerEndpoints.list()).map(endpointOut),
+    async (request) => (await deps.slicerEndpoints.list(me(request))).map(endpointOut),
   );
 
   api.post(
@@ -73,7 +78,7 @@ export function slicerEndpointRoutes(
       schema: {
         tags,
         description:
-          'Makes the slicer endpoint of a printer profile and answers its address and key, shown this once. 409 `slicer_endpoint_exists` when the profile has one; replace its key instead.',
+          'Makes your own slicer address for a printer profile and answers it with its key, shown this once. Files sent through it are recorded as sent by you. 409 `slicer_endpoint_exists` when you have one for the profile; replace its key instead.',
         body: Type.Object({ printerProfileId: Type.String({ format: 'uuid' }) }),
         response: { 201: WithKey, 400: ErrorBody, 409: ErrorBody },
       },
@@ -84,7 +89,10 @@ export function slicerEndpointRoutes(
         return reply.code(400).send(fail('unknown_profile', 'No such printer profile'));
       }
       try {
-        const { endpoint, key } = await deps.slicerEndpoints.create(request.body.printerProfileId);
+        const { endpoint, key } = await deps.slicerEndpoints.create(
+          request.body.printerProfileId,
+          me(request),
+        );
         return reply.code(201).send({ endpoint: endpointOut(endpoint), key });
       } catch (error) {
         if (!(error instanceof SlicerEndpointExistsError)) throw error;
@@ -100,13 +108,17 @@ export function slicerEndpointRoutes(
       schema: {
         tags,
         description:
-          'Gives the endpoint a new key, shown this once; the old key stops working at once. The address stays.',
+          'Gives your address a new key, shown this once; the old key stops working at once. The address stays. 404 for an address that is not yours.',
         params: IdParams,
         response: { 200: WithKey, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const replaced = await deps.slicerEndpoints.replaceKey(request.params.id, deps.clock.now());
+      const replaced = await deps.slicerEndpoints.replaceKey(
+        request.params.id,
+        me(request),
+        deps.clock.now(),
+      );
       if (replaced === null) return reply.code(404).send(NotFound);
       return { endpoint: endpointOut(replaced.endpoint), key: replaced.key };
     },
@@ -118,13 +130,14 @@ export function slicerEndpointRoutes(
       config,
       schema: {
         tags,
-        description: 'Deletes the endpoint; slicers set up with it get 403 from then on.',
+        description:
+          'Deletes your address; slicers set up with it get 403 from then on. 404 for an address that is not yours.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      if (!(await deps.slicerEndpoints.delete(request.params.id)))
+      if (!(await deps.slicerEndpoints.delete(request.params.id, me(request))))
         return reply.code(404).send(NotFound);
       return reply.code(204).send(null);
     },

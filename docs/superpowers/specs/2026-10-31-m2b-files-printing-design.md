@@ -102,7 +102,7 @@ Tiger share the printer profile "Cat Tower 0.4".
 ### 2.1 Uploads
 
 An upload is a gcode file that came in and is not a plate version yet. It has the stored file, the
-name it came with, its source, the person who sent it (none for a slicer endpoint), what reading it
+name it came with, its source, the person who sent it (for a slicer endpoint, its owner), what reading it
 found (2.2), the plate and profile the manager proposes (2.3), the reasons it needs attention, and a
 state: `waiting`, `confirmed` or `discarded`.
 
@@ -259,11 +259,15 @@ once nothing else uses them (F21 section 5). Nothing deletes version files autom
 
 ### 2.6 The slicer endpoint
 
-Each printer profile can have a slicer endpoint ({4.6.2}): its own address and key, which a person with
-`slicer.keys` creates, shows and replaces. The endpoint speaks the part of the OctoPrint API that
+Each person with `files.upload` can have a slicer endpoint for each printer profile ({4.6.2}): an
+address and a key of their own, which they create, show and replace on the profile's row in Printer
+models. Nobody sees or replaces another person's. The endpoint speaks the part of the OctoPrint API that
 slicers use for "Upload" and "Upload and print": `GET /api/version` and `POST /api/files/local` with
 the key in `X-Api-Key`, under an address of its own such as `https://farm.example/slicer/<endpoint>/`.
-The key identifies the profile; a wrong key gets 403. The endpoint's routes do nothing else.
+The address and key name the profile and the person, who is recorded as the sender of every file that
+comes through it. A wrong key, or an owner who no longer holds `files.upload`, gets 403. The endpoint's
+routes do nothing else. Until 2026-11-14 an endpoint belonged to the profile and everyone shared it; see
+`2026-11-14-personal-slicer-addresses-design.md`.
 
 "Upload and print" sends `print=true`. The endpoint answers as if the file was stored and nothing
 started, stores it as a plain upload, and the notification about it carries a "Print" link that opens
@@ -701,7 +705,6 @@ tool or per multi-material lane, and the scheduler's use of them, are backlog it
 | `files.distribute` | "Distribute to printers" | admin, operator |
 | `prints.start` | starting a print by hand, choosing its allocation and its spools | admin, operator |
 | `prints.override` | starting through a print block or over the power budget | admin |
-| `slicer.keys` | creating, showing and replacing slicer endpoint keys | admin |
 
 "Checked" and "Cleared" in the check window need `printers.operate`, as they do everywhere. Saving a
 compatibility from the spool picker needs M2a's `filaments.map`. Reading uploads, versions and runs

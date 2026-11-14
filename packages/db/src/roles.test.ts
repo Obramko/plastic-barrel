@@ -36,7 +36,6 @@ const KNOWN = [
   'rejects.view',
   'roles.manage',
   'settings.manage',
-  'slicer.keys',
   'stock.adjust',
   'stock.view',
   'tokens.own',

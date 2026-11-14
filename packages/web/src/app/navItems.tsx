@@ -28,7 +28,7 @@ import { NeedsDetailsBadge } from '../features/printing/NeedsDetailsBadge.tsx';
 import type { Me } from './api.ts';
 import { usePrintBlocksFeature } from './blocks.ts';
 import { PrintersBadge } from './PrintersBadge.tsx';
-import { can } from './session.ts';
+import { can, canSeePrinterModels } from './session.ts';
 import { useStockFeature } from './settings.ts';
 
 // The links of the app, apart from the shell that draws them, so a page can list them without
@@ -180,6 +180,9 @@ export function useNavItems(me: Me): {
   const setup: NavItem[] = [];
   if (can(me, 'printers.manage')) {
     setup.push({ to: '/farm/edit', label: t`Printers and places`, icon: Grid });
+  }
+  // People who send files set up their own slicer addresses there (personal slicer addresses).
+  if (canSeePrinterModels(me)) {
     setup.push({
       to: '/printer-models',
       label: t`Printer models`,
