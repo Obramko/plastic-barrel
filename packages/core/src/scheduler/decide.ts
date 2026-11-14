@@ -513,8 +513,7 @@ function option(
   context: StepContext,
 ): Option {
   const parts = Object.keys(candidate.plate.yields);
-  const limitS =
-    candidate.order.runoutIdleMaxS ?? printer.settings.runoutIdleMaxS ?? Number.POSITIVE_INFINITY;
+  const limitS = candidate.order.runoutIdleMaxS ?? printer.settings.runoutIdleMaxS;
   const played = run(printer, candidate.plate, start, spoolG, limitS, context);
   const readyAt = played.endsAt + printer.coolingS * MS;
   const ownVisit = played.visits?.find((visit) =>
@@ -529,7 +528,7 @@ function option(
         })
       : null;
   const followUp = followUpOf(next);
-  const hassle = candidate.plate.hassle ?? 'normal';
+  const { hassle } = candidate.plate;
   const result: Option = {
     plateId: candidate.plate.id,
     orderId: candidate.order.id,

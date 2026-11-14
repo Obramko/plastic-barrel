@@ -82,6 +82,8 @@ describe('the deadline forecast', () => {
           queueId: 'toys',
           priority: 1,
           deadline: exampleTime('20:00', 1),
+          standing: false,
+          runoutIdleMaxS: null,
           demand: anyColour({ bell: 3 }),
         },
       ],

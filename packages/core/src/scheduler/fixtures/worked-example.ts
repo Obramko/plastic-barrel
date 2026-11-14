@@ -58,6 +58,8 @@ const plate = (
   filamentG: 100,
   bedTempC: 60,
   yields: { [part]: count },
+  historyS: null,
+  hassle: 'normal',
   ...oneSlot({ [part]: count }, 100),
 });
 
@@ -87,6 +89,8 @@ const order = (
   queueId,
   priority,
   deadline: null,
+  standing: false,
+  runoutIdleMaxS: null,
   demand: anyColour({ [part]: remaining }),
 });
 
@@ -116,6 +120,7 @@ const printer = (name: string, size: 'large' | 'small'): SchedulerPrinter => ({
     swapThresholdS: 120 * MIN,
     swapStrategy: 'step_by_step',
     reservationMinSavingS: 15 * MIN,
+    runoutIdleMaxS: Number.POSITIVE_INFINITY,
   },
   measurement: null,
 });

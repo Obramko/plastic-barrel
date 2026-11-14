@@ -94,8 +94,8 @@ describe('scheduler simulation with a plate for two orders', () => {
         ...base,
         farm: { ...base.farm, plates: [combined] },
         orders: [
-          { ...wands, demand: [{ partId: 'handle', count: 4, roles: [] }] },
-          { ...posts, demand: [{ partId: 'post-base', count: 4, roles: [] }] },
+          { ...wands, demand: [{ partId: 'handle', count: 4, perKit: 1, roles: [] }] },
+          { ...posts, demand: [{ partId: 'post-base', count: 4, perKit: 1, roles: [] }] },
         ],
       },
       lookahead,

@@ -36,6 +36,8 @@ export function bodyPlate(
     filamentG: 60,
     bedTempC: 60,
     yields: { 'mouse-body': 4 },
+    historyS: null,
+    hassle: 'normal',
     slots: [
       {
         slot: 0,
@@ -92,7 +94,9 @@ export function mouseOrder(id: string, rule: RoleRule = bodyRule(), count = 8): 
     queueId: 'wands',
     priority: 1,
     deadline: null,
-    demand: [{ partId: 'mouse-body', count, roles: [rule] }],
+    standing: false,
+    runoutIdleMaxS: null,
+    demand: [{ partId: 'mouse-body', count, perKit: 1, roles: [rule] }],
   };
 }
 

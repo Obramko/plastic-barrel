@@ -133,6 +133,8 @@ export async function printFarm(
         profileId: catTower,
         requiredTags: [],
         durationS: 3600,
+        historyS: null,
+        hassle: 'normal',
         filamentG: 41.3,
         bedTempC,
         yields: { [handle]: 4 },

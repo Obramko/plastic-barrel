@@ -55,10 +55,10 @@ export interface SchedulerPlate {
   /** The slicer's print time. */
   durationS: number;
   /**
-   * The print time from the finished runs of this version (scheduler spec 17.7); null or absent
-   * while there are none, and the engine plans with `durationS`.
+   * The print time from the finished runs of this version (scheduler spec 17.7); null while there
+   * are none, and the engine plans with `durationS`.
    */
-  historyS?: number | null;
+  historyS: number | null;
   /** The sum of the slots' grams. */
   filamentG: number;
   /** First-layer bed temperature, what pre-heat targets (spec 4.10.1). */
@@ -67,8 +67,8 @@ export interface SchedulerPlate {
   yields: Record<string, number>;
   /** The filament slots (M2a spec section 7). */
   slots: PlateSlot[];
-  /** Set by a person on the plate (scheduler spec 17.3); absent counts as normal. */
-  hassle?: Hassle;
+  /** Set by a person on the plate (scheduler spec 17.3). */
+  hassle: Hassle;
   /** Which slot prints which colour of each part it yields. */
   roles: PlateRole[];
 }
@@ -91,8 +91,8 @@ export interface RoleRule {
 export interface PartDemand {
   partId: string;
   count: number;
-  /** How many of this part one kit takes: the BOM quantity, 1 for an order of one part; absent: 1. */
-  perKit?: number;
+  /** How many of this part one kit takes: the BOM quantity, 1 for an order of one part. */
+  perKit: number;
   /** One rule per role of the part; a role without a rule from the order gets `accepts: null`. */
   roles: RoleRule[];
 }
@@ -115,14 +115,14 @@ export interface SchedulerOrder {
   deadline: Date | null;
   /**
    * A need without an end (scheduler spec 17.2): its quantity is a placeholder, and `demand` is what
-   * its stock targets still lack (`standingCount`), not what its open batches need. Absent: false.
+   * its stock targets still lack (`standingCount`), not what its open batches need.
    */
-  standing?: boolean;
+  standing: boolean;
   /**
    * The order's own limit on the pause for a spool swap (scheduler spec 17.6), which wins over the
-   * printer's; absent: the printer's.
+   * printer's; null: the printer's.
    */
-  runoutIdleMaxS?: number;
+  runoutIdleMaxS: number | null;
   /**
    * Parts still to print with the colour rules of their roles: demand minus stock minus every plate
    * running. M3's own reservations are NOT subtracted here; the engine subtracts and gives back its
@@ -148,6 +148,63 @@ export interface SchedulerQueue {
   priority: number;
   partsOrder: 'balanced_kits' | 'part_by_part';
   printerIds: string[];
+}
+
+/**
+ * A start the scheduler chose and keeps from one decision run to the next (scheduler spec 3.5),
+ * until the printer's run opens or a later run drops it. It has an order and no batch: the run
+ * gets its batches when it opens (M2b spec 11.1, item 1).
+ */
+export interface Reservation {
+  printerId: string;
+  plateId: string;
+  /** The plate version the start prints. */
+  versionId: string;
+  /** The lead order: the one that set the plate's rank (scheduler spec 9.6). */
+  orderId: string;
+  /** Who gets the plate's parts, fixed when the start was chosen (scheduler spec 9.5). */
+  allocation: Allocation;
+  heatAt: Date;
+  printAt: Date;
+  endsAt: Date;
+  /** The start waits for a person to confirm it. */
+  awaitsConfirmation: boolean;
+  /** When someone confirmed the start; null before. */
+  confirmedAt: Date | null;
+  /** Who confirmed it; null before, and once that account is deleted. */
+  confirmedById: string | null;
+  /** Their username at the time; null before a confirmation. */
+  confirmedBy: string | null;
+  /** A confirmation froze the plate: a better one only gives a hint (H12). */
+  frozen: boolean;
+  /** When the heater command was acknowledged (H11); null before pre-heat. */
+  preheatSentAt: Date | null;
+  /**
+   * What the decision run that chose the start recorded, for its explanation. Kept as JSON, so
+   * instants come back as ISO strings.
+   */
+  decision: Record<string, unknown>;
+  createdAt: Date;
+}
+
+/** Where the scheduler keeps its reservations: one per printer at most. */
+export interface ReservationStore {
+  list(): Promise<Reservation[]>;
+  /** Writes the printer's reservation, replacing the one it had. */
+  save(reservation: Reservation): Promise<void>;
+  /** Drops the printer's reservation; nothing happens without one. */
+  remove(printerId: string): Promise<void>;
+  /** Records when pre-heat was sent; null when the printer has no reservation. */
+  markPreheatSent(printerId: string, at: Date): Promise<Reservation | null>;
+  /**
+   * Records a person's confirmation and freezes the plate (H12); null when the printer has no
+   * reservation.
+   */
+  markConfirmed(
+    printerId: string,
+    at: Date,
+    by: { userId: string; username: string },
+  ): Promise<Reservation | null>;
 }
 
 /** What a busy printer prints, for visits and same-part visits (spec 4.2.4). From M2b. */
@@ -524,9 +581,9 @@ export interface SchedulerPrinter {
     /**
      * Use up the spool or leave a stub (scheduler spec 17.6): the longest pause from a runout to the
      * visit that swaps the spool; a longer one has the spool changed before the start. The farm's
-     * or the location's `runoutIdleMaxMin`; absent: no limit, the spool is always used up.
+     * `runoutIdleMaxMin`; `Infinity` is no limit, the spool is always used up.
      */
-    runoutIdleMaxS?: number;
+    runoutIdleMaxS: number;
   };
   measurement: MeasurementNeed | null;
 }

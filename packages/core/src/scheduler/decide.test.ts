@@ -470,6 +470,8 @@ describe('decide with cooling, pauses, locations and presence', () => {
             queueId: 'toys',
             priority: 1,
             deadline: null,
+            standing: false,
+            runoutIdleMaxS: null,
             demand: anyColour({ lid: 10 }),
           },
         ],

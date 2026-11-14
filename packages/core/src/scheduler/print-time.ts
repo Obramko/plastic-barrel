@@ -1,5 +1,3 @@
-import type { SchedulerPlate } from './model.ts';
-
 /** How many of the latest finished runs the history-based print time looks at. */
 const RUNS = 5;
 
@@ -7,7 +5,7 @@ const RUNS = 5;
  * The print time the engine plans with (scheduler spec 17.7): the one from the finished runs of the
  * plate's version when there is one, else the slicer's.
  */
-export function printTimeS(plate: Pick<SchedulerPlate, 'durationS' | 'historyS'>): number {
+export function printTimeS(plate: { durationS: number; historyS?: number | null }): number {
   return plate.historyS ?? plate.durationS;
 }
 

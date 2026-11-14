@@ -3,6 +3,8 @@ import {
   buildCatalogInput,
   type FarmRuntime,
   type RunningWork,
+  type RunVersion,
+  runVersionsOf,
   type SchedulerOrder,
   type SchedulerPlate,
   type SpareSpool,
@@ -19,25 +21,27 @@ export interface CatalogInput {
   plates: SchedulerPlate[];
   orders: SchedulerOrder[];
   spareSpools: SpareSpool[];
+  /** Every plate version by id, for what running prints deliver and when they end. */
+  versions: Map<string, RunVersion>;
 }
 
 /**
  * Builds the scheduler's catalog input from the database, the farm's Spoolman and the printers'
- * active spools (plan R14: running work comes from a port, nothing until M2b). Wiring it into
- * `SchedulerInputs` is the M3 plan's Task 7.1.
+ * active spools; running work comes from the print runs (`RunningWork`). `SchedulerInputs` reads
+ * it for the whole input (M3 plan, Task 7.1).
  */
 export class CatalogInputSource {
   readonly #deps: {
     repository: CatalogInputRepository;
-    spoolman: SpoolmanDirectory;
-    farm: FarmRuntime;
+    spoolman: Pick<SpoolmanDirectory, 'filaments' | 'spools'>;
+    farm: Pick<FarmRuntime, 'views'>;
     running: RunningWork;
   };
 
   constructor(deps: {
     repository: CatalogInputRepository;
-    spoolman: SpoolmanDirectory;
-    farm: FarmRuntime;
+    spoolman: Pick<SpoolmanDirectory, 'filaments' | 'spools'>;
+    farm: Pick<FarmRuntime, 'views'>;
     running: RunningWork;
   }) {
     this.#deps = deps;
@@ -57,7 +61,7 @@ export class CatalogInputSource {
         ),
     );
     const spareSpools = spareSpoolsOf(await this.#deps.spoolman.spools(), active, filaments);
-    return { plates, orders, spareSpools };
+    return { plates, orders, spareSpools, versions: runVersionsOf(snapshot) };
   }
 }
 
@@ -145,15 +149,11 @@ export function catalogInputRoutes(
       },
     },
     async () => {
-      const input = await deps.source.build();
+      const { plates, orders, spareSpools } = await deps.source.build();
       return {
-        ...input,
-        plates: input.plates.map((plate) => ({
-          ...plate,
-          historyS: plate.historyS ?? null,
-          hassle: plate.hassle ?? 'normal',
-        })),
-        orders: input.orders.map((order) => ({
+        plates,
+        spareSpools,
+        orders: orders.map((order) => ({
           ...order,
           deadline: order.deadline?.toISOString() ?? null,
         })),

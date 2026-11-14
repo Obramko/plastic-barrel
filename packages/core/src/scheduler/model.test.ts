@@ -44,6 +44,8 @@ const plate = {
   filamentG: 120,
   bedTempC: 60,
   yields: { handle: 4 },
+  historyS: null,
+  hassle: 'normal',
   ...oneSlot({ handle: 4 }, 120),
 } satisfies SchedulerPlate;
 
@@ -53,6 +55,8 @@ const order = {
   queueId: 'toys',
   priority: 1,
   deadline: null,
+  standing: false,
+  runoutIdleMaxS: null,
   demand: anyColour({ handle: 12 }),
 } satisfies SchedulerOrder;
 
@@ -129,7 +133,12 @@ const luna = {
   coolingS: 0,
   spool,
   state: { kind: 'ready' },
-  settings: { swapThresholdS: 7200, swapStrategy: 'step_by_step', reservationMinSavingS: 900 },
+  settings: {
+    swapThresholdS: 7200,
+    swapStrategy: 'step_by_step',
+    reservationMinSavingS: 900,
+    runoutIdleMaxS: 7200,
+  },
   measurement,
 } satisfies SchedulerPrinter;
 

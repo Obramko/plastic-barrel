@@ -2,20 +2,32 @@ import {
   type Clock,
   type EngineValues,
   effectiveSettings,
+  estimateEndsAt,
   type FarmHooks,
   type FarmRuntime,
   type FreeMark,
+  localDate,
   markFree,
+  type PowerBudget,
   type Presence,
   type PrinterView,
+  type PrintRun,
   pausedForSpool,
   printRuns,
+  type RunningPrint,
+  type RunState,
+  type RunVersion,
+  resolveSetting,
   type SchedulerInput,
+  type SchedulerOrder,
   type SchedulerPrinter,
   type SchedulerPrinterState,
   type SchedulerQueue,
+  type SettingContext,
+  type SettingKey,
   type Settings,
   type Span,
+  settingDefinition,
   type VisitValues,
   valuesInForce,
   waitingReadyAt,
@@ -23,8 +35,16 @@ import {
   windowsOf,
   zoneOf,
 } from '@plastic-barrel/core';
-import type { AccountRepository, QueueRepository, ScheduleRepository } from '@plastic-barrel/db';
+import type {
+  AccountRepository,
+  PowerSourceRepository,
+  PrintRunRepository,
+  QueueRepository,
+  ScheduleRepository,
+} from '@plastic-barrel/db';
+import type { CatalogInputSource } from './catalog-input.ts';
 import { presenceAndFreeAt, WORKED_WITHIN_MS } from './presence.ts';
+import type { PrintBlocks } from './print-blocks.ts';
 import type { SettingsService } from './settings.ts';
 
 const TAP = 'scheduler-input';
@@ -53,6 +73,8 @@ interface Stored {
   farm: Settings;
   /** The queues and the printers that serve them; a queue change drops them. */
   queues: SchedulerQueue[];
+  /** Days a location avoids runouts on (H31), as local dates, by location id. */
+  avoidRunoutsOn: Record<string, string[]>;
 }
 
 /** Visit values in seconds, from a person's or the farm's settings. */
@@ -67,28 +89,108 @@ function valuesOf(settings: Settings): EngineValues {
   };
 }
 
+/** A printer's own scheduler values (scheduler spec 12.1, H9): its settings, resolved for it. */
+export interface PrinterValues {
+  /** How long its bed takes to heat for a print (`preheatMin`). */
+  preheatS: number;
+  /** How long its own mesh at the start of a print takes (`startMeshMin`). */
+  startMeshS: number;
+  settings: SchedulerPrinter['settings'];
+}
+
+/** The farm's values, the same for every printer. */
+function farmPrinterValues(farm: Settings): PrinterValues {
+  return {
+    preheatS: farm.preheatMin * 60,
+    startMeshS: farm.startMeshMin * 60,
+    settings: {
+      swapThresholdS: farm.swapThresholdMin * 60,
+      swapStrategy: farm.swapStrategy,
+      reservationMinSavingS: farm.reservationMinSavingMin * 60,
+      runoutIdleMaxS: farm.runoutIdleMaxMin * 60,
+    },
+  };
+}
+
+/** A printer's open run and the plate version it prints, when the catalog knows it (M2b spec 11). */
+export interface OpenRun {
+  run: PrintRun;
+  /** Null for an external file, and for a version the catalog no longer has. */
+  version: RunVersion | null;
+}
+
 /**
- * The scheduler's view of a printer's state (scheduler spec 3.2). A manual printer that prints or
- * has paused still ends and needs a person, so it counts as busy; the queue leaves it alone either
- * way. A running bed measurement (`measuring`) has no field in the printer view yet.
+ * Run states in which the printer is busy with a start that its view may not show yet: from the
+ * moment a start opens its run until the print runs, and while a start is unclear (M2b spec 11.1).
  */
-export function stateOf(view: PrinterView, now: Date): SchedulerPrinterState {
+const STARTING: ReadonlySet<RunState> = new Set<RunState>([
+  'waiting_for_power',
+  'uploading',
+  'preheating',
+  'starting',
+  'unclear',
+]);
+
+/** What an open run tells about its printer's state. */
+interface RunFacts {
+  /** The start is under way: the printer is busy, whatever its view shows. */
+  starting: boolean;
+  /** Null for an external print with no known version. */
+  plateId: string | null;
+  parts: string[];
+  /** When the print ends: estimated before it prints (M2b 11.1, item 2), else the printer's. */
+  endsAt: Date;
+}
+
+function runFactsOf(open: OpenRun, view: PrinterView, values: PrinterValues, now: Date): RunFacts {
+  const starting = STARTING.has(open.run.state);
+  let endsAt = view.endsAt ?? new Date(Number.NaN);
+  if (starting) {
+    endsAt =
+      open.version === null
+        ? new Date(Number.NaN)
+        : estimateEndsAt(open.run, open.version, values, now);
+  }
+  return {
+    starting,
+    plateId: open.version?.plateId ?? null,
+    parts: Object.keys(open.run.yields),
+    endsAt,
+  };
+}
+
+/**
+ * The scheduler's view of a printer's state (scheduler spec 3.2), where every "never heat this
+ * printer" rule is decided (I2). A manual printer that prints or has paused still ends and needs a
+ * person, so it counts as busy; the queue leaves it alone either way. An open run that has not
+ * reached `printing` makes the printer busy with that run (I17), so a start under way is never
+ * ready, and its parts count once, through the running work. A finished plate that still cools is
+ * `cooling`, with the same ready time as a plate to clear. A running bed measurement (`measuring`)
+ * has no field in the printer view yet.
+ */
+export function stateOf(
+  view: PrinterView,
+  now: Date,
+  run: RunFacts | null = null,
+): SchedulerPrinterState {
   if (view.mode === 'out_of_service') return { kind: 'unavailable', reason: 'out_of_service' };
   const busy = (paused: boolean): SchedulerPrinterState => ({
     kind: 'busy',
-    endsAt: view.endsAt ?? new Date(Number.NaN),
-    plateId: null,
-    parts: [],
+    endsAt: run?.endsAt ?? view.endsAt ?? new Date(Number.NaN),
+    plateId: run?.plateId ?? null,
+    parts: run?.parts ?? [],
     paused,
     needsSpool: paused && pausedForSpool(view),
   });
   /** The printer sits out, and a plate to clear or a check needs a person since then. */
-  const waits = (reason: 'manual' | 'needs_check' | 'not_cleared'): SchedulerPrinterState => ({
+  const waits = (
+    reason: 'manual' | 'needs_check' | 'not_cleared' | 'cooling',
+  ): SchedulerPrinterState => ({
     kind: 'unavailable',
     reason,
     readyAt: waitingReadyAt(view, now),
   });
-  const printing = printRuns(view);
+  const printing = printRuns(view) || run?.starting === true;
   if (view.mode === 'manual') {
     if (printing) return busy(false);
     if (view.state === 'paused') return busy(true);
@@ -101,7 +203,9 @@ export function stateOf(view: PrinterView, now: Date): SchedulerPrinterState {
     case 'paused':
       return busy(true);
     case 'awaiting_clear':
-      return waits('not_cleared');
+      return view.coolingUntil !== null && view.coolingUntil > now
+        ? waits('cooling')
+        : waits('not_cleared');
     case 'heating':
       return { kind: 'unavailable', reason: 'heating_by_hand' };
     case 'error':
@@ -111,41 +215,157 @@ export function stateOf(view: PrinterView, now: Date): SchedulerPrinterState {
   }
 }
 
+/** A printer as the engine sees it, from its view, the queues it serves, its values and its run. */
+export function printerOf(
+  view: PrinterView,
+  facts: { queueIds: string[]; values: PrinterValues; open: OpenRun | null },
+  now: Date,
+): SchedulerPrinter {
+  const { values, open } = facts;
+  const run = open === null ? null : runFactsOf(open, view, values, now);
+  return {
+    id: view.id,
+    name: view.name,
+    locationId: view.location.id,
+    placeId: view.place?.id ?? null,
+    tags: view.tags,
+    profileId: view.profileId,
+    queueIds: facts.queueIds,
+    power: view.power === null ? null : { sourceId: view.power.sourceId, cost: view.power.cost },
+    preheatS: values.preheatS,
+    startMeshS: values.startMeshS,
+    coolingS: view.coolingS,
+    spool: view.spool,
+    state: stateOf(view, now, run),
+    settings: values.settings,
+    measurement: null,
+  };
+}
+
 /**
- * Builds the scheduler's input (scheduler spec 2.1) from the farm. Printers come from the farm's
- * views on every call. What takes a database read (presence, people and the settings values) is
- * kept until presence or a setting changes, or a quarter of an hour has passed, so a printer
- * update does not query the database (M11).
+ * The slot a one-slot run prints, the filament on it now and, for every order its parts go to,
+ * that order's rules for the roles the slot prints. Null for a run of several slots or none. An
+ * order's rules come from its demand, so a part the order no longer needs carries none.
+ */
+function printingSlot(
+  run: PrintRun,
+  version: RunVersion | null,
+  orders: SchedulerOrder[],
+): RunningPrint['slot'] {
+  const [slot, ...more] = run.slots;
+  if (slot === undefined || more.length > 0) return null;
+  const changed = run.spoolChanges.filter((change) => change.slot === slot.slot).at(-1);
+  const roles: NonNullable<RunningPrint['slot']>['roles'] = [];
+  for (const line of run.allocation) {
+    if (line.orderId === null) continue;
+    const demand = orders
+      .find((order) => order.id === line.orderId)
+      ?.demand.find((part) => part.partId === line.partId);
+    for (const role of version?.roles ?? []) {
+      if (role.slot !== slot.slot || role.partId !== line.partId) continue;
+      const rule = demand?.roles.find((candidate) => candidate.roleId === role.roleId);
+      const known = roles.some(
+        (entry) =>
+          entry.orderId === line.orderId &&
+          entry.partId === line.partId &&
+          entry.rule.roleId === role.roleId,
+      );
+      if (rule !== undefined && !known)
+        roles.push({ orderId: line.orderId, partId: line.partId, rule });
+    }
+  }
+  return {
+    slot: slot.slot,
+    filamentId: changed === undefined ? slot.filamentId : changed.filamentId,
+    roles,
+  };
+}
+
+/** What a printer's open run prints, for the visits and the runout advice (M2b spec 11). */
+export function runningPrintOf(
+  view: PrinterView,
+  open: OpenRun,
+  values: PrinterValues,
+  orders: SchedulerOrder[],
+  now: Date,
+): RunningPrint {
+  const { run, version } = open;
+  const facts = runFactsOf(open, view, values, now);
+  const progress = facts.starting ? 0 : view.snapshot.job.progress;
+  return {
+    printerId: view.id,
+    runId: run.id,
+    plateId: facts.plateId,
+    versionId: run.versionId,
+    allocation: run.allocation.flatMap((line) =>
+      line.orderId === null || line.batchId === null
+        ? []
+        : [
+            {
+              orderId: line.orderId,
+              batchId: line.batchId,
+              partId: line.partId,
+              count: line.count,
+            },
+          ],
+    ),
+    yields: { ...run.yields },
+    parts: facts.parts,
+    endsAt: facts.endsAt,
+    filamentRemainingG:
+      version === null || progress === null ? null : version.filamentG * (1 - progress),
+    slot: printingSlot(run, version, orders),
+  };
+}
+
+/** The scheduler's whole input at one moment, and what the busy printers print. */
+export interface SchedulerSnapshot {
+  input: SchedulerInput;
+  /** One entry per printer with an open run. */
+  running: RunningPrint[];
+}
+
+/** What `SchedulerInputs` reads the farm from. */
+export interface SchedulerInputsDeps {
+  farm: FarmRuntime;
+  hooks: FarmHooks;
+  clock: Clock;
+  settings: SettingsService;
+  schedules: ScheduleRepository;
+  accounts: AccountRepository;
+  queues: QueueRepository;
+  /** Plates, orders with their demand, spare spools and plate versions (M2a spec section 7). */
+  catalog: Pick<CatalogInputSource, 'build'>;
+  runs: Pick<PrintRunRepository, 'openRuns'>;
+  powerSources: Pick<PowerSourceRepository, 'list'>;
+  /** The power the farm's own heat-ups hold (scheduler spec 7.2). */
+  power: Pick<PowerBudget, 'holds'>;
+  blocks: Pick<PrintBlocks, 'featureOn' | 'open'>;
+}
+
+/**
+ * Builds the scheduler's input (scheduler spec 2.1) from the farm, in two sizes:
  *
- * Queues come from the database with the other stored inputs; a queue change drops them. Still
- * empty: plates and orders (they come with M2), power sources and holds, print
- * blocks and `avoidRunoutsOn`. A printer's pre-heat, mesh and swap values are the farm's, not yet
- * its own.
+ * - `snapshot` is everything one decision run reads: printers with their open runs and their own
+ *   values, plates and orders, spare spools, power sources and holds, print blocks and presence,
+ *   with what the busy printers print. It reads the database on every call.
+ * - `visitInput` is what the visits of the farm read: printers from their views with the farm's
+ *   values, presence and the visit values, and no plates, orders, runs, power or blocks. It
+ *   answers a printer update without a query (M11).
+ *
+ * What both share and takes a database read (presence, people, the farm settings, the queues and
+ * the days that avoid runouts) is kept until presence, a setting or a queue changes, or a quarter
+ * of an hour has passed. Presence reaches 48 hours ahead.
  */
 export class SchedulerInputs {
-  readonly #deps: {
-    farm: FarmRuntime;
-    clock: Clock;
-    settings: SettingsService;
-    schedules: ScheduleRepository;
-    accounts: AccountRepository;
-    queues: QueueRepository;
-  };
+  readonly #deps: SchedulerInputsDeps;
   #stored: Promise<Stored> | null = null;
   /** Counts changes, so a read that started before one is not kept. */
   #generation = 0;
   readonly #listeners = new Set<() => void>();
   readonly #stopSettings: () => void;
 
-  constructor(deps: {
-    farm: FarmRuntime;
-    hooks: FarmHooks;
-    clock: Clock;
-    settings: SettingsService;
-    schedules: ScheduleRepository;
-    accounts: AccountRepository;
-    queues: QueueRepository;
-  }) {
+  constructor(deps: SchedulerInputsDeps) {
     this.#deps = deps;
     deps.hooks.presenceChanged.tapPromise(TAP, async () => this.#changed());
     deps.hooks.queueChanged.tapPromise(TAP, async () => this.#changed());
@@ -201,7 +421,17 @@ export class SchedulerInputs {
     const recentPresence: Presence[] = [];
     const free: FreeMark[] = [];
     const names = new Map<string, string>();
+    const avoidRunoutsOn: Record<string, string[]> = {};
     for (const location of runtime.locations().filter((l) => locationIds.includes(l.id))) {
+      const zone = zoneOf(location, farm.timeZone);
+      const exceptions = await schedules.exceptions(
+        location.id,
+        localDate(new Date(now.getTime() - PRESENCE_LOOKBACK_MS), zone),
+        localDate(new Date(now.getTime() + PRESENCE_SPAN_MS), zone),
+      );
+      avoidRunoutsOn[location.id] = exceptions
+        .filter((exception) => exception.userId === null && exception.avoidRunouts)
+        .map((exception) => exception.date);
       const { stretches, free: marks } = await presenceAndFreeAt(
         { accounts, schedules, settings, clock },
         location,
@@ -237,6 +467,7 @@ export class SchedulerInputs {
       people,
       farm,
       queues: await queues.schedulerQueues(),
+      avoidRunoutsOn,
     };
   }
 
@@ -266,11 +497,103 @@ export class SchedulerInputs {
     };
   }
 
-  /** The input as of now. */
-  async build(): Promise<SchedulerInput> {
-    const { farm: runtime, clock } = this.#deps;
-    const now = clock.now();
+  /**
+   * What the visits of the farm read, as of now: printers from their views with the farm's values
+   * and no runs, presence and the visit values. Plates, orders, spare spools, power and print
+   * blocks are empty; `snapshot` has them.
+   */
+  async visitInput(): Promise<SchedulerInput> {
+    const now = this.#deps.clock.now();
     const stored = await this.#read(now);
+    const values = farmPrinterValues(stored.farm);
+    const { views, queues, input } = this.#shared(now, stored);
+    return {
+      ...input,
+      printers: views.map((view) =>
+        printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open: null }, now),
+      ),
+    };
+  }
+
+  /**
+   * The scheduler's whole input as of now (scheduler spec 2.1, M3 plan Task 7.1), and what the
+   * busy printers print. A printer's pre-heat and start mesh resolve for its model, profile and
+   * itself, its swap values for its location, place and itself (ADR 0013). The demand of an order
+   * counts every open run, through the running work (I17); the scheduler's own reservations are
+   * not in it, and a printer whose start has opened its run is busy with it.
+   */
+  async snapshot(): Promise<SchedulerSnapshot> {
+    const { clock, catalog, runs, powerSources, power, blocks } = this.#deps;
+    const now = clock.now();
+    const [stored, books, openRuns, sources] = await Promise.all([
+      this.#read(now),
+      catalog.build(),
+      runs.openRuns(),
+      powerSources.list(),
+    ]);
+    const { views, queues, input } = this.#shared(now, stored);
+    const runByPrinter = new Map(openRuns.map((run) => [run.printerId, run]));
+    const running: RunningPrint[] = [];
+    const printers = await Promise.all(
+      views.map(async (view) => {
+        const values = await this.#valuesOf(view, stored.farm);
+        const run = runByPrinter.get(view.id);
+        const open: OpenRun | null =
+          run === undefined
+            ? null
+            : {
+                run,
+                version:
+                  run.versionId === null ? null : (books.versions.get(run.versionId) ?? null),
+              };
+        if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
+        return printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open }, now);
+      }),
+    );
+    return {
+      input: {
+        ...input,
+        printers,
+        plates: books.plates,
+        orders: books.orders,
+        spareSpools: books.spareSpools,
+        powerSources: sources,
+        powerHolds: power.holds(now),
+        blocks: blocks.featureOn() ? blocks.open() : [],
+      },
+      running,
+    };
+  }
+
+  /** A printer's own values: its settings resolved for it (ADR 0013). */
+  async #valuesOf(view: PrinterView, farm: Settings): Promise<PrinterValues> {
+    const context: SettingContext = {
+      location: view.location.id,
+      printer: view.id,
+      ...(view.place === null ? {} : { place: view.place.id }),
+    };
+    const stored = await this.#deps.settings.valuesFor(context);
+    const minutes = (key: SettingKey & `${string}Min`) =>
+      (resolveSetting(settingDefinition(key), stored, context).value as number) * 60;
+    const own = this.#deps.farm.printerSettings(view.id);
+    return {
+      preheatS: (own?.preheatMin.value ?? farm.preheatMin) * 60,
+      startMeshS: (own?.startMeshMin.value ?? farm.startMeshMin) * 60,
+      settings: {
+        swapThresholdS: minutes('swapThresholdMin'),
+        swapStrategy: resolveSetting(settingDefinition('swapStrategy'), stored, context).value,
+        reservationMinSavingS: minutes('reservationMinSavingMin'),
+        runoutIdleMaxS: minutes('runoutIdleMaxMin'),
+      },
+    };
+  }
+
+  /** What both inputs share: the views, the queues of active printers and the rest of the input. */
+  #shared(
+    now: Date,
+    stored: Stored,
+  ): { views: PrinterView[]; queues: SchedulerQueue[]; input: SchedulerInput } {
+    const { farm: runtime } = this.#deps;
     const { farm } = stored;
     const zones: Record<string, string> = {};
     const lastVisitAt: Record<string, Date | null> = {};
@@ -285,51 +608,37 @@ export class SchedulerInputs {
       ...queue,
       printerIds: queue.printerIds.filter((printerId) => active.has(printerId)),
     }));
-    const printers: SchedulerPrinter[] = views.map((view) => ({
-      id: view.id,
-      name: view.name,
-      locationId: view.location.id,
-      placeId: view.place?.id ?? null,
-      tags: view.tags,
-      profileId: view.profileId,
-      queueIds: queues
-        .filter((queue) => queue.printerIds.includes(view.id))
-        .map((queue) => queue.id),
-      power: view.power === null ? null : { sourceId: view.power.sourceId, cost: view.power.cost },
-      preheatS: farm.preheatMin * 60,
-      startMeshS: farm.startMeshMin * 60,
-      coolingS: view.coolingS,
-      spool: null,
-      state: stateOf(view, now),
-      settings: {
-        swapThresholdS: farm.swapThresholdMin * 60,
-        swapStrategy: farm.swapStrategy,
-        reservationMinSavingS: farm.reservationMinSavingMin * 60,
-      },
-      measurement: null,
-    }));
     return {
-      now,
-      printers,
-      plates: [],
+      views,
       queues,
-      orders: [],
-      spareSpools: [],
-      powerSources: [],
-      powerHolds: [],
-      // Free time splits the stretches but makes the same windows, so the visits do not change.
-      presence: markFree(stored.presence, stored.free),
-      people: stored.people,
-      farmValues: valuesOf(farm),
-      lastVisitAt,
-      zones,
-      farmZone: farm.timeZone,
-      blocks: [],
-      runoutPolicy: farm.runoutPolicy,
-      avoidRunoutsOn: {},
-      blockMargin: { share: farm.blockMarginPct / 100, minS: farm.blockMarginMin * 60 },
-      fullSpoolG: farm.fullSpoolG,
-      deadlineMarginShare: farm.deadlineMarginPct / 100,
+      input: {
+        now,
+        printers: [],
+        plates: [],
+        queues,
+        orders: [],
+        spareSpools: [],
+        powerSources: [],
+        powerHolds: [],
+        // Free time splits the stretches but makes the same windows, so the visits do not change.
+        presence: markFree(stored.presence, stored.free),
+        people: stored.people,
+        farmValues: valuesOf(farm),
+        lastVisitAt,
+        zones,
+        farmZone: farm.timeZone,
+        blocks: [],
+        runoutPolicy: farm.runoutPolicy,
+        avoidRunoutsOn: stored.avoidRunoutsOn,
+        blockMargin: { share: farm.blockMarginPct / 100, minS: farm.blockMarginMin * 60 },
+        fullSpoolG: farm.fullSpoolG,
+        deadlineMarginShare: farm.deadlineMarginPct / 100,
+      },
     };
   }
+}
+
+/** The queues a printer serves. */
+function queueIdsOf(queues: SchedulerQueue[], printerId: string): string[] {
+  return queues.filter((queue) => queue.printerIds.includes(printerId)).map((queue) => queue.id);
 }

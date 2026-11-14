@@ -225,7 +225,7 @@ export function runoutAdviceAt(
     printer,
     runout,
     ready,
-    options.runoutIdleMaxS ?? printer.settings.runoutIdleMaxS ?? Number.POSITIVE_INFINITY,
+    options.runoutIdleMaxS ?? printer.settings.runoutIdleMaxS,
   );
 }
 

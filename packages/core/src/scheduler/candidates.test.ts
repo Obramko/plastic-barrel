@@ -187,6 +187,8 @@ describe('plates for several orders', () => {
     queueId: 'wands',
     priority,
     deadline: null,
+    standing: false,
+    runoutIdleMaxS: null,
     demand: anyColour(remaining),
   });
   const allocateOn = (

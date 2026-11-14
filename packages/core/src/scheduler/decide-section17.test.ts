@@ -200,10 +200,10 @@ describe('use up the spool or leave a stub (17.6)', () => {
     const input = nobodyTonight(nearlyEmpty());
     const unlimited = {
       ...input,
-      printers: input.printers.map((p) => {
-        const { runoutIdleMaxS: _, ...settings } = p.settings;
-        return { ...p, settings };
-      }),
+      printers: input.printers.map((p) => ({
+        ...p,
+        settings: { ...p.settings, runoutIdleMaxS: Number.POSITIVE_INFINITY },
+      })),
     };
     expect(optionOf(decide(unlimited)[0], 'handles')?.spoolFirst).toBe(false);
   });

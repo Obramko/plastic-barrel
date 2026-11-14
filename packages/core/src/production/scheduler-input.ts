@@ -1,12 +1,13 @@
 import type {
   PartDemand,
+  PlateRole,
   RoleRule,
   SchedulerOrder,
   SchedulerPlate,
   SpareSpool,
 } from '../scheduler/model.ts';
 import { resolveRule } from './colour-rules.ts';
-import type { Part } from './model.ts';
+import type { Order, Part } from './model.ts';
 import { type OrderBook, remaining } from './order-book.ts';
 import { type Plate, type PlateVersion, printableVersion, unmappedRoles } from './plates.ts';
 import type { SpoolmanFilament, SpoolmanStockSpool } from './spoolman.ts';
@@ -61,6 +62,13 @@ function plateFor(
   };
 }
 
+/** How many of a part one kit of the order takes: its BOM quantity, 1 for an order of one part. */
+function perKitOf(book: OrderBook, order: Pick<Order, 'target'>, partId: string): number {
+  if (order.target.kind === 'part') return 1;
+  const line = (book.bom[order.target.productId] ?? []).find((l) => l.partId === partId);
+  return line?.quantity ?? 1;
+}
+
 /**
  * The catalog half of the scheduler's input (M2a spec section 7): printable plates (not archived,
  * the newest version with a file, every colour mapped) and the demand of active orders, oldest
@@ -100,6 +108,7 @@ export function buildCatalogInput(
           return {
             partId,
             count,
+            perKit: perKitOf(book, order, partId),
             roles: (part?.roles ?? []).map((role) => {
               const rule = rules.find((candidate) => candidate.roleId === role.id) ?? null;
               if (rule === null) return { roleId: role.id, ...ANY };
@@ -120,11 +129,47 @@ export function buildCatalogInput(
           queueId: order.queueId,
           priority: order.priority,
           deadline: order.deadline,
+          // Orders have no standing flag and no level of their own for the runout limit yet.
+          standing: false,
+          runoutIdleMaxS: null,
           demand,
         },
       ];
     });
   return { plates, orders };
+}
+
+/**
+ * What a plate version tells the scheduler about a run that prints it (M2b spec 11): its plate,
+ * its print times, its grams and which slot prints which colour of each part.
+ */
+export interface RunVersion {
+  plateId: string;
+  durationS: number | null;
+  historyS: number | null;
+  /** The sum of the slots' grams. */
+  filamentG: number;
+  roles: PlateRole[];
+}
+
+/**
+ * Every plate version of the catalog by version id, archived plates and older versions included:
+ * a run may print any of them.
+ */
+export function runVersionsOf(snapshot: Pick<CatalogSnapshot, 'plates'>): Map<string, RunVersion> {
+  const versions = new Map<string, RunVersion>();
+  for (const { plate, versions: list } of snapshot.plates) {
+    for (const version of list) {
+      versions.set(version.id, {
+        plateId: plate.id,
+        durationS: version.durationS,
+        historyS: version.historyS ?? null,
+        filamentG: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
+        roles: version.roles.map((entry) => ({ ...entry })),
+      });
+    }
+  }
+  return versions;
 }
 
 /**

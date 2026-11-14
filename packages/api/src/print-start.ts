@@ -99,7 +99,13 @@ interface OpenStart {
 }
 
 function plateFor(
-  plate: { id: string; name: string; printerProfileId: string; requiredTags: string[] },
+  plate: {
+    id: string;
+    name: string;
+    printerProfileId: string;
+    requiredTags: string[];
+    hassle: SchedulerPlate['hassle'];
+  },
   version: PlateVersion,
 ): SchedulerPlate {
   return {
@@ -120,6 +126,7 @@ function plateFor(
       filamentG: slot.grams,
       feed: slot.feed,
     })),
+    hassle: plate.hassle,
     roles: version.roles,
   };
 }

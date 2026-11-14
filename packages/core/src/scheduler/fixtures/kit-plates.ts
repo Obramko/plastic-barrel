@@ -31,6 +31,8 @@ const plate = (
   filamentG: 100,
   bedTempC: 60,
   yields,
+  historyS: null,
+  hassle: 'normal',
   ...oneSlot(yields, 100),
 });
 
@@ -48,6 +50,8 @@ export const CAT_WANDS: SchedulerOrder = {
   queueId: 'wands',
   priority: 1,
   deadline: null,
+  standing: false,
+  runoutIdleMaxS: null,
   demand: anyColour({ handle: 2, clipA: 2 }),
 };
 
@@ -57,6 +61,8 @@ export const SCRATCHING_POSTS: SchedulerOrder = {
   queueId: 'posts',
   priority: 1,
   deadline: null,
+  standing: false,
+  runoutIdleMaxS: null,
   demand: anyColour({ base: 1 }),
 };
 
@@ -86,6 +92,7 @@ const printer = (name: string, queueIds: string[]): SchedulerPrinter => ({
     swapThresholdS: 120 * MIN,
     swapStrategy: 'step_by_step',
     reservationMinSavingS: 15 * MIN,
+    runoutIdleMaxS: Number.POSITIVE_INFINITY,
   },
   measurement: null,
 });

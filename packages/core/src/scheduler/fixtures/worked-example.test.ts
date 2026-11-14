@@ -33,6 +33,7 @@ describe('the worked example', () => {
         swapThresholdS: 2 * 3600,
         swapStrategy: 'step_by_step',
         reservationMinSavingS: 15 * MIN,
+        runoutIdleMaxS: Number.POSITIVE_INFINITY,
       });
     }
     expect(input.printers.filter((p) => p.tags.includes('large')).map((p) => p.name)).toEqual([

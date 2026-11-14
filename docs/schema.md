@@ -620,6 +620,24 @@ erDiagram
     boolean avoid_runouts
     timestamptz created_at
   }
+  scheduler_reservations {
+    uuid printer_id PK,FK
+    uuid plate_id FK
+    uuid plate_version_id FK
+    uuid order_id FK
+    jsonb allocation
+    timestamptz heat_at
+    timestamptz print_at
+    timestamptz ends_at
+    boolean awaits_confirmation
+    timestamptz confirmed_at
+    uuid confirmed_by_id FK
+    text confirmed_by_name
+    boolean frozen
+    timestamptz preheat_sent_at
+    jsonb decision
+    timestamptz created_at
+  }
   sessions {
     text id PK
     uuid user_id FK
@@ -808,6 +826,11 @@ erDiagram
   customers |o--o{ queues : "customer_id"
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "user_id"
+  users |o--o{ scheduler_reservations : "confirmed_by_id"
+  orders ||--o{ scheduler_reservations : "order_id"
+  plates ||--o{ scheduler_reservations : "plate_id"
+  plate_versions ||--o{ scheduler_reservations : "plate_version_id"
+  printers ||--o{ scheduler_reservations : "printer_id"
   users ||--o{ sessions : "user_id"
   shared_lights ||--o{ shared_light_printers : "light_id"
   printers ||--o{ shared_light_printers : "printer_id"
@@ -1439,7 +1462,7 @@ An order for a number of kits of a product or of one part, cut into batches (M2a
 - Check: `CHECK ((priority >= 1))`
 - Check: `CHECK ((quantity > 0))`
 - Check: `CHECK ((state = ANY (ARRAY['active'::text, 'paused'::text, 'done'::text, 'cancelled'::text])))`
-- Referenced by: [`batches`](#batches)`.order_id`, [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_parts`](#order_parts)`.order_id`
+- Referenced by: [`batches`](#batches)`.order_id`, [`order_colour_rules`](#order_colour_rules)`.order_id`, [`order_parts`](#order_parts)`.order_id`, [`scheduler_reservations`](#scheduler_reservations)`.order_id`
 
 ## part_roles
 
@@ -1649,7 +1672,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`
+- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_version_id`
 
 ## plates
 
@@ -1668,7 +1691,7 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 - Primary key: `id`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
 - Check: `CHECK ((hassle = ANY (ARRAY['calm'::text, 'normal'::text, 'hassle'::text])))`
-- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`
+- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_id`
 
 ## power_sources
 
@@ -2015,7 +2038,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -2099,6 +2122,38 @@ A day that differs from the weekly schedule (scheduler spec 4.1): a person's day
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((kind = ANY (ARRAY['off'::text, 'present'::text])))`
+
+## scheduler_reservations
+
+A start the scheduler chose and keeps from one decision run to the next (scheduler spec 3.5), at most one per printer. It has an order and no batch: the printer's run gets its batches when it opens (M2b spec 11.1).
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `printer_id` | `uuid` | no |  | The printer; deleting it deletes the reservation. |
+| `plate_id` | `uuid` | no |  | The plate to print. |
+| `plate_version_id` | `uuid` | no |  | The plate version to print. |
+| `order_id` | `uuid` | no |  | The lead order: the one that set the plate's rank (scheduler spec 9.6). Deleting the order deletes the reservation. |
+| `allocation` | `jsonb` | no |  | Who gets the plate's parts, lead order first (scheduler spec 9.5): [{orderId, parts: {partId: count}}], only orders that get at least one part. |
+| `heat_at` | `timestamp with time zone` | no |  | When pre-heat begins. |
+| `print_at` | `timestamp with time zone` | no |  | When the print begins, after pre-heat and the start mesh. |
+| `ends_at` | `timestamp with time zone` | no |  | When the print is expected to end. |
+| `awaits_confirmation` | `boolean` | no |  | The start waits for a person to confirm it: after a print block that does not start by itself, or for a reason of the plate (M2a plan R24). |
+| `confirmed_at` | `timestamp with time zone` | yes |  | When someone confirmed the start; null before. |
+| `confirmed_by_id` | `uuid` | yes |  | Who confirmed it; null before, and once that account is deleted. |
+| `confirmed_by_name` | `text` | yes |  | Their username at the time; null before a confirmation. |
+| `frozen` | `boolean` | no | `false` | A confirmation froze the plate: a better choice later only gives a hint, it does not replace it (H12). |
+| `preheat_sent_at` | `timestamp with time zone` | yes |  | When the printer acknowledged the heater command (H11); null before pre-heat. A reservation with it set is locked. |
+| `decision` | `jsonb` | no |  | What the decision run that chose the start recorded, for its explanation (scheduler spec 11.1), as a JSON object. |
+| `created_at` | `timestamp with time zone` | no |  | When the reservation was made. |
+
+- Primary key: `printer_id`
+- `confirmed_by_id` → [`users`](#users)`.id` (on delete set null)
+- `order_id` → [`orders`](#orders)`.id` (on delete cascade)
+- `plate_id` → [`plates`](#plates)`.id` (on delete no action)
+- `plate_version_id` → [`plate_versions`](#plate_versions)`.id` (on delete no action)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((jsonb_typeof(allocation) = 'array'::text))`
+- Check: `CHECK ((jsonb_typeof(decision) = 'object'::text))`
 
 ## sessions
 
@@ -2307,4 +2362,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

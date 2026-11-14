@@ -1,7 +1,26 @@
-import type { PrinterView } from '@plastic-barrel/core';
+import {
+  type Decision,
+  decide,
+  type PrinterView,
+  type PrintRun,
+  type SchedulerInput,
+  type SchedulerPrinterState,
+} from '@plastic-barrel/core';
+import { LASER_MOUSE_FILAMENTS, laserMouse } from '@plastic-barrel/core/testing';
+import { CatalogInputRepository } from '@plastic-barrel/db';
+import { seedCatalog } from '@plastic-barrel/db/testing';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SchedulerInputs, stateOf } from './scheduler-input.ts';
+import { CatalogInputSource } from './catalog-input.ts';
+import { createFarmPower } from './power.ts';
+import { PrintBlocks } from './print-blocks.ts';
+import {
+  type OpenRun,
+  type PrinterValues,
+  printerOf,
+  SchedulerInputs,
+  stateOf,
+} from './scheduler-input.ts';
 import { SettingsService } from './settings.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
 
@@ -91,6 +110,187 @@ describe('the scheduler state of a printer', () => {
   });
 });
 
+describe('what the engine may do with a printer in each state (I2)', () => {
+  const farm = laserMouse();
+  const at = farm.now;
+  const minutes = (n: number) => new Date(at.getTime() + n * 60_000);
+  const values: PrinterValues = {
+    preheatS: 600,
+    startMeshS: 0,
+    settings: {
+      swapThresholdS: 7200,
+      swapStrategy: 'step_by_step',
+      reservationMinSavingS: 900,
+      runoutIdleMaxS: Number.POSITIVE_INFINITY,
+    },
+  };
+  /** Luna of the laser mouse farm as the farm shows her: cleared, idle, in auto, a black spool. */
+  const luna = (changes: Record<string, unknown> = {}): PrinterView =>
+    ({
+      id: 'luna',
+      name: 'Luna',
+      location: { id: 'farm' },
+      place: null,
+      tags: [],
+      profileId: 'cat-0.4',
+      power: null,
+      coolingS: 0,
+      mode: 'auto',
+      state: 'idle',
+      needsCheck: null,
+      remainingS: null,
+      endsAt: null,
+      waitingSince: null,
+      coolingUntil: null,
+      pauseCause: null,
+      snapshot: { job: { state: 'standby', progress: null } },
+      spool: {
+        id: 'spool-black',
+        filamentId: LASER_MOUSE_FILAMENTS.black,
+        material: 'PLA',
+        colour: 'black',
+        remainingG: 1000,
+        initialG: 1000,
+        source: 'spoolman',
+      },
+      ...changes,
+    }) as unknown as PrinterView;
+  /** The farm with Luna built from `view` and her open run, and what the engine decides for her. */
+  const decideFor = (view: PrinterView, open: OpenRun | null = null) => {
+    const printer = printerOf(view, { queueIds: ['wands'], values, open }, at);
+    const input: SchedulerInput = {
+      ...farm,
+      printers: farm.printers.map((p) => (p.id === 'luna' ? printer : p)),
+    };
+    return {
+      state: printer.state,
+      decisions: decide(input).filter((d: Decision) => d.printerId === 'luna'),
+    };
+  };
+  const neitherStartNorMeasure = (decisions: Decision[]) =>
+    expect(decisions.filter((d) => d.kind === 'start' || d.kind === 'measure')).toEqual([]);
+  const run = (changes: Partial<PrintRun>): PrintRun =>
+    ({
+      id: 'run-1',
+      printerId: 'luna',
+      versionId: null,
+      source: 'external',
+      state: 'printing',
+      yields: {},
+      allocation: [],
+      slots: [],
+      reachedAt: {},
+      ...changes,
+    }) as PrintRun;
+
+  it('a cleared idle printer in auto gets a start', () => {
+    const { state, decisions } = decideFor(luna());
+    expect(state).toEqual({ kind: 'ready' });
+    expect(decisions).toMatchObject([{ kind: 'start' }]);
+  });
+
+  const cases: Array<[string, Record<string, unknown>, Partial<SchedulerPrinterState>]> = [
+    ['offline', { state: 'offline' }, { kind: 'unavailable', reason: 'offline' }],
+    ['manual', { mode: 'manual' }, { kind: 'unavailable', reason: 'manual' }],
+    [
+      'out of service',
+      { mode: 'out_of_service' },
+      { kind: 'unavailable', reason: 'out_of_service' },
+    ],
+    [
+      'latched',
+      { needsCheck: { reason: 'print_cancelled' } },
+      { kind: 'unavailable', reason: 'needs_check' },
+    ],
+    ['in error', { state: 'error' }, { kind: 'unavailable', reason: 'error' }],
+    [
+      'not cleared',
+      { state: 'awaiting_clear', waitingSince: minutes(-30) },
+      { kind: 'unavailable', reason: 'not_cleared', readyAt: minutes(-30) },
+    ],
+    [
+      'cooling',
+      { state: 'awaiting_clear', waitingSince: minutes(-5), coolingUntil: minutes(10) },
+      { kind: 'unavailable', reason: 'cooling', readyAt: minutes(10) },
+    ],
+    ['heating by hand', { state: 'heating' }, { kind: 'unavailable', reason: 'heating_by_hand' }],
+    [
+      'paused',
+      { state: 'paused', snapshot: { job: { state: 'paused', progress: 0.4 } } },
+      { kind: 'busy', paused: true },
+    ],
+  ];
+  for (const [name, changes, expected] of cases) {
+    it(`a printer ${name} gets neither a start nor a measurement`, () => {
+      const { state, decisions } = decideFor(luna(changes));
+      expect(state).toMatchObject(expected);
+      neitherStartNorMeasure(decisions);
+    });
+  }
+
+  it('a printer measuring its bed gets neither a start nor a measurement', () => {
+    // The printer view has no running measurement yet (the bed plan adds it), so the state is
+    // set here the way the builder will set it then.
+    const printer = printerOf(luna(), { queueIds: ['wands'], values, open: null }, at);
+    const measuring = { ...printer, state: { kind: 'measuring' as const, endsAt: minutes(20) } };
+    const decisions = decide({
+      ...farm,
+      printers: farm.printers.map((p) => (p.id === 'luna' ? measuring : p)),
+    }).filter((d) => d.printerId === 'luna');
+    neitherStartNorMeasure(decisions);
+  });
+
+  it('a printer running an external print is busy with no plate and gets neither', () => {
+    const printing = luna({
+      state: 'printing',
+      remainingS: 3600,
+      endsAt: minutes(60),
+      snapshot: { job: { state: 'printing', progress: 0.5 } },
+    });
+    const { state, decisions } = decideFor(printing, { run: run({}), version: null });
+    expect(state).toEqual({
+      kind: 'busy',
+      endsAt: minutes(60),
+      plateId: null,
+      parts: [],
+      paused: false,
+      needsSpool: false,
+    });
+    neitherStartNorMeasure(decisions);
+  });
+
+  it('a printer whose start is under way is busy with its plate, not ready or reserved', () => {
+    const open: OpenRun = {
+      run: run({
+        source: 'manager',
+        versionId: 'mouse-bodies-v1',
+        state: 'preheating',
+        yields: { 'mouse-body': 4 },
+        reachedAt: { preheating: minutes(-4) },
+      }),
+      version: {
+        plateId: 'mouse-bodies',
+        durationS: 7200,
+        historyS: null,
+        filamentG: 60,
+        roles: [{ partId: 'mouse-body', roleId: 'body', slot: 0 }],
+      },
+    };
+    // The printer view shows the bed heating; the run says it heats for a plate of the farm.
+    const { state, decisions } = decideFor(luna({ state: 'heating' }), open);
+    expect(state).toEqual({
+      kind: 'busy',
+      // Six minutes of heat left, no start mesh, two hours of print.
+      endsAt: minutes(6 + 120),
+      plateId: 'mouse-bodies',
+      parts: ['mouse-body'],
+      paused: false,
+      needsSpool: false,
+    });
+    neitherStartNorMeasure(decisions);
+  });
+});
+
 describe('the scheduler input', () => {
   let t: TestApp;
   let sim: MoonrakerSim;
@@ -99,14 +299,41 @@ describe('the scheduler input', () => {
   beforeAll(async () => {
     t = await createTestApp();
     sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+    const settings = new SettingsService(t.settings, t.clock);
+    const onError = (error: unknown) => {
+      throw error;
+    };
     inputs = new SchedulerInputs({
       farm: t.farm,
       hooks: t.hooks,
       clock: t.clock,
-      settings: new SettingsService(t.settings, t.clock),
+      settings,
       schedules: t.schedules,
       accounts: t.accounts,
       queues: t.queues,
+      catalog: new CatalogInputSource({
+        repository: new CatalogInputRepository(t.bookStore.database, t.files),
+        spoolman: { filaments: async () => null, spools: async () => null },
+        farm: t.farm,
+        running: t.runs.toRunningWork(),
+      }),
+      runs: t.runs,
+      powerSources: t.powerSources,
+      power: await createFarmPower({
+        farm: t.farm,
+        sources: t.powerSources,
+        hooks: t.hooks,
+        clock: t.clock,
+        onHookError: onError,
+      }),
+      blocks: new PrintBlocks({
+        repository: t.printBlocks,
+        farm: t.farm,
+        settings,
+        clock: t.clock,
+        hooks: t.hooks,
+        onError,
+      }),
     });
   });
 
@@ -140,7 +367,7 @@ describe('the scheduler input', () => {
     await t.queues.setServing(mittens, [main, cafe]);
     await t.queues.setServing(whiskers, [cafe]);
 
-    const built = await inputs.build();
+    const built = await inputs.visitInput();
     expect(built.queues).toEqual([
       {
         id: main,
@@ -163,13 +390,13 @@ describe('the scheduler input', () => {
   });
 
   it('follows a queue change without waiting for the stored inputs to age', async () => {
-    const before = await inputs.build();
+    const before = await inputs.visitInput();
     const cafe = before.queues.find((queue) => queue.name === 'Cat Café');
     const whiskers = before.printers.find((printer) => printer.name === 'Whiskers');
     if (cafe === undefined || whiskers === undefined) throw new Error('Setup is missing');
     await t.queues.setServing(whiskers.id, []);
     await t.hooks.queueChanged.promise({ queueId: cafe.id });
-    const after = await inputs.build();
+    const after = await inputs.visitInput();
     expect(after.printers.find((printer) => printer.name === 'Whiskers')?.queueIds).toEqual([]);
   });
 
@@ -187,7 +414,7 @@ describe('the scheduler input', () => {
     );
     await t.schedules.addChange({ ...base, kind: 'free', from: hour(0), to: hour(2) }, by, hour(0));
     await t.hooks.presenceChanged.promise({ locationId, change: null });
-    const built = await inputs.build();
+    const built = await inputs.visitInput();
     expect(
       built.presence
         .filter((stretch) => stretch.userId === luna.id)
@@ -199,6 +426,72 @@ describe('the scheduler input', () => {
     // The visits still see one stretch: the windows are the same.
     expect((await inputs.presenceFor(locationId, hour(0))).windows).toEqual([
       { from: hour(0), to: hour(4) },
+    ]);
+  });
+  it('remaining demand counts a running plate and not a reservation (I17)', async () => {
+    const seeded = await seedCatalog(t.database.db, t.files);
+    const { order } = await t.orders.create(
+      {
+        name: 'Wand handles',
+        priority: 1,
+        deadline: null,
+        target: { kind: 'part', partId: seeded.parts.handle, count: 8 },
+        batchSize: 8,
+        parts: [],
+      },
+      { userId: null },
+    );
+    const demandOf = (input: SchedulerInput) =>
+      input.orders
+        .find((candidate) => candidate.id === order.id)
+        ?.demand.find((d) => d.partId === seeded.parts.handle)?.count;
+    const before = await inputs.snapshot();
+    expect(demandOf(before.input)).toBe(8);
+    const handles = before.input.plates.find((plate) => plate.id === seeded.plates.handles);
+    const mittens = before.input.printers.find((printer) => printer.name === 'Mittens');
+    const batch = order.batches[0];
+    if (handles === undefined || mittens === undefined || batch === undefined) {
+      throw new Error('Setup is missing');
+    }
+    // Mittens was checked after her first connection; then a dispatch job opened her run: four
+    // handles for the order, the bed heating.
+    await t.farm.clearNeedsCheck([mittens.id]);
+    const run = await t.runs.create({
+      printerId: mittens.id,
+      printerName: 'Mittens',
+      versionId: handles.versionId,
+      source: 'manager',
+      startedBy: null,
+      path: null,
+      state: 'preheating',
+      yields: { [seeded.parts.handle]: 4 },
+      allocation: [{ orderId: order.id, batchId: batch.id, partId: seeded.parts.handle, count: 4 }],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+
+    const { input, running } = await inputs.snapshot();
+    // The run counts once, through the running work; the printer is busy with it, not reserved.
+    expect(demandOf(input)).toBe(4);
+    expect(input.printers.find((printer) => printer.id === mittens.id)?.state).toMatchObject({
+      kind: 'busy',
+      plateId: handles.id,
+      parts: [seeded.parts.handle],
+      paused: false,
+    });
+    expect(running).toEqual([
+      expect.objectContaining({
+        printerId: mittens.id,
+        runId: run.id,
+        plateId: handles.id,
+        versionId: handles.versionId,
+        yields: { [seeded.parts.handle]: 4 },
+        parts: [seeded.parts.handle],
+        allocation: [
+          { orderId: order.id, batchId: batch.id, partId: seeded.parts.handle, count: 4 },
+        ],
+      }),
     ]);
   });
 });

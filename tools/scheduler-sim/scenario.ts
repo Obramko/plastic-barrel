@@ -83,6 +83,7 @@ function printer(
       swapThresholdS: 120 * MIN,
       swapStrategy: 'step_by_step',
       reservationMinSavingS: 15 * MIN,
+      runoutIdleMaxS: Number.POSITIVE_INFINITY,
     },
     measurement: null,
   };
@@ -103,6 +104,8 @@ function plate(
     profileId: PROFILE,
     requiredTags,
     durationS: minutes * MIN,
+    historyS: null,
+    hassle: 'normal',
     filamentG,
     bedTempC: 60,
     yields,
@@ -162,7 +165,14 @@ function order(
     queueId,
     priority,
     deadline,
-    demand: Object.entries(remaining).map(([partId, count]) => ({ partId, count, roles: [] })),
+    standing: false,
+    runoutIdleMaxS: null,
+    demand: Object.entries(remaining).map(([partId, count]) => ({
+      partId,
+      count,
+      perKit: 1,
+      roles: [],
+    })),
   };
 }
 

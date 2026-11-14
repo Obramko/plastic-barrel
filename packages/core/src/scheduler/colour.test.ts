@@ -59,7 +59,9 @@ describe('colour in the engine', () => {
   it('a two-slot laser mouse plate needs a person', () => {
     const order = {
       ...mouseOrder('whole'),
-      demand: [{ partId: 'mouse', count: 4, roles: [{ ...bodyRule(), roleId: 'mouse-body' }] }],
+      demand: [
+        { partId: 'mouse', count: 4, perKit: 1, roles: [{ ...bodyRule(), roleId: 'mouse-body' }] },
+      ],
     };
     expect(colourFit(luna, WHOLE_MICE, order, [])).toBe('needs_person');
   });
@@ -150,7 +152,7 @@ describe('colour in the engine', () => {
       orders: [
         {
           ...mouseOrder('whole'),
-          demand: [{ partId: 'mouse', count: 4, roles: [] }],
+          demand: [{ partId: 'mouse', count: 4, perKit: 1, roles: [] }],
         },
       ],
     };
@@ -182,7 +184,9 @@ describe('how each slot is fed', () => {
   const inputWith = (plate: typeof WHOLE_MICE) => ({
     ...input,
     plates: [plate],
-    orders: [{ ...mouseOrder('whole'), demand: [{ partId: 'mouse', count: 4, roles: [] }] }],
+    orders: [
+      { ...mouseOrder('whole'), demand: [{ partId: 'mouse', count: 4, perKit: 1, roles: [] }] },
+    ],
   });
   const startOf = (decisions: ReturnType<typeof decide>) =>
     decisions.find(
@@ -203,6 +207,7 @@ describe('how each slot is fed', () => {
         {
           partId: 'mouse',
           count: 4,
+          perKit: 1,
           roles: [
             { roleId: 'mouse-body', materials: ['PLA'], accepts: null, mixing: true },
             { roleId: 'mouse-ears', materials: ['PLA'], accepts: [[F.pink]], mixing: false },
@@ -218,7 +223,7 @@ describe('how each slot is fed', () => {
     const other = withSpool(F.pink);
     const whole2 = {
       ...mouseOrder('whole'),
-      demand: [{ partId: 'mouse', count: 4, roles: [] }],
+      demand: [{ partId: 'mouse', count: 4, perKit: 1, roles: [] }],
     };
     expect(partFit(other, whole('pause'), whole2, 'mouse', [])).toBe('no');
   });

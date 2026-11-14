@@ -413,7 +413,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerErrorHandler(app);
   registerSecurityHeaders(app);
   registerAuth(app, deps.accounts, deps.clock);
-  const schedulerInputs = new SchedulerInputs({ ...deps, settings });
+  const onHookError = (error: unknown, tap: string) =>
+    app.log.error({ err: error, tap }, 'hook failed');
+  const blocks = new PrintBlocks({
+    repository: deps.printBlocks,
+    farm: deps.farm,
+    settings,
+    clock: deps.clock,
+    hooks: deps.hooks,
+    onError: (error, tap) => app.log.warn({ err: error, tap }, 'blockChanged listener failed'),
+  });
+  const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
+  const catalogInput = new CatalogInputSource({
+    repository: new CatalogInputRepository(deps.bookStore.database, deps.files),
+    spoolman,
+    farm: deps.farm,
+    running: deps.runs.toRunningWork(),
+  });
+  const schedulerInputs = new SchedulerInputs({
+    ...deps,
+    settings,
+    catalog: catalogInput,
+    power,
+    blocks,
+  });
   app.addHook('onClose', async () => schedulerInputs.close());
   await followFarmSettings(app, deps.farm, settings);
   const backups = await startConfigBackups(app, deps, settings);
@@ -444,14 +467,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     versionAdded: (versionId) => distributions.versionAdded(versionId),
     profileValuesFilled,
     onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'uploadChanged listener failed'),
-  });
-  const blocks = new PrintBlocks({
-    repository: deps.printBlocks,
-    farm: deps.farm,
-    settings,
-    clock: deps.clock,
-    hooks: deps.hooks,
-    onError: (error, tap) => app.log.warn({ err: error, tap }, 'blockChanged listener failed'),
   });
   await followPrintBlocks(app, blocks, settings);
   const lights = await startLights(
@@ -493,9 +508,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   printBlockRoutes(app, { ...deps, settings, blocks });
   placeRoutes(app, { ...deps, blocks });
   locationRoutes(app, { ...deps, blocks });
-  const onHookError = (error: unknown, tap: string) =>
-    app.log.error({ err: error, tap }, 'hook failed');
-  const power = await createFarmPower({ ...deps, sources: deps.powerSources, onHookError });
   powerSourceRoutes(app, { ...deps, power });
   customerRoutes(app, deps);
   partRoutes(app, deps);
@@ -547,14 +559,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     bookStore: deps.bookStore,
     onHookError,
   });
-  catalogInputRoutes(app, {
-    source: new CatalogInputSource({
-      repository: new CatalogInputRepository(deps.bookStore.database, deps.files),
-      spoolman,
-      farm: deps.farm,
-      running: deps.runs.toRunningWork(),
-    }),
-  });
+  catalogInputRoutes(app, { source: catalogInput });
   // Turning stock on lets open batches take free stock at once (plan R33).
   let stockFeature = effectiveSettings(await settings.farm(), {}).stockFeature;
   settings.onChange((change) => {
@@ -705,7 +710,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       startRunouts(
         {
           runouts: spoolRunouts,
-          input: () => schedulerInputs.build(),
+          input: async () => (await schedulerInputs.snapshot()).input,
           visitOptions: async () => ({
             blocks: blocks.inForce(),
             blockedPrintsCall:

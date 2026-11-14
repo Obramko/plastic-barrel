@@ -165,6 +165,7 @@ describe('the scheduler’s catalog input', () => {
       {
         partId: seeded.parts.mouse,
         count: 6,
+        perKit: 1,
         roles: [
           {
             roleId: seeded.roles.body,

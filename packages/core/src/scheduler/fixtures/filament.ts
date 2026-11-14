@@ -21,5 +21,5 @@ export function oneSlot(
 
 /** Demand of any colour and any material, by part. */
 export function anyColour(counts: Record<string, number>): PartDemand[] {
-  return Object.entries(counts).map(([partId, count]) => ({ partId, count, roles: [] }));
+  return Object.entries(counts).map(([partId, count]) => ({ partId, count, perKit: 1, roles: [] }));
 }
