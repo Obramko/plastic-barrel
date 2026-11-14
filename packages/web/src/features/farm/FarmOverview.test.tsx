@@ -15,11 +15,14 @@ import {
   pressWhenEnabled,
   printer,
   printing,
+  schedulerDecision,
+  schedulerStart,
   TEST_NOW,
   visitPlan,
   visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
+import type { Decision } from '../scheduler/queries.ts';
 import { FarmOverview } from './FarmOverview.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -173,9 +176,13 @@ function serve(
     presence?: unknown[];
     /** The answer of `GET /api/presence/breaks`; the server answers an empty list without it. */
     breaks?: unknown[];
+    /** The scheduler's decisions in the mode `on`; 404 without them. */
+    decisions?: Decision[];
+    /** The newest entry of the decision log, by printer. */
+    logged?: Record<string, unknown>;
   } = {},
 ) {
-  return fakeFetch((method, path, body) => {
+  return fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings' && options.settings !== undefined) {
       const effective = { ...DEFAULT_SETTINGS, ...options.settings };
@@ -184,6 +191,13 @@ function serve(
     if (path === '/api/printers' && method === 'GET') return { status: 200, body: printers };
     if (path === '/api/presence') return { status: 200, body: options.presence ?? [] };
     if (path === '/api/presence/breaks') return { status: 200, body: options.breaks ?? [] };
+    if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
+      return { status: 200, body: { mode: 'on', decisions: options.decisions } };
+    }
+    if (path === '/api/scheduler/decision-log') {
+      const entry = options.logged?.[query.get('printerId') ?? ''];
+      return { status: 200, body: { entries: entry === undefined ? [] : [entry] } };
+    }
     if (path === '/api/visit')
       return { status: 200, body: options.visits ?? visitResponse(options.visit) };
     if (path === '/api/places') {
@@ -553,23 +567,43 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     ]);
   });
 
-  it('keeps a slot for the likely next plate', async () => {
+  it('names the plate a printer likely prints after the visit clears it', async () => {
+    const likely = (printerId: string, plateName: string, endsAt: string) =>
+      schedulerDecision({
+        printerId,
+        likely: true,
+        start: schedulerStart({
+          plate: { ...schedulerStart().plate, plateName, endsAt },
+        }),
+      });
     openFarm(
-      serve(operator, [luna], {
+      serve(operator, [luna, felix, patches], {
         visit: visitPlan({
           next: {
             canGoAt: at(40),
             shouldGoAt: at(40),
-            printers: [{ id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) }],
+            printers: [
+              { id: felix.id, name: 'Felix', action: 'check', readyAt: ago(31) },
+              { id: patches.id, name: 'Patches', action: 'clear', readyAt: at(12) },
+              { id: luna.id, name: 'Luna', action: 'clear', readyAt: at(40) },
+            ],
           },
         }),
+        decisions: [
+          likely(patches.id, 'Scratching post base', at(277)),
+          likely(felix.id, 'Cat wand handles', at(300)),
+        ],
       }),
     );
     const header = await visitHeader();
-    const row = await within(header).findByRole('listitem');
-    const slot = within(row).getByTestId('visit-likely');
-    expect(slot).toBeEmptyDOMElement();
-    expect(slot).not.toBeVisible();
+    const rows = await within(header).findAllByRole('listitem');
+    const [felixRow, patchesRow, lunaRow] = rows as [HTMLElement, HTMLElement, HTMLElement];
+    await waitFor(() =>
+      expect(patchesRow).toHaveTextContent('then likely Scratching post base until 04:20'),
+    );
+    // A check does not clear the plate, so nothing follows it yet.
+    expect(felixRow).not.toHaveTextContent('then likely');
+    expect(lunaRow).not.toHaveTextContent('then likely');
   });
 
   it('names the people on shift at the visit', async () => {
@@ -1025,6 +1059,95 @@ describe('farm page: what needs you', () => {
     expect(within(past).getByRole('listitem')).toHaveTextContent('Past estimate by 20 min');
     // A print still on time is not something that needs you.
     expect(within(list).queryByText('Patches')).toBeNull();
+  });
+
+  describe('a start that waits for a confirmation', () => {
+    const ginger = printer({
+      id: '00000000-0000-4000-8000-00000000001a',
+      name: 'Ginger',
+      place: cell(2, 2),
+    });
+    const awaiting = (overrides: Partial<Decision> = {}) =>
+      schedulerDecision({
+        printerId: ginger.id,
+        start: schedulerStart({ awaitsConfirmation: true, confirmationReasons: ['pause_change'] }),
+        ...overrides,
+      });
+    const logged = {
+      [ginger.id]: {
+        printerId: ginger.id,
+        decidedAt: ago(20),
+        mode: 'on',
+        kind: 'start',
+        reason: 'only_option',
+        plateId: schedulerStart().plate.plateId,
+        versionId: 'version-mice',
+        orderId: schedulerStart().plate.orderId,
+        heatAt: ago(4),
+        printAt: ago(2),
+        endsAt: at(200),
+        awaitsConfirmation: true,
+        explanation: [],
+      },
+    };
+
+    it('gets its own group after the plates to clear, with the plate, why and how long', async () => {
+      openFarm(serve(operator, [luna, felix, ginger], { decisions: [awaiting()], logged }));
+      const list = await needsYou();
+      await waitFor(() =>
+        expect(within(list).getAllByRole('list').map(accessibleName)).toEqual([
+          'Check',
+          'Clear the plate',
+          'Confirm start',
+        ]),
+      );
+      expect(list).toHaveTextContent(/^Needs you 3/);
+      const group = within(list).getByRole('list', { name: 'Confirm start' });
+      const row = within(group).getByRole('listitem');
+      expect(row).toHaveTextContent('Ginger');
+      expect(row).toHaveTextContent('Cat tower');
+      expect(row).toHaveTextContent('Laser mouse shells');
+      expect(row).toHaveTextContent('filament change at a pause');
+      await waitFor(() => expect(row).toHaveTextContent('waiting 4 min'));
+
+      const user = userEvent.setup();
+      await user.click(within(row).getByRole('button', { name: 'Confirm the start on Ginger' }));
+      expect(
+        await screen.findByRole('dialog', { name: 'Confirm the start on Ginger' }),
+      ).toBeInTheDocument();
+    });
+
+    it('shows a person without printers.operate the start but no button', async () => {
+      openFarm(serve(viewer, [ginger], { decisions: [awaiting()], logged }));
+      const list = await needsYou();
+      const group = await within(list).findByRole('list', { name: 'Confirm start' });
+      expect(within(group).getByRole('listitem')).toHaveTextContent('Ginger');
+      expect(within(group).queryByRole('button')).toBeNull();
+    });
+
+    it('leaves out confirmed, likely and shadow starts', async () => {
+      const confirmed = awaiting({
+        start: schedulerStart({
+          awaitsConfirmation: true,
+          confirmationReasons: ['block'],
+          confirmation: { confirmedAt: ago(1), confirmedBy: 'Tom' },
+        }),
+      });
+      const fetch = serve(operator, [ginger, felix], {
+        decisions: [
+          confirmed,
+          awaiting({ printerId: felix.id, likely: true }),
+          awaiting({ printerId: luna.id, mode: 'shadow' }),
+        ],
+      });
+      openFarm(fetch);
+      const list = await needsYou();
+      await waitFor(() =>
+        expect(fetch.calls.some((call) => call.path === '/api/scheduler/decisions')).toBe(true),
+      );
+      expect(within(list).getAllByRole('list').map(accessibleName)).toEqual(['Clear the plate']);
+      expect(list).toHaveTextContent(/^Needs you 1/);
+    });
   });
 
   it('lists the groups in the order the person’s settings give', async () => {

@@ -22,6 +22,7 @@ import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { QuickChange } from '../schedule/QuickChange.tsx';
+import { LikelyNext } from '../scheduler/LikelyNext.tsx';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from './time.ts';
 
 type Stretch = { username: string | null; from: string; to: string };
@@ -183,8 +184,8 @@ function WalkList({ visit, now }: { visit: Visit; now: Date }) {
                 </Trans>
               )}
             </span>
-            {/* What the printer likely prints next: the scheduler's decisions fill it (Phase 7). */}
-            <span data-testid="visit-likely" hidden />
+            {/* Only a clear frees the printer for its next plate. */}
+            {printer.action === 'clear' && <LikelyNext printerId={printer.id} />}
           </li>
         );
       })}

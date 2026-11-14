@@ -2,7 +2,7 @@ import { ArrowLeft, Play, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -25,7 +25,8 @@ import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
 import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
 import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
-import { DecisionPanel } from '../scheduler/DecisionPanel.tsx';
+import { NextPrintPanel } from '../scheduler/NextPrintPanel.tsx';
+import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
 import { EmergencyStop } from './EmergencyStop.tsx';
@@ -44,6 +45,14 @@ import {
 import type { PrinterTab } from './printerTabs.ts';
 import { SpoolCard } from './SpoolCard.tsx';
 import { TemperaturePanel } from './TemperatureChart.tsx';
+
+const loadPrintTab = () => import('./PrintTab.tsx');
+const PrintTab = lazy(() => loadPrintTab().then((module) => ({ default: module.PrintTab })));
+
+/** Starts loading the Print tab before it opens; on a failure the tab asks again when it opens. */
+function preloadPrintTab() {
+  loadPrintTab().catch(() => {});
+}
 
 const loadSystemTab = () => import('./SystemTab.tsx');
 const SystemTab = lazy(() => loadSystemTab().then((module) => ({ default: module.SystemTab })));
@@ -129,13 +138,15 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
     PrintFlowProps,
     'startWithFile' | 'startWithVersion' | 'orderId'
   > | null>(null);
-  const picker = useRef<HTMLDivElement>(null);
   const canSeeEvents = me != null && can(me, 'notifications.view');
   const canView = me != null && can(me, 'printers.view');
   const printers = useQuery({ ...printersQuery(api), enabled: canView });
   const printer = printers.data?.find((view) => view.id === printerId);
 
   const places = useQuery({ ...placesQuery(api), enabled: canView }).data ?? [];
+  const decisions = useSchedulerDecisions();
+  // While the scheduler is off, the print stands alone as before.
+  const showNext = decisions.data?.mode !== 'off';
 
   const back = (
     <Link
@@ -243,7 +254,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           <Tab id="overview" className={PAGE_TAB_CLASS}>
             <Trans>Overview</Trans>
           </Tab>
-          <Tab id="print" className={PAGE_TAB_CLASS}>
+          <Tab id="print" className={PAGE_TAB_CLASS} onHoverStart={preloadPrintTab}>
             <Trans context="a printer page tab">Print</Trans>
           </Tab>
           <Tab id="history" className={PAGE_TAB_CLASS}>
@@ -264,7 +275,19 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             <NeedsCheckPanel printer={printer} canOperate={canOperate} />
             <PlateClearPanel printer={printer} canOperate={canOperate} />
             <StrayHeatPanel printer={printer} />
-            <PrintPanel printer={printer} now={now} />
+            {showNext ? (
+              <div className="grid items-start gap-6 desk:grid-cols-2">
+                <PrintPanel printer={printer} now={now} />
+                <NextPrintPanel
+                  decision={decisionOf(decisions.data, printer.id)}
+                  loading={decisions.isPending}
+                  failed={decisions.isError}
+                  onDetails={() => changeTab('print')}
+                />
+              </div>
+            ) : (
+              <PrintPanel printer={printer} now={now} />
+            )}
             <Cameras printer={printer} />
             <div className="grid items-start gap-6 desk:grid-cols-2">
               <div className="flex min-w-0 flex-col gap-6">
@@ -278,18 +301,21 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           </TabPanel>
           {/* What the scheduler would print next and why, then the choice by hand. */}
           <TabPanel id="print" className={PAGE_TAB_PANEL_CLASS}>
-            <DecisionPanel
-              printer={printer}
-              onAnother={() => picker.current?.scrollIntoView?.()}
-              onStartByHand={({ versionId, orderId }) =>
-                setPrinting({ startWithVersion: versionId, orderId })
+            <Suspense
+              fallback={
+                <p role="status" className="m-0 text-muted">
+                  <Trans>Loading…</Trans>
+                </p>
               }
-            />
-            {canPrint && (
-              <div ref={picker} className="flex flex-col gap-6">
-                <PrintFlow printerId={printer.id} onClose={() => {}} inline />
-              </div>
-            )}
+            >
+              <PrintTab
+                printer={printer}
+                canPrint={canPrint}
+                onStartByHand={({ versionId, orderId }) =>
+                  setPrinting({ startWithVersion: versionId, orderId })
+                }
+              />
+            </Suspense>
           </TabPanel>
           {/* What the printer printed, with the rejects to enter; kept off the overview. */}
           <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>

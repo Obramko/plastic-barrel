@@ -6,7 +6,7 @@ import { useNow } from '../../app/clock.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useTimeText } from '../farm/time.ts';
 import { ordersQuery } from '../production/queries.ts';
-import type { Candidate, StartDecision, Stretch } from './queries.ts';
+import type { Candidate, StartDecision, Stretch, Wait } from './queries.ts';
 
 /** "45 min", "1 h 30 min", and "15 h" for whole hours. */
 export function useSpan(): (seconds: number) => string {
@@ -83,6 +83,77 @@ export function useStretchText(): (stretch: Stretch | null) => string {
   };
 }
 
+/** Why a ready printer gets no plate, in words. */
+export function useWaitText(): (wait: Wait) => string {
+  const { t } = useLingui();
+  const stretchText = useStretchText();
+  return (wait) => {
+    switch (wait.reason) {
+      case 'no_queue':
+        return t`no queue serves this printer`;
+      case 'no_filament':
+        return t`no filament loaded`;
+      case 'no_matching_plate':
+        return t`no plate matches its tags, loaded filament and queues`;
+      case 'no_matching_colour':
+        return t`no loaded filament matches the orders’ colours`;
+      case 'starts_by_hand_only':
+        return t`the plates that would serve start by hand only`;
+      case 'no_demand':
+        return t`no open order needs a plate`;
+      case 'over_power_capacity':
+        return t`its start draws more than its power source can take`;
+      case 'print_block':
+        return stretchText(wait.stretch);
+      case 'guard_vetoed':
+        return t`a guard refused every plate`;
+      case 'cancelled_by_person':
+        return t`someone skipped its next plate`;
+      case 'start_failed':
+        return t`its last start failed`;
+      case 'better_plate_available':
+        return t`a better plate is available`;
+      default:
+        return wait.reason;
+    }
+  };
+}
+
+/** Why a ready printer gets no plate in two or three words, for a farm tile: "filament colour". */
+export function useWaitShort(): (wait: Wait) => string {
+  const { t } = useLingui();
+  return (wait) => {
+    switch (wait.reason) {
+      case 'no_queue':
+        return t({ message: 'no queue', context: 'why a printer waits, short' });
+      case 'no_filament':
+        return t({ message: 'no filament', context: 'why a printer waits, short' });
+      case 'no_matching_plate':
+        return t({ message: 'no plate fits', context: 'why a printer waits, short' });
+      case 'no_matching_colour':
+        return t({ message: 'filament colour', context: 'why a printer waits, short' });
+      case 'starts_by_hand_only':
+        return t({ message: 'start by hand', context: 'why a printer waits, short' });
+      case 'no_demand':
+        return t({ message: 'no orders', context: 'why a printer waits, short' });
+      case 'over_power_capacity':
+        return t({ message: 'power limit', context: 'why a printer waits, short' });
+      case 'print_block':
+        return t({ message: 'print block', context: 'why a printer waits, short' });
+      case 'guard_vetoed':
+        return t({ message: 'a guard refused', context: 'why a printer waits, short' });
+      case 'cancelled_by_person':
+        return t({ message: 'plate skipped', context: 'why a printer waits, short' });
+      case 'start_failed':
+        return t({ message: 'start failed', context: 'why a printer waits, short' });
+      case 'better_plate_available':
+        return t({ message: 'a better plate', context: 'why a printer waits, short' });
+      default:
+        return wait.reason;
+    }
+  };
+}
+
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -92,21 +163,28 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** When a plate would pre-heat, end and be cleared, and how long the printer would stand idle. */
-export function Forecast({ plate }: { plate: Candidate }) {
+/**
+ * When a plate would pre-heat, end and be cleared, and how long the printer would stand idle; only
+ * the end and the clear with `short`, for a plate that is likely rather than decided.
+ */
+export function Forecast({ plate, short = false }: { plate: Candidate; short?: boolean }) {
   const { t } = useLingui();
   const at = useAt();
   const span = useSpan();
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-3">
-      <Fact label={t({ message: 'Pre-heat', context: 'a plate forecast' })}>
-        {at(plate.heatAt)}
-      </Fact>
+      {!short && (
+        <Fact label={t({ message: 'Pre-heat', context: 'a plate forecast' })}>
+          {at(plate.heatAt)}
+        </Fact>
+      )}
       <Fact label={t({ message: 'Ends', context: 'a plate forecast' })}>{at(plate.endsAt)}</Fact>
       <Fact label={t({ message: 'Cleared', context: 'a plate forecast' })}>
         {plate.clearAt === null ? t`after the last visit` : at(plate.clearAt)}
       </Fact>
-      <Fact label={t({ message: 'Idle', context: 'a plate forecast' })}>{span(plate.idleS)}</Fact>
+      {!short && (
+        <Fact label={t({ message: 'Idle', context: 'a plate forecast' })}>{span(plate.idleS)}</Fact>
+      )}
     </div>
   );
 }
@@ -128,4 +206,27 @@ export function useConfirmationLines(): (start: StartDecision) => string[] {
       }
       return reason;
     });
+}
+
+/** Why a start waits for a person in a few words, for a row of "Needs you": "after a print block". */
+export function useConfirmationShort(): (start: StartDecision) => string {
+  const { t } = useLingui();
+  return (start) =>
+    start.confirmationReasons
+      .map((reason) => {
+        switch (reason) {
+          case 'block': {
+            const notes = (start.stretch?.notes ?? []).filter((note) => note !== '').join('; ');
+            return notes === '' ? t`after a print block` : t`after a print block (${notes})`;
+          }
+          case 'filament_unmapped':
+            return t`spool to confirm`;
+          case 'pause_change':
+            return t`filament change at a pause`;
+          case 'spool_first':
+            return t`change the spool first`;
+        }
+        return reason;
+      })
+      .join(', ');
 }

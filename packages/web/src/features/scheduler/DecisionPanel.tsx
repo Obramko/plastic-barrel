@@ -30,6 +30,7 @@ import {
   useServedText,
   useSpan,
   useStretchText,
+  useWaitText,
 } from './decisionText.tsx';
 import {
   type Candidate,
@@ -58,42 +59,6 @@ export interface DecisionPanelProps {
 interface Rights {
   operate: boolean;
   print: boolean;
-}
-
-/** Why a ready printer gets no plate, in words. */
-function useWaitText(): (wait: NonNullable<Decision['wait']>) => string {
-  const { t } = useLingui();
-  const stretchText = useStretchText();
-  return (wait) => {
-    switch (wait.reason) {
-      case 'no_queue':
-        return t`no queue serves this printer`;
-      case 'no_filament':
-        return t`no filament loaded`;
-      case 'no_matching_plate':
-        return t`no plate matches its tags, loaded filament and queues`;
-      case 'no_matching_colour':
-        return t`no loaded filament matches the orders’ colours`;
-      case 'starts_by_hand_only':
-        return t`the plates that would serve start by hand only`;
-      case 'no_demand':
-        return t`no open order needs a plate`;
-      case 'over_power_capacity':
-        return t`its start draws more than its power source can take`;
-      case 'print_block':
-        return stretchText(wait.stretch);
-      case 'guard_vetoed':
-        return t`a guard refused every plate`;
-      case 'cancelled_by_person':
-        return t`someone skipped its next plate`;
-      case 'start_failed':
-        return t`its last start failed`;
-      case 'better_plate_available':
-        return t`a better plate is available`;
-      default:
-        return wait.reason;
-    }
-  };
 }
 
 /** The rule that chose the plate and what limited it, as short lines under the table. */

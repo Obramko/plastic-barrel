@@ -1402,7 +1402,12 @@ msgstr "60 min"
 msgid "A batch"
 msgstr "A batch"
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "a better plate"
+msgstr "a better plate"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "a better plate is available"
 msgstr "a better plate is available"
 
@@ -1516,7 +1521,12 @@ msgstr "A gram more"
 msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
 msgstr "A green dot. You can go to the printers now, but nobody is calling you yet."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "a guard refused"
+msgstr "a guard refused"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "a guard refused every plate"
 msgstr "a guard refused every plate"
 
@@ -2314,6 +2324,14 @@ msgstr "Admins only"
 #: src/features/printing/StartOverrides.tsx
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Admins only; recorded on the print and in {printerName}’s log."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "after a print block"
+msgstr "after a print block"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "after a print block ({notes})"
+msgstr "after a print block ({notes})"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "After a print block, a person confirms the start."
@@ -3252,6 +3270,10 @@ msgstr "Change the spool"
 msgid "Change the spool before the start and keep the rest as a stub."
 msgstr "Change the spool before the start and keep the rest as a stub."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "change the spool first"
+msgstr "change the spool first"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
@@ -3716,11 +3738,14 @@ msgstr "Configuration files changed: {subject}"
 msgid "Configuration versions kept per file"
 msgstr "Configuration versions kept per file"
 
+#: src/features/farm/NeedsYou.tsx
+#: src/features/scheduler/ConfirmStartGroup.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Confirm start"
 msgstr "Confirm start"
 
+#: src/features/scheduler/ConfirmStartGroup.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Confirm the start on {printerName}"
 msgstr "Confirm the start on {printerName}"
@@ -4037,6 +4062,7 @@ msgid "Could not load the roles."
 msgstr "Could not load the roles."
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Could not load the scheduler’s decision."
 msgstr "Could not load the scheduler’s decision."
 
@@ -4531,6 +4557,11 @@ msgid "Depth, mm"
 msgstr "Depth, mm"
 
 #: src/features/blocks/BlockBanner.tsx
+msgid "Details"
+msgstr "Details"
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgctxt "a link to the printer’s Print tab"
 msgid "Details"
 msgstr "Details"
 
@@ -5128,6 +5159,15 @@ msgstr "filament {0}"
 #: src/features/production/FilamentsView.tsx
 msgid "Filament {id}"
 msgstr "Filament {id}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "filament change at a pause"
+msgstr "filament change at a pause"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "filament colour"
+msgstr "filament colour"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
@@ -6396,7 +6436,7 @@ msgstr "It runs out around {at}; the printer waits about {idle} for the next vis
 msgid "It runs out around {at}."
 msgstr "It runs out around {at}."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "its last start failed"
 msgstr "its last start failed"
 
@@ -6428,7 +6468,7 @@ msgstr "Its spool counts as an unknown filament until this is fixed."
 msgid "Its spools are known by filament."
 msgstr "Its spools are known by filament."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "its start draws more than its power source can take"
 msgstr "its start draws more than its power source can take"
 
@@ -6694,6 +6734,11 @@ msgstr "Lights from the model"
 #: src/features/models/LightsBlock.tsx
 msgid "Lights from the profile"
 msgstr "Lights from the profile"
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgctxt "the plate a printer likely prints next"
+msgid "Likely"
+msgstr "Likely"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Limit"
@@ -7059,6 +7104,10 @@ msgstr "Loading the queues…"
 msgid "Loading the roles…"
 msgstr "Loading the roles…"
 
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "Loading the scheduler’s decision…"
+msgstr "Loading the scheduler’s decision…"
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Loading the settings…"
@@ -7380,6 +7429,7 @@ msgid "Measurement temperature"
 msgstr "Measurement temperature"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Measures its bed from {measureFrom} to {measureTo}."
 msgstr "Measures its bed from {measureFrom} to {measureTo}."
 
@@ -7858,6 +7908,10 @@ msgstr "Next plate"
 msgid "Next plate, likely"
 msgstr "Next plate, likely"
 
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "Next print"
+msgstr "Next print"
+
 #: src/features/printer/OtherPrinters.tsx
 #: src/features/walk/WalkButtons.tsx
 msgid "Next printer: {name}"
@@ -7969,6 +8023,11 @@ msgstr "no exceptions"
 msgid "No exceptions ahead."
 msgstr "No exceptions ahead."
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no filament"
+msgstr "no filament"
+
 #: src/features/printer/FilamentSensors.tsx
 msgid "No filament"
 msgstr "No filament"
@@ -7983,7 +8042,7 @@ msgstr "No filament"
 msgid "No filament known on {printerName}."
 msgstr "No filament known on {printerName}."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no filament loaded"
 msgstr "no filament loaded"
 
@@ -8031,7 +8090,7 @@ msgstr "No lights described here yet."
 msgid "No links yet"
 msgstr "No links yet"
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no loaded filament matches the orders’ colours"
 msgstr "no loaded filament matches the orders’ colours"
 
@@ -8071,7 +8130,7 @@ msgstr "No notifications about {name}."
 msgid "No notifications yet."
 msgstr "No notifications yet."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no open order needs a plate"
 msgstr "no open order needs a plate"
 
@@ -8082,6 +8141,11 @@ msgstr "No order needs anything now"
 #: src/features/printing/AllocationLines.tsx
 msgid "No order: to free stock"
 msgstr "No order: to free stock"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no orders"
+msgstr "no orders"
 
 #: src/features/production/ProductDetail.tsx
 msgid "No orders for this product yet."
@@ -8165,6 +8229,11 @@ msgstr "No places yet. Add the racks, tables and floor spots of the farm."
 msgid "No plate can print on {printerName} now."
 msgstr "No plate can print on {printerName} now."
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no plate fits"
+msgstr "no plate fits"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "No plate fits these filters"
 msgstr "No plate fits these filters"
@@ -8181,7 +8250,7 @@ msgstr "No plate gives what this batch lacks."
 msgid "No plate is archived."
 msgstr "No plate is archived."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no plate matches its tags, loaded filament and queues"
 msgstr "no plate matches its tags, loaded filament and queues"
 
@@ -8296,7 +8365,12 @@ msgstr "No profile"
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no queue"
+msgstr "no queue"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "no queue serves this printer"
 msgstr "no queue serves this printer"
 
@@ -9098,6 +9172,7 @@ msgid "Only your own permissions can be given to a token."
 msgstr "Only your own permissions can be given to a token."
 
 #: src/features/farm/NeedsYou.tsx
+#: src/features/scheduler/ConfirmStartGroup.tsx
 msgid "Open"
 msgstr "Open"
 
@@ -9107,6 +9182,7 @@ msgid "Open"
 msgstr "Open"
 
 #: src/features/farm/NeedsYou.tsx
+#: src/features/scheduler/ConfirmStartGroup.tsx
 msgid "Open {name}"
 msgstr "Open {name}"
 
@@ -9672,6 +9748,11 @@ msgstr "Plate replaced"
 msgid "Plate replaced: it was {name}"
 msgstr "Plate replaced: it was {name}"
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "plate skipped"
+msgstr "plate skipped"
+
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
 msgstr "Plate to clear"
@@ -9733,6 +9814,11 @@ msgstr "power {percent}%"
 #: src/features/settings/LightFields.tsx
 msgid "Power device"
 msgstr "Power device"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "power limit"
+msgstr "power limit"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Power outage"
@@ -9830,6 +9916,11 @@ msgid "Print {plateName} on {printerName}"
 msgstr "Print {plateName} on {printerName}"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "print block"
+msgstr "print block"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
 msgid "print block"
 msgstr "print block"
 
@@ -11329,6 +11420,7 @@ msgid "Shadow"
 msgstr "Shadow"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Shadow mode: starts nothing"
 msgstr "Shadow mode: starts nothing"
 
@@ -11629,7 +11721,7 @@ msgstr "Someone must keep the admin role. Give it to another user first."
 msgid "Someone on site has time, so a plate that needs more care goes first."
 msgstr "Someone on site has time, so a plate that needs more care goes first."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "someone skipped its next plate"
 msgstr "someone skipped its next plate"
 
@@ -11707,6 +11799,10 @@ msgstr "Spool replaced: {0} has a full spool now."
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Spool timing first"
 msgstr "Spool timing first"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "spool to confirm"
+msgstr "spool to confirm"
 
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/ExternalServices.tsx
@@ -11840,6 +11936,11 @@ msgstr "start a print from the manager, with its batches and spool"
 msgid "Start anyway, during the block"
 msgstr "Start anyway, during the block"
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "start by hand"
+msgstr "start by hand"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "Start by hand"
 msgstr "Start by hand"
@@ -11848,6 +11949,11 @@ msgstr "Start by hand"
 #: src/features/settings/PowerSettings.tsx
 msgid "Start cost"
 msgstr "Start cost"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "start failed"
+msgstr "start failed"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Start from"
@@ -13096,7 +13202,7 @@ msgstr "the plate version has no file"
 msgid "The plate was not saved."
 msgstr "The plate was not saved."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "the plates that would serve start by hand only"
 msgstr "the plates that would serve start by hand only"
 
@@ -13452,12 +13558,17 @@ msgid "The scheduler decides on the farm’s live data and records what it would
 msgstr "The scheduler decides on the farm’s live data and records what it would start, but never heats a bed, starts a print or sends a message. You can compare its choices with the prints people start."
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "The scheduler decides when the current plate is cleared; until then the choice can change."
 msgstr "The scheduler decides when the current plate is cleared; until then the choice can change."
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "The scheduler did not take that plate."
 msgstr "The scheduler did not take that plate."
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "The scheduler has nothing planned for this printer."
+msgstr "The scheduler has nothing planned for this printer."
 
 #: src/app/api.ts
 msgid "The scheduler is off, so it plans no next plate."
@@ -13954,6 +14065,10 @@ msgstr "Then likely"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Then likely <0>{follow}</0> until <1>{end}</1>, idle {idle}"
 msgstr "Then likely <0>{follow}</0> until <1>{end}</1>, idle {idle}"
+
+#: src/features/scheduler/LikelyNext.tsx
+msgid "then likely <0>{name}</0> until <1>{until}</1>"
+msgstr "then likely <0>{name}</0> until <1>{until}</1>"
 
 #: src/features/queues/QueuesView.tsx
 msgid "There are no queues yet."
@@ -15007,6 +15122,7 @@ msgid "waits {wait}"
 msgstr "waits {wait}"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits for a start confirmation"
 msgstr "Waits for a start confirmation"
 
@@ -15019,8 +15135,13 @@ msgid "waits in Files that need attention"
 msgstr "waits in Files that need attention"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits:"
 msgstr "Waits:"
+
+#: src/features/farm/PrinterTile.tsx
+msgid "Waits: {reason}"
+msgstr "Waits: {reason}"
 
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx

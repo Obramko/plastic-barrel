@@ -1,10 +1,10 @@
-import { CheckmarkOutline, ChevronRight, MisuseOutline } from '@carbon/icons-react';
+import { CheckmarkOutline, ChevronRight, MisuseOutline, PlayOutline } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { endSentence } from '@plastic-barrel/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useId, useState } from 'react';
+import { Fragment, type ReactNode, useId, useState } from 'react';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { mergePrinter } from '../../app/events.ts';
@@ -22,7 +22,9 @@ import { plateRequest } from '../printing/queries.ts';
 import { usePartNames } from '../printing/RejectsDialog.tsx';
 import { useLoadText } from '../printing/runText.ts';
 import { useOpenRuns, useWaitingRunList } from '../printing/useOpenRuns.ts';
+import { ConfirmStartRow, useAwaitingStarts } from '../scheduler/ConfirmStartGroup.tsx';
 import {
+  ATTENTION_GROUP_ORDER,
   type AttentionGroup,
   type AttentionItem,
   type AttentionReason,
@@ -379,6 +381,8 @@ export interface NeedsYouProps {
   canOperate: boolean;
   /** The order of the groups, top to bottom; the default order without it. */
   order?: readonly AttentionGroup[] | undefined;
+  /** Every printer, for the starts that wait for a confirmation. */
+  printers?: PrinterView[];
 }
 
 /**
@@ -424,8 +428,16 @@ function Group({
  * the plate to clear once the check is done. When to come next is the visit header above it, so
  * nothing here repeats it.
  */
-export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProps) {
+export function NeedsYou({
+  items,
+  places,
+  now,
+  canOperate,
+  order = ATTENTION_GROUP_ORDER,
+  printers = [],
+}: NeedsYouProps) {
   const { t } = useLingui();
+  const awaiting = useAwaitingStarts(printers);
   const { clear, pending } = useClearChecks();
   const [problem, setProblem] = useState<string | null>(null);
   const looks = useGroupLook();
@@ -437,13 +449,33 @@ export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProp
     (item) => item.reason === 'finished' || item.reason === 'cooling',
   ).length;
   const showHold = hold !== null && canOperate && held > 0;
+  const total = items.length + awaiting.length;
+  const groups = attentionGroups(items, order);
+  // The starts to confirm come right after the plates to clear, wherever the order puts those.
+  const clearAt = order.indexOf('clear');
+  const confirmAt = groups.filter(({ group }) => order.indexOf(group) <= clearAt).length;
+  const confirmGroup = awaiting.length > 0 && (
+    <Group
+      look={{ label: t`Confirm start`, icon: PlayOutline, tone: 'text-check' }}
+      count={awaiting.length}
+    >
+      {awaiting.map((item) => (
+        <ConfirmStartRow
+          key={item.printer.id}
+          item={item}
+          places={places}
+          now={now}
+          canOperate={canOperate}
+        />
+      ))}
+    </Group>
+  );
 
   return (
     <Section
       title={
         <>
-          {t`Needs you`}{' '}
-          {items.length > 0 && <span className="mono font-normal text-muted">{items.length}</span>}
+          {t`Needs you`} {total > 0 && <span className="mono font-normal text-muted">{total}</span>}
         </>
       }
     >
@@ -461,47 +493,50 @@ export function NeedsYou({ items, places, now, canOperate, order }: NeedsYouProp
           </Alert>
         </div>
       )}
-      {items.length === 0 ? (
+      {total === 0 ? (
         <p className="m-0 text-muted">
           <Trans>No printer needs you right now.</Trans>
         </p>
       ) : (
         <div className="flex flex-col gap-5">
-          {attentionGroups(items, order).map(({ group, items: rows }) => (
-            <Group
-              key={group}
-              look={looks[group]}
-              count={rows.length}
-              aside={
-                canOperate &&
-                ((group === 'check' && checks.length >= 2 && (
-                  <MarkAllChecked printers={checks} clear={clear} />
-                )) ||
-                  (group === 'clear' && rows.length >= 2 && (
-                    <MarkAllCleared
-                      printers={rows.map((row) => row.printer)}
-                      onProblem={setProblem}
-                    />
-                  )))
-              }
-            >
-              {rows.map((item) => (
-                <AttentionRow
-                  key={item.printer.id}
-                  item={item}
-                  places={places}
-                  now={now}
-                  canOperate={canOperate}
-                  pending={pending.has(item.printer.id)}
-                  heldBy={showHold ? holdNoteId : null}
-                  onCheck={(id) => {
-                    setProblem(null);
-                    void clear([id]).then(setProblem);
-                  }}
-                  onProblem={setProblem}
-                />
-              ))}
-            </Group>
+          {confirmAt === 0 && confirmGroup}
+          {groups.map(({ group, items: rows }, index) => (
+            <Fragment key={group}>
+              <Group
+                look={looks[group]}
+                count={rows.length}
+                aside={
+                  canOperate &&
+                  ((group === 'check' && checks.length >= 2 && (
+                    <MarkAllChecked printers={checks} clear={clear} />
+                  )) ||
+                    (group === 'clear' && rows.length >= 2 && (
+                      <MarkAllCleared
+                        printers={rows.map((row) => row.printer)}
+                        onProblem={setProblem}
+                      />
+                    )))
+                }
+              >
+                {rows.map((item) => (
+                  <AttentionRow
+                    key={item.printer.id}
+                    item={item}
+                    places={places}
+                    now={now}
+                    canOperate={canOperate}
+                    pending={pending.has(item.printer.id)}
+                    heldBy={showHold ? holdNoteId : null}
+                    onCheck={(id) => {
+                      setProblem(null);
+                      void clear([id]).then(setProblem);
+                    }}
+                    onProblem={setProblem}
+                  />
+                ))}
+              </Group>
+              {index === confirmAt - 1 && confirmGroup}
+            </Fragment>
           ))}
         </div>
       )}

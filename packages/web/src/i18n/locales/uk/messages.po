@@ -1402,7 +1402,12 @@ msgstr "60 хв"
 msgid "A batch"
 msgstr "Партія"
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "a better plate"
+msgstr "є краща плита"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "a better plate is available"
 msgstr "є краща плита"
 
@@ -1516,7 +1521,12 @@ msgstr "На грам більше"
 msgid "A green dot. You can go to the printers now, but nobody is calling you yet."
 msgstr "Зелена крапка. Можна йти до принтерів, але вас ще не кличуть."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "a guard refused"
+msgstr "відмова перевірки"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "a guard refused every plate"
 msgstr "перевірка відхилила всі плити"
 
@@ -2314,6 +2324,14 @@ msgstr "Лише адміністраторів"
 #: src/features/printing/StartOverrides.tsx
 msgid "Admins only; recorded on the print and in {printerName}’s log."
 msgstr "Лише для адміністраторів; записується в друк і в журнал {printerName}."
+
+#: src/features/scheduler/decisionText.tsx
+msgid "after a print block"
+msgstr "після блокування"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "after a print block ({notes})"
+msgstr "після блокування ({notes})"
 
 #: src/features/scheduler/decisionText.tsx
 msgid "After a print block, a person confirms the start."
@@ -3252,6 +3270,10 @@ msgstr "Змінити котушку"
 msgid "Change the spool before the start and keep the rest as a stub."
 msgstr "Перед стартом замініть котушку, а залишок відкладіть."
 
+#: src/features/scheduler/decisionText.tsx
+msgid "change the spool first"
+msgstr "спершу замінити котушку"
+
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
@@ -3716,11 +3738,14 @@ msgstr "Змінилися файли конфігурації: {subject}"
 msgid "Configuration versions kept per file"
 msgstr "Скільки версій кожного файлу конфігурації зберігати"
 
+#: src/features/farm/NeedsYou.tsx
+#: src/features/scheduler/ConfirmStartGroup.tsx
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Confirm start"
 msgstr "Підтвердити старт"
 
+#: src/features/scheduler/ConfirmStartGroup.tsx
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Confirm the start on {printerName}"
 msgstr "Підтвердити старт на {printerName}"
@@ -4037,6 +4062,7 @@ msgid "Could not load the roles."
 msgstr "Не вдалося завантажити ролі."
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Could not load the scheduler’s decision."
 msgstr "Не вдалося завантажити рішення планувальника."
 
@@ -4533,6 +4559,11 @@ msgstr "Глибина, мм"
 #: src/features/blocks/BlockBanner.tsx
 msgid "Details"
 msgstr "Докладніше"
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgctxt "a link to the printer’s Print tab"
+msgid "Details"
+msgstr "Детальніше"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Deviation"
@@ -5128,6 +5159,15 @@ msgstr "філамент {0}"
 #: src/features/production/FilamentsView.tsx
 msgid "Filament {id}"
 msgstr "Філамент {id}"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "filament change at a pause"
+msgstr "зміна філаменту на паузі"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "filament colour"
+msgstr "колір філаменту"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
@@ -6396,7 +6436,7 @@ msgstr "Вона закінчиться близько {at}; до наступн
 msgid "It runs out around {at}."
 msgstr "Вона закінчиться близько {at}."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "its last start failed"
 msgstr "останній старт не вдався"
 
@@ -6428,7 +6468,7 @@ msgstr "Її котушка вважається невідомим філаме
 msgid "Its spools are known by filament."
 msgstr "Її котушки відомі за філаментом."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "its start draws more than its power source can take"
 msgstr "старт потребує більше, ніж дає його джерело живлення"
 
@@ -6694,6 +6734,11 @@ msgstr "Світло з моделі"
 #: src/features/models/LightsBlock.tsx
 msgid "Lights from the profile"
 msgstr "Світло з профілю"
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgctxt "the plate a printer likely prints next"
+msgid "Likely"
+msgstr "Ймовірно"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Limit"
@@ -7059,6 +7104,10 @@ msgstr "Завантажуємо черги…"
 msgid "Loading the roles…"
 msgstr "Завантаження ролей…"
 
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "Loading the scheduler’s decision…"
+msgstr "Завантажуємо рішення планувальника…"
+
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/MySettings.tsx
 msgid "Loading the settings…"
@@ -7380,6 +7429,7 @@ msgid "Measurement temperature"
 msgstr "Температура вимірювання"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Measures its bed from {measureFrom} to {measureTo}."
 msgstr "Вимірює стіл з {measureFrom} до {measureTo}."
 
@@ -7858,6 +7908,10 @@ msgstr "Наступна плита"
 msgid "Next plate, likely"
 msgstr "Наступна плита, ймовірно"
 
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "Next print"
+msgstr "Наступний друк"
+
 #: src/features/printer/OtherPrinters.tsx
 #: src/features/walk/WalkButtons.tsx
 msgid "Next printer: {name}"
@@ -7969,6 +8023,11 @@ msgstr "без винятків"
 msgid "No exceptions ahead."
 msgstr "Попереду винятків немає."
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no filament"
+msgstr "немає філаменту"
+
 #: src/features/printer/FilamentSensors.tsx
 msgid "No filament"
 msgstr "Немає філаменту"
@@ -7983,7 +8042,7 @@ msgstr "Без філаменту"
 msgid "No filament known on {printerName}."
 msgstr "На {printerName} невідомий філамент."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no filament loaded"
 msgstr "філамент не заряджено"
 
@@ -8031,7 +8090,7 @@ msgstr "Тут ще немає описаного світла."
 msgid "No links yet"
 msgstr "Привʼязок ще нема"
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no loaded filament matches the orders’ colours"
 msgstr "жоден заряджений філамент не підходить під кольори замовлень"
 
@@ -8071,7 +8130,7 @@ msgstr "Сповіщень про {name} немає."
 msgid "No notifications yet."
 msgstr "Сповіщень ще немає."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no open order needs a plate"
 msgstr "жодне відкрите замовлення не потребує плити"
 
@@ -8082,6 +8141,11 @@ msgstr "Зараз жодне замовлення нічого не проси�
 #: src/features/printing/AllocationLines.tsx
 msgid "No order: to free stock"
 msgstr "Без замовлення: на вільний склад"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no orders"
+msgstr "немає замовлень"
 
 #: src/features/production/ProductDetail.tsx
 msgid "No orders for this product yet."
@@ -8165,6 +8229,11 @@ msgstr "Місць ще немає. Додайте стелажі, столи й
 msgid "No plate can print on {printerName} now."
 msgstr "Зараз жодна плита не може друкуватися на {printerName}."
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no plate fits"
+msgstr "жодна плита не підходить"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "No plate fits these filters"
 msgstr "Під ці фільтри плит немає"
@@ -8181,7 +8250,7 @@ msgstr "Жодна плита не дає того, чого бракує цій
 msgid "No plate is archived."
 msgstr "Жодна плита не архівована."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "no plate matches its tags, loaded filament and queues"
 msgstr "жодна плита не підходить під його теги, заряджений філамент і черги"
 
@@ -8296,7 +8365,12 @@ msgstr "Без профілю"
 msgid "No QR code yet: the farm’s bot has not connected to the server. It is not running or not set up."
 msgstr "QR-коду поки немає: бот ферми ще не підключився до сервера. Він не запущений або не налаштований."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "no queue"
+msgstr "немає черги"
+
+#: src/features/scheduler/decisionText.tsx
 msgid "no queue serves this printer"
 msgstr "жодна черга не обслуговує цей принтер"
 
@@ -9098,6 +9172,7 @@ msgid "Only your own permissions can be given to a token."
 msgstr "Токену можна дати лише ваші власні дозволи."
 
 #: src/features/farm/NeedsYou.tsx
+#: src/features/scheduler/ConfirmStartGroup.tsx
 msgid "Open"
 msgstr "Відкрити"
 
@@ -9107,6 +9182,7 @@ msgid "Open"
 msgstr "Відкрита"
 
 #: src/features/farm/NeedsYou.tsx
+#: src/features/scheduler/ConfirmStartGroup.tsx
 msgid "Open {name}"
 msgstr "Відкрити {name}"
 
@@ -9672,6 +9748,11 @@ msgstr "Плиту замінено"
 msgid "Plate replaced: it was {name}"
 msgstr "Плиту замінено: було «{name}»"
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "plate skipped"
+msgstr "плиту пропущено"
+
 #: src/features/printer/panels.tsx
 msgid "Plate to clear"
 msgstr "Треба зняти друк"
@@ -9733,6 +9814,11 @@ msgstr "потужність {percent}%"
 #: src/features/settings/LightFields.tsx
 msgid "Power device"
 msgstr "Пристрій живлення"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "power limit"
+msgstr "ліміт потужності"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Power outage"
@@ -9832,6 +9918,11 @@ msgstr "Друкувати «{plateName}» на {printerName}"
 #: src/features/scheduler/decisionText.tsx
 msgid "print block"
 msgstr "блокування"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "print block"
+msgstr "блокування друку"
 
 #: src/features/printing/StartOverrides.tsx
 msgid "Print block “{note}” is in force until {until}."
@@ -11329,6 +11420,7 @@ msgid "Shadow"
 msgstr "Тіньовий режим"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Shadow mode: starts nothing"
 msgstr "Тіньовий режим: нічого не запускає"
 
@@ -11629,7 +11721,7 @@ msgstr "Хтось має зберегти роль admin. Спершу нада
 msgid "Someone on site has time, so a plate that needs more care goes first."
 msgstr "Хтось на місці має час, тож першою йде плита, що потребує більше уваги."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "someone skipped its next plate"
 msgstr "наступну плиту пропустила людина"
 
@@ -11707,6 +11799,10 @@ msgstr "Котушку замінено: на {0} тепер повна коту
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Spool timing first"
 msgstr "Спершу момент заміни"
+
+#: src/features/scheduler/decisionText.tsx
+msgid "spool to confirm"
+msgstr "підтвердити котушку"
 
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/ExternalServices.tsx
@@ -11840,6 +11936,11 @@ msgstr "запускати друк із менеджера, з партіями
 msgid "Start anyway, during the block"
 msgstr "Все одно запустити під час блокування"
 
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "start by hand"
+msgstr "лише вручну"
+
 #: src/features/printing/PrinterChooser.tsx
 msgid "Start by hand"
 msgstr "Запустити вручну"
@@ -11848,6 +11949,11 @@ msgstr "Запустити вручну"
 #: src/features/settings/PowerSettings.tsx
 msgid "Start cost"
 msgstr "Вартість запуску"
+
+#: src/features/scheduler/decisionText.tsx
+msgctxt "why a printer waits, short"
+msgid "start failed"
+msgstr "старт не вдався"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Start from"
@@ -13096,7 +13202,7 @@ msgstr "у версії плити немає файлу"
 msgid "The plate was not saved."
 msgstr "Плиту не збережено."
 
-#: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/decisionText.tsx
 msgid "the plates that would serve start by hand only"
 msgstr "плити, що підійшли б, запускають лише вручну"
 
@@ -13452,12 +13558,17 @@ msgid "The scheduler decides on the farm’s live data and records what it would
 msgstr "Планувальник вирішує на живих даних ферми й записує, що запустив би сам, але не гріє стіл, не запускає друк і не надсилає повідомлень. Його вибір можна порівняти з друками, які запускають люди."
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "The scheduler decides when the current plate is cleared; until then the choice can change."
 msgstr "Планувальник вирішить, коли поточну плиту знімуть; до того вибір може змінитися."
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "The scheduler did not take that plate."
 msgstr "Планувальник не прийняв цю плиту."
+
+#: src/features/scheduler/NextPrintPanel.tsx
+msgid "The scheduler has nothing planned for this printer."
+msgstr "Планувальник нічого не запланував для цього принтера."
 
 #: src/app/api.ts
 msgid "The scheduler is off, so it plans no next plate."
@@ -13954,6 +14065,10 @@ msgstr "Далі, ймовірно"
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Then likely <0>{follow}</0> until <1>{end}</1>, idle {idle}"
 msgstr "Далі, ймовірно, <0>{follow}</0> до <1>{end}</1>, простій {idle}"
+
+#: src/features/scheduler/LikelyNext.tsx
+msgid "then likely <0>{name}</0> until <1>{until}</1>"
+msgstr "далі, ймовірно, <0>{name}</0> до <1>{until}</1>"
 
 #: src/features/queues/QueuesView.tsx
 msgid "There are no queues yet."
@@ -15007,6 +15122,7 @@ msgid "waits {wait}"
 msgstr "чекає {wait}"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits for a start confirmation"
 msgstr "Чекає підтвердження старту"
 
@@ -15019,8 +15135,13 @@ msgid "waits in Files that need attention"
 msgstr "чекає у «Файли, що чекають»"
 
 #: src/features/scheduler/DecisionPanel.tsx
+#: src/features/scheduler/NextPrintPanel.tsx
 msgid "Waits:"
 msgstr "Чекає:"
+
+#: src/features/farm/PrinterTile.tsx
+msgid "Waits: {reason}"
+msgstr "Чекає: {reason}"
 
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx

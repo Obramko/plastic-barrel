@@ -16,10 +16,14 @@ import {
   printer,
   printing,
   printRun,
+  schedulerDecision,
+  schedulerPlate,
+  schedulerStart,
   visitResponse,
 } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import type { PrintRun } from '../printing/queries.ts';
+import type { Decision } from '../scheduler/queries.ts';
 import { PrinterDetail } from './PrinterDetail.tsx';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
@@ -58,6 +62,8 @@ function serve(
     waitingRunId?: string;
     openRuns?: PrintRun[];
     history?: PrintRun[];
+    /** The answer of `GET /api/scheduler/decisions`; 404 without it. */
+    decisions?: { mode: 'off' | 'shadow' | 'on'; decisions: Decision[] };
   } = {},
 ) {
   let current = start;
@@ -81,6 +87,9 @@ function serve(
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
     if (path === '/api/places') return { status: 200, body: [place(), doorway] };
     if (path === '/api/notifications') return { status: 200, body: notifications };
+    if (path === '/api/scheduler/decisions' && options.decisions !== undefined) {
+      return { status: 200, body: options.decisions };
+    }
     if (path === `/api/printers/${current.id}/connection`) {
       return {
         status: 200,
@@ -358,6 +367,87 @@ describe('printer page', () => {
     expect(await screen.findByRole('region', { name: 'Last print' })).toHaveTextContent(
       'No print since the printer connected.',
     );
+  });
+
+  describe('the next print on the overview', () => {
+    const decided = (decision: Partial<Decision>) => ({
+      mode: 'on' as const,
+      decisions: [schedulerDecision({ printerId: luna.id, ...decision })],
+    });
+
+    it('stands beside the last print, and Details opens the Print tab', async () => {
+      const history = renderPrinter(serve(operator, luna, [], { decisions: decided({}) }));
+      const next = await screen.findByRole('region', { name: 'Next print' });
+      const last = screen.getByRole('region', { name: 'Last print' });
+      expect(next.parentElement).toBe(last.parentElement);
+      expect(next.parentElement).toHaveClass('desk:grid-cols-2');
+      expect(next).toHaveTextContent('Laser mouse shells');
+      expect(next).toHaveTextContent('Pre-heat23:45');
+      expect(next).toHaveTextContent('Ends03:25');
+      expect(next).toHaveTextContent('Cleared08:00');
+      expect(next).toHaveTextContent('Idle4 h 35 min');
+
+      await userEvent.setup().click(within(next).getByRole('button', { name: 'Details' }));
+      await waitFor(() => expect(history.location.search).toBe('?tab=print'));
+      expect(screen.getByRole('tab', { name: 'Print' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('shows the likely plate while the printer prints', async () => {
+      const busy = printing({ id: luna.id, name: luna.name, place: luna.place });
+      const likely = decided({
+        likely: true,
+        start: schedulerStart({
+          plate: schedulerPlate({
+            plateName: 'Scratching post base',
+            endsAt: '2026-10-27T08:20:00.000Z',
+            clearAt: '2026-10-27T09:00:00.000Z',
+          }),
+        }),
+      });
+      renderPrinter(serve(operator, busy, [], { decisions: likely }));
+      const next = await screen.findByRole('region', { name: 'Next print' });
+      expect(screen.getByRole('region', { name: 'Current print' })).toBeInTheDocument();
+      expect(next).toHaveTextContent('Likely');
+      expect(next).toHaveTextContent('Scratching post base');
+      expect(next).toHaveTextContent('Ends08:20');
+      expect(next).toHaveTextContent('Cleared09:00');
+      expect(next).not.toHaveTextContent('Pre-heat');
+      expect(next).toHaveTextContent('until then the choice can change');
+      expect(within(next).getByRole('button', { name: 'Details' })).toBeInTheDocument();
+    });
+
+    it('gives the one reason a free printer waits, in Ukrainian too', async () => {
+      activateLocale('uk');
+      try {
+        const waiting = decided({
+          kind: 'wait',
+          start: null,
+          wait: { reason: 'no_matching_colour', text: null, stretch: null },
+        });
+        renderPrinter(serve(operator, luna, [], { decisions: waiting }));
+        const next = await screen.findByRole('region', { name: 'Наступний друк' });
+        expect(next).toHaveTextContent(
+          'Чекає: жоден заряджений філамент не підходить під кольори замовлень',
+        );
+        expect(within(next).getByRole('button', { name: 'Детальніше' })).toBeInTheDocument();
+      } finally {
+        activateLocale('en');
+      }
+    });
+
+    it('says so when the scheduler decided nothing for the printer', async () => {
+      renderPrinter(serve(operator, luna, [], { decisions: { mode: 'on', decisions: [] } }));
+      const next = await screen.findByRole('region', { name: 'Next print' });
+      expect(next).toHaveTextContent('The scheduler has nothing planned for this printer.');
+      expect(within(next).queryByRole('button', { name: 'Details' })).toBeNull();
+    });
+
+    it('leaves the last print alone while the scheduler is off', async () => {
+      renderPrinter(serve(operator, luna, [], { decisions: { mode: 'off', decisions: [] } }));
+      const last = await screen.findByRole('region', { name: 'Last print' });
+      await waitFor(() => expect(last.parentElement).not.toHaveClass('desk:grid-cols-2'));
+      expect(screen.queryByRole('region', { name: 'Next print' })).toBeNull();
+    });
   });
 
   it('shows the heaters, the recent events and a one-line camera stub', async () => {

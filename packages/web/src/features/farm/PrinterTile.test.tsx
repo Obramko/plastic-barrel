@@ -3,8 +3,17 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
-import { fakeFetch, me, printer, printing, printRun, TEST_NOW } from '../../test/fixtures.ts';
+import {
+  fakeFetch,
+  me,
+  printer,
+  printing,
+  printRun,
+  schedulerDecision,
+  TEST_NOW,
+} from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
+import type { Decision } from '../scheduler/queries.ts';
 import { PrinterTile } from './PrinterTile.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -97,6 +106,71 @@ describe('PrinterTile', () => {
     const link = await screen.findByRole('link', { name: view.name });
     await within(link).findByText('62%');
     expect(link).not.toHaveTextContent('laser-mouse_x6.gcode');
+  });
+
+  describe('a printer the scheduler keeps waiting', () => {
+    const waits = (reason: string, overrides: Partial<Decision> = {}) =>
+      schedulerDecision({
+        kind: 'wait',
+        start: null,
+        wait: { reason, text: null, stretch: null },
+        ...overrides,
+      });
+
+    async function decidedTile(
+      view: PrinterView,
+      decision: Decision,
+      mode: 'on' | 'shadow' = 'on',
+    ) {
+      const fetch = fakeFetch((_method, path) => {
+        if (path === '/api/auth/me') return { status: 200, body: me() };
+        if (path === '/api/scheduler/decisions') {
+          return { status: 200, body: { mode, decisions: [decision] } };
+        }
+        if (path === '/api/settings') {
+          const values = { language: 'en', timeZone: 'UTC' };
+          return { status: 200, body: { farm: values, mine: {}, effective: values } };
+        }
+        return { status: 200, body: [] };
+      });
+      renderInApp(<PrinterTile printer={view} now={TEST_NOW} />, { clock, fetch });
+      return screen.findByRole('link', { name: view.name });
+    }
+
+    it('says why a free printer waits instead of Idle', async () => {
+      const link = await decidedTile(printer(), waits('no_matching_colour'));
+      await waitFor(() => expect(link).toHaveTextContent('Waits: filament colour'));
+      expect(link).not.toHaveTextContent('Idle');
+      expect(link).toHaveAccessibleDescription('Waits: filament colour');
+    });
+
+    it('keeps the reason short, in Ukrainian too', async () => {
+      activateLocale('uk');
+      try {
+        const link = await decidedTile(printer(), waits('no_demand'));
+        await waitFor(() => expect(link).toHaveTextContent('Чекає: немає замовлень'));
+      } finally {
+        activateLocale('en');
+      }
+    });
+
+    it('keeps Idle for a free printer the scheduler gives a plate', async () => {
+      const link = await decidedTile(printer(), schedulerDecision());
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Idle'));
+      expect(link).not.toHaveTextContent('Waits');
+    });
+
+    it('leaves a printing printer’s tile alone, whatever follows its print', async () => {
+      const link = await decidedTile(printing(), waits('no_demand', { likely: true }));
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Printing'));
+      expect(link).not.toHaveTextContent('Waits');
+    });
+
+    it('says nothing of the wait in shadow mode, where nothing would start anyway', async () => {
+      const link = await decidedTile(printer(), waits('no_demand', { mode: 'shadow' }), 'shadow');
+      await waitFor(() => expect(link).toHaveAccessibleDescription('Idle'));
+      expect(link).not.toHaveTextContent('Waits');
+    });
   });
 
   it('shows a printer out of service as broken and nothing else, even mid-print', async () => {

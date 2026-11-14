@@ -235,6 +235,7 @@ export function FarmOverview({ tag = ALL, onTagChange }: FarmOverviewProps) {
             now={now}
             canOperate={canOperate}
             order={settings?.attentionGroupOrder}
+            printers={all}
           />
           <ListSearchContext value={activeTag === ALL ? {} : { tag: activeTag }}>
             <Places

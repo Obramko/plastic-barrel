@@ -1,4 +1,4 @@
-import { Construction, Time, Tools, Upload, WarningAlt } from '@carbon/icons-react';
+import { CircleDash, Construction, Time, Tools, Upload, WarningAlt } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { useContext, useId } from 'react';
@@ -10,6 +10,8 @@ import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useLoadShort } from '../printing/runText.ts';
 import { useOpenRuns, useRunStep } from '../printing/useOpenRuns.ts';
+import { useWaitShort } from '../scheduler/decisionText.tsx';
+import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
 import {
   overrunS,
   pausedFilamentStuck,
@@ -116,6 +118,18 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
   const ModeIcon = printer.mode === 'manual' ? Tools : Construction;
   const percent = progress === null ? null : `${Math.round(progress * 100)}%`;
   const getting = receivingPercent(useReceiving()[printer.id]);
+  const waitShort = useWaitShort();
+  // Why the scheduler leaves a free printer standing, in place of "Idle"; only where it would start
+  // the printer by itself otherwise.
+  const decision = decisionOf(useSchedulerDecisions().data, printer.id);
+  const wait =
+    printer.state === 'idle' &&
+    step === null &&
+    decision?.mode === 'on' &&
+    !decision.likely &&
+    decision.wait != null
+      ? decision.wait
+      : null;
 
   let state = <StatusMark icon={look.icon} tone={look.tone} label={look.label} />;
   let stateText = change === null ? look.label : (step?.label ?? look.label);
@@ -154,6 +168,10 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
         </span>
       </span>
     );
+  } else if (wait !== null) {
+    const reason = waitShort(wait);
+    stateText = t`Waits: ${reason}`;
+    state = <StatusMark icon={CircleDash} tone="text-muted" label={stateText} />;
   } else if (noFilament || stuck) {
     stateText = noFilament ? t`Paused, no filament` : t`Paused, filament stuck`;
     state = (

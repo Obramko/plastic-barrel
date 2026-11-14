@@ -2036,6 +2036,11 @@ dialog and the inline picker). What the API does not give is left out: "then lik
 than the chosen one, thumbnails of plates left out for a block, the grams left on the spool, the
 power source's name and the presence change behind a replacement.
 
+*The Overview, the farm tile, the next visit line and "Needs you" built 14 November 2026.* The tile's
+reason and the "then likely" line show in the mode `on` only. The decisions API gives no time from
+which a start awaits a confirmation, so the group reads it from the decision log and leaves it out
+when the log has no match.
+
 **Files (amended):** Create `packages/web/src/features/scheduler/DecisionPanel.tsx` (with the table),
 `NextPrintPanel.tsx`, `StartConfirmation.tsx`, `ConfirmStartGroup.tsx`, `LikelyNext.tsx`,
 `SchedulerMode.tsx`, `ShadowComparison.tsx`, `DeadlineWarnings.tsx`; modify

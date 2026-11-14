@@ -11,6 +11,7 @@ import type {
   VisitResponse,
 } from '../app/api.ts';
 import type { PrintRun } from '../features/printing/queries.ts';
+import type { Candidate, Decision, StartDecision } from '../features/scheduler/queries.ts';
 
 /** The time the web tests run at; views built here are as the server sent them at this moment. */
 export const TEST_NOW = new Date('2026-10-26T23:43:00Z');
@@ -121,6 +122,70 @@ export function printing(overrides: Partial<PrinterView> = {}, remainingS = 540)
     },
     remainingS,
     endsAt: new Date(TEST_NOW.getTime() + remainingS * 1000).toISOString(),
+    ...overrides,
+  };
+}
+
+/** A plate the scheduler weighed: "Laser mouse shells" for the order "Laser mice", ending 03:25. */
+export function schedulerPlate(overrides: Partial<Candidate> = {}): Candidate {
+  return {
+    plateId: '00000000-0000-4000-8000-0000000000f1',
+    plateName: 'Laser mouse shells',
+    versionId: 'version-mice',
+    orderId: '00000000-0000-4000-8000-0000000000e1',
+    allocation: [{ orderId: '00000000-0000-4000-8000-0000000000e1', parts: {} }],
+    queuePriority: 2,
+    orderPriority: 1,
+    deadlineAtRisk: false,
+    hassle: 'normal',
+    heatAt: '2026-10-26T23:45:00.000Z',
+    printAt: '2026-10-26T23:50:00.000Z',
+    endsAt: '2026-10-27T03:25:00.000Z',
+    clearAt: '2026-10-27T08:00:00.000Z',
+    idleS: 4 * 3600 + 35 * 60,
+    runoutAt: null,
+    spoolFirst: false,
+    confirmationReasons: [],
+    grams: 140,
+    thumbnailUrl: null,
+    ...overrides,
+  };
+}
+
+/** A start of `schedulerPlate` the scheduler chose as the only plate that fits. */
+export function schedulerStart(overrides: Partial<StartDecision> = {}): StartDecision {
+  return {
+    plate: schedulerPlate(),
+    rule: 'only_option',
+    awaitsConfirmation: false,
+    confirmationReasons: [],
+    confirmation: null,
+    frozen: false,
+    replaces: null,
+    powerWaitS: 0,
+    thresholdS: 3600,
+    followUp: null,
+    passedOver: [],
+    stretch: null,
+    skipped: [],
+    measurementFirst: null,
+    unmappedSlots: [],
+    loadedSpool: null,
+    ...overrides,
+  };
+}
+
+/** The scheduler's decision for the default printer in the mode `on`: a start of `schedulerStart`. */
+export function schedulerDecision(overrides: Partial<Decision> = {}): Decision {
+  return {
+    printerId: '00000000-0000-4000-8000-000000000001',
+    likely: false,
+    mode: 'on',
+    kind: 'start',
+    start: schedulerStart(),
+    wait: null,
+    measure: null,
+    explanation: [],
     ...overrides,
   };
 }
