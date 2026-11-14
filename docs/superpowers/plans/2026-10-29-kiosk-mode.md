@@ -1,6 +1,6 @@
 # Kiosk mode Implementation Plan
 
-Status: in progress since 2026-11-14 ({12.4o}). Read "Departures from the plan" first: the plan was
+Status: built in four pull requests (#261, #264, #267 and the one after them), see spec 4.16. Read "Departures from the plan" first: the plan was
 written on 2026-10-29 and the code moved on before it was built.
 
 ## Departures from the plan (2026-11-14)
@@ -87,6 +87,22 @@ printer goes through `showsPrinter`.
 - `GET /api/roles` is readable with `kiosks.manage`, since the kiosk dialog offers roles.
 - The kiosk dialog sets a kiosk's own language and animations but not its time zone; the farm's applies.
 - A screen is renamed through a small dialog from its row.
+
+**Tasks 10 to 12, as built.**
+- The kiosk frame picks its page by the address itself (`features/kiosk/KioskShell.tsx`) instead of
+  kiosk variants inside `FarmPage` and `PrinterPage`, so the app's pages and their budgets stay as they
+  are; the kiosk's pages load in its own chunk.
+- The overview reuses `NeedsYou` as it is, so a check row says "Mark as checked", not "Checked", and the
+  rows keep the app's sizes, scaled by the kiosk size. Its next visit is a short block of its own; the
+  app's `NextVisit` keeps "I'm going" and the reminders.
+- The printer page also has the emergency stop and the spool card, which the owner gave kiosks on
+  14 Nov 2026.
+- Kiosks read `GET /api/print-runs`, `GET /api/scheduler/decision-log`, `GET /api/named-colours` and
+  `GET /api/printers/:id/lights`, which the clear and start confirmation rows and the camera need; a kiosk
+  that shows part of the farm reads them for its own printers only.
+- The rule that drops a card's photo below 13rem is left out; the cards keep their photo.
+- A display board puts the overview and the places side by side only from 100rem (1600 px) of real
+  width; narrower, one above the other.
 
 **Left out.** The walk-through on a kiosk (kiosk design, section 12, with `kioskWalkTimers`) is not in
 the tasks below and stays for later.

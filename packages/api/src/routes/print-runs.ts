@@ -11,6 +11,7 @@ import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import type { MoonrakerDispatcher } from '../dispatcher.ts';
 import { ErrorBody, fail } from '../errors.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import { type PauseChangeDeps, pauseChangeDetails } from '../pause-change.ts';
 import { type PrinterStarts, StartConflict } from '../print-start.ts';
 import { SpoolId, SpoolRefused, sendSpoolPut } from './spools.ts';
@@ -172,7 +173,7 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
   api.get(
     '/api/print-runs',
     {
-      config: signedIn,
+      config: { ...signedIn, kiosk: true },
       schema: {
         tags,
         description:
@@ -205,7 +206,16 @@ export function printRunRoutes(app: FastifyInstance, deps: PrintRunDeps): void {
             : details === 'any'
               ? await deps.runs.withDetails()
               : await deps.runs.list({ limit: limit ?? 50, ...filter });
-      const labelled = await deps.runs.labelled(runs);
+      // A kiosk that shows part of the farm reads the runs of its own printers only.
+      const shows = shownBy(request.principal);
+      const seen =
+        shows === null
+          ? runs
+          : runs.filter((run) => {
+              const view = run.printerId === null ? null : deps.farm.view(run.printerId);
+              return view !== null && showsPrinter(shows, view);
+            });
+      const labelled = await deps.runs.labelled(seen);
       return Promise.all(labelled.map((run) => runOut(deps, run)));
     },
   );

@@ -427,10 +427,13 @@ export interface PlacesProps {
   needsYou: ReadonlySet<string>;
   /** How the person sees the page on this device (spec 4.1.10). */
   display: FarmDisplay;
-  /** The person chose another style with the button beside the heading. */
-  onStyleChange: (style: DisplayStyle) => void;
-  /** The person sorted the one table by another column or direction. */
-  onSortChange: (sort: TableSort) => void;
+  /**
+   * The person chose another style with the button beside the heading. Without it there is no
+   * button: a kiosk's style is set for it (kiosk design, section 7).
+   */
+  onStyleChange?: (style: DisplayStyle) => void;
+  /** The person sorted the one table by another column or direction; without it the sort stays. */
+  onSortChange?: (sort: TableSort) => void;
 }
 
 /**
@@ -461,7 +464,7 @@ export function Places({
   if (style === 'table') {
     const order = new Map(grids.map((grid, index) => [grid.id, index]));
     const rows = sortPrinters(printers, display.sort, order, now);
-    const sort: SortControl = { value: display.sort, onChange: onSortChange };
+    const sort: SortControl = { value: display.sort, onChange: onSortChange ?? (() => {}) };
     const where = (printer: PrinterView) => placeText(printer.place, grids) ?? unplacedText;
     content =
       device === 'computer' ? (
@@ -565,7 +568,11 @@ export function Places({
   return (
     <Section
       title={t`Places`}
-      aside={<StyleMenu style={style} device={device} onChange={onStyleChange} />}
+      aside={
+        onStyleChange === undefined ? undefined : (
+          <StyleMenu style={style} device={device} onChange={onStyleChange} />
+        )
+      }
     >
       {style === 'small' && <Legend printers={printers} now={now} />}
       {style === 'table' ? <div data-style="table">{content}</div> : content}

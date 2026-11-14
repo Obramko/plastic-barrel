@@ -156,7 +156,7 @@ export function colourRoutes(
   api.get(
     '/api/named-colours',
     {
-      config: read,
+      config: { ...read, kiosk: true },
       schema: {
         tags,
         description: 'Every named colour by name, with its Spoolman filaments.',

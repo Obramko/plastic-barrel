@@ -1284,6 +1284,49 @@ diff with three lines of context; added and removed lines are marked in words fo
 well as in colour. Anyone who sees the printer may list the versions; reading a version or a
 difference needs `printers.manage`, as in 4.14.2.
 
+### 4.16 Kiosks
+
+Implemented in November 2026 (design `2026-10-29-kiosk-mode-design.md`, plan
+`docs/superpowers/plans/2026-10-29-kiosk-mode.md`); this section replaces backlog item 12.4o.
+
+{4.16.1} A kiosk is a shared screen at the farm: a touch screen by the printers, or a display board on a
+monitor or TV with nothing to press. It is a user with a row in `kiosks` and no usable password, made and
+managed on Farm settings → Kiosks with `kiosks.manage`, and left out of the users on the Access page. A
+new kiosk gets the built-in role `kiosk`. Whatever its roles hold, a kiosk holds at most `printers.view`,
+`printers.operate` and `notifications.view`, and a display board `printers.view` alone. A kiosk never
+holds an `is_admin` role.
+
+{4.16.2} A kiosk screen reaches only the routes a screen at the printers needs; any other answers
+`403 kiosk_forbidden`. At the printer it clears plates, confirms checks, changes the mode, confirms a
+start the scheduler waits on, says a spool was replaced, switches heaters off and stops a printer in an
+emergency. It does not restart Klipper, change the next plate, start prints or touch files (owner,
+14 Nov 2026).
+
+{4.16.3} A screen signs in without a keyboard. "Kiosk mode" on the sign-in page turns the browser into a
+kiosk screen, which then shows a QR code and a keypad. A phone with `kiosks.manage` scans the code, picks
+the kiosk and names the screen; only the screen that holds the pairing's secret gets the session. Or the
+Kiosks tab hands out 8 digits to type on the keypad, good once for 10 minutes; five wrong codes in a
+minute lock the address for a minute. A screen whose session ends shows the connect screen again.
+
+{4.16.4} A kiosk session lasts `kioskSessionDays` days without contact (14 by default), and every
+contact starts the count again. Disconnecting a screen on the Kiosks tab signs it out at once.
+
+{4.16.5} A touch screen has a top strip with the live state, a bottom bar between Overview, Printers and
+Notifications, and pages made for a finger: the next visit with the counts by state beside what needs
+someone, the places in the kiosk's display style, and one printer with what to do at it. Any other page
+says it is not on this screen. After `kioskBackToOverviewMin` minutes without a touch it goes back to the
+overview, after `kioskScreenSaverMin` it shows a screen saver whose first touch only wakes it, and with
+`kioskKeepAwake` it keeps the screen on. `kioskSize` draws it at 100, 125 or 150 %. A display board shows
+the overview and every place on one screen.
+
+{4.16.6} A kiosk can show only part of the farm: whole locations, places and single printers. It then
+lists only those printers, the places and locations that hold them, their runs and decisions, plans its
+visit from them alone and answers 404 for any other printer, in its event stream too. Notifications are
+not narrowed.
+
+{4.16.7} The kiosk settings have a farm value, set on the Kiosks tab, and a value per kiosk, set in its
+dialog with its own language and animations (9.4a).
+
 ## 5. Architecture
 
 ### 5.1 Core and hooks
@@ -1381,13 +1424,14 @@ permissions, a user may have several roles, and admins can create roles.
 
 {6.2} The core, adapters and extensions declare their permissions. The built-in roles are a constant in
 the code: for each, a machine name, a label in every supported language and the default permissions. Today
-they are admin, operator and viewer. A role is built-in when its machine name is in the constant, and a
+they are admin, operator, viewer and kiosk (4.16.1). A role is built-in when its machine name is in the constant, and a
 feature that wants another built-in role adds an entry; it needs no migration. Every built-in role except
 `admin` can be edited and deleted like any other role. Deleting asks first and says who is affected. An
 upgrade only adds to them (6.2b). `admin` has an `is_admin` flag instead of a permission list. It holds
 every permission the farm knows, including ones that later versions and extensions add; its stored list is
 ignored and cannot be edited, it cannot be deleted, and only its labels can change. The last user with the
-`admin` role cannot lose it or be deleted. The printer archive adds `printers.archive` (archive and restore; the migration gave it to every role that had `printers.manage`) and `printers.delete` (delete an archived printer for good; admin only).
+`admin` role cannot lose it or be deleted. Each permission says whether a kiosk may hold it (4.16.1);
+`kiosks.manage` manages kiosks and their screens. The printer archive adds `printers.archive` (archive and restore; the migration gave it to every role that had `printers.manage`) and `printers.delete` (delete an archived printer for good; admin only).
 
 {6.2a} A role's machine name is its identity. Users, API tokens and extensions refer to it, and it never
 changes. A role also has labels, the names people see, one per supported language. For a new role the
@@ -1556,8 +1600,9 @@ for another copy's migrations (9.3); it is an override only, left out of the shi
 
 {9.4a} Settings that a person may want differently have a farm-wide default and a per-person override:
 language, time zone, the next-visit tolerance, minimum interval and idle allowance, the shortest and
-longest clearing duration, how the overview shows printers (4.1.10), and later schedules and working
-hours where that makes sense. An empty override
+longest clearing duration, how the overview shows printers (4.1.10), the animations of the logo, and
+later schedules and working hours where that makes sense. The kiosk settings (4.16.7) have a farm value
+and a value per kiosk instead of a person's. An empty override
 means "use the farm's value". A change that leaves the shortest clearing duration above the longest is
 refused, for a person counting the farm values they follow. A later farm change can still do that to
 a person's own value (their shortest above the farm's new longest, say); their own value then stands,
@@ -1720,7 +1765,7 @@ screen saver) or a display board for a monitor or TV with nothing to press. Kios
 are managed on a "Kiosks" tab in the farm settings with a new permission, `kiosks.manage`. The same
 work brings the animated logo and an "Animations" setting for everyone. Designed in
 `2026-10-29-kiosk-mode-design.md`, with mockups in `docs/design/kiosk/` and the plan in
-`docs/superpowers/plans/2026-10-29-kiosk-mode.md`; not built.
+`docs/superpowers/plans/2026-10-29-kiosk-mode.md`. Implemented, see 4.16.
 
 {12.4p} Built-in roles that can change. The built-in roles are the ones a fresh install creates, and
 an update that adds a feature adds its permissions to them. An owner can edit and delete them like any

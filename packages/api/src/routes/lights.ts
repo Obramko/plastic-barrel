@@ -406,7 +406,7 @@ export function lightRoutes(
   api.get(
     '/api/printers/:id/lights',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description: 'The lights of one printer, its own and the shared ones that serve it.',

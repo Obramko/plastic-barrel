@@ -85,6 +85,7 @@ const SchedulesPage = lazyRouteComponent(
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 const WalkPage = lazyRouteComponent(() => import('../pages/WalkPage.tsx'), 'WalkPage');
 const PairPage = lazyRouteComponent(() => import('../pages/PairPage.tsx'), 'PairPage');
+const PrintersPage = lazyRouteComponent(() => import('../pages/PrintersPage.tsx'), 'PrintersPage');
 
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage });
 
@@ -201,6 +202,11 @@ const routeTree = rootRoute.addChildren([
     path: '/pair',
     validateSearch: pairSearch,
     component: PairPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/printers',
+    component: PrintersPage,
   }),
 ]);
 

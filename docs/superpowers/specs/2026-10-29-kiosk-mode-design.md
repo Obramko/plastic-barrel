@@ -1,7 +1,8 @@
 # Kiosk mode: design
 
-Status: designed with the owner on 2026-10-29, not built. It is in the backlog as {12.4o} of the main
-design (`2026-10-25-farm-manager-design.md`). The implementation plan is
+Status: designed with the owner on 2026-10-29 and built in November 2026; section 4.16 of the main
+design (`2026-10-25-farm-manager-design.md`) holds what was built, and the plan's "Departures from the
+plan" says where it differs from this design. The implementation plan is
 `docs/superpowers/plans/2026-10-29-kiosk-mode.md`.
 
 A kiosk is a shared screen at the farm: a small touch screen, a tablet or a phone on a stand, or a monitor

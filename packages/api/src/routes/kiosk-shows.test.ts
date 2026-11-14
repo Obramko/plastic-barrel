@@ -151,6 +151,17 @@ describe('what a kiosk shows', () => {
     expect(named).not.toContain(ids.Ginger);
   });
 
+  it('reads the runs and the decision log of its own printers only', async () => {
+    expect((await call(narrow, 'GET', '/api/print-runs?open=true')).statusCode).toBe(200);
+    const oreo = await call(narrow, 'GET', `/api/scheduler/decision-log?printerId=${ids.Oreo}`);
+    expect(oreo.statusCode).toBe(404);
+    expect(oreo.json().code).toBe('printer_not_found');
+    const runs = await call(narrow, 'GET', `/api/print-runs?printerId=${ids.Oreo}`);
+    expect(runs.statusCode).toBe(404);
+    expect((await call(narrow, 'GET', `/api/printers/${ids.Oreo}/lights`)).statusCode).toBe(404);
+    expect((await call(narrow, 'GET', '/api/scheduler/decision-log')).statusCode).toBe(200);
+  });
+
   it('the event stream sends nothing about a printer it does not show', async () => {
     const socket = new WebSocket(`${base}/api/events`, {
       headers: { cookie: `pb_session=${narrow}` },

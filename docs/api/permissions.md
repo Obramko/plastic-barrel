@@ -82,7 +82,8 @@ The routes are:
 
 - reading: the event stream, `GET /api/settings`, printers and their temperatures, cameras and photos,
   places, locations, printer models and profiles, the visit plan, the clearing hold, print blocks,
-  presence and breaks, and the scheduler's decisions;
+  presence and breaks, the scheduler's decisions and its decision log, print runs, a printer's lights
+  and the named colours;
 - notifications: the list, the unread count and marking them read;
 - at the printer: marking plates cleared and checks confirmed, a printer's mode, confirming a start the
   scheduler waits on, saying a spool was replaced, switching heaters off and the emergency stop.
@@ -90,7 +91,8 @@ The routes are:
 `routes.test.ts` pins the list. A route opens to kiosks with `config.kiosk: true`.
 
 A kiosk can show only part of the farm: whole locations, places and single printers. It then lists only
-those printers, the places and locations that hold them, plans its visit from them alone and answers
+those printers, the places and locations that hold them, their print runs and decision log entries,
+plans its visit from them alone and answers
 `404 printer_not_found` for any other printer, also in its event stream. Notifications are not
 narrowed.
 

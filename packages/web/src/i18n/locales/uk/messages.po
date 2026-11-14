@@ -844,6 +844,10 @@ msgctxt "several people"
 msgid "{names} will be left without a role and will see nothing until someone gives them another."
 msgstr "{names} залишаться без ролі й нічого не бачитимуть, доки хтось не призначить іншу."
 
+#: src/features/kiosk/ScreenSaver.tsx
+msgid "{needCount, plural, one {# printer needs you} other {# printers need you}}"
+msgstr "{needCount, plural, one {# принтер потребує вас} few {# принтери потребують вас} many {# принтерів потребують вас} other {# принтера потребують вас}}"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "Ім’я {next} надійшло від {by} {day} о {time} і не використовується, доки ви його не приймете."
@@ -2823,6 +2827,10 @@ msgstr "Щонайменше, хв"
 msgid "At most {MAX_TEXT} characters."
 msgstr "Не більше {MAX_TEXT} символів."
 
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "At the printer"
+msgstr "Біля принтера"
+
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
@@ -2840,6 +2848,10 @@ msgstr "Автоматичне контрольне вимірювання"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Avoid runouts this day"
 msgstr "Уникати закінчення філаменту в цей день"
+
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "Back"
+msgstr "Назад"
 
 #: src/features/farm/states.tsx
 msgid "Back after a lost connection"
@@ -3945,10 +3957,6 @@ msgstr "Підключити екран"
 msgid "Connect this screen"
 msgstr "Підключити цей екран"
 
-#: src/features/kiosk/KioskShell.tsx
-msgid "Connected as “{kiosk}” · {screen}"
-msgstr "Підключено як «{kiosk}» · {screen}"
-
 #: src/features/kiosk/KiosksTab.tsx
 msgid "connected by {by}, {when}"
 msgstr "підключив {by}, {when}"
@@ -4199,6 +4207,7 @@ msgid "Could not load the Moonraker address. The name and tags can still change.
 msgstr "Не вдалося завантажити адресу Moonraker. Назву й теги все одно можна змінити."
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Could not load the next visit."
 msgstr "Не вдалося завантажити наступний обхід."
 
@@ -4236,6 +4245,8 @@ msgid "Could not load the printer’s own settings."
 msgstr "Не вдалося завантажити власні налаштування принтера."
 
 #: src/features/farm/FarmOverview.tsx
+#: src/features/kiosk/KioskOverview.tsx
+#: src/features/kiosk/KioskPrinters.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -6177,6 +6188,7 @@ msgid "Gives {gives} of what the batch lacks · {0}"
 msgstr "Дає {gives} з потрібного партії · {0}"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Go now"
 msgstr "Йти зараз"
 
@@ -6187,6 +6199,10 @@ msgstr "Далі до друку"
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Перейти до плит"
+
+#: src/features/kiosk/NotOnThisScreen.tsx
+msgid "Go to the overview"
+msgstr "На огляд"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "goes next"
@@ -6285,6 +6301,7 @@ msgid "Heaters turned off by {subject}"
 msgstr "Нагрівачі вимкнено: {subject}"
 
 #: src/features/farm/states.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Heating"
 msgstr "Гріється"
 
@@ -6588,6 +6605,7 @@ msgid "idle"
 msgstr "простій"
 
 #: src/features/farm/states.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Idle"
 msgstr "Простоює"
 
@@ -6867,6 +6885,7 @@ msgstr "Ключ"
 msgid "Kind"
 msgstr "Вид"
 
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/kiosk/PairView.tsx
 msgid "Kiosk"
 msgstr "Кіоск"
@@ -7429,6 +7448,7 @@ msgid "Loading the models of {vendor}…"
 msgstr "Завантажуємо моделі {vendor}…"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Loading the next visit…"
 msgstr "Завантаження наступного обходу…"
 
@@ -7482,6 +7502,7 @@ msgid "Loading the printer models…"
 msgstr "Завантажуємо моделі принтерів…"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/kiosk/KioskPrinter.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Loading the printer…"
@@ -7492,6 +7513,8 @@ msgid "Loading the printer’s own settings…"
 msgstr "Завантаження власних налаштувань принтера…"
 
 #: src/features/farm/FarmOverview.tsx
+#: src/features/kiosk/KioskOverview.tsx
+#: src/features/kiosk/KioskPrinters.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/walk/WalkScreen.tsx
 msgid "Loading the printers…"
@@ -8172,6 +8195,10 @@ msgstr "Вузькі екрани: телефони."
 msgid "Nearly empty: have a new spool ready."
 msgstr "Майже порожня: підготуйте нову котушку."
 
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Need you"
+msgstr "Потребують вас"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Needed now"
 msgstr "Треба зараз"
@@ -8403,8 +8430,14 @@ msgid "Next version of “{plateName}”."
 msgstr "Наступна версія «{plateName}»."
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Next visit"
 msgstr "Наступний обхід"
+
+#. placeholder {0}: location.name
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Next visit · {0}"
+msgstr "Наступний обхід · {0}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Next visit · {name}"
@@ -9074,6 +9107,10 @@ msgstr "Не наживо, дані можуть бути застарілими
 msgid "Not on the chart"
 msgstr "Не показано на графіку"
 
+#: src/features/kiosk/NotOnThisScreen.tsx
+msgid "Not on this screen"
+msgstr "На цьому екрані цього немає"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
 msgstr "Не налаштовано"
@@ -9140,6 +9177,10 @@ msgstr "Поки нічого не записано: ні повідомлень
 msgid "Nothing more is printed for it. Parts its open batches hold go back to free stock."
 msgstr "Для нього більше нічого не друкується. Деталі, закріплені за його відкритими партіями, повертаються у вільний склад."
 
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Nothing needs you"
+msgstr "Нічого не потребує вас"
+
 #: src/features/printing/StartOverrides.tsx
 msgid "Nothing new starts there until then."
 msgstr "До того часу там нічого нового не стартує."
@@ -9161,6 +9202,7 @@ msgid "nothing started before the next clear"
 msgstr "нічого до наступного зняття"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Nothing to collect"
 msgstr "Нема чого забирати"
 
@@ -9199,6 +9241,7 @@ msgstr "Налаштування сповіщень"
 #: src/app/navItems.tsx
 #: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notifications"
 msgstr "Сповіщення"
@@ -9395,6 +9438,7 @@ msgstr "офлайн"
 
 #: src/features/farm/states.tsx
 #: src/features/files/DistributeDialog.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Offline"
 msgstr "Не на зв’язку"
 
@@ -9472,6 +9516,10 @@ msgstr "На зміні: <0>{names}</0>"
 #: src/features/settings/texts.ts
 msgid "On the disk"
 msgstr "На диску"
+
+#: src/features/kiosk/KioskOverview.tsx
+msgid "On the farm now"
+msgstr "На фермі зараз"
 
 #: src/features/printing/RunStatus.tsx
 msgid "on the printer"
@@ -9882,6 +9930,7 @@ msgstr "Інший час…"
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
 #: src/features/files/DistributeDialog.tsx
+#: src/features/kiosk/KioskOverview.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Не працює"
@@ -9894,6 +9943,7 @@ msgstr "Понад межу"
 msgid "Override blocks and power at a start"
 msgstr "Обходити блокування й ліміт живлення під час запуску"
 
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/printer/PrinterDetail.tsx
 msgid "Overview"
 msgstr "Огляд"
@@ -10741,6 +10791,7 @@ msgid "Printer’s value"
 msgstr "Значення принтера"
 
 #: src/features/farm/Places.tsx
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Printers"
@@ -10812,6 +10863,7 @@ msgid "Printers would stand outside the new size. Move them first."
 msgstr "Деякі принтери опиняться поза новим розміром. Спершу перемістіть їх."
 
 #: src/features/farm/states.tsx
+#: src/features/kiosk/KioskOverview.tsx
 #: src/features/printer/panels.tsx
 msgid "Printing"
 msgstr "Друкує"
@@ -13584,10 +13636,6 @@ msgstr "Ключ показано лише зараз. Якщо ви його з
 msgid "The key was shown when the address was made. If no slicer has it any more, replace it."
 msgstr "Ключ показано, коли створили адресу. Якщо його вже немає в жодному слайсері, замініть його."
 
-#: src/features/kiosk/KioskShell.tsx
-msgid "The kiosk screens are not built yet. This screen stays signed in meanwhile."
-msgstr "Екранів кіоска ще немає. Цей екран тим часом лишається підключеним."
-
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The kiosk was not deleted."
 msgstr "Кіоск не видалено."
@@ -13761,6 +13809,10 @@ msgstr "Найновіша версія не має файлу для принт
 #: src/app/api.ts
 msgid "The newest version keeps its file."
 msgstr "Найновіша версія зберігає свій файл."
+
+#: src/features/kiosk/KioskOverview.tsx
+msgid "The next print ends at <0>{clock}</0>."
+msgstr "Наступний друк закінчиться о <0>{clock}</0>."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"
@@ -14831,6 +14883,10 @@ msgstr "Версія не дає жодної деталі."
 msgid "The visit after"
 msgstr "Обхід після нього"
 
+#: src/features/kiosk/KioskOverview.tsx
+msgid "The visit after <0>{afterClock}</0>"
+msgstr "Обхід після цього <0>{afterClock}</0>"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The wait for a swap is idle time like any other."
 msgstr "Очікування заміни — такий самий простій, як і будь-який інший."
@@ -15127,6 +15183,10 @@ msgstr "Для цього сопла свій розмір столу"
 msgid "this one would idle less by"
 msgstr "ця дала б менше простою на"
 
+#: src/features/kiosk/NotOnThisScreen.tsx
+msgid "This page is for administrators. Open it on your own phone or computer."
+msgstr "Ця сторінка для адміністраторів. Відкрийте її на своєму телефоні чи комп’ютері."
+
 #: src/features/access/RequireView.tsx
 msgid "This page needs the “{label}” permission."
 msgstr "Цю сторінку видно з дозволом «{label}»."
@@ -15186,6 +15246,10 @@ msgstr "У цього принтера немає щупа, тому стіл н
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "This printer is not in the archive."
 msgstr "Цього принтера немає в архіві."
+
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "This printer is not on this screen."
+msgstr "Цього принтера на цьому екрані немає."
 
 #: src/app/api.ts
 msgid "This printer profile already has a filament profile with that name for another material."
@@ -15348,6 +15412,7 @@ msgid "Time to change a spool"
 msgstr "Час на заміну котушки"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Time to go"
 msgstr "Пора йти"
 
@@ -15439,6 +15504,10 @@ msgstr "найвищий ранг"
 #: src/features/kiosk/texts.ts
 msgid "Touch screen"
 msgstr "Сенсорний екран"
+
+#: src/features/kiosk/ScreenSaver.tsx
+msgid "Touch the screen to wake it"
+msgstr "Торкніться екрана, щоб розбудити"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Tracks"

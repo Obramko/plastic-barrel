@@ -844,6 +844,10 @@ msgctxt "several people"
 msgid "{names} will be left without a role and will see nothing until someone gives them another."
 msgstr "{names} will be left without a role and will see nothing until someone gives them another."
 
+#: src/features/kiosk/ScreenSaver.tsx
+msgid "{needCount, plural, one {# printer needs you} other {# printers need you}}"
+msgstr "{needCount, plural, one {# printer needs you} other {# printers need you}}"
+
 #: src/features/settings/TelegramBot.tsx
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
@@ -2823,6 +2827,10 @@ msgstr "At least, min"
 msgid "At most {MAX_TEXT} characters."
 msgstr "At most {MAX_TEXT} characters."
 
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "At the printer"
+msgstr "At the printer"
+
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
@@ -2840,6 +2848,10 @@ msgstr "Automatic controlled measurement"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Avoid runouts this day"
 msgstr "Avoid runouts this day"
+
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "Back"
+msgstr "Back"
 
 #: src/features/farm/states.tsx
 msgid "Back after a lost connection"
@@ -3945,10 +3957,6 @@ msgstr "Connect a screen"
 msgid "Connect this screen"
 msgstr "Connect this screen"
 
-#: src/features/kiosk/KioskShell.tsx
-msgid "Connected as “{kiosk}” · {screen}"
-msgstr "Connected as “{kiosk}” · {screen}"
-
 #: src/features/kiosk/KiosksTab.tsx
 msgid "connected by {by}, {when}"
 msgstr "connected by {by}, {when}"
@@ -4199,6 +4207,7 @@ msgid "Could not load the Moonraker address. The name and tags can still change.
 msgstr "Could not load the Moonraker address. The name and tags can still change."
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Could not load the next visit."
 msgstr "Could not load the next visit."
 
@@ -4236,6 +4245,8 @@ msgid "Could not load the printer’s own settings."
 msgstr "Could not load the printer’s own settings."
 
 #: src/features/farm/FarmOverview.tsx
+#: src/features/kiosk/KioskOverview.tsx
+#: src/features/kiosk/KioskPrinters.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printing/PrinterChooser.tsx
@@ -6177,6 +6188,7 @@ msgid "Gives {gives} of what the batch lacks · {0}"
 msgstr "Gives {gives} of what the batch lacks · {0}"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Go now"
 msgstr "Go now"
 
@@ -6187,6 +6199,10 @@ msgstr "Go on to print"
 #: src/features/printing/PlatePicker.tsx
 msgid "Go to plates"
 msgstr "Go to plates"
+
+#: src/features/kiosk/NotOnThisScreen.tsx
+msgid "Go to the overview"
+msgstr "Go to the overview"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "goes next"
@@ -6285,6 +6301,7 @@ msgid "Heaters turned off by {subject}"
 msgstr "Heaters turned off by {subject}"
 
 #: src/features/farm/states.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Heating"
 msgstr "Heating"
 
@@ -6588,6 +6605,7 @@ msgid "idle"
 msgstr "idle"
 
 #: src/features/farm/states.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Idle"
 msgstr "Idle"
 
@@ -6867,6 +6885,7 @@ msgstr "Key"
 msgid "Kind"
 msgstr "Kind"
 
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/kiosk/PairView.tsx
 msgid "Kiosk"
 msgstr "Kiosk"
@@ -7429,6 +7448,7 @@ msgid "Loading the models of {vendor}…"
 msgstr "Loading the models of {vendor}…"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Loading the next visit…"
 msgstr "Loading the next visit…"
 
@@ -7482,6 +7502,7 @@ msgid "Loading the printer models…"
 msgstr "Loading the printer models…"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/kiosk/KioskPrinter.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Loading the printer…"
@@ -7492,6 +7513,8 @@ msgid "Loading the printer’s own settings…"
 msgstr "Loading the printer’s own settings…"
 
 #: src/features/farm/FarmOverview.tsx
+#: src/features/kiosk/KioskOverview.tsx
+#: src/features/kiosk/KioskPrinters.tsx
 #: src/features/printing/PrinterChooser.tsx
 #: src/features/walk/WalkScreen.tsx
 msgid "Loading the printers…"
@@ -8172,6 +8195,10 @@ msgstr "Narrow screens: phones."
 msgid "Nearly empty: have a new spool ready."
 msgstr "Nearly empty: have a new spool ready."
 
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Need you"
+msgstr "Need you"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "Needed now"
 msgstr "Needed now"
@@ -8403,8 +8430,14 @@ msgid "Next version of “{plateName}”."
 msgstr "Next version of “{plateName}”."
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Next visit"
 msgstr "Next visit"
+
+#. placeholder {0}: location.name
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Next visit · {0}"
+msgstr "Next visit · {0}"
 
 #: src/features/farm/NextVisit.tsx
 msgid "Next visit · {name}"
@@ -9074,6 +9107,10 @@ msgstr "Not live, may be out of date"
 msgid "Not on the chart"
 msgstr "Not on the chart"
 
+#: src/features/kiosk/NotOnThisScreen.tsx
+msgid "Not on this screen"
+msgstr "Not on this screen"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
 msgstr "Not set up"
@@ -9140,6 +9177,10 @@ msgstr "Nothing logged yet: no problems reported and no configuration changes."
 msgid "Nothing more is printed for it. Parts its open batches hold go back to free stock."
 msgstr "Nothing more is printed for it. Parts its open batches hold go back to free stock."
 
+#: src/features/kiosk/KioskOverview.tsx
+msgid "Nothing needs you"
+msgstr "Nothing needs you"
+
 #: src/features/printing/StartOverrides.tsx
 msgid "Nothing new starts there until then."
 msgstr "Nothing new starts there until then."
@@ -9161,6 +9202,7 @@ msgid "nothing started before the next clear"
 msgstr "nothing started before the next clear"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Nothing to collect"
 msgstr "Nothing to collect"
 
@@ -9199,6 +9241,7 @@ msgstr "Notification settings"
 #: src/app/navItems.tsx
 #: src/features/account/AccountView.tsx
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Notifications"
 msgstr "Notifications"
@@ -9395,6 +9438,7 @@ msgstr "offline"
 
 #: src/features/farm/states.tsx
 #: src/features/files/DistributeDialog.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Offline"
 msgstr "Offline"
 
@@ -9472,6 +9516,10 @@ msgstr "On shift: <0>{names}</0>"
 #: src/features/settings/texts.ts
 msgid "On the disk"
 msgstr "On the disk"
+
+#: src/features/kiosk/KioskOverview.tsx
+msgid "On the farm now"
+msgstr "On the farm now"
 
 #: src/features/printing/RunStatus.tsx
 msgid "on the printer"
@@ -9882,6 +9930,7 @@ msgstr "Other time…"
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
 #: src/features/files/DistributeDialog.tsx
+#: src/features/kiosk/KioskOverview.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Out of service"
 msgstr "Out of service"
@@ -9894,6 +9943,7 @@ msgstr "Over the limit"
 msgid "Override blocks and power at a start"
 msgstr "Override blocks and power at a start"
 
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/printer/PrinterDetail.tsx
 msgid "Overview"
 msgstr "Overview"
@@ -10741,6 +10791,7 @@ msgid "Printer’s value"
 msgstr "Printer’s value"
 
 #: src/features/farm/Places.tsx
+#: src/features/kiosk/KioskShell.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Printers"
@@ -10812,6 +10863,7 @@ msgid "Printers would stand outside the new size. Move them first."
 msgstr "Printers would stand outside the new size. Move them first."
 
 #: src/features/farm/states.tsx
+#: src/features/kiosk/KioskOverview.tsx
 #: src/features/printer/panels.tsx
 msgid "Printing"
 msgstr "Printing"
@@ -13584,10 +13636,6 @@ msgstr "The key is shown only now. If you lose it, replace it; the address stays
 msgid "The key was shown when the address was made. If no slicer has it any more, replace it."
 msgstr "The key was shown when the address was made. If no slicer has it any more, replace it."
 
-#: src/features/kiosk/KioskShell.tsx
-msgid "The kiosk screens are not built yet. This screen stays signed in meanwhile."
-msgstr "The kiosk screens are not built yet. This screen stays signed in meanwhile."
-
 #: src/features/kiosk/KioskDialog.tsx
 msgid "The kiosk was not deleted."
 msgstr "The kiosk was not deleted."
@@ -13761,6 +13809,10 @@ msgstr "The newest version has no file for printers."
 #: src/app/api.ts
 msgid "The newest version keeps its file."
 msgstr "The newest version keeps its file."
+
+#: src/features/kiosk/KioskOverview.tsx
+msgid "The next print ends at <0>{clock}</0>."
+msgstr "The next print ends at <0>{clock}</0>."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"
@@ -14831,6 +14883,10 @@ msgstr "The version yields no part."
 msgid "The visit after"
 msgstr "The visit after"
 
+#: src/features/kiosk/KioskOverview.tsx
+msgid "The visit after <0>{afterClock}</0>"
+msgstr "The visit after <0>{afterClock}</0>"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The wait for a swap is idle time like any other."
 msgstr "The wait for a swap is idle time like any other."
@@ -15127,6 +15183,10 @@ msgstr "This nozzle has its own bed size"
 msgid "this one would idle less by"
 msgstr "this one would idle less by"
 
+#: src/features/kiosk/NotOnThisScreen.tsx
+msgid "This page is for administrators. Open it on your own phone or computer."
+msgstr "This page is for administrators. Open it on your own phone or computer."
+
 #: src/features/access/RequireView.tsx
 msgid "This page needs the “{label}” permission."
 msgstr "This page needs the “{label}” permission."
@@ -15186,6 +15246,10 @@ msgstr "This printer has no probe, so its bed cannot be measured."
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "This printer is not in the archive."
 msgstr "This printer is not in the archive."
+
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "This printer is not on this screen."
+msgstr "This printer is not on this screen."
 
 #: src/app/api.ts
 msgid "This printer profile already has a filament profile with that name for another material."
@@ -15348,6 +15412,7 @@ msgid "Time to change a spool"
 msgstr "Time to change a spool"
 
 #: src/features/farm/NextVisit.tsx
+#: src/features/kiosk/KioskOverview.tsx
 msgid "Time to go"
 msgstr "Time to go"
 
@@ -15439,6 +15504,10 @@ msgstr "top-ranked"
 #: src/features/kiosk/texts.ts
 msgid "Touch screen"
 msgstr "Touch screen"
+
+#: src/features/kiosk/ScreenSaver.tsx
+msgid "Touch the screen to wake it"
+msgstr "Touch the screen to wake it"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Tracks"

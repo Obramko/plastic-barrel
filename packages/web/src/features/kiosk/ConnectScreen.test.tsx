@@ -110,9 +110,9 @@ describe('kiosk mode on the sign-in page', () => {
       path === '/api/auth/me' ? { status: 200, body: KIOSK_ME } : { status: 404 },
     );
     render(<App fetch={fetch} history={createMemoryHistory({ initialEntries: ['/'] })} />);
-    expect(await screen.findByText(/Connected as “Farm screen” · By the rack/)).toBeVisible();
+    expect(await screen.findByRole('navigation', { name: 'Kiosk' })).toBeVisible();
     expect(isKioskDevice()).toBe(true);
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main menu' })).toBeNull();
   });
 });
 

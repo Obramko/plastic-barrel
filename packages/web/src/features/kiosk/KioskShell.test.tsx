@@ -1,0 +1,153 @@
+import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App.tsx';
+import { fakeFetch, me, printer, TEST_NOW } from '../../test/fixtures.ts';
+
+const clock = new FakeClock(TEST_NOW);
+const KIOSK = '00000000-0000-4000-8000-0000000000b1';
+
+class SilentSocket {
+  onopen = null;
+  onmessage = null;
+  onclose = null;
+  close() {}
+}
+
+beforeEach(() => {
+  vi.stubGlobal('WebSocket', SilentSocket);
+  localStorage.clear();
+  document.documentElement.style.fontSize = '';
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+const OREO = printer({
+  id: '00000000-0000-4000-8000-000000000002',
+  name: 'Oreo',
+  state: 'awaiting_clear',
+  waitingSince: new Date(TEST_NOW.getTime() - 25 * 60_000).toISOString(),
+});
+
+function kioskMe(kind: 'touch' | 'board') {
+  return me({
+    id: KIOSK,
+    username: 'kiosk-0a1b2c3d',
+    roles: ['kiosk'],
+    permissions:
+      kind === 'board'
+        ? ['printers.view']
+        : ['notifications.view', 'printers.operate', 'printers.view'],
+    kiosk: { id: KIOSK, name: 'Farm screen', kind, screenName: 'By the rack' },
+  });
+}
+
+function serve(kind: 'touch' | 'board', own: object = {}) {
+  const settings = { ...DEFAULT_SETTINGS, ...own };
+  return fakeFetch((method, path) => {
+    if (path === '/api/auth/me') return { status: 200, body: kioskMe(kind) };
+    if (path === '/api/settings')
+      return { status: 200, body: { farm: DEFAULT_SETTINGS, mine: own, effective: settings } };
+    if (path === '/api/printers') return { status: 200, body: [OREO] };
+    if (path === '/api/places' || path === '/api/locations' || path === '/api/print-runs') {
+      return { status: 200, body: [] };
+    }
+    if (path === '/api/notifications/unread-count') return { status: 200, body: { count: 2 } };
+    if (path === '/api/visit') return { status: 200, body: { locations: [] } };
+    if (method === 'POST' && path === '/api/printers/plate-cleared')
+      return { status: 200, body: { printers: [] } };
+    return { status: 404 };
+  });
+}
+
+const open = (fetch: typeof globalThis.fetch, at = '/') =>
+  render(
+    <App fetch={fetch} clock={clock} history={createMemoryHistory({ initialEntries: [at] })} />,
+  );
+
+describe('the kiosk frame', () => {
+  it('has no sidebar, a bottom bar of three and the kiosk size', async () => {
+    open(serve('touch', { kioskSize: '150' }));
+    const bar = await screen.findByRole('navigation', { name: 'Kiosk' });
+    expect(bar).toHaveTextContent('Overview');
+    expect(bar).toHaveTextContent('Printers');
+    expect(bar).toHaveTextContent('Notifications');
+    expect(screen.queryByRole('navigation', { name: 'Main menu' })).toBeNull();
+    await waitFor(() => expect(document.documentElement.style.fontSize).toBe('150%'));
+    expect((await screen.findAllByText('Oreo')).length).toBeGreaterThan(0);
+  });
+
+  it('a printer has Back, the mode and the plate to clear, and no System tab', async () => {
+    open(serve('touch'), `/printers/${OREO.id}`);
+    expect(await screen.findByRole('heading', { name: 'Oreo' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeVisible();
+    expect(screen.getByRole('radiogroup', { name: /Mode/ })).toBeVisible();
+    expect(screen.queryByRole('tab', { name: 'System' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Printers/, current: 'page' })).toBeVisible();
+  });
+
+  it('an administrator page shows Not on this screen with a way back', async () => {
+    open(serve('touch'), '/settings');
+    expect(await screen.findByRole('heading', { name: 'Not on this screen' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to the overview' })).toHaveAttribute('href', '/');
+  });
+
+  it('goes back to the overview after the idle minutes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    open(serve('touch', { kioskBackToOverviewMin: 1, kioskScreenSaverMin: 0 }), '/notifications');
+    expect(
+      await screen.findByRole('link', { name: /Notifications/, current: 'page' }),
+    ).toBeVisible();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000);
+    });
+    expect(await screen.findByRole('link', { name: /Overview/, current: 'page' })).toBeVisible();
+  });
+
+  it('the screen saver comes after the idle minutes, and the first touch only wakes the screen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetch = serve('touch', { kioskBackToOverviewMin: 0, kioskScreenSaverMin: 1 });
+    open(fetch);
+    await screen.findAllByText('Oreo');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000);
+    });
+    const saver = await screen.findByTestId('screen-saver');
+    expect(saver).toHaveTextContent('1 printer needs you');
+    fireEvent.pointerDown(saver);
+    fireEvent.click(saver);
+    await waitFor(() => expect(screen.queryByTestId('screen-saver')).toBeNull());
+    expect(fetch.calls.some((call) => call.path === '/api/printers/plate-cleared')).toBe(false);
+  });
+
+  it('a display board shows no bar and no buttons to press', async () => {
+    open(serve('board'));
+    expect((await screen.findAllByText('Oreo')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('navigation', { name: 'Kiosk' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Cleared|Mark as cleared/ })).toBeNull();
+  });
+
+  it('keeps the screen on and asks again when the page is visible again', async () => {
+    const request = vi.fn(async () => ({ release: async () => {} }));
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+    open(serve('touch'));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    Reflect.deleteProperty(navigator, 'wakeLock');
+  });
+
+  it('/printers sends a person to the farm page', async () => {
+    const fetch = fakeFetch((_, path) =>
+      path === '/api/auth/me' ? { status: 200, body: me() } : { status: 404 },
+    );
+    const history = createMemoryHistory({ initialEntries: ['/printers'] });
+    render(<App fetch={fetch} clock={clock} history={history} />);
+    await waitFor(() => expect(history.location.pathname).toBe('/'));
+  });
+});

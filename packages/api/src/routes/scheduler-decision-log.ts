@@ -1,4 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FarmRuntime } from '@plastic-barrel/core';
 import { type ShadowStart, shadowComparison } from '@plastic-barrel/core';
 import type {
   PlateRepository,
@@ -9,6 +10,7 @@ import type {
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import { shownBy, showsPrinter } from '../kiosk-shows.ts';
 import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 
 const NullableDateTime = Type.Union([DateTime, Type.Null()]);
@@ -142,6 +144,8 @@ export interface SchedulerDecisionLogDeps {
   printers: Pick<PrinterRepository, 'status'>;
   runs: Pick<PrintRunRepository, 'list' | 'labelled'>;
   plates: Pick<PlateRepository, 'names'>;
+  /** Where printers stand, so a kiosk that shows part of the farm reads its own printers only. */
+  farm: Pick<FarmRuntime, 'view'>;
 }
 
 /** A print run as the shadow comparison pairs it. */
@@ -164,7 +168,7 @@ export function schedulerDecisionLogRoutes(
   api.get(
     '/api/scheduler/decision-log',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags: ['scheduler'],
         description:
@@ -202,7 +206,14 @@ export function schedulerDecisionLogRoutes(
         ...(from === undefined ? {} : { from: new Date(from) }),
         ...(to === undefined ? {} : { to: new Date(to) }),
       });
-      return { entries };
+      const shows = shownBy(request.principal);
+      if (shows === null) return { entries };
+      return {
+        entries: entries.filter((entry) => {
+          const view = deps.farm.view(entry.printerId);
+          return view !== null && showsPrinter(shows, view);
+        }),
+      };
     },
   );
 
