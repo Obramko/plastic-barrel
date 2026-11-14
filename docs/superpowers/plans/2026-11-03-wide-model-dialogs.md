@@ -307,3 +307,16 @@ The owner confirmed every **[default]** in this file on 2026-11-03.
 
 The pull request adds its own rulings here, each with a link to the owner's comment when it records a
 decision.
+
+Taken by the agent that built issue #99 on 2026-11-14 while the owner was away; they wait for the
+owner's review of the pull request:
+
+- **R3.** The "Service files" settings, added to both dialogs by #182 after this plan was written, get a
+  fourth tab of their own between "Maintenance" and "Lights": the order the printer settings page uses.
+  The tab shows them without their own heading (`withoutTitle`), as that page does. On the first tab
+  they would have more than doubled its length. **[default]**
+- **R4.** The add dialogs are narrow again (`max-w-[30rem]`). #182 had made both dialogs `wide` for
+  every case; "When the layout applies" keeps the add forms in the narrow dialog. **[default]**
+- **R5.** Thumbnail sizes that do not parse block the save without a browser `invalid` event, so the
+  form opens the "Service files" tab itself before it refuses, and the field's own error shows there.
+  **[default]**

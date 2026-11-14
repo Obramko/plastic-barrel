@@ -417,25 +417,30 @@ function CommandField({ shared }: { shared: Shared }) {
   // Below the farm an empty field follows the inherited command; on the farm there must be one.
   const problem = text.trim() === '' && inherited !== null ? null : problemOf(text);
   const source = inherited?.bedCommand.from;
+  // Full width where a dialog lays the group out in two columns; nothing changes in one column.
   return (
-    <TextAreaField
-      label={t`Measurement command`}
-      value={text}
-      onChange={(next) => set('bedCommand', next.trim() === '' && inherited !== null ? null : next)}
-      rows={3}
-      problem={problem}
-      {...(inherited === null ? {} : { placeholder: inherited.bedCommand.value })}
-      labelAside={<SettingLevels setting="bedCommand" editing={level} />}
-      description={
-        inherited === null
-          ? t`One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE=${BED_PROFILE}. Only named commands with parameters, no raw G-code.`
-          : source === 'profile'
-            ? t`Empty uses the profile’s command.`
-            : source === 'model'
-              ? t`Empty uses the model’s command.`
-              : t`Empty uses the farm command.`
-      }
-    />
+    <div className="desk:col-span-2">
+      <TextAreaField
+        label={t`Measurement command`}
+        value={text}
+        onChange={(next) =>
+          set('bedCommand', next.trim() === '' && inherited !== null ? null : next)
+        }
+        rows={3}
+        problem={problem}
+        {...(inherited === null ? {} : { placeholder: inherited.bedCommand.value })}
+        labelAside={<SettingLevels setting="bedCommand" editing={level} />}
+        description={
+          inherited === null
+            ? t`One command per line, at most 5, such as BED_MESH_CALIBRATE PROFILE=${BED_PROFILE}. Only named commands with parameters, no raw G-code.`
+            : source === 'profile'
+              ? t`Empty uses the profile’s command.`
+              : source === 'model'
+                ? t`Empty uses the model’s command.`
+                : t`Empty uses the farm command.`
+        }
+      />
+    </div>
   );
 }
 
@@ -474,7 +479,7 @@ export function BedLevelSettings({
       description={t`Reads how flat each bed is, keeps the history and warns when a bed drifts out of level.`}
     >
       {unavailable !== null && (
-        <div role="status">
+        <div role="status" className="desk:col-span-2">
           <StatusMark icon={CloseFilled} label={unavailable} tone="text-err" truncate={false} />
         </div>
       )}

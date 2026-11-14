@@ -24,7 +24,6 @@ import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
 import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
-import { MaintenanceGroup } from '../settings/MaintenanceGroup.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import {
   ServiceFilesSettings,
@@ -32,6 +31,7 @@ import {
   useFarmLanguage,
 } from '../settings/ServiceFilesSettings.tsx';
 import { type BedDraft, bedOf, draftOf } from './bedDraft.ts';
+import { EditTabs, type EditTabsHandle } from './EditTabs.tsx';
 import { LightsBlock } from './LightsBlock.tsx';
 import { BedFields } from './ModelDialog.tsx';
 
@@ -72,12 +72,15 @@ function ProfileForm({
   model,
   profile,
   levels,
+  title,
   onDone,
 }: {
   model: PrinterModel;
   profile: PrinterProfile | null;
   /** The profile's settings at each level; null for a new profile, which has no printers yet. */
   levels: ProfileSettingLevels | null;
+  /** The dialog's title, which names the tabs of an existing profile. */
+  title: string;
   onDone: () => void;
 }) {
   const { t } = useLingui();
@@ -113,12 +116,16 @@ function ProfileForm({
   const values = { variant, nozzles, name, nozzleType, flavor, ownBed, bed, own };
   const [loaded] = useState(() => values);
   const formRef = useRef<HTMLFormElement>(null);
+  const tabs = useRef<EditTabsHandle>(null);
   const unsaved = useUnsavedChanges({ isDirty: differs(values, loaded), onSave: save, formRef });
 
   /** Adds or changes the profile; resolves to whether the server took it. */
   async function save(): Promise<boolean> {
     // The sizes field says what is wrong with its value; nothing goes to the server until it is fixed.
-    if (own !== null && serviceSizesRefused(own)) return false;
+    if (own !== null && serviceSizesRefused(own)) {
+      tabs.current?.show('service');
+      return false;
+    }
     const sizes = diameters(nozzles);
     if (sizes === null) {
       setError(t`Write each nozzle diameter in millimetres, such as 0.4.`);
@@ -182,6 +189,92 @@ function ProfileForm({
     }
   }
 
+  const identity = (
+    <>
+      <TextField
+        label={t`Name`}
+        isRequired
+        maxLength={100}
+        value={name}
+        onChange={(next) => {
+          setName(next);
+          setNameFollows(false);
+        }}
+        validate={(value) => (value.trim() === '' ? t`Give the profile a name.` : null)}
+      />
+      <PresetField
+        label={t`Nozzle variant`}
+        customLabel={t`Custom nozzle variant`}
+        isOptional
+        presets={[...new Set(model.variants)].map((value) => ({ value, label: value }))}
+        description={t`As the slicer names it, such as 0.4 or 0.8HF.`}
+        maxLength={20}
+        value={variant}
+        onChange={(next) => changeNozzle(next, nozzles)}
+      />
+      <PresetField
+        label={t`Nozzle diameter, mm`}
+        customLabel={t`Custom nozzle diameter, mm`}
+        isOptional
+        presets={DIAMETERS}
+        description={t`One per extruder, separated with commas.`}
+        value={nozzles}
+        onChange={(next) => changeNozzle(variant, next)}
+      />
+      <PresetField
+        label={t`Nozzle type`}
+        customLabel={t`Custom nozzle type`}
+        isOptional
+        presets={[
+          { value: 'brass', label: t`Brass` },
+          { value: 'hardened_steel', label: t`Hardened steel` },
+          { value: 'stainless_steel', label: t`Stainless steel` },
+        ]}
+        description={t`As the slicer names it. Choose None when it does not matter.`}
+        maxLength={64}
+        value={nozzleType}
+        onChange={setNozzleType}
+      />
+      <PresetField
+        label={t`G-code flavour`}
+        customLabel={t`Custom G-code flavour`}
+        isOptional
+        presets={FLAVOURS}
+        description={t`As the slicer names it, such as reprapfirmware.`}
+        maxLength={64}
+        value={flavor}
+        onChange={setFlavor}
+      />
+    </>
+  );
+  const bedFields = (
+    <>
+      <Checkbox isSelected={ownBed} onChange={setOwnBed}>
+        <Trans>This nozzle has its own bed size</Trans>
+      </Checkbox>
+      {ownBed && (
+        <BedFields
+          draft={bed}
+          onChange={(next) => {
+            setBed(next);
+            setBedTouched(true);
+          }}
+        />
+      )}
+    </>
+  );
+  const buttons = (
+    <div data-wide className="flex flex-wrap justify-end gap-2">
+      <Button onPress={() => unsaved.confirmLeave(onDone)}>
+        <Trans>Cancel</Trans>
+      </Button>
+      <Button type="submit" variant="brass" isPending={pending}>
+        {profile === null ? <Trans>Add profile</Trans> : <Trans>Save</Trans>}
+      </Button>
+    </div>
+  );
+  const alert = error !== null && <Alert tone="error">{error}</Alert>;
+
   return (
     <>
       <Form
@@ -192,131 +285,87 @@ function ProfileForm({
           void save().then((saved) => saved && onDone());
         }}
       >
-        <TextField
-          label={t`Name`}
-          isRequired
-          maxLength={100}
-          value={name}
-          onChange={(next) => {
-            setName(next);
-            setNameFollows(false);
-          }}
-          validate={(value) => (value.trim() === '' ? t`Give the profile a name.` : null)}
-        />
-        <PresetField
-          label={t`Nozzle variant`}
-          customLabel={t`Custom nozzle variant`}
-          isOptional
-          presets={[...new Set(model.variants)].map((value) => ({ value, label: value }))}
-          description={t`As the slicer names it, such as 0.4 or 0.8HF.`}
-          maxLength={20}
-          value={variant}
-          onChange={(next) => changeNozzle(next, nozzles)}
-        />
-        <PresetField
-          label={t`Nozzle diameter, mm`}
-          customLabel={t`Custom nozzle diameter, mm`}
-          isOptional
-          presets={DIAMETERS}
-          description={t`One per extruder, separated with commas.`}
-          value={nozzles}
-          onChange={(next) => changeNozzle(variant, next)}
-        />
-        <PresetField
-          label={t`Nozzle type`}
-          customLabel={t`Custom nozzle type`}
-          isOptional
-          presets={[
-            { value: 'brass', label: t`Brass` },
-            { value: 'hardened_steel', label: t`Hardened steel` },
-            { value: 'stainless_steel', label: t`Stainless steel` },
-          ]}
-          description={t`As the slicer names it. Choose None when it does not matter.`}
-          maxLength={64}
-          value={nozzleType}
-          onChange={setNozzleType}
-        />
-        <PresetField
-          label={t`G-code flavour`}
-          customLabel={t`Custom G-code flavour`}
-          isOptional
-          presets={FLAVOURS}
-          description={t`As the slicer names it, such as reprapfirmware.`}
-          maxLength={64}
-          value={flavor}
-          onChange={setFlavor}
-        />
-        <Checkbox isSelected={ownBed} onChange={setOwnBed}>
-          <Trans>This nozzle has its own bed size</Trans>
-        </Checkbox>
-        {ownBed && (
-          <BedFields
-            draft={bed}
-            onChange={(next) => {
-              setBed(next);
-              setBedTouched(true);
-            }}
-          />
-        )}
-        {own !== null && levels !== null && (
+        {profile === null || own === null || levels === null ? (
           <>
-            <FieldGroup
-              legend={t`Own settings`}
-              description={t`For every printer with this profile; a printer can still set its own.`}
-            >
-              <OwnSettingsFields
-                level="profile"
-                values={own}
-                inherited={inheritedValues(levels, 'profile')}
-                onChange={setOwn}
-              />
-            </FieldGroup>
-            <ServiceFilesSettings
-              level="profile"
-              values={own}
-              inherited={inheritedValues(levels, 'profile')}
-              language={language}
-              utf8={takesUtf8(own, inheritedValues(levels, 'profile'))}
-              onChange={(changes) => setOwn({ ...own, ...changes })}
-            />
-            <MaintenanceGroup>
-              <BedLevelSettings
-                level="profile"
-                values={own}
-                inherited={inheritedValues(levels, 'profile')}
-                onChange={(key, value) => setOwn({ ...own, [key]: value })}
-              />
-            </MaintenanceGroup>
-            <FieldGroup
-              legend={t`Light settings`}
-              description={t`For the lights of every printer with this profile; a printer can still set its own.`}
-            >
-              <LightSettingsFields
-                level="profile"
-                values={own}
-                inherited={inheritedValues(levels, 'profile')}
-                onChange={(key, value) => setOwn({ ...own, [key]: value })}
-              />
-            </FieldGroup>
+            {identity}
+            {bedFields}
+            {alert}
+            {buttons}
           </>
+        ) : (
+          <div data-wide>
+            <EditTabs
+              ref={tabs}
+              label={title}
+              mainLabel={t`Profile`}
+              main={
+                <div className="grid items-start gap-x-8 gap-y-4 desk:grid-cols-2">
+                  {identity}
+                  <div className="flex flex-col gap-4 desk:col-span-2">{bedFields}</div>
+                  <div className="desk:col-span-2">
+                    <FieldGroup
+                      legend={t`Own settings`}
+                      description={t`For every printer with this profile; a printer can still set its own.`}
+                    >
+                      <OwnSettingsFields
+                        level="profile"
+                        values={own}
+                        inherited={inheritedValues(levels, 'profile')}
+                        onChange={setOwn}
+                      />
+                    </FieldGroup>
+                  </div>
+                </div>
+              }
+              maintenance={
+                <BedLevelSettings
+                  level="profile"
+                  values={own}
+                  inherited={inheritedValues(levels, 'profile')}
+                  onChange={(key, value) => setOwn({ ...own, [key]: value })}
+                />
+              }
+              service={
+                <ServiceFilesSettings
+                  level="profile"
+                  values={own}
+                  inherited={inheritedValues(levels, 'profile')}
+                  language={language}
+                  utf8={takesUtf8(own, inheritedValues(levels, 'profile'))}
+                  withoutTitle
+                  onChange={(changes) => setOwn({ ...own, ...changes })}
+                />
+              }
+              lights={
+                <>
+                  <FieldGroup
+                    legend={t`Light settings`}
+                    description={t`For the lights of every printer with this profile; a printer can still set its own.`}
+                  >
+                    <LightSettingsFields
+                      level="profile"
+                      values={own}
+                      inherited={inheritedValues(levels, 'profile')}
+                      onChange={(key, value) => setOwn({ ...own, [key]: value })}
+                    />
+                  </FieldGroup>
+                  <LightsBlock
+                    owner={{ kind: 'profile', id: profile.id }}
+                    candidates={{ kind: 'model', id: model.id }}
+                    above={[{ kind: 'model', id: model.id }]}
+                    follows={followsOf(levels)}
+                  />
+                </>
+              }
+              footer={
+                <>
+                  {alert}
+                  {buttons}
+                </>
+              }
+            />
+          </div>
         )}
-        {profile !== null && levels !== null && (
-          <LightsBlock
-            owner={{ kind: 'profile', id: profile.id }}
-            candidates={{ kind: 'model', id: model.id }}
-            above={[{ kind: 'model', id: model.id }]}
-            follows={followsOf(levels)}
-          />
-        )}
-        {error !== null && <Alert tone="error">{error}</Alert>}
-        <div data-wide className="flex flex-wrap justify-end gap-2">
-          <Button onPress={() => unsaved.confirmLeave(onDone)}>
-            <Trans>Cancel</Trans>
-          </Button>
-          <Button type="submit" variant="brass" isPending={pending}>
-            {profile === null ? <Trans>Add profile</Trans> : <Trans>Save</Trans>}
-          </Button>
-        </div>
       </Form>
       {unsaved.dialog}
     </>
@@ -327,10 +376,12 @@ function ProfileForm({
 function ExistingProfileForm({
   model,
   profile,
+  title,
   onDone,
 }: {
   model: PrinterModel;
   profile: PrinterProfile;
+  title: string;
   onDone: () => void;
 }) {
   const api = useApi();
@@ -346,7 +397,15 @@ function ExistingProfileForm({
       </p>
     );
   }
-  return <ProfileForm model={model} profile={profile} levels={levels.data} onDone={onDone} />;
+  return (
+    <ProfileForm
+      model={model}
+      profile={profile}
+      levels={levels.data}
+      title={title}
+      onDone={onDone}
+    />
+  );
 }
 
 /** Adds a profile to a model, or changes one with its own settings. */
@@ -364,19 +423,20 @@ export function ProfileDialog({
   const { t } = useLingui();
   const name = profile?.name ?? '';
   const modelName = model.name;
+  const title = profile === null ? t`Add a profile to ${modelName}` : t`Change ${name}`;
   return (
     <Modal
-      title={profile === null ? t`Add a profile to ${modelName}` : t`Change ${name}`}
-      wide
+      title={title}
+      wide={profile !== null}
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
       {profile === null ? (
-        <ProfileForm model={model} profile={null} levels={null} onDone={onClose} />
+        <ProfileForm model={model} profile={null} levels={null} title={title} onDone={onClose} />
       ) : (
-        <ExistingProfileForm model={model} profile={profile} onDone={onClose} />
+        <ExistingProfileForm model={model} profile={profile} title={title} onDone={onClose} />
       )}
     </Modal>
   );

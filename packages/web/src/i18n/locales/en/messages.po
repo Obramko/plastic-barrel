@@ -6447,6 +6447,7 @@ msgid "Light: {subject}"
 msgstr "Light: {subject}"
 
 #: src/features/account/AccountView.tsx
+#: src/features/models/EditTabs.tsx
 #: src/features/models/LightsBlock.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -6967,6 +6968,7 @@ msgstr "Made when you link the file."
 msgid "Main menu"
 msgstr "Main menu"
 
+#: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -9993,6 +9995,7 @@ msgstr "Products"
 msgid "Products or orders still name this customer. Archive it instead."
 msgstr "Products or orders still name this customer. Archive it instead."
 
+#: src/features/models/ProfileDialog.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Profile"
 msgstr "Profile"
@@ -10911,6 +10914,7 @@ msgstr "Separate them with commas, such as 0.4, 0.6."
 msgid "Serves"
 msgstr "Serves"
 
+#: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FilesSettings.tsx

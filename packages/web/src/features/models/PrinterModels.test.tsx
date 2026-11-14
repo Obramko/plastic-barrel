@@ -183,6 +183,24 @@ function renderAt(fetch: typeof globalThis.fetch, path = '/printer-models') {
   return history;
 }
 
+/** Opens a tab of a dialog and returns its panel, the only one shown. */
+async function openTab(
+  user: ReturnType<typeof userEvent.setup>,
+  dialog: HTMLElement,
+  name: string,
+) {
+  await user.click(within(dialog).getByRole('tab', { name }));
+  return within(dialog).getByRole('tabpanel', { name });
+}
+
+/** Which tab panels the form holds, by tab, and whether each is inert. */
+function panels(dialog: HTMLElement) {
+  return [...dialog.querySelectorAll('[data-edit-tab]')].map((panel) => [
+    panel.getAttribute('data-edit-tab'),
+    panel.hasAttribute('data-inert'),
+  ]);
+}
+
 describe('the printer models page', () => {
   beforeEach(() => {
     vi.stubGlobal('WebSocket', SilentSocket);
@@ -301,7 +319,9 @@ describe('the printer models page', () => {
       })[0] as HTMLElement,
     );
     const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
-    const own = within(dialog).getByRole('group', { name: 'Own settings' });
+    const own = within(within(dialog).getByRole('tabpanel', { name: 'Model' })).getByRole('group', {
+      name: 'Own settings',
+    });
     const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
     expect(cooling).toHaveValue('20');
     const offline = within(own).getByLabelText('Report a lost connection after (minutes)');
@@ -343,8 +363,9 @@ describe('the printer models page', () => {
   }
 
   it('shows the light settings of a model, but its lights only with lights.manage', async () => {
-    const { dialog } = await openModelDialog(serve());
-    const settings = within(dialog).getByRole('group', { name: 'Light settings' });
+    const { user, dialog } = await openModelDialog(serve());
+    const lights = await openTab(user, dialog, 'Lights');
+    const settings = within(lights).getByRole('group', { name: 'Light settings' });
     expect(
       within(settings).getByRole('radiogroup', { name: 'Auto light' }),
     ).toHaveAccessibleDescription('Follows the farm: off');
@@ -354,9 +375,10 @@ describe('the printer models page', () => {
   it('sets the light settings of a model and describes its lights', async () => {
     const fetch = serve({ permissions: [...manager.permissions, 'lights.manage'] });
     const { user, dialog } = await openModelDialog(fetch);
-    expect(await within(dialog).findByRole('heading', { name: 'Lights' })).toBeInTheDocument();
-    expect(await within(dialog).findByRole('button', { name: 'Add a light' })).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('radio', { name: /Enforced by the manager/ }));
+    const lights = await openTab(user, dialog, 'Lights');
+    expect(await within(lights).findByRole('heading', { name: 'Lights' })).toBeInTheDocument();
+    expect(await within(lights).findByRole('button', { name: 'Add a light' })).toBeInTheDocument();
+    await user.click(within(lights).getByRole('radio', { name: /Enforced by the manager/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(fetch.calls).toContainEqual({
@@ -380,7 +402,7 @@ describe('the printer models page', () => {
       })[0] as HTMLElement,
     );
     const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
-    const maintenance = within(dialog).getByRole('group', { name: 'Maintenance' });
+    const maintenance = await openTab(user, dialog, 'Maintenance');
     const bed = within(maintenance).getByRole('group', { name: 'Bed level' });
     const check = within(bed).getByRole('radiogroup', { name: 'Bed level check' });
     expect(within(check).getByRole('radio', { name: 'Inherit' })).toBeChecked();
@@ -418,7 +440,8 @@ describe('the printer models page', () => {
       })[0] as HTMLElement,
     );
     const dialog = await screen.findByRole('dialog', { name: 'Change Whiskers Works Mittens 220' });
-    const command = within(dialog).getByLabelText('Measurement command');
+    const maintenance = await openTab(user, dialog, 'Maintenance');
+    const command = within(maintenance).getByLabelText('Measurement command');
     await user.click(command);
     await user.paste('SAVE_CONFIG');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -446,6 +469,119 @@ describe('the printer models page', () => {
     ).toBeInTheDocument();
   });
 
+  it('splits an existing model over four tabs and opens on the first', async () => {
+    const { dialog } = await openModelDialog(serve());
+    expect(dialog.parentElement).toHaveClass('max-w-[60rem]');
+    const tabs = within(
+      within(dialog).getByRole('tablist', { name: 'Change Whiskers Works Mittens 220' }),
+    ).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Model',
+      'Maintenance',
+      'Service files',
+      'Lights',
+    ]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    const main = within(dialog).getByRole('tabpanel', { name: 'Model' });
+    expect(within(main).getByLabelText('Vendor')).toHaveValue('Whiskers Works');
+    expect(within(main).getByRole('group', { name: 'Own settings' })).toBeInTheDocument();
+    expect(within(main).queryByRole('group', { name: 'Bed level' })).toBeNull();
+  });
+
+  it('shows the bed level check, the service files and the light settings on their own tabs', async () => {
+    const { user, dialog } = await openModelDialog(
+      serve({ permissions: [...manager.permissions, 'lights.manage'] }),
+    );
+    const maintenance = await openTab(user, dialog, 'Maintenance');
+    expect(within(maintenance).getByRole('group', { name: 'Bed level' })).toBeInTheDocument();
+    expect(within(maintenance).queryByLabelText('Vendor')).toBeNull();
+    const service = await openTab(user, dialog, 'Service files');
+    expect(within(service).getByLabelText('Thumbnail sizes and formats')).toBeInTheDocument();
+    expect(
+      within(service).getByRole('button', { name: /Stop a repeat when the spool may run short$/ }),
+    ).toBeInTheDocument();
+    const lights = await openTab(user, dialog, 'Lights');
+    expect(within(lights).getByRole('group', { name: 'Light settings' })).toBeInTheDocument();
+    expect(await within(lights).findByRole('heading', { name: 'Lights' })).toBeInTheDocument();
+    // Every panel stays in the form, so one Save sends them all; the ones not shown are inert.
+    expect(panels(dialog)).toEqual([
+      ['main', true],
+      ['maintenance', true],
+      ['service', true],
+      ['lights', false],
+    ]);
+  });
+
+  it('saves the fields of every tab with one Save', async () => {
+    const fetch = serve();
+    const { user, dialog } = await openModelDialog(fetch);
+    await user.clear(within(dialog).getByLabelText('Cooling before clearing (minutes)'));
+    const maintenance = await openTab(user, dialog, 'Maintenance');
+    const check = within(maintenance).getByRole('radiogroup', { name: 'Bed level check' });
+    await user.click(within(check).getByRole('radio', { name: 'On' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fetch.calls.filter((call) => call.method === 'PATCH')).toHaveLength(1);
+    expect(fetch.calls.filter((call) => call.method === 'PUT')).toEqual([
+      {
+        method: 'PUT',
+        path: '/api/printer-models/00000000-0000-4000-8000-0000000000d1/settings',
+        body: { coolingMin: null, bedCheck: 'on' },
+      },
+    ]);
+  });
+
+  it('opens the tab of an invalid field when Save is pressed elsewhere', async () => {
+    const fetch = serve({ farm: { bedCheck: 'on' } });
+    const { user, dialog } = await openModelDialog(fetch);
+    const maintenance = await openTab(user, dialog, 'Maintenance');
+    const command = within(maintenance).getByLabelText('Measurement command');
+    await user.click(command);
+    await user.paste('SAVE_CONFIG');
+    await openTab(user, dialog, 'Model');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(command).toHaveFocus());
+    expect(within(dialog).getByRole('tab', { name: 'Maintenance' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(command).toHaveAccessibleDescription(
+      /Line 1: the farm never sends this command during a measurement\./,
+    );
+    expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+    expect(screen.getByRole('dialog', { name: 'Change Whiskers Works Mittens 220' })).toBeVisible();
+  });
+
+  it('opens the service files tab when its sizes are refused on another tab', async () => {
+    const fetch = serve();
+    const { user, dialog } = await openModelDialog(fetch);
+    const service = await openTab(user, dialog, 'Service files');
+    await user.type(within(service).getByLabelText('Thumbnail sizes and formats'), 'mouse');
+    await openTab(user, dialog, 'Lights');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('tab', { name: 'Service files' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
+    );
+    expect(
+      within(within(dialog).getByRole('tabpanel', { name: 'Service files' })).getByText(
+        /Write sizes as 32x32\/PNG/,
+      ),
+    ).toBeInTheDocument();
+    expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+
+  it('keeps the add dialog narrow and without tabs', async () => {
+    renderAt(serve({ models: [], profiles: [] }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add model' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a printer model' });
+    expect(dialog.parentElement).toHaveClass('max-w-[30rem]');
+    expect(within(dialog).queryByRole('tablist')).toBeNull();
+  });
+
   describe('a profile’s own settings', () => {
     const PROFILE_ID = '00000000-0000-4000-8000-0000000000e1';
     const PROFILE = 'Whiskers Works Mittens 220 0.4 nozzle';
@@ -461,7 +597,11 @@ describe('the printer models page', () => {
     it('changes them, with the model’s value as what an empty field uses', async () => {
       const fetch = serve();
       const { user, dialog } = await openProfile(fetch);
-      const own = await within(dialog).findByRole('group', { name: 'Own settings' });
+      await within(dialog).findByRole('tablist');
+      const own = within(within(dialog).getByRole('tabpanel', { name: 'Profile' })).getByRole(
+        'group',
+        { name: 'Own settings' },
+      );
       const cooling = within(own).getByLabelText('Cooling before clearing (minutes)');
       expect(cooling).toHaveValue('');
       expect(cooling).toHaveAttribute('placeholder', '20');
@@ -488,7 +628,8 @@ describe('the printer models page', () => {
         modelBed: { bedLimitMm: 0.3 },
       });
       const { user, dialog } = await openProfile(fetch);
-      const maintenance = await within(dialog).findByRole('group', { name: 'Maintenance' });
+      await within(dialog).findByRole('tablist');
+      const maintenance = await openTab(user, dialog, 'Maintenance');
       const bed = within(maintenance).getByRole('group', { name: 'Bed level' });
       const check = within(bed).getByRole('radiogroup', { name: 'Bed level check' });
       expect(check).toHaveAccessibleDescription('Follows the farm: on');
@@ -561,6 +702,97 @@ describe('the printer models page', () => {
       const dialog = await screen.findByRole('dialog');
       expect(within(dialog).queryByRole('group', { name: 'Own settings' })).toBeNull();
       expect(within(dialog).queryByRole('group', { name: 'Bed level' })).toBeNull();
+      expect(within(dialog).queryByRole('tablist')).toBeNull();
+      expect(dialog.parentElement).toHaveClass('max-w-[30rem]');
+    });
+
+    it('splits an existing profile over four tabs and opens on the first', async () => {
+      const { dialog } = await openProfile(serve());
+      await within(dialog).findByRole('tablist');
+      expect(dialog.parentElement).toHaveClass('max-w-[60rem]');
+      const tabs = within(
+        within(dialog).getByRole('tablist', { name: `Change ${PROFILE}` }),
+      ).getAllByRole('tab');
+      expect(tabs.map((tab) => tab.textContent)).toEqual([
+        'Profile',
+        'Maintenance',
+        'Service files',
+        'Lights',
+      ]);
+      expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+      const main = within(dialog).getByRole('tabpanel', { name: 'Profile' });
+      expect(within(main).getByLabelText('Name')).toHaveValue(PROFILE);
+      expect(within(main).getByRole('group', { name: 'Own settings' })).toBeInTheDocument();
+      expect(within(main).queryByRole('group', { name: 'Bed level' })).toBeNull();
+    });
+
+    it('shows the bed level check, the service files and the light settings on their own tabs', async () => {
+      const { user, dialog } = await openProfile(
+        serve({ permissions: [...manager.permissions, 'lights.manage'] }),
+      );
+      await within(dialog).findByRole('tablist');
+      const maintenance = await openTab(user, dialog, 'Maintenance');
+      expect(within(maintenance).getByRole('group', { name: 'Bed level' })).toBeInTheDocument();
+      const service = await openTab(user, dialog, 'Service files');
+      expect(within(service).getByLabelText('Thumbnail sizes and formats')).toBeInTheDocument();
+      expect(
+        within(service).getByRole('button', {
+          name: /Stop a repeat when the spool may run short$/,
+        }),
+      ).toBeInTheDocument();
+      const lights = await openTab(user, dialog, 'Lights');
+      expect(within(lights).getByRole('group', { name: 'Light settings' })).toBeInTheDocument();
+      expect(await within(lights).findByRole('heading', { name: 'Lights' })).toBeInTheDocument();
+      expect(panels(dialog)).toEqual([
+        ['main', true],
+        ['maintenance', true],
+        ['service', true],
+        ['lights', false],
+      ]);
+    });
+
+    it('saves the fields of every tab with one Save', async () => {
+      const fetch = serve();
+      const { user, dialog } = await openProfile(fetch);
+      await user.type(
+        await within(dialog).findByLabelText('Cooling before clearing (minutes)'),
+        '45',
+      );
+      const maintenance = await openTab(user, dialog, 'Maintenance');
+      const check = within(maintenance).getByRole('radiogroup', { name: 'Bed level check' });
+      await user.click(within(check).getByRole('radio', { name: 'On' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(fetch.calls.filter((call) => call.method === 'PATCH')).toHaveLength(1);
+      expect(fetch.calls.filter((call) => call.method === 'PUT')).toEqual([
+        {
+          method: 'PUT',
+          path: `/api/printer-profiles/${PROFILE_ID}/settings`,
+          body: { coolingMin: 45, bedCheck: 'on' },
+        },
+      ]);
+    });
+
+    it('opens the tab of an invalid field when Save is pressed elsewhere', async () => {
+      const fetch = serve({ farm: { bedCheck: 'on' } });
+      const { user, dialog } = await openProfile(fetch);
+      await within(dialog).findByRole('tablist');
+      const maintenance = await openTab(user, dialog, 'Maintenance');
+      const command = within(maintenance).getByLabelText('Measurement command');
+      await user.click(command);
+      await user.paste('SAVE_CONFIG');
+      await openTab(user, dialog, 'Lights');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(command).toHaveFocus());
+      expect(within(dialog).getByRole('tab', { name: 'Maintenance' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(command).toHaveAccessibleDescription(
+        /Line 1: the farm never sends this command during a measurement\./,
+      );
+      expect(fetch.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+      expect(screen.getByRole('dialog', { name: `Change ${PROFILE}` })).toBeVisible();
     });
   });
 

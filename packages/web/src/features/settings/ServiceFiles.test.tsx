@@ -81,6 +81,12 @@ async function openServiceFiles(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Service files' }));
 }
 
+/** Opens the "Service files" tab of a model or profile dialog and returns its panel. */
+async function openServiceTab(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('tab', { name: 'Service files' }));
+  return screen.getByRole('tabpanel', { name: 'Service files' });
+}
+
 /** A profile with its own sizes; the model may carry values too. */
 function openProfile(
   levels: Parameters<typeof serviceLevels>[0] = {},
@@ -368,8 +374,9 @@ describe('the service files settings', () => {
   });
 
   it('on a profile the examples use its sizes', async () => {
+    const user = userEvent.setup();
     openProfile({ profile: { serviceThumbnails: '220x124/PNG,16x16/PNG' } });
-    await screen.findByRole('group', { name: 'Service files' });
+    await openServiceTab(user);
     for (const action of SERVICE_ACTIONS) {
       const wide = pictures(action).find((image) => image.src.includes('width=220'));
       expect(wide?.src).toContain('height=124');
@@ -384,18 +391,20 @@ describe('the service files settings', () => {
   });
 
   it('says a format it cannot draw becomes PNG of the same size', async () => {
+    const user = userEvent.setup();
     openProfile({ profile: { serviceThumbnails: '220x124/COLPIC,16x16/COLPIC' } });
-    const sizes = await screen.findByRole('textbox', { name: SIZES_LABEL });
+    const sizes = within(await openServiceTab(user)).getByRole('textbox', { name: SIZES_LABEL });
     expect(sizes).toHaveAccessibleDescription(/cannot draw COLPIC.*PNG of the same size/);
     expect(pictures('cleared')).toHaveLength(2);
   });
 
   it('an inherited value says where it comes from', async () => {
+    const user = userEvent.setup();
     openProfile({
       farm: { serviceFileCleared: 'on', serviceFileAllRejected: 'on', serviceFileRepeat: 'off' },
       model: { serviceFileAllRejected: 'off', serviceThumbnailStyle: 'dark' },
     });
-    const group = await screen.findByRole('group', { name: 'Service files' });
+    const group = await openServiceTab(user);
     const button = (title: string) =>
       within(group).getByRole('button', { name: new RegExp(`${title}$`) });
     expect(button('Cleared')).toHaveTextContent('Inherited: on, from the farm');
@@ -415,7 +424,7 @@ describe('the service files settings', () => {
   it('a profile sets a file on or off for itself', async () => {
     const user = userEvent.setup();
     openProfile({ farm: { serviceFileCleared: 'on' } });
-    const group = await screen.findByRole('group', { name: 'Service files' });
+    const group = await openServiceTab(user);
     await user.click(within(group).getByRole('button', { name: /Cleared, repeat$/ }));
     await user.click(await screen.findByRole('option', { name: 'On' }));
     expect(within(group).getByRole('button', { name: /Cleared, repeat$/ })).toHaveTextContent('On');
@@ -486,7 +495,7 @@ describe('the service files settings', () => {
   it('a profile refuses a sizes list that is not WxH/FORMAT', async () => {
     const user = userEvent.setup();
     const { fetch } = openProfile();
-    const sizes = await screen.findByRole('textbox', { name: SIZES_LABEL });
+    const sizes = within(await openServiceTab(user)).getByRole('textbox', { name: SIZES_LABEL });
     await user.type(sizes, 'big');
     expect(sizes).toBeInvalid();
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -498,7 +507,7 @@ describe('the service files settings', () => {
   it('a model refuses a sizes list that is not WxH/FORMAT', async () => {
     const user = userEvent.setup();
     const { fetch } = openModel();
-    const sizes = await screen.findByRole('textbox', { name: SIZES_LABEL });
+    const sizes = within(await openServiceTab(user)).getByRole('textbox', { name: SIZES_LABEL });
     await user.type(sizes, 'big');
     expect(sizes).toBeInvalid();
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -510,7 +519,7 @@ describe('the service files settings', () => {
   it('the examples follow the sizes after a pause and keep the last good ones on a bad value', async () => {
     const user = userEvent.setup();
     openProfile({ profile: { serviceThumbnails: '220x124/PNG' } });
-    const sizes = await screen.findByRole('textbox', { name: SIZES_LABEL });
+    const sizes = within(await openServiceTab(user)).getByRole('textbox', { name: SIZES_LABEL });
     expect(pictures('cleared')).toHaveLength(1);
     await user.clear(sizes);
     await user.type(sizes, '64x64/PNG');
