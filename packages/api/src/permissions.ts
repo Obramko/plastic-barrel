@@ -19,6 +19,7 @@ export const PERMISSIONS = [
   'files.confirm',
   'files.distribute',
   'files.upload',
+  'kiosks.manage',
   'lights.control',
   'lights.manage',
   'lights.use',
@@ -54,6 +55,62 @@ export type Permission = (typeof PERMISSIONS)[number];
 export function isPermission(value: string): value is Permission {
   return (PERMISSIONS as readonly string[]).includes(value);
 }
+
+/**
+ * Whether a kiosk may hold each permission (kiosk design, section 1). A kiosk's permissions are its
+ * roles' permissions cut to these, so a new permission must say here whether a screen at the farm may
+ * use it. `kiosks.manage` is not one: whoever holds it can connect a screen, and it goes to `admin`.
+ */
+export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
+  'batches.close': false,
+  'blocks.manage': false,
+  'catalog.manage': false,
+  'catalog.view': false,
+  'channels.link': false,
+  'clearing.hold': false,
+  'filaments.density': false,
+  'filaments.map': false,
+  'files.confirm': false,
+  'files.distribute': false,
+  'files.upload': false,
+  'kiosks.manage': false,
+  'lights.control': false,
+  'lights.manage': false,
+  'lights.use': false,
+  'locations.manage': false,
+  'notifications.manage': false,
+  'notifications.view': true,
+  'orders.manage': false,
+  'orders.view': false,
+  'power.manage': false,
+  'presence.manage': false,
+  'presence.view': false,
+  'printers.archive': false,
+  'printers.delete': false,
+  'printers.manage': false,
+  'printers.operate': true,
+  'printers.view': true,
+  'prints.override': false,
+  'prints.reject': false,
+  'prints.start': false,
+  'queues.manage': false,
+  'queues.view': false,
+  'rejects.view': false,
+  'roles.manage': false,
+  'settings.manage': false,
+  'stock.adjust': false,
+  'stock.view': false,
+  'tokens.own': false,
+  'users.manage': false,
+};
+
+/** The permissions a touch-screen kiosk may hold. */
+export const KIOSK_PERMISSIONS: ReadonlySet<Permission> = new Set(
+  PERMISSIONS.filter((permission) => PERMISSION_KIOSK[permission]),
+);
+
+/** A display board only looks (kiosk design, section 1): it holds `printers.view` and nothing else. */
+export const BOARD_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>(['printers.view']);
 
 /** A permission with the texts that explain it. The core's permissions have empty texts (spec 4). */
 export interface PermissionInfo {

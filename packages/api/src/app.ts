@@ -34,6 +34,7 @@ import {
   type FileStore,
   type HeaterActionRepository,
   IMAGE_MEDIA_TYPES,
+  type KioskRepository,
   type LightRepository,
   type LocationRepository,
   type NotificationRepository,
@@ -259,8 +260,10 @@ export interface AppDeps {
   eventsRecheckMs?: number;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
-  /** How many holders of each role are kiosk accounts; none by default. */
+  /** How many holders of each role are kiosk accounts; counted from `kiosks` by default. */
   kioskCounts?: () => Promise<ReadonlyMap<string, number>>;
+  /** Kiosks and their screens (kiosk design). */
+  kiosks: KioskRepository;
   /** How often the configuration backup schedule is checked; once a minute by default. */
   configBackupCheckMs?: number;
   /** Lights on models, profiles and printers, shared lights and manual modes (camera light spec). */
@@ -487,7 +490,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(cookie);
   registerErrorHandler(app);
   registerSecurityHeaders(app);
-  registerAuth(app, deps.accounts, deps.clock);
+  registerAuth(app, deps.accounts, deps.clock, {
+    cookieSecure: deps.cookieSecure,
+    kiosks: {
+      findScreen: (hash) => deps.kiosks.findScreen(hash),
+      sessionDays: async (kioskId) => (await settings.effective(kioskId)).kioskSessionDays,
+      touchScreen: (hash, now, expiresAt) => deps.kiosks.touchScreen(hash, now, expiresAt),
+    },
+  });
   const onHookError = (error: unknown, tap: string) =>
     app.log.error({ err: error, tap }, 'hook failed');
   const blocks = new PrintBlocks({
@@ -576,7 +586,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clientAddress: (request) => proxies?.clientAddress(request) ?? request.ip,
   });
   userRoutes(app, { ...deps, accountChanges });
-  roleRoutes(app, { ...deps, accountChanges });
+  roleRoutes(app, {
+    ...deps,
+    accountChanges,
+    kioskCounts: deps.kioskCounts ?? (() => deps.kiosks.countByRole()),
+  });
   tokenRoutes(app, { ...deps, accountChanges });
   permissionRoutes(app, { permissions: deps.permissions });
   printerPathRoutes(app, { ...deps, printerFileService });

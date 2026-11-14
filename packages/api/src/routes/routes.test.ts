@@ -76,4 +76,43 @@ describe('route table', () => {
       }
     }
   });
+
+  it('lets a kiosk screen reach exactly the routes a screen at the printers needs', () => {
+    const kiosk = t.app.routeTable
+      .filter((route) => route.kiosk && route.method !== 'HEAD')
+      .map((route) => `${route.method} ${route.url}`)
+      .sort();
+    expect(kiosk).toEqual(
+      [
+        'GET /api/events',
+        'GET /api/settings',
+        'GET /api/printers',
+        'GET /api/printers/:id',
+        'GET /api/printers/:id/temperatures',
+        'GET /api/printers/:id/cameras/:name/snapshot',
+        'GET /api/printers/:id/cameras/:name/stream',
+        'GET /api/images/:id',
+        'GET /api/places',
+        'GET /api/locations',
+        'GET /api/printer-models',
+        'GET /api/printer-profiles',
+        'GET /api/visit',
+        'GET /api/hold',
+        'GET /api/print-blocks',
+        'GET /api/presence',
+        'GET /api/presence/breaks',
+        'GET /api/scheduler/decisions',
+        'GET /api/notifications',
+        'GET /api/notifications/unread-count',
+        'POST /api/notifications/read',
+        'POST /api/printers/plate-cleared',
+        'POST /api/printers/needs-check/clear',
+        'PUT /api/printers/:id/mode',
+        'POST /api/printers/:id/start-confirmation',
+        'POST /api/printers/:id/spool-replaced',
+        'POST /api/printers/:id/heaters-off',
+        'POST /api/printers/:id/emergency-stop',
+      ].sort(),
+    );
+  });
 });

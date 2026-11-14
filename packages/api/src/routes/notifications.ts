@@ -29,7 +29,7 @@ export function notificationRoutes(
   api.get(
     '/api/notifications',
     {
-      config,
+      config: { ...config, kiosk: true },
       schema: {
         tags,
         description:
@@ -76,7 +76,7 @@ export function notificationRoutes(
   api.get(
     '/api/notifications/unread-count',
     {
-      config,
+      config: { ...config, kiosk: true },
       schema: {
         tags,
         description: 'How many notifications the caller has not read (a token: its owner).',
@@ -91,7 +91,7 @@ export function notificationRoutes(
   api.post(
     '/api/notifications/read',
     {
-      config,
+      config: { ...config, kiosk: true },
       schema: {
         tags,
         description:

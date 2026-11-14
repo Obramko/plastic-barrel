@@ -28,6 +28,7 @@ import {
   FileStore,
   HeaterActionRepository,
   HoldRepository,
+  KioskRepository,
   LightRepository,
   LocationRepository,
   migrateToLatest,
@@ -111,6 +112,7 @@ const accounts = new AccountRepository(db, () => permissions.list().map((p) => p
 // Before the bootstrap admin below, which needs the admin role.
 await accounts.deliverBuiltinRoles(BUILTIN_ROLES, { warn: (message) => console.warn(message) });
 const channels = new ChannelRepository(db);
+const kiosks = new KioskRepository(db);
 const printers = new PrinterRepository(db, config.secretKey, files);
 const notifications = new NotificationRepository(db);
 const locations = new LocationRepository(db);
@@ -171,6 +173,7 @@ await trustedProxies.refresh();
 const stopFollowingProxies = trustedProxies.follow(10_000);
 const app = await buildApp({
   permissions,
+  kiosks,
   system,
   farm,
   hooks,

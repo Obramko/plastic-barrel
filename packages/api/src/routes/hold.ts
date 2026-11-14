@@ -77,7 +77,7 @@ export function holdRoutes(app: FastifyInstance, deps: { farm: FarmRuntime }): v
   api.get(
     '/api/hold',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:

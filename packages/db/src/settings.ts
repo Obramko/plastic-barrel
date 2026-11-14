@@ -1,5 +1,6 @@
 import {
   FARM_TARGET,
+  type KioskOwnSettings,
   NO_OVERRIDES,
   type PrinterOverrides,
   type PrinterSettings,
@@ -13,7 +14,9 @@ import type { Kysely, Transaction } from 'kysely';
 import type { Database } from './database.ts';
 
 /** Changes to a person's overrides; `null` clears one, so the farm value applies again. */
-export type UserSettingChanges = { [K in keyof UserSettings]?: UserSettings[K] | null };
+export type UserSettingChanges = {
+  [K in keyof (UserSettings & KioskOwnSettings)]?: (UserSettings & KioskOwnSettings)[K] | null;
+};
 /** Changes to a model's, a profile's or a printer's values; `null` clears one, so it inherits again. */
 export type PrinterSettingChanges = { [K in keyof PrinterSettings]?: PrinterSettings[K] | null };
 /** A setting value for a level target that does not exist, such as an unknown order. */
@@ -48,13 +51,19 @@ export class SettingsRepository {
     return readSettings(Object.fromEntries(rows.map((row) => [row.key, row.value])), 'farm');
   }
 
-  async user(userId: string): Promise<Partial<UserSettings>> {
+  /**
+   * A user's own values: a person's overrides, or a kiosk's own values (kiosk design, section 12). A
+   * kiosk is a user, so both sit in `user_settings`; the routes that write them decide which keys a
+   * user may hold.
+   */
+  async user(userId: string): Promise<Partial<UserSettings & KioskOwnSettings>> {
     const rows = await this.#db
       .selectFrom('user_settings')
       .select(['key', 'value'])
       .where('user_id', '=', userId)
       .execute();
-    return readSettings(Object.fromEntries(rows.map((row) => [row.key, row.value])), 'user');
+    const stored = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+    return { ...readSettings(stored, 'user'), ...readSettings(stored, 'kiosk') };
   }
 
   async setFarm(changes: Partial<Settings>, now: Date): Promise<void> {

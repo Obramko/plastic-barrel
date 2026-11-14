@@ -87,6 +87,11 @@ function serve(user: Me, more: string[] = [], extraRoles: Role[] = []) {
     role({ name: 'admin', permissions: ALL, builtin: true, isAdmin: true }),
     role({ name: 'operator', permissions: ['printers.operate', 'printers.view'], builtin: true }),
     role({ name: 'viewer', permissions: ['printers.view'], builtin: true }),
+    role({
+      name: 'kiosk',
+      permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+      builtin: true,
+    }),
     role({ name: 'camera_watchers', permissions: ['printers.view'], userCount: 3, kioskCount: 1 }),
     ...extraRoles,
   ];
@@ -239,6 +244,7 @@ describe('access', () => {
       'Admin admin',
       'Operator operator',
       'Viewer viewer',
+      'Kiosk kiosk',
       'camera_watchers',
     ]);
   });

@@ -11,6 +11,8 @@ import {
   FARM_TARGET,
   FILE_BACKENDS,
   isValidSetting,
+  KIOSK_OWN_SETTING_KEYS,
+  KIOSK_SETTING_KEYS,
   NO_OVERRIDES,
   PRINTER_SETTING_KEYS,
   type PrinterOverrides,
@@ -49,6 +51,13 @@ describe('settings registry', () => {
       notificationGroupS: 30,
       closedMessages: 'leave',
       hostTemperatureLimitC: 80,
+      kioskBackToOverviewMin: 2,
+      kioskDisplayPlaces: 'all',
+      kioskDisplayStyle: 'cards',
+      kioskKeepAwake: 'on',
+      kioskScreenSaverMin: 5,
+      kioskSessionDays: 14,
+      kioskSize: '100',
       mcuTemperatureLimitC: 80,
       onMyWayTimeoutMin: 30,
       deliveryLogDays: 90,
@@ -412,8 +421,8 @@ describe('settings registry', () => {
     expect(SETTINGS.closedMessages.scopes).toEqual(['farm', 'user']);
   });
 
-  it('turns the logo animation on or off for the farm and for each person, on by default (spec 11)', () => {
-    expect(SETTINGS.animations.scopes).toEqual(['farm', 'user']);
+  it('turns the logo animation on or off for the farm, each person and each kiosk, on by default (spec 11)', () => {
+    expect(SETTINGS.animations.scopes).toEqual(['farm', 'user', 'kiosk']);
     expect(SETTINGS.animations.type).toEqual({ kind: 'choice', values: ['on', 'off'] });
     expect(DEFAULT_SETTINGS.animations).toBe('on');
     expect(isValidSetting('animations', 'on')).toBe(true);
@@ -804,9 +813,11 @@ describe('resolveSettings', () => {
     profile: 'kitten-fine',
     order: 'laser-mouse',
     user: 'whiskers',
+    kiosk: 'farm-screen',
   } as const satisfies Record<Exclude<SettingScope, 'farm'>, string>;
   /** The levels in the order of `SPECIFICITY`, which `settings.ts` does not export. */
   const LEVELS: readonly SettingScope[] = [
+    'kiosk',
     'user',
     'order',
     'printer',
@@ -841,7 +852,7 @@ describe('resolveSettings', () => {
     ),
   );
 
-  /** Every context the seven levels below the farm make, one per subset of them: 128. */
+  /** Every context the eight levels below the farm make, one per subset of them: 256. */
   const contexts: SettingContext[] = Array.from({ length: 2 ** BELOW_FARM.length }, (_, mask) =>
     Object.fromEntries(
       BELOW_FARM.filter((_, bit) => mask & (1 << bit)).map((level) => [level, TARGETS[level]]),
@@ -856,7 +867,7 @@ describe('resolveSettings', () => {
   }
 
   it('gives what resolveSetting gives, for every key and every set of levels the context reaches', () => {
-    expect(contexts).toHaveLength(128);
+    expect(contexts).toHaveLength(256);
     for (const context of contexts) {
       expect(resolveSettings(SETTING_KEYS, full, context), JSON.stringify(context)).toEqual(
         oneByOne(SETTING_KEYS, full, context),
@@ -1050,6 +1061,83 @@ describe('resolvePrinterSettings', () => {
       printer: { notificationGroupS: 1 },
     } as unknown as Parameters<typeof resolvePrinterSettings>[1];
     expect(resolvePrinterSettings({}, overrides).coolingMin).toEqual({ value: 0, from: 'farm' });
+  });
+});
+
+describe('kiosk settings (kiosk design, section 12)', () => {
+  it('have the defaults from the kiosk design', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({
+      kioskSessionDays: 14,
+      kioskSize: '100',
+      kioskDisplayStyle: 'cards',
+      kioskDisplayPlaces: 'all',
+      kioskBackToOverviewMin: 2,
+      kioskScreenSaverMin: 5,
+      kioskKeepAwake: 'on',
+    });
+  });
+
+  it('are kept at the farm and kiosk levels only', () => {
+    expect(KIOSK_SETTING_KEYS).toEqual([
+      'kioskSessionDays',
+      'kioskSize',
+      'kioskDisplayStyle',
+      'kioskDisplayPlaces',
+      'kioskBackToOverviewMin',
+      'kioskScreenSaverMin',
+      'kioskKeepAwake',
+    ]);
+    for (const key of KIOSK_SETTING_KEYS)
+      expect(SETTINGS[key].scopes, key).toEqual(['farm', 'kiosk']);
+    expect(USER_SETTING_KEYS.some((key) => key.startsWith('kiosk'))).toBe(false);
+  });
+
+  it('let a kiosk hold its own language, time zone and animations as well', () => {
+    expect(KIOSK_OWN_SETTING_KEYS).toEqual([
+      'language',
+      'timeZone',
+      'animations',
+      ...KIOSK_SETTING_KEYS,
+    ]);
+  });
+
+  it('check their ranges', () => {
+    expect(isValidSetting('kioskSessionDays', 0)).toBe(false);
+    expect(isValidSetting('kioskSessionDays', 1)).toBe(true);
+    expect(isValidSetting('kioskSessionDays', 365)).toBe(true);
+    expect(isValidSetting('kioskSessionDays', 366)).toBe(false);
+    expect(isValidSetting('kioskSize', '150')).toBe(true);
+    expect(isValidSetting('kioskSize', '110')).toBe(false);
+    expect(isValidSetting('kioskSize', 150)).toBe(false);
+    expect(isValidSetting('kioskBackToOverviewMin', 0)).toBe(true);
+    expect(isValidSetting('kioskBackToOverviewMin', 60)).toBe(true);
+    expect(isValidSetting('kioskBackToOverviewMin', 61)).toBe(false);
+    expect(isValidSetting('kioskScreenSaverMin', 0)).toBe(true);
+    expect(isValidSetting('kioskScreenSaverMin', 120)).toBe(true);
+    expect(isValidSetting('kioskScreenSaverMin', 121)).toBe(false);
+    expect(isValidSetting('kioskDisplayStyle', 'small')).toBe(true);
+    expect(isValidSetting('kioskDisplayPlaces', 'first')).toBe(true);
+    expect(isValidSetting('kioskKeepAwake', 'off')).toBe(true);
+  });
+
+  it('are read from a kiosk layer and never from a person layer', () => {
+    const stored = { kioskSize: '150', language: 'uk', visitToleranceMin: 10, animations: 'off' };
+    expect(readSettings(stored, 'kiosk')).toEqual({
+      kioskSize: '150',
+      language: 'uk',
+      animations: 'off',
+    });
+    expect(readSettings(stored, 'user')).toEqual({
+      language: 'uk',
+      visitToleranceMin: 10,
+      animations: 'off',
+    });
+  });
+
+  it('take the kiosk’s own value over the farm value', () => {
+    expect(effectiveSettings({ kioskSize: '125' }, { kioskSize: '150' }).kioskSize).toBe('150');
+    expect(effectiveSettings({ kioskSize: '125' }, {}).kioskSize).toBe('125');
+    expect(effectiveSettings({}, {}).kioskSessionDays).toBe(14);
   });
 });
 

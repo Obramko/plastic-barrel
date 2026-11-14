@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
 import type { AccountChanges } from '../account-changes.ts';
 import { DUMMY_HASH, hashPassword, verifyPassword } from '../auth/passwords.ts';
-import { type Principal, SESSION_COOKIE } from '../auth/plugin.ts';
+import { type Principal, SESSION_COOKIE, sessionCookieOptions } from '../auth/plugin.ts';
 import type { SignInThrottle } from '../auth/sign-in-throttle.ts';
 import { newToken } from '../auth/tokens.ts';
 import { fail, TooManyAttempts } from '../errors.ts';
@@ -19,8 +19,20 @@ function me(principal: Principal) {
     username: principal.username,
     roles: principal.roles,
     permissions: [...principal.permissions].sort(),
+    kiosk:
+      principal.kiosk === null
+        ? null
+        : {
+            id: principal.kiosk.id,
+            name: principal.kiosk.name,
+            kind: principal.kiosk.kind,
+            screenName: principal.kiosk.screenName,
+          },
   };
 }
+
+/** A kiosk's stored hash, which no password matches (`KioskRepository`). */
+const NO_PASSWORD = '!';
 
 /** Refuses a password check while its account or address is locked (429 with `Retry-After`). */
 function tooManyAttempts(reply: FastifyReply, retryAfterSec: number) {
@@ -66,9 +78,15 @@ export function authRoutes(
       const locked = throttle.check(username, address);
       if (locked.locked) return tooManyAttempts(reply, locked.retryAfterSec);
       const user = await deps.accounts.findUserByUsername(username);
+      // A kiosk has no password; check against the dummy hash so it takes the time an unknown name
+      // takes, and refuse it the same way.
+      const usable = user !== null && user.passwordHash !== NO_PASSWORD;
       // Verify against a dummy hash for unknown users so both failures take the same time.
-      const valid = await verifyPassword(request.body.password, user?.passwordHash ?? DUMMY_HASH);
-      if (user === null || !valid) {
+      const valid = await verifyPassword(
+        request.body.password,
+        usable ? user.passwordHash : DUMMY_HASH,
+      );
+      if (user === null || !usable || !valid) {
         const verdict = throttle.fail(username, address);
         if (verdict.locked) return tooManyAttempts(reply, verdict.retryAfterSec);
         return reply.code(401).send(fail('invalid_credentials', 'Invalid username or password'));
@@ -77,19 +95,18 @@ export function authRoutes(
       const session = newToken();
       const expiresAt = new Date(deps.clock.now().getTime() + SESSION_DAYS * 24 * 3600 * 1000);
       await deps.accounts.createSession(user.id, session.hash, expiresAt);
-      reply.setCookie(SESSION_COOKIE, session.value, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: deps.cookieSecure,
-        path: '/',
-        expires: expiresAt,
-      });
+      reply.setCookie(
+        SESSION_COOKIE,
+        session.value,
+        sessionCookieOptions(deps.cookieSecure, expiresAt),
+      );
       const loaded = await deps.accounts.getUser(user.id);
       return {
         id: user.id,
         username: loaded?.username ?? request.body.username,
         roles: loaded?.roles ?? [],
         permissions: loaded?.permissions ?? [],
+        kiosk: null,
       };
     },
   );

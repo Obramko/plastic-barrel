@@ -58,7 +58,7 @@ export function placeRoutes(
   api.get(
     '/api/places',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: { tags, response: { 200: Type.Array(Place) } },
     },
     async () => deps.places.list(),

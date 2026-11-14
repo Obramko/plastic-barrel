@@ -432,7 +432,8 @@ async function roleMap(accounts: AccountRepository) {
 describe('delivering built-in roles', () => {
   it('the upgrade example from the spec', async () => {
     const { test, accounts } = await setup(NEXT_KNOWN);
-    await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
+    // The example starts on a farm from before the kiosk role, which NEXT brings.
+    await accounts.deliverBuiltinRoles(BUILTIN_ROLES.filter((role) => role.name !== 'kiosk'));
     await accounts.updateRole('operator', {
       permissions: ['notifications.view', 'printers.view', 'tokens.own'],
     });
@@ -514,11 +515,11 @@ describe('delivering built-in roles', () => {
     expect(rows[0]?.n).toBe(1);
   });
 
-  it('a fresh database ends with admin, operator, viewer and a full record', async () => {
+  it('a fresh database ends with admin, operator, viewer, kiosk and a full record', async () => {
     const { test, accounts } = await setup(NEXT_KNOWN);
     await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
     const roles = await roleMap(accounts);
-    expect(Object.keys(roles)).toEqual(['admin', 'operator', 'viewer']);
+    expect(Object.keys(roles).sort()).toEqual(['admin', 'kiosk', 'operator', 'viewer']);
     expect(roles.admin?.isAdmin).toBe(true);
     for (const builtin of BUILTIN_ROLES.filter((r) => !r.isAdmin)) {
       expect(roles[builtin.name]?.permissions).toEqual([...builtin.permissions].sort());

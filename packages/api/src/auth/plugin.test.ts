@@ -122,6 +122,7 @@ describe('route access', () => {
       method: 'GET',
       url: '/test/either',
       permission: ['users.manage', 'roles.manage'],
+      kiosk: false,
     });
   });
 });

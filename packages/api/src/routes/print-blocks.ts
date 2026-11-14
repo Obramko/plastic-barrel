@@ -348,7 +348,7 @@ export function printBlockRoutes(
   api.get(
     '/api/print-blocks',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:

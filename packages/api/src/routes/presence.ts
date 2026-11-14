@@ -245,7 +245,7 @@ export function presenceRoutes(
   api.get(
     '/api/presence',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:
@@ -268,7 +268,7 @@ export function presenceRoutes(
   api.get(
     '/api/presence/breaks',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:

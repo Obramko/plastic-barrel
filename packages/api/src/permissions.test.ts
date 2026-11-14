@@ -1,6 +1,13 @@
 import { BUILTIN_ROLES } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { createPermissionRegistry, isPermission, PERMISSIONS } from './permissions.ts';
+import {
+  BOARD_PERMISSIONS,
+  createPermissionRegistry,
+  isPermission,
+  KIOSK_PERMISSIONS,
+  PERMISSION_KIOSK,
+  PERMISSIONS,
+} from './permissions.ts';
 
 describe('permission registry', () => {
   it('lists the core permissions with no texts', () => {
@@ -11,16 +18,16 @@ describe('permission registry', () => {
   it('a declared permission shows its labels and hints', () => {
     const registry = createPermissionRegistry(PERMISSIONS);
     registry.declare({
-      name: 'kiosks.manage',
-      labels: { en: 'Manage kiosks', uk: 'Керування кіосками' },
-      hints: { en: 'Set up the kiosk screens' },
+      name: 'catnip.manage',
+      labels: { en: 'Manage catnip', uk: 'Керування котячою м’ятою' },
+      hints: { en: 'Fill the catnip jars' },
     });
-    const declared = registry.list().filter((permission) => permission.name === 'kiosks.manage');
+    const declared = registry.list().filter((permission) => permission.name === 'catnip.manage');
     expect(declared).toEqual([
       {
-        name: 'kiosks.manage',
-        labels: { en: 'Manage kiosks', uk: 'Керування кіосками' },
-        hints: { en: 'Set up the kiosk screens' },
+        name: 'catnip.manage',
+        labels: { en: 'Manage catnip', uk: 'Керування котячою м’ятою' },
+        hints: { en: 'Fill the catnip jars' },
       },
     ]);
   });
@@ -29,8 +36,8 @@ describe('permission registry', () => {
     const registry = createPermissionRegistry(PERMISSIONS);
     expect(() => registry.declare({ name: 'printers.view', labels: {}, hints: {} })).toThrow();
 
-    registry.declare({ name: 'kiosks.manage', labels: {}, hints: {} });
-    expect(() => registry.declare({ name: 'kiosks.manage', labels: {}, hints: {} })).toThrow();
+    registry.declare({ name: 'catnip.manage', labels: {}, hints: {} });
+    expect(() => registry.declare({ name: 'catnip.manage', labels: {}, hints: {} })).toThrow();
   });
 
   it('PERMISSIONS includes printers.archive and printers.delete', () => {
@@ -46,5 +53,35 @@ describe('permission registry', () => {
         expect(isPermission(permission), `${role.name}: ${permission}`).toBe(true);
       }
     }
+  });
+
+  it('every permission says whether a kiosk may hold it, and only three may (kiosk design, section 1)', () => {
+    expect(Object.keys(PERMISSION_KIOSK).sort()).toEqual([...PERMISSIONS].sort());
+    expect(PERMISSIONS.filter((permission) => PERMISSION_KIOSK[permission]).sort()).toEqual([
+      'notifications.view',
+      'printers.operate',
+      'printers.view',
+    ]);
+    expect([...KIOSK_PERMISSIONS].sort()).toEqual([
+      'notifications.view',
+      'printers.operate',
+      'printers.view',
+    ]);
+    expect([...BOARD_PERMISSIONS]).toEqual(['printers.view']);
+  });
+
+  it('knows kiosks.manage, which no kiosk may hold', () => {
+    expect(isPermission('kiosks.manage')).toBe(true);
+    expect(PERMISSION_KIOSK['kiosks.manage']).toBe(false);
+  });
+
+  it('installs the built-in kiosk role with the three permissions a kiosk may hold', () => {
+    const kiosk = BUILTIN_ROLES.find((role) => role.name === 'kiosk');
+    expect(kiosk).toEqual({
+      name: 'kiosk',
+      isAdmin: false,
+      labels: { en: 'Kiosk', uk: 'Кіоск' },
+      permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+    });
   });
 });

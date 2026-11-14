@@ -46,6 +46,7 @@ const app = await buildApp({
   } as unknown as FarmRuntime,
   hooks: createFarmHooks(),
   accounts: unused,
+  kiosks: unused,
   channels: unused,
   printers: unused,
   places: unused,

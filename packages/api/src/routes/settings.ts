@@ -682,6 +682,46 @@ const FARM_FIELDS = {
     description:
       'How a service file’s thumbnail is drawn: `coloured` in the action’s colours or `dark`. A model, a profile or a printer may have its own value.',
   },
+  kioskSessionDays: {
+    type: 'integer',
+    ...bounds('kioskSessionDays'),
+    description:
+      'How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`).',
+  },
+  kioskSize: {
+    type: 'string',
+    enum: choices('kioskSize'),
+    description:
+      'How large a kiosk draws, in per cent: `100`, `125` or `150`. Set for the farm and for each kiosk.',
+  },
+  kioskDisplayStyle: {
+    type: 'string',
+    enum: choices('kioskDisplayStyle'),
+    description: `How a kiosk shows printers. ${STYLE_TEXT} Set for the farm and for each kiosk.`,
+  },
+  kioskDisplayPlaces: {
+    type: 'string',
+    enum: choices('kioskDisplayPlaces'),
+    description: `${PLACES_TEXT} On a kiosk; set for the farm and for each kiosk.`,
+  },
+  kioskBackToOverviewMin: {
+    type: 'integer',
+    ...bounds('kioskBackToOverviewMin'),
+    description:
+      'Minutes without a touch before a kiosk goes back to the overview and closes any dialog, 0 to 60; 0 means never. Set for the farm and for each kiosk.',
+  },
+  kioskScreenSaverMin: {
+    type: 'integer',
+    ...bounds('kioskScreenSaverMin'),
+    description:
+      'Minutes without a touch before a touch-screen kiosk shows its screen saver, 0 to 120; 0 means never. Set for the farm and for each kiosk.',
+  },
+  kioskKeepAwake: {
+    type: 'string',
+    enum: choices('kioskKeepAwake'),
+    description:
+      'Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -849,6 +889,13 @@ const AllSettings = Type.Object({
   serviceFileRepair: field('serviceFileRepair'),
   serviceThumbnails: field('serviceThumbnails'),
   serviceThumbnailStyle: field('serviceThumbnailStyle'),
+  kioskSessionDays: field('kioskSessionDays'),
+  kioskSize: field('kioskSize'),
+  kioskDisplayStyle: field('kioskDisplayStyle'),
+  kioskDisplayPlaces: field('kioskDisplayPlaces'),
+  kioskBackToOverviewMin: field('kioskBackToOverviewMin'),
+  kioskScreenSaverMin: field('kioskScreenSaverMin'),
+  kioskKeepAwake: field('kioskKeepAwake'),
 });
 /**
  * Settings a person cannot override: the farm's, a printer model's and a printer's, and the
@@ -1057,6 +1104,13 @@ const AllChanges = Type.Object({
   serviceFileRepair: nullable('serviceFileRepair'),
   serviceThumbnails: nullable('serviceThumbnails'),
   serviceThumbnailStyle: nullable('serviceThumbnailStyle'),
+  kioskSessionDays: nullable('kioskSessionDays'),
+  kioskSize: nullable('kioskSize'),
+  kioskDisplayStyle: nullable('kioskDisplayStyle'),
+  kioskDisplayPlaces: nullable('kioskDisplayPlaces'),
+  kioskBackToOverviewMin: nullable('kioskBackToOverviewMin'),
+  kioskScreenSaverMin: nullable('kioskScreenSaverMin'),
+  kioskKeepAwake: nullable('kioskKeepAwake'),
 });
 const FarmChanges = Type.Omit(AllChanges, NOT_FARM);
 const OverrideChanges = Type.Omit(AllChanges, FARM_ONLY);
@@ -1080,6 +1134,12 @@ function problem(
   for (const [key, value] of Object.entries(body)) {
     if (!isSettingKey(key)) return fail('unknown_setting', `Unknown setting ${key}`);
     if (!SETTINGS[key].scopes.includes(scope)) {
+      if (scope === 'user' && SETTINGS[key].scopes.includes('kiosk')) {
+        return fail(
+          'kiosk_setting',
+          `${key} is set for the farm and for each kiosk, not by a person`,
+        );
+      }
       if (scope !== 'farm')
         return fail('farm_only_setting', `${key} is set for the whole farm only`);
       return SETTINGS[key].scopes.includes('user')
@@ -1141,7 +1201,7 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
   api.get(
     '/api/settings',
     {
-      config: { permission: 'authenticated' },
+      config: { permission: 'authenticated', kiosk: true },
       schema: {
         tags,
         description:

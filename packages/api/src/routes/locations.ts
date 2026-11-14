@@ -86,7 +86,7 @@ export function locationRoutes(
   api.get(
     '/api/locations',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:

@@ -1,6 +1,80 @@
 # Kiosk mode Implementation Plan
 
-Status: backlog ({12.4o}), not started.
+Status: in progress since 2026-11-14 ({12.4o}). Read "Departures from the plan" first: the plan was
+written on 2026-10-29 and the code moved on before it was built.
+
+## Departures from the plan (2026-11-14)
+
+The plan was checked against `main` at #251 before work started. Where a task below disagrees with this
+list, this list wins.
+
+**Delivery.** Four pull requests, each opened after the one before is in `main`:
+
+1. Kiosk accounts and sessions: Tasks 1 to 4.
+2. Managing and connecting kiosks, what a kiosk shows: Tasks 5 to 7.
+3. Sign-in by QR code or typed code and the Kiosks tab: Tasks 9 and 13.
+4. The kiosk screens: Tasks 10 to 12, and the docs of Task 14.
+
+Each pull request updates the docs its own change touches (errors, permissions, schema); Task 14 keeps
+the spec sections. Sessions run the tests of the packages they touch; the full `pnpm check` runs once
+before the merge.
+
+**Task 1, settings.**
+- `animations` landed with the animated logo in #40; this task adds the kiosk settings only.
+- `kioskSize` is the string choice `'100' | '125' | '150'`, since a `choice` setting holds strings.
+- `kiosk` is a new `SettingScope` and a level of `resolveSetting`, the most specific one, so the
+  settings pages can show "Farm · Kiosk". `language`, `timeZone` and `animations` take the `kiosk`
+  scope as well. A kiosk keeps its own values in `user_settings` like a person; the own layer of
+  `effectiveSettings` holds a key whose scopes name `user` or `kiosk`. The routes that write it keep a
+  person from holding kiosk settings and a kiosk from holding a person's.
+
+**Task 2, schema and permissions.**
+- The migration is `0102-kiosks.ts`, not `0027`.
+- Built-in role delivery (`deliverBuiltinRoles`, #50 and #52) exists. The `kiosk` role is one more entry
+  in `BUILTIN_ROLES`; nothing else changes there.
+- The core now has 39 permissions, with the view permissions of #192 (`catalog.view`, `orders.view`,
+  `presence.view` and others) and `INCLUDED_VIEWS`. `PERMISSION_KIOSK` covers all of them; a kiosk may
+  still hold only `printers.view`, `printers.operate` and `notifications.view`.
+
+**Task 4, kiosk principals.**
+- `printers.operate` now opens far more than in October: emergency stop, Klipper restart, heaters off,
+  the next plate, start confirmations, spool changes, presence and schedules. The route allowlist is
+  what keeps a kiosk to the actions at the printer, so it is built from what the kiosk screens call
+  today, not from the October list.
+- There is no `GET /api/printers/:id/events`. "Recent events" on the printer page reads
+  `GET /api/notifications?printerId=…`, which a kiosk may call.
+- The plan renewed the session row but not the cookie, whose `expires` is fixed at sign-in. A kiosk
+  session sends the cookie again whenever it moves the expiry, so the browser keeps it as long as the
+  server does.
+
+**Task 6, signing a screen in.** The wrong-code limit reuses `SignInThrottle` (`auth/sign-in-throttle.ts`)
+with its own limits (5 wrong codes from one address in a minute, then a minute's lock) instead of a new
+`RateLimit` class.
+
+**Task 7, what a kiosk shows.** Places belong to locations now (`/api/locations`). "Shows" offers
+whole locations as well as places and single printers. The event stream sends many more printer
+messages than in October (scheduler decisions, temperatures, filament, files); every message about one
+printer goes through `showsPrinter`.
+
+**Task 8** landed in #40 and #41.
+
+**Tasks 9 to 13, web.**
+- `Root` loads `Shell` on demand (#227) and `pnpm size:web` checks page sizes against
+  `packages/web/bundle-budget.json`. `KioskShell` loads on demand too and gets its own budget entry; the
+  connect screen sits in the sign-in chunk and must stay small.
+- The farm page is `features/farm/FarmOverview.tsx`. `Places` takes `onStyleChange` as required and
+  always draws `StyleMenu`; the kiosk makes it optional. `PrinterTile` draws only the `cards` style.
+- The printer page has tabs (Overview, Print, History, Files, System) in
+  `features/printer/PrinterDetail.tsx`. The kiosk printer page is a page of its own that reuses the
+  panels in `features/printer/panels.tsx`, `Cameras` and `ModeSwitch`.
+- Farm settings has nine tabs and is shown only with `settings.manage`; the nav item comes from
+  `app/navItems.tsx`. The Kiosks tab follows the left section list (`ui/SectionList.tsx`) where a tab
+  has several sections.
+- The clear button now offers ways to clear (all good, some rejected, all rejected, repeat). A kiosk
+  holds no `prints.reject`, so it gets "Some rejected" without numbers, as any such person does.
+
+**Left out.** The walk-through on a kiosk (kiosk design, section 12, with `kioskWalkTimers`) is not in
+the tasks below and stays for later.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

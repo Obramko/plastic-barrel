@@ -77,7 +77,7 @@ export function spoolRoutes(
   api.post(
     '/api/printers/:id/spool-replaced',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         description:

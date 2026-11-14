@@ -114,7 +114,7 @@ export function printerRoutes(
   api.get(
     '/api/printers',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: { tags, response: { 200: Type.Array(PrinterView) } },
     },
     async () => deps.farm.views().sort((a, b) => a.name.localeCompare(b.name)),
@@ -123,7 +123,7 @@ export function printerRoutes(
   api.get(
     '/api/printers/:id',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: { tags, params: IdParams, response: { 200: PrinterView, 404: ErrorBody } },
     },
     async (request, reply) => deps.farm.view(request.params.id) ?? reply.code(404).send(NotFound),
@@ -132,7 +132,7 @@ export function printerRoutes(
   api.get(
     '/api/printers/:id/temperatures',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:
@@ -534,7 +534,7 @@ export function printerRoutes(
   api.put(
     '/api/printers/:id/mode',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         params: IdParams,
@@ -609,7 +609,7 @@ export function printerRoutes(
   api.post(
     '/api/printers/needs-check/clear',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         body: Type.Object({
@@ -634,7 +634,7 @@ export function printerRoutes(
   api.post(
     '/api/printers/plate-cleared',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         description:

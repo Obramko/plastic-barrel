@@ -5,6 +5,7 @@ import {
   Printer,
   Product,
   Receipt,
+  Screen,
   SettingsAdjust,
   Table,
   User,
@@ -23,6 +24,7 @@ const ORDER: readonly SettingScope[] = [
   'printer',
   'order',
   'user',
+  'kiosk',
 ];
 
 const ICONS: Record<SettingScope, CarbonIconType> = {
@@ -34,6 +36,7 @@ const ICONS: Record<SettingScope, CarbonIconType> = {
   printer: Printer,
   order: Receipt,
   user: User,
+  kiosk: Screen,
 };
 
 export interface SettingLevelsProps {
@@ -44,7 +47,7 @@ export interface SettingLevelsProps {
 
 /**
  * The levels a setting can be set at, read from the settings registry, as a row of icons beside its
- * label: farm, location, place, printer model, printer profile, printer, order, person (spec 9.4b). The level the form sets has a frame, not
+ * label: farm, location, place, printer model, printer profile, printer, order, person, kiosk (spec 9.4b). The level the form sets has a frame, not
  * only another colour. Hover, keyboard focus or a press (touch screens have no hover) shows a
  * tooltip that says it in words.
  */
@@ -64,6 +67,10 @@ export function SettingLevels({ setting, editing }: SettingLevelsProps) {
       editing === 'user'
         ? t({ context: 'set for', message: 'yourself' })
         : t({ context: 'set for', message: 'each person' }),
+    kiosk:
+      editing === 'kiosk'
+        ? t({ context: 'set for', message: 'this kiosk' })
+        : t({ context: 'set for', message: 'each kiosk' }),
   };
   const others = levels.flatMap((level) => (level === 'farm' ? [] : [names[level]]));
   const list = new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(others);
@@ -80,6 +87,7 @@ export function SettingLevels({ setting, editing }: SettingLevelsProps) {
     printer: t`This form sets the printer’s value.`,
     order: t`This form sets the order’s value.`,
     user: t`This form sets your own value.`,
+    kiosk: t`This form sets the kiosk’s value.`,
   };
   return (
     // A field's own buttons (a number's steps, a list's opener) come from its context; this one is

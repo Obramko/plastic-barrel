@@ -215,7 +215,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
   api.get(
     '/api/scheduler/decisions',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:
@@ -266,7 +266,7 @@ export function schedulerRoutes(app: FastifyInstance, deps: SchedulerRouteDeps):
   api.post(
     '/api/printers/:id/start-confirmation',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         description:

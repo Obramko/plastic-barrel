@@ -1,11 +1,33 @@
 import { type Clock, withIncludedViews } from '@plastic-barrel/core';
-import type { AccountRepository } from '@plastic-barrel/db';
+import type { AccountRepository, KioskIdentity } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { fail } from '../errors.ts';
-import type { Permission } from '../permissions.ts';
+import { BOARD_PERMISSIONS, KIOSK_PERMISSIONS, type Permission } from '../permissions.ts';
 import { hashToken } from './tokens.ts';
 
 export const SESSION_COOKIE = 'pb_session';
+
+const DAY_MS = 24 * 3600 * 1000;
+
+/** A screen signed in as a kiosk (kiosk design, section 4). */
+export interface KioskPrincipal extends KioskIdentity {
+  screenId: string;
+  screenName: string;
+  /** When this request moved the session's expiry, the new one, so the cookie is sent again. */
+  renewedUntil: Date | null;
+}
+
+/** What the auth plugin needs to sign kiosk screens in; without it, no session is a kiosk. */
+export interface KioskAuth {
+  /** The screen behind a session, or null for a person's session. */
+  findScreen(
+    sessionHash: string,
+  ): Promise<{ screenId: string; screenName: string; kiosk: KioskIdentity } | null>;
+  /** How many days without contact the kiosk's screens stay signed in. */
+  sessionDays(kioskId: string): Promise<number>;
+  /** Moves a screen's expiry; answers whether it wrote (at most once a minute). */
+  touchScreen(sessionHash: string, now: Date, expiresAt: Date): Promise<boolean>;
+}
 
 export interface Principal {
   userId: string;
@@ -16,6 +38,11 @@ export interface Principal {
   /** The API token's name when the request came with a token, else null. */
   tokenName: string | null;
   sessionHash: string | null;
+  /**
+   * Set when the session is a kiosk screen. Its permissions are cut to what a kiosk may hold, and it
+   * reaches only routes marked `config.kiosk` (kiosk design, section 1).
+   */
+  kiosk: KioskPrincipal | null;
 }
 
 /**
@@ -36,6 +63,8 @@ export interface RouteEntry {
   method: string;
   url: string;
   permission: RouteAccess;
+  /** Whether a kiosk screen may call it. */
+  kiosk: boolean;
 }
 
 declare module 'fastify' {
@@ -53,6 +82,12 @@ declare module 'fastify' {
     permission?: RouteAccess;
     /** Marks a WebSocket route; it refuses unauthenticated upgrades in its own preValidation hook. */
     websocket?: boolean;
+    /**
+     * A kiosk screen may call the route (kiosk design, section 5): what a screen at the printers
+     * needs and nothing more. A kiosk calling any other route that needs sign-in gets 403
+     * `kiosk_forbidden`, whatever its roles hold. The route's permission still applies.
+     */
+    kiosk?: boolean;
   }
 }
 
@@ -66,6 +101,7 @@ async function resolvePrincipal(
   request: FastifyRequest,
   accounts: AccountRepository,
   clock: Clock,
+  kiosks: KioskAuth | null,
 ): Promise<Principal | null> {
   const now = clock.now();
   const header = request.headers.authorization;
@@ -88,6 +124,7 @@ async function resolvePrincipal(
       via: 'token',
       tokenName: token.name,
       sessionHash: null,
+      kiosk: null,
     };
   }
   const cookie = request.cookies[SESSION_COOKIE];
@@ -97,15 +134,45 @@ async function resolvePrincipal(
   if (session === null) return null;
   const user = await accounts.getUser(session.userId);
   if (user === null) return null;
+  const screen = kiosks === null ? null : await kiosks.findScreen(sessionHash);
+  if (screen === null) {
+    return {
+      userId: user.id,
+      username: user.username,
+      roles: user.roles,
+      permissions: new Set(user.permissions),
+      via: 'session',
+      tokenName: null,
+      sessionHash,
+      kiosk: null,
+    };
+  }
+  // A screen's session lasts while it is in use: every contact moves its expiry (kiosk design,
+  // section 4), written at most once a minute.
+  const days = await (kiosks as KioskAuth).sessionDays(screen.kiosk.id);
+  const expiresAt = new Date(now.getTime() + days * DAY_MS);
+  const renewed = await (kiosks as KioskAuth).touchScreen(sessionHash, now, expiresAt);
+  const cap = screen.kiosk.kind === 'board' ? BOARD_PERMISSIONS : KIOSK_PERMISSIONS;
   return {
     userId: user.id,
     username: user.username,
     roles: user.roles,
-    permissions: new Set(user.permissions),
+    permissions: new Set(user.permissions.filter((p) => cap.has(p as Permission))),
     via: 'session',
     tokenName: null,
     sessionHash,
+    kiosk: {
+      ...screen.kiosk,
+      screenId: screen.screenId,
+      screenName: screen.screenName,
+      renewedUntil: renewed ? expiresAt : null,
+    },
   };
+}
+
+/** How the session cookie is set; the same at sign-in and when a kiosk screen's session renews. */
+export function sessionCookieOptions(secure: boolean, expires: Date) {
+  return { httpOnly: true, sameSite: 'lax' as const, secure, path: '/', expires };
 }
 
 /**
@@ -116,11 +183,13 @@ export function registerAuth(
   app: FastifyInstance,
   accounts: AccountRepository,
   clock: Clock,
+  options: { kiosks?: KioskAuth; cookieSecure?: boolean } = {},
 ): void {
+  const kiosks = options.kiosks ?? null;
   app.decorateRequest('principal', null);
   app.decorate('routeTable', [] as RouteEntry[]);
   app.decorate('authenticate', (request: FastifyRequest) =>
-    resolvePrincipal(request, accounts, clock),
+    resolvePrincipal(request, accounts, clock, kiosks),
   );
   app.addHook('onRoute', (route) => {
     const permission = route.config?.permission;
@@ -133,13 +202,26 @@ export function registerAuth(
       throw new Error(`Route ${String(route.method)} ${route.url} has an empty permission list.`);
     }
     for (const method of Array.isArray(route.method) ? route.method : [route.method]) {
-      app.routeTable.push({ method: String(method), url: route.url, permission });
+      app.routeTable.push({
+        method: String(method),
+        url: route.url,
+        permission,
+        kiosk: route.config?.kiosk === true,
+      });
     }
   });
   app.addHook('onRequest', async (request, reply) => {
     const permission = request.routeOptions.config?.permission;
     if (permission === undefined) return; // Not found: Fastify answers 404.
     request.principal = await app.authenticate(request);
+    const until = request.principal?.kiosk?.renewedUntil;
+    if (until != null) {
+      reply.setCookie(
+        SESSION_COOKIE,
+        request.cookies[SESSION_COOKIE] ?? '',
+        sessionCookieOptions(options.cookieSecure ?? false, until),
+      );
+    }
     if (permission === null) return;
     if (request.principal === null) {
       // Only a genuine upgrade to a route marked as WebSocket is refused later, in that route's
@@ -147,6 +229,11 @@ export function registerAuth(
       // shutdown (@fastify/websocket). Every other request is refused here.
       if (request.routeOptions.config?.websocket === true && isWebSocketUpgrade(request)) return;
       return reply.code(401).send(fail('authentication_required', 'Authentication required'));
+    }
+    if (request.principal.kiosk !== null && request.routeOptions.config?.kiosk !== true) {
+      return reply
+        .code(403)
+        .send(fail('kiosk_forbidden', 'This is not available on a kiosk screen'));
     }
     if (permission === 'authenticated') return;
     const anyOf: readonly Permission[] = typeof permission === 'string' ? [permission] : permission;

@@ -25,6 +25,13 @@ export const ON_OFF = ['on', 'off'] as const;
 export type OnOff = (typeof ON_OFF)[number];
 
 /**
+ * How large a kiosk draws, in per cent of the normal size (kiosk design, section 11). It is set on the
+ * root font size, so every rem token scales.
+ */
+export const KIOSK_SIZES = ['100', '125', '150'] as const;
+export type KioskSize = (typeof KIOSK_SIZES)[number];
+
+/**
  * What a channel does with messages it already sent when their notification closes (notification
  * cleanup spec 1.4): `leave` them, or `mark` the closed lines and remove their buttons.
  */
@@ -388,6 +395,20 @@ export interface Settings {
   serviceThumbnails: string;
   /** How a service file's thumbnail is drawn: in the action's colours or in dark tones (M2c). */
   serviceThumbnailStyle: ServiceThumbnailStyle;
+  /** How many days a kiosk screen stays signed in without contact (kiosk design, sections 4 and 12). */
+  kioskSessionDays: number;
+  /** How large a kiosk draws (kiosk design, section 11). */
+  kioskSize: KioskSize;
+  /** How a kiosk shows printers (kiosk design, section 7; spec 4.1.10). */
+  kioskDisplayStyle: DisplayStyle;
+  /** Which places start open on a kiosk. */
+  kioskDisplayPlaces: PlacesOpen;
+  /** Minutes without a touch before a kiosk goes back to the overview; 0 means never. */
+  kioskBackToOverviewMin: number;
+  /** Minutes without a touch before a kiosk shows the screen saver; 0 means never. */
+  kioskScreenSaverMin: number;
+  /** Whether a kiosk keeps the screen on while the page is visible (Screen Wake Lock). */
+  kioskKeepAwake: OnOff;
 }
 
 export type SettingKey = keyof Settings;
@@ -407,7 +428,8 @@ export type SettingScope =
   | 'model'
   | 'profile'
   | 'order'
-  | 'user';
+  | 'user'
+  | 'kiosk';
 /** The settings a person may override for themselves, or hold alone. */
 export type UserSettingKey =
   | 'language'
@@ -439,6 +461,18 @@ export type UserSettingKey =
   | 'lightAuto'
   | 'lightIdleMin';
 export type UserSettings = Pick<Settings, UserSettingKey>;
+/** The settings that only the farm and a kiosk hold (kiosk design, section 12). */
+export type KioskSettingKey =
+  | 'kioskSessionDays'
+  | 'kioskSize'
+  | 'kioskDisplayStyle'
+  | 'kioskDisplayPlaces'
+  | 'kioskBackToOverviewMin'
+  | 'kioskScreenSaverMin'
+  | 'kioskKeepAwake';
+/** What a kiosk may hold for itself: the kiosk settings and a few a person also holds. */
+export type KioskOwnSettingKey = KioskSettingKey | 'language' | 'timeZone' | 'animations';
+export type KioskOwnSettings = Pick<Settings, KioskOwnSettingKey>;
 /** The settings a printer model, a printer profile and a printer may override. */
 export type PrinterSettingKey =
   | 'hostTemperatureLimitC'
@@ -498,6 +532,10 @@ export interface SettingDefinition<K extends SettingKey> {
 }
 
 const BOTH: readonly SettingScope[] = ['farm', 'user'];
+/** A person's setting that a kiosk holds for itself as well (kiosk design, section 12). */
+const BOTH_AND_KIOSK: readonly SettingScope[] = ['farm', 'user', 'kiosk'];
+/** Set for the farm and for each kiosk, never by a person (kiosk design, section 12). */
+const KIOSK: readonly SettingScope[] = ['farm', 'kiosk'];
 /** A person's own choice that the farm has no say in. */
 const PERSONAL: readonly SettingScope[] = ['user'];
 /** Set for the farm, and differently for a model, a profile and a printer (ADR 0013 `catalog`). */
@@ -515,8 +553,8 @@ const CAMERA: readonly SettingScope[] = ['farm', 'location', 'model', 'profile',
 export const EQUIPMENT: readonly SettingScope[] = ['farm', 'location', 'place', 'printer'];
 
 export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
-  language: { type: { kind: 'choice', values: LANGUAGES }, default: 'en', scopes: BOTH },
-  timeZone: { type: { kind: 'timeZone' }, default: 'UTC', scopes: BOTH },
+  language: { type: { kind: 'choice', values: LANGUAGES }, default: 'en', scopes: BOTH_AND_KIOSK },
+  timeZone: { type: { kind: 'timeZone' }, default: 'UTC', scopes: BOTH_AND_KIOSK },
   visitToleranceMin: {
     type: { kind: 'integer', minimum: 0, maximum: 240 },
     default: 20,
@@ -658,7 +696,7 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   animations: {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',
-    scopes: BOTH,
+    scopes: BOTH_AND_KIOSK,
   },
   tabBadge: {
     type: { kind: 'choice', values: ON_OFF },
@@ -988,12 +1026,47 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'coloured',
     scopes: CATALOG,
   },
+  kioskSessionDays: {
+    type: { kind: 'integer', minimum: 1, maximum: 365 },
+    default: 14,
+    scopes: KIOSK,
+  },
+  kioskSize: { type: { kind: 'choice', values: KIOSK_SIZES }, default: '100', scopes: KIOSK },
+  kioskDisplayStyle: {
+    type: { kind: 'choice', values: DISPLAY_STYLES },
+    default: 'cards',
+    scopes: KIOSK,
+  },
+  kioskDisplayPlaces: {
+    type: { kind: 'choice', values: PLACES_OPEN },
+    default: 'all',
+    scopes: KIOSK,
+  },
+  kioskBackToOverviewMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 60 },
+    default: 2,
+    scopes: KIOSK,
+  },
+  kioskScreenSaverMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 120 },
+    default: 5,
+    scopes: KIOSK,
+  },
+  kioskKeepAwake: { type: { kind: 'choice', values: ON_OFF }, default: 'on', scopes: KIOSK },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
 export const USER_SETTING_KEYS = SETTING_KEYS.filter((key) =>
   SETTINGS[key].scopes.includes('user'),
 ) as UserSettingKey[];
+/** The settings only the farm and a kiosk hold. */
+export const KIOSK_SETTING_KEYS = SETTING_KEYS.filter(
+  (key) => SETTINGS[key].scopes.includes('kiosk') && !SETTINGS[key].scopes.includes('user'),
+) as KioskSettingKey[];
+/** Everything a kiosk may hold for itself. */
+export const KIOSK_OWN_SETTING_KEYS = SETTING_KEYS.filter((key) =>
+  SETTINGS[key].scopes.includes('kiosk'),
+) as KioskOwnSettingKey[];
 export const PRINTER_SETTING_KEYS = SETTING_KEYS.filter(
   (key) =>
     SETTINGS[key].scopes.includes('model') ||
@@ -1083,11 +1156,16 @@ export function readSettings(
   return result as Partial<Settings>;
 }
 
-/** Each setting from the person's override, else the farm value, else the default. */
+/**
+ * Each setting from the person's or the kiosk's own value, else the farm value, else the default. A
+ * kiosk is a user, so its own values sit in the same layer; the routes that write them keep a person
+ * from holding kiosk settings and a kiosk from holding a person's.
+ */
 function layered(farm: Partial<Settings>, user: Partial<Settings>): Settings {
   const result: Record<string, unknown> = {};
   for (const key of SETTING_KEYS) {
-    const own = SETTINGS[key].scopes.includes('user') ? user[key] : undefined;
+    const scopes = SETTINGS[key].scopes;
+    const own = scopes.includes('user') || scopes.includes('kiosk') ? user[key] : undefined;
     result[key] = own ?? farm[key] ?? SETTINGS[key].default;
   }
   return result as unknown as Settings;
@@ -1171,6 +1249,8 @@ export interface SettingContext {
   profile?: string;
   order?: string;
   user?: string;
+  /** A kiosk's user id; a kiosk holds its own values in the place a person holds theirs. */
+  kiosk?: string;
 }
 
 /** Stored values by level, then by target id. The farm's values sit under `FARM_TARGET`. */
@@ -1184,6 +1264,7 @@ export const FARM_TARGET = 'farm';
  * scopes name; the chains of ADR 0013 never mix the levels whose order they would disagree on.
  */
 const SPECIFICITY: readonly SettingScope[] = [
+  'kiosk',
   'user',
   'order',
   'printer',

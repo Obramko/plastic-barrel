@@ -608,7 +608,7 @@ export function visitRoutes(
   app.withTypeProvider<TypeBoxTypeProvider>().get(
     '/api/visit',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags: ['printers'],
         description:

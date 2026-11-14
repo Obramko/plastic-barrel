@@ -4732,6 +4732,11 @@ msgstr "Each accepted colour is its own group: a black print may move to another
 msgid "Each filament slot moves to the filament profile of the same name for {targetName}; a missing one is created without linked filaments. The tags stay."
 msgstr "Each filament slot moves to the filament profile of the same name for {targetName}; a missing one is created without linked filaments. The tags stay."
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "each kiosk"
+msgstr "each kiosk"
+
 #: src/features/settings/LightFields.tsx
 msgid "Each one left empty follows the farm."
 msgstr "Each one left empty follows the farm."
@@ -6568,6 +6573,10 @@ msgstr "Keep the record of sent messages (days)"
 msgid "Kind"
 msgstr "Kind"
 
+#: src/features/access/permissions.ts
+msgid "kiosks and their screens"
+msgstr "kiosks and their screens"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "kit"
 msgstr "kit"
@@ -7360,6 +7369,10 @@ msgstr "Maker"
 #: src/features/production/OrderForm.tsx
 msgid "Makes {batchesText} of {sizeText}."
 msgstr "Makes {batchesText} of {sizeText}."
+
+#: src/features/access/permissions.ts
+msgid "Manage kiosks"
+msgstr "Manage kiosks"
 
 #: src/features/access/permissions.ts
 msgid "Manage lights"
@@ -14387,6 +14400,10 @@ msgid "This form sets the farm value."
 msgstr "This form sets the farm value."
 
 #: src/features/settings/SettingLevels.tsx
+msgid "This form sets the kiosk’s value."
+msgstr "This form sets the kiosk’s value."
+
+#: src/features/settings/SettingLevels.tsx
 msgid "This form sets the location’s value."
 msgstr "This form sets the location’s value."
 
@@ -14439,6 +14456,14 @@ msgid "This is not a gcode file."
 msgstr "This is not a gcode file."
 
 #: src/app/api.ts
+msgid "This is not available on a kiosk screen. Open it on your own phone or computer."
+msgstr "This is not available on a kiosk screen. Open it on your own phone or computer."
+
+#: src/app/api.ts
+msgid "This is set for the farm and for each kiosk, not for a person."
+msgstr "This is set for the farm and for each kiosk, not for a person."
+
+#: src/app/api.ts
 msgid "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 msgstr "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 
@@ -14449,6 +14474,11 @@ msgstr "This is version {number} already"
 #: src/features/access/RolesPanel.tsx
 msgid "This is your only role, so you will lose access yourself."
 msgstr "This is your only role, so you will lose access yourself."
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "this kiosk"
+msgstr "this kiosk"
 
 #: src/features/locations/LocationDialog.tsx
 msgid "This location has no power sources yet; add them on the Power tab."

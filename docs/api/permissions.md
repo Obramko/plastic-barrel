@@ -42,6 +42,7 @@ hold. An API token has the permissions it was created with, narrowed to what its
 | `tokens.own` | Create and revoke your own API tokens. |
 | `channels.link` | For chat extensions such as the Telegram bot: redeem link codes, list every linked chat with its user's name and current permissions, list the visit reminders due for linked chats, receive and list every notification, those meant for named people included, so it can route them (read state stays the token owner's), say "I'm going", clear a plate and say a spool was replaced for a linked chat's user who has `printers.operate` (a repeat needs `prints.start` besides) and take "I'm going" back, remove any link, report the bot account people link to (`PUT /api/channel-links/{channel}/bot`; everyone signed in reads it). Everyone signed in also reads how many group chats are linked (`GET /api/channel-links/group-chats`). Only the first report is used; a different username waits for `settings.manage`. Report each message it sent, edited or deleted and each button pressed, and read back its messages of the last 48 hours after a restart (`/api/channel-links/{channel}/messages`, `…/messages/{id}`, `…/presses`). |
 | `settings.manage` | Change the farm-wide settings (`PUT /api/settings/farm`) and any location's own values (`PUT /api/settings/location/{id}`, which `locations.manage` also allows) and the GitHub token the server uses for printer database imports (`/api/settings/github-token`; the token is never sent back). See, accept or dismiss a different bot username a channel extension reported, and clear the bot (`/api/channel-links/{channel}/bot/pending`, `…/bot/accept`, `DELETE …/bot`). Add, change, test and remove the farm's Spoolman on External services (`/api/external-services`), with its HTTP Basic login and password (the password is never sent back, and a new address or login drops it unless a new one comes with it), which chooses an address the server calls, anywhere it can reach. Start and cancel a repack of the stored gcode files (`POST` and `DELETE /api/files/repack`). Everyone signed in reads the settings and the state of a repack, and changes their own overrides; an API token reads its owner's settings but cannot change them. |
+| `kiosks.manage` | Make, change and delete kiosks, the shared screens at the farm, and connect and disconnect their screens. Granted to `admin`. See "Kiosks" below: whoever holds it can connect a screen that works printers. |
 | `users.manage` | Create, edit and delete users and give them roles. **Restricted.** |
 | `roles.manage` | Create, edit, delete and restore roles, and edit their labels (`/api/roles`). **Restricted.** `GET /api/roles` can also be read with `users.manage`, because the user form needs the list. |
 
@@ -67,6 +68,31 @@ they hold. Grant them only to people you would make admins.
 `lights.manage` is restricted too. Whoever holds it chooses the addresses the server calls, so they
 can point the server at any host it can reach. Grant it only to people you would trust with that.
 
+## Kiosks
+
+A kiosk is a shared screen at the farm: a user with no password that signs a screen in by QR code or
+typed code. Whatever roles a kiosk holds, it holds at most `printers.view`, `printers.operate` and
+`notifications.view`; a display board holds `printers.view` only. Each permission declares whether a
+kiosk may hold it (`PERMISSION_KIOSK` in `packages/api/src/permissions.ts`), so a new permission has to
+decide. A kiosk can never hold an `is_admin` role. The built-in role `kiosk` holds the three.
+
+A kiosk screen reaches only the routes a screen at the printers needs; any other route that needs sign-in
+answers `403 kiosk_forbidden`, whatever the kiosk's roles hold. The route's own permission still applies.
+The routes are:
+
+- reading: the event stream, `GET /api/settings`, printers and their temperatures, cameras and photos,
+  places, locations, printer models and profiles, the visit plan, the clearing hold, print blocks,
+  presence and breaks, and the scheduler's decisions;
+- notifications: the list, the unread count and marking them read;
+- at the printer: marking plates cleared and checks confirmed, a printer's mode, confirming a start the
+  scheduler waits on, saying a spool was replaced, switching heaters off and the emergency stop.
+
+`routes.test.ts` pins the list. A route opens to kiosks with `config.kiosk: true`.
+
+Whoever holds `kiosks.manage` can connect a screen that clears plates, confirms checks and changes
+modes, without being able to do so themselves. It is not restricted the way `users.manage` is, because
+no kiosk can hold more than those three permissions.
+
 ## Lock-out protection
 
 The `admin` role has an `is_admin` flag. It holds every permission the farm knows, including permissions
@@ -78,7 +104,7 @@ would leave nobody able to manage users and roles:
 - the last user with the `admin` role cannot lose it or be deleted (`400 last_admin`).
 
 Every other role, built-in or not, can be edited and deleted. A deleted built-in role (`operator`,
-`viewer`) can be brought back with `POST /api/roles/{name}/restore`, which needs `roles.manage`. It
+`viewer`, `kiosk`) can be brought back with `POST /api/roles/{name}/restore`, which needs `roles.manage`. It
 creates the role again with the default permissions and labels, or resets an existing one to them. People
 who held the deleted role do not get it back. Restoring a name that is not a built-in role answers
 `404 role_not_found`.

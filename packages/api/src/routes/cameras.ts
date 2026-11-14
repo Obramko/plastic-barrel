@@ -58,7 +58,7 @@ export function cameraRoutes(
   api.get(
     '/api/printers/:id/cameras/:name/snapshot',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:
@@ -85,7 +85,7 @@ export function cameraRoutes(
   api.get(
     '/api/printers/:id/cameras/:name/stream',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags,
         description:

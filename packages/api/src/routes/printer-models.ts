@@ -111,7 +111,7 @@ export function printerModelRoutes(
   api.get(
     '/api/printer-models',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: { tags, response: { 200: Type.Array(PrinterModel) } },
     },
     async () => (await deps.models.listModels()).map(modelView),
@@ -251,7 +251,7 @@ export function printerModelRoutes(
   api.get(
     '/api/printer-profiles',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: { tags, response: { 200: Type.Array(PrinterProfile) } },
     },
     async (request) => {

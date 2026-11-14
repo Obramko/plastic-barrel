@@ -107,6 +107,13 @@ const DEFAULTS = {
   serviceFileRepair: 'on',
   serviceThumbnails: '32x32/PNG,300x300/PNG',
   serviceThumbnailStyle: 'coloured',
+  kioskSessionDays: 14,
+  kioskSize: '100',
+  kioskDisplayStyle: 'cards',
+  kioskDisplayPlaces: 'all',
+  kioskBackToOverviewMin: 2,
+  kioskScreenSaverMin: 5,
+  kioskKeepAwake: 'on',
 };
 /** What applies to a person also has the settings only a person or a printer holds. */
 const EFFECTIVE_DEFAULTS = {
@@ -191,6 +198,19 @@ describe('settings API', () => {
     expect(cleared.statusCode).toBe(200);
     expect(cleared.json().mine).toEqual({ visitIntervalMin: 0 });
     expect(cleared.json().effective.language).toBe('uk');
+  });
+
+  it('keeps the kiosk settings at the farm level and refuses them as a person’s own', async () => {
+    const own = await put(viewer, 'mine', { kioskSize: '150' });
+    expect(own.statusCode).toBe(400);
+    expect(own.json().code).toBe('kiosk_setting');
+    const farm = await put(admin, 'farm', { kioskSize: '150', kioskScreenSaverMin: 0 });
+    expect(farm.statusCode).toBe(200);
+    expect(farm.json().farm).toMatchObject({ kioskSize: '150', kioskScreenSaverMin: 0 });
+    expect((await put(admin, 'farm', { kioskSize: '110' })).statusCode).toBe(400);
+    expect(
+      (await put(admin, 'farm', { kioskSize: '100', kioskScreenSaverMin: 5 })).statusCode,
+    ).toBe(200);
   });
 
   it('refuses a farm-only setting as a personal override', async () => {

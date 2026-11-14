@@ -13,7 +13,7 @@ export function imageRoutes(app: FastifyInstance, deps: { files: FileStore }): v
   api.get(
     '/api/images/:id',
     {
-      config: { permission: 'printers.view' },
+      config: { permission: 'printers.view', kiosk: true },
       schema: {
         tags: ['printer models'],
         description:

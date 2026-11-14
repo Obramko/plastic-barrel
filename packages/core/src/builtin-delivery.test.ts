@@ -91,14 +91,14 @@ describe('planDelivery', () => {
 });
 
 describe('the camera light permissions', () => {
-  it('an install that was delivered the old defaults gets the new light permissions added', () => {
+  it('an install that was delivered the old defaults gets the new light permissions added and the kiosk role', () => {
     const record: DeliveryRecord = {
       admin: [],
       operator: ['notifications.view', 'printers.operate', 'printers.view', 'tokens.own'],
       viewer: ['notifications.view', 'printers.view'],
     };
     const plan = planDelivery(BUILTIN_ROLES, record, new Set(['admin', 'operator', 'viewer']));
-    expect(plan.create).toEqual([]);
+    expect(plan.create.map((role) => role.name)).toEqual(['kiosk']);
     expect(plan.add).toEqual([
       {
         name: 'operator',

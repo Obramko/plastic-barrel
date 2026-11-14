@@ -627,7 +627,7 @@ export async function registerEvents(
     '/api/events',
     {
       websocket: true,
-      config: { permission: 'authenticated', websocket: true },
+      config: { permission: 'authenticated', websocket: true, kiosk: true },
       schema: { tags: ['events'] },
       preValidation: async (request, reply) => {
         if (request.principal === null) {

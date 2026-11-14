@@ -10,7 +10,7 @@ export type Labels = Partial<Record<Language, string>>;
 export interface BuiltinRole {
   /** The machine name, the primary key of the role. */
   name: string;
-  /** True only for `admin`. */
+  /** True only for `admin`. A kiosk can never hold such a role. */
   isAdmin: boolean;
   /** The default label in every supported language. */
   labels: Record<Language, string>;
@@ -73,6 +73,14 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'rejects.view',
       'stock.view',
     ],
+  },
+  {
+    // A kiosk's role (kiosk design, section 1): a new kiosk gets it. No kiosk holds more than these
+    // three, whatever its roles say.
+    name: 'kiosk',
+    isAdmin: false,
+    labels: { en: 'Kiosk', uk: 'Кіоск' },
+    permissions: ['notifications.view', 'printers.operate', 'printers.view'],
   },
 ];
 

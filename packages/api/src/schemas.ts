@@ -51,11 +51,28 @@ export const Labels = Type.Object(
 /** Serialised as an ISO 8601 string; handlers return `Date` objects. */
 export const DateTime = Type.Unsafe<Date>({ type: 'string', format: 'date-time' });
 
+/** The kiosk a screen is signed in as (kiosk design, section 4). */
+export const MeKiosk = Type.Object({
+  id: Type.String({ description: 'The kiosk’s user id.' }),
+  name: Type.String({ description: 'The kiosk’s name, such as “Farm screen”.' }),
+  kind: Type.Union([Type.Literal('touch'), Type.Literal('board')], {
+    description: '`touch` for a touch screen, `board` for a display board.',
+  }),
+  screenName: Type.String({ description: 'This screen’s name, such as “By the rack”.' }),
+});
+
 export const Me = Type.Object({
   id: Type.String(),
   username: Type.String(),
   roles: Type.Array(Type.String()),
+  /** For a kiosk, cut to the permissions a kiosk may hold. */
   permissions: Type.Array(Type.String()),
+  kiosk: Type.Optional(
+    Type.Union([MeKiosk, Type.Null()], {
+      description:
+        'The kiosk this screen is signed in as; null for a person. A kiosk’s permissions are cut to `printers.view`, `printers.operate` and `notifications.view`, and to `printers.view` on a display board.',
+    }),
+  ),
 });
 
 export const User = Type.Object({

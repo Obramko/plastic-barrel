@@ -94,6 +94,20 @@ export {
   type ImageMediaType,
 } from './images.ts';
 export {
+  type KioskChanges,
+  type KioskIdentity,
+  type KioskKind,
+  type KioskRecord,
+  KioskRepository,
+  type KioskRuleCode,
+  KioskRuleError,
+  type KioskShows,
+  type NewKiosk,
+  type NewScreen,
+  SCREEN_TOUCH_MS,
+  type ScreenRecord,
+} from './kiosks.ts';
+export {
   type LightOwnerKind,
   LightRepository,
   ownLightPrinter,

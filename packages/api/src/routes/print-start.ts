@@ -933,7 +933,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   api.post(
     '/api/printers/:id/emergency-stop',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         description:
@@ -1019,7 +1019,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   api.post(
     '/api/printers/:id/heaters-off',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: 'printers.operate', kiosk: true },
       schema: {
         tags,
         description:

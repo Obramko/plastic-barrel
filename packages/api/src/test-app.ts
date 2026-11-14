@@ -31,6 +31,7 @@ import {
   type FileStore,
   HeaterActionRepository,
   HoldRepository,
+  KioskRepository,
   LightRepository,
   LocationRepository,
   NotificationRepository,
@@ -109,6 +110,7 @@ export interface TestApp {
   permissions: PermissionRegistry;
   database: TestDatabase;
   accounts: AccountRepository;
+  kiosks: KioskRepository;
   channels: ChannelRepository;
   printers: PrinterRepository;
   places: PlaceRepository;
@@ -205,6 +207,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const accounts = new AccountRepository(database.db, () => permissions.list().map((p) => p.name));
   await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
   const channels = new ChannelRepository(database.db);
+  const kiosks = new KioskRepository(database.db);
   const secretKey = randomBytes(32);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
   const settings = new SettingsRepository(database.db);
@@ -295,6 +298,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   await farm.start();
   const app = await buildApp({
     permissions,
+    kiosks,
     system,
     farm,
     hooks,
@@ -387,6 +391,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     permissions,
     database,
     accounts,
+    kiosks,
     channels,
     printers,
     places,

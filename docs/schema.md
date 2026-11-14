@@ -240,6 +240,31 @@ erDiagram
     bytea bytes
     timestamptz created_at
   }
+  kiosk_pairings {
+    uuid id PK
+    text kind
+    text code_hash
+    text secret_hash
+    uuid kiosk_id FK
+    text screen_name
+    text approved_by
+    timestamptz created_at
+    timestamptz expires_at
+  }
+  kiosk_shows {
+    uuid id PK
+    uuid kiosk_id FK
+    uuid location_id FK
+    uuid place_id FK
+    uuid printer_id FK
+  }
+  kiosks {
+    uuid user_id PK,FK
+    text name
+    text kind
+    boolean shows_all
+    timestamptz created_at
+  }
   light_descriptors {
     uuid id PK
     uuid model_id FK
@@ -731,6 +756,11 @@ erDiagram
     text id PK
     uuid user_id FK
     timestamptz expires_at
+    uuid screen_id
+    text screen_name
+    text connected_by
+    timestamptz connected_at
+    timestamptz last_seen_at
   }
   setting_values {
     text level PK
@@ -865,6 +895,12 @@ erDiagram
   printers |o--o{ heater_actions : "printer_id"
   print_runs |o--o{ heater_actions : "run_id"
   users |o--o{ heater_actions : "user_id"
+  kiosks |o--o{ kiosk_pairings : "kiosk_id"
+  kiosks ||--o{ kiosk_shows : "kiosk_id"
+  locations |o--o{ kiosk_shows : "location_id"
+  places |o--o{ kiosk_shows : "place_id"
+  printers |o--o{ kiosk_shows : "printer_id"
+  users ||--o{ kiosks : "user_id"
   printer_models |o--o{ light_descriptors : "model_id"
   printers |o--o{ light_descriptors : "printer_id"
   printer_profiles |o--o{ light_descriptors : "profile_id"
@@ -1455,6 +1491,66 @@ Pictures from before file storage: a read-only copy of what migration 0029 moved
 - Check: `CHECK ((id ~ '^[0-9a-f]{64}$'::text))`
 - Check: `CHECK ((media_type = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text])))`
 
+## kiosk_pairings
+
+A screen on its way to signing in as a kiosk (kiosk design, section 3), for 10 minutes. A `qr` pairing is asked for by the screen, which alone holds its secret, and approved from a phone; a `code` pairing is made on the Kiosks tab for one kiosk and typed on the screen. A pairing is gone once used or expired.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The pairing. |
+| `kind` | `text` | no |  | `qr` or `code`. |
+| `code_hash` | `text` | no |  | SHA-256 of the code: the one in the QR address, or the 8 digits typed on the screen. |
+| `secret_hash` | `text` | yes |  | For `qr`, SHA-256 of the secret only the asking screen holds; the session goes to whoever shows it. Null for `code`. |
+| `kiosk_id` | `uuid` | yes |  | The kiosk the screen signs in as; null for a `qr` pairing not approved yet. |
+| `screen_name` | `text` | yes |  | The name the new screen gets; null names it "Screen N". |
+| `approved_by` | `text` | yes |  | The username of whoever approved or made the pairing; null until then. |
+| `created_at` | `timestamp with time zone` | no |  | When the pairing was made. |
+| `expires_at` | `timestamp with time zone` | no |  | When the pairing stops working. |
+
+- Primary key: `id`
+- Unique: `code_hash`
+- Unique: `secret_hash`
+- `kiosk_id` → [`kiosks`](#kiosks)`.user_id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['qr'::text, 'code'::text])))`
+
+## kiosk_shows
+
+What a kiosk that does not show everything shows (kiosk design, section 13a): whole locations, places and single printers, one per row. A deleted location, place or printer drops out of the list.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The row. |
+| `kiosk_id` | `uuid` | no |  | The kiosk. |
+| `location_id` | `uuid` | yes |  | A location whose printers the kiosk shows, or null. |
+| `place_id` | `uuid` | yes |  | A place whose printers the kiosk shows, or null. |
+| `printer_id` | `uuid` | yes |  | A single printer the kiosk shows, or null. |
+
+- Primary key: `id`
+- Unique: `kiosk_id`, `location_id`, `place_id`, `printer_id`
+- `kiosk_id` → [`kiosks`](#kiosks)`.user_id` (on delete cascade)
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `place_id` → [`places`](#places)`.id` (on delete cascade)
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- Check: `CHECK ((num_nonnulls(location_id, place_id, printer_id) = 1))`
+
+## kiosks
+
+A shared screen at the farm (kiosk design, section 1). Each kiosk is a user with no usable password; its roles are cut to the permissions a kiosk may hold. The Access page does not list these users.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no |  | The kiosk’s user; deleting the user deletes the kiosk, its screens and pairings. |
+| `name` | `text` | no |  | The kiosk’s name, such as "Farm screen"; unique among kiosks. |
+| `kind` | `text` | no |  | `touch` (a touch screen with buttons) or `board` (a display board with nothing to press). |
+| `shows_all` | `boolean` | no | `true` | Whether the kiosk shows every printer (kiosk design, section 13a). When false it shows only what `kiosk_shows` lists, and nothing when that is empty. |
+| `created_at` | `timestamp with time zone` | no |  | When the kiosk was made. |
+
+- Primary key: `user_id`
+- Unique: `name`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['touch'::text, 'board'::text])))`
+- Referenced by: [`kiosk_pairings`](#kiosk_pairings)`.kiosk_id`, [`kiosk_shows`](#kiosk_shows)`.kiosk_id`
+
 ## light_descriptors
 
 A light of a printer as a printer model, a printer profile or one printer describes it (camera light spec, section 2). A printer's lights are worked out when used: the model's, then the profile's, then the printer's own, by name, the later one replacing the earlier.
@@ -1533,7 +1629,7 @@ Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedul
 
 - Primary key: `id`
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
-- Referenced by: [`channel_messages`](#channel_messages)`.location_id`, [`farm_actions`](#farm_actions)`.location_id`, [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`, [`shift_end_questions`](#shift_end_questions)`.location_id`
+- Referenced by: [`channel_messages`](#channel_messages)`.location_id`, [`farm_actions`](#farm_actions)`.location_id`, [`kiosk_shows`](#kiosk_shows)`.location_id`, [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`, [`shift_end_questions`](#shift_end_questions)`.location_id`
 
 ## named_colours
 
@@ -1761,7 +1857,7 @@ A named spot where printers stand: a rack, a table or the floor, with a grid of 
 - Check: `CHECK (((columns >= 1) AND (columns <= 20)))`
 - Check: `CHECK ((kind = ANY (ARRAY['rack'::text, 'table'::text, 'floor'::text])))`
 - Check: `CHECK (((rows >= 1) AND (rows <= 20)))`
-- Referenced by: [`printers`](#printers)`.place_id`
+- Referenced by: [`kiosk_shows`](#kiosk_shows)`.place_id`, [`printers`](#printers)`.place_id`
 
 ## plate_uploads
 
@@ -2274,7 +2370,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -2447,8 +2543,14 @@ Browser sign-in sessions behind the `pb_session` cookie.
 | `id` | `text` | no |  | SHA-256 hash of the cookie value; the value itself is never stored. |
 | `user_id` | `uuid` | no |  | The signed-in user. |
 | `expires_at` | `timestamp with time zone` | no |  | When the session stops working. |
+| `screen_id` | `uuid` | yes |  | For a kiosk screen, the id the Kiosks tab names it by; null for a person’s session. A screen’s session moves its `expires_at` forward on every request. |
+| `screen_name` | `text` | yes |  | For a kiosk screen, its name, such as "By the rack"; null for a person’s session. |
+| `connected_by` | `text` | yes |  | For a kiosk screen, the username of whoever connected it; null otherwise. |
+| `connected_at` | `timestamp with time zone` | yes |  | For a kiosk screen, when it was connected; null otherwise. |
+| `last_seen_at` | `timestamp with time zone` | yes |  | For a kiosk screen, its last request, written at most once a minute; null otherwise. |
 
 - Primary key: `id`
+- Unique: `screen_id`
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 
 ## setting_values
@@ -2674,4 +2776,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

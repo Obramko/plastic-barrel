@@ -31,12 +31,14 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `wrong_current_password` | 400 | Changing your own password (`POST /api/auth/password`) with a current password that is not yours. Nothing changed. |
 | `too_many_attempts` | 429 | Too many wrong passwords, at sign-in or as the current password of a password change. The body's `retryAfterSec` and the `Retry-After` header give the seconds to wait. Unknown users get the same answer. |
 | `missing_permission` | 403 | The caller lacks the route's permission (`docs/api/permissions.md`). |
+| `kiosk_forbidden` | 403 | A kiosk screen called a route that is not for kiosks, such as the users list or a person's own settings. A kiosk reaches only what a screen at the printers needs, whatever its roles hold (`docs/api/permissions.md`, "Kiosks"). |
 | `session_required` | 403 | The action works only from a signed-in browser session, never with an API token: changing your own settings or password, marking notifications read, creating chat link codes. |
 | `not_found` | 404 | No route for this method and path, such as an API path the server does not have. A missing printer, place or user has its own code, such as `printer_not_found`. |
 | `cross_origin` | 403 | A browser opened the event stream from another site. |
 | `unknown_setting` | 400 | A settings body names a key the server does not know. |
 | `farm_only_setting` | 400 | A personal override was sent for a farm-only setting, such as `onMyWayTimeoutMin`. |
 | `personal_setting` | 400 | A farm value was sent for a setting each person holds alone, such as the sort of the one table on the farm page (`displaySortComputer`). |
+| `kiosk_setting` | 400 | A person's own value was sent for a kiosk setting, such as `kioskSize`; the farm and each kiosk hold those. |
 | `printer_only_setting` | 400 | A farm value was sent for a setting that only a printer model, a printer profile or a printer holds, such as whether the printer takes UTF-8 in file names (`printerFileNamesUtf8`). |
 | `not_overridable_setting` | 400 | A printer model's or a printer's value was sent for a setting that cannot be set there; only `coolingMin` and `offlineNotifyMin` can. |
 | `invalid_setting` | 400 | A value the schema cannot check is wrong, such as an unknown time zone, or `null` for a farm value. |

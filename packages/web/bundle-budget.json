@@ -27,7 +27,7 @@
         "src/app/Shell.tsx",
         "src/pages/FarmSettingsPage.tsx"
       ],
-      "maxKB": 536
+      "maxKB": 547
     }
   }
 }

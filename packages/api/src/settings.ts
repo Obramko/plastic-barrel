@@ -1,6 +1,7 @@
 import type { Clock } from '@plastic-barrel/core';
 import {
   effectiveSettings,
+  type KioskOwnSettings,
   type PrinterSettings,
   type SettingContext,
   type Settings,
@@ -25,7 +26,7 @@ export class SettingsService {
   readonly #repository: SettingsRepository;
   readonly #clock: Clock;
   #farm: Partial<Settings> | null = null;
-  readonly #users = new Map<string, Partial<UserSettings>>();
+  readonly #users = new Map<string, Partial<UserSettings & KioskOwnSettings>>();
   /** Counts changes, so a read that started before one is not cached. */
   #farmGeneration = 0;
   #usersGeneration = 0;
@@ -46,7 +47,7 @@ export class SettingsService {
     return stored;
   }
 
-  async mine(userId: string): Promise<Partial<UserSettings>> {
+  async mine(userId: string): Promise<Partial<UserSettings & KioskOwnSettings>> {
     const cached = this.#users.get(userId);
     if (cached !== undefined) return cached;
     const generation = this.#usersGeneration;

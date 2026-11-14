@@ -4732,6 +4732,11 @@ msgstr "Кожен прийнятний колір — окрема група: 
 msgid "Each filament slot moves to the filament profile of the same name for {targetName}; a missing one is created without linked filaments. The tags stay."
 msgstr "Кожен слот філаменту переходить на профіль філаменту з тією самою назвою для {targetName}; відсутній буде створено без привʼязаних філаментів. Теги лишаються."
 
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "each kiosk"
+msgstr "кожного кіоска"
+
 #: src/features/settings/LightFields.tsx
 msgid "Each one left empty follows the farm."
 msgstr "Кожне порожнє значення береться з ферми."
@@ -6568,6 +6573,10 @@ msgstr "Зберігати журнал надісланих повідомле�
 msgid "Kind"
 msgstr "Вид"
 
+#: src/features/access/permissions.ts
+msgid "kiosks and their screens"
+msgstr "кіоски та їхні екрани"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "kit"
 msgstr "комплект"
@@ -7360,6 +7369,10 @@ msgstr "Виробник"
 #: src/features/production/OrderForm.tsx
 msgid "Makes {batchesText} of {sizeText}."
 msgstr "Виходить {batchesText} по {sizeText}."
+
+#: src/features/access/permissions.ts
+msgid "Manage kiosks"
+msgstr "Керувати кіосками"
 
 #: src/features/access/permissions.ts
 msgid "Manage lights"
@@ -14387,6 +14400,10 @@ msgid "This form sets the farm value."
 msgstr "Ця форма задає значення ферми."
 
 #: src/features/settings/SettingLevels.tsx
+msgid "This form sets the kiosk’s value."
+msgstr "Ця форма задає значення кіоска."
+
+#: src/features/settings/SettingLevels.tsx
 msgid "This form sets the location’s value."
 msgstr "Ця форма задає значення локації."
 
@@ -14439,6 +14456,14 @@ msgid "This is not a gcode file."
 msgstr "Це не файл gcode."
 
 #: src/app/api.ts
+msgid "This is not available on a kiosk screen. Open it on your own phone or computer."
+msgstr "На екрані кіоска цього немає. Відкрийте це на своєму телефоні чи комп’ютері."
+
+#: src/app/api.ts
+msgid "This is set for the farm and for each kiosk, not for a person."
+msgstr "Це задають для ферми та для кожного кіоска, а не для людини."
+
+#: src/app/api.ts
 msgid "This is set on a printer model, a printer profile or a printer; the farm has no value for it."
 msgstr "Це задається для моделі принтера, профілю принтера або принтера; для ферми значення немає."
 
@@ -14449,6 +14474,11 @@ msgstr "Це вже версія {number}"
 #: src/features/access/RolesPanel.tsx
 msgid "This is your only role, so you will lose access yourself."
 msgstr "Це ваша єдина роль, тож ви самі втратите доступ."
+
+#: src/features/settings/SettingLevels.tsx
+msgctxt "set for"
+msgid "this kiosk"
+msgstr "цього кіоска"
 
 #: src/features/locations/LocationDialog.tsx
 msgid "This location has no power sources yet; add them on the Power tab."

@@ -44,6 +44,7 @@ export const PERMISSIONS = [
   'tokens.own',
   'channels.link',
   'settings.manage',
+  'kiosks.manage',
   'users.manage',
   'roles.manage',
 ] as const;
@@ -114,6 +115,7 @@ export function usePermissionHint(): (permission: string) => string | null {
     'tokens.own': t`own access tokens`,
     'channels.link': t`chat bots`,
     'settings.manage': t`farm settings`,
+    'kiosks.manage': t`kiosks and their screens`,
     'users.manage': t`users and their roles`,
     'roles.manage': t`roles and permissions`,
   };
@@ -169,6 +171,7 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'tokens.own': t`Own access tokens`,
     'channels.link': t`Link chats`,
     'settings.manage': t`Manage settings`,
+    'kiosks.manage': t`Manage kiosks`,
     'users.manage': t`Manage users`,
     'roles.manage': t`Manage roles`,
   };

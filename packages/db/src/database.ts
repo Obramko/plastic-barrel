@@ -497,6 +497,40 @@ export interface SessionsTable {
   id: string;
   user_id: string;
   expires_at: Date;
+  /** Set for a kiosk screen only (kiosk design, section 4). */
+  screen_id: string | null;
+  screen_name: string | null;
+  connected_by: string | null;
+  connected_at: Date | null;
+  last_seen_at: Date | null;
+}
+
+export interface KiosksTable {
+  user_id: string;
+  name: string;
+  kind: 'touch' | 'board';
+  shows_all: Generated<boolean>;
+  created_at: Date;
+}
+
+export interface KioskShowsTable {
+  id: Generated<string>;
+  kiosk_id: string;
+  location_id: string | null;
+  place_id: string | null;
+  printer_id: string | null;
+}
+
+export interface KioskPairingsTable {
+  id: Generated<string>;
+  kind: 'qr' | 'code';
+  code_hash: string;
+  secret_hash: string | null;
+  kiosk_id: string | null;
+  screen_name: string | null;
+  approved_by: string | null;
+  created_at: Date;
+  expires_at: Date;
 }
 
 export interface ApiTokensTable {
@@ -955,6 +989,9 @@ export interface Database {
   roles: RolesTable;
   user_roles: UserRolesTable;
   sessions: SessionsTable;
+  kiosks: KiosksTable;
+  kiosk_shows: KioskShowsTable;
+  kiosk_pairings: KioskPairingsTable;
   api_tokens: ApiTokensTable;
   notifications: NotificationsTable;
   notification_reads: NotificationReadsTable;
