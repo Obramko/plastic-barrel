@@ -52,6 +52,7 @@ function light(overrides: Partial<LightView> = {}): LightView {
     level: null,
     on: false,
     health: 'ok',
+    reason: null,
     note: null,
     supportsBrightness: true,
     supportsColour: true,
@@ -393,6 +394,94 @@ describe('useCameraLight', () => {
       expect(result.current.note).toBe('Light not responding');
     },
   );
+
+  describe('why a light does not respond', () => {
+    it('a light that does not respond says why', async () => {
+      const { result } = setup({
+        lights: [
+          light({ health: 'not_responding', reason: { code: 'not_found', detail: 'case_light' } }),
+        ],
+      });
+      await pass(0);
+      expect(result.current.state).toBe('not_responding');
+      expect(result.current.reason).toBe('case_light not found on this printer');
+    });
+
+    it('without the detail the reason is a general sentence', async () => {
+      const { result, unmount } = setup({
+        lights: [light({ health: 'not_responding', reason: { code: 'not_found', detail: null } })],
+      });
+      await pass(0);
+      expect(result.current.reason).toBe('Not found on this printer');
+      unmount();
+      const failed = setup({
+        lights: [light({ health: 'stuck_on', reason: { code: 'failed', detail: null } })],
+      });
+      await pass(0);
+      expect(failed.result.current.reason).toBe('The last attempt failed');
+    });
+
+    it("a failed light gives the device's message", async () => {
+      const { result } = setup({
+        lights: [
+          light({ health: 'not_responding', reason: { code: 'failed', detail: 'Not connected' } }),
+        ],
+      });
+      await pass(0);
+      expect(result.current.reason).toBe('The last attempt failed: Not connected');
+    });
+
+    it('a code the web does not know reads as a failed attempt', async () => {
+      const reason = { code: 'printer_offline', detail: 'Not connected' } as unknown;
+      const { result } = setup({
+        lights: [light({ health: 'not_responding', reason: reason as LightView['reason'] })],
+      });
+      await pass(0);
+      expect(result.current.reason).toBe('The last attempt failed: Not connected');
+    });
+
+    it('a camera with two failing lights gives the reason of the first', async () => {
+      const { result } = setup({
+        lights: [
+          light(),
+          light({
+            id: `${PRINTER}:Head`,
+            name: 'Head',
+            health: 'not_responding',
+            reason: { code: 'not_found', detail: 'whisker_lamp' },
+          }),
+          light({
+            id: `${PRINTER}:Strip`,
+            name: 'Frame strip',
+            health: 'not_responding',
+            reason: { code: 'failed', detail: 'Not connected' },
+          }),
+        ],
+      });
+      await pass(0);
+      expect(result.current.reason).toBe('whisker_lamp not found on this printer');
+    });
+
+    it('no reason while every light responds, and none for a light set by hand', async () => {
+      const { result, unmount } = setup();
+      await pass(0);
+      expect(result.current.reason).toBeNull();
+      unmount();
+      const manual = setup({
+        lights: [
+          light({
+            mode: 'on',
+            on: null,
+            health: 'not_responding',
+            reason: { code: 'not_found', detail: 'case_light' },
+          }),
+        ],
+      });
+      await pass(0);
+      expect(manual.result.current.state).toBe('manual');
+      expect(manual.result.current.reason).toBeNull();
+    });
+  });
 
   it('follows whether the light is on', async () => {
     const { result } = setup({ lights: [light({ on: true }), light({ id: 'x', name: 'Head' })] });

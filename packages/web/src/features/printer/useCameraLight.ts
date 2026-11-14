@@ -4,7 +4,7 @@ import { createContext, type RefObject, useContext, useEffect, useRef, useState 
 import { type Api, useApi } from '../../app/api.ts';
 import { useClock } from '../../app/clock.ts';
 import { can, useMe } from '../../app/session.ts';
-import { lightsOfCamera, lightsQuery } from './lights.ts';
+import { lightReasonText, lightsOfCamera, lightsQuery } from './lights.ts';
 
 /** How often a lease is renewed; the server ends one that went 45 seconds without (spec 4). */
 export const RENEW_EVERY_MS = 15_000;
@@ -23,6 +23,11 @@ export interface CameraLight {
   state: CameraLightState;
   /** The line to show by the camera for this state, in the app language; null when nothing needs saying. */
   note: string | null;
+  /**
+   * The line under the note that says why, in the app language; null when there is nothing to add.
+   * Set only in `not_responding`.
+   */
+  reason: string | null;
 }
 
 /** What is known of the person looking: when they last used the device, and their idle limit. */
@@ -140,7 +145,7 @@ export function useCameraLight(
   camera: string,
   ref: RefObject<Element | null> | null,
 ): CameraLight {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const api = useApi();
   const clock = useClock();
   const me = useMe().data;
@@ -266,18 +271,26 @@ export function useCameraLight(
     };
   }, [holding, api, clock, printerId, camera, watch]);
 
-  if (!hasLight) return { state: 'unavailable', note: null };
+  if (!hasLight) return { state: 'unavailable', note: null, reason: null };
   const manual = own.filter((light) => light.mode !== 'auto');
   if (manual.length > 0) {
     const on = manual.some((light) => light.mode === 'on');
     return {
       state: 'manual',
       note: on ? t`Light switched on by hand` : t`Light switched off by hand`,
+      reason: null,
     };
   }
-  if (own.some((light) => light.health !== 'ok')) {
-    return { state: 'not_responding', note: t`Light not responding` };
+  const failing = own.find((light) => light.health !== 'ok');
+  if (failing !== undefined) {
+    return {
+      state: 'not_responding',
+      note: t`Light not responding`,
+      reason: lightReasonText(failing.reason, i18n),
+    };
   }
-  if (idle && mayUse) return { state: 'idle', note: t`The light turned off because of inactivity` };
-  return { state: own.some((light) => light.on === true) ? 'on' : 'off', note: null };
+  if (idle && mayUse) {
+    return { state: 'idle', note: t`The light turned off because of inactivity`, reason: null };
+  }
+  return { state: own.some((light) => light.on === true) ? 'on' : 'off', note: null, reason: null };
 }

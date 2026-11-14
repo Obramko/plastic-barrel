@@ -369,6 +369,7 @@ describe('a camera on a slide', () => {
               level: null,
               on: true,
               health: 'ok',
+              reason: null,
               note: null,
               supportsBrightness: true,
               supportsColour: true,
@@ -383,6 +384,7 @@ describe('a camera on a slide', () => {
       expect(onLight).toHaveBeenLastCalledWith({
         state: 'manual',
         note: 'Light switched on by hand',
+        reason: null,
       }),
     );
   });

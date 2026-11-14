@@ -27,7 +27,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `on_my_way` | principals with `printers.view` | `locationId`, and `onMyWay`: who answered "I'm going" for that location or `null`, the same shape as `onMyWay` in a plan of `GET /api/visit` |
 | `visit` | principals with `printers.view` | `locationId`, and `visit`: that location's next visit plan, the same shape as a `plan` in `GET /api/visit`; it follows a printer update, a presence change or a settings change that alters the plan, the client's note (`yours`) or the near misses |
 | `visits` | principals with `printers.view` | `forecast`: the planned visits per location, the same shape as `GET /api/visits/forecast` |
-| `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, or its health changed |
+| `light.changed` | principals with `printers.view` | `lightId` and `printerIds`: the light and the printers it serves; its mode, whether it is on, its health or the reason for it changed |
 | `order_changed` | every principal | `orderId`: the order was created, changed, paused, resumed or cancelled, a batch of it opened, completed, reopened or closed, or a batch of it took or released stock |
 | `queue_changed` | every principal | `queueId`: the queue was created, renamed, given another parts order or customer, moved in the priority order, removed, or the printers that serve it changed; the client reads `GET /api/queues` again. Removing or reordering queues sends one for every queue it touched; removing a queue also sends `order_changed` for each order it moved |
 | `stock_changed` | every principal | `partId`: a lot of the part was made, moved or corrected |
@@ -89,8 +89,9 @@ it began to print, its plate waits to be cleared, or the setting `schedulerMode`
 in `decision.mode` tells whether the farm acts on it (`on`) or only shows it (`shadow`). Messages for
 one printer are throttled to one per 500 ms per client; the latest wins.
 
-A `light.changed` message says that a light's mode, its known state (on, off or unknown) or its health
-(`ok`, `not_responding`, `stuck_on`) changed. It carries only the light's id and the ids of the printers
+A `light.changed` message says that a light's mode, its known state (on, off or unknown), its health
+(`ok`, `not_responding`, `stuck_on`) or the reason it is not ok changed. A new reason is sent even when the
+health stays the same. It carries only the light's id and the ids of the printers
 it serves, and nothing about the new state; the client reads the light again with `GET /api/lights` or
 `GET /api/printers/{id}/lights`. It is not throttled and is not sent on connect. Only principals with
 `printers.view` receive it.

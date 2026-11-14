@@ -19,6 +19,8 @@ class FakeLight implements LightDriver {
   state: LightState = { on: false, level: null };
   readable = true;
   failing = false;
+  /** What the device says when it fails. */
+  failMessage = 'Mittens is not responding';
   /** The device does not have this light at all. */
   missing = false;
   /** While set, a command stays open until this settles. */
@@ -28,15 +30,17 @@ class FakeLight implements LightDriver {
 
   async read(): Promise<LightState | null> {
     this.reads += 1;
-    if (this.failing) throw new Error('Mittens is not responding');
+    if (this.failing) throw new Error(this.failMessage);
     return this.readable ? { ...this.state } : null;
   }
 
   async set(state: LightState): Promise<void> {
     this.sets.push(state);
     if (this.held !== null) await this.held;
-    if (this.missing) throw new LightMissingError('case_light not found on this printer');
-    if (this.failing) throw new Error('Mittens is not responding');
+    if (this.missing) {
+      throw new LightMissingError('case_light not found on this printer', 'case_light');
+    }
+    if (this.failing) throw new Error(this.failMessage);
     this.state = { ...state };
   }
 }
@@ -388,6 +392,108 @@ describe('the light runner', () => {
     await scheduler.advance(600_000);
     expect(light.sets).toEqual([ON]);
     expect(health).toEqual(['not_responding']);
+  });
+
+  describe('why a light is not ok', () => {
+    it('a light the device does not have says not_found with the name it lacks', async () => {
+      const { scheduler, light, lease, runner } = setup();
+      light.missing = true;
+      lease();
+      await scheduler.advance(0);
+      expect(runner.health(head.id)).toBe('not_responding');
+      expect(runner.reason(head.id)).toEqual({ code: 'not_found', detail: 'case_light' });
+    });
+
+    it("an on that fails twice says failed with the device's message", async () => {
+      const { scheduler, light, lease, runner } = setup();
+      light.failing = true;
+      lease();
+      await scheduler.advance(5_000);
+      expect(runner.health(head.id)).toBe('not_responding');
+      expect(runner.reason(head.id)).toEqual({
+        code: 'failed',
+        detail: 'Mittens is not responding',
+      });
+    });
+
+    it('a read that fails at the connection check says failed with its message', async () => {
+      const { scheduler, light, runner } = setup();
+      light.failing = true;
+      light.failMessage = 'Not connected';
+      runner.printerConnected('mittens');
+      await scheduler.advance(0);
+      expect(runner.health(head.id)).toBe('not_responding');
+      expect(runner.reason(head.id)).toEqual({ code: 'failed', detail: 'Not connected' });
+    });
+
+    it('a stuck light keeps the message of its last failed off', async () => {
+      const { scheduler, engine, light, lease, runner } = setup();
+      const held = lease();
+      await scheduler.advance(0);
+      light.failing = true;
+      engine.release(held.id);
+      await scheduler.advance(10_000 + 100_000);
+      light.failMessage = 'The pin case_light is busy';
+      await scheduler.advance(80_000);
+      expect(runner.health(head.id)).toBe('stuck_on');
+      expect(runner.reason(head.id)).toEqual({
+        code: 'failed',
+        detail: 'The pin case_light is busy',
+      });
+    });
+
+    it('the reason goes away when the light answers again', async () => {
+      const { scheduler, light, lease, runner } = setup();
+      light.failing = true;
+      lease();
+      await scheduler.advance(5_000);
+      expect(runner.reason(head.id)).not.toBeNull();
+      light.failing = false;
+      runner.printerConnected('mittens');
+      await scheduler.advance(0);
+      expect(runner.health(head.id)).toBe('ok');
+      expect(runner.reason(head.id)).toBeNull();
+    });
+
+    it('a healthy light has no reason, even after one failed attempt', async () => {
+      const { scheduler, light, lease, runner } = setup();
+      light.failing = true;
+      lease();
+      await scheduler.advance(0);
+      expect(light.sets).toHaveLength(1);
+      expect(runner.health(head.id)).toBe('ok');
+      expect(runner.reason(head.id)).toBeNull();
+    });
+
+    it('a long device message is cut to 200 characters', async () => {
+      const { scheduler, light, lease, runner } = setup();
+      light.failing = true;
+      light.failMessage = `  ${'m'.repeat(300)}  `;
+      lease();
+      await scheduler.advance(5_000);
+      const detail = runner.reason(head.id)?.detail ?? '';
+      expect(detail).toHaveLength(200);
+      expect(detail).toBe(`${'m'.repeat(199)}…`);
+    });
+
+    it('a new reason while the light stays not responding is announced', async () => {
+      const { scheduler, light, runner } = setup();
+      light.failing = true;
+      light.failMessage = 'Not connected';
+      runner.printerConnected('mittens');
+      await scheduler.advance(0);
+      expect(runner.health(head.id)).toBe('not_responding');
+      const announced: string[] = [];
+      runner.onState((id) => announced.push(id));
+      light.failMessage = 'Klipper is shutting down';
+      runner.printerConnected('mittens');
+      await scheduler.advance(0);
+      expect(announced).toEqual([head.id]);
+      expect(runner.reason(head.id)).toEqual({
+        code: 'failed',
+        detail: 'Klipper is shutting down',
+      });
+    });
   });
 
   it('after a reconnection a manual off is sent again, since the printer may have restarted', async () => {

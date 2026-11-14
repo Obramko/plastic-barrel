@@ -9,6 +9,7 @@ import type {
   LightParams,
   LightService,
   LightTuning,
+  LightView,
   SharedLight,
 } from '@plastic-barrel/core';
 import type { LightRepository, PrinterModelRepository } from '@plastic-barrel/db';
@@ -177,10 +178,39 @@ const LightViewSchema = Type.Object({
         '`not_responding`: a command failed or the printer does not have the light; `stuck_on`: it could not be switched off for three minutes.',
     },
   ),
+  reason: Type.Union(
+    [
+      Type.Object({
+        code: Type.Union([
+          Type.Literal('not_found', {
+            description: 'The device does not have the light, such as a pin the printer lacks.',
+          }),
+          Type.Literal('failed', {
+            description: 'A command or a read failed for any other reason.',
+          }),
+        ]),
+        detail: Nullable(Type.String({ maxLength: 200 })),
+      }),
+      Type.Null(),
+    ],
+    {
+      description:
+        "Why the light is not ok; null when `health` is `ok`. A client treats a code it does not know like `failed`. `detail` is the missing name for `not_found` and the device's message for `failed`; it is null for callers without `lights.manage`.",
+    },
+  ),
   note: Nullable(Type.Literal('no_matching_camera')),
   supportsBrightness: Type.Boolean(),
   supportsColour: Type.Boolean(),
 });
+
+/**
+ * A light as this caller may see it: the detail of its failure can name a pin or a device address,
+ * so only `lights.manage` reads it.
+ */
+function viewFor(view: LightView, principal: Principal): LightView {
+  if (view.reason === null || principal.permissions.has('lights.manage')) return view;
+  return { ...view, reason: { ...view.reason, detail: null } };
+}
 
 const CandidatesSchema = Type.Object({
   pins: Type.Array(Type.Object({ name: Type.String(), pwm: Type.Boolean() })),
@@ -365,11 +395,12 @@ export function lightRoutes(
       schema: {
         tags,
         description:
-          'Every light the farm runs, with its mode, whether it is on, its health and a note. Addresses and device names are left out.',
+          'Every light the farm runs, with its mode, whether it is on, its health and a note. Addresses and device names are left out, except in `reason.detail` for `lights.manage`.',
         response: { 200: Type.Array(LightViewSchema) },
       },
     },
-    async () => deps.lights.lights(),
+    async (request) =>
+      deps.lights.lights().map((view) => viewFor(view, request.principal as Principal)),
   );
 
   api.get(
@@ -387,7 +418,9 @@ export function lightRoutes(
       if (deps.farm.view(request.params.id) === null) {
         return reply.code(404).send(fail('printer_not_found', UNKNOWN_ID));
       }
-      return deps.lights.lightsOf(request.params.id);
+      return deps.lights
+        .lightsOf(request.params.id)
+        .map((view) => viewFor(view, request.principal as Principal));
     },
   );
 
@@ -416,7 +449,7 @@ export function lightRoutes(
         (request.principal as Principal).userId,
       );
       if (view === null) return reply.code(404).send(fail('light_not_found', 'No such light'));
-      return view;
+      return viewFor(view, request.principal as Principal);
     },
   );
 

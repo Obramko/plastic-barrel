@@ -253,6 +253,64 @@ describe('the camera light end to end on the simulator', () => {
     expect(wledRequests.every((line) => line.includes(' /json/state'))).toBe(true);
   });
 
+  describe('a light whose pin the printer lacks', () => {
+    let cleo: string;
+    let lightId: string;
+    const lightsAs = async (session: string) =>
+      t.app.inject({
+        method: 'GET',
+        url: `/api/printers/${cleo}/lights`,
+        cookies: { pb_session: session },
+      });
+
+    beforeAll(async () => {
+      const sim = await simWithPin();
+      cleo = await addPrinter('Cleo', sim);
+      await t.lights.setDescriptors('printer', cleo, [head('whisker_lamp')]);
+      await reloadLights();
+      lightId = (await lightsAs(admin)).json()[0].id as string;
+      expect((await open(viewer, cleo)).statusCode).toBe(201);
+      await advance(0);
+      await until('the light not responding', () => {
+        return t.lightService.light(lightId)?.health === 'not_responding';
+      });
+    });
+
+    it('says why, and only an admin sees the name', async () => {
+      const forAdmin = await lightsAs(admin);
+      expect(forAdmin.json()[0]).toMatchObject({
+        health: 'not_responding',
+        reason: { code: 'not_found', detail: 'whisker_lamp' },
+      });
+      for (const session of [viewer, operator]) {
+        const response = await lightsAs(session);
+        expect(response.json()[0]).toMatchObject({
+          health: 'not_responding',
+          reason: { code: 'not_found', detail: null },
+        });
+        expect(response.body).not.toContain('whisker_lamp');
+        const all = await t.app.inject({
+          method: 'GET',
+          url: '/api/lights',
+          cookies: { pb_session: session },
+        });
+        expect(all.body).not.toContain('whisker_lamp');
+      }
+    });
+
+    it('a mode change answers with the reason, without the name for an operator', async () => {
+      const response = await put(operator, `/api/lights/${lightId}/mode`, { mode: 'on' });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        mode: 'on',
+        health: 'not_responding',
+        reason: { code: 'not_found', detail: null },
+      });
+      expect(response.body).not.toContain('whisker_lamp');
+      await put(operator, `/api/lights/${lightId}/mode`, { mode: 'auto' });
+    });
+  });
+
   it('a server picture waits for the delay and then runs', async () => {
     const sim = await simWithPin();
     const nala = await addPrinter('Nala', sim);

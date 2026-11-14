@@ -264,7 +264,9 @@ describe('the Klipper and Moonraker light driver', () => {
     const failure = await driver?.set({ on: true, level: WHITE }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(LightMissingError);
     expect(failure).toHaveProperty('message', 'frame_lamp not found on this printer');
+    expect(failure).toHaveProperty('target', 'frame_lamp');
     await expect(driver?.read()).rejects.toBeInstanceOf(LightMissingError);
+    await expect(driver?.read()).rejects.toHaveProperty('target', 'frame_lamp');
     expect(sim.received.map((r) => r.method)).not.toContain('machine.device_power.devices');
   });
 
@@ -274,7 +276,9 @@ describe('the Klipper and Moonraker light driver', () => {
     const failure = await driver?.set({ on: true, level: WHITE }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(LightMissingError);
     expect(failure).toHaveProperty('message', 'rack not found on this printer');
+    expect(failure).toHaveProperty('target', 'rack');
     await expect(driver?.read()).rejects.toBeInstanceOf(LightMissingError);
+    await expect(driver?.read()).rejects.toHaveProperty('target', 'rack');
     expect(sim.received.map((r) => r.method)).not.toContain('machine.wled.strips');
   });
 
@@ -318,13 +322,19 @@ describe('the Klipper and Moonraker light driver', () => {
 
   it('a pin the printer lacks rejects with "not found on this printer"', async () => {
     const { adapter, sim } = await ready();
-    const driver = adapter.lightDriver?.(light('klipper_pin', { pin: 'disco_ball' }));
-    await expect(driver?.set({ on: true, level: WHITE })).rejects.toThrow(
-      'disco_ball not found on this printer',
-    );
+    const driver = adapter.lightDriver?.(light('klipper_pin', { pin: 'whisker_lamp' }));
+    const failure = await driver?.set({ on: true, level: WHITE }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(LightMissingError);
+    expect(failure).toHaveProperty('message', 'whisker_lamp not found on this printer');
+    expect(failure).toHaveProperty('target', 'whisker_lamp');
     await expect(driver?.read()).rejects.toThrow('not found on this printer');
-    const device = adapter.lightDriver?.(light('moonraker_power', { device: 'disco_ball' }));
+    await expect(driver?.read()).rejects.toHaveProperty('target', 'whisker_lamp');
+    const device = adapter.lightDriver?.(light('moonraker_power', { device: 'whisker_lamp' }));
     await expect(device?.set({ on: true, level: WHITE })).rejects.toThrow(LightMissingError);
+    await expect(device?.set({ on: true, level: WHITE })).rejects.toHaveProperty(
+      'target',
+      'whisker_lamp',
+    );
     expect(sim.sentScripts).toEqual([]);
   });
 

@@ -746,6 +746,10 @@ msgstr "Принтер {name} буде готовий о <0>{readyClock}</0>, ч
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 msgstr "{name} зникне з ферми. Його історія залишиться, а з архіву принтер можна відновити."
 
+#: src/features/printer/lights.ts
+msgid "{name} not found on this printer"
+msgstr "{name} не знайдено на цьому принтері"
+
 #: src/features/printer/PrinterSays.tsx
 msgid "{name} says:"
 msgstr "{name} каже:"
@@ -8575,6 +8579,10 @@ msgstr "Цього разу не скопійовано: {unread}. Останн�
 msgid "Not counted"
 msgstr "Не враховано"
 
+#: src/features/printer/lights.ts
+msgid "Not found on this printer"
+msgstr "Не знайдено на цьому принтері"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Not going"
 msgstr "Не йду"
@@ -12950,6 +12958,14 @@ msgstr "Комплекти не додано."
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The largest deviation of the bed that a controlled measurement allows. With 0.5, a bed that deviates by 0.67 mm raises a warning."
 msgstr "Найбільше відхилення столу, яке дозволяє контрольне вимірювання. За 0,5 стіл, що відхиляється на 0,67 мм, викликає попередження."
+
+#: src/features/printer/lights.ts
+msgid "The last attempt failed"
+msgstr "Остання спроба не вдалася"
+
+#: src/features/printer/lights.ts
+msgid "The last attempt failed: {detail}"
+msgstr "Остання спроба не вдалася: {detail}"
 
 #: src/features/production/OrderForm.tsx
 msgid "The last batch takes what is left."

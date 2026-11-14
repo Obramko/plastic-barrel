@@ -40,7 +40,7 @@ export interface LightPort {
 /** The light a printer was told about is not one it has. */
 export class LightNotFoundError extends LightMissingError {
   constructor(name: string) {
-    super(`${name} not found on this printer`);
+    super(`${name} not found on this printer`, name);
   }
 }
 

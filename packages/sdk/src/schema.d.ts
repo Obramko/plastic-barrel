@@ -13092,7 +13092,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every light the farm runs, with its mode, whether it is on, its health and a note. Addresses and device names are left out. */
+        /** @description Every light the farm runs, with its mode, whether it is on, its health and a note. Addresses and device names are left out, except in `reason.detail` for `lights.manage`. */
         get: {
             parameters: {
                 query?: never;
@@ -13126,6 +13126,11 @@ export interface paths {
                             on: boolean | null;
                             /** @description `not_responding`: a command failed or the printer does not have the light; `stuck_on`: it could not be switched off for three minutes. */
                             health: "ok" | "not_responding" | "stuck_on";
+                            /** @description Why the light is not ok; null when `health` is `ok`. A client treats a code it does not know like `failed`. `detail` is the missing name for `not_found` and the device's message for `failed`; it is null for callers without `lights.manage`. */
+                            reason: {
+                                code: "not_found" | "failed";
+                                detail: string | null;
+                            } | null;
                             note: "no_matching_camera" | null;
                             supportsBrightness: boolean;
                             supportsColour: boolean;
@@ -13185,6 +13190,11 @@ export interface paths {
                             on: boolean | null;
                             /** @description `not_responding`: a command failed or the printer does not have the light; `stuck_on`: it could not be switched off for three minutes. */
                             health: "ok" | "not_responding" | "stuck_on";
+                            /** @description Why the light is not ok; null when `health` is `ok`. A client treats a code it does not know like `failed`. `detail` is the missing name for `not_found` and the device's message for `failed`; it is null for callers without `lights.manage`. */
+                            reason: {
+                                code: "not_found" | "failed";
+                                detail: string | null;
+                            } | null;
                             note: "no_matching_camera" | null;
                             supportsBrightness: boolean;
                             supportsColour: boolean;
@@ -13273,6 +13283,11 @@ export interface paths {
                             on: boolean | null;
                             /** @description `not_responding`: a command failed or the printer does not have the light; `stuck_on`: it could not be switched off for three minutes. */
                             health: "ok" | "not_responding" | "stuck_on";
+                            /** @description Why the light is not ok; null when `health` is `ok`. A client treats a code it does not know like `failed`. `detail` is the missing name for `not_found` and the device's message for `failed`; it is null for callers without `lights.manage`. */
+                            reason: {
+                                code: "not_found" | "failed";
+                                detail: string | null;
+                            } | null;
                             note: "no_matching_camera" | null;
                             supportsBrightness: boolean;
                             supportsColour: boolean;

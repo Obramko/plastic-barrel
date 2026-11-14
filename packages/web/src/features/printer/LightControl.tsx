@@ -31,7 +31,7 @@ import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { COLOURS, type ColourId, colourOfHex, useColourNames } from './lightColours.ts';
-import { lightsOfCamera, lightsQuery } from './lights.ts';
+import { lightReasonText, lightsOfCamera, lightsQuery } from './lights.ts';
 import type { CameraLight } from './useCameraLight.ts';
 
 type Mode = LightView['mode'];
@@ -55,7 +55,7 @@ interface Change {
 
 /** The note under the camera's name: what the light is doing that the person did not ask for. */
 export function LightNote({ light }: { light: CameraLight }) {
-  const { state, note } = light;
+  const { state, note, reason } = light;
   return (
     // Always in the page, so a screen reader announces the note when it appears.
     <div role="status" className="basis-full">
@@ -67,6 +67,9 @@ export function LightNote({ light }: { light: CameraLight }) {
             tone={state === 'not_responding' ? 'text-check' : 'text-text'}
             truncate={false}
           />
+          {state === 'not_responding' && reason !== null && (
+            <span className="text-muted">{reason}</span>
+          )}
           {state === 'idle' && (
             <span className="text-muted">
               <Trans>Move the mouse or touch the screen to turn it on again.</Trans>
@@ -228,13 +231,16 @@ function LightSection({
         <h3 className="m-0 font-medium text-body">{light.name}</h3>
         {sharedWith !== null && <p className="m-0 text-meta text-muted">{sharedWith}</p>}
         {light.health !== 'ok' && (
-          <StatusMark
-            icon={WarningAlt}
-            label={t`Light not responding`}
-            tone="text-check"
-            truncate={false}
-            className="text-meta"
-          />
+          <>
+            <StatusMark
+              icon={WarningAlt}
+              label={t`Light not responding`}
+              tone="text-check"
+              truncate={false}
+              className="text-meta"
+            />
+            <p className="m-0 text-meta text-muted">{lightReasonText(light.reason, i18n)}</p>
+          </>
         )}
       </header>
       <Menu

@@ -42,6 +42,7 @@ function light(overrides: Partial<LightView> = {}): LightView {
     level: null,
     on: false,
     health: 'ok',
+    reason: null,
     note: null,
     supportsBrightness: true,
     supportsColour: true,
@@ -200,6 +201,40 @@ describe('the light control by a camera', () => {
     for (const item of within(dialog).getAllByRole('menuitemradio')) {
       expect(item).not.toHaveAttribute('aria-disabled', 'true');
     }
+  });
+
+  it("shows each light's reason in the menu", async () => {
+    const user = userEvent.setup();
+    show([
+      light({ health: 'not_responding', reason: { code: 'not_found', detail: 'case_light' } }),
+      light({
+        id: `${MITTENS.id}:Strip`,
+        name: 'Frame strip',
+        health: 'stuck_on',
+        reason: { code: 'failed', detail: 'Not connected' },
+      }),
+      light({ id: `${MITTENS.id}:Head`, name: 'Head' }),
+    ]);
+    const dialog = await openMenu(user);
+    const frame = within(dialog).getByRole('region', { name: 'Frame light' });
+    expect(within(frame).getByText('case_light not found on this printer')).toBeInTheDocument();
+    const strip = within(dialog).getByRole('region', { name: 'Frame strip' });
+    expect(within(strip).getByText('The last attempt failed: Not connected')).toBeInTheDocument();
+    const head = within(dialog).getByRole('region', { name: 'Head' });
+    expect(within(head).queryByText(/not responding|not found|failed/)).toBeNull();
+  });
+
+  it('says why in Ukrainian', async () => {
+    activateLocale('uk');
+    const user = userEvent.setup();
+    show([
+      light({ health: 'not_responding', reason: { code: 'not_found', detail: 'case_light' } }),
+    ]);
+    expect(await screen.findByText('case_light не знайдено на цьому принтері')).toBeInTheDocument();
+    const dialog = await openMenu(user, 'Світло: Frame camera');
+    expect(
+      within(dialog).getByText('case_light не знайдено на цьому принтері'),
+    ).toBeInTheDocument();
   });
 
   it('shows the sliders only in on, and only for what the light supports', async () => {
@@ -396,7 +431,9 @@ describe('the light control by a camera', () => {
 describe('the note by a camera', () => {
   it('says the light turned off because of inactivity, with no button to turn it on again', async () => {
     renderInApp(
-      <LightNote light={{ state: 'idle', note: 'The light turned off because of inactivity' }} />,
+      <LightNote
+        light={{ state: 'idle', note: 'The light turned off because of inactivity', reason: null }}
+      />,
       { clock },
     );
     expect(
@@ -406,8 +443,26 @@ describe('the note by a camera', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('says why the light does not respond, under the mark', async () => {
+    renderInApp(
+      <LightNote
+        light={{
+          state: 'not_responding',
+          note: 'Light not responding',
+          reason: 'case_light not found on this printer',
+        }}
+      />,
+      { clock },
+    );
+    const status = await screen.findByRole('status');
+    expect(within(status).getByText('Light not responding')).toBeInTheDocument();
+    expect(within(status).getByText('case_light not found on this printer')).toHaveClass(
+      'text-muted',
+    );
+  });
+
   it('says nothing when there is nothing to say', async () => {
-    renderInApp(<LightNote light={{ state: 'on', note: null }} />, { clock });
+    renderInApp(<LightNote light={{ state: 'on', note: null, reason: null }} />, { clock });
     expect(await screen.findByRole('status')).toBeEmptyDOMElement();
   });
 });

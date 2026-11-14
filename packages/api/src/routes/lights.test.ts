@@ -225,6 +225,7 @@ describe('reading lights', () => {
       level: null,
       on: expect.toSatisfy((on) => on === null || typeof on === 'boolean'),
       health: 'ok',
+      reason: null,
       note: null,
       supportsBrightness: true,
       supportsColour: false,

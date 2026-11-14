@@ -79665,7 +79665,7 @@
         "tags": [
           "lights"
         ],
-        "description": "Every light the farm runs, with its mode, whether it is on, its health and a note. Addresses and device names are left out.",
+        "description": "Every light the farm runs, with its mode, whether it is on, its health and a note. Addresses and device names are left out, except in `reason.detail` for `lights.manage`.",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -79686,6 +79686,7 @@
                       "level",
                       "on",
                       "health",
+                      "reason",
                       "note",
                       "supportsBrightness",
                       "supportsColour"
@@ -79846,6 +79847,52 @@
                           }
                         ],
                         "description": "`not_responding`: a command failed or the printer does not have the light; `stuck_on`: it could not be switched off for three minutes."
+                      },
+                      "reason": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "code",
+                              "detail"
+                            ],
+                            "properties": {
+                              "code": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The device does not have the light, such as a pin the printer lacks.",
+                                    "enum": [
+                                      "not_found"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "description": "A command or a read failed for any other reason.",
+                                    "enum": [
+                                      "failed"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "detail": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why the light is not ok; null when `health` is `ok`. A client treats a code it does not know like `failed`. `detail` is the missing name for `not_found` and the device's message for `failed`; it is null for callers without `lights.manage`."
                       },
                       "note": {
                         "anyOf": [
@@ -79912,6 +79959,7 @@
                       "level",
                       "on",
                       "health",
+                      "reason",
                       "note",
                       "supportsBrightness",
                       "supportsColour"
@@ -80072,6 +80120,52 @@
                           }
                         ],
                         "description": "`not_responding`: a command failed or the printer does not have the light; `stuck_on`: it could not be switched off for three minutes."
+                      },
+                      "reason": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "code",
+                              "detail"
+                            ],
+                            "properties": {
+                              "code": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "The device does not have the light, such as a pin the printer lacks.",
+                                    "enum": [
+                                      "not_found"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "description": "A command or a read failed for any other reason.",
+                                    "enum": [
+                                      "failed"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "detail": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why the light is not ok; null when `health` is `ok`. A client treats a code it does not know like `failed`. `detail` is the missing name for `not_found` and the device's message for `failed`; it is null for callers without `lights.manage`."
                       },
                       "note": {
                         "anyOf": [
@@ -80449,6 +80543,7 @@
                     "level",
                     "on",
                     "health",
+                    "reason",
                     "note",
                     "supportsBrightness",
                     "supportsColour"
@@ -80609,6 +80704,52 @@
                         }
                       ],
                       "description": "`not_responding`: a command failed or the printer does not have the light; `stuck_on`: it could not be switched off for three minutes."
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "code",
+                            "detail"
+                          ],
+                          "properties": {
+                            "code": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The device does not have the light, such as a pin the printer lacks.",
+                                  "enum": [
+                                    "not_found"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "description": "A command or a read failed for any other reason.",
+                                  "enum": [
+                                    "failed"
+                                  ]
+                                }
+                              ]
+                            },
+                            "detail": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why the light is not ok; null when `health` is `ok`. A client treats a code it does not know like `failed`. `detail` is the missing name for `not_found` and the device's message for `failed`; it is null for callers without `lights.manage`."
                     },
                     "note": {
                       "anyOf": [

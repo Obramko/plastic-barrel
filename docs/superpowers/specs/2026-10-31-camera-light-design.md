@@ -202,6 +202,10 @@ web interface cannot.
   picture is taken anyway and marked "the light did not come on".
 - "On": one retry after 5 seconds, then the light is marked "not responding" (a small mark by the camera;
   nothing is blocked).
+- A light that is "not responding" or "stuck on" says why: its view carries the most recent failure as a code
+  (`not_found` when the device does not have the light, `failed` otherwise) with a detail, the missing name or
+  the device's message, that only `lights.manage` sees. The screen shows it as one muted line under the mark
+  ([light failure reason plan](../plans/2026-11-01-light-failure-reason.md)).
 - "Off": retried after 10 seconds, 30 seconds, 1 minute and then every minute until it works or someone takes
   the light into manual mode. After 3 minutes of failure the printer gets the warning "Could not switch the
   light off": one notification, also to chat extensions, cleared by itself when the light goes off.
@@ -225,11 +229,12 @@ By capability, not by consumer.
   holder's idle limit, and whether it will switch anything (`active`: false when the holder's auto setting is
   off or a light is in a manual mode); `PUT /api/camera-leases/{id}` renews it and carries `idleS`;
   `DELETE` gives it back. `lights.use`. A lease belongs to the session or token that took it.
-- Lights. `GET /api/lights` and a printer's lights with their mode and state (`printers.view`);
+- Lights. `GET /api/lights` and a printer's lights with their mode, state and, when one is not ok, the reason
+  (`printers.view`; the reason's detail only for `lights.manage`);
   `POST`, `PUT /{id}`, `DELETE` for shared lights and `PUT` for the descriptors on models, profiles and
   printers (`lights.manage`); `PUT /api/lights/{id}/mode` for mode, brightness and colour (`lights.control`);
   `GET` of the candidates of a printer.
-- Events. A light's mode, state, "not responding" and "stuck on" changes go out on the event stream, so every
+- Events. A light's mode, state, "not responding" and "stuck on" changes, and a new reason, go out on the event stream, so every
   screen shows the note and marks without asking.
 - Data. Descriptors for model, profile and printer lights, one table with an owner kind and owner id; shared
   lights and their printers; the manual mode and level of a light. Leases and the on or off state live in the

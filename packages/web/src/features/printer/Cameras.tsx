@@ -342,12 +342,12 @@ export function CameraView({
   // The light comes on while the camera is in view, and goes off when nobody looks.
   const light = useCameraLight(printerId, camera.name, figure);
 
-  const { state: lightState, note: lightNote } = light;
+  const { state: lightState, note: lightNote, reason: lightReason } = light;
   const report = useRef(onLight);
   report.current = onLight;
   useEffect(() => {
-    report.current?.({ state: lightState, note: lightNote });
-  }, [lightState, lightNote]);
+    report.current?.({ state: lightState, note: lightNote, reason: lightReason });
+  }, [lightState, lightNote, lightReason]);
 
   // Back from a hidden tab the picture loads afresh, so the stream does not resume a stale frame.
   const tabShown = useTabShown();

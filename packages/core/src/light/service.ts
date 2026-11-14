@@ -20,6 +20,7 @@ import {
   type LightDriver,
   type LightHealth,
   type LightLogEvent,
+  type LightReason,
   type LightRunner,
   lightDevice,
   type Scheduler,
@@ -84,6 +85,8 @@ export interface LightView {
   /** Whether it is on as far as the manager knows; null when it does not know. */
   on: boolean | null;
   health: LightHealth;
+  /** Why the light is not ok; null exactly when `health` is `ok`. */
+  reason: LightReason | null;
   /** `no_matching_camera`: it names cameras the printer does not have, so it lights nothing. */
   note: 'no_matching_camera' | null;
   supportsBrightness: boolean;
@@ -463,6 +466,7 @@ export class LightService {
       level: mode.level,
       on: this.runner.isOn(light.id),
       health: this.runner.health(light.id),
+      reason: this.runner.reason(light.id),
       note: cameras !== null && lightCamerasMissing(light, cameras) ? 'no_matching_camera' : null,
       supportsBrightness: kind.brightness,
       supportsColour: kind.colour,

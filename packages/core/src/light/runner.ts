@@ -23,12 +23,31 @@ export interface LightDriver {
  */
 export type LightHealth = 'ok' | 'not_responding' | 'stuck_on';
 
+/** Why a light is not ok (camera light spec, section 9). */
+export interface LightReason {
+  /** `not_found`: the device does not have the light. `failed`: any other failure. */
+  code: 'not_found' | 'failed';
+  /**
+   * For `not_found`, the name the device lacks, such as `case_light`. For `failed`, the device's or
+   * the connection's message, such as `Not connected`. Null when it is not known.
+   */
+  detail: string | null;
+}
+
 /**
  * A driver's answer that the light is not on the device at all, such as a pin the printer does not
  * list. Nothing is retried for it: the light is marked not responding until the wanted state changes
  * or the printer connects again.
  */
-export class LightMissingError extends Error {}
+export class LightMissingError extends Error {
+  /** The name the device lacks, such as a pin; null when the driver does not know it. */
+  readonly target: string | null;
+
+  constructor(message: string, target: string | null = null) {
+    super(message);
+    this.target = target;
+  }
+}
 
 /** Timers the runner needs, injected so tests control time. */
 export interface Scheduler {
@@ -110,6 +129,11 @@ export interface LightRunner {
    */
   dropPrinter(printerId: string): void;
   health(lightId: string): LightHealth;
+  /**
+   * Why the light is not ok: its most recent failed command or failed read. Null exactly when its
+   * health is `ok`.
+   */
+  reason(lightId: string): LightReason | null;
   /** Whether the light is on as far as the manager knows; null when it does not know. */
   isOn(lightId: string): boolean | null;
   /** The turn-on delay a light runs with, in seconds; 0 for a light that does not run. */
@@ -180,6 +204,8 @@ interface Track {
   settlePending: boolean;
   failure: Failure | null;
   health: LightHealth;
+  /** The most recent failure of a command or a read; cleared when the light answers again. */
+  reason: LightReason | null;
   cancelRetry: (() => void) | null;
   cancelStuck: (() => void) | null;
   cancelWake: (() => void) | null;
@@ -213,6 +239,22 @@ function sameLevel(a: LightLevel | null, b: LightLevel | null): boolean {
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The longest detail a reason keeps, so a long device answer stays one line on a desk screen. */
+const DETAIL_MAX = 200;
+
+/** What an error says about why a light failed. */
+function reasonOf(error: unknown): LightReason {
+  const missing = error instanceof LightMissingError;
+  const text = (missing ? (error.target ?? '') : message(error)).trim();
+  const detail =
+    text === '' ? null : text.length > DETAIL_MAX ? `${text.slice(0, DETAIL_MAX - 1)}…` : text;
+  return { code: missing ? 'not_found' : 'failed', detail };
+}
+
+function sameReason(a: LightReason | null, b: LightReason | null): boolean {
+  return a?.code === b?.code && a?.detail === b?.detail;
 }
 
 export function createLightRunner(options: {
@@ -376,6 +418,7 @@ export function createLightRunner(options: {
         track.sending = null;
         if (tracks.get(id) !== track) return;
         clearFailure(track);
+        track.reason = null;
         track.known = { on, level };
         if (on) {
           if (track.onSince === null) track.onSince = now();
@@ -399,6 +442,7 @@ export function createLightRunner(options: {
             : { want: on, since: now(), attempts: 1, due: false, gaveUp: false };
         track.failure = failure;
         track.known = null;
+        track.reason = reasonOf(error);
         if (error instanceof LightMissingError) {
           // A light the device does not have is not on, and asking again will not find it.
           track.mayBeOn = false;
@@ -542,7 +586,10 @@ export function createLightRunner(options: {
       (found) => {
         track.busy = false;
         if (tracks.get(id) !== track) return;
-        if (track.health === 'not_responding') setHealth(track, 'ok');
+        if (track.health === 'not_responding') {
+          track.reason = null;
+          setHealth(track, 'ok');
+        }
         if (settleIfPending(track)) return;
         if (found?.on === false) {
           track.known = { on: false, level: null };
@@ -559,10 +606,15 @@ export function createLightRunner(options: {
           evaluate(id);
         }
       },
-      () => {
+      (error: unknown) => {
         track.busy = false;
         if (tracks.get(id) !== track) return;
+        const previous = track.reason;
+        const unchanged = track.health === 'not_responding';
+        track.reason = reasonOf(error);
         setHealth(track, 'not_responding');
+        // Open screens read the light again when only the reason changed.
+        if (unchanged && !sameReason(previous, track.reason)) stateChanged(track);
         if (!settleIfPending(track)) evaluate(id);
       },
     );
@@ -675,6 +727,7 @@ export function createLightRunner(options: {
         settlePending: false,
         failure: null,
         health: 'ok',
+        reason: null,
         cancelRetry: null,
         cancelStuck: null,
         cancelWake: null,
@@ -756,6 +809,12 @@ export function createLightRunner(options: {
 
     health(lightId) {
       return tracks.get(lightId)?.health ?? 'ok';
+    },
+
+    reason(lightId) {
+      const track = tracks.get(lightId);
+      if (track === undefined || track.health === 'ok') return null;
+      return track.reason ?? { code: 'failed', detail: null };
     },
 
     isOn(lightId) {

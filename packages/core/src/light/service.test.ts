@@ -392,6 +392,20 @@ describe('the light service', () => {
     service.stop();
   });
 
+  it('a light that does not respond shows why in its view', async () => {
+    const { service, pin, scheduler } = setup();
+    await service.start();
+    pin('mittens').failing = true;
+    await lease(service);
+    await scheduler.advance(5_000);
+    expect(service.light('mittens:Head')).toMatchObject({
+      health: 'not_responding',
+      reason: { code: 'failed', detail: 'Mittens is not responding' },
+    });
+    expect(service.light('whiskers:Head')).toMatchObject({ health: 'ok', reason: null });
+    service.stop();
+  });
+
   describe('a light changed while it may be on', () => {
     const lampTwo: LightDescriptor = { ...head, params: { pin: 'lamp_two' } };
     const headWarning = { condition: 'light_stuck_on', subject: 'Head' };
