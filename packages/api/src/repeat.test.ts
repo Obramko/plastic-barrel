@@ -92,8 +92,9 @@ async function reset(cat: Cat): Promise<void> {
     await until('the end', async () => (await farm.t.runs.get(open.id))?.state === 'ended');
   }
   await until('the plate or idle', () => ['awaiting_clear', 'idle'].includes(view(cat.id).state));
-  await farm.t.farm.clearNeedsCheck([cat.id]);
-  if (view(cat.id).state === 'awaiting_clear') await farm.t.farm.clearPlates([cat.id]);
+  await farm.t.farm.clearNeedsCheck([cat.id], { userId: null, via: 'web' });
+  if (view(cat.id).state === 'awaiting_clear')
+    await farm.t.farm.clearPlates([cat.id], { userId: null, via: 'web' });
   await until('idle', () => view(cat.id).state === 'idle');
 }
 
@@ -519,7 +520,7 @@ describe('repeating a plate', () => {
     await farm.t.runs.setState(made.id, 'printing', farm.t.clock.now());
     await farm.t.runs.setState(made.id, 'ended', farm.t.clock.now(), { outcome: 'complete' });
     farm.t.clock.advance(1000);
-    await farm.t.farm.clearPlates([mittens.id]);
+    await farm.t.farm.clearPlates([mittens.id], { userId: null, via: 'web' });
     const answer = await send('POST', `/api/printers/${mittens.id}/repeat`, operator);
     expect(answer.statusCode).toBe(200);
     expect(answer.json()).toMatchObject({ started: false, versionId: two.id });
@@ -529,7 +530,7 @@ describe('repeating a plate', () => {
 
   it('a start that failed before printing is not the print to repeat', async () => {
     const runId = await printed(mittens);
-    await farm.t.farm.clearPlates([mittens.id]);
+    await farm.t.farm.clearPlates([mittens.id], { userId: null, via: 'web' });
     await until('idle', () => view(mittens.id).state === 'idle');
     farm.t.clock.advance(1000);
     const newer = await farm.versionAdded(plate.id);

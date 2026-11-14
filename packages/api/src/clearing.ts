@@ -116,7 +116,7 @@ export class PlateClearing {
     );
     const { views, cleared } = await farm.clearPlatesCounted(
       requests.map(({ printerId }) => printerId),
-      by,
+      { userId: by, via: source },
       said,
     );
     // A plate somebody else cleared first (the tile and a service file in one second) is theirs:

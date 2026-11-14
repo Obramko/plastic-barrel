@@ -33,7 +33,7 @@ async function addPrinter(name: string): Promise<MoonrakerSim> {
 }
 
 async function startPrint(sim: MoonrakerSim, name: string, remainingS: number): Promise<void> {
-  await t.farm.clearNeedsCheck([ids[name] as string]);
+  await t.farm.clearNeedsCheck([ids[name] as string], { userId: null, via: 'web' });
   sim.setFileMetadata('laser-mouse.gcode', { estimated_time: remainingS + 60 });
   sim.setStatus({
     print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },

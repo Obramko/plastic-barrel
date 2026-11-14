@@ -69,7 +69,7 @@ describe('the scheduler loop in shadow mode', () => {
     await vi.waitFor(() => expect(view()?.needsCheck?.reason).toBe('first_connection'), {
       timeout: 30_000,
     });
-    await t.farm.clearNeedsCheck([mittens]);
+    await t.farm.clearNeedsCheck([mittens], { userId: null, via: 'web' });
     // The farm brings her service files up to date after she connects; let that settle first.
     let seen = -1;
     await vi.waitFor(

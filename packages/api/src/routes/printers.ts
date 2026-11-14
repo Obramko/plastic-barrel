@@ -621,7 +621,10 @@ export function printerRoutes(
         return reply
           .code(404)
           .send(fail('printer_not_found', `No such printers: ${unknown.join(', ')}`));
-      return deps.farm.clearNeedsCheck(request.body.ids);
+      return deps.farm.clearNeedsCheck(request.body.ids, {
+        userId: request.principal?.userId ?? null,
+        via: 'web',
+      });
     },
   );
 

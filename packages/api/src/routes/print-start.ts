@@ -1226,6 +1226,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             ? {}
             : { replacedSpools: tools.replaced }),
           by: principal?.userId ?? '',
+          via: 'web',
           overrideBlock,
           power,
           // Heat that went away meanwhile needs no record of having been ignored.

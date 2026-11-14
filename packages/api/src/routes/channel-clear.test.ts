@@ -96,6 +96,24 @@ const repeatNotifications = async (printerId: string) =>
     .where('kind', '=', 'repeat_not_started')
     .execute();
 
+/** The actions recorded on the printer, oldest first. */
+const actionsOn = (printerId: string) =>
+  farm.t.database.db
+    .selectFrom('farm_actions')
+    .selectAll()
+    .where('printer_id', '=', printerId)
+    .orderBy('at')
+    .execute();
+
+const startedVia = async (runId: string) =>
+  (
+    await farm.t.database.db
+      .selectFrom('print_runs')
+      .select('started_via')
+      .where('id', '=', runId)
+      .executeTakeFirstOrThrow()
+  ).started_via;
+
 beforeAll(async () => {
   farm = await printFarm();
   plate = await farm.plateOf('Wand handles');
@@ -145,6 +163,15 @@ describe('clearing from a chat', () => {
       repeat: null,
     });
     expect((await farm.t.runs.get(runId))?.settledAt).not.toBeNull();
+    // The start was the app's; the clear is the chat's, with the person and the run it waited on.
+    expect(await startedVia(runId)).toBe('web');
+    expect((await actionsOn(mittens.id)).at(-1)).toMatchObject({
+      kind: 'plate_cleared',
+      user_id: userIds.socks,
+      via: 'bot',
+      run_id: runId,
+      printer_name: 'Mittens',
+    });
   });
 
   it('a second press for the same run is stale and clears nothing', async () => {
@@ -249,13 +276,14 @@ describe('clearing from a chat', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().repeat).toMatchObject({ started: true });
     const repeatId: string = response.json().repeat.runId;
+    expect(await startedVia(repeatId)).toBe('bot');
     await until('a bed target', () => (view(mittens.id).snapshot.heaters[0]?.target ?? 0) > 0);
     mittens.sim.tick(1000);
     await until('the repeat', async () => (await farm.t.runs.get(repeatId))?.state === 'printing');
     mittens.sim.finishPrint('complete');
     await until('the end', async () => (await farm.t.runs.get(repeatId))?.state === 'ended');
     await until('the plate waits', () => view(mittens.id).state === 'awaiting_clear');
-    await farm.t.farm.clearPlates([mittens.id]);
+    await farm.t.farm.clearPlates([mittens.id], { userId: null, via: 'web' });
     // Two whole prints on a simulated printer, twice the work of any other test here: up to three
     // seconds with the CPU busy and past five in a full run of every test. A test cut short leaves
     // the printer printing, and the next test's print is refused with 409.
@@ -294,6 +322,12 @@ describe('rejects given with a clear on the printers route', () => {
       (await clearWeb(luna, [{ id: mittens.id, runId: first, outcome: 'some_rejected' }]))
         .statusCode,
     ).toBe(200);
+    expect((await actionsOn(mittens.id)).at(-1)).toMatchObject({
+      kind: 'plate_cleared',
+      user_id: userIds.luna,
+      via: 'web',
+      run_id: first,
+    });
   });
 });
 
@@ -305,6 +339,11 @@ describe('spool replaced from a chat', () => {
     const response = await spoolReplacedFrom('6001', mittens.id);
     expect(response.statusCode).toBe(200);
     expect(response.json().spool.remainingG).toBeGreaterThan(30);
+    expect((await actionsOn(mittens.id)).at(-1)).toMatchObject({
+      kind: 'spool_replaced',
+      user_id: userIds.socks,
+      via: 'bot',
+    });
   });
 
   it('answers a printer with no known filament the way the printer route does', async () => {

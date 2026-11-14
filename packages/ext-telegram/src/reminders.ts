@@ -2,6 +2,7 @@ import type { createPlasticBarrelClient, paths } from '@plastic-barrel/sdk';
 import { type Bot, GrammyError } from 'grammy';
 import type { LinkCache, TelegramLink } from './links.ts';
 import { endTime, type Language, languageOf, text } from './messages.ts';
+import type { ChannelRecord } from './record.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
 
@@ -42,6 +43,8 @@ export interface VisitRemindersOptions {
   ) => Promise<unknown>;
   /** How often the core is asked for due reminders; a reminder goes out at most this late. */
   pollMs?: number;
+  /** Where each message sent and edited is reported (notifications plan R2). */
+  record?: ChannelRecord;
   onError?: (error: unknown) => void;
 }
 
@@ -257,7 +260,12 @@ export class VisitReminders {
           const since = endTime(language, link.timeZone, way.since, way.since);
           const notice = text(language).onTheWayNotice(way.username, since, locationName(reminder));
           try {
-            await this.#options.send(link.address, notice, []);
+            const id = await this.#options.send(link.address, notice, []);
+            this.#options.record?.sent(link.address, id, {
+              shelf: 'visit',
+              state: 'on_the_way',
+              locationId: reminder.location.id,
+            });
           } catch (error) {
             this.#options.onError?.(error);
           }
@@ -294,6 +302,12 @@ export class VisitReminders {
     const view = viewOf(names, location, language, link, reminder);
     try {
       const id = await this.#options.send(link.address, view.text, view.buttons);
+      this.#options.record?.sent(link.address, id, {
+        shelf: 'visit',
+        state: 'time_to_go',
+        locationId: reminder.location.id,
+        printerIds: reminder.visit.printers.map((printer) => printer.id),
+      });
       entry.message = { id, location, names, shown: showKey(view) };
     } catch (error) {
       this.#options.onError?.(error);
@@ -311,6 +325,7 @@ export class VisitReminders {
     if (message.shown === shown) return true;
     try {
       await this.#options.edit(link.address, message.id, view.text, view.buttons);
+      this.#options.record?.edited(link.address, message.id);
       message.shown = shown;
     } catch (error) {
       if (cannotEdit(error)) return false;

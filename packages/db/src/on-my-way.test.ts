@@ -38,6 +38,7 @@ describe('OnMyWayRepository', () => {
       username: 'whiskers',
       since: at('10:00:00'),
       until: at('10:30:00'),
+      via: 'bot',
     });
     expect(await ways.open()).toEqual([started]);
 
@@ -63,6 +64,7 @@ describe('OnMyWayRepository', () => {
       username: 'mittens',
       since: at('11:00:00'),
       until: at('11:30:00'),
+      via: null,
     };
     await ways.start(way);
     await expect(ways.start(way)).rejects.toThrow();
@@ -81,6 +83,7 @@ describe('OnMyWayRepository', () => {
       username: 'socks',
       since: at('11:40:00'),
       until: at('12:10:00'),
+      via: null,
     });
     await ways.end(next.id, { endedAt: at('11:45:00'), reason: 'cancelled', remindsAgain: true });
     const replaced = await ways.start({
@@ -89,6 +92,7 @@ describe('OnMyWayRepository', () => {
       username: 'socks',
       since: at('11:50:00'),
       until: at('12:20:00'),
+      via: null,
     });
     await ways.end(replaced.id, {
       endedAt: at('11:55:00'),
@@ -101,6 +105,7 @@ describe('OnMyWayRepository', () => {
       username: 'pumpkin',
       since: at('11:00:00'),
       until: at('11:10:00'),
+      via: null,
     });
     await ways.end(missedAtHome.id, {
       endedAt: at('11:10:00'),
@@ -124,6 +129,7 @@ describe('OnMyWayRepository', () => {
       username: 'tiger',
       since: at('13:00:00'),
       until: at('13:30:00'),
+      via: null,
     });
     await accounts.deleteUser(tiger.id);
     expect(await ways.open()).toMatchObject([{ userId: null, username: 'tiger' }]);

@@ -145,7 +145,7 @@ describe('the scheduler loop with dispatch jobs', () => {
     await until('the plate to clear', () => farm.t.farm.view(luna.id)?.state === 'awaiting_clear');
     luna.sim.setHeatRate('heater_bed', 0);
     luna.sim.setStatus({ heater_bed: { target: 0, temperature: 22 }, extruder: { target: 0 } });
-    await farm.t.farm.clearPlates([luna.id]);
+    await farm.t.farm.clearPlates([luna.id], { userId: null, via: 'web' });
     await until('idle', () => farm.t.farm.view(luna.id)?.state === 'idle', 1000);
     await farm.t.schedulerLoop.poke({ kind: 'plate_cleared', printerId: luna.id });
     const decision = farm.t.schedulerLoop.decisions().get(luna.id);

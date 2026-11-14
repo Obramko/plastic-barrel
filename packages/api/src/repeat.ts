@@ -137,6 +137,7 @@ export class Repeats {
         target: { kind: 'version', versionId, lines: found.allocation },
         slots: loadedSlots(view.spool, version.slots.length),
         by,
+        via: source,
         overrideBlock: false,
         power: 'wait',
       });

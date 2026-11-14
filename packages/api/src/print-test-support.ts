@@ -110,7 +110,7 @@ export async function printFarm(
       });
       await t.farm.reload(id);
       await until(`${name} ready`, () => t.farm.view(id)?.snapshot.klippy === 'ready');
-      await t.farm.clearNeedsCheck([id]);
+      await t.farm.clearNeedsCheck([id], { userId: null, via: 'web' });
       return { id, sim };
     },
     async plateOf(name, bytes = fixture('orca-wand-handles-one-slot.gcode'), bedTempC = 60) {

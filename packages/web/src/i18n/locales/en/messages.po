@@ -1449,10 +1449,12 @@ msgid "A colour rule names a part or a colour this order does not have."
 msgstr "A colour rule names a part or a colour this order does not have."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/FarmSettingsView.tsx
 msgid "A day less"
 msgstr "A day less"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/FarmSettingsView.tsx
 msgid "A day more"
 msgstr "A day more"
 
@@ -6100,6 +6102,10 @@ msgstr "How long before a block starts a plate must end. A longer plate gets a b
 msgid "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
 msgstr "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
 
+#: src/features/settings/texts.ts
+msgid "How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept."
+msgstr "How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept."
+
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long the light stays on after the last viewer left."
 msgstr "How long the light stays on after the last viewer left."
@@ -6479,6 +6485,10 @@ msgstr "Keep {stored}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Keep it open"
 msgstr "Keep it open"
+
+#: src/features/settings/texts.ts
+msgid "Keep the record of sent messages (days)"
+msgstr "Keep the record of sent messages (days)"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -12346,6 +12356,10 @@ msgstr "That location no longer exists."
 #: src/app/api.ts
 msgid "That location no longer exists. Reload the page."
 msgstr "That location no longer exists. Reload the page."
+
+#: src/app/api.ts
+msgid "That message is not in the record."
+msgstr "That message is not in the record."
 
 #: src/app/api.ts
 msgid "That name is already taken. Choose another."

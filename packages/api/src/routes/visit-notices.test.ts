@@ -124,7 +124,7 @@ afterAll(async () => {
 
 describe('the next visit after work at the printers (spec 4.8.10)', () => {
   it('lists nothing when nothing prints or waits after the last visit', async () => {
-    await t.farm.clearNeedsCheck([lunaId]);
+    await t.farm.clearNeedsCheck([lunaId], { userId: null, via: 'web' });
     t.clock.set(at(15));
     expect(await notices()).toEqual([]);
   });

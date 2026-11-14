@@ -5,12 +5,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
 import { text } from './messages.ts';
+import { ChannelRecord } from './record.ts';
 import { botOutbox, VisitReminders } from './reminders.ts';
 
 let t: TestApp;
 let telegram: FakeTelegram;
 let client: ReturnType<typeof createPlasticBarrelClient>;
 let api: Bot['api'];
+let record: ChannelRecord;
+const recordErrors: unknown[] = [];
 const ids: Record<string, string> = {};
 const PRIVATE = 801;
 const GROUP = -802;
@@ -59,6 +62,7 @@ function reminders(): VisitReminders {
     client,
     links: new LinkCache(client, 0),
     ...botOutbox(api),
+    record,
     onError: (error) => {
       throw error;
     },
@@ -79,6 +83,7 @@ beforeAll(async () => {
   });
   const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
   client = createPlasticBarrelClient(baseUrl, { token: token.json().token });
+  record = new ChannelRecord({ client, onError: (error) => recordErrors.push(error) });
   telegram = await FakeTelegram.start();
   api = new Bot('123:test', { client: { apiRoot: telegram.apiRoot } }).api;
 
@@ -104,10 +109,12 @@ beforeAll(async () => {
 
   // The last visit: a check confirmed at 03:00.
   await waitingPrinter('Mittens');
-  await t.farm.clearNeedsCheck([ids.Mittens as string]);
+  await t.farm.clearNeedsCheck([ids.Mittens as string], { userId: null, via: 'web' });
 });
 
 afterAll(async () => {
+  await record?.whenIdle();
+  expect(recordErrors).toEqual([]);
   await telegram?.stop();
   await t?.close();
 });
@@ -145,9 +152,34 @@ describe('VisitReminders', () => {
     expect(sentTo(GROUP)).toHaveLength(1);
   });
 
+  it('a reminder is recorded as a visit that is time to go, and it rang', async () => {
+    await record.whenIdle();
+    const [sent] = sentTo(GROUP);
+    const row = await t.database.db
+      .selectFrom('channel_messages')
+      .selectAll()
+      .where('address', '=', String(GROUP))
+      .where('ref', '=', String(sent?.messageId))
+      .executeTakeFirstOrThrow();
+    expect(row).toMatchObject({
+      chat_kind: 'group',
+      user_id: null,
+      shelf: 'visit',
+      state: 'time_to_go',
+      location_id: (await t.locations.default()).id,
+      rang: true,
+    });
+    expect([...row.printer_ids].sort()).toEqual(
+      ['Tiger', 'Luna', 'Nala'].map((name) => ids[name]).sort(),
+    );
+  });
+
   it('sends nothing for printers seen to before the should-go time', async () => {
     // 03:30: Socks confirms the three checks, then Oreo needs one from 03:31.
-    await t.farm.clearNeedsCheck(['Tiger', 'Luna', 'Nala'].map((name) => ids[name] as string));
+    await t.farm.clearNeedsCheck(
+      ['Tiger', 'Luna', 'Nala'].map((name) => ids[name] as string),
+      { userId: null, via: 'web' },
+    );
     t.clock.advance(MIN);
     await waitingPrinter('Oreo');
     await sender.poll();
@@ -155,7 +187,7 @@ describe('VisitReminders', () => {
 
     // Socks is called at 04:00, but Oreo is checked at 03:45.
     t.clock.advance(14 * MIN);
-    await t.farm.clearNeedsCheck([ids.Oreo as string]);
+    await t.farm.clearNeedsCheck([ids.Oreo as string], { userId: null, via: 'web' });
     t.clock.advance(15 * MIN);
     await sender.poll();
     expect(sentTo(PRIVATE)).toHaveLength(1);

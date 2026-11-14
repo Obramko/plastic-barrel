@@ -131,6 +131,11 @@ export interface Settings {
    */
   onMyWayTimeoutMin: number;
   /**
+   * How many days the record of what channels sent and what people pressed is kept (notifications
+   * design section 10); notifications themselves are kept.
+   */
+  deliveryLogDays: number;
+  /**
    * How many minutes after the last work at a location's printers (a visit or a print start) a chat
    * hears of the next visit there (spec 4.8.10); 0 sends nothing.
    */
@@ -554,6 +559,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   onMyWayTimeoutMin: {
     type: { kind: 'integer', minimum: 5, maximum: 240 },
     default: 30,
+    scopes: ['farm'],
+  },
+  deliveryLogDays: {
+    type: { kind: 'integer', minimum: 1, maximum: 3650 },
+    default: 90,
     scopes: ['farm'],
   },
   configBackupIntervalH: {

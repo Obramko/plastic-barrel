@@ -261,6 +261,7 @@ export interface PrintRunsTable {
   version_id: string | null;
   source: string;
   started_by: string | null;
+  started_via: 'web' | 'bot' | 'printer' | null;
   path: string | null;
   job_id: Generated<string | null>;
   state: string;
@@ -706,6 +707,47 @@ export interface OnMyWayTable {
   ended_at: Date | null;
   end_reason: 'visit' | 'cancelled' | 'timed_out' | 'replaced' | null;
   reminds_again: Generated<boolean>;
+  via: 'web' | 'bot' | 'printer' | null;
+}
+
+export interface ChannelMessagesTable {
+  id: Generated<string>;
+  channel: string;
+  address: string;
+  chat_kind: 'private' | 'group';
+  user_id: string | null;
+  shelf: 'now' | 'visit' | 'dispatcher' | 'log' | 'reply';
+  state: 'planned' | 'time_to_go' | 'on_the_way' | 'postponed' | 'done' | 'nobody_going' | null;
+  location_id: string | null;
+  printer_ids: Generated<string[]>;
+  notification_ids: Generated<string[]>;
+  rang: boolean;
+  ref: string;
+  sent_at: Date;
+  edited_at: Date | null;
+  removed_at: Date | null;
+}
+
+export interface ChannelPressesTable {
+  id: Generated<string>;
+  channel: string;
+  address: string;
+  user_id: string | null;
+  message_id: string | null;
+  action: string;
+  at: Date;
+}
+
+export interface FarmActionsTable {
+  id: Generated<string>;
+  kind: 'plate_cleared' | 'check_confirmed' | 'spool_replaced';
+  printer_id: string | null;
+  printer_name: string;
+  location_id: string;
+  run_id: string | null;
+  user_id: string | null;
+  via: 'web' | 'bot' | 'printer';
+  at: Date;
 }
 
 export interface ConfigVersionsTable {
@@ -782,6 +824,7 @@ export interface PresenceChangesTable {
   said_at: Date;
   said_by_id: string | null;
   said_by_name: string;
+  via: 'web' | 'bot' | 'printer' | null;
 }
 
 export interface PrintBlocksTable {
@@ -917,6 +960,9 @@ export interface Database {
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
+  farm_actions: FarmActionsTable;
+  channel_messages: ChannelMessagesTable;
+  channel_presses: ChannelPressesTable;
   config_versions: ConfigVersionsTable;
   stored_files: StoredFilesTable;
   file_usage: FileUsageTable;

@@ -140,6 +140,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   permissions_not_held: msg`A token cannot have permissions you do not have.`,
   invalid_link_code: msg`The code is unknown, used or expired.`,
   link_not_found: msg`That chat is not linked.`,
+  message_not_found: msg`That message is not in the record.`,
   not_on_my_way: msg`You are not on your way right now.`,
   no_filament_known: msg`The printer has no known filament yet.`,
   no_unused_spool: msg`Spoolman has no unused spool of this filament left. Add one in Spoolman.`,

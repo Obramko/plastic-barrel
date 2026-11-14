@@ -159,6 +159,13 @@ describe('POST /api/presence/changes', () => {
       saidByName: 'tiger',
       saidById: tigerId,
     });
+    const [id] = response.json().ids as string[];
+    const row = await t.database.db
+      .selectFrom('presence_changes')
+      .select('via')
+      .where('id', '=', id as string)
+      .executeTakeFirstOrThrow();
+    expect(row.via).toBe('web');
     const shown = await get(tiger, `locationId=${farmId}&${day}`);
     expect(shown.json()[1]).toMatchObject({ userId: tigerId, to: '2026-10-26T12:00:00.000Z' });
   });
@@ -413,6 +420,12 @@ describe('POST /api/channel-links/{channel}/{address}/presence', () => {
       saidByName: 'tiger',
       saidById: tigerId,
     });
+    const row = await t.database.db
+      .selectFrom('presence_changes')
+      .select('via')
+      .where('id', '=', id as string)
+      .executeTakeFirstOrThrow();
+    expect(row.via).toBe('bot');
   });
 
   it('refuses a group chat, an unknown chat and a user who cannot operate printers', async () => {

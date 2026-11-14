@@ -1,4 +1,4 @@
-import type { PresenceChange, WeeklyBreak, WeeklyStretch } from '@plastic-barrel/core';
+import type { ActionVia, PresenceChange, WeeklyBreak, WeeklyStretch } from '@plastic-barrel/core';
 import { type Kysely, type Selectable, sql } from 'kysely';
 import type { Database, PresenceChangesTable } from './database.ts';
 
@@ -207,11 +207,15 @@ export class ScheduleRepository {
     return rows.map(toChange);
   }
 
-  /** Stores a change; `by.id` is null for one not made by an account. */
+  /**
+   * Stores a change; `by.id` is null for one not made by an account, `via` says where it was said
+   * (null when not known).
+   */
   async addChange(
     change: PresenceChange,
     by: { id: string | null; name: string },
     saidAt: Date,
+    via: ActionVia | null = null,
   ): Promise<string> {
     const times = (() => {
       switch (change.kind) {
@@ -234,6 +238,7 @@ export class ScheduleRepository {
         said_at: saidAt,
         said_by_id: by.id,
         said_by_name: by.name,
+        via,
       })
       .returning('id')
       .executeTakeFirstOrThrow();

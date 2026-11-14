@@ -30,7 +30,7 @@ async function addPrinting(name: string, remainingS: number): Promise<void> {
   ids[name] = created.id;
   await t.farm.reload(created.id);
   await waitFor(() => t.farm.view(created.id)?.needsCheck !== null, `${name} online`);
-  await t.farm.clearNeedsCheck([created.id]);
+  await t.farm.clearNeedsCheck([created.id], { userId: null, via: 'web' });
   sim.setFileMetadata('laser-mouse.gcode', { estimated_time: remainingS + 60 });
   sim.setStatus({
     print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },

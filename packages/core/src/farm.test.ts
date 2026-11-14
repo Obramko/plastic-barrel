@@ -21,6 +21,7 @@ import {
   type StoredPrinter,
   type StoredRuntime,
 } from './farm.ts';
+import type { Actor, FarmAction, NewFarmAction } from './farm-action.ts';
 import {
   type OpenWarning,
   type PrinterLogEvent,
@@ -41,6 +42,9 @@ import type { Announcement } from './scheduler/model.ts';
 import { NO_OVERRIDES } from './settings.ts';
 import type { LoadedSpool, SpoolChangeCause } from './spool-history.ts';
 import { nextVisits } from './visit.ts';
+
+/** An action in the app by nobody known. */
+const WEB: Actor = { userId: null, via: 'web' };
 
 class FakeAdapter implements PrinterAdapter {
   started = false;
@@ -269,6 +273,13 @@ class MemoryStore implements FarmStore {
       });
     }
   }
+  /** What `recordAction` recorded, in order. */
+  actions: FarmAction[] = [];
+  async recordAction(action: NewFarmAction): Promise<FarmAction> {
+    const stored = { ...action, id: `act${this.actions.length + 1}`, runId: action.runId ?? null };
+    this.actions.push(stored);
+    return { ...stored };
+  }
   async addNotification(notification: Omit<FarmNotification, 'id'>): Promise<FarmNotification> {
     const stored = { ...notification, id: `n${this.notifications.length + 1}` };
     this.notifications.push(stored);
@@ -358,6 +369,7 @@ function wayOf(stored: OnMyWay): OnMyWay {
     username: stored.username,
     since: stored.since,
     until: stored.until,
+    via: stored.via,
   };
 }
 
@@ -546,7 +558,7 @@ describe('FarmRuntime', () => {
     expect(await farm.announceOnce('run_needs_details', cat)).toBe(false);
     expect(store.notifications.filter((n) => n.kind === 'run_needs_details')).toHaveLength(1);
     // Printer state never closes it.
-    await farm.clearPlates(['a']);
+    await farm.clearPlates(['a'], WEB);
     expect(store.notifications.at(-1)?.closedAt).toBeNull();
     await farm.closeAbout('run_needs_details', 'a', 'details_entered');
     expect(store.notifications.at(-1)).toMatchObject({ closedReason: 'details_entered' });
@@ -823,7 +835,7 @@ describe('FarmRuntime', () => {
       for (const id of ['a', 'b'])
         fakeAdapter(adapters, id).push(seen('complete', 'cat-wand.gcode'));
       await farm.whenIdle();
-      await farm.clearNeedsCheck(['a', 'b']);
+      await farm.clearNeedsCheck(['a', 'b'], WEB);
       for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
       await farm.whenIdle();
       clock.advance(60_000);
@@ -847,7 +859,7 @@ describe('FarmRuntime', () => {
       for (const id of ['a', 'b'])
         fakeAdapter(adapters, id).push(seen('complete', 'cat-wand.gcode'));
       await farm.whenIdle();
-      await farm.clearNeedsCheck(['a', 'b']);
+      await farm.clearNeedsCheck(['a', 'b'], WEB);
       for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
       clock.advance(5_000);
       fakeAdapter(adapters, 'a').push(seen('complete', 'laser-mouse.gcode'));
@@ -913,7 +925,7 @@ describe('FarmRuntime', () => {
       printer('b', { everConnected: true, needsCheck: { reason: 'emergency_stop' } }),
     ]);
     await farm.setMode('a', 'out_of_service');
-    await farm.clearNeedsCheck(['a', 'b']);
+    await farm.clearNeedsCheck(['a', 'b'], WEB);
     expect(store.saved.get('b')?.needsCheck).toBeNull();
     const back = await farm.setMode('a', 'auto');
     expect(back.needsCheck).toEqual({ reason: 'left_out_of_service' });
@@ -1693,7 +1705,7 @@ describe('FarmRuntime', () => {
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toEqual(since);
 
-    await farm.clearNeedsCheck(['a']);
+    await farm.clearNeedsCheck(['a'], WEB);
     adapters.get('a')?.push(online('printing'));
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toBeNull();
@@ -1713,7 +1725,7 @@ describe('FarmRuntime', () => {
 
     clock.advance(5 * 60_000);
     adapter?.push(online('complete'));
-    await farm.clearPlates(['a']);
+    await farm.clearPlates(['a'], WEB);
     adapter?.push(online('printing'));
     await farm.whenIdle();
     expect(store.saved.get('a')?.finishedAt).toEqual(new Date('2026-10-26T01:10:00Z'));
@@ -1747,7 +1759,7 @@ describe('FarmRuntime', () => {
       });
 
       clock.advance(5 * 60_000);
-      const [cleared] = await farm.clearPlates(['a']);
+      const [cleared] = await farm.clearPlates(['a'], WEB);
       expect(cleared).toMatchObject({ state: 'idle', coolingUntil: null });
       expect(farm.lastVisitAt()).toEqual(at('01:15:00'));
     });
@@ -1762,7 +1774,7 @@ describe('FarmRuntime', () => {
       expect(farm.view('a')?.coolingUntil).toBeNull();
 
       clock.advance(5 * 60_000);
-      const [checked] = await farm.clearNeedsCheck(['a']);
+      const [checked] = await farm.clearNeedsCheck(['a'], WEB);
       expect(checked?.coolingUntil).toEqual(at('01:15:00'));
     });
 
@@ -1787,7 +1799,7 @@ describe('FarmRuntime', () => {
       adapters.get('b')?.push(online('complete'));
       await farm.whenIdle();
       // The restart latches both; once checked, cooling counts from the stored end.
-      await farm.clearNeedsCheck(['a', 'b']);
+      await farm.clearNeedsCheck(['a', 'b'], WEB);
       expect(farm.view('a')?.coolingUntil).toEqual(at('01:05:00'));
       // Nobody knows when this one ended, so it counts as cooled.
       expect(farm.view('b')?.coolingUntil).toBeNull();
@@ -1828,7 +1840,7 @@ describe('FarmRuntime', () => {
       await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
       for (const id of ['a', 'b', 'c']) adapters.get(id)?.push(online('complete'));
       await farm.whenIdle();
-      await farm.clearNeedsCheck(['a', 'b', 'c']);
+      await farm.clearNeedsCheck(['a', 'b', 'c'], WEB);
       expect(farm.view('a')).toMatchObject({ coolingS: 1800, coolingUntil: at('01:20:00') });
       expect(farm.view('b')).toMatchObject({ coolingS: 0, coolingUntil: null });
       expect(farm.view('c')).toMatchObject({ coolingS: 900, coolingUntil: at('01:05:00') });
@@ -1850,7 +1862,7 @@ describe('FarmRuntime', () => {
       await farm.setFarmSettings({ coolingMin: 15, offlineNotifyMin: 0 });
       for (const id of ['a', 'b']) adapters.get(id)?.push(online('complete'));
       await farm.whenIdle();
-      await farm.clearNeedsCheck(['a', 'b']);
+      await farm.clearNeedsCheck(['a', 'b'], WEB);
       expect(farm.view('a')).toMatchObject({ coolingS: 2700, coolingUntil: at('01:35:00') });
       expect(farm.view('b')).toMatchObject({ coolingS: 0, coolingUntil: null });
     });
@@ -1955,7 +1967,7 @@ describe('FarmRuntime', () => {
     adapters.get('a')?.push(online());
     await farm.whenIdle();
     expect(farm.view('a')?.waitingSince).toEqual(new Date('2026-10-26T01:00:00Z'));
-    const [cleared] = await farm.clearNeedsCheck(['a']);
+    const [cleared] = await farm.clearNeedsCheck(['a'], WEB);
     expect(cleared?.waitingSince).toBeNull();
   });
 
@@ -2069,9 +2081,9 @@ describe('FarmRuntime', () => {
     ]);
     expect(farm.lastVisitAt()).toBeNull();
     clock.advance(5 * 60_000);
-    await farm.clearNeedsCheck(['b']);
+    await farm.clearNeedsCheck(['b'], WEB);
     expect(farm.lastVisitAt()).toBeNull();
-    await farm.clearNeedsCheck(['a']);
+    await farm.clearNeedsCheck(['a'], WEB);
     expect(farm.lastVisitAt()).toEqual(new Date('2026-10-26T01:05:00Z'));
     expect(store.lastVisit).toEqual(new Date('2026-10-26T01:05:00Z'));
   });
@@ -2086,7 +2098,7 @@ describe('FarmRuntime', () => {
       }),
     ]);
     clock.advance(5 * 60_000);
-    await farm.clearNeedsCheck(['b']);
+    await farm.clearNeedsCheck(['b'], WEB);
     const visit = new Date('2026-10-26T01:05:00Z');
     expect(farm.lastVisitAt(ANNEX.id)).toEqual(visit);
     expect(farm.lastVisitAt(FARM.id)).toBeNull();
@@ -2103,13 +2115,13 @@ describe('FarmRuntime', () => {
       printer('b', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
     ]);
     clock.advance(5 * 60_000);
-    const [confirmed] = await farm.clearNeedsCheck(['a']);
+    const [confirmed] = await farm.clearNeedsCheck(['a'], WEB);
     expect(confirmed?.needsCheck).toBeNull();
     expect(farm.lastVisitAt()).toBeNull();
     expect(store.lastVisit).toBeNull();
 
     // Together with a printer in service, it is a visit.
-    await farm.clearNeedsCheck(['a', 'b']);
+    await farm.clearNeedsCheck(['a', 'b'], WEB);
     expect(farm.lastVisitAt()).toEqual(new Date('2026-10-26T01:05:00Z'));
   });
 
@@ -2128,7 +2140,7 @@ describe('FarmRuntime', () => {
     hooks.printerUpdated.tap('test', () => {
       seen.push(farm.lastVisitAt());
     });
-    await farm.clearNeedsCheck(['a']);
+    await farm.clearNeedsCheck(['a'], WEB);
     expect(seen).toEqual([new Date('2026-10-26T01:00:00Z')]);
   });
   describe('temperature history', () => {
@@ -2714,7 +2726,7 @@ describe('FarmRuntime', () => {
         printer('b', { everConnected: true }),
       ]);
       expect(farm.lastWorkAt(FARM.id)).toBeNull();
-      await farm.clearPlates(['a']);
+      await farm.clearPlates(['a'], WEB);
       expect(farm.lastWorkAt(FARM.id)).toEqual(t0);
       clock.advance(3 * 60_000);
       fakeAdapter(adapters, 'b').push(online('printing'));
@@ -2743,7 +2755,7 @@ describe('FarmRuntime', () => {
       await farm.whenIdle();
       expect(farm.view('a')?.state).toBe('awaiting_clear');
 
-      const [cleared] = await farm.clearPlates(['a']);
+      const [cleared] = await farm.clearPlates(['a'], WEB);
       expect(cleared?.state).toBe('idle');
       expect(cleared?.needsCheck).toEqual({ reason: 'print_cancelled' });
       expect(store.saved.get('a')).toMatchObject({
@@ -2765,7 +2777,7 @@ describe('FarmRuntime', () => {
       await farm.whenIdle();
       store.saved.clear();
 
-      const refused = farm.clearPlates(['a', 'b', 'c']);
+      const refused = farm.clearPlates(['a', 'b', 'c'], WEB);
       await expect(refused).rejects.toBeInstanceOf(PlateInUseError);
       await expect(refused).rejects.toMatchObject({
         printers: [
@@ -2794,11 +2806,13 @@ describe('FarmRuntime', () => {
         raised.push(change);
       });
 
-      await farm.clearPlates(['a', 'b'], 'account-1');
-      expect(raised).toEqual([{ printers: [{ id: 'a', outcome: 'good' }], by: 'account-1' }]);
+      await farm.clearPlates(['a', 'b'], { userId: 'account-1', via: 'bot' });
+      expect(raised).toEqual([
+        { printers: [{ id: 'a', outcome: 'good' }], by: 'account-1', via: 'bot' },
+      ]);
 
       // Nothing was waiting the second time, so no hook.
-      await farm.clearPlates(['a', 'b']);
+      await farm.clearPlates(['a', 'b'], WEB);
       expect(raised).toHaveLength(1);
     });
 
@@ -2814,7 +2828,7 @@ describe('FarmRuntime', () => {
 
       await farm.clearPlates(
         ['a', 'b'],
-        null,
+        WEB,
         new Map([['a', { outcome: 'all_rejected', runId: 'run-a' }]]),
       );
       expect(raised).toEqual([
@@ -2823,6 +2837,101 @@ describe('FarmRuntime', () => {
           { id: 'b', outcome: 'good' },
         ],
       ]);
+    });
+
+    it('a clear records plate_cleared with the person, the channel and the run they saw', async () => {
+      const { adapters, farm, hooks, store, clock } = await setup([
+        finished('a'),
+        finished('b', { location: ANNEX }),
+      ]);
+      adapters.get('a')?.push(online('complete'));
+      adapters.get('b')?.push(online('complete'));
+      await farm.whenIdle();
+      const told: FarmAction[] = [];
+      hooks.actionRecorded.tap('test', (action) => {
+        told.push(action);
+      });
+
+      await farm.clearPlates(
+        ['a', 'b'],
+        { userId: 'ann', via: 'web' },
+        new Map([['a', { outcome: 'good', runId: 'run-a' }]]),
+      );
+      expect(store.actions).toEqual([
+        {
+          id: 'act1',
+          kind: 'plate_cleared',
+          printerId: 'a',
+          printerName: 'cat-a',
+          locationId: FARM.id,
+          runId: 'run-a',
+          userId: 'ann',
+          via: 'web',
+          at: clock.now(),
+        },
+        expect.objectContaining({ printerId: 'b', locationId: ANNEX.id, runId: null }),
+      ]);
+      expect(told).toEqual(store.actions);
+    });
+
+    it('a plate cleared twice records one action, the first', async () => {
+      const { adapters, farm, store } = await setup([finished('a')]);
+      adapters.get('a')?.push(online('complete'));
+      await farm.whenIdle();
+
+      await Promise.all([
+        farm.clearPlates(['a'], { userId: 'ann', via: 'web' }),
+        farm.clearPlates(['a'], { userId: 'bob', via: 'bot' }),
+      ]);
+      await farm.clearPlates(['a'], { userId: 'bob', via: 'bot' });
+      expect(store.actions).toEqual([expect.objectContaining({ userId: 'ann', via: 'web' })]);
+    });
+
+    it('a print started on a plate that waited records plate_cleared from the printer', async () => {
+      const { adapters, farm, store } = await setup([finished('a')]);
+      adapters.get('a')?.push(online('complete'));
+      await farm.whenIdle();
+
+      adapters.get('a')?.push(online('printing'));
+      await farm.whenIdle();
+      expect(store.actions).toEqual([
+        expect.objectContaining({
+          kind: 'plate_cleared',
+          printerId: 'a',
+          userId: null,
+          via: 'printer',
+        }),
+      ]);
+    });
+
+    it('confirming a check records check_confirmed with the person, and nothing without a check', async () => {
+      const { adapters, farm, store } = await setup([printer('a', awaitingCheck)]);
+      adapters.get('a')?.push(online());
+      await farm.whenIdle();
+
+      await farm.clearNeedsCheck(['a'], { userId: 'bob', via: 'bot' });
+      // Nothing waits for a check the second time.
+      await farm.clearNeedsCheck(['a'], { userId: 'ann', via: 'web' });
+      expect(store.actions).toEqual([
+        expect.objectContaining({
+          kind: 'check_confirmed',
+          printerId: 'a',
+          userId: 'bob',
+          via: 'bot',
+        }),
+      ]);
+    });
+
+    it('a failed record does not stop the clear', async () => {
+      const { adapters, farm, store } = await setup([finished('a')]);
+      adapters.get('a')?.push(online('complete'));
+      await farm.whenIdle();
+      store.recordAction = async () => {
+        throw new Error('storage is down');
+      };
+
+      const [view] = await farm.clearPlates(['a'], WEB);
+      expect(view?.state).not.toBe('awaiting_clear');
     });
 
     it('a print started on a plate that waited announces the plate as cleared, all good', async () => {
@@ -2839,7 +2948,9 @@ describe('FarmRuntime', () => {
 
       adapters.get('a')?.push(online('printing'));
       await farm.whenIdle();
-      expect(raised).toEqual([{ printers: [{ id: 'a', outcome: 'good' }], by: null }]);
+      expect(raised).toEqual([
+        { printers: [{ id: 'a', outcome: 'good' }], by: null, via: 'printer' },
+      ]);
 
       // The print ends and the next one starts on a plate nobody said is clear: once more.
       adapters.get('a')?.push(online('complete'));
@@ -2859,14 +2970,14 @@ describe('FarmRuntime', () => {
       clock.advance(5 * 60_000);
 
       // A plate that was already clear is no visit.
-      await farm.clearPlates(['b']);
+      await farm.clearPlates(['b'], WEB);
       expect(farm.lastVisitAt()).toBeNull();
 
       const seen: Array<Date | null> = [];
       hooks.printerUpdated.tap('test', () => {
         seen.push(farm.lastVisitAt());
       });
-      await farm.clearPlates(['a']);
+      await farm.clearPlates(['a'], WEB);
       const visit = new Date('2026-10-26T01:05:00Z');
       expect(farm.lastVisitAt()).toEqual(visit);
       expect(store.lastVisit).toEqual(visit);
@@ -2883,7 +2994,7 @@ describe('FarmRuntime', () => {
       await farm.whenIdle();
       clock.advance(5 * 60_000);
 
-      await farm.clearPlates(['b']);
+      await farm.clearPlates(['b'], WEB);
       const visit = new Date('2026-10-26T01:05:00Z');
       expect(farm.lastVisitAt(ANNEX.id)).toEqual(visit);
       expect(farm.lastVisitAt(FARM.id)).toBeNull();
@@ -2903,7 +3014,7 @@ describe('FarmRuntime', () => {
       await farm.whenIdle();
       clock.advance(5 * 60_000);
 
-      await farm.clearPlates(['a', 'b', 'c']);
+      await farm.clearPlates(['a', 'b', 'c'], WEB);
       const visit = new Date('2026-10-26T01:05:00Z');
       expect(store.visits).toEqual(
         new Map([
@@ -2963,8 +3074,8 @@ describe('FarmRuntime', () => {
         }
         await farm.farm.whenIdle();
         // The person who clears Oreo also checks it after the restart.
-        await farm.farm.clearNeedsCheck(['oreo']);
-        await farm.farm.clearPlates(['oreo']);
+        await farm.farm.clearNeedsCheck(['oreo'], WEB);
+        await farm.farm.clearPlates(['oreo'], WEB);
         return farm;
       }
 
@@ -3005,12 +3116,12 @@ describe('FarmRuntime', () => {
       await farm.whenIdle();
       clock.advance(5 * 60_000);
 
-      const [cleared] = await farm.clearPlates(['a']);
+      const [cleared] = await farm.clearPlates(['a'], WEB);
       expect(cleared?.state).toBe('idle');
       expect(farm.lastVisitAt()).toBeNull();
       expect(store.lastVisit).toBeNull();
 
-      await farm.clearPlates(['b']);
+      await farm.clearPlates(['b'], WEB);
       expect(farm.lastVisitAt()).toEqual(new Date('2026-10-26T01:05:00Z'));
     });
   });
@@ -3315,7 +3426,7 @@ describe('clearing hold', () => {
     await farm.whenIdle();
     await farm.setHold({ note: 'visitors on site', endsAt: at('02:00:00'), by: whiskers });
 
-    const [cleared] = await farm.clearPlates(['a']);
+    const [cleared] = await farm.clearPlates(['a'], WEB);
     expect(cleared?.state).toBe('idle');
     expect(farm.lastVisitAt()).toEqual(at('01:00:00'));
     expect(farm.hold()?.note).toBe('visitors on site');
@@ -3326,7 +3437,7 @@ describe('clearing hold', () => {
       printer('a', { everConnected: true, needsCheck: { reason: 'print_failed' } }),
     ]);
     await farm.setHold({ note: 'visitors on site', endsAt: null, by: whiskers });
-    const [checked] = await farm.clearNeedsCheck(['a']);
+    const [checked] = await farm.clearNeedsCheck(['a'], WEB);
     expect(checked?.needsCheck).toBeNull();
     expect(farm.lastVisitAt()).toEqual(at('01:00:00'));
   });
@@ -3414,7 +3525,7 @@ describe('on my way', () => {
   it('records who is on the way, since when and until when, and publishes it', async () => {
     const { store, farm, hooks } = await setup([]);
     const seen = watch(hooks);
-    const way = await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    const way = await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
     expect(way).toEqual({
       id: 'w1',
       locationId: FARM.id,
@@ -3422,6 +3533,7 @@ describe('on my way', () => {
       username: 'whiskers',
       since: at('01:00:00'),
       until: at('01:30:00'),
+      via: 'web',
     });
     expect(farm.onMyWay()).toEqual(way);
     expect(store.ways).toHaveLength(1);
@@ -3430,10 +3542,10 @@ describe('on my way', () => {
 
   it('lets someone else take over, which is no miss', async () => {
     const { store, farm, hooks, clock } = await setup([]);
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
     const seen = watch(hooks);
     clock.advance(5 * 60_000);
-    const way = await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S });
+    const way = await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, via: 'web' });
     expect(way).toMatchObject({ id: 'w2', username: 'mittens', since: at('01:05:00') });
     expect(store.ways[0]).toMatchObject({ endedAt: at('01:05:00'), endReason: 'replaced' });
     expect(farm.lastMissedAt()).toBeNull();
@@ -3442,7 +3554,7 @@ describe('on my way', () => {
 
   it('lets only the person on the way cancel, and a cancel is a miss', async () => {
     const { store, farm, hooks, clock } = await setup([]);
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
     const seen = watch(hooks);
     expect(await farm.cancelOnMyWay(mittens.userId)).toEqual([]);
     expect(farm.onMyWay()?.username).toBe('whiskers');
@@ -3463,13 +3575,13 @@ describe('on my way', () => {
 
   it('does not count a cancel within two minutes of answering as a miss', async () => {
     const { store, farm, clock } = await setup([]);
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
     clock.advance(119_000);
     await farm.cancelOnMyWay(whiskers.userId);
     expect(farm.lastMissedAt()).toBeNull();
     expect(store.ways[0]).toMatchObject({ endReason: 'cancelled', remindsAgain: false });
 
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
     clock.advance(120_000);
     await farm.cancelOnMyWay(whiskers.userId);
     expect(farm.lastMissedAt()).toEqual(at('01:03:59'));
@@ -3478,7 +3590,7 @@ describe('on my way', () => {
   it('reminds everyone again at most once in five minutes', async () => {
     const { store, farm, clock } = await setup([]);
     const missAfter = async (minutes: number) => {
-      await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+      await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
       clock.advance(minutes * 60_000);
       await farm.cancelOnMyWay(whiskers.userId);
     };
@@ -3500,14 +3612,14 @@ describe('on my way', () => {
         needsCheck: { reason: 'print_failed' },
       }),
     ]);
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
     const seen = watch(hooks);
     // Work on a printer out of service is no visit.
-    await farm.clearNeedsCheck(['b']);
+    await farm.clearNeedsCheck(['b'], WEB);
     expect(farm.onMyWay()).not.toBeNull();
 
     clock.advance(20 * 60_000);
-    await farm.clearNeedsCheck(['a']);
+    await farm.clearNeedsCheck(['a'], WEB);
     expect(farm.onMyWay()).toBeNull();
     expect(store.ways[0]).toMatchObject({ endedAt: at('01:20:00'), endReason: 'visit' });
     expect(farm.lastMissedAt()).toBeNull();
@@ -3530,7 +3642,7 @@ describe('on my way', () => {
     adapters.get('b')?.push(online());
     adapters.get('c')?.push(online('complete'));
     await farm.whenIdle();
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
 
     // A print on a plate that was already clear, or on a printer out of service, is no visit.
     adapters.get('b')?.push(online('printing'));
@@ -3558,10 +3670,10 @@ describe('on my way', () => {
     hooks.onMyWayChanged.tap('test', ({ onMyWay: way }) => {
       if (way === null) seen.push([farm.view('a')?.needsCheck, farm.view('b')?.state]);
     });
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
-    await farm.clearNeedsCheck(['a']);
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
-    await farm.clearPlates(['b']);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
+    await farm.clearNeedsCheck(['a'], WEB);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
+    await farm.clearPlates(['b'], WEB);
     expect(seen).toEqual([
       [null, 'awaiting_clear'],
       [null, 'idle'],
@@ -3574,14 +3686,14 @@ describe('on my way', () => {
     ]);
     adapters.get('a')?.push(online('complete'));
     await farm.whenIdle();
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
-    await farm.clearPlates(['a']);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
+    await farm.clearPlates(['a'], WEB);
     expect(store.ways[0]?.endReason).toBe('visit');
   });
 
   it('stops at its end time and records the miss once', async () => {
     const { store, farm, hooks, clock } = await setup([]);
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, via: 'web' });
     const seen = watch(hooks);
     clock.set(at('01:29:59'));
     await farm.expireOnMyWay();
@@ -3603,13 +3715,13 @@ describe('on my way', () => {
     hooks.onMyWayChanged.tap('test', ({ locationId, onMyWay }) => {
       seen.push([locationId, onMyWay?.username ?? null]);
     });
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, locationId: FARM.id });
-    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: ANNEX.id });
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, locationId: FARM.id, via: 'web' });
+    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: ANNEX.id, via: 'web' });
     expect(farm.onMyWay(FARM.id)?.username).toBe('whiskers');
     expect(farm.onMyWay(ANNEX.id)?.username).toBe('mittens');
     expect(store.ways.filter((way) => way.endedAt === null)).toHaveLength(2);
 
-    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: FARM.id });
+    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: FARM.id, via: 'web' });
     expect(farm.onMyWay(FARM.id)?.username).toBe('mittens');
     expect(farm.onMyWay(ANNEX.id)?.username).toBe('mittens');
     expect(seen).toEqual([
@@ -3630,9 +3742,9 @@ describe('on my way', () => {
     ]);
     adapters.get('a')?.push(online());
     await farm.whenIdle();
-    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, locationId: FARM.id });
-    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: ANNEX.id });
-    await farm.clearNeedsCheck(['a']);
+    await farm.goOnMyWay({ by: whiskers, forS: HALF_HOUR_S, locationId: FARM.id, via: 'web' });
+    await farm.goOnMyWay({ by: mittens, forS: HALF_HOUR_S, locationId: ANNEX.id, via: 'web' });
+    await farm.clearNeedsCheck(['a'], WEB);
     expect(farm.onMyWay(FARM.id)).toBeNull();
     expect(farm.onMyWay(ANNEX.id)?.username).toBe('mittens');
   });
@@ -3645,6 +3757,7 @@ describe('on my way', () => {
       username: 'whiskers',
       since: at('00:00:00'),
       until: at(until),
+      via: null,
       endedAt: null,
       endReason: null,
       remindsAgain: false,
@@ -3680,7 +3793,7 @@ describe('on my way', () => {
       holdCheckMs: 5,
     });
     await farm.start();
-    await farm.goOnMyWay({ by: whiskers, forS: 60 });
+    await farm.goOnMyWay({ by: whiskers, forS: 60, via: 'web' });
     clock.set(at('01:01:00'));
     await expect.poll(() => store.ways[0]?.endReason).toBe('timed_out');
     await farm.stop();
@@ -4209,10 +4322,33 @@ describe('spools', () => {
       listed('10', 750, true),
     ];
     await farm.whenIdle();
-    const result = await farm.replaceSpool('a', 1000);
+    const result = await farm.replaceSpool('a', 1000, WEB);
     expect(adapter.boundSpools).toEqual(['10']);
     expect(result).toMatchObject({ ok: true, view: { spool: { id: '10', remainingG: 750 } } });
     expect(replaced).toEqual(['a']);
+  });
+
+  it('spool replaced records the person and the channel', async () => {
+    const { adapters, farm, store } = await setup([printer('a')]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    adapter.spoolmanSpools = [listed('10', 750, true)];
+    await farm.whenIdle();
+
+    await farm.replaceSpool('a', 1000, { userId: 'ann', via: 'bot' });
+    expect(store.actions).toEqual([
+      expect.objectContaining({
+        kind: 'spool_replaced',
+        printerId: 'a',
+        userId: 'ann',
+        via: 'bot',
+      }),
+    ]);
+
+    // A refused replacement records nothing.
+    adapter.spoolmanSpools = [];
+    await farm.replaceSpool('a', 1000, { userId: 'ann', via: 'bot' });
+    expect(store.actions).toHaveLength(1);
   });
 
   it('spool replaced never hands one spool to two printers', async () => {
@@ -4225,7 +4361,7 @@ describe('spools', () => {
     // Another person already put spool 10 on printer c.
     adapters.get('c')?.emit({ type: 'spool', spool: { ...spool, id: '10' } });
     await farm.whenIdle();
-    await Promise.all([farm.replaceSpool('a', 1000), farm.replaceSpool('b', 1000)]);
+    await Promise.all([farm.replaceSpool('a', 1000, WEB), farm.replaceSpool('b', 1000, WEB)]);
     expect([adapters.get('a')?.boundSpools, adapters.get('b')?.boundSpools]).toEqual([
       ['11'],
       ['12'],
@@ -4239,7 +4375,7 @@ describe('spools', () => {
     adapter.spoolmanSpools = [listed('10', 750, true)];
     await farm.whenIdle();
     expect(store.spoolmanSpools.get('a')).toBe('7');
-    await farm.replaceSpool('a', 1000);
+    await farm.replaceSpool('a', 1000, WEB);
     expect(store.spoolmanSpools.get('a')).toBe('10');
     adapter.emit({ type: 'spool', spool: { ...spool, id: '12' } });
     await farm.whenIdle();
@@ -4252,7 +4388,7 @@ describe('spools', () => {
     adapter.emit({ type: 'spool', spool });
     adapter.spoolmanSpools = [listed('10', 750, true), listed('11', 750, true)];
     await farm.whenIdle();
-    await farm.replaceSpool('a', 1000);
+    await farm.replaceSpool('a', 1000, WEB);
     expect(adapter.boundSpools).toEqual(['11']);
   });
 
@@ -4266,7 +4402,10 @@ describe('spools', () => {
     adapter.emit({ type: 'spool', spool });
     adapter.spoolmanSpools = [listed('7', 40, false), listed('9', 300, false)];
     await farm.whenIdle();
-    expect(await farm.replaceSpool('a', 1000)).toEqual({ ok: false, reason: 'no_unused_spool' });
+    expect(await farm.replaceSpool('a', 1000, WEB)).toEqual({
+      ok: false,
+      reason: 'no_unused_spool',
+    });
     expect(adapter.boundSpools).toEqual([]);
     expect(farm.view('a')?.spool?.id).toBe('7');
     expect(replaced).toEqual([]);
@@ -4279,7 +4418,7 @@ describe('spools', () => {
     adapter.spoolmanSpools = [listed('10', 750, true)];
     adapter.spoolmanDown = true;
     await farm.whenIdle();
-    expect(await farm.replaceSpool('a', 1000)).toEqual({
+    expect(await farm.replaceSpool('a', 1000, WEB)).toEqual({
       ok: false,
       reason: 'spoolman_unreachable',
     });
@@ -4294,7 +4433,7 @@ describe('spools', () => {
       remainingG: 5,
       initialG: null,
     });
-    expect(await farm.replaceSpool('b', 1000)).toMatchObject({
+    expect(await farm.replaceSpool('b', 1000, WEB)).toMatchObject({
       ok: true,
       view: { spool: { remainingG: 1000, source: 'manual' } },
     });
@@ -4302,8 +4441,11 @@ describe('spools', () => {
 
   it('spool replaced on a printer with no known filament changes nothing', async () => {
     const { farm } = await setup([printer('a')]);
-    expect(await farm.replaceSpool('a', 1000)).toEqual({ ok: false, reason: 'no_filament_known' });
-    expect(await farm.replaceSpool('nobody', 1000)).toBeNull();
+    expect(await farm.replaceSpool('a', 1000, WEB)).toEqual({
+      ok: false,
+      reason: 'no_filament_known',
+    });
+    expect(await farm.replaceSpool('nobody', 1000, WEB)).toBeNull();
   });
   describe('putting a spool on a printer', () => {
     async function twoPrinters(bState: JobState) {
@@ -4555,7 +4697,7 @@ describe('spool history', () => {
     adapter.emit({ type: 'spool', spool });
     adapter.spoolmanSpools = [{ ...spool, id: '10', remainingG: 750, unused: true }];
     await farm.whenIdle();
-    await farm.replaceSpool('a', 1000);
+    await farm.replaceSpool('a', 1000, WEB);
     await farm.whenIdle();
     expect(records(store).at(-1)).toEqual({
       loaded: [{ tool: null, spool: { id: '10', filamentId: '3' } }],
@@ -4671,7 +4813,7 @@ describe('closing notifications', () => {
     adapters.get('b')?.push(online('complete'));
     await farm.whenIdle();
     clock.advance(15 * 60_000);
-    await farm.clearPlates(['a']);
+    await farm.clearPlates(['a'], WEB);
     expect(closings(store)).toEqual([
       ['cat-a', 'print_finished', 'plate_cleared'],
       ['cat-b', 'print_finished', null],
@@ -4706,7 +4848,7 @@ describe('closing notifications', () => {
     ]);
     adapters.get('a')?.push(online());
     await farm.whenIdle();
-    await farm.clearNeedsCheck(['a']);
+    await farm.clearNeedsCheck(['a'], WEB);
     expect(closings(store)).toEqual([
       ['cat-a', 'needs_check', 'checked'],
       ['cat-a', 'printer_offline', 'online'],
@@ -4871,10 +5013,10 @@ describe('closing notifications', () => {
     adapters.get('a')?.push(online('complete'));
     await farm.whenIdle();
     store.failCloses = 1;
-    await farm.clearPlates(['a']);
+    await farm.clearPlates(['a'], WEB);
     expect(closings(store)).toEqual([['cat-a', 'print_finished', null]]);
     expect(errors).toEqual(['notification-closing']);
-    await farm.clearPlates(['a']);
+    await farm.clearPlates(['a'], WEB);
     expect(closings(store)).toEqual([['cat-a', 'print_finished', 'plate_cleared']]);
   });
 

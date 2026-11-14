@@ -137,7 +137,7 @@ afterEach(async () => {
     twins.sim.finishPrint('complete');
     await until('the run to end', async () => (await farm.t.runs.open(twins.id)) === null);
   }
-  await farm.t.farm.clearPlates([twins.id]);
+  await farm.t.farm.clearPlates([twins.id], { userId: null, via: 'web' });
   twins.sim.setStatus({
     'gcode_macro T1': { spool_id: secondId },
     toolhead: { extruder: 'extruder' },

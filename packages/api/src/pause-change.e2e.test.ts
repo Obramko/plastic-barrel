@@ -39,7 +39,7 @@ async function freeLuna(): Promise<void> {
       luna.sim.finishPrint('complete');
     await until('the run to end', async () => (await openRun()) === null);
   }
-  await farm.t.farm.clearPlates([luna.id]);
+  await farm.t.farm.clearPlates([luna.id], { userId: null, via: 'web' });
   await farm.t.farm.changeFilament(luna.id, null);
   luna.sim.setActiveSpool(1);
   await until('the first spool', () => farm.t.farm.view(luna.id)?.spool?.id === '1');
@@ -66,7 +66,7 @@ async function finish(runId: string): Promise<void> {
   await until('the run to go on', async () => (await farm.t.runs.get(runId))?.state === 'printing');
   luna.sim.finishPrint('complete');
   await until('the run to end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
-  await farm.t.farm.clearPlates([luna.id]);
+  await farm.t.farm.clearPlates([luna.id], { userId: null, via: 'web' });
 }
 
 beforeAll(async () => {
@@ -205,7 +205,7 @@ describe('a filament change at a pause', () => {
     expect(late.json().code).toBe('not_at_change');
     luna.sim.finishPrint('complete');
     await until('the run to end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
-    await farm.t.farm.clearPlates([luna.id]);
+    await farm.t.farm.clearPlates([luna.id], { userId: null, via: 'web' });
   });
 
   it('a spool changed after the change counts for the slot printing', async () => {
@@ -224,7 +224,7 @@ describe('a filament change at a pause', () => {
     expect(run?.spoolChanges.at(-1)?.slot).toBe(1);
     luna.sim.finishPrint('complete');
     await until('the run to end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
-    await farm.t.farm.clearPlates([luna.id]);
+    await farm.t.farm.clearPlates([luna.id], { userId: null, via: 'web' });
   });
 
   it('a run that ended says nothing of its change and takes no spool', async () => {

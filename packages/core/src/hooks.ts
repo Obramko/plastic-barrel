@@ -7,6 +7,7 @@ import {
 import type { Capability } from './adapter.ts';
 import type { BedMeasurementKind } from './bed-level.ts';
 import type { Camera } from './camera.ts';
+import type { ActionVia, FarmAction } from './farm-action.ts';
 import type { OpenWarning } from './health.ts';
 import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
@@ -473,18 +474,25 @@ export interface FarmHooks {
   /**
    * People cleared the plates of these printers, which were not cleared before, each with what
    * they said of its parts and, when the person saw one, the run waiting on it (`runId`, M2c R3);
-   * `by` is the account that did it, null when it is not known. A print
-   * started from the printer on a plate that waited raises it too, with `good` and no account. Runs
-   * that ended settle on it (M2b R13, M2c spec 9.2).
+   * `by` is the account that did it, null when it is not known, and `via` where it came from. A
+   * print started from the printer on a plate that waited raises it too, with `good`, no account
+   * and `printer`. Runs that ended settle on it (M2b R13, M2c spec 9.2).
    */
   plateCleared: AsyncParallelHook<
     [
       {
         printers: Array<{ id: string; outcome: ClearOutcome; runId?: string }>;
         by: string | null;
+        via: ActionVia;
       },
     ]
   >;
+  /**
+   * An action was recorded with the person and the channel it came from (notifications plan R3):
+   * a plate that waited cleared, a check confirmed, a spool replaced. It is raised once the
+   * printers are published.
+   */
+  actionRecorded: AsyncParallelHook<[FarmAction]>;
   /**
    * A printer reported a service action: a service file started printing or a macro said so on the
    * console (M2c ruling R9, R10). `by` is the account behind it, null when it is not known.
@@ -611,6 +619,7 @@ export function createFarmHooks(): FarmHooks {
     queueChanged: new AsyncParallelHook(['change']),
     stockChanged: new AsyncParallelHook(['change']),
     plateCleared: new AsyncParallelHook(['change']),
+    actionRecorded: new AsyncParallelHook(['action']),
     serviceAction: new AsyncParallelHook(['change']),
     startConfirmedAtPrinter: new AsyncParallelHook(['change']),
     externalPrintAdopted: new AsyncParallelHook(['change']),

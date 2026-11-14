@@ -375,8 +375,8 @@ describe('a printer left heating after a failed job', () => {
     await until('the job', () => farm.t.farm.view(id)?.snapshot.job.state === 'printing');
     sim.failPrint('Probe samples exceed samples_tolerance');
     await until('the failure', () => farm.t.farm.view(id)?.needsCheck !== null);
-    await farm.t.farm.clearNeedsCheck([id]);
-    await farm.t.farm.clearPlates([id]);
+    await farm.t.farm.clearNeedsCheck([id], { userId: null, via: 'web' });
+    await farm.t.farm.clearPlates([id], { userId: null, via: 'web' });
     await until('the heat', () => farm.t.farm.view(id)?.state === 'heating');
     return printer;
   }
@@ -679,7 +679,7 @@ describe('printers that can print a plate', () => {
         printer.hurdles.length === 0 && printer.refusals.length === 0,
     );
     expect(ready).toBeLessThan(body.printers.indexOf(listed));
-    await farm.t.farm.clearNeedsCheck([needy.id]);
+    await farm.t.farm.clearNeedsCheck([needy.id], { userId: null, via: 'web' });
   });
 
   it('the start preview from an order puts that order first', async () => {

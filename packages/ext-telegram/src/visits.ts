@@ -10,6 +10,7 @@ import {
   visitOffText,
   visitText,
 } from './messages.ts';
+import type { ChannelRecord } from './record.ts';
 import { cannotEdit } from './reminders.ts';
 
 type Client = ReturnType<typeof createPlasticBarrelClient>;
@@ -29,6 +30,8 @@ export interface VisitAnnouncerOptions {
   edit: (address: string, messageId: number, text: string) => Promise<unknown>;
   /** How often the core is asked which next-visit messages are due, in ms; 30 seconds by default. */
   pollMs?: number;
+  /** Where each message sent and edited is reported (notifications plan R2). */
+  record?: ChannelRecord;
   onError?: (error: unknown) => void;
 }
 
@@ -202,6 +205,12 @@ export class VisitAnnouncer {
             });
       try {
         const messageId = await this.#options.send(link.address, message);
+        this.#options.record?.sent(link.address, messageId, {
+          shelf: 'visit',
+          state: visit === null ? null : 'planned',
+          locationId: notice.location.id,
+          printerIds: (visit?.printers ?? notice.waiting).map((printer) => printer.id),
+        });
         // Only a message that went out counts: one Telegram refused is tried again next poll.
         this.#told.set(key, notice.workAt);
         this.#sent.set(key, {
@@ -294,6 +303,7 @@ export class VisitAnnouncer {
       if (sent.shown === message) continue;
       try {
         await this.#options.edit(link.address, sent.messageId, message);
+        this.#options.record?.edited(link.address, sent.messageId);
         this.#sent.set(key, { ...sent, shown: message });
       } catch (error) {
         if (!cannotEdit(error)) this.#options.onError?.(error);
@@ -346,9 +356,18 @@ export class VisitAnnouncer {
     if (sent.shown !== message) {
       try {
         await this.#options.edit(link.address, sent.messageId, message);
+        this.#options.record?.edited(link.address, sent.messageId, {
+          printerIds: [...printerIds],
+        });
       } catch (error) {
         if (!cannotEdit(error)) throw error;
         messageId = await this.#options.send(link.address, message);
+        this.#options.record?.sent(link.address, messageId, {
+          shelf: 'visit',
+          state: 'planned',
+          locationId: sent.locationId,
+          printerIds: [...printerIds],
+        });
       }
     }
     this.#sent.set(key, { ...sent, at, printerIds, messageId, shown: message });

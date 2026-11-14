@@ -44,7 +44,7 @@ async function newPrinter(
   });
   await t.farm.reload(printer.id);
   await until(`${name} ready`, () => t.farm.view(printer.id)?.snapshot.klippy === 'ready');
-  await t.farm.clearNeedsCheck([printer.id]);
+  await t.farm.clearNeedsCheck([printer.id], { userId: null, via: 'web' });
   return { id: printer.id, sim };
 }
 
@@ -237,7 +237,11 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
     await returnTo(id, sim);
     expect(await goodIn(batchId)).toBe(0);
 
-    await t.hooks.plateCleared.promise({ printers: [{ id, outcome: 'good' }], by: null });
+    await t.hooks.plateCleared.promise({
+      printers: [{ id, outcome: 'good' }],
+      by: null,
+      via: 'printer',
+    });
 
     await until('the parts', async () => (await get(run.id)).settledAt !== null);
     expect(await goodIn(batchId)).toBe(4);
@@ -433,7 +437,11 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
         outcome: 'error',
         reason: 'Klipper shut down during the print',
       });
-      await t.hooks.plateCleared.promise({ printers: [{ id, outcome: 'good' }], by: null });
+      await t.hooks.plateCleared.promise({
+        printers: [{ id, outcome: 'good' }],
+        by: null,
+        via: 'printer',
+      });
       await until('the settle', async () => (await get(run.id)).settledAt !== null);
       expect(await goodIn(batchId)).toBe(0);
     });
@@ -501,7 +509,11 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       expect(await get(run.id)).toMatchObject({ outcome: 'complete', details: 'check_rejects' });
       expect((await get(run.id)).settledAt).toBeNull();
       // A plain clear lands the parts and keeps the mark for a person to check.
-      await t.hooks.plateCleared.promise({ printers: [{ id, outcome: 'good' }], by: null });
+      await t.hooks.plateCleared.promise({
+        printers: [{ id, outcome: 'good' }],
+        by: null,
+        via: 'printer',
+      });
       await until('the parts', async () => (await get(run.id)).settledAt !== null);
       expect(await goodIn(batchId)).toBe(4);
       expect((await get(run.id)).details).toBe('check_rejects');
@@ -518,6 +530,7 @@ describe('reconciling runs with the printer’s history', { timeout: 20_000 }, (
       await t.hooks.plateCleared.promise({
         printers: [{ id, outcome: { rejects: { [seeded.parts.handle]: 1 } }, runId: run.id }],
         by: null,
+        via: 'printer',
       });
 
       await until('the settle', async () => (await get(run.id)).settledAt !== null);

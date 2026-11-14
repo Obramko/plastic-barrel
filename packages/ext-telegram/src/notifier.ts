@@ -16,6 +16,7 @@ import {
   notificationLine,
   text,
 } from './messages.ts';
+import type { About, ChannelRecord } from './record.ts';
 
 export interface NotifierOptions {
   links: LinkCache;
@@ -39,7 +40,18 @@ export interface NotifierOptions {
    * start links to the printer's page there; without it, there is no link.
    */
   webUrl?: string;
+  /** Where each message sent and edited is reported (notifications plan R2). */
+  record?: ChannelRecord;
   onError?: (error: unknown) => void;
+}
+
+/** A message the record kept, as `restore` takes it. */
+export interface RecordedNotice {
+  address: string;
+  /** The Telegram message id. */
+  ref: string;
+  shelf: string;
+  notificationIds: string[];
 }
 
 /** At most this many notifications are listed in one message; the rest are counted. */
@@ -233,8 +245,54 @@ export class Notifier implements ControlHost {
     await this.#retrying(() =>
       this.#options.edit(message.address, message.messageId, marked, rows),
     );
+    this.#options.record?.edited(message.address, message.messageId);
     message.text = marked;
     message.rows = rows;
+  }
+
+  /**
+   * Remembers the messages sent before a restart, as the record kept them, so the closing of a
+   * notification in one still marks it and its buttons still work. A message is restored only when
+   * every notification it carries is among `events`, which says what it showed; notifications that
+   * closed meanwhile are marked with the next edit of their message. Hold announcements are left:
+   * their text needs the hold as it was announced.
+   */
+  async restore(messages: RecordedNotice[], events: FarmEvent[]): Promise<void> {
+    const known = new Map(events.map((event) => [event.id, event]));
+    for (const recorded of messages) {
+      if (recorded.shelf === 'reply' || recorded.notificationIds.length === 0) continue;
+      const carried = recorded.notificationIds.flatMap((id) => known.get(id) ?? []);
+      if (carried.length !== recorded.notificationIds.length) continue;
+      if (carried.some((event) => isHoldKind(event.kind))) continue;
+      const link = await this.#options.links.get(recorded.address);
+      if (link === null) continue;
+      const message: Sent = {
+        address: recorded.address,
+        messageId: Number(recorded.ref),
+        sentAt: performance.now(),
+        closed: new Map(),
+        done: new Map(),
+        render: (closed, done) => this.#render(link.language, carried, closed, done),
+        controls: await this.#controlsFor(link, carried),
+        named: carried.length > 1,
+        language: link.language,
+        // What the chat shows is not known, so the next edit always goes out.
+        text: '',
+        rows: [],
+        editing: null,
+        dirty: false,
+      };
+      for (const event of carried) {
+        if (event.closedAt != null) {
+          message.closed.set(event.id, event.closedReason ?? 'closed');
+        } else {
+          this.#sent.set(event.id, [...(this.#sent.get(event.id) ?? []), message]);
+        }
+      }
+      if (message.controls.length > 0) {
+        this.#byMessage.set(`${recorded.address}/${message.messageId}`, message);
+      }
+    }
   }
 
   /** The buttons that still do something: those of a notification that is neither closed nor answered. */
@@ -418,6 +476,7 @@ export class Notifier implements ControlHost {
     }
     message.messageId = messageId;
     message.sentAt = now;
+    this.#options.record?.sent(address, messageId, aboutOf(events));
     if (message.controls.length > 0) this.#byMessage.set(`${address}/${messageId}`, message);
     for (const event of events) {
       // It closed while the message was on its way: mark it at once rather than remember it.
@@ -486,4 +545,18 @@ export class Notifier implements ControlHost {
       ...(more > 0 ? [text(language).more(more)] : []),
     ].join('\n');
   }
+}
+
+/**
+ * What a message of notifications is about, for the record. Until the routes of every kind land
+ * (notifications plan Phase 2), "print finished" is on the visit shelf and the rest on Now.
+ */
+function aboutOf(events: FarmEvent[]): About {
+  return {
+    shelf: events.every((event) => event.kind === 'print_finished') ? 'visit' : 'now',
+    notificationIds: events.map((event) => event.id),
+    printerIds: [
+      ...new Set(events.flatMap((event) => (event.printerId === null ? [] : [event.printerId]))),
+    ],
+  };
 }

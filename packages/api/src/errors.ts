@@ -132,6 +132,7 @@ export const ERROR_CODES = [
   // Linked chats
   'invalid_link_code',
   'link_not_found',
+  'message_not_found',
   // Visits
   'not_on_my_way',
   'no_visit_planned',

@@ -79,6 +79,8 @@ const app = await buildApp({
   // The scheduler loop starts while the app is built; it is off with these settings.
   reservations: { list: async () => [] } as never,
   decisionLog: { latest: async () => [], append: async () => {} } as never,
+  // The daily prune of the record runs once at start; nothing is recorded here.
+  channelRecord: { pruneBefore: async () => ({ messages: 0, presses: 0 }) } as never,
   schedules: unused,
   // The lights load while the app is built.
   models: { listProfiles: async () => [] } as never,

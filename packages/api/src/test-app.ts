@@ -15,6 +15,7 @@ import {
 import {
   AccountRepository,
   BedMeasurementRepository,
+  ChannelMessageRepository,
   ChannelRepository,
   ColourRepository,
   ConfigBackupRepository,
@@ -23,6 +24,7 @@ import {
   type DiskBackend,
   DistributionRepository,
   ExternalServiceRepository,
+  FarmActionRepository,
   FarmSecretRepository,
   FilamentCurveRepository,
   type FileStore,
@@ -243,6 +245,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const printBlocks = new PrintBlockRepository(database.db);
   const reservations = new ReservationRepository(database.db);
   const decisionLog = new SchedulerDecisionLogRepository(database.db);
+  const channelRecord = new ChannelMessageRepository(database.db);
   const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
@@ -264,6 +267,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       ways,
       settings,
       spoolHistory,
+      actions: new FarmActionRepository(database.db),
     }),
     hooks,
     clock,
@@ -342,6 +346,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     printBlocks,
     reservations,
     decisionLog,
+    channelRecord,
     schedules,
     models,
     files: storage.files,

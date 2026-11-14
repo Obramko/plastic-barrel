@@ -20,6 +20,7 @@ import { bedWarningMessage, stepBedWarning } from './bed-warning.ts';
 import { type Camera, sameCameras } from './camera.ts';
 import type { Clock } from './clock.ts';
 import { estimateRemainingS } from './eta.ts';
+import type { Actor, FarmAction, FarmActionKind, NewFarmAction } from './farm-action.ts';
 import {
   detectWarnings,
   type HealthLimits,
@@ -260,6 +261,8 @@ export interface FarmStore {
     id: string,
     ended: { endedAt: Date; reason: OnMyWayEnd; remindsAgain: boolean },
   ): Promise<void>;
+  /** Records an action with the person and the channel it came from (notifications plan R3). */
+  recordAction(action: NewFarmAction): Promise<FarmAction>;
 }
 
 /** The newest bed measurement of each sort of one printer; null where there is none. */
@@ -277,6 +280,8 @@ export interface OnMyWayRequest {
   locationId?: string;
   /** How long they have to record a visit before everyone is reminded again, in seconds. */
   forS: number;
+  /** Where the answer came from. */
+  via: Actor['via'];
 }
 
 /** What changing a hold replaces; the start time stays. */
@@ -1156,16 +1161,27 @@ export class FarmRuntime {
    * Confirms the checks of these printers. Confirming at least one real check on a printer in service
    * records a visit, before the printers are published, so listeners plan the next visit from it.
    * Work on a printer out of service is no visit: it calls nobody, so nobody came for it.
+   * Each check confirmed is recorded as `check_confirmed` with `actor`, out of service or not.
    */
-  async clearNeedsCheck(ids: string[]): Promise<PrinterView[]> {
+  async clearNeedsCheck(ids: string[], actor: Actor): Promise<PrinterView[]> {
     const visited = this.#inService(ids).filter((entry) => entry.runtime.needsCheck !== null);
     const visit = visited.length > 0;
     if (visit) await this.#recordVisit(visited.map((entry) => entry.printer.location.id));
     const views: PrinterView[] = [];
+    const recorded: FarmAction[] = [];
     try {
-      for (const id of ids) views.push(await this.#update(id, clearNeedsCheck));
+      for (const id of ids) {
+        views.push(
+          await this.#update(id, clearNeedsCheck, async (previous, entry) => {
+            if (previous.needsCheck === null) return;
+            const action = await this.#recordAction(entry, 'check_confirmed', actor);
+            if (action !== null) recorded.push(action);
+          }),
+        );
+      }
     } finally {
       if (visit) await this.#cameOnMyWay(visited.map((entry) => entry.printer.location.id));
+      await this.#actionsRecorded(recorded);
     }
     return views;
   }
@@ -1178,14 +1194,15 @@ export class FarmRuntime {
    * Clearing at least one plate that waited, on a printer in service, records a visit before the
    * printers are published. The printers whose plates waited are then announced on `plateCleared`
    * with what `said` holds for each, the outcome (`good` when it names none) and the run the person
-   * saw waiting, and `by`, the account that cleared them.
+   * saw waiting, and `actor`, who cleared them and from where. Each plate that waited is recorded
+   * as `plate_cleared`, once: a plate cleared twice keeps the first.
    */
   async clearPlates(
     ids: string[],
-    by: string | null = null,
+    actor: Actor,
     said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
   ): Promise<PrinterView[]> {
-    return (await this.clearPlatesCounted(ids, by, said)).views;
+    return (await this.clearPlatesCounted(ids, actor, said)).views;
   }
 
   /**
@@ -1194,7 +1211,7 @@ export class FarmRuntime {
    */
   async clearPlatesCounted(
     ids: string[],
-    by: string | null = null,
+    actor: Actor,
     said: ReadonlyMap<string, { outcome: ClearOutcome; runId?: string }> = new Map(),
   ): Promise<{ views: PrinterView[]; cleared: string[] }> {
     const inUse = ids.flatMap((id) => {
@@ -1209,10 +1226,21 @@ export class FarmRuntime {
     const visit = visited.length > 0;
     if (visit) await this.#recordVisit(visited.map((entry) => entry.printer.location.id));
     const views: PrinterView[] = [];
+    const recorded: FarmAction[] = [];
     try {
-      for (const id of ids) views.push(await this.#update(id, clearPlate));
+      for (const id of ids) {
+        views.push(
+          await this.#update(id, clearPlate, async (previous, entry) => {
+            if (previous.plateCleared) return;
+            const runId = said.get(id)?.runId;
+            const action = await this.#recordAction(entry, 'plate_cleared', actor, runId);
+            if (action !== null) recorded.push(action);
+          }),
+        );
+      }
     } finally {
       if (visit) await this.#cameOnMyWay(visited.map((entry) => entry.printer.location.id));
+      await this.#actionsRecorded(recorded);
     }
     if (waiting.length > 0) {
       await callSafely(
@@ -1222,7 +1250,8 @@ export class FarmRuntime {
             const { outcome = 'good', runId } = said.get(id) ?? {};
             return runId === undefined ? { id, outcome } : { id, outcome, runId };
           }),
-          by,
+          by: actor.userId,
+          via: actor.via,
         },
         (error, tap) => this.#hookError(error, tap),
       );
@@ -1239,6 +1268,42 @@ export class FarmRuntime {
     for (const locationId of new Set(locationIds)) {
       this.#lastVisits.set(locationId, at);
       await this.#deps.store.saveLastVisitAt(locationId, at);
+    }
+  }
+
+  /**
+   * Records an action on the printer as it is now. A failure to record is reported and never
+   * stops the action itself; it answers null then.
+   */
+  async #recordAction(
+    entry: Entry,
+    kind: FarmActionKind,
+    actor: Actor,
+    runId?: string,
+  ): Promise<FarmAction | null> {
+    try {
+      return await this.#deps.store.recordAction({
+        kind,
+        printerId: entry.printer.id,
+        printerName: entry.printer.name,
+        locationId: entry.printer.location.id,
+        ...(runId === undefined ? {} : { runId }),
+        userId: actor.userId,
+        via: actor.via,
+        at: this.#deps.clock.now(),
+      });
+    } catch (error) {
+      this.#hookError(error, 'farm-actions');
+      return null;
+    }
+  }
+
+  /** Tells listeners of the actions recorded, once their printers are published. */
+  async #actionsRecorded(actions: FarmAction[]): Promise<void> {
+    for (const action of actions) {
+      await callSafely(this.#deps.hooks.actionRecorded, action, (error, tap) =>
+        this.#hookError(error, tap),
+      );
     }
   }
 
@@ -1263,11 +1328,17 @@ export class FarmRuntime {
    * With Spoolman, the oldest unused spool of that filament that no other printer holds becomes the
    * active one in Spoolman, so Spoolman keeps tracking it; nothing else reaches the printer. A
    * filament entered by hand counts as full instead: its initial weight when known, else `fullG`.
-   * Null for an unknown printer.
+   * A replacement that went through is recorded as `spool_replaced` with `actor`. Null for an
+   * unknown printer.
    */
-  async replaceSpool(printerId: string, fullG: number): Promise<SpoolReplaced | null> {
+  async replaceSpool(
+    printerId: string,
+    fullG: number,
+    actor: Actor,
+  ): Promise<SpoolReplaced | null> {
     const entry = this.#entries.get(printerId);
     if (entry === undefined) return null;
+    let recorded: FarmAction | null = null;
     // The printer's event queue as well, so a spool report cannot land between the bind and the
     // record of it.
     const refused = await this.#runExclusive(printerId, () =>
@@ -1283,11 +1354,13 @@ export class FarmRuntime {
         } else {
           return 'no_filament_known';
         }
+        recorded = await this.#recordAction(entry, 'spool_replaced', actor);
         await this.#publish(entry);
         return null;
       }),
     );
     if (refused !== null) return { ok: false, reason: refused };
+    await this.#actionsRecorded(recorded === null ? [] : [recorded]);
     await callSafely(this.#deps.hooks.spoolReplaced, { printerId }, (error, tap) =>
       this.#hookError(error, tap),
     );
@@ -1609,6 +1682,7 @@ export class FarmRuntime {
         username: request.by.username,
         since: now,
         until: new Date(now.getTime() + request.forS * 1000),
+        via: request.via,
       });
       this.#onMyWay.set(locationId, way);
       await this.#publishOnMyWay(locationId);
@@ -2242,6 +2316,10 @@ export class FarmRuntime {
     // ends "on my way" (4.8.6a), as pressing "Cleared" would.
     const visit = !previous.plateCleared && next.plateCleared && next.mode !== 'out_of_service';
     if (visit) await this.#recordVisit([entry.printer.location.id]);
+    const cleared =
+      !previous.plateCleared && next.plateCleared
+        ? await this.#recordAction(entry, 'plate_cleared', { userId: null, via: 'printer' })
+        : null;
     // A print that resumes after a pause is no new start (spec 4.8.10).
     const started =
       next.lastJobState === 'printing' &&
@@ -2263,10 +2341,11 @@ export class FarmRuntime {
     if (!previous.plateCleared && next.plateCleared) {
       void callSafely(
         this.#deps.hooks.plateCleared,
-        { printers: [{ id: entry.printer.id, outcome: 'good' }], by: null },
+        { printers: [{ id: entry.printer.id, outcome: 'good' }], by: null, via: 'printer' },
         (error, tap) => this.#hookError(error, tap),
       );
     }
+    if (cleared !== null) void this.#actionsRecorded([cleared]);
 
     if (newCheck(previous, next)) {
       await this.#notify(entry, 'needs_check');
@@ -2519,15 +2598,22 @@ export class FarmRuntime {
     return run;
   }
 
+  /**
+   * Changes a printer's runtime in its queue. `before`, when given, runs in the same turn of the
+   * queue with the runtime as it was, before the change is saved and published, so what it records
+   * matches the change.
+   */
   async #update(
     id: string,
     change: (runtime: PrinterRuntime) => PrinterRuntime,
+    before?: (previous: PrinterRuntime, entry: Entry) => Promise<void>,
   ): Promise<PrinterView> {
     return this.#runExclusive(id, async () => {
       const entry = this.#entries.get(id);
       if (entry === undefined) throw new Error(`Unknown printer ${id}`);
       return this.#enqueue(entry, async () => {
         const previous = entry.runtime;
+        await before?.(previous, entry);
         entry.runtime = change(previous);
         await this.#deps.store.saveRuntime(id, storedRuntime(entry.runtime));
         await this.#publish(entry);

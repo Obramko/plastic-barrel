@@ -83,6 +83,32 @@ erDiagram
     timestamptz created_at
     text chat_kind
   }
+  channel_messages {
+    uuid id PK
+    text channel
+    text address
+    text chat_kind
+    uuid user_id FK
+    text shelf
+    text state
+    uuid location_id FK
+    uuid__ printer_ids
+    uuid__ notification_ids
+    boolean rang
+    text ref
+    timestamptz sent_at
+    timestamptz edited_at
+    timestamptz removed_at
+  }
+  channel_presses {
+    uuid id PK
+    text channel
+    text address
+    uuid user_id FK
+    uuid message_id FK
+    text action
+    timestamptz at
+  }
   clearing_holds {
     uuid id PK
     text note
@@ -142,6 +168,17 @@ erDiagram
     text url
     timestamptz created_at
     text username
+  }
+  farm_actions {
+    uuid id PK
+    text kind
+    uuid printer_id FK
+    text printer_name
+    uuid location_id FK
+    uuid run_id FK
+    uuid user_id FK
+    text via
+    timestamptz at
   }
   farm_secrets {
     text key PK
@@ -282,6 +319,7 @@ erDiagram
     text end_reason
     boolean reminds_again
     uuid location_id FK
+    text via
   }
   order_colour_rules {
     uuid order_id PK,FK
@@ -433,6 +471,7 @@ erDiagram
     timestamptz said_at
     uuid said_by_id FK
     text said_by_name
+    text via
   }
   print_blocks {
     uuid id PK
@@ -506,6 +545,7 @@ erDiagram
     jsonb filament_curve
     jsonb runout_check
     jsonb nozzle_targets
+    text started_via
   }
   printer_files {
     uuid printer_id PK,FK
@@ -786,6 +826,10 @@ erDiagram
   products ||--o{ bom_lines : "product_id"
   users ||--o{ channel_link_codes : "user_id"
   users ||--o{ channel_links : "user_id"
+  locations |o--o{ channel_messages : "location_id"
+  users |o--o{ channel_messages : "user_id"
+  channel_messages |o--o{ channel_presses : "message_id"
+  users |o--o{ channel_presses : "user_id"
   users |o--o{ clearing_holds : "set_by_id"
   named_colours ||--o{ colour_filaments : "named_colour_id"
   printers ||--o{ config_blobs : "printer_id"
@@ -796,6 +840,10 @@ erDiagram
   plates ||--o{ distributions : "plate_id"
   users |o--o{ distributions : "started_by"
   plate_versions ||--o{ distributions : "version_id"
+  locations ||--o{ farm_actions : "location_id"
+  printers |o--o{ farm_actions : "printer_id"
+  print_runs |o--o{ farm_actions : "run_id"
+  users |o--o{ farm_actions : "user_id"
   filament_profiles ||--o{ filament_profile_filaments : "profile_id"
   printer_profiles ||--o{ filament_profiles : "printer_profile_id"
   stored_files ||--o{ file_usage : "sha256"
@@ -1058,6 +1106,54 @@ Chats or spaces of a messaging channel linked to a user.
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((chat_kind = ANY (ARRAY['private'::text, 'group'::text])))`
 
+## channel_messages
+
+A message a channel extension sent to a chat (notifications design section 10, plan R2): what it was about, whether it rang, and when it was edited or removed. The extension reads its recent messages back after a restart to edit them. Removed after the farm’s `deliveryLogDays`.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The record of the message. |
+| `channel` | `text` | no |  | The channel kind, for example `telegram`. |
+| `address` | `text` | no |  | The chat within the channel. |
+| `chat_kind` | `text` | no |  | Whether the chat is `private` (one person) or a `group`, as it was linked. |
+| `user_id` | `uuid` | yes |  | The person of a private chat; null for a group, or once the account is deleted. |
+| `shelf` | `text` | no |  | The shelf the message was on: `now`, `visit`, `dispatcher` or `log`, or `reply` for an answer to a command. |
+| `state` | `text` | yes |  | The state of a visit message (`planned`, `time_to_go`, `on_the_way`, `postponed`, `done`, `nobody_going`); null for any other message. |
+| `location_id` | `uuid` | yes |  | The location a visit message is about; null for others, or once it is deleted. |
+| `printer_ids` | `uuid[]` | no | `'{}'::uuid[]` | The printers the message is about, as they are now; ids without a reference. |
+| `notification_ids` | `uuid[]` | no | `'{}'::uuid[]` | The notifications the message carries, as they are now; ids without a reference. |
+| `rang` | `boolean` | no |  | Whether it was sent with sound. |
+| `ref` | `text` | no |  | The channel’s own id of the message, which the extension edits and deletes it by. |
+| `sent_at` | `timestamp with time zone` | no |  | When it was sent. |
+| `edited_at` | `timestamp with time zone` | yes |  | When it was last edited; null if never. |
+| `removed_at` | `timestamp with time zone` | yes |  | When it was deleted from the chat; null while it is there. |
+
+- Primary key: `id`
+- `location_id` → [`locations`](#locations)`.id` (on delete set null)
+- `user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((chat_kind = ANY (ARRAY['private'::text, 'group'::text])))`
+- Check: `CHECK ((shelf = ANY (ARRAY['now'::text, 'visit'::text, 'dispatcher'::text, 'log'::text, 'reply'::text])))`
+- Check: `CHECK ((state = ANY (ARRAY['planned'::text, 'time_to_go'::text, 'on_the_way'::text, 'postponed'::text, 'done'::text, 'nobody_going'::text])))`
+- Referenced by: [`channel_presses`](#channel_presses)`.message_id`
+
+## channel_presses
+
+A press of a button in a channel (notifications design section 10, plan R2): who pressed what, on which message. Removed after the farm’s `deliveryLogDays`.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The press. |
+| `channel` | `text` | no |  | The channel kind, for example `telegram`. |
+| `address` | `text` | no |  | The chat the button was in. |
+| `user_id` | `uuid` | yes |  | The person who pressed, through the private chat they linked; null when they linked none, or once the account is deleted. |
+| `message_id` | `uuid` | yes |  | The recorded message the button was on; null when that message is not in the record. |
+| `action` | `text` | no |  | What the button does, as the extension names it, such as `on_my_way`, `postpone`, `clear` or `decline`. |
+| `at` | `timestamp with time zone` | no |  | When it was pressed. |
+
+- Primary key: `id`
+- `message_id` → [`channel_messages`](#channel_messages)`.id` (on delete set null)
+- `user_id` → [`users`](#users)`.id` (on delete set null)
+
 ## clearing_holds
 
 Clearing holds (spec 4.2.15): while one is open and its end time has not come, people are told to leave finished prints on the beds and nobody is called to the farm. Ended holds stay as history; at most one is open.
@@ -1187,6 +1283,30 @@ Services outside the farm that the server calls, set on Farm settings, External 
 
 - Primary key: `id`
 - Check: `CHECK ((type = 'spoolman'::text))`
+
+## farm_actions
+
+One action a person or a printer took at the farm (notifications plan R3): a plate that waited cleared, a check confirmed, a spool replaced, with who did it and the channel it came from. It answers who made the last visit of a day, who worked outside their presence and when a person last acted. Kept for good: the delivery log setting does not prune it.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The action. |
+| `kind` | `text` | no |  | `plate_cleared` for a plate that waited and was cleared (a plate cleared twice has one row, the first), `check_confirmed` for a confirmed check, `spool_replaced` for a full spool put on. |
+| `printer_id` | `uuid` | yes |  | The printer; null once it was deleted. |
+| `printer_name` | `text` | no |  | The printer’s name at the time, kept for when the printer is gone. |
+| `location_id` | `uuid` | no |  | The location the printer was in at the time. |
+| `run_id` | `uuid` | yes |  | The run whose plate was cleared, else the run on the printer at the time; null without one, or once the run is deleted. |
+| `user_id` | `uuid` | yes |  | The person who did it; null when nobody is known, such as a plate a print started on or a service file, or once the account is deleted. |
+| `via` | `text` | no |  | Where it came from: `web` for the app, `bot` for a channel extension such as the chat bot, `printer` for the printer itself (a service file, a macro or a print started on a plate that waited). |
+| `at` | `timestamp with time zone` | no |  | When it happened. |
+
+- Primary key: `id`
+- `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `printer_id` → [`printers`](#printers)`.id` (on delete set null)
+- `run_id` → [`print_runs`](#print_runs)`.id` (on delete set null)
+- `user_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((kind = ANY (ARRAY['plate_cleared'::text, 'check_confirmed'::text, 'spool_replaced'::text])))`
+- Check: `CHECK ((via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text])))`
 
 ## farm_secrets
 
@@ -1396,7 +1516,7 @@ Sites of the farm (spec 3.1, 5.1.7), each with its own places, printers, schedul
 
 - Primary key: `id`
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
-- Referenced by: [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`
+- Referenced by: [`channel_messages`](#channel_messages)`.location_id`, [`farm_actions`](#farm_actions)`.location_id`, [`location_hours`](#location_hours)`.location_id`, [`on_my_way`](#on_my_way)`.location_id`, [`person_schedules`](#person_schedules)`.location_id`, [`places`](#places)`.location_id`, [`power_sources`](#power_sources)`.location_id`, [`presence_changes`](#presence_changes)`.location_id`, [`schedule_exceptions`](#schedule_exceptions)`.location_id`
 
 ## named_colours
 
@@ -1471,6 +1591,7 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to a 
 | `end_reason` | `text` | yes |  | Why it ended: visit (a visit was recorded), cancelled (they took it back), timed_out (the time ran out) or replaced (someone else answered). Null while it is open. |
 | `reminds_again` | `boolean` | no | `false` | Whether its end reminded everyone again: a cancel or a timeout, but not a cancel within two minutes of answering, and at most once in five minutes. |
 | `location_id` | `uuid` | no |  | The location they are on the way to. Deleting the location deletes its rows. |
+| `via` | `text` | yes |  | Where the answer came from: `web` for the app, `bot` for a channel extension; null for answers from before it was kept. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
@@ -1478,6 +1599,7 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to a 
 - Check: `CHECK (((ended_at IS NULL) = (end_reason IS NULL)))`
 - Check: `CHECK ((end_reason = ANY (ARRAY['visit'::text, 'cancelled'::text, 'timed_out'::text, 'replaced'::text])))`
 - Check: `CHECK ((until > since))`
+- Check: `CHECK ((via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text])))`
 
 ## order_colour_rules
 
@@ -1815,12 +1937,14 @@ Changes of presence announced during the day (scheduler spec 4.2): "I stay until
 | `said_at` | `timestamp with time zone` | no |  | When the change was announced; changes apply in this order. |
 | `said_by_id` | `uuid` | yes |  | Who announced it; null once that account is deleted. |
 | `said_by_name` | `text` | no |  | Their username at the time. |
+| `via` | `text` | yes |  | Where the change was said: `web` for the app, `bot` for a channel extension; null for changes from before it was kept. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `said_by_id` → [`users`](#users)`.id` (on delete set null)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((kind = ANY (ARRAY['stay_until'::text, 'leave_at'::text, 'not_coming'::text, 'coming'::text, 'free'::text, 'busy'::text])))`
+- Check: `CHECK ((via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text])))`
 
 ## print_blocks
 
@@ -1939,6 +2063,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `filament_curve` | `jsonb` | yes |  | The run's filament use over its print, as [print_duration_s, filament_used_mm, tool] points: the first once the file has extruded 60 mm (past the purge), then one a minute of printing, one at each change of tool and one at the end. Moonraker's print_duration leaves pauses out; filament_used is the file's filament of all tools, without the flow multiplier; tool is from 0, null when the printer does not say. Null before the first point and for runs from before it was kept. The median of a version's last five complete runs that skipped no object is its consumption, which places a spool's runout. |
 | `runout_check` | `jsonb` | yes |  | The spool runout the run predicted when it first could, to measure later estimates by: {spoolId, filamentId, material, tool, fromMm, leftMm, runoutMm}. fromMm is the tool's extrusion then and leftMm the spool's length left in the file's millimetres (Spoolman's remaining weight over density and cross-section, divided by the flow multiplier); runoutMm is the extrusion at which a runout paused the print with that spool, null while none did. Null when nothing was predicted. |
 | `nozzle_targets` | `jsonb` | no | `'{}'::jsonb` | How many seconds the job held each nozzle target while it printed, by tool number and target in °C: {"0": {"215": 600, "230": 3600}}. Counted from the printer's readings, pauses left out, and written when the job pauses or ends; empty for runs from before and runs never seen printing. |
+| `started_via` | `text` | yes |  | Where the start came from: `web` for the app, `bot` for a channel extension, `printer` for a print begun on the printer itself; null for a start the scheduler made and for runs from before it was kept. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
@@ -1950,8 +2075,9 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - Check: `CHECK ((outcome = ANY (ARRAY['complete'::text, 'cancelled'::text, 'error'::text])))`
 - Check: `CHECK ((printed_s >= 0))`
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
+- Check: `CHECK ((started_via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text])))`
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
-- Referenced by: [`heater_actions`](#heater_actions)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`
+- Referenced by: [`farm_actions`](#farm_actions)`.run_id`, [`heater_actions`](#heater_actions)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`
 
 ## printer_files
 
@@ -2131,7 +2257,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 
@@ -2504,4 +2630,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`heater_actions`](#heater_actions)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

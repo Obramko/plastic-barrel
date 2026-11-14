@@ -125,7 +125,7 @@ describe('the next visit per location', () => {
     expect(home?.plan.next?.printers.map((printer) => printer.name)).toEqual(['Smokey']);
 
     t.clock.advance(60_000);
-    await t.farm.clearNeedsCheck([ids.Luna as string]);
+    await t.farm.clearNeedsCheck([ids.Luna as string], { userId: null, via: 'web' });
     const [farmAfter, homeAfter] = await plans();
     expect(farmAfter?.plan.lastVisitAt).toBe(t.clock.now().toISOString());
     expect(farmAfter?.plan.next).toBeNull();

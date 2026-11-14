@@ -1,4 +1,5 @@
 import {
+  type ActionVia,
   type Allocation,
   type AllocationLine,
   type Clock,
@@ -43,6 +44,8 @@ export interface StartRequest {
   slots: RunSlot[];
   /** Whoever started it; null for a start nobody asked for by name, such as a repeat from the printer. */
   by: string | null;
+  /** Where the start came from; left out for a start the scheduler made. */
+  via?: ActionVia;
   overrideBlock: boolean;
   power: 'wait' | 'over_budget';
   /** The person who chose to start over stray heat (spec 5.6), by name for the printer log. */
@@ -439,7 +442,7 @@ export class PrinterStarts {
   }
 
   async #createRun(request: StartRequest, plate: SchedulerPlate | null): Promise<PrintRun> {
-    const { target, printerId, by, slots } = request;
+    const { target, printerId, by, via, slots } = request;
     const { dispatcher, farm, runs, clock } = this.#deps;
     const overrides = this.#overrides(request);
     if (plate !== null && target.kind === 'version') {
@@ -447,6 +450,7 @@ export class PrinterStarts {
         allocation: { kind: 'batches', lines: target.lines },
         slots,
         startedBy: by,
+        ...(via === undefined ? {} : { startedVia: via }),
         overrides,
       });
       const run = opened === null ? null : await runs.get(opened.runId);
@@ -461,6 +465,7 @@ export class PrinterStarts {
         versionId: null,
         source: 'manager',
         startedBy: by,
+        ...(via === undefined ? {} : { startedVia: via }),
         path: target.path,
         state: 'waiting_for_power',
         yields: {},

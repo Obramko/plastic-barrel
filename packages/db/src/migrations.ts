@@ -100,6 +100,8 @@ import * as m0094 from './migrations/0094-scheduler-person-picks.ts';
 import * as m0095 from './migrations/0095-version-nozzle.ts';
 import * as m0096 from './migrations/0096-run-nozzle-targets.ts';
 import * as m0097 from './migrations/0097-heater-actions.ts';
+import * as m0098 from './migrations/0098-action-via.ts';
+import * as m0099 from './migrations/0099-channel-record.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -248,6 +250,8 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0095-version-nozzle': m0095,
   '0096-run-nozzle-targets': m0096,
   '0097-heater-actions': m0097,
+  '0098-action-via': m0098,
+  '0099-channel-record': m0099,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

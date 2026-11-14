@@ -149,6 +149,7 @@ export class MoonrakerDispatcher implements Dispatcher {
         versionId: plate.versionId,
         source: 'manager',
         startedBy: opening.startedBy,
+        ...(opening.startedVia === undefined ? {} : { startedVia: opening.startedVia }),
         path: null,
         state: 'uploading',
         yields: plate.yields,

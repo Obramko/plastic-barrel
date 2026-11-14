@@ -102,7 +102,7 @@ describe('GET /api/visits/forecast', () => {
       expect(set.statusCode).toBe(200);
     }
     // Luna ends at 04:00, before the shift: the shift's start clears it. Smokey needs nobody.
-    await t.farm.clearNeedsCheck([lunaId, smokeyId]);
+    await t.farm.clearNeedsCheck([lunaId, smokeyId], { userId: null, via: 'web' });
     lunaSim.setFileMetadata('laser-mouse.gcode', { estimated_time: 3660 });
     lunaSim.setStatus({
       print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },

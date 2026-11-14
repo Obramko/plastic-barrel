@@ -148,7 +148,7 @@ afterEach(async () => {
     const state = t.farm.view(luna)?.snapshot.job.state;
     return state !== 'printing' && state !== 'paused';
   });
-  await t.farm.clearPlates([luna]);
+  await t.farm.clearPlates([luna], { userId: null, via: 'web' });
 });
 
 afterAll(async () => {
@@ -240,7 +240,7 @@ describe('the run tracker', () => {
     await until('the end', async () => (await stateOf(id)) === 'ended');
     expect(await goodIn(batchId)).toBe(0);
     await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
-    await t.farm.clearPlates([luna]);
+    await t.farm.clearPlates([luna], { userId: null, via: 'web' });
     await until('the parts', async () => (await goodIn(batchId)) === 4);
     expect((await t.runs.get(id))?.settledAt).not.toBeNull();
     const lots = await t.stock.lots({ batchId });
@@ -257,9 +257,13 @@ describe('the run tracker', () => {
     sim.finishPrint('complete');
     await until('the end', async () => (await stateOf(id)) === 'ended');
     await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
-    await t.farm.clearPlates([luna]);
+    await t.farm.clearPlates([luna], { userId: null, via: 'web' });
     await until('the parts', async () => (await goodIn(batchId)) === 4);
-    await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
+    await t.hooks.plateCleared.promise({
+      printers: [{ id: luna, outcome: 'good' }],
+      by: null,
+      via: 'printer',
+    });
     expect(await goodIn(batchId)).toBe(4);
   });
 
@@ -283,7 +287,11 @@ describe('the run tracker', () => {
     });
     sim.finishPrint('cancelled');
     await until('the end', async () => (await stateOf(id)) === 'ended');
-    await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
+    await t.hooks.plateCleared.promise({
+      printers: [{ id: luna, outcome: 'good' }],
+      by: null,
+      via: 'printer',
+    });
     expect(await goodIn(batchId)).toBe(0);
     expect((await t.runs.get(id))?.rejects).toEqual({});
     expect((await t.runs.get(id))?.details).toBeNull();
@@ -298,7 +306,11 @@ describe('the run tracker', () => {
     });
     sim.finishPrint('complete');
     await until('the end', async () => (await stateOf(id)) === 'ended');
-    await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
+    await t.hooks.plateCleared.promise({
+      printers: [{ id: luna, outcome: 'good' }],
+      by: null,
+      via: 'printer',
+    });
     expect((await t.runs.get(id))?.settledAt).not.toBeNull();
   });
 
@@ -454,7 +466,7 @@ describe('the run tracker', () => {
       await until('the end', async () => (await stateOf(id)) === 'ended');
       await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
       expect((await t.runs.get(id))?.excludedObjects).toEqual(['HANDLE_3']);
-      await t.farm.clearPlates([luna]);
+      await t.farm.clearPlates([luna], { userId: null, via: 'web' });
       await until('the parts', async () => (await t.runs.get(id))?.settledAt !== null);
       expect(await goodIn(batchId)).toBe(3);
       expect((await t.runs.get(id))?.rejects).toEqual({ [seeded.parts.handle]: 1 });
@@ -468,7 +480,7 @@ describe('the run tracker', () => {
       sim.finishPrint('complete');
       await until('the end', async () => (await stateOf(id)) === 'ended');
       await until('the plate waits', () => t.farm.view(luna)?.state === 'awaiting_clear');
-      await t.farm.clearPlates([luna]);
+      await t.farm.clearPlates([luna], { userId: null, via: 'web' });
       await until('the parts', async () => (await goodIn(batchId)) === 4);
       expect((await t.runs.get(id))?.rejects).toEqual({});
     });
@@ -573,7 +585,11 @@ describe('the run tracker', () => {
         .where('run_id', '=', id)
         .execute();
       expect(before).toEqual([]);
-      await t.hooks.plateCleared.promise({ printers: [{ id: luna, outcome: 'good' }], by: null });
+      await t.hooks.plateCleared.promise({
+        printers: [{ id: luna, outcome: 'good' }],
+        by: null,
+        via: 'printer',
+      });
       await until('the parts', async () => (await t.runs.get(id))?.settledAt !== null);
       const moved = await t.database.db
         .selectFrom('stock_movements')

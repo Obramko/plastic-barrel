@@ -345,7 +345,10 @@ describe('"I’m going" on visit reminders', () => {
   });
 
   it('takes the buttons off once the printers are seen to', async () => {
-    await t.farm.clearNeedsCheck([ids.Tiger as string, ids.Luna as string]);
+    await t.farm.clearNeedsCheck([ids.Tiger as string, ids.Luna as string], {
+      userId: null,
+      via: 'web',
+    });
     await reminders.refresh();
     // Mittens' reminder was deleted above, so the bot no longer edits it.
     for (const chat of [SOCKS, GROUP]) expect(shown(chat)?.buttons).toEqual([]);

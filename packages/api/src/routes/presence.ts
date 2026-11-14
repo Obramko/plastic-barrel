@@ -1,5 +1,5 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Clock, FarmHooks, PresenceChange } from '@plastic-barrel/core';
+import type { ActionVia, Clock, FarmHooks, PresenceChange } from '@plastic-barrel/core';
 import type {
   AccountRepository,
   ChannelRepository,
@@ -186,6 +186,7 @@ export function presenceRoutes(
     by: { id: string; name: string },
     target: string | null,
     everyone: boolean,
+    via: ActionVia,
     reply: FastifyReply,
   ) {
     if ((await deps.locations.get(body.locationId)) === null) {
@@ -208,7 +209,7 @@ export function presenceRoutes(
     const ids: string[] = [];
     for (const owner of owners) {
       const change = changeOf(body, owner);
-      ids.push(await deps.schedules.addChange(change, by, now));
+      ids.push(await deps.schedules.addChange(change, by, now, via));
       await announcePresence({ hooks: deps.hooks, log: app.log }, body.locationId, change);
     }
     return reply.code(201).send({ ids });
@@ -340,6 +341,7 @@ export function presenceRoutes(
         { id: principal.userId, name: principal.username },
         target,
         everyone,
+        'web',
         reply,
       );
     },
@@ -385,7 +387,14 @@ export function presenceRoutes(
       }
       const shape = shapeError(request.body);
       if (shape !== null) return reply.code(400).send(fail('invalid_request', shape));
-      return record(request.body, { id: user.id, name: user.username }, user.id, false, reply);
+      return record(
+        request.body,
+        { id: user.id, name: user.username },
+        user.id,
+        false,
+        'bot',
+        reply,
+      );
     },
   );
 }

@@ -10,6 +10,7 @@ import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './con
 import { EventsClient } from './events-client.ts';
 import { LinkCache } from './links.ts';
 import { Notifier } from './notifier.ts';
+import { ChannelRecord } from './record.ts';
 import { botOutbox, VisitReminders } from './reminders.ts';
 import { announceBot } from './report.ts';
 import { plainOutbox, VisitAnnouncer } from './visits.ts';
@@ -64,6 +65,11 @@ process.on('uncaughtException', (error) => {
 
 const client = createPlasticBarrelClient(config.apiUrl, { token: config.apiToken });
 const links = new LinkCache(client, LINKS_TTL_MS);
+// What the bot sends and what people press go to the record (notifications plan R2).
+const record = new ChannelRecord({
+  client,
+  onError: (error) => log('could not write to the record of sent messages', error),
+});
 const bot = createBot({
   token: config.botToken,
   ...(config.apiRoot === null ? {} : { apiRoot: config.apiRoot }),
@@ -76,6 +82,7 @@ const bot = createBot({
     finish: (address, messageId, id, done) => notifier.finish(address, messageId, id, done),
   },
   ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
+  record,
   onError: (error) => log('command failed', error),
 });
 const notifier = new Notifier({
@@ -83,6 +90,7 @@ const notifier = new Notifier({
   ...notifierOutbox(bot.api),
   waitingRuns: waitingRunsOf(client),
   ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
+  record,
   onError: (error) => log('could not send a notification', error),
 });
 const reminders = new VisitReminders({
@@ -90,6 +98,7 @@ const reminders = new VisitReminders({
   links,
   ...botOutbox(bot.api),
   pollMs: REMINDERS_POLL_MS,
+  record,
   onError: (error) => log('could not send a visit reminder', error),
 });
 const announcer = new VisitAnnouncer({
@@ -97,6 +106,7 @@ const announcer = new VisitAnnouncer({
   links,
   ...plainOutbox(bot.api),
   pollMs: REMINDERS_POLL_MS,
+  record,
   onError: (error) => log('could not announce a visit', error),
 });
 const events = new EventsClient({
@@ -130,6 +140,7 @@ async function shutdown(reason: string, exitCode: number): Promise<void> {
     ['visit reminders', () => reminders.stop()],
     ['visit announcements', () => announcer.stop()],
     ['notifications', () => notifier.stop()],
+    ['the record', () => record.whenIdle()],
   ] as const) {
     try {
       await stop();
@@ -156,6 +167,16 @@ bot.start({ onStart: () => log('polling for messages') }).catch((error: unknown)
   log('polling stopped', error);
   void shutdown('polling error', 1);
 });
+// The messages sent before a restart are edited as before: a notification that closes marks them.
+try {
+  const sentBefore = await record.editable();
+  const { data: recent } = await client.GET('/api/notifications', {
+    params: { query: { limit: 500 } },
+  });
+  await notifier.restore(sentBefore, recent ?? []);
+} catch (error) {
+  log('could not restore the messages sent before', error);
+}
 await events.start();
 log(`following events from ${config.apiUrl}`);
 // Reported in the background, so visit reminders do not wait for the core to answer. Without the

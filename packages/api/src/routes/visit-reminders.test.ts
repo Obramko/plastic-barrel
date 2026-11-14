@@ -101,7 +101,7 @@ beforeAll(async () => {
 
   // A check confirmed at 03:00 is the last visit; Tiger needs a check from 03:01.
   await addPrinter('Mittens');
-  await t.farm.clearNeedsCheck([ids.Mittens as string]);
+  await t.farm.clearNeedsCheck([ids.Mittens as string], { userId: null, via: 'web' });
   t.clock.advance(60_000);
   await addPrinter('Tiger');
 });
@@ -163,7 +163,7 @@ describe('GET /api/channel-links/visit-reminders', () => {
   });
 
   it('has nothing to remind of once the printers are seen to', async () => {
-    await t.farm.clearNeedsCheck([ids.Tiger as string]);
+    await t.farm.clearNeedsCheck([ids.Tiger as string], { userId: null, via: 'web' });
     expect(await reminders()).toEqual([]);
   });
 

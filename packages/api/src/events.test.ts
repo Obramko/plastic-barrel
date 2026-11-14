@@ -451,7 +451,7 @@ describe('event stream', () => {
       await new Promise((resolve) => setTimeout(resolve, 600));
       expect(visits(messages)).toEqual([]);
 
-      await t.farm.clearNeedsCheck([created.id]);
+      await t.farm.clearNeedsCheck([created.id], { userId: null, via: 'web' });
       await waitFor(() => visits(messages).length === 1, 'the emptied visit');
       expect(visits(messages)[0]?.visit.next).toBeNull();
       const at = t.clock.now();
@@ -649,7 +649,7 @@ describe('event stream', () => {
     await waitFor(() => ways(messages).length === 1, 'on my way on connect');
     expect(ways(messages)[0]?.onMyWay).toBeNull();
 
-    await t.farm.goOnMyWay({ by, forS: 30 * 60 });
+    await t.farm.goOnMyWay({ by, forS: 30 * 60, via: 'web' });
     await waitFor(() => ways(messages).length === 2, 'on my way being set');
     expect(ways(messages)[1]?.onMyWay).toMatchObject({ username: 'tiger', userId: by.userId });
     await waitFor(
@@ -706,7 +706,7 @@ describe('event stream', () => {
     });
     await t.farm.reload(created.id);
     await waitFor(() => t.farm.view(created.id)?.needsCheck !== null, 'Pumpkin online');
-    await t.farm.clearNeedsCheck([created.id]);
+    await t.farm.clearNeedsCheck([created.id], { userId: null, via: 'web' });
     sim.setFileMetadata('laser-mouse.gcode', { estimated_time: 6 * 3600 + 60 });
     sim.setStatus({
       print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },

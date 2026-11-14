@@ -170,6 +170,12 @@ describe('POST and DELETE /api/channel-links/{channel}/{address}/on-my-way', () 
       since: at('03:05:00'),
       until: at('03:50:00'),
     });
+    const stored = await t.database.db
+      .selectFrom('on_my_way')
+      .select('via')
+      .where('ended_at', 'is', null)
+      .executeTakeFirstOrThrow();
+    expect(stored.via).toBe('bot');
   });
 
   it('refuses a chat whose user cannot operate printers, an unknown chat and a group', async () => {
@@ -243,7 +249,7 @@ describe('taking it back after losing printers.operate', () => {
 
 describe('with no visit due or planned', () => {
   it('puts nobody on the way, from the web or from a chat', async () => {
-    await t.farm.clearNeedsCheck([tigerId]);
+    await t.farm.clearNeedsCheck([tigerId], { userId: null, via: 'web' });
     expect((await visit()).next).toBeNull();
     for (const response of [await asUser('socks', 'POST'), await forChat('5001', 'POST')]) {
       expect(response.statusCode).toBe(409);

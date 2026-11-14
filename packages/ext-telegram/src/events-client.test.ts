@@ -89,7 +89,11 @@ describe('EventsClient', () => {
     await events.start();
     await until(() => heard === 1);
     const whiskers = await t.accounts.findUserByUsername('whiskers');
-    await t.farm.goOnMyWay({ by: { userId: whiskers?.id ?? '', username: 'whiskers' }, forS: 60 });
+    await t.farm.goOnMyWay({
+      by: { userId: whiskers?.id ?? '', username: 'whiskers' },
+      forS: 60,
+      via: 'web',
+    });
     await until(() => heard === 2);
     await t.farm.cancelOnMyWay(whiskers?.id ?? '');
     await until(() => heard === 3);

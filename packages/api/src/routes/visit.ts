@@ -1,5 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  type ActionVia,
   type Clock,
   dueReminder,
   effectiveSettings,
@@ -670,12 +671,16 @@ export function visitRoutes(
   }
 
   /** Puts the user on the way to a location, or answers null when no visit is due or planned there. */
-  const onMyWayFor = async (user: { userId: string; username: string }, locationId: string) => {
+  const onMyWayFor = async (
+    user: { userId: string; username: string },
+    locationId: string,
+    via: ActionVia,
+  ) => {
     const settings = await deps.settings.effective(user.userId);
     const plan = planFor(deps.farm, deps.clock.now(), settings, locationId, deps.blocks.inForce());
     if (plan.next === null) return null;
     const farm = effectiveSettings(await deps.settings.farm(), {});
-    return deps.farm.goOnMyWay({ by: user, forS: farm.onMyWayTimeoutMin * 60, locationId });
+    return deps.farm.goOnMyWay({ by: user, forS: farm.onMyWayTimeoutMin * 60, locationId, via });
   };
   const notOnMyWay = fail('not_on_my_way', 'Not the one on the way');
   const noVisit = fail('no_visit_planned', 'No visit is due or planned');
@@ -717,6 +722,7 @@ export function visitRoutes(
       const way = await onMyWayFor(
         { userId: principal?.userId ?? '', username: principal?.username ?? '' },
         locationId,
+        'web',
       );
       if (way === null) return reply.code(409).send(noVisit);
       return { onMyWay: onMyWayOut(way) };
@@ -809,7 +815,7 @@ export function visitRoutes(
       if (user === null) return reply;
       const locationId = await goingTo(request.query.locationId, reply);
       if (locationId === null) return reply;
-      const way = await onMyWayFor(user, locationId);
+      const way = await onMyWayFor(user, locationId, 'bot');
       if (way === null) return reply.code(409).send(noVisit);
       return { onMyWay: onMyWayOut(way) };
     },

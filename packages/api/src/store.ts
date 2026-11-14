@@ -8,6 +8,7 @@ import {
 } from '@plastic-barrel/core';
 import type {
   BedMeasurementRepository,
+  FarmActionRepository,
   HoldRepository,
   LocationRepository,
   NotificationRepository,
@@ -31,6 +32,7 @@ export function createFarmStore(deps: {
   ways: OnMyWayRepository;
   settings: SettingsRepository;
   spoolHistory: SpoolHistoryRepository;
+  actions: FarmActionRepository;
 }): FarmStore {
   return {
     async listPrinters() {
@@ -87,6 +89,7 @@ export function createFarmStore(deps: {
     lastMissedOnMyWayAt: () => deps.ways.lastMissedAt(),
     startOnMyWay: (way) => deps.ways.start(way),
     endOnMyWay: (id, ended) => deps.ways.end(id, ended),
+    recordAction: (action) => deps.actions.record(action),
     async addNotification(notification): Promise<FarmNotification> {
       const stored = await deps.notifications.add({
         kind: notification.kind,

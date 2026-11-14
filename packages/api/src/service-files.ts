@@ -117,7 +117,10 @@ export class ServiceActions {
     if (farm.view(printerId) === null) return;
     if (action === 'spool_replaced') {
       const { fullSpoolG } = effectiveSettings(await settings.farm(), {});
-      const replaced = await farm.replaceSpool(printerId, fullSpoolG);
+      const replaced = await farm.replaceSpool(printerId, fullSpoolG, {
+        userId: by,
+        via: 'printer',
+      });
       if (replaced !== null && !replaced.ok) this.#deps.onRefused(printerId, replaced.reason);
       return;
     }

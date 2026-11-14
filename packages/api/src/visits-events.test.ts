@@ -166,7 +166,7 @@ describe('visits on the event stream', () => {
         payload: { visitIntervalMin },
       });
     await mine(admin, 60);
-    await t.farm.clearNeedsCheck([printerId]);
+    await t.farm.clearNeedsCheck([printerId], { userId: null, via: 'web' });
     sim.setFileMetadata('laser-mouse.gcode', { estimated_time: 660 });
     sim.setStatus({
       print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },

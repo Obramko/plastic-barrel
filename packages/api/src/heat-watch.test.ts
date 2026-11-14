@@ -77,8 +77,8 @@ afterEach(async () => {
       () => farm.t.farm.view(mittens)?.snapshot.job.state !== 'printing',
     );
   }
-  await farm.t.farm.clearPlates([mittens]);
-  await farm.t.farm.clearNeedsCheck([mittens]);
+  await farm.t.farm.clearPlates([mittens], { userId: null, via: 'web' });
+  await farm.t.farm.clearNeedsCheck([mittens], { userId: null, via: 'web' });
   sim.setStatus({
     heater_bed: { target: 0, temperature: 22 },
     extruder: { target: 0, temperature: 22 },

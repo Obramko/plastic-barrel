@@ -195,7 +195,12 @@ export function channelClearRoutes(
     async (request, reply) => {
       const user = await chatUser(request.params, reply, 'printers.operate');
       if (user === null) return reply;
-      return replaceSpoolFor(deps, request.params.printerId, reply);
+      return replaceSpoolFor(
+        deps,
+        request.params.printerId,
+        { userId: user.userId, via: 'bot' },
+        reply,
+      );
     },
   );
 }

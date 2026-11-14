@@ -239,6 +239,12 @@ const FARM_FIELDS = {
     description:
       'How long a person who said they are on their way (`POST /api/visit/on-my-way`) has to record a visit before everyone is reminded again, in minutes.',
   },
+  deliveryLogDays: {
+    type: 'integer',
+    ...bounds('deliveryLogDays'),
+    description:
+      'How many days the record of what channels sent and what people pressed in them is kept (`GET /api/channel-record`); a daily job removes what is older. Notifications are not removed.',
+  },
   configBackupIntervalH: {
     type: 'integer',
     ...bounds('configBackupIntervalH'),
@@ -740,6 +746,7 @@ const AllSettings = Type.Object({
   hostTemperatureLimitC: field('hostTemperatureLimitC'),
   mcuTemperatureLimitC: field('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: field('onMyWayTimeoutMin'),
+  deliveryLogDays: field('deliveryLogDays'),
   visitNoticeDelayMin: field('visitNoticeDelayMin'),
   configBackupIntervalH: field('configBackupIntervalH'),
   configBackupKeepVersions: field('configBackupKeepVersions'),
@@ -837,6 +844,7 @@ const FARM_ONLY = [
   'hostTemperatureLimitC',
   'mcuTemperatureLimitC',
   'onMyWayTimeoutMin',
+  'deliveryLogDays',
   'configBackupIntervalH',
   'configBackupKeepVersions',
   'fileBackendImage',
@@ -944,6 +952,7 @@ const AllChanges = Type.Object({
   hostTemperatureLimitC: nullable('hostTemperatureLimitC'),
   mcuTemperatureLimitC: nullable('mcuTemperatureLimitC'),
   onMyWayTimeoutMin: nullable('onMyWayTimeoutMin'),
+  deliveryLogDays: nullable('deliveryLogDays'),
   visitNoticeDelayMin: nullable('visitNoticeDelayMin'),
   configBackupIntervalH: nullable('configBackupIntervalH'),
   configBackupKeepVersions: nullable('configBackupKeepVersions'),

@@ -554,7 +554,7 @@ describe('the scheduler input', () => {
     }
     // Mittens was checked after her first connection; then a dispatch job opened her run: four
     // handles for the order, the bed heating.
-    await t.farm.clearNeedsCheck([mittens.id]);
+    await t.farm.clearNeedsCheck([mittens.id], { userId: null, via: 'web' });
     const run = await t.runs.create({
       printerId: mittens.id,
       printerName: 'Mittens',

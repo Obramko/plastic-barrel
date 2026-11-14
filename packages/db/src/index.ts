@@ -16,6 +16,16 @@ export {
 export { type CatalogRuleCode, CatalogRuleError } from './catalog-errors.ts';
 export { CatalogInputRepository } from './catalog-input.ts';
 export {
+  type ChannelMessage,
+  type ChannelMessageChange,
+  ChannelMessageRepository,
+  type ChannelPress,
+  type MessageShelf,
+  type NewChannelMessage,
+  type NewChannelPress,
+  type VisitMessageState,
+} from './channel-messages.ts';
+export {
   type BotReport,
   type BotReportOutcome,
   CHAT_KINDS,
@@ -56,6 +66,7 @@ export {
   type ExternalServiceType,
   type NewExternalService,
 } from './external-services.ts';
+export { FarmActionRepository } from './farm-actions.ts';
 export {
   clearFirstStart,
   type FarmContents,

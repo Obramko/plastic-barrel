@@ -22,6 +22,7 @@ import {
   type AccountRepository,
   type BedMeasurementRepository,
   CatalogInputRepository,
+  type ChannelMessageRepository,
   type ChannelRepository,
   type ColourRepository,
   type ConfigBackupRepository,
@@ -68,6 +69,7 @@ import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
 import { PlateClearing } from './clearing.ts';
+import { DeliveryLog } from './delivery-log.ts';
 import { DispatchJobs } from './dispatch-jobs.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
 import { archiveEmptySpools } from './empty-spool-archive.ts';
@@ -97,6 +99,7 @@ import { cameraLeaseRoutes } from './routes/camera-leases.ts';
 import { cameraRoutes } from './routes/cameras.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelClearRoutes } from './routes/channel-clear.ts';
+import { channelRecordRoutes } from './routes/channel-record.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { colourRoutes } from './routes/colours.ts';
 import { configBackupRoutes } from './routes/config-backups.ts';
@@ -223,6 +226,8 @@ export interface AppDeps {
   /** Printer databases models can be imported from (ADR 0012); none by default. */
   catalogs?: CatalogSource[];
   notifications: NotificationRepository;
+  /** What channels sent and what people pressed in them (notifications plan R2). */
+  channelRecord: ChannelMessageRepository;
   printerLog: PrinterLogRepository;
   /** Every command to a heater (notifications plan R24). */
   heaterActions: HeaterActionRepository;
@@ -358,6 +363,22 @@ async function startConfigBackups(
     await backups.stop();
   });
   return backups;
+}
+
+/** Prunes the record of sent messages and presses to the farm's `deliveryLogDays`, daily. */
+async function startDeliveryLog(
+  app: FastifyInstance,
+  deps: AppDeps,
+  settings: SettingsService,
+): Promise<void> {
+  const log = new DeliveryLog({
+    clock: deps.clock,
+    days: async () => effectiveSettings(await settings.farm(), {}).deliveryLogDays,
+    prune: (before) => deps.channelRecord.pruneBefore(before),
+    onError: (error) => app.log.warn({ error }, 'Could not prune the record of sent messages'),
+  });
+  await log.start();
+  app.addHook('onClose', () => log.stop());
 }
 
 /**
@@ -757,6 +778,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         : decisionsAfterClear(schedulerLoop, deps, cleared),
   });
   channelClearRoutes(app, { ...deps, clearing, settings });
+  channelRecordRoutes(app, deps);
+  await startDeliveryLog(app, deps, settings);
   printStartRoutes(app, {
     ...deps,
     printerFileService,

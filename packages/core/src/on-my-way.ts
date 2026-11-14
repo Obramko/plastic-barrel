@@ -1,3 +1,5 @@
+import type { ActionVia } from './farm-action.ts';
+
 /**
  * A person's answer "I'm going" to a visit reminder (spec 4.8.6a): who is on the way to a location,
  * since when, and until when they have to record a visit there before everyone is reminded again.
@@ -14,6 +16,8 @@ export interface OnMyWay {
   since: Date;
   /** When the answer runs out if nobody has recorded a visit by then. */
   until: Date;
+  /** Where the answer came from; null for answers from before it was kept. */
+  via: ActionVia | null;
 }
 
 /**

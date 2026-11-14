@@ -152,6 +152,16 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         labelAside={<SettingLevels setting="closedMessages" editing="farm" />}
       />
       <NumberField
+        label={texts.deliveryLogLabel}
+        value={draft.deliveryLogDays}
+        onChange={(value) => set('deliveryLogDays', value)}
+        {...bounds('deliveryLogDays')}
+        labelAside={<SettingLevels setting="deliveryLogDays" editing="farm" />}
+        incrementLabel={t`A day more`}
+        decrementLabel={t`A day less`}
+        description={texts.deliveryLogHelp}
+      />
+      <NumberField
         label={texts.noticeLabel}
         value={draft.visitNoticeDelayMin}
         onChange={(value) => set('visitNoticeDelayMin', value)}

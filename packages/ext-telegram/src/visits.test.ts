@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { VisitForecast } from './events-client.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
+import { ChannelRecord } from './record.ts';
 import { plainOutbox, VisitAnnouncer, type VisitNotice } from './visits.ts';
 
 let t: TestApp;
@@ -96,11 +97,12 @@ function notice(
   };
 }
 
-function announcer(): VisitAnnouncer {
+function announcer(record?: ChannelRecord): VisitAnnouncer {
   return new VisitAnnouncer({
     client,
     links: new LinkCache(client, 0),
     ...plainOutbox(api),
+    ...(record === undefined ? {} : { record }),
     onError: (error) => errors.push(error),
   });
 }
@@ -232,6 +234,30 @@ describe('VisitAnnouncer', () => {
     await visits.notify([notice(SOCKS, '12:25', '12:10', next)]);
     expect(shown(SOCKS, first)).toEqual([text, text]);
     expect(telegram.edits.filter((edit) => edit.messageId > first)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('a next-visit message is recorded as a planned visit of its location and printers', async () => {
+    const record = new ChannelRecord({ client, onError: (error) => errors.push(error) });
+    const visits = announcer(record);
+    const next = visit(farmId, '15:30', people(), [['Luna', 'clear']]);
+    await visits.notify([notice(SOCKS, '14:15', '14:00', next)]);
+    await record.whenIdle();
+    const sent = telegram.sent.findLast((m) => m.chatId === SOCKS);
+    const row = await t.database.db
+      .selectFrom('channel_messages')
+      .selectAll()
+      .where('ref', '=', String(sent?.messageId))
+      .executeTakeFirstOrThrow();
+    // The message goes out with sound today; the record says so.
+    expect(row).toMatchObject({
+      address: String(SOCKS),
+      shelf: 'visit',
+      state: 'planned',
+      location_id: farmId,
+      printer_ids: [ids.Luna],
+      rang: true,
+    });
     expect(errors).toEqual([]);
   });
 
@@ -471,11 +497,11 @@ describe('VisitAnnouncer', () => {
     await waiting('Nala');
     const first = lastId();
     const visits = announcer();
-    await t.farm.clearNeedsCheck([ids.Mittens as string]);
+    await t.farm.clearNeedsCheck([ids.Mittens as string], { userId: null, via: 'web' });
     t.clock.advance(15 * 60_000);
     await visits.poll();
     expect(telegram.sent.filter((message) => message.messageId > first)).toEqual([]);
-    await t.farm.clearNeedsCheck([ids.Nala as string]);
+    await t.farm.clearNeedsCheck([ids.Nala as string], { userId: null, via: 'web' });
     t.clock.advance(15 * 60_000);
     await visits.poll();
     await visits.poll();
@@ -484,7 +510,7 @@ describe('VisitAnnouncer', () => {
       'No visit planned yet: nobody is on shift. Luna will wait.',
     ]);
     expect(shown(SOCKS, first)).toEqual([]);
-    await t.farm.clearNeedsCheck([ids.Luna as string]);
+    await t.farm.clearNeedsCheck([ids.Luna as string], { userId: null, via: 'web' });
     expect(errors).toEqual([]);
   });
 

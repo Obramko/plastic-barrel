@@ -1,4 +1,5 @@
 import {
+  type ActionVia,
   type AllocationLine,
   excludedParts,
   type ManualFilament,
@@ -24,6 +25,8 @@ export interface NewRun {
   versionId: string | null;
   source: RunSource;
   startedBy: string | null;
+  /** Where the start came from; left out for a start the scheduler made. */
+  startedVia?: ActionVia;
   path: string | null;
   state: RunState;
   yields: Record<string, number>;
@@ -87,6 +90,7 @@ export class PrintRunRepository {
             version_id: input.versionId,
             source: input.source,
             started_by: input.startedBy,
+            started_via: input.startedVia ?? null,
             path: input.path,
             state: input.ended === undefined ? input.state : 'ended',
             yields: JSON.stringify(input.yields),

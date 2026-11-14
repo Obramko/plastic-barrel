@@ -6,6 +6,7 @@ import { removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { languageOf, statusText, text } from './messages.ts';
 import { addPresenceCommands } from './presence-commands.ts';
+import { type ChannelRecord, recording } from './record.ts';
 import { BUTTON_DATA } from './reminders.ts';
 import { addStartConfirmation } from './start-confirmation.ts';
 
@@ -28,6 +29,8 @@ export interface BotDeps {
   buttons?: ControlHost;
   /** The web app's address, for links to a printer's page; none without it. */
   webUrl?: string;
+  /** Where every press and every answer the bot sends is reported (notifications plan R2). */
+  record?: ChannelRecord;
   onError?: (error: unknown) => void;
 }
 
@@ -68,6 +71,7 @@ export function createBot(deps: BotDeps): Bot {
     deps.token,
     deps.apiRoot === undefined ? {} : { client: { apiRoot: deps.apiRoot } },
   );
+  if (deps.record !== undefined) bot.use(recording(deps.record));
   const t = (ctx: Context) => text(languageOf(ctx.from?.language_code));
   const address = (ctx: Context) => String(ctx.chat?.id ?? '');
 

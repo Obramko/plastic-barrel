@@ -485,6 +485,7 @@ export class RunTracker {
         versionId: version?.id ?? null,
         source: version === null ? 'external' : 'printer',
         startedBy: null,
+        startedVia: 'printer',
         path: job.path,
         state: job.state,
         yields: version?.yields ?? {},

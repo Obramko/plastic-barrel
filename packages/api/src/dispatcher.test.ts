@@ -42,8 +42,8 @@ afterEach(async () => {
       () => farm.t.farm.view(luna)?.snapshot.job.state !== 'printing',
     );
   }
-  await farm.t.farm.clearPlates([luna]);
-  await farm.t.farm.clearNeedsCheck([luna]);
+  await farm.t.farm.clearPlates([luna], { userId: null, via: 'web' });
+  await farm.t.farm.clearNeedsCheck([luna], { userId: null, via: 'web' });
   sim.setStatus({ heater_bed: { target: 0 }, extruder: { target: 0 } });
   sim.tick(1000);
   await until('Luna idle', () => farm.t.farm.view(luna)?.state === 'idle');

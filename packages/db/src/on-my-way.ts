@@ -42,6 +42,7 @@ export class OnMyWayRepository {
         username: way.username,
         since: way.since,
         until: way.until,
+        via: way.via,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -74,5 +75,6 @@ function toOnMyWay(row: Selectable<OnMyWayTable>): OnMyWay {
     username: row.username,
     since: row.since,
     until: row.until,
+    via: row.via,
   };
 }

@@ -51,6 +51,7 @@ describe('settings registry', () => {
       hostTemperatureLimitC: 80,
       mcuTemperatureLimitC: 80,
       onMyWayTimeoutMin: 30,
+      deliveryLogDays: 90,
       visitNoticeDelayMin: 15,
       configBackupIntervalH: 24,
       configBackupKeepVersions: 50,

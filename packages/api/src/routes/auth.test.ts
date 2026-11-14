@@ -1,5 +1,5 @@
 import { createFarmHooks } from '@plastic-barrel/core';
-import { SystemStateRepository } from '@plastic-barrel/db';
+import { ChannelMessageRepository, SystemStateRepository } from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -125,6 +125,7 @@ describe('access control', () => {
       printBlocks: t.printBlocks,
       reservations: t.reservations,
       decisionLog: t.decisionLog,
+      channelRecord: new ChannelMessageRepository(t.database.db),
       schedules: t.schedules,
       models: t.models,
       files: t.files,

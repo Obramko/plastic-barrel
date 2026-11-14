@@ -1,5 +1,6 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
+  type Actor,
   effectiveSettings,
   type FarmRuntime,
   type SpoolPut,
@@ -49,10 +50,11 @@ export function sendSpoolPut(reply: FastifyReply, result: Exclude<SpoolPut, { ok
 export async function replaceSpoolFor(
   deps: { farm: FarmRuntime; settings: SettingsService },
   printerId: string,
+  actor: Actor,
   reply: FastifyReply,
 ) {
   const { fullSpoolG } = effectiveSettings(await deps.settings.farm(), {});
-  const result = await deps.farm.replaceSpool(printerId, fullSpoolG);
+  const result = await deps.farm.replaceSpool(printerId, fullSpoolG, actor);
   if (result === null) return reply.code(404).send(fail('printer_not_found', 'No such printer'));
   if (result.ok) return result.view as never;
   return reply
@@ -106,7 +108,12 @@ export function spoolRoutes(
         if (put.ok) return put.view as never;
         return sendSpoolPut(reply, put);
       }
-      return replaceSpoolFor(deps, request.params.id, reply);
+      return replaceSpoolFor(
+        deps,
+        request.params.id,
+        { userId: request.principal?.userId ?? null, via: 'web' },
+        reply,
+      );
     },
   );
 

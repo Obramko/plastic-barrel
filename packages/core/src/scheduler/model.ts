@@ -4,6 +4,7 @@
  * the input from its entities; the types it must provide are marked "From M2".
  */
 
+import type { ActionVia } from '../farm-action.ts';
 import type { SlotFeed } from '../printing/gcode-read.ts';
 import type { RunOverrides, RunSlot } from '../printing/run.ts';
 import type { AllocationLine } from '../production/order-book.ts';
@@ -250,6 +251,8 @@ export interface RunOpening {
   allocation: RunAllocation;
   slots: RunSlot[];
   startedBy: string | null;
+  /** Where the start came from; left out for a start the scheduler made. */
+  startedVia?: ActionVia;
   overrides: RunOverrides;
 }
 

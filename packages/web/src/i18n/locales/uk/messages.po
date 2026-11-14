@@ -1449,10 +1449,12 @@ msgid "A colour rule names a part or a colour this order does not have."
 msgstr "Правило кольору вказує деталь або колір, яких у цьому замовленні немає."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/FarmSettingsView.tsx
 msgid "A day less"
 msgstr "На день менше"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/FarmSettingsView.tsx
 msgid "A day more"
 msgstr "На день більше"
 
@@ -6100,6 +6102,10 @@ msgstr "За скільки до початку блокування плита 
 msgid "How long the bed stays at its temperature before it is probed. 0 probes as soon as it is hot. A bed that has not settled bends while it is probed."
 msgstr "Як довго стіл тримається за своєї температури, перш ніж його проміряє щуп. 0 означає міряти, щойно стіл нагрівся. Стіл, який ще не стабілізувався, гнеться під час вимірювання."
 
+#: src/features/settings/texts.ts
+msgid "How long the farm keeps what each chat was sent and which buttons people pressed, to see how well the notifications work. The notifications themselves are kept."
+msgstr "Скільки ферма зберігає, що отримав кожен чат і які кнопки натискали люди, щоб бачити, наскільки добре працюють сповіщення. Самі сповіщення залишаються."
+
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How long the light stays on after the last viewer left."
 msgstr "Скільки світло лишається ввімкненим після того, як пішов останній глядач."
@@ -6479,6 +6485,10 @@ msgstr "Залишити {stored}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Keep it open"
 msgstr "Лишити відкритою"
+
+#: src/features/settings/texts.ts
+msgid "Keep the record of sent messages (days)"
+msgstr "Зберігати журнал надісланих повідомлень (днів)"
 
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -12346,6 +12356,10 @@ msgstr "Цієї локації більше немає."
 #: src/app/api.ts
 msgid "That location no longer exists. Reload the page."
 msgstr "Цієї локації вже немає. Оновіть сторінку."
+
+#: src/app/api.ts
+msgid "That message is not in the record."
+msgstr "Цього повідомлення немає в журналі."
 
 #: src/app/api.ts
 msgid "That name is already taken. Choose another."

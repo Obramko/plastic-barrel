@@ -271,7 +271,11 @@ describe('clearing a plate with an outcome', () => {
     await Promise.all([
       clearing.clear([{ printerId: mittens, runId }], null),
       clearing.clear([{ printerId: mittens, runId }], null),
-      t.hooks.plateCleared.promise({ printers: [{ id: mittens, outcome: 'good' }], by: null }),
+      t.hooks.plateCleared.promise({
+        printers: [{ id: mittens, outcome: 'good' }],
+        by: null,
+        via: 'printer',
+      }),
     ]);
     expect(await goodIn(batchId)).toBe(4);
     expect(await printedMovements(runId)).toBe(1);

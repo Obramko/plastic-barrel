@@ -101,9 +101,10 @@ async function reset(cat: Cat): Promise<void> {
   if (view(cat.id).snapshot.job.state === 'printing' || cat.sim.files.inUse !== null) {
     cat.sim.finishPrint('complete');
   }
-  await farm.t.farm.clearNeedsCheck([cat.id]);
+  await farm.t.farm.clearNeedsCheck([cat.id], { userId: null, via: 'web' });
   await until('the plate or idle', () => ['awaiting_clear', 'idle'].includes(view(cat.id).state));
-  if (view(cat.id).state === 'awaiting_clear') await farm.t.farm.clearPlates([cat.id]);
+  if (view(cat.id).state === 'awaiting_clear')
+    await farm.t.farm.clearPlates([cat.id], { userId: null, via: 'web' });
   await until('idle', () => view(cat.id).state === 'idle');
   await farm.t.farm.endHold({ userId: adminId, username: 'whiskers' });
 }
@@ -424,6 +425,20 @@ describe('printing a service file', () => {
     await until('the run to settle', () => settled(runId));
     expect(await landed(runId)).toBe(4);
     expect(hookCalls).toEqual([{ printerId: mittens.id, action: 'cleared', by: null }]);
+    // The clear came from the printer, and nobody is known behind it.
+    const [action] = await farm.t.database.db
+      .selectFrom('farm_actions')
+      .selectAll()
+      .where('printer_id', '=', mittens.id)
+      .orderBy('at', 'desc')
+      .limit(1)
+      .execute();
+    expect(action).toMatchObject({
+      kind: 'plate_cleared',
+      via: 'printer',
+      user_id: null,
+      run_id: runId,
+    });
     // The job of the service file is no print while it runs ...
     expect(view(mittens.id).state).toBe('idle');
     expect(view(mittens.id).snapshot.job.state).not.toBe('printing');

@@ -36,6 +36,7 @@ const FARM = {
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
   onMyWayTimeoutMin: 30,
+  deliveryLogDays: 90,
   configBackupIntervalH: 24,
   configBackupKeepVersions: 50,
   fileBackendImage: 'disk',

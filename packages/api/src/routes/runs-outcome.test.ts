@@ -995,6 +995,7 @@ describe('binding an external print to a plate version', () => {
     await farm.t.hooks.plateCleared.promise({
       printers: [{ id: whiskers, outcome: 'good' }],
       by: null,
+      via: 'printer',
     });
     await until('the clear', async () => (await farm.t.runs.get(runId))?.settledAt !== null);
     expect(await countIn(batchId)).toBe(3);
