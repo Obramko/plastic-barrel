@@ -1,7 +1,7 @@
 /**
  * Replays synthetic farms through the scheduler engine in `@plastic-barrel/core` and prints the
  * metrics the design names (spec 8.5): idle printer-hours, visits, missed deadlines and power
- * peaks. The farms are made up; replaying real print history (spec 8.6) comes later.
+ * peaks. The farms are made up; `replay.ts` replays a real farm's print history (spec 8.6).
  *
  *   node tools/scheduler-sim/sim.ts             metrics for every scenario and strategy
  *   node tools/scheduler-sim/sim.ts --explain   also every decision of the last run
@@ -91,7 +91,7 @@ function table(scenario: Scenario, results: Metrics[]): void {
   }
 }
 
-console.log('Scheduler simulation on synthetic farms; real print history comes later.\n');
+console.log('Scheduler simulation on synthetic farms; replay.ts replays real print history.\n');
 runs.forEach(({ scenario, strategies }, runIndex) => {
   const results = strategies.map((strategy, index) =>
     simulate(
