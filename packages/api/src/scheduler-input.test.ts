@@ -380,11 +380,18 @@ describe('what the engine may do with a printer in each state (I2)', () => {
 });
 
 /** A `SchedulerInputs` over the test app, with the settings it reads through `settings`. */
-async function schedulerInputsOf(t: TestApp, settings: SettingsService): Promise<SchedulerInputs> {
+async function schedulerInputsOf(
+  t: TestApp,
+  settings: SettingsService,
+  onHookError: (error: unknown, tap: string) => void = (error) => {
+    throw error;
+  },
+): Promise<SchedulerInputs> {
   const onError = (error: unknown) => {
     throw error;
   };
   return new SchedulerInputs({
+    onHookError,
     farm: t.farm,
     hooks: t.hooks,
     clock: t.clock,
@@ -585,6 +592,69 @@ describe('the scheduler input', () => {
         ],
       }),
     ]);
+  });
+});
+
+describe('the plates a printer may consider (filterCandidates)', () => {
+  let t: TestApp;
+  let sim: MoonrakerSim;
+  let inputs: SchedulerInputs;
+  const errors: string[] = [];
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+    inputs = await schedulerInputsOf(t, new SettingsService(t.settings, t.clock), (_e, tap) =>
+      errors.push(tap),
+    );
+    await seedCatalog(t.database.db, t.files);
+    for (const name of ['Mittens', 'Whiskers']) {
+      const { id } = await t.printers.create({
+        adapter: 'moonraker',
+        name,
+        baseUrl: sim.url,
+        apiKey: 'cat-key',
+      });
+      await t.farm.reload(id);
+    }
+  });
+
+  afterAll(async () => {
+    inputs?.close();
+    await t?.close();
+    await sim?.stop();
+  });
+
+  it('allows every plate while nothing taps the hook', async () => {
+    expect((await inputs.snapshot()).input.allowed).toBeUndefined();
+  });
+
+  it('gives the engine what the taps left, and skips a tap that throws', async () => {
+    const before = (await inputs.snapshot()).input;
+    const mittens = before.printers.find((printer) => printer.name === 'Mittens');
+    const whiskers = before.printers.find((printer) => printer.name === 'Whiskers');
+    const [first, ...rest] = before.plates.map((plate) => plate.id);
+    if (mittens === undefined || whiskers === undefined || first === undefined) {
+      throw new Error('Setup is missing');
+    }
+    const contexts: unknown[] = [];
+    t.hooks.filterCandidates.tap('mittens-skips-one', (plates, { input }) => {
+      contexts.push(input.printers.length);
+      return { ...plates, [mittens.id]: (plates[mittens.id] ?? []).filter((id) => id !== first) };
+    });
+    t.hooks.filterCandidates.tap('hairball', () => {
+      throw new Error('hairball');
+    });
+
+    const { input } = await inputs.snapshot();
+    expect(contexts).toEqual([2]);
+    expect(input.allowed).toEqual({
+      [mittens.id]: rest,
+      [whiskers.id]: [first, ...rest],
+    });
+    expect(errors).toEqual(['hairball']);
+    const forMittens = decide(input).find((decision) => decision.printerId === mittens.id);
+    if (forMittens?.kind === 'start') expect(forMittens.chosen.plateId).not.toBe(first);
   });
 });
 

@@ -1,4 +1,5 @@
 import {
+  type CandidatePlates,
   type Clock,
   type EngineValues,
   effectiveSettings,
@@ -7,6 +8,7 @@ import {
   type FarmHooks,
   type FarmRuntime,
   type FreeMark,
+  filterSafely,
   localDate,
   markFree,
   type PowerBudget,
@@ -371,6 +373,8 @@ export interface SchedulerInputsDeps {
   /** The power the farm's own heat-ups hold (scheduler spec 7.2). */
   power: Pick<PowerBudget, 'holds'>;
   blocks: Pick<PrintBlocks, 'featureOn' | 'open'>;
+  /** A `filterCandidates` tap that failed; the input goes on without what it said. */
+  onHookError: (error: unknown, tap: string) => void;
 }
 
 /**
@@ -586,7 +590,8 @@ export class SchedulerInputs {
    * busy printers print. A printer's pre-heat and start mesh resolve for its model, profile and
    * itself, its swap values for its location, place and itself (ADR 0013). The demand of an order
    * counts every open run, through the running work (I17); the scheduler's own reservations are
-   * not in it, and a printer whose start has opened its run is busy with it.
+   * not in it, and a printer whose start has opened its run is busy with it. `allowed` holds what
+   * the `filterCandidates` hook left, once per call.
    */
   async snapshot(): Promise<SchedulerSnapshot> {
     const { clock, catalog, runs, powerSources, power, blocks } = this.#deps;
@@ -613,19 +618,30 @@ export class SchedulerInputs {
       if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
       return printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open }, now);
     });
-    return {
-      input: {
-        ...input,
-        printers,
-        plates: books.plates,
-        orders: books.orders,
-        spareSpools: books.spareSpools,
-        powerSources: sources,
-        powerHolds: power.holds(now),
-        blocks: blocks.featureOn() ? blocks.open() : [],
-      },
-      running,
+    const whole: SchedulerInput = {
+      ...input,
+      printers,
+      plates: books.plates,
+      orders: books.orders,
+      spareSpools: books.spareSpools,
+      powerSources: sources,
+      powerHolds: power.holds(now),
+      blocks: blocks.featureOn() ? blocks.open() : [],
     };
+    const allowed = await this.#allowedIn(whole);
+    return { input: allowed === null ? whole : { ...whole, allowed }, running };
+  }
+
+  /**
+   * The plates each printer may consider, as the `filterCandidates` taps leave them out of every
+   * plate (H7); null while nothing taps the hook, which allows every plate.
+   */
+  async #allowedIn(input: SchedulerInput): Promise<CandidatePlates | null> {
+    const { hooks, onHookError } = this.#deps;
+    if (!hooks.filterCandidates.isUsed()) return null;
+    const every = input.plates.map((plate) => plate.id);
+    const plates = Object.fromEntries(input.printers.map((printer) => [printer.id, [...every]]));
+    return filterSafely(hooks.filterCandidates, plates, { input }, onHookError);
   }
 
   /**

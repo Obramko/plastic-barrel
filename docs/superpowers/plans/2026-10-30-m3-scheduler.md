@@ -1775,6 +1775,16 @@ calls the job factory, and `on` hands due reservations to `DispatchJobFactory.st
 listens to `runChanged` and to printer updates that change the engine's state), `forecast()` and
 `likelyNext`. `tools/scheduler-shadow/report.ts` compares the log with real starts (F160).
 
+*Amended on 14 November 2026.* The scheduler hooks came in a later change. `filterCandidates` runs in
+`SchedulerInputs.snapshot()`, once per decision run, and its result goes into the input as `allowed`
+(plate ids by printer), so the engine and the deadline forecast read it as plain data. `rankCandidates`
+reaches `decide` through `DecideOptions.rank` and also ranks the likely decisions of busy printers.
+`schedulerDecided` is raised after every run, and once more when the mode turns `off`; the loop does not
+wait for its listeners. A tap that throws, hangs or answers something malformed is skipped and reported,
+and the run goes on with what the taps before it left. `forecast()` is not on the loop: the visit
+forecast is built from `SchedulerInputs.visitInput()` by `currentForecast` in the API. `roundsChanged`
+and `printEnded` are still not built.
+
 **Files:** Create `packages/core/src/scheduler/loop.ts`, tests; modify `hooks.ts` (`plateCleared`, `printEnded` fired from `FarmRuntime` (I5), `schedulerDecided`, `roundsChanged`, `filterCandidates: AsyncSeriesWaterfallHook`, `rankCandidates: SyncWaterfallHook`).
 
 **Interfaces:**

@@ -997,7 +997,7 @@ export function decide(input: SchedulerInput, options: DecideOptions = {}): Deci
     const { stretch, skipped } = tried;
     const calm = byHassle(tried.ranked);
     const timed = bySpoolTiming(calm.ranked, printer, context);
-    const ranked = options.rank?.(printer.id, timed.ranked) ?? timed.ranked;
+    const ranked = options.rank?.(printer.id, timed.ranked, input) ?? timed.ranked;
     const left = timed.left;
     if (ranked.length === 0) {
       decisions.push({

@@ -61,6 +61,7 @@ export async function createSchedulerLoop(
     mode: () => mode,
     jobs: wiring.jobs,
     onError: wiring.onError,
+    hooks,
   });
   // A hook's caller must not wait for a decision run; the loop gathers the events itself.
   const poke = (event: SchedulerEvent) => {

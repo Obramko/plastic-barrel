@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FakeClock } from '../clock.ts';
+import { createFarmHooks, type FarmHooks, type SchedulerDecided } from '../hooks.ts';
 import type { Scheduler } from '../light/runner.ts';
 import { bodyPlate, laserMouse } from './fixtures/laser-mouse.ts';
 import {
@@ -146,7 +147,11 @@ function jobFactory() {
 const PERSON = { userId: 'u-cat', username: 'whiskers' };
 
 function setup(
-  options: { mode?: SchedulerMode; input?: (base: SchedulerInput) => SchedulerInput } = {},
+  options: {
+    mode?: SchedulerMode;
+    input?: (base: SchedulerInput) => SchedulerInput;
+    hooks?: FarmHooks;
+  } = {},
 ) {
   const clock = new FakeClock(START);
   const timers = new FakeTimers(clock);
@@ -170,6 +175,7 @@ function setup(
     jobs: jobs.factory,
     onError: (error) => errors.push(error),
     timers,
+    ...(options.hooks === undefined ? {} : { hooks: options.hooks }),
   });
   return { clock, timers, reservations, log, jobs, errors, state, source, loop };
 }
@@ -890,5 +896,95 @@ describe('sameLoggedDecision', () => {
   it('another plate or another mode is a change', () => {
     expect(sameLoggedDecision(entry(), entry({ plateId: 'wand-handles' }))).toBe(false);
     expect(sameLoggedDecision(entry(), entry({ mode: 'on' }))).toBe(false);
+  });
+});
+
+describe('SchedulerLoop hooks', () => {
+  it('a rankCandidates tap reorders the plates a printer weighs', async () => {
+    const plain = setup({ input: withSecondBodyPlate });
+    await plain.loop.start();
+    await plain.timers.advance(500);
+    const engine = plain.loop.candidates('luna').map((option) => option.plateId);
+    expect(engine).toHaveLength(2);
+
+    const hooks = createFarmHooks();
+    const seen: string[] = [];
+    hooks.rankCandidates.tap('prefer-the-other', (options, { printerId, input }) => {
+      seen.push(`${printerId}:${input.plates.length}`);
+      return [...options].reverse();
+    });
+    const context = setup({ input: withSecondBodyPlate, hooks });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(seen).toContain(`luna:${withSecondBodyPlate(laserMouse()).plates.length}`);
+    const decision = context.loop.decisions().get('luna');
+    expect(decision?.kind === 'start' ? decision.chosen.plateId : null).toBe(engine[1]);
+    expect(context.errors).toEqual([]);
+  });
+
+  it('a rankCandidates tap that throws leaves the engine order and is reported', async () => {
+    const plain = setup({ input: withSecondBodyPlate });
+    await plain.loop.start();
+    await plain.timers.advance(500);
+
+    const hooks = createFarmHooks();
+    hooks.rankCandidates.tap('hairball', () => {
+      throw new Error('hairball');
+    });
+    const context = setup({ input: withSecondBodyPlate, hooks });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(context.loop.decisions()).toEqual(plain.loop.decisions());
+    expect(context.reservations.rows.get('luna')?.plateId).toBe(
+      plain.reservations.rows.get('luna')?.plateId,
+    );
+    expect(context.errors).not.toEqual([]);
+    expect(String((context.errors[0] as Error).message)).toContain('hairball');
+  });
+
+  it('schedulerDecided hears every run with its mode and decisions', async () => {
+    const hooks = createFarmHooks();
+    const heard: SchedulerDecided[] = [];
+    hooks.schedulerDecided.tapPromise('listener', async (decided) => {
+      heard.push(decided);
+    });
+    const context = setup({ hooks });
+    await context.loop.start();
+    await context.timers.advance(500);
+    expect(heard).toHaveLength(1);
+    expect(heard[0]?.mode).toBe('shadow');
+    expect(heard[0]?.decidedAt).toEqual(context.clock.now());
+    expect(heard[0]?.decisions).toEqual([...context.loop.decisions().values()]);
+    // A listener gets its own copy: changing it changes nothing in the loop.
+    for (const decision of heard[0]?.decisions ?? []) {
+      (decision as { printerId: string }).printerId = 'stray-cat';
+    }
+    expect([...context.loop.decisions().keys()].sort()).toEqual(['luna', 'tiger']);
+    expect([...context.loop.decisions().values()].map((d) => d.printerId).sort()).toEqual([
+      'luna',
+      'tiger',
+    ]);
+
+    context.state.mode = 'off';
+    await pokeAndRun(context, { kind: 'settings_changed' });
+    expect(heard.at(-1)).toMatchObject({ mode: 'off', decisions: [] });
+  });
+
+  it('a schedulerDecided listener that hangs or throws holds up no run', async () => {
+    const hooks = createFarmHooks();
+    hooks.schedulerDecided.tapPromise('hangs', () => new Promise(() => {}));
+    hooks.schedulerDecided.tap('throws', () => {
+      throw new Error('hairball');
+    });
+    const context = setup({ hooks });
+    await context.loop.start();
+    await context.timers.advance(500);
+    await pokeAndRun(context, { kind: 'plate_cleared', printerId: 'luna' });
+    expect(context.source.snapshot).toHaveBeenCalledTimes(2);
+    expect(context.reservations.rows.has('luna')).toBe(true);
+    expect(context.errors.map((error) => String((error as Error).message))).toEqual([
+      expect.stringContaining('hairball'),
+      expect.stringContaining('hairball'),
+    ]);
   });
 });

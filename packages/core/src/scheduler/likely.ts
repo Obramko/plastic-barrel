@@ -12,7 +12,7 @@ import type { DecideOptions, Decision, SchedulerInput } from './model.ts';
 export function likelyDecisions(
   input: SchedulerInput,
   decisions: Decision[],
-  options: Pick<DecideOptions, 'allowed' | 'atRisk'> = {},
+  options: Pick<DecideOptions, 'allowed' | 'atRisk' | 'rank'> = {},
 ): Map<string, Decision> {
   const clearedAt = new Map<string, Date>();
   for (const location of visitForecast(input, decisions).locations) {

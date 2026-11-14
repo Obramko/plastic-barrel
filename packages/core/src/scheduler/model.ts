@@ -620,6 +620,11 @@ export interface SchedulerInput {
   fullSpoolG: number;
   /** The share of the work left that an order's last part must land before its deadline (H16). */
   deadlineMarginShare: number;
+  /**
+   * The plates each printer may consider, by printer id: what the `filterCandidates` hook left of
+   * every plate (H7). A printer it leaves out, or a missing record, may consider every plate.
+   */
+  allowed?: Record<string, string[]>;
 }
 
 /** A plate after the chosen one, as the lookahead expects it. Not a commitment. */
@@ -754,8 +759,11 @@ export interface DecideOptions {
   presenceChange?: PresenceChange;
   /** Which plates a printer may consider, from the `filterCandidates` hook (H7). */
   allowed?: (printerId: string, plateId: string) => boolean;
-  /** Reorders a printer's options before the swap rule, from the `rankCandidates` hook (H7). */
-  rank?: (printerId: string, options: Option[]) => Option[];
+  /**
+   * Reorders a printer's options before the swap rule, from the `rankCandidates` hook (H7). `input`
+   * is the one the engine decides on, which a forecast moves to a later time.
+   */
+  rank?: (printerId: string, options: Option[], input: SchedulerInput) => Option[];
   /** Orders whose forecast misses their deadline (H16). */
   atRisk?: Set<string>;
   /** Plates already given elsewhere, such as the starts of the run a likely decision follows. */

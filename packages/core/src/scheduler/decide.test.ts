@@ -159,6 +159,32 @@ describe('decide on the worked example', () => {
     expect(start(decisions[0]).rule).toBe('priority');
   });
 
+  it('the plates the input allows a printer are its only candidates, in the lookahead too', () => {
+    const input = only(workedExample(), ['ginger']);
+    const decisions = decide({ ...input, allowed: { ginger: ['mice'] } });
+    const ginger = start(decisions[0]);
+    expect(ginger.chosen.plateId).toBe('mice');
+    expect(ginger.chosen.followUp?.plateId).toBe('mice');
+    expect(ginger.rule).toBe('only_option');
+  });
+
+  it('a printer the allowed plates do not name may consider every plate', () => {
+    const input = only(workedExample(), ['ginger']);
+    expect(decide({ ...input, allowed: { tiger: [] } })).toEqual(decide(input));
+  });
+
+  it('the ranking callback reads the input it ranks for', () => {
+    const input = only(workedExample(), ['ginger']);
+    const seen: unknown[] = [];
+    decide(input, {
+      rank: (printerId, options, ranked) => {
+        seen.push([printerId, ranked]);
+        return options;
+      },
+    });
+    expect(seen).toEqual([['ginger', input]]);
+  });
+
   it('the allowed mask removes a candidate from the lookahead too', () => {
     const decisions = decide(only(workedExample(), ['ginger']), {
       allowed: (_printerId, plateId) => plateId !== 'handles',

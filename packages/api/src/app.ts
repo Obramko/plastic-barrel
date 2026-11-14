@@ -474,6 +474,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     catalog: catalogInput,
     power,
     blocks,
+    onHookError,
   });
   app.addHook('onClose', async () => schedulerInputs.close());
   await followFarmSettings(app, deps.farm, settings);

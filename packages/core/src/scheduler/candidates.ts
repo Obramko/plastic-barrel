@@ -31,7 +31,27 @@ export interface Candidate {
 }
 
 type CandidateInput = Pick<SchedulerInput, 'orders' | 'queues' | 'plates'> &
-  Partial<Pick<SchedulerInput, 'spareSpools'>>;
+  Partial<Pick<SchedulerInput, 'spareSpools' | 'allowed'>>;
+
+/** Each printer's allowed plates as a set, made once per list of the input. */
+const allowedSets = new WeakMap<readonly string[], Set<string>>();
+
+/** The plates the input allows a printer, or null when it allows every plate. */
+function allowedOf(input: CandidateInput, printerId: string): Set<string> | null {
+  const ids =
+    input.allowed === undefined
+      ? undefined
+      : Object.hasOwn(input.allowed, printerId)
+        ? input.allowed[printerId]
+        : undefined;
+  if (ids === undefined) return null;
+  let set = allowedSets.get(ids);
+  if (set === undefined) {
+    set = new Set(ids);
+    allowedSets.set(ids, set);
+  }
+  return set;
+}
 
 /** The counts of an order's demand by part id. */
 export function countsOf(order: SchedulerOrder): Record<string, number> {
@@ -250,8 +270,8 @@ export function consume(demand: Demand, allocation: Allocation): Demand {
 }
 
 /**
- * The plates a printer may print, each once: those that fit the printer, pass the mask of allowed
- * pairs and give a part to an order of its queues (scheduler spec 9.5). Orders outside its queues
+ * The plates a printer may print, each once: those that fit the printer, that the input allows it
+ * (`input.allowed`), that pass the mask of allowed pairs and give a part to an order of its queues (scheduler spec 9.5). Orders outside its queues
  * take parts but never make a plate a candidate.
  */
 export function candidatesFor(
@@ -265,9 +285,11 @@ export function candidatesFor(
 ): Candidate[] {
   const atRisk = options.atRisk ?? new Set<string>();
   const served = servedQueueIds(printer, input);
+  const allowed = allowedOf(input, printer.id);
   const result: Candidate[] = [];
   for (const plate of input.plates) {
     if (!fits(printer, plate) || startsByHandOnly(plate)) continue;
+    if (allowed !== null && !allowed.has(plate.id)) continue;
     if (options.allowed !== undefined && !options.allowed(printer.id, plate.id)) continue;
     const allocation = allocate(printer, plate, input, demand, atRisk);
     const order = input.orders.find((o) => o.id === allocation[0]?.orderId);

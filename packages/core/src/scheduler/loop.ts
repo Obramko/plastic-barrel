@@ -1,11 +1,13 @@
 import type { Clock } from '../clock.ts';
 import type { HoldActor } from '../hold.ts';
+import { callSafely, type FarmHooks, rankSafely } from '../hooks.ts';
 import { type Scheduler, timerScheduler } from '../light/runner.ts';
 import { decide } from './decide.ts';
 import { explain } from './explain.ts';
 import { forecastDeadlines, nextAtRisk } from './forecast.ts';
 import { likelyDecisions } from './likely.ts';
 import type {
+  DecideOptions,
   Decision,
   Option,
   PresenceChange,
@@ -184,8 +186,13 @@ export interface SchedulerLoopDeps {
   mode: () => SchedulerMode;
   /** Dispatch jobs for the mode `on`; null while the farm has none (M3 plan Task 7.4). */
   jobs: DispatchJobFactory | null;
-  /** Errors of a decision run and of a job's recovery; the loop carries on. */
+  /** Errors of a decision run, of a job's recovery and of hook taps; the loop carries on. */
   onError: (error: unknown) => void;
+  /**
+   * The hooks the loop calls: `rankCandidates` inside every decision and its forecasts, and
+   * `schedulerDecided` after every run. Without them the engine ranks alone and nobody hears.
+   */
+  hooks?: Pick<FarmHooks, 'rankCandidates' | 'schedulerDecided'>;
   timers?: Scheduler;
   /** The slow tick; five minutes by default (C2). */
   tickMs?: number;
@@ -223,6 +230,12 @@ export type DecidedListener = (
 interface Pending {
   event: SchedulerEvent;
   resolve: () => void;
+}
+
+/** A failed hook tap as an error that names the hook and the tap. */
+function hookError(hook: string, tap: string, error: unknown): Error {
+  const reason = error instanceof Error ? error.message : String(error);
+  return new Error(`The ${hook} tap ${tap} failed: ${reason}`, { cause: error });
 }
 
 /** The engine's state of a reserved printer, from its reservation. */
@@ -763,7 +776,9 @@ export class SchedulerLoop {
     const presenceChange = events.findLast(
       (event) => event.presenceChange !== undefined,
     )?.presenceChange;
+    const rank = this.#rank();
     const decided = decide(input, {
+      ...rank,
       atRisk: this.#atRisk,
       allowed: (printerId, plateId) =>
         !this.#cancelled.has(printerId) &&
@@ -805,6 +820,7 @@ export class SchedulerLoop {
     }
     this.#decisions = new Map(decided.map((decision) => [decision.printerId, decision]));
     this.#likely = likelyDecisions(input, decided, {
+      ...rank,
       atRisk: this.#atRisk,
       allowed: (printerId, plateId) => (this.#only.get(printerId) ?? plateId) === plateId,
     });
@@ -843,6 +859,30 @@ export class SchedulerLoop {
         this.#deps.onError(error);
       }
     }
+    const hook = this.#deps.hooks?.schedulerDecided;
+    if (hook === undefined || !hook.isUsed()) return;
+    // Listeners may take their time; the next run does not wait for them.
+    void callSafely(
+      hook,
+      {
+        mode,
+        decidedAt: this.#input?.now ?? this.#deps.clock.now(),
+        decisions: structuredClone([...this.#decisions.values()]),
+      },
+      (error, tap) => this.#deps.onError(hookError('schedulerDecided', tap, error)),
+    );
+  }
+
+  /** The ranking of the `rankCandidates` hook for `decide`, when anything taps it. */
+  #rank(): Pick<DecideOptions, 'rank'> {
+    const hook = this.#deps.hooks?.rankCandidates;
+    if (hook === undefined || !hook.isUsed()) return {};
+    return {
+      rank: (printerId, options, input) =>
+        rankSafely(hook, options, { printerId, input }, (error, tap) =>
+          this.#deps.onError(hookError('rankCandidates', tap, error)),
+        ),
+    };
   }
 
   /** Drops a printer's reservation and stops its job. */
