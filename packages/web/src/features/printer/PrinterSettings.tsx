@@ -61,6 +61,7 @@ type PrinterSection =
   | 'archive';
 
 const OWN_PARTS: readonly string[] = [
+  'scheduler',
   'own',
   'maintenance',
   'service',
@@ -667,6 +668,7 @@ export function PrinterSettings({ printerId, from }: PrinterSettingsProps) {
           { id: 'general', label: t`General` },
           { id: 'connection', label: t`Connection` },
           { id: 'queues', label: t`Queues` },
+          { id: 'scheduler', label: t`Scheduler` },
           { id: 'own', label: t`Own settings` },
           { id: 'maintenance', label: t`Maintenance` },
           { id: 'service', label: t`Service files` },

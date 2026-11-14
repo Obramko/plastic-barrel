@@ -1627,6 +1627,7 @@ msgstr "На міліметр ширше"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "A minute less"
 msgstr "На хвилину менше"
 
@@ -1638,6 +1639,7 @@ msgstr "На хвилину менше"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "A minute more"
 msgstr "На хвилину більше"
 
@@ -2408,6 +2410,7 @@ msgid "Also post in the farm’s group chat"
 msgstr "Також написати в груповий чат ферми"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
 msgstr "Завжди друкувати плиту з найвищим рангом. Простій ніколи не висуває нижчий пріоритет уперед."
 
@@ -2426,6 +2429,22 @@ msgstr "Архівована плита не друкується."
 #: src/app/api.ts
 msgid "An archived product or part cannot go in a new order."
 msgstr "Заархівований виріб чи деталь не можна додати до нового замовлення."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "An empty field follows the farm."
+msgstr "Порожнє поле бере значення ферми."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "An empty field follows the place’s location, then the farm."
+msgstr "Порожнє поле бере значення локації цього місця, далі ферми."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "An empty field follows the printer’s place, then its location, then the farm."
+msgstr "Порожнє поле бере значення місця принтера, далі його локації, далі ферми."
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "An empty field follows the printer’s profile, then its model, then the farm."
+msgstr "Порожнє поле бере значення профілю принтера, далі його моделі, далі ферми."
 
 #: src/features/access/RoleDialog.tsx
 msgid "An empty language uses the default name."
@@ -3272,6 +3291,7 @@ msgid "chat bots"
 msgstr "чат-боти"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Cheapest saving"
 msgstr "Найбільша економія"
 
@@ -3376,6 +3396,7 @@ msgid "Choose…"
 msgstr "Оберіть…"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Choosing the plate"
 msgstr "Вибір плити"
 
@@ -4095,6 +4116,7 @@ msgstr "Не вдалося зв’язатися із сервером."
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
+#: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
@@ -4736,8 +4758,13 @@ msgstr "Порожнє поле бере команду ферми."
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Empty uses the farm value: {value}."
 msgstr "Порожнє поле бере значення ферми: {value}."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "Empty uses the location’s value: {value}."
+msgstr "Порожнє поле бере значення локації: {value}."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the model’s command."
@@ -4749,6 +4776,10 @@ msgstr "Порожнє поле бере команду моделі."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Порожнє поле бере значення моделі: {value}."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "Empty uses the place’s value: {value}."
+msgstr "Порожнє поле бере значення місця: {value}."
 
 #: src/features/settings/LightFields.tsx
 msgid "Empty uses the printer’s value: {value}."
@@ -5407,6 +5438,18 @@ msgstr "Для кожного принтера з цим профілем; пр�
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "Для всіх, хто не вибрав власну, і для групових чатів."
 
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "For example, wand handles print first even when laser mice would leave the printer idle 2 h less."
+msgstr "Наприклад, ручки для махалок друкуються першими, навіть коли з лазерними мишками принтер простояв би на 2 год менше."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "For example, with a 2 h threshold: a scratching post base saves 3 h of idle time against wand handles and goes first."
+msgstr "Наприклад, з порогом 2 год: основа для когтеточки заощаджує 3 год простою проти ручок для махалок і йде першою."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "For example, with a 2 h threshold: laser mice save 2 h of idle time against wand handles and go first; a scratching post base saves only 1 h more and waits."
+msgstr "Наприклад, з порогом 2 год: лазерні мишки заощаджують 2 год простою проти ручок для махалок і йдуть першими; основа для когтеточки заощаджує ще лише 1 год і чекає."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "For how long, min"
 msgstr "На скільки, хв"
@@ -5518,7 +5561,7 @@ msgstr "З історії, г/см³"
 msgid "From history, g/cm³:"
 msgstr "З історії, г/см³:"
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "from the farm"
 msgstr "від ферми"
 
@@ -5531,17 +5574,25 @@ msgstr "з назви файлу"
 msgid "From the file. {0} would refuse it."
 msgstr "З файлу. {0} його не прийме."
 
+#: src/features/settings/inheritedLabel.ts
+msgid "from the location"
+msgstr "від локації"
+
 #: src/features/printing/NeedsDetails.tsx
 msgid "from the manager"
 msgstr "з менеджера"
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "from the model"
 msgstr "від моделі"
 
 #: src/features/models/LightsBlock.tsx
 msgid "From the model"
 msgstr "З моделі"
+
+#: src/features/settings/inheritedLabel.ts
+msgid "from the place"
+msgstr "від місця"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "from the printer"
@@ -5551,7 +5602,7 @@ msgstr "з принтера"
 msgid "From the printer: macro {name}."
 msgstr "З принтера: макрос {name}."
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "from the profile"
 msgstr "від профілю"
 
@@ -6161,6 +6212,7 @@ msgid "Idle limit"
 msgstr "Ліміт бездіяльності"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Idle time a lower-priority plate must save to go first. 120 min is 2 hours."
 msgstr "Скільки простою має заощадити плита нижчого пріоритету, щоб піти першою. 120 хв — це 2 години."
 
@@ -6291,7 +6343,7 @@ msgstr "Успадковано: {inheritedHoming}"
 msgid "Inherited: {inheritedUtf8}"
 msgstr "Успадковано: {inheritedUtf8}"
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "Inherited: {value}, {source}"
 msgstr "Успадковано: {value}, {source}"
 
@@ -7356,6 +7408,7 @@ msgid "Messages already sent"
 msgstr "Уже надіслані повідомлення"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Minimum saving to replace a reserved plate, min"
 msgstr "Мінімальна економія, щоб замінити зарезервовану плиту, хв"
 
@@ -9890,6 +9943,7 @@ msgstr "Друк продовжено"
 msgid "Print resumed by {subject}"
 msgstr "{subject} продовжує друк"
 
+#: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Print start"
 msgstr "Початок друку"
@@ -10188,6 +10242,7 @@ msgid "Priority in the queue"
 msgstr "Пріоритет у черзі"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Priority only"
 msgstr "Лише пріоритет"
 
@@ -11016,6 +11071,8 @@ msgid "Schedule {name}"
 msgstr "Запланувати «{name}»"
 
 #: src/app/navItems.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Scheduler"
 msgstr "Планувальник"
@@ -11891,6 +11948,10 @@ msgstr "Не світить, доки ви не зміните"
 msgid "Stays on until you change it"
 msgstr "Світить, доки ви не зміните"
 
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "Step by step"
+msgstr "Крок за кроком"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Step by step (default)"
 msgstr "Крок за кроком (типово)"
@@ -12044,6 +12105,7 @@ msgid "Take it off {0} and use it"
 msgstr "Зняти з {0} і взяти"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Take the cheapest plate that saves at least the threshold against the top-ranked one."
 msgstr "Взяти найдешевшу плиту, що заощаджує щонайменше поріг проти найвищої за рангом."
 
@@ -13412,6 +13474,7 @@ msgid "The server did not accept the own settings. Check the fields."
 msgstr "Сервер не прийняв власні налаштування. Перевірте поля."
 
 #: src/features/farm/farmChanges.ts
+#: src/features/farm/PlaceDialog.tsx
 msgid "The server did not accept the place. Check the fields."
 msgstr "Сервер не прийняв місце. Перевірте поля."
 
@@ -14238,6 +14301,7 @@ msgid "This works only from a signed-in browser, not with an API token."
 msgstr "Це працює лише з браузера, у якому ви ввійшли, а не з API-токеном."
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Threshold, min"
 msgstr "Поріг, хв"
 
@@ -14923,6 +14987,7 @@ msgid "Waits:"
 msgstr "Чекає:"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
 msgstr "Йти вниз за рангом; кожен крок вниз має сам заощадити поріг."
 
@@ -15058,6 +15123,7 @@ msgid "When someone says “I’ll drop by” and not for how long."
 msgstr "Коли хтось каже «зазирну», але не каже, на скільки."
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "When the top plate is not the cheapest"
 msgstr "Коли верхня плита — не найдешевша"
 
@@ -15169,6 +15235,10 @@ msgstr "Ширина x висота й формат, як їх пише Orca. Ф
 #: src/features/models/ModelDialog.tsx
 msgid "Width, mm"
 msgstr "Ширина, мм"
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "With 15 min, a plate that would save 10 min leaves the reserved one in place. A deadline or a change in who is there skips this."
+msgstr "З 15 хв плита, яка заощадила б лише 10 хв, зарезервовану не замінює. Дедлайн або зміна в тому, хто на місці, цю умову пропускає."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."

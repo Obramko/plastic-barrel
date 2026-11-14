@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { LocationView, PowerSourceView } from '../../app/locations.ts';
-import { fakeFetch, me, place, printer, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, place, printer, swapLevels, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import type { FarmDisplay } from '../farm/display.ts';
 import { PlaceDialog } from '../farm/PlaceDialog.tsx';
@@ -192,7 +192,7 @@ describe('the camera access of a location', () => {
         farm: 'server',
         location: method === 'PUT' ? 'direct' : null,
       };
-      return { status: 200, body: { cameraAccess } };
+      return { status: 200, body: { cameraAccess, ...swapLevels({}, 'location') } };
     });
     renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
     const room = await screen.findByRole('region', { name: 'Cat room' });
@@ -208,6 +208,44 @@ describe('the camera access of a location', () => {
         method: 'PUT',
         path: url,
         body: { cameraAccess: 'direct' },
+      }),
+    );
+  });
+});
+
+describe('the plate choice of a location', () => {
+  it('follows the farm until the location sets its own, and saves only a change', async () => {
+    const user = userEvent.setup();
+    const url = `/api/settings/location/${CAT_ROOM.id}`;
+    const fetch = farmFetch((method, path) => {
+      if (method === 'PUT' && path === `/api/locations/${CAT_ROOM.id}`) {
+        return { status: 200, body: CAT_ROOM };
+      }
+      if (path !== url) return null;
+      const cameraAccess = { value: 'server', from: 'farm', farm: 'server', location: null };
+      return {
+        status: 200,
+        body: { cameraAccess, ...swapLevels({ farm: { swapThresholdMin: 60 } }, 'location') },
+      };
+    });
+    renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
+    const room = await screen.findByRole('region', { name: 'Cat room' });
+    await user.click(within(room).getByRole('button', { name: 'Edit Cat room' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit location' });
+    const strategy = await within(dialog).findByRole('button', {
+      name: /When the top plate is not the cheapest/,
+    });
+    expect(strategy).toHaveTextContent('Inherited: Step by step, from the farm');
+    const threshold = within(dialog).getByLabelText('Threshold, min');
+    expect(threshold).toHaveAttribute('placeholder', '60');
+    expect(threshold).toHaveAccessibleDescription(/Empty uses the farm value: 60 minutes\./);
+    await user.type(within(dialog).getByLabelText(/Minimum saving/), '30');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: url,
+        body: { reservationMinSavingMin: 30 },
       }),
     );
   });
@@ -240,6 +278,52 @@ describe('the place dialog', () => {
         }),
       ),
     );
+  });
+});
+
+describe('the plate choice of a place', () => {
+  it('follows its location until the place sets its own, and saves it', async () => {
+    const user = userEvent.setup();
+    const shelf = place();
+    const url = `/api/settings/place/${shelf.id}`;
+    const fetch = farmFetch((method, path) => {
+      if (method === 'PATCH' && path === `/api/places/${shelf.id}`) {
+        return { status: 200, body: shelf };
+      }
+      if (path !== url) return null;
+      return {
+        status: 200,
+        body: swapLevels({ location: { swapStrategy: 'cheapest_saving' } }, 'place'),
+      };
+    });
+    renderInApp(
+      <PlaceDialog target={{ kind: 'edit', place: shelf }} printers={[]} onClose={() => {}} />,
+      { clock, fetch },
+    );
+    const dialog = await screen.findByRole('dialog', { name: `Edit ${shelf.name}` });
+    const strategy = await within(dialog).findByRole('button', {
+      name: /When the top plate is not the cheapest/,
+    });
+    expect(strategy).toHaveTextContent('Inherited: Cheapest saving, from the location');
+    await user.type(within(dialog).getByLabelText('Threshold, min'), '30');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual({
+        method: 'PUT',
+        path: url,
+        body: { swapThresholdMin: 30 },
+      }),
+    );
+  });
+
+  it('a new place has no plate choice of its own yet', async () => {
+    renderInApp(<PlaceDialog target={{ kind: 'add' }} printers={[]} onClose={() => {}} />, {
+      clock,
+      fetch: farmFetch(),
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Add place' });
+    await within(dialog).findByRole('button', { name: /Location/ });
+    expect(within(dialog).queryByLabelText('Threshold, min')).not.toBeInTheDocument();
   });
 });
 

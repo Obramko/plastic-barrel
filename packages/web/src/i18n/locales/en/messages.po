@@ -1627,6 +1627,7 @@ msgstr "A millimetre wider"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "A minute less"
 msgstr "A minute less"
 
@@ -1638,6 +1639,7 @@ msgstr "A minute less"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "A minute more"
 msgstr "A minute more"
 
@@ -2408,6 +2410,7 @@ msgid "Also post in the farm’s group chat"
 msgstr "Also post in the farm’s group chat"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
 msgstr "Always print the top-ranked plate. Idle time never moves a lower priority ahead."
 
@@ -2426,6 +2429,22 @@ msgstr "An archived plate does not print."
 #: src/app/api.ts
 msgid "An archived product or part cannot go in a new order."
 msgstr "An archived product or part cannot go in a new order."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "An empty field follows the farm."
+msgstr "An empty field follows the farm."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "An empty field follows the place’s location, then the farm."
+msgstr "An empty field follows the place’s location, then the farm."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "An empty field follows the printer’s place, then its location, then the farm."
+msgstr "An empty field follows the printer’s place, then its location, then the farm."
+
+#: src/features/printer/PrinterOwnSettings.tsx
+msgid "An empty field follows the printer’s profile, then its model, then the farm."
+msgstr "An empty field follows the printer’s profile, then its model, then the farm."
 
 #: src/features/access/RoleDialog.tsx
 msgid "An empty language uses the default name."
@@ -3272,6 +3291,7 @@ msgid "chat bots"
 msgstr "chat bots"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Cheapest saving"
 msgstr "Cheapest saving"
 
@@ -3376,6 +3396,7 @@ msgid "Choose…"
 msgstr "Choose…"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Choosing the plate"
 msgstr "Choosing the plate"
 
@@ -4095,6 +4116,7 @@ msgstr "Could not reach the server."
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
+#: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
@@ -4736,8 +4758,13 @@ msgstr "Empty uses the farm command."
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Empty uses the farm value: {value}."
 msgstr "Empty uses the farm value: {value}."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "Empty uses the location’s value: {value}."
+msgstr "Empty uses the location’s value: {value}."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the model’s command."
@@ -4749,6 +4776,10 @@ msgstr "Empty uses the model’s command."
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Empty uses the model’s value: {value}."
 msgstr "Empty uses the model’s value: {value}."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "Empty uses the place’s value: {value}."
+msgstr "Empty uses the place’s value: {value}."
 
 #: src/features/settings/LightFields.tsx
 msgid "Empty uses the printer’s value: {value}."
@@ -5407,6 +5438,18 @@ msgstr "For every printer with this profile; a printer can still set its own. Th
 msgid "For everyone who has not chosen their own, and for group chats."
 msgstr "For everyone who has not chosen their own, and for group chats."
 
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "For example, wand handles print first even when laser mice would leave the printer idle 2 h less."
+msgstr "For example, wand handles print first even when laser mice would leave the printer idle 2 h less."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "For example, with a 2 h threshold: a scratching post base saves 3 h of idle time against wand handles and goes first."
+msgstr "For example, with a 2 h threshold: a scratching post base saves 3 h of idle time against wand handles and goes first."
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "For example, with a 2 h threshold: laser mice save 2 h of idle time against wand handles and go first; a scratching post base saves only 1 h more and waits."
+msgstr "For example, with a 2 h threshold: laser mice save 2 h of idle time against wand handles and go first; a scratching post base saves only 1 h more and waits."
+
 #: src/features/schedule/QuickChange.tsx
 msgid "For how long, min"
 msgstr "For how long, min"
@@ -5518,7 +5561,7 @@ msgstr "From history, g/cm³"
 msgid "From history, g/cm³:"
 msgstr "From history, g/cm³:"
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "from the farm"
 msgstr "from the farm"
 
@@ -5531,17 +5574,25 @@ msgstr "from the file name"
 msgid "From the file. {0} would refuse it."
 msgstr "From the file. {0} would refuse it."
 
+#: src/features/settings/inheritedLabel.ts
+msgid "from the location"
+msgstr "from the location"
+
 #: src/features/printing/NeedsDetails.tsx
 msgid "from the manager"
 msgstr "from the manager"
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "from the model"
 msgstr "from the model"
 
 #: src/features/models/LightsBlock.tsx
 msgid "From the model"
 msgstr "From the model"
+
+#: src/features/settings/inheritedLabel.ts
+msgid "from the place"
+msgstr "from the place"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "from the printer"
@@ -5551,7 +5602,7 @@ msgstr "from the printer"
 msgid "From the printer: macro {name}."
 msgstr "From the printer: macro {name}."
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "from the profile"
 msgstr "from the profile"
 
@@ -6161,6 +6212,7 @@ msgid "Idle limit"
 msgstr "Idle limit"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Idle time a lower-priority plate must save to go first. 120 min is 2 hours."
 msgstr "Idle time a lower-priority plate must save to go first. 120 min is 2 hours."
 
@@ -6291,7 +6343,7 @@ msgstr "Inherited: {inheritedHoming}"
 msgid "Inherited: {inheritedUtf8}"
 msgstr "Inherited: {inheritedUtf8}"
 
-#: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/inheritedLabel.ts
 msgid "Inherited: {value}, {source}"
 msgstr "Inherited: {value}, {source}"
 
@@ -7356,6 +7408,7 @@ msgid "Messages already sent"
 msgstr "Messages already sent"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Minimum saving to replace a reserved plate, min"
 msgstr "Minimum saving to replace a reserved plate, min"
 
@@ -9890,6 +9943,7 @@ msgstr "Print resumed"
 msgid "Print resumed by {subject}"
 msgstr "Print resumed by {subject}"
 
+#: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Print start"
 msgstr "Print start"
@@ -10188,6 +10242,7 @@ msgid "Priority in the queue"
 msgstr "Priority in the queue"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Priority only"
 msgstr "Priority only"
 
@@ -11016,6 +11071,8 @@ msgid "Schedule {name}"
 msgstr "Schedule {name}"
 
 #: src/app/navItems.tsx
+#: src/features/printer/PrinterOwnSettings.tsx
+#: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "Scheduler"
 msgstr "Scheduler"
@@ -11891,6 +11948,10 @@ msgstr "Stays off until you change it"
 msgid "Stays on until you change it"
 msgstr "Stays on until you change it"
 
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "Step by step"
+msgstr "Step by step"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Step by step (default)"
 msgstr "Step by step (default)"
@@ -12044,6 +12105,7 @@ msgid "Take it off {0} and use it"
 msgstr "Take it off {0} and use it"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Take the cheapest plate that saves at least the threshold against the top-ranked one."
 msgstr "Take the cheapest plate that saves at least the threshold against the top-ranked one."
 
@@ -13412,6 +13474,7 @@ msgid "The server did not accept the own settings. Check the fields."
 msgstr "The server did not accept the own settings. Check the fields."
 
 #: src/features/farm/farmChanges.ts
+#: src/features/farm/PlaceDialog.tsx
 msgid "The server did not accept the place. Check the fields."
 msgstr "The server did not accept the place. Check the fields."
 
@@ -14238,6 +14301,7 @@ msgid "This works only from a signed-in browser, not with an API token."
 msgstr "This works only from a signed-in browser, not with an API token."
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Threshold, min"
 msgstr "Threshold, min"
 
@@ -14923,6 +14987,7 @@ msgid "Waits:"
 msgstr "Waits:"
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
 msgstr "Walk down the ranked plates; each step down has to save the threshold on its own."
 
@@ -15058,6 +15123,7 @@ msgid "When someone says “I’ll drop by” and not for how long."
 msgstr "When someone says “I’ll drop by” and not for how long."
 
 #: src/features/settings/SchedulerSettings.tsx
+#: src/features/settings/SwapSettingsFields.tsx
 msgid "When the top plate is not the cheapest"
 msgstr "When the top plate is not the cheapest"
 
@@ -15169,6 +15235,10 @@ msgstr "Width x height and format, as Orca writes them. A format the manager can
 #: src/features/models/ModelDialog.tsx
 msgid "Width, mm"
 msgstr "Width, mm"
+
+#: src/features/settings/SwapSettingsFields.tsx
+msgid "With 15 min, a plate that would save 10 min leaves the reserved one in place. A deadline or a change in who is there skips this."
+msgstr "With 15 min, a plate that would save 10 min leaves the reserved one in place. A deadline or a change in who is there skips this."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "With exact filaments the material is theirs."

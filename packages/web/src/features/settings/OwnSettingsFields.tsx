@@ -35,21 +35,23 @@ export interface OwnSettingsFieldsProps {
   onChange: (values: OwnValues) => void;
   /** Leaves the start cost out, where a page shows it beside the power source. */
   withoutStartCost?: boolean;
+  /**
+   * Leaves the pre-heat, the start mesh and homing while the bed heats out, where a page shows
+   * them with the scheduler's other settings (`StartSettingsFields`).
+   */
+  withoutStart?: boolean;
 }
 
 /**
- * The settings a printer model, a printer profile or a printer may set for itself (spec 9.4b,
- * plan Tasks 1.2 and 1.3). An empty field inherits; its placeholder and the line under it say what
- * applies then and where it comes from. What each setting means is explained on the farm settings
- * page, so these stay short.
+ * A number field of a model, a profile or a printer: empty inherits, and the placeholder and the
+ * line under it say what applies then and where it comes from.
  */
-export function OwnSettingsFields({
+function useOwnNumberField({
   level,
   values,
   inherited,
   onChange,
-  withoutStartCost = false,
-}: OwnSettingsFieldsProps) {
+}: Pick<OwnSettingsFieldsProps, 'level' | 'values' | 'inherited' | 'onChange'>) {
   const { t } = useLingui();
   const texts = useSettingTexts();
   const set = (key: NumberKey, value: number | null) => onChange({ ...values, [key]: value });
@@ -70,7 +72,7 @@ export function OwnSettingsFields({
         return t`Empty uses the farm value: ${value}.`;
     }
   };
-  const field = (key: NumberKey, label: string, more: string, less: string, help?: string) => (
+  return (key: NumberKey, label: string, more: string, less: string, help?: string) => (
     <NumberField
       label={label}
       value={values[key]}
@@ -83,16 +85,22 @@ export function OwnSettingsFields({
       description={help === undefined ? inheritance(key) : `${inheritance(key)} ${help}`}
     />
   );
-  const inheritedUtf8 =
-    inherited.printerFileNamesUtf8.value === 'off' ? t`off, the manager transliterates` : t`on`;
+}
+
+/**
+ * What a print start takes on a model, a profile or a printer: the bed's pre-heat, the printer's
+ * own start mesh, and whether it homes while the bed heats.
+ */
+export function StartSettingsFields(
+  props: Pick<OwnSettingsFieldsProps, 'level' | 'values' | 'inherited' | 'onChange'>,
+) {
+  const { t } = useLingui();
+  const { level, values, inherited, onChange } = props;
+  const field = useOwnNumberField(props);
   const inheritedHoming = inherited.homeWhileHeating.value === 'on' ? t`on` : t`off`;
   const minute = [t`A minute more`, t`A minute less`] as const;
-  const degree = [t`A degree more`, t`A degree less`] as const;
   return (
     <>
-      {field('coolingMin', texts.coolingLabel, ...minute)}
-      {field('offlineNotifyMin', texts.offlineLabel, ...minute)}
-      {field('leftOnWarnMin', texts.leftOnLabel, ...minute)}
       {field('preheatMin', t`Bed pre-heat time (minutes)`, ...minute)}
       {field('startMeshMin', t`Start mesh time (minutes)`, ...minute)}
       <Select
@@ -116,6 +124,35 @@ export function OwnSettingsFields({
         description={t`A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check.`}
         labelAside={<SettingLevels setting="homeWhileHeating" editing={level} />}
       />
+    </>
+  );
+}
+
+/**
+ * The settings a printer model, a printer profile or a printer may set for itself (spec 9.4b,
+ * plan Tasks 1.2 and 1.3). An empty field inherits; its placeholder and the line under it say what
+ * applies then and where it comes from. What each setting means is explained on the farm settings
+ * page, so these stay short.
+ */
+export function OwnSettingsFields({
+  withoutStartCost = false,
+  withoutStart = false,
+  ...props
+}: OwnSettingsFieldsProps) {
+  const { t } = useLingui();
+  const texts = useSettingTexts();
+  const { level, values, inherited, onChange } = props;
+  const field = useOwnNumberField(props);
+  const inheritedUtf8 =
+    inherited.printerFileNamesUtf8.value === 'off' ? t`off, the manager transliterates` : t`on`;
+  const minute = [t`A minute more`, t`A minute less`] as const;
+  const degree = [t`A degree more`, t`A degree less`] as const;
+  return (
+    <>
+      {field('coolingMin', texts.coolingLabel, ...minute)}
+      {field('offlineNotifyMin', texts.offlineLabel, ...minute)}
+      {field('leftOnWarnMin', texts.leftOnLabel, ...minute)}
+      {!withoutStart && <StartSettingsFields {...props} />}
       <FieldGroup
         legend={t`Temperature limits`}
         description={t`A warning appears when the printer’s computer or its control board gets hotter than this.`}

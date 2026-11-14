@@ -19,6 +19,7 @@ import { Section } from '../../ui/Section.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { useInheritedLabel } from './inheritedLabel.ts';
 import { SettingLevels } from './SettingLevels.tsx';
 
 /** The levels this block is edited at: the farm, a printer model, a profile or one printer. */
@@ -406,19 +407,6 @@ function RepeatSpoolField({ level, values, inherited, onChange }: ServiceFilesSe
       ]}
     />
   );
-}
-
-/** "Inherited: on, from the farm": what applies while the field is empty, and where it comes from. */
-function useInheritedLabel(): (value: string, from: Source | undefined) => string {
-  const { t } = useLingui();
-  return (value, from) => {
-    const source = {
-      farm: t`from the farm`,
-      model: t`from the model`,
-      profile: t`from the profile`,
-    }[from ?? 'farm'];
-    return t`Inherited: ${value}, ${source}`;
-  };
 }
 
 /**

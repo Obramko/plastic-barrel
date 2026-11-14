@@ -15,22 +15,25 @@ import {
   takesUtf8,
 } from '../../app/ownSettings.ts';
 import { can, useMe } from '../../app/session.ts';
+import { swapChanges, swapInherited, swapValues } from '../../app/swapSettings.ts';
+import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { LightsBlock } from '../models/LightsBlock.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
 import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
-import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
+import { OwnSettingsFields, StartSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import {
   ServiceFilesSettings,
   serviceSizesRefused,
   useFarmLanguage,
 } from '../settings/ServiceFilesSettings.tsx';
 import { runSave, type SaveState, SettingsForm } from '../settings/SettingsForm.tsx';
+import { SwapSettingsGroup } from '../settings/SwapSettingsFields.tsx';
 import { PrinterPathLine } from './PrinterPathLine.tsx';
 
 /** The sections of the printer settings page that show a part of the own settings. */
-export type OwnSettingsPart = 'own' | 'maintenance' | 'service' | 'lights';
+export type OwnSettingsPart = 'scheduler' | 'own' | 'maintenance' | 'service' | 'lights';
 
 /** One form with one save, so a value typed in one section goes with the others. */
 function OwnSettingsForm({
@@ -50,10 +53,19 @@ function OwnSettingsForm({
   const language = useFarmLanguage();
   const stored = ownValues(levels, 'printer');
   const [draft, setDraft] = useState(stored);
+  // How the scheduler chooses the plate goes by where the printer stands, not by what it is.
+  const storedSwap = swapValues(levels, 'printer');
+  const [swap, setSwap] = useState(storedSwap);
   const [state, setState] = useState<SaveState>('idle');
-  const changes = ownChanges(draft, stored);
+  const changes = { ...ownChanges(draft, stored), ...swapChanges(swap, storedSwap) };
   // What a printer follows while a field is empty: its profile's value, else its model's, else the farm's.
   const inherited = inheritedValues(levels, 'printer');
+  // The plate choice follows the printer's place, else its location, else the farm.
+  const swapFollows = swapInherited(levels, 'printer');
+  const change = (values: OwnValues) => {
+    setDraft(values);
+    setState('idle');
+  };
 
   async function save(): Promise<boolean> {
     // The sizes field says what is wrong with its value; nothing goes to the server until it is fixed.
@@ -67,6 +79,7 @@ function OwnSettingsForm({
       if (data === undefined) return { ok: false, error: errorMessage(error) };
       queryClient.setQueryData(printerSettingsKey(printerId), data);
       setDraft(ownValues(data, 'printer'));
+      setSwap(swapValues(data, 'printer'));
       return { ok: true };
     });
     setState(result);
@@ -81,15 +94,35 @@ function OwnSettingsForm({
       isDirty={Object.keys(changes).length > 0}
       onSave={save}
     >
+      <div data-section="scheduler" hidden={part !== 'scheduler'} className="flex flex-col gap-6">
+        <SwapSettingsGroup
+          level="printer"
+          values={swap}
+          inherited={swapFollows}
+          onChange={(key, value) => {
+            setSwap((previous) => ({ ...previous, [key]: value }));
+            setState('idle');
+          }}
+        />
+        <FieldGroup
+          legend={t`Print start`}
+          description={t`An empty field follows the printer’s profile, then its model, then the farm.`}
+        >
+          <StartSettingsFields
+            level="printer"
+            values={draft}
+            inherited={inherited}
+            onChange={change}
+          />
+        </FieldGroup>
+      </div>
       <div data-section="own" hidden={part !== 'own'} className="flex flex-col gap-6">
         <OwnSettingsFields
           level="printer"
           values={draft}
           inherited={inherited}
-          onChange={(values: OwnValues) => {
-            setDraft(values);
-            setState('idle');
-          }}
+          onChange={change}
+          withoutStart
         />
       </div>
       <div
@@ -173,8 +206,10 @@ function PrinterLights({
 }
 
 /**
- * The printer's own cooling time, offline delay and bed level check (`PUT /api/printers/{id}/settings`);
- * an empty field uses its profile's value, else its model's, else the farm's (spec 9.4b).
+ * The printer's own cooling time, offline delay, bed level check and scheduler settings
+ * (`PUT /api/printers/{id}/settings`); an empty field uses its profile's value, else its model's,
+ * else the farm's (spec 9.4b), and for choosing the plate its place's, else its location's, else the
+ * farm's (ADR 0013).
  */
 export function PrinterOwnSettings({
   printerId,
@@ -197,6 +232,7 @@ export function PrinterOwnSettings({
   const me = useMe().data;
   const levels = useQuery(printerSettingsQuery(api, printerId));
   const title = {
+    scheduler: <Trans>Scheduler</Trans>,
     own: <Trans>Own settings</Trans>,
     maintenance: <Trans>Maintenance</Trans>,
     service: <Trans>Service files</Trans>,
