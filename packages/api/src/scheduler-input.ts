@@ -3,6 +3,7 @@ import {
   type EngineValues,
   effectiveSettings,
   estimateEndsAt,
+  FARM_TARGET,
   type FarmHooks,
   type FarmRuntime,
   type FreeMark,
@@ -26,6 +27,7 @@ import {
   type SettingContext,
   type SettingKey,
   type Settings,
+  type SettingValues,
   type Span,
   settingDefinition,
   type VisitValues,
@@ -59,7 +61,10 @@ const PRESENCE_LOOKBACK_MS = 24 * HOUR_MS;
 /** The stored presence window slides forward at least this often, even when nothing changed. */
 const MAX_AGE_MS = 15 * 60_000;
 
-/** What takes a database read: presence, the people on it and the farm settings. */
+/**
+ * What takes a database read: presence, the people on it, the farm settings and the values each
+ * printer's settings reach.
+ */
 interface Stored {
   builtAt: Date;
   /** The locations the presence was read for; a new one makes it stale. */
@@ -75,6 +80,11 @@ interface Stored {
   queues: SchedulerQueue[];
   /** Days a location avoids runouts on (H31), as local dates, by location id. */
   avoidRunoutsOn: Record<string, string[]>;
+  /**
+   * The stored values each printer's context reaches, by printer id, with that context as JSON: a
+   * printer that moved or got another profile no longer matches and makes the read stale.
+   */
+  printerValues: Map<string, { context: string; values: SettingValues }>;
 }
 
 /** Visit values in seconds, from a person's or the farm's settings. */
@@ -98,16 +108,36 @@ export interface PrinterValues {
   settings: SchedulerPrinter['settings'];
 }
 
-/** The farm's values, the same for every printer. */
-function farmPrinterValues(farm: Settings): PrinterValues {
+/**
+ * The context a printer's settings resolve in (ADR 0013): the printer, its place when it has one,
+ * its location and its profile when it has one. A level it does not have is left out. The view
+ * carries no model; see `SchedulerInputs` for the two settings a model may hold.
+ */
+export function settingContextOf(view: PrinterView): SettingContext {
   return {
-    preheatS: farm.preheatMin * 60,
-    startMeshS: farm.startMeshMin * 60,
+    printer: view.id,
+    ...(view.place === null ? {} : { place: view.place.id }),
+    location: view.location.id,
+    ...(view.profileId === null ? {} : { profile: view.profileId }),
+  };
+}
+
+/**
+ * A printer's scheduler values in seconds (scheduler spec 12.1a): each setting resolved over the
+ * stored values its context reaches, along the levels the setting may be stored at.
+ */
+export function schedulerSettingsOf(values: SettingValues, context: SettingContext): PrinterValues {
+  const resolve = <K extends SettingKey>(key: K) =>
+    resolveSetting(settingDefinition(key), values, context).value;
+  const seconds = (key: SettingKey & `${string}Min`) => (resolve(key) as number) * 60;
+  return {
+    preheatS: seconds('preheatMin'),
+    startMeshS: seconds('startMeshMin'),
     settings: {
-      swapThresholdS: farm.swapThresholdMin * 60,
-      swapStrategy: farm.swapStrategy,
-      reservationMinSavingS: farm.reservationMinSavingMin * 60,
-      runoutIdleMaxS: farm.runoutIdleMaxMin * 60,
+      swapThresholdS: seconds('swapThresholdMin'),
+      swapStrategy: resolve('swapStrategy'),
+      reservationMinSavingS: seconds('reservationMinSavingMin'),
+      runoutIdleMaxS: seconds('runoutIdleMaxMin'),
     },
   };
 }
@@ -349,13 +379,19 @@ export interface SchedulerInputsDeps {
  * - `snapshot` is everything one decision run reads: printers with their open runs and their own
  *   values, plates and orders, spare spools, power sources and holds, print blocks and presence,
  *   with what the busy printers print. It reads the database on every call.
- * - `visitInput` is what the visits of the farm read: printers from their views with the farm's
+ * - `visitInput` is what the visits of the farm read: printers from their views with their own
  *   values, presence and the visit values, and no plates, orders, runs, power or blocks. It
  *   answers a printer update without a query (M11).
  *
- * What both share and takes a database read (presence, people, the farm settings, the queues and
- * the days that avoid runouts) is kept until presence, a setting or a queue changes, or a quarter
- * of an hour has passed. Presence reaches 48 hours ahead.
+ * A printer's values are its settings resolved for it (scheduler spec 12.1a), the same values its
+ * settings route gives: the swap and reservation values over its location, place and itself, the
+ * pre-heat and start mesh times over its model, profile and itself. The view carries no model, so
+ * those two come from the farm runtime, which resolves them as the print start does.
+ *
+ * What both share and takes a database read (presence, people, the farm settings, the queues, the
+ * days that avoid runouts and the values each printer's settings reach) is kept until presence, a
+ * setting on any level or a queue changes, a printer appears, moves or gets another profile, or a
+ * quarter of an hour has passed. Presence reaches 48 hours ahead.
  */
 export class SchedulerInputs {
   readonly #deps: SchedulerInputsDeps;
@@ -364,17 +400,21 @@ export class SchedulerInputs {
   #generation = 0;
   readonly #listeners = new Set<() => void>();
   readonly #stopSettings: () => void;
+  readonly #stopOverrides: () => void;
 
   constructor(deps: SchedulerInputsDeps) {
     this.#deps = deps;
     deps.hooks.presenceChanged.tapPromise(TAP, async () => this.#changed());
     deps.hooks.queueChanged.tapPromise(TAP, async () => this.#changed());
     this.#stopSettings = deps.settings.onChange(() => this.#changed());
+    // A value set on a location, a place, a model, a profile or a printer.
+    this.#stopOverrides = deps.settings.onOverridesChange(() => this.#changed());
   }
 
-  /** Stops listening to settings changes. */
+  /** Stops listening to settings changes, the farm's and every level's. */
   close(): void {
     this.#stopSettings();
+    this.#stopOverrides();
   }
 
   /**
@@ -394,15 +434,24 @@ export class SchedulerInputs {
 
   async #read(now: Date): Promise<Stored> {
     const locationIds = this.#deps.farm.locations().map((location) => location.id);
+    const views = this.#deps.farm.views();
     if (this.#stored !== null) {
       const stored = await this.#stored;
       const age = now.getTime() - stored.builtAt.getTime();
-      if (age >= 0 && age < MAX_AGE_MS && stored.locationIds.join() === locationIds.join()) {
+      if (
+        age >= 0 &&
+        age < MAX_AGE_MS &&
+        stored.locationIds.join() === locationIds.join() &&
+        views.every(
+          (view) =>
+            stored.printerValues.get(view.id)?.context === JSON.stringify(settingContextOf(view)),
+        )
+      ) {
         return stored;
       }
     }
     const generation = this.#generation;
-    const reading = this.#load(now, locationIds);
+    const reading = this.#load(now, locationIds, views);
     // A change made while this read was on its way makes it stale: answer it, but do not keep it.
     if (generation === this.#generation) this.#stored = reading;
     try {
@@ -413,7 +462,7 @@ export class SchedulerInputs {
     }
   }
 
-  async #load(now: Date, locationIds: string[]): Promise<Stored> {
+  async #load(now: Date, locationIds: string[], views: PrinterView[]): Promise<Stored> {
     const { farm: runtime, settings, schedules, accounts, clock, queues } = this.#deps;
     await schedules.pruneChanges(new Date(now.getTime() - WORKED_WITHIN_MS));
     const farm = effectiveSettings(await settings.farm(), {});
@@ -458,6 +507,15 @@ export class SchedulerInputs {
     for (const [userId, name] of names) {
       people[userId] = { name, ...valuesOf(await settings.effective(userId)) };
     }
+    // One printer after another: a farm has tens of them, and this read runs a few times an hour.
+    const printerValues: Stored['printerValues'] = new Map();
+    for (const view of views) {
+      const context = settingContextOf(view);
+      printerValues.set(view.id, {
+        context: JSON.stringify(context),
+        values: await settings.valuesFor(context),
+      });
+    }
     return {
       builtAt: now,
       locationIds,
@@ -468,6 +526,7 @@ export class SchedulerInputs {
       farm,
       queues: await queues.schedulerQueues(),
       avoidRunoutsOn,
+      printerValues,
     };
   }
 
@@ -498,19 +557,26 @@ export class SchedulerInputs {
   }
 
   /**
-   * What the visits of the farm read, as of now: printers from their views with the farm's values
+   * What the visits of the farm read, as of now: printers from their views with their own values
    * and no runs, presence and the visit values. Plates, orders, spare spools, power and print
    * blocks are empty; `snapshot` has them.
    */
   async visitInput(): Promise<SchedulerInput> {
     const now = this.#deps.clock.now();
     const stored = await this.#read(now);
-    const values = farmPrinterValues(stored.farm);
     const { views, queues, input } = this.#shared(now, stored);
     return {
       ...input,
       printers: views.map((view) =>
-        printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open: null }, now),
+        printerOf(
+          view,
+          {
+            queueIds: queueIdsOf(queues, view.id),
+            values: this.#valuesOf(view, stored),
+            open: null,
+          },
+          now,
+        ),
       ),
     };
   }
@@ -534,22 +600,19 @@ export class SchedulerInputs {
     const { views, queues, input } = this.#shared(now, stored);
     const runByPrinter = new Map(openRuns.map((run) => [run.printerId, run]));
     const running: RunningPrint[] = [];
-    const printers = await Promise.all(
-      views.map(async (view) => {
-        const values = await this.#valuesOf(view, stored.farm);
-        const run = runByPrinter.get(view.id);
-        const open: OpenRun | null =
-          run === undefined
-            ? null
-            : {
-                run,
-                version:
-                  run.versionId === null ? null : (books.versions.get(run.versionId) ?? null),
-              };
-        if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
-        return printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open }, now);
-      }),
-    );
+    const printers = views.map((view) => {
+      const values = this.#valuesOf(view, stored);
+      const run = runByPrinter.get(view.id);
+      const open: OpenRun | null =
+        run === undefined
+          ? null
+          : {
+              run,
+              version: run.versionId === null ? null : (books.versions.get(run.versionId) ?? null),
+            };
+      if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
+      return printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open }, now);
+    });
     return {
       input: {
         ...input,
@@ -565,26 +628,23 @@ export class SchedulerInputs {
     };
   }
 
-  /** A printer's own values: its settings resolved for it (ADR 0013). */
-  async #valuesOf(view: PrinterView, farm: Settings): Promise<PrinterValues> {
-    const context: SettingContext = {
-      location: view.location.id,
-      printer: view.id,
-      ...(view.place === null ? {} : { place: view.place.id }),
+  /**
+   * A printer's own values (scheduler spec 12.1a): its settings resolved over the stored values its
+   * context reaches, with the pre-heat and start mesh times the farm runtime resolves for its
+   * model, profile and itself. A printer the stored read has no values for takes the farm's.
+   */
+  #valuesOf(view: PrinterView, stored: Stored): PrinterValues {
+    const context = settingContextOf(view);
+    const values = stored.printerValues.get(view.id)?.values ?? {
+      farm: { [FARM_TARGET]: stored.farm },
     };
-    const stored = await this.#deps.settings.valuesFor(context);
-    const minutes = (key: SettingKey & `${string}Min`) =>
-      (resolveSetting(settingDefinition(key), stored, context).value as number) * 60;
+    const resolved = schedulerSettingsOf(values, context);
     const own = this.#deps.farm.printerSettings(view.id);
+    if (own === null) return resolved;
     return {
-      preheatS: (own?.preheatMin.value ?? farm.preheatMin) * 60,
-      startMeshS: (own?.startMeshMin.value ?? farm.startMeshMin) * 60,
-      settings: {
-        swapThresholdS: minutes('swapThresholdMin'),
-        swapStrategy: resolveSetting(settingDefinition('swapStrategy'), stored, context).value,
-        reservationMinSavingS: minutes('reservationMinSavingMin'),
-        runoutIdleMaxS: minutes('runoutIdleMaxMin'),
-      },
+      ...resolved,
+      preheatS: own.preheatMin.value * 60,
+      startMeshS: own.startMeshMin.value * 60,
     };
   }
 

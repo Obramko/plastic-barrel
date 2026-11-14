@@ -105,6 +105,9 @@ describe('visits on the event stream', () => {
     const { socket, messages } = await open(tiger);
     await waitFor(() => visitsIn(messages).length === 1, 'the visits on connect');
     await pause(600);
+    // The service files read the farm settings too while they put Luna's files after she came
+    // online; that read is not the inputs', so let it finish first.
+    await t.serviceFiles.sync(printerId);
     const reads = [
       vi.spyOn(t.schedules, 'peopleAt'),
       vi.spyOn(t.schedules, 'changes'),
