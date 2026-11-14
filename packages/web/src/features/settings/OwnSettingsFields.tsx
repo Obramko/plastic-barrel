@@ -12,6 +12,8 @@ import { bounds, useSettingTexts } from './texts.ts';
 type NumberKey =
   | 'coolingMin'
   | 'offlineNotifyMin'
+  | 'linkLossIdleS'
+  | 'linkLossPrintingMin'
   | 'leftOnWarnMin'
   | 'preheatMin'
   | 'startMeshMin'
@@ -59,6 +61,7 @@ function useOwnNumberField({
     const value = inherited[key].value;
     if (key === 'hostTemperatureLimitC' || key === 'mcuTemperatureLimitC') return t`${value} °C`;
     if (key === 'startCost') return String(value);
+    if (key === 'linkLossIdleS') return texts.seconds(value);
     return texts.minutes(value);
   };
   const inheritance = (key: NumberKey) => {
@@ -146,11 +149,14 @@ export function OwnSettingsFields({
   const inheritedUtf8 =
     inherited.printerFileNamesUtf8.value === 'off' ? t`off, the manager transliterates` : t`on`;
   const minute = [t`A minute more`, t`A minute less`] as const;
+  const second = [t`A second more`, t`A second less`] as const;
   const degree = [t`A degree more`, t`A degree less`] as const;
   return (
     <>
       {field('coolingMin', texts.coolingLabel, ...minute)}
       {field('offlineNotifyMin', texts.offlineLabel, ...minute)}
+      {field('linkLossIdleS', texts.linkLossIdleLabel, ...second)}
+      {field('linkLossPrintingMin', texts.linkLossPrintingLabel, ...minute)}
       {field('leftOnWarnMin', texts.leftOnLabel, ...minute)}
       {!withoutStart && <StartSettingsFields {...props} />}
       <FieldGroup

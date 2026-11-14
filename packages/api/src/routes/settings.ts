@@ -293,6 +293,18 @@ const FARM_FIELDS = {
     description:
       'How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online.',
   },
+  linkLossIdleS: {
+    type: 'integer',
+    ...bounds('linkLossIdleS'),
+    description:
+      'The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check.',
+  },
+  linkLossPrintingMin: {
+    type: 'integer',
+    ...bounds('linkLossPrintingMin'),
+    description:
+      'The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does.',
+  },
   leftOnWarnMin: {
     type: 'integer',
     ...bounds('leftOnWarnMin'),
@@ -808,6 +820,8 @@ const AllSettings = Type.Object({
   fileReserveMiB: field('fileReserveMiB'),
   coolingMin: field('coolingMin'),
   offlineNotifyMin: field('offlineNotifyMin'),
+  linkLossIdleS: field('linkLossIdleS'),
+  linkLossPrintingMin: field('linkLossPrintingMin'),
   leftOnWarnMin: field('leftOnWarnMin'),
   bedCheck: field('bedCheck'),
   bedAutoMeasure: field('bedAutoMeasure'),
@@ -913,6 +927,8 @@ const FARM_ONLY = [
   'fileReserveMiB',
   'coolingMin',
   'offlineNotifyMin',
+  'linkLossIdleS',
+  'linkLossPrintingMin',
   'leftOnWarnMin',
   'bedCheck',
   'bedAutoMeasure',
@@ -1024,6 +1040,8 @@ const AllChanges = Type.Object({
   fileReserveMiB: nullable('fileReserveMiB'),
   coolingMin: nullable('coolingMin'),
   offlineNotifyMin: nullable('offlineNotifyMin'),
+  linkLossIdleS: nullable('linkLossIdleS'),
+  linkLossPrintingMin: nullable('linkLossPrintingMin'),
   leftOnWarnMin: nullable('leftOnWarnMin'),
   bedCheck: nullable('bedCheck'),
   bedAutoMeasure: nullable('bedAutoMeasure'),

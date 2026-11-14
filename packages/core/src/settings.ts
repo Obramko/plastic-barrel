@@ -168,6 +168,17 @@ export interface Settings {
    */
   offlineNotifyMin: number;
   /**
+   * The longest loss of the link after which an idle printer that nothing changed on needs no check,
+   * in seconds; 0 checks after every loss (spec 4.1.4). A printer whose job, file or host boot
+   * changed meanwhile needs a check however short the loss.
+   */
+  linkLossIdleS: number;
+  /**
+   * The longest loss of the link after which a printer found printing or paused is adopted as it is,
+   * in minutes; 0 checks after every loss (spec 4.1.4).
+   */
+  linkLossPrintingMin: number;
+  /**
    * How long a printer with no print may keep a heater or its motors on before it is reported left
    * on, in minutes; 0 turns the check off (spec 4.13.6).
    */
@@ -479,6 +490,8 @@ export type PrinterSettingKey =
   | 'mcuTemperatureLimitC'
   | 'coolingMin'
   | 'offlineNotifyMin'
+  | 'linkLossIdleS'
+  | 'linkLossPrintingMin'
   | 'leftOnWarnMin'
   | BedSettingKey
   | 'swapThresholdMin'
@@ -648,6 +661,17 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   offlineNotifyMin: {
     type: { kind: 'integer', minimum: 0, maximum: 240 },
     default: 5,
+    scopes: CATALOG,
+  },
+  // The owner chose a minute and ten minutes on 2 November 2026 (spec 4.1.4).
+  linkLossIdleS: {
+    type: { kind: 'integer', minimum: 0, maximum: 3600 },
+    default: 60,
+    scopes: CATALOG,
+  },
+  linkLossPrintingMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 1440 },
+    default: 10,
     scopes: CATALOG,
   },
   leftOnWarnMin: {

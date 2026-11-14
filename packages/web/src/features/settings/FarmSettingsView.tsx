@@ -123,6 +123,26 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
         description={texts.offlineHelp}
       />
       <NumberField
+        label={texts.linkLossIdleLabel}
+        value={draft.linkLossIdleS}
+        onChange={(value) => set('linkLossIdleS', value)}
+        {...bounds('linkLossIdleS')}
+        labelAside={<SettingLevels setting="linkLossIdleS" editing="farm" />}
+        incrementLabel={t`A second more`}
+        decrementLabel={t`A second less`}
+        description={texts.linkLossIdleHelp}
+      />
+      <NumberField
+        label={texts.linkLossPrintingLabel}
+        value={draft.linkLossPrintingMin}
+        onChange={(value) => set('linkLossPrintingMin', value)}
+        {...bounds('linkLossPrintingMin')}
+        labelAside={<SettingLevels setting="linkLossPrintingMin" editing="farm" />}
+        incrementLabel={t`A minute more`}
+        decrementLabel={t`A minute less`}
+        description={texts.linkLossPrintingHelp}
+      />
+      <NumberField
         label={texts.leftOnLabel}
         value={draft.leftOnWarnMin}
         onChange={(value) => set('leftOnWarnMin', value)}

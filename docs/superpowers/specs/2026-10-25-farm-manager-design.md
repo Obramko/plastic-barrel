@@ -227,14 +227,16 @@ The first snapshot with Klipper ready decides a regained sight, since only then 
 anything. Until it arrives the decision waits; a Klipper found in shutdown or error is latched for that
 reason meanwhile. The manager times the loss by its own clock, from the snapshot where the connection
 stopped being online to the snapshot that decides. A printer found printing or paused is adopted as it
-is after a loss of at most 10 minutes, and after a restart of the manager, which cannot time the loss.
-A latch that holds only an earlier lost sight is then lifted and its notification closes. After a
-longer loss a printing or paused printer is latched like an idle one. An idle printer is not latched
-after a loss of at most 1 minute when nothing changed meanwhile: it shows the same job state and file
-as before the loss, and its host reports the same boot time. A host that does not report its boot time
-may have rebooted, so that printer is latched. After a restart of the manager, a longer loss or any
-change, an idle printer is latched. The owner chose these rules and the 1 and 10 minute limits on
-2 November 2026; the limits become settings later.
+is after a loss of at most `linkLossPrintingMin` (10 minutes by default), and after a restart of the
+manager, which cannot time the loss. A latch that holds only an earlier lost sight is then lifted and
+its notification closes. After a longer loss a printing or paused printer is latched like an idle one.
+An idle printer is not latched after a loss of at most `linkLossIdleS` (60 seconds by default) when
+nothing changed meanwhile: it shows the same job state and file as before the loss, and its host
+reports the same boot time. A host that does not report its boot time may have rebooted, so that
+printer is latched. After a restart of the manager, a longer loss or any change, an idle printer is
+latched. Either limit at 0 latches after every loss. The owner chose these rules and the 1 and 10
+minute limits on 2 November 2026. Both limits are settings of the farm, a printer model, a profile and
+a printer, so a farm on a weak wireless network can raise them for the printers that drop often.
 
 After an unclean shutdown of the manager (4.7.4) the same first snapshot decides, by a stricter rule.
 A printer is adopted only when it prints, or holds paused, the file it was printing or holding paused

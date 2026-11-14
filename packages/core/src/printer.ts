@@ -172,6 +172,18 @@ export type NeedsCheckReason =
 export type SightRegained = 'restart' | 'unclean_shutdown' | 'reconnected';
 
 /**
+ * How long the manager may lose sight of a printer and still let it be without a check (spec 4.1.4,
+ * F73): an idle printer that nothing changed on, and a printer found printing or paused. They come
+ * from the printer's `linkLossIdleS` and `linkLossPrintingMin` settings.
+ */
+export interface LinkLossLimits {
+  /** The longest loss after which an idle printer that nothing changed on needs no check. */
+  idleMs: number;
+  /** The longest loss after which a printer found printing or paused is adopted as it is. */
+  printingMs: number;
+}
+
+/**
  * What the manager knows of the time it could not see a printer, handed to the snapshot that decides
  * whether the printer needs a check (spec 4.1.4, H11).
  */
@@ -184,19 +196,9 @@ export interface LostSight {
   lostMs: number | null;
   /** The printer's last snapshot online before the loss; null when there is none. */
   before: PrinterSnapshot | null;
+  /** How long a loss may last for this printer before it needs a check. */
+  limits: LinkLossLimits;
 }
-
-/**
- * The longest loss after which a printer found printing or paused is adopted as it is (spec 4.1.4).
- * The owner chose the value on 2 November 2026; it becomes a setting later.
- */
-export const ADOPT_PRINTING_MAX_MS = 10 * 60_000;
-
-/**
- * The longest loss after which an idle printer that nothing changed on needs no check (spec 4.1.4).
- * The owner chose the value on 2 November 2026; it becomes a setting later.
- */
-export const IDLE_UNCHANGED_MAX_MS = 60_000;
 
 /**
  * How far apart two boot times of a host may be and still be the same boot: the host gives its boot
@@ -368,10 +370,10 @@ export function decidesSight(snapshot: { connection: string; klippy: string | nu
  * the plate is cleared (spec 4.2.5, 4.2.12). Snapshots taken while offline carry stale data and change
  * nothing, so a network or Moonraker drop never looks like a job transition. `lost` is set while the
  * manager has not seen the printer since it lost sight of it, and only a snapshot that `decidesSight`
- * acts on it. A printer found printing or paused after a loss of at most `ADOPT_PRINTING_MAX_MS`,
+ * acts on it. A printer found printing or paused after a loss of at most `limits.printingMs`,
  * after a restart of the manager, or after an unclean shutdown with the job it had before, is adopted
- * as it is, and a check kept from an earlier lost sight goes. An idle printer is let be after a loss of at most `IDLE_UNCHANGED_MAX_MS` when nothing changed
- * meanwhile. Any other printer is latched, since someone may have printed on it, cleared it or taken
+ * as it is, and a check kept from an earlier lost sight goes. An idle printer is let be after a loss
+ * of at most `limits.idleMs` when nothing changed meanwhile. Any other printer is latched, since someone may have printed on it, cleared it or taken
  * it apart while the manager could not see it.
  */
 export function applySnapshot(
@@ -384,7 +386,7 @@ export function applySnapshot(
   if (plateInUse(snapshot)) {
     if (lost.reason === 'unclean_shutdown') {
       if (sameJob(runtime, snapshot)) return clearLostSight(next);
-    } else if (lost.lostMs === null || lost.lostMs <= ADOPT_PRINTING_MAX_MS) {
+    } else if (lost.lostMs === null || lost.lostMs <= lost.limits.printingMs) {
       return clearLostSight(next);
     }
   } else if (unchangedAfterShortLoss(lost, snapshot)) {
@@ -417,7 +419,7 @@ function clearLostSight(runtime: PrinterRuntime): PrinterRuntime {
  */
 function unchangedAfterShortLoss(lost: LostSight, snapshot: PrinterSnapshot): boolean {
   const { before } = lost;
-  if (lost.lostMs === null || lost.lostMs > IDLE_UNCHANGED_MAX_MS) return false;
+  if (lost.lostMs === null || lost.lostMs > lost.limits.idleMs) return false;
   if (before === null || !decidesSight(before)) return false;
   const bootBefore = before.health.host?.bootedAtS ?? null;
   const bootNow = snapshot.health.host?.bootedAtS ?? null;

@@ -1925,6 +1925,10 @@ msgid "A printer takes power from its own source, else from its place’s, else 
 msgstr "A printer takes power from its own source, else from its place’s, else from its location’s. Set the source on the location, the place or the printer."
 
 #: src/features/settings/texts.ts
+msgid "A printer that comes back sooner and is still printing or paused is taken as it is. With 10, a printer that drops for 8 minutes mid-print needs no check, and one that is gone for 12 minutes does. 0 asks for a check after every loss."
+msgstr "A printer that comes back sooner and is still printing or paused is taken as it is. With 10, a printer that drops for 8 minutes mid-print needs no check, and one that is gone for 12 minutes does. 0 asks for a check after every loss."
+
+#: src/features/settings/texts.ts
 msgid "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
 msgstr "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
 
@@ -1981,6 +1985,7 @@ msgstr "A restored role starts with its default permissions and no holders."
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A second less"
 msgstr "A second less"
@@ -1989,6 +1994,7 @@ msgstr "A second less"
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A second more"
 msgstr "A second more"
@@ -2519,6 +2525,10 @@ msgstr "An hour less"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "An hour more"
 msgstr "An hour more"
+
+#: src/features/settings/texts.ts
+msgid "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
+msgstr "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
@@ -7307,6 +7317,14 @@ msgstr "Looking up the filaments…"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Looks like the pictures of plates."
 msgstr "Looks like the pictures of plates."
+
+#: src/features/settings/texts.ts
+msgid "Lost connection without a check, idle printer (seconds)"
+msgstr "Lost connection without a check, idle printer (seconds)"
+
+#: src/features/settings/texts.ts
+msgid "Lost connection without a check, printing printer (minutes)"
+msgstr "Lost connection without a check, printing printer (minutes)"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/ActiveWarnings.tsx

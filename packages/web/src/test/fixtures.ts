@@ -462,12 +462,14 @@ export function bedLevels(
 }
 
 /**
- * The pre-heat, start mesh, temperature limit, start cost, file name and camera access settings as
- * the server defaults them.
+ * The pre-heat, start mesh, lost connection, temperature limit, start cost, file name and camera
+ * access settings as the server defaults them.
  */
 export const TIMING_DEFAULTS = {
   preheatMin: 10,
   startMeshMin: 3,
+  linkLossIdleS: 60,
+  linkLossPrintingMin: 10,
   homeWhileHeating: 'off',
   hostTemperatureLimitC: 80,
   mcuTemperatureLimitC: 80,
@@ -479,7 +481,7 @@ export const TIMING_DEFAULTS = {
 
 export type TimingKey = keyof typeof TIMING_DEFAULTS;
 
-/** The pre-heat, start mesh, temperature limit and start cost values of a settings answer. */
+/** The pre-heat, start mesh, lost connection, temperature limit and start cost values of a settings answer. */
 export function timingLevels(
   levels: Parameters<typeof levelsOf<TimingKey>>[1] = {},
   answer: 'model' | 'profile' | 'printer' = 'model',

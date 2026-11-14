@@ -1925,6 +1925,10 @@ msgid "A printer takes power from its own source, else from its place’s, else 
 msgstr "Принтер бере живлення зі свого джерела, а якщо його немає, то з джерела місця, а потім локації. Джерело задають у локації, місці чи принтері."
 
 #: src/features/settings/texts.ts
+msgid "A printer that comes back sooner and is still printing or paused is taken as it is. With 10, a printer that drops for 8 minutes mid-print needs no check, and one that is gone for 12 minutes does. 0 asks for a check after every loss."
+msgstr "Якщо принтер повернеться раніше й досі друкує або стоїть на паузі, його приймають як є. Із 10 принтер, що зник на 8 хвилин посеред друку, перевіряти не треба, а той, що зник на 12 хвилин, — треба. 0 — перевірка після кожної втрати."
+
+#: src/features/settings/texts.ts
 msgid "A printer that comes back sooner is reported neither lost nor back. 0 reports it at once."
 msgstr "Якщо принтер повернеться раніше, не буде ні сповіщення про втрату, ні про відновлення. 0 — сповіщати одразу."
 
@@ -1981,6 +1985,7 @@ msgstr "Відновлена роль повертається з типовим
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A second less"
 msgstr "На секунду менше"
@@ -1989,6 +1994,7 @@ msgstr "На секунду менше"
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 #: src/features/settings/MySettings.tsx
+#: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "A second more"
 msgstr "На секунду більше"
@@ -2519,6 +2525,10 @@ msgstr "На годину менше"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "An hour more"
 msgstr "На годину більше"
+
+#: src/features/settings/texts.ts
+msgid "An idle printer that comes back sooner, with the same file and without a restart of its computer, needs no check. With 120, a printer on weak Wi-Fi that drops for 90 seconds comes back as it was. 0 asks for a check after every loss."
+msgstr "Принтер без друку, що повернеться раніше з тим самим файлом і без перезапуску свого комп’ютера, перевіряти не треба. Із 120 принтер на слабкому Wi-Fi, що зник на 90 секунд, повертається як був. 0 — перевірка після кожної втрати."
 
 #: src/features/settings/TabIconExplainer.tsx
 msgid "An orange dot, and “Time to go” in the tab title. It is time to go."
@@ -7307,6 +7317,14 @@ msgstr "Шукаємо філаменти…"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Looks like the pictures of plates."
 msgstr "Схоже на мініатюри плит."
+
+#: src/features/settings/texts.ts
+msgid "Lost connection without a check, idle printer (seconds)"
+msgstr "Втрата зв’язку без перевірки, принтер без друку (секунди)"
+
+#: src/features/settings/texts.ts
+msgid "Lost connection without a check, printing printer (minutes)"
+msgstr "Втрата зв’язку без перевірки, принтер друкує (хвилини)"
 
 #: src/features/notifications/kinds.tsx
 #: src/features/printer/ActiveWarnings.tsx

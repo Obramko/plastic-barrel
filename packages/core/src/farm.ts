@@ -81,6 +81,7 @@ import {
   type JobSnapshot,
   type JobState,
   type KlippyState,
+  type LinkLossLimits,
   latchNeedsCheck,
   type NeedsCheckReason,
   type PauseCause,
@@ -1945,6 +1946,15 @@ export class FarmRuntime {
     return this.#resolved(entry).settings;
   }
 
+  /** How long a loss of the link may last before the printer needs a check (spec 4.1.4). */
+  #linkLossLimits(entry: Entry): LinkLossLimits {
+    const resolved = this.#settings(entry);
+    return {
+      idleMs: resolved.linkLossIdleS.value * 1000,
+      printingMs: resolved.linkLossPrintingMin.value * 60_000,
+    };
+  }
+
   /** The temperatures at which the printer's boards count as overheating. */
   #healthLimits(entry: Entry): HealthLimits {
     const resolved = this.#settings(entry);
@@ -2278,6 +2288,7 @@ export class FarmRuntime {
             reason: lost.reason,
             lostMs: lost.since === null ? null : now.getTime() - lost.since.getTime(),
             before: lost.before,
+            limits: this.#linkLossLimits(entry),
           },
     );
     // Only a ready Klipper's job data decides (spec 4.1.4); a loss stays open until then, and a second

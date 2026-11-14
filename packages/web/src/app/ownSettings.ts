@@ -50,6 +50,8 @@ export type ServiceSettingKey = (typeof SERVICE_SETTING_KEYS)[number];
 export type OwnSettingKey =
   | 'coolingMin'
   | 'offlineNotifyMin'
+  | 'linkLossIdleS'
+  | 'linkLossPrintingMin'
   | 'leftOnWarnMin'
   | 'preheatMin'
   | 'startMeshMin'
@@ -79,6 +81,8 @@ export type OwnInherited = {
 export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   'coolingMin',
   'offlineNotifyMin',
+  'linkLossIdleS',
+  'linkLossPrintingMin',
   'leftOnWarnMin',
   'preheatMin',
   'startMeshMin',

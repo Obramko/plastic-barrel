@@ -45,6 +45,8 @@ const FARM = {
   fileReserveMiB: 1024,
   coolingMin: 0,
   offlineNotifyMin: 5,
+  linkLossIdleS: 60,
+  linkLossPrintingMin: 10,
   leftOnWarnMin: 60,
   stockFeature: 'on',
   ...BED_DEFAULTS,
@@ -569,6 +571,28 @@ describe('settings', () => {
       await user.click(save);
       await waitFor(() => expect(farmPuts(fetch)).toHaveLength(2));
       expect(farmPuts(fetch)[1]?.body).toEqual({ offlineNotifyMin: 8 });
+    }, 15_000);
+
+    it('saves how long a printer may lose its connection without a check', async () => {
+      const fetch = serve();
+      renderAt('/settings', fetch);
+      const user = userEvent.setup();
+      const form = await screen.findByRole('form', { name: 'Farm settings' });
+      const idle = within(form).getByRole('textbox', {
+        name: 'Lost connection without a check, idle printer (seconds)',
+      });
+      const printing = within(form).getByRole('textbox', {
+        name: 'Lost connection without a check, printing printer (minutes)',
+      });
+      expect(idle).toHaveValue('60');
+      expect(printing).toHaveValue('10');
+      await user.clear(idle);
+      await user.type(idle, '180');
+      await user.clear(printing);
+      await user.type(printing, '30');
+      await user.click(within(form).getByRole('button', { name: 'Save farm settings' }));
+      await waitFor(() => expect(farmPuts(fetch)).toHaveLength(1));
+      expect(farmPuts(fetch)[0]?.body).toEqual({ linkLossIdleS: 180, linkLossPrintingMin: 30 });
     }, 15_000);
 
     it('saves the start cost in its own section of the Power tab', async () => {

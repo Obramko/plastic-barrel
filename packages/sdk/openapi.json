@@ -135415,6 +135415,8 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "linkLossIdleS",
+                        "linkLossPrintingMin",
                         "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
@@ -135651,6 +135653,18 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "linkLossIdleS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3600,
+                          "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                        },
+                        "linkLossPrintingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                         },
                         "leftOnWarnMin": {
                           "type": "integer",
@@ -136587,6 +136601,8 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "linkLossIdleS",
+                        "linkLossPrintingMin",
                         "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
@@ -136827,6 +136843,18 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "linkLossIdleS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3600,
+                          "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                        },
+                        "linkLossPrintingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                         },
                         "leftOnWarnMin": {
                           "type": "integer",
@@ -137766,6 +137794,24 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
                   },
+                  "linkLossIdleS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                  },
+                  "linkLossPrintingMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
+                  },
                   "leftOnWarnMin": {
                     "type": [
                       "integer",
@@ -138696,6 +138742,8 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "linkLossIdleS",
+                        "linkLossPrintingMin",
                         "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
@@ -138932,6 +138980,18 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "linkLossIdleS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3600,
+                          "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                        },
+                        "linkLossPrintingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                         },
                         "leftOnWarnMin": {
                           "type": "integer",
@@ -139868,6 +139928,8 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "linkLossIdleS",
+                        "linkLossPrintingMin",
                         "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
@@ -140108,6 +140170,18 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "linkLossIdleS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3600,
+                          "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                        },
+                        "linkLossPrintingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                         },
                         "leftOnWarnMin": {
                           "type": "integer",
@@ -141502,6 +141576,8 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "linkLossIdleS",
+                        "linkLossPrintingMin",
                         "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
@@ -141738,6 +141814,18 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "linkLossIdleS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3600,
+                          "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                        },
+                        "linkLossPrintingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                         },
                         "leftOnWarnMin": {
                           "type": "integer",
@@ -142674,6 +142762,8 @@
                         "fileReserveMiB",
                         "coolingMin",
                         "offlineNotifyMin",
+                        "linkLossIdleS",
+                        "linkLossPrintingMin",
                         "leftOnWarnMin",
                         "bedCheck",
                         "bedAutoMeasure",
@@ -142914,6 +143004,18 @@
                           "minimum": 0,
                           "maximum": 240,
                           "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                        },
+                        "linkLossIdleS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3600,
+                          "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                        },
+                        "linkLossPrintingMin": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440,
+                          "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                         },
                         "leftOnWarnMin": {
                           "type": "integer",
@@ -144688,6 +144790,8 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "linkLossIdleS",
+                    "linkLossPrintingMin",
                     "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
@@ -145064,6 +145168,174 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "linkLossIdleS": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                    },
+                    "linkLossPrintingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                     },
                     "leftOnWarnMin": {
                       "type": "object",
@@ -149006,6 +149278,24 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
                   },
+                  "linkLossIdleS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check. Null clears the override, so the next level up applies."
+                  },
+                  "linkLossPrintingMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does. Null clears the override, so the next level up applies."
+                  },
                   "leftOnWarnMin": {
                     "type": [
                       "integer",
@@ -149428,6 +149718,8 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "linkLossIdleS",
+                    "linkLossPrintingMin",
                     "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
@@ -149804,6 +150096,174 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "linkLossIdleS": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                    },
+                    "linkLossPrintingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile",
+                        "printer"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the printer."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "printer"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the model of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the printer’s profile; also null without a profile; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "printer": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The printer’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                     },
                     "leftOnWarnMin": {
                       "type": "object",
@@ -153986,6 +154446,8 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "linkLossIdleS",
+                    "linkLossPrintingMin",
                     "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
@@ -154215,6 +154677,102 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "linkLossIdleS": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                    },
+                    "linkLossPrintingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                     },
                     "leftOnWarnMin": {
                       "type": "object",
@@ -156440,6 +156998,24 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
                   },
+                  "linkLossIdleS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check. Null clears the override, so the next level up applies."
+                  },
+                  "linkLossPrintingMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does. Null clears the override, so the next level up applies."
+                  },
                   "leftOnWarnMin": {
                     "type": [
                       "integer",
@@ -156831,6 +157407,8 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "linkLossIdleS",
+                    "linkLossPrintingMin",
                     "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
@@ -157060,6 +157638,102 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "linkLossIdleS": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                    },
+                    "linkLossPrintingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The model’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                     },
                     "leftOnWarnMin": {
                       "type": "object",
@@ -159525,6 +160199,8 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "linkLossIdleS",
+                    "linkLossPrintingMin",
                     "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
@@ -159826,6 +160502,138 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "linkLossIdleS": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                    },
+                    "linkLossPrintingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                     },
                     "leftOnWarnMin": {
                       "type": "object",
@@ -162760,6 +163568,24 @@
                     "maximum": 240,
                     "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online. Null clears the override, so the next level up applies."
                   },
+                  "linkLossIdleS": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check. Null clears the override, so the next level up applies."
+                  },
+                  "linkLossPrintingMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does. Null clears the override, so the next level up applies."
+                  },
                   "leftOnWarnMin": {
                     "type": [
                       "integer",
@@ -163151,6 +163977,8 @@
                     "mcuTemperatureLimitC",
                     "coolingMin",
                     "offlineNotifyMin",
+                    "linkLossIdleS",
+                    "linkLossPrintingMin",
                     "leftOnWarnMin",
                     "bedCheck",
                     "bedAutoMeasure",
@@ -163452,6 +164280,138 @@
                         }
                       },
                       "description": "How long a printer must stay unreachable before it is reported offline, in minutes; 0 reports it at once. A printer that comes back sooner is reported neither offline nor online."
+                    },
+                    "linkLossIdleS": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which an idle printer needs no check, in seconds; 0 asks for a check after every loss. It holds only when nothing changed on the printer meanwhile: the same job state and file, and a host that did not restart. For example, with 120 a printer on a weak wireless network that drops for 90 seconds comes back without a check."
+                    },
+                    "linkLossPrintingMin": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "from",
+                        "farm",
+                        "model",
+                        "profile"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "description": "What applies to the profile."
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "farm"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "model"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            }
+                          ],
+                          "description": "Where the value comes from; `farm` covers the default."
+                        },
+                        "farm": {
+                          "type": "integer",
+                          "description": "The farm value, or the default."
+                        },
+                        "model": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The value of the profile’s model; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "profile": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The profile’s own value; null when it has none."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "description": "The longest loss of the link after which a printer found printing or paused is taken as it is, in minutes; 0 asks for a check after every loss. For example, with 10 a printer that drops for 8 minutes in the middle of a print and comes back still printing needs no check; one that comes back after 12 minutes does."
                     },
                     "leftOnWarnMin": {
                       "type": "object",

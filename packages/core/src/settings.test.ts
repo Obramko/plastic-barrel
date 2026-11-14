@@ -69,6 +69,8 @@ describe('settings registry', () => {
       fileReserveMiB: 1024,
       coolingMin: 0,
       offlineNotifyMin: 5,
+      linkLossIdleS: 60,
+      linkLossPrintingMin: 10,
       leftOnWarnMin: 30,
       displayStyleComputer: 'cards',
       displayPlacesComputer: 'all',
@@ -266,6 +268,19 @@ describe('settings registry', () => {
     expect(isValidSetting('leftOnWarnMin', 1440)).toBe(true);
     expect(isValidSetting('leftOnWarnMin', 1441)).toBe(false);
     expect(isValidSetting('leftOnWarnMin', -1)).toBe(false);
+  });
+
+  it('lets a lost link last up to an hour for an idle printer and a day for a printing one', () => {
+    expect(isValidSetting('linkLossIdleS', -1)).toBe(false);
+    expect(isValidSetting('linkLossIdleS', 0)).toBe(true);
+    expect(isValidSetting('linkLossIdleS', 3600)).toBe(true);
+    expect(isValidSetting('linkLossIdleS', 3601)).toBe(false);
+    expect(isValidSetting('linkLossPrintingMin', -1)).toBe(false);
+    expect(isValidSetting('linkLossPrintingMin', 0)).toBe(true);
+    expect(isValidSetting('linkLossPrintingMin', 1440)).toBe(true);
+    expect(isValidSetting('linkLossPrintingMin', 1441)).toBe(false);
+    expect(SETTINGS.linkLossIdleS.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    expect(SETTINGS.linkLossPrintingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
   });
 
   it('times the next-visit message for the farm and each person, up to 2 hours, 0 for none', () => {
@@ -475,6 +490,8 @@ describe('settings registry', () => {
       'mcuTemperatureLimitC',
       'coolingMin',
       'offlineNotifyMin',
+      'linkLossIdleS',
+      'linkLossPrintingMin',
       'leftOnWarnMin',
       ...BED_SETTING_KEYS,
       'swapThresholdMin',

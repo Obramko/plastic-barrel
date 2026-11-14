@@ -880,6 +880,53 @@ describe('FarmRuntime', () => {
       expect(farm.view('a')?.needsCheck).toEqual({ reason: 'reconnected' });
       expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
     });
+
+    it('lets an idle printer be after a drop within its own limit, over the farm’s', async () => {
+      const known = {
+        everConnected: true,
+        lastJobState: 'complete' as const,
+        lastKlippy: 'ready' as const,
+      };
+      const { adapters, farm, clock } = await setup([
+        printer('a', {
+          ...known,
+          overrides: { model: {}, profile: {}, printer: { linkLossIdleS: 300 } },
+        }),
+        printer('b', known),
+      ]);
+      for (const id of ['a', 'b'])
+        fakeAdapter(adapters, id).push(seen('complete', 'cat-wand.gcode'));
+      await farm.whenIdle();
+      await farm.clearNeedsCheck(['a', 'b'], WEB);
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(2 * 60_000);
+      for (const id of ['a', 'b'])
+        fakeAdapter(adapters, id).push(seen('complete', 'cat-wand.gcode'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
+    });
+
+    it('adopts a printing printer by the farm’s limit unless the printer has its own', async () => {
+      const { adapters, farm, clock } = await setup([
+        printer('a', printingBefore),
+        printer('b', {
+          ...printingBefore,
+          overrides: { model: {}, profile: {}, printer: { linkLossPrintingMin: 5 } },
+        }),
+      ]);
+      await farm.setFarmSettings({ coolingMin: 0, offlineNotifyMin: 0, linkLossPrintingMin: 30 });
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(online('printing'));
+      await farm.whenIdle();
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(emptySnapshot('unreachable'));
+      await farm.whenIdle();
+      clock.advance(20 * 60_000);
+      for (const id of ['a', 'b']) fakeAdapter(adapters, id).push(online('printing'));
+      await farm.whenIdle();
+      expect(farm.view('a')?.needsCheck).toBeNull();
+      expect(farm.view('b')?.needsCheck).toEqual({ reason: 'reconnected' });
+    });
   });
 
   it('does not latch a Klipper restart over a live connection', async () => {

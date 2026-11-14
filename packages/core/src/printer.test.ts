@@ -10,6 +10,7 @@ import {
   heatersOffRefusal,
   initialRuntime,
   type JobState,
+  type LinkLossLimits,
   type LostSight,
   type NeedsCheckReason,
   type PrinterRuntime,
@@ -69,9 +70,12 @@ function apply(runtime: PrinterRuntime, ...snapshots: PrinterSnapshot[]): Printe
 
 const connected = clearNeedsCheck(apply(initialRuntime, snapshot()));
 
+/** The farm's default limits: a minute for an idle printer, ten minutes for a printing one. */
+const DEFAULT_LIMITS: LinkLossLimits = { idleMs: 60_000, printingMs: 10 * 60_000 };
+
 /** A regained sight whose loss the manager could not time, as after its own restart. */
 function unseen(reason: SightRegained): LostSight {
-  return { reason, lostMs: null, before: null };
+  return { reason, lostMs: null, before: null, limits: DEFAULT_LIMITS };
 }
 
 /** The host the printer software runs on, started at the given Unix second. */
@@ -115,10 +119,11 @@ describe('needs check latch', () => {
 
   describe('a printer found printing or paused', () => {
     const printing = apply(connected, snapshot({ job: job('printing') }));
-    const lost = (lostMs: number | null): LostSight => ({
+    const lost = (lostMs: number | null, limits = DEFAULT_LIMITS): LostSight => ({
       reason: 'reconnected',
       lostMs,
       before: snapshot({ job: job('printing') }),
+      limits,
     });
 
     it('is adopted after a loss of up to ten minutes, and latched after a longer one', () => {
@@ -129,6 +134,19 @@ describe('needs check latch', () => {
           reason: 'reconnected',
         });
       }
+    });
+
+    it('is adopted or latched by the limit it is given', () => {
+      const limits = { ...DEFAULT_LIMITS, printingMs: 30 * 60_000 };
+      const seen = snapshot({ job: job('printing') });
+      expect(applySnapshot(printing, seen, lost(25 * 60_000, limits)).needsCheck).toBeNull();
+      expect(applySnapshot(printing, seen, lost(30 * 60_000 + 1, limits)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+      const strict = { ...DEFAULT_LIMITS, printingMs: 0 };
+      expect(applySnapshot(printing, seen, lost(1, strict)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
     });
 
     it('is adopted after a restart of the manager, which cannot time the loss', () => {
@@ -238,15 +256,27 @@ describe('needs check latch', () => {
   describe('an idle printer after a short loss', () => {
     const idle = snapshot({ job: job('complete'), health: bootedAt(1_790_000_000) });
     const finished = apply(connected, snapshot({ job: job('printing') }), idle);
-    const lost = (lostMs: number, before: PrinterSnapshot = idle): LostSight => ({
-      reason: 'reconnected',
-      lostMs,
-      before,
-    });
+    const lost = (
+      lostMs: number,
+      before: PrinterSnapshot = idle,
+      limits = DEFAULT_LIMITS,
+    ): LostSight => ({ reason: 'reconnected', lostMs, before, limits });
 
     it('is not latched after up to a minute when nothing changed', () => {
       expect(applySnapshot(finished, idle, lost(60_000)).needsCheck).toBeNull();
       expect(applySnapshot(finished, idle, lost(60_001)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+    });
+
+    it('is let be or latched by the limit it is given', () => {
+      const limits = { ...DEFAULT_LIMITS, idleMs: 5 * 60_000 };
+      expect(applySnapshot(finished, idle, lost(4 * 60_000, idle, limits)).needsCheck).toBeNull();
+      expect(applySnapshot(finished, idle, lost(5 * 60_000 + 1, idle, limits)).needsCheck).toEqual({
+        reason: 'reconnected',
+      });
+      const strict = { ...DEFAULT_LIMITS, idleMs: 0 };
+      expect(applySnapshot(finished, idle, lost(1, idle, strict)).needsCheck).toEqual({
         reason: 'reconnected',
       });
     });
@@ -290,7 +320,12 @@ describe('needs check latch', () => {
 
     it('is latched after a restart of the manager, which cannot time the loss', () => {
       expect(
-        applySnapshot(finished, idle, { reason: 'restart', lostMs: null, before: idle }).needsCheck,
+        applySnapshot(finished, idle, {
+          reason: 'restart',
+          lostMs: null,
+          before: idle,
+          limits: DEFAULT_LIMITS,
+        }).needsCheck,
       ).toEqual({ reason: 'restart' });
     });
   });
