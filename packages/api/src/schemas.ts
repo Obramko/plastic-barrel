@@ -312,6 +312,14 @@ export const PrinterLogEntry = Type.Object({
         '`jam`, when known; for `spool_archived` Spoolman’s id of the spool.',
     }),
   ),
+  message: Nullable(
+    Type.String({
+      description:
+        "The printer's own words, when it gave any. For `light_command`, the device's message " +
+        'when the command failed; null for callers without `lights.manage`, since it can name ' +
+        'pins and addresses.',
+    }),
+  ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {
     description: '`info` for an entry that is no trouble, such as `config_changed`.',
   }),

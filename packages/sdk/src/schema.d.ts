@@ -28346,7 +28346,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The printer log, newest first: each warning it reported (a hot or throttled host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised until it cleared, and `info` entries such as a change of its configuration files. An archived printer has a log too. To page, pass the id of the last entry as `before`. */
+        /** @description The printer log, newest first: each warning it reported (a hot or throttled host, a hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised until it cleared, and `info` entries such as a change of its configuration files. An archived printer has a log too. To page, pass the id of the last entry as `before`. A light command's device message is shown only to `lights.manage`. */
         get: {
             parameters: {
                 query?: {

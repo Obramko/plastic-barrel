@@ -26,6 +26,8 @@ export interface PrinterLogEventEntry {
   condition: PrinterLogEvent;
   /** What it is about, such as the paths of the changed files. */
   subject: string | null;
+  /** The device's or the printer's own words about it, such as why a light command failed; null for none. */
+  message?: string | null;
 }
 
 export interface PrinterLogListOptions {
@@ -102,7 +104,7 @@ export class PrinterLogRepository {
         condition: event.condition,
         subject: event.subject,
         severity: 'info',
-        message: null,
+        message: event.message ?? null,
         value: null,
         raised_at: at,
         cleared_at: clearedAt,

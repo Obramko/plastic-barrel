@@ -315,6 +315,50 @@ describe('printer health', () => {
     expect(item).toHaveTextContent('Noticed Oct 26, 21:00');
   });
 
+  it("a failed light command shows the device's message under it", async () => {
+    renderInApp(<HealthPanel printer={printer()} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000b1',
+          condition: 'light_command',
+          subject: 'Head on 100 % (lease; held by nobody): failed',
+          severity: 'info',
+          message: 'whisker_lamp not found on this printer',
+          raisedAt: '2026-10-26T21:00:00.000Z',
+          clearedAt: '2026-10-26T21:00:00.000Z',
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('Light: Head on 100 % (lease; held by nobody): failed');
+    expect(item).toHaveTextContent('whisker_lamp not found on this printer');
+  });
+
+  it('a light command without a message shows only its line', async () => {
+    renderInApp(<HealthPanel printer={printer()} />, {
+      clock,
+      fetch: serve([
+        {
+          ...shutdown,
+          id: '00000000-0000-4000-8000-0000000000b2',
+          condition: 'light_command',
+          subject: 'Head on 100 % (lease; held by nobody): failed',
+          severity: 'info',
+          message: null,
+          raisedAt: '2026-10-26T21:00:00.000Z',
+          clearedAt: '2026-10-26T21:00:00.000Z',
+        },
+      ]),
+    });
+    const region = await screen.findByRole('region', { name: 'Printer log' });
+    const [item] = await within(region).findAllByRole('listitem');
+    expect(item).toHaveTextContent('Light: Head on 100 % (lease; held by nobody): failed');
+    expect(item).not.toHaveTextContent('whisker_lamp');
+  });
+
   it('shows a pause with its cause, from its start to its end', async () => {
     const pause = (id: string, subject: string | null, raisedAt: string, clearedAt: string) => ({
       ...shutdown,

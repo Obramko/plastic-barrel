@@ -11,6 +11,7 @@ import {
 } from '@plastic-barrel/core';
 import type {
   LightRepository,
+  PrinterLogEventEntry,
   PrinterLogRepository,
   PrinterModelRepository,
 } from '@plastic-barrel/db';
@@ -29,15 +30,22 @@ function holderText(holder: LeaseHolder): string {
   }
 }
 
-/** One command to a light as a line of the printer log. */
-export function lightLogSubject(name: string, event: LightLogEvent): string {
+/**
+ * One command to a light as a printer log event: the line, and the device's message apart from it.
+ * The message can name a pin or an address, so the printer log shows it only to `lights.manage`.
+ */
+export function lightLogEntry(name: string, event: LightLogEvent): PrinterLogEventEntry {
   const holders = event.holders.length === 0 ? 'nobody' : event.holders.map(holderText).join(', ');
-  const outcome = event.ok ? 'done' : `failed: ${event.error ?? 'unknown'}`;
+  const outcome = event.ok ? 'done' : 'failed';
   const level =
     event.level === null
       ? ''
       : ` ${event.level.brightnessPct} %${event.level.colour === null ? '' : ` ${event.level.colour}`}`;
-  return `${name} ${event.action}${level} (${event.reason}; held by ${holders}): ${outcome}`;
+  return {
+    condition: 'light_command',
+    subject: `${name} ${event.action}${level} (${event.reason}; held by ${holders}): ${outcome}`,
+    message: event.ok ? null : event.error,
+  };
 }
 
 /**
@@ -93,11 +101,7 @@ export async function startLights(
       const at = deps.clock.now();
       for (const printerId of event.printerIds) {
         deps.printerLog
-          .addEvent(
-            printerId,
-            { condition: 'light_command', subject: lightLogSubject(name, event) },
-            at,
-          )
+          .addEvent(printerId, lightLogEntry(name, event), at)
           .catch((error: unknown) =>
             app.log.warn({ err: error, printerId }, 'Could not log a light command'),
           );

@@ -2129,7 +2129,7 @@ The log of each printer: one row per warning, from when it was raised until it c
 | `condition` | `text` | no |  | What kind of trouble, such as `host_under_voltage`, `driver_overheated` or `klipper_shutdown`; `config_changed` for a change of configuration files; `paused` for a pause of the job. |
 | `subject` | `text` | yes |  | What it is about when a printer can have several, such as the stepper or the sensor; for `config_changed` the paths, comma-separated; for `paused` the cause, `runout` or `jam`, when known. Null otherwise. |
 | `severity` | `text` | no |  | `warning` or `critical`; `info` for an entry that is no trouble, such as `config_changed`. |
-| `message` | `text` | yes |  | The printer's own words, such as Klipper's shutdown reason; null when it gave none. |
+| `message` | `text` | yes |  | The printer's own words, such as Klipper's shutdown reason; for `light_command`, the device's message when the command failed, which only `lights.manage` may read because it can name pins and addresses; null when there are none. |
 | `value` | `double precision` | yes |  | The measured value, such as a temperature in °C, when there is one. |
 | `raised_at` | `timestamp with time zone` | no |  | When the manager first saw it. |
 | `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written; for `paused` that is when the pause ended, and `raised_at` is when it began. |

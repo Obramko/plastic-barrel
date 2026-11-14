@@ -159,6 +159,33 @@ describe('PrinterLogRepository', () => {
     expect((await log.open()).map((entry) => entry.id)).not.toContain(id);
   });
 
+  it('an event keeps a message apart from its subject', async () => {
+    const id = await log.addEvent(
+      mittens,
+      {
+        condition: 'light_command',
+        subject: 'Head off (idle; held by nobody): failed',
+        message: 'Mittens is not responding',
+      },
+      at('15:00'),
+    );
+    const entry = (await log.list(mittens, { limit: 50 })).find((e) => e.id === id);
+    expect(entry).toMatchObject({
+      subject: 'Head off (idle; held by nobody): failed',
+      message: 'Mittens is not responding',
+    });
+  });
+
+  it('an event without a message stores null', async () => {
+    const id = await log.addEvent(
+      mittens,
+      { condition: 'light_command', subject: 'Head off (idle; held by nobody): done' },
+      at('15:05'),
+    );
+    const entry = (await log.list(mittens, { limit: 50 })).find((e) => e.id === id);
+    expect(entry?.message).toBeNull();
+  });
+
   it('forgets the log of a deleted printer', async () => {
     await printers.archive(socks, { at: now });
     expect(await printers.deleteArchived(socks, now)).toBe('deleted');

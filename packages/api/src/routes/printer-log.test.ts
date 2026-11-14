@@ -6,6 +6,7 @@ let t: TestApp;
 let sim: MoonrakerSim;
 let admin: string;
 let viewer: string;
+let operator: string;
 let id: string;
 
 async function until(what: string, condition: () => boolean): Promise<void> {
@@ -21,8 +22,10 @@ beforeAll(async () => {
   sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
   await t.createUser('whiskers', 'purr-purr', ['admin']);
   await t.createUser('socks', 'meow-meow', ['viewer']);
+  await t.createUser('tiger', 'roar-roar', ['operator']);
   admin = await t.login('whiskers', 'purr-purr');
   viewer = await t.login('socks', 'meow-meow');
+  operator = await t.login('tiger', 'roar-roar');
   const created = await t.app.inject({
     method: 'POST',
     url: '/api/printers',
@@ -125,5 +128,65 @@ describe('printer warnings and the error log', () => {
     expect(unknown.statusCode).toBe(404);
     const anonymous = await t.app.inject({ method: 'GET', url: `/api/printers/${id}/log` });
     expect(anonymous.statusCode).toBe(401);
+  });
+});
+
+describe('a light command in the log', () => {
+  const SUBJECT = 'Head on 100 % (lease; held by nobody): failed';
+  let entryId: string;
+
+  beforeAll(async () => {
+    entryId = await t.printerLog.addEvent(
+      id,
+      {
+        condition: 'light_command',
+        subject: SUBJECT,
+        message: 'whisker_lamp not found on this printer',
+      },
+      t.clock.now(),
+    );
+  });
+
+  const entryFor = async (session: string) => {
+    const response = await log(session, '?limit=200');
+    expect(response.statusCode).toBe(200);
+    const entries = response.json() as Array<{ id: string; subject: string; message: string }>;
+    return { body: response.body, entry: entries.find((entry) => entry.id === entryId) };
+  };
+
+  it("an admin reads the device's message", async () => {
+    const { entry } = await entryFor(admin);
+    expect(entry).toMatchObject({
+      subject: SUBJECT,
+      message: 'whisker_lamp not found on this printer',
+    });
+  });
+
+  it('a viewer and an operator read the line without the message', async () => {
+    for (const session of [viewer, operator]) {
+      const { body, entry } = await entryFor(session);
+      expect(entry).toMatchObject({ subject: SUBJECT, message: null });
+      expect(body).not.toContain('whisker_lamp');
+    }
+  });
+
+  it('other entries keep their message for a viewer', async () => {
+    const shutdown = await t.printerLog.add(
+      id,
+      {
+        condition: 'klipper_shutdown',
+        subject: null,
+        severity: 'critical',
+        message: "MCU 'mcu' shutdown: Timer too close",
+        value: null,
+      },
+      t.clock.now(),
+    );
+    await t.printerLog.clear(shutdown, t.clock.now());
+    const response = await log(viewer, '?limit=200');
+    const entries = response.json() as Array<{ id: string; message: string | null }>;
+    expect(entries.find((entry) => entry.id === shutdown)?.message).toBe(
+      "MCU 'mcu' shutdown: Timer too close",
+    );
   });
 });

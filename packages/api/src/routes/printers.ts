@@ -13,6 +13,7 @@ import {
   FileStorageError,
   type FileStore,
   IMAGE_KIND,
+  type PrinterLogEntry as LogEntry,
   ModelRuleError,
   NameTakenError,
   PlaceRuleError,
@@ -160,7 +161,8 @@ export function printerRoutes(
           'The printer log, newest first: each warning it reported (a hot or throttled host, a ' +
           'hot MCU, a stepper driver fault, a Klipper shutdown and more) from when it was raised ' +
           'until it cleared, and `info` entries such as a change of its configuration files. An ' +
-          'archived printer has a log too. To page, pass the id of the last entry as `before`.',
+          'archived printer has a log too. To page, pass the id of the last entry as `before`. ' +
+          "A light command's device message is shown only to `lights.manage`.",
         params: IdParams,
         querystring: Type.Object({
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200, default: 50 })),
@@ -179,7 +181,8 @@ export function printerRoutes(
         limit: request.query.limit ?? 50,
         before: request.query.before,
       });
-      return entries.map(({ printerId: _printer, ...entry }) => entry);
+      const canManageLights = request.principal?.permissions.has('lights.manage') === true;
+      return entries.map(({ printerId: _printer, ...entry }) => forReader(entry, canManageLights));
     },
   );
 
@@ -765,4 +768,13 @@ export function printerRoutes(
       }
     },
   );
+}
+
+/** A light's device message can name pins and addresses: only `lights.manage` reads it (camera light spec 8). */
+function forReader(
+  entry: Omit<LogEntry, 'printerId'>,
+  canManageLights: boolean,
+): Omit<LogEntry, 'printerId'> {
+  if (entry.condition !== 'light_command' || canManageLights) return entry;
+  return { ...entry, message: null };
 }
