@@ -59,8 +59,6 @@ async function waitFor(check: () => boolean, what: string): Promise<void> {
   throw new Error(`timed out waiting for ${what}`);
 }
 
-const settle = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Printer names are unique on a farm, so every test gets cats of its own. */
 const CATS = ['Mittens', 'Whiskers', 'Luna', 'Socks', 'Tiger', 'Pumpkin', 'Biscuit', 'Nala'];
 let nextCat = 0;
@@ -88,14 +86,9 @@ async function press(
 ): Promise<{ text: string | null; alert: boolean }> {
   const message = lastSent(chatId);
   const id = telegram.press(chatId, message?.messageId ?? 1, data, options);
-  await waitFor(() => telegram.answers.some((a) => a.id === id), `an answer to ${data}`);
-  // The edits that follow the answer are made by the bot's handler, a moment later: wait until
-  // none has come for a while.
-  for (let quiet = 0, seen = -1; quiet < 3; ) {
-    await settle(40);
-    quiet = telegram.edits.length === seen ? quiet + 1 : 0;
-    seen = telegram.edits.length;
-  }
+  // The bot's handler answers first and edits the messages after; it is done when the bot asks
+  // for the updates after this one.
+  await waitFor(() => telegram.handled(id), `the bot to handle ${data}`);
   const answer = telegram.answers.find((a) => a.id === id);
   return { text: answer?.text ?? null, alert: answer?.alert ?? false };
 }
@@ -298,7 +291,10 @@ beforeAll(async () => {
   const baseUrl = await t.app.listen({ port: 0, host: '127.0.0.1' });
   const client = createPlasticBarrelClient(baseUrl, { token });
   telegram = await FakeTelegram.start();
-  const links = new LinkCache(client, 0);
+  // The links and settings are all made above and no test changes them. A cache that read them
+  // again for every chat of every edit made each press a dozen requests, a second or more on a
+  // loaded machine.
+  const links = new LinkCache(client, 600_000);
   // The bot talks to whichever notifier is current, so a test can swap in one that remembers nothing.
   host = {
     show: (...args) => notifier.show(...args),
@@ -332,7 +328,10 @@ beforeAll(async () => {
     backoffMaxMs: 80,
   });
   await events.start();
-});
+  // A whole test server, five people with their password hashes, the bot and its event stream:
+  // building the server alone compiles every route's schemas, about two seconds of CPU, and several
+  // times that on a loaded machine.
+}, 30_000);
 
 afterAll(async () => {
   await events?.stop();

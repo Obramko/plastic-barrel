@@ -127,7 +127,9 @@ beforeAll(async () => {
   for (const cat of [mittens, whiskers]) {
     await send('PUT', `/api/printers/${cat.id}/filament`, sessions.socks as string, LOADED);
   }
-});
+  // A whole test server, four people and two printers: building the server compiles every route's
+  // schemas, about two seconds of CPU, and several times that on a loaded machine.
+}, 30_000);
 
 afterAll(async () => {
   await farm?.close();
@@ -254,7 +256,10 @@ describe('clearing from a chat', () => {
     await until('the end', async () => (await farm.t.runs.get(repeatId))?.state === 'ended');
     await until('the plate waits', () => view(mittens.id).state === 'awaiting_clear');
     await farm.t.farm.clearPlates([mittens.id]);
-  });
+    // Two whole prints on a simulated printer, twice the work of any other test here: up to three
+    // seconds with the CPU busy and past five in a full run of every test. A test cut short leaves
+    // the printer printing, and the next test's print is refused with 409.
+  }, 15_000);
 });
 
 describe('rejects given with a clear on the printers route', () => {

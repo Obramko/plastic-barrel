@@ -127,7 +127,9 @@ beforeAll(async () => {
   for (const cat of [mittens, whiskers]) {
     cat.sim.setFileMetadata('Cleared.gcode', { estimated_time: 600 });
   }
-});
+  // A whole test server and two printers: building the server compiles every route's schemas,
+  // about two seconds of CPU, and several times that on a loaded machine.
+}, 30_000);
 
 afterEach(async () => {
   for (const cat of [mittens, whiskers]) {
@@ -249,8 +251,13 @@ describe('putting the service files on a printer', () => {
     await until('Cleared.gcode', () => mittens.sim.files.get('Cleared.gcode') !== null);
     await switchFile(mittens, 'serviceFileCleared', 'off');
     await until('Cleared.gcode to go', () => mittens.sim.files.get('Cleared.gcode') === null);
+    // The record goes after the file: the manager deletes on the printer first, so a failed delete
+    // leaves a file it still knows.
+    await until(
+      'the record to go',
+      async () => (await farm.t.printerFiles.forPrinter(mittens.id)).length === 0,
+    );
     expect(ROOT_FILES(mittens)).toEqual(['Notes.gcode']);
-    expect((await farm.t.printerFiles.forPrinter(mittens.id)).length).toBe(0);
   });
 
   it('never replaces or removes a file of the same name that a person put there', async () => {
@@ -830,7 +837,8 @@ describe('a server that may not write to the printer', () => {
     } finally {
       await guarded.close();
     }
-  });
+    // A whole test server of its own: more than the default five seconds on a loaded machine.
+  }, 30_000);
 });
 
 describe('service files of a shared folder', () => {

@@ -5,7 +5,7 @@ import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FilePrintingError, PrinterFileService, PrintWritesOffError } from './printer-files.ts';
-import { createTestApp, type TestApp } from './test-app.ts';
+import { createTestApp, SERVICE_FILES_OFF, type TestApp } from './test-app.ts';
 
 let t: TestApp;
 let whiskersSim: MoonrakerSim;
@@ -64,6 +64,9 @@ function createService(
 async function printOnWhiskers(path: string): Promise<void> {
   whiskersSim.setStatus({ print_stats: { state: 'printing', filename: path } });
   await until('printing', () => t.farm.view(whiskers)?.state === 'printing');
+  // The run of a print the manager did not start comes a moment after the printer shows it. Until
+  // it is there, "no open run" in stopOnWhiskers says nothing, and the run would open after it.
+  await until('its run', async () => (await t.runs.open(whiskers))?.path === path);
 }
 
 async function stopOnWhiskers(): Promise<void> {
@@ -94,7 +97,9 @@ beforeAll(async () => {
       material: 'PLA',
     })
   ).id;
-  await t.settings.setFarm({ printerPathTemplate: '{plate}' }, t.clock.now());
+  // The service files stay off: they would go up to the shared folder beside the test's own files
+  // while the tests count its uploads, and drawing them slows the start on a loaded machine.
+  await t.settings.setFarm({ printerPathTemplate: '{plate}', ...SERVICE_FILES_OFF }, t.clock.now());
   const add = async (name: string, baseUrl: string) => {
     const printer = await t.printers.create({
       name,
@@ -116,7 +121,9 @@ beforeAll(async () => {
   await t.printers.update(tom, { filesFromPrinterId: whiskers });
   await t.printers.update(felix, { filesFromPrinterId: whiskers });
   service = createService();
-});
+  // A whole test server and three printers: building the server alone compiles every route's
+  // schemas, about two seconds of CPU, and several times that on a loaded machine.
+}, 30_000);
 
 afterAll(async () => {
   await t?.close();

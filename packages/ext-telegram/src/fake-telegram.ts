@@ -78,6 +78,10 @@ export class FakeTelegram {
   #rateLimitOnce = new Set<number>();
   #updates: unknown[] = [];
   #nextUpdate = 1;
+  /** The update id of each press, by its callback id. */
+  readonly #pressUpdates = new Map<string, number>();
+  /** The lowest update id the bot has asked for: it is done with every update below it. */
+  #handledBelow = 0;
   readonly #server: Server;
 
   private constructor(server: Server) {
@@ -237,6 +241,7 @@ export class FakeTelegram {
       text = 'reminder',
     } = options;
     const id = `callback-${this.#nextUpdate}`;
+    this.#pressUpdates.set(id, this.#nextUpdate);
     const chat =
       chatType === 'private'
         ? { id: chatId, type: 'private' }
@@ -252,6 +257,15 @@ export class FakeTelegram {
       },
     });
     return id;
+  }
+
+  /**
+   * Whether the bot is done with the press `callbackId` names, edits and all. Polling asks for the
+   * updates after a batch only once its handlers have finished, so an offset past the press says so.
+   */
+  handled(callbackId: string): boolean {
+    const update = this.#pressUpdates.get(callbackId);
+    return update !== undefined && this.#handledBelow > update;
   }
 
   rateLimitOnce(chatId: number): void {
@@ -284,6 +298,7 @@ export class FakeTelegram {
           };
         }
         const offset = Number(params.offset ?? 0);
+        this.#handledBelow = Math.max(this.#handledBelow, offset);
         this.#updates = this.#updates.filter(
           (update) => (update as { update_id: number }).update_id >= offset,
         );

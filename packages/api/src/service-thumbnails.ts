@@ -342,7 +342,12 @@ function pixelsOf(png: Uint8Array): { width: number; height: number; data: Uint8
   const height = view.getUint32(20);
   const href = `data:image/png;base64,${Buffer.from(png).toString('base64')}`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><image width="${width}" height="${height}" image-rendering="optimizeSpeed" href="${href}"/></svg>`;
-  const rendered = new Resvg(svg, { fitTo: { mode: 'original' } }).render();
+  // The picture holds no text. Without this resvg reads every system font first, which takes most
+  // of a second on a machine with a few thousand of them.
+  const rendered = new Resvg(svg, {
+    font: { loadSystemFonts: false },
+    fitTo: { mode: 'original' },
+  }).render();
   return { width, height, data: new Uint8Array(rendered.pixels) };
 }
 
