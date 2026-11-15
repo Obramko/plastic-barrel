@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { lingui } from '@lingui/vite-plugin';
+import optimizeLocales from '@react-aria/optimize-locales-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -11,7 +12,14 @@ const linguiConfig = fileURLToPath(new URL('./lingui.config.ts', import.meta.url
 const api = process.env.PB_API_URL ?? 'http://127.0.0.1:18080';
 
 export default defineConfig({
-  plugins: [lingui({ macroTransform: true, configPath: linguiConfig }), react(), tailwindcss()],
+  plugins: [
+    lingui({ macroTransform: true, configPath: linguiConfig }),
+    react(),
+    tailwindcss(),
+    // React Aria ships screen-reader strings for 34 locales; keep only the app's languages.
+    // Strings of any other browser locale fall back to en-US.
+    optimizeLocales.vite({ locales: ['en-US', 'uk-UA'] }),
+  ],
   server: {
     port: 5173,
     strictPort: true,

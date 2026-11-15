@@ -31,6 +31,7 @@
     "@lingui/conf": "6.10.1",
     "@lingui/format-po": "6.10.1",
     "@lingui/vite-plugin": "6.10.1",
+    "@react-aria/optimize-locales-plugin": "2.1.0",
     "@tailwindcss/vite": "4.3.3",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",

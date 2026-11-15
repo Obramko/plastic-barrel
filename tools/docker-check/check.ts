@@ -216,6 +216,27 @@ async function webAppIsServed(): Promise<void> {
   expect(type.startsWith('text/html'), 'an HTML page', type);
 }
 
+/** Nothing behind nginx compresses, so nginx gzips the web app's text files for the browser. */
+async function nginxCompressesTheWebApp(): Promise<void> {
+  const gzipped = async (path: string): Promise<string> => {
+    const response = await fetch(`${BASE}${path}`, { headers: { 'accept-encoding': 'gzip' } });
+    const body = await response.text();
+    const encoding = response.headers.get('content-encoding');
+    const vary = response.headers.get('vary') ?? '';
+    expect(response.status === 200, `${path} to answer 200`, response.status);
+    expect(encoding === 'gzip', `${path} gzipped`, encoding);
+    expect(/accept-encoding/i.test(vary), `${path} with Vary: Accept-Encoding`, vary);
+    return body;
+  };
+  const page = await gzipped('/');
+  const script = /<script[^>]+src="([^"]+\.js)"/.exec(page)?.[1];
+  expect(script !== undefined, 'a script in the page', page.slice(0, 300));
+  await gzipped(script as string);
+  const style = /<link[^>]+rel="stylesheet"[^>]+href="([^"]+\.css)"/.exec(page)?.[1];
+  expect(style !== undefined, 'a stylesheet in the page', page.slice(0, 300));
+  await gzipped(style as string);
+}
+
 let modelId = '';
 
 async function modelIsCreated(): Promise<void> {
@@ -410,6 +431,7 @@ const steps: Array<[string, () => Promise<void>]> = [
   ['stack builds and starts', stackStarts],
   ['health answers through nginx', healthAnswers],
   ['web app is served', webAppIsServed],
+  ['nginx compresses the web app', nginxCompressesTheWebApp],
   ['login gives a session', logIn],
   ['printer model created', modelIsCreated],
   ['picture stored', pictureIsStored],
