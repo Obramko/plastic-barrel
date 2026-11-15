@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectShots, shotNames, shots } from './shots.ts';
+import { selectShots, sharesFarm, shotNames, shots } from './shots.ts';
 
 describe('shots', () => {
   it('have unique kebab-case names', () => {
@@ -10,6 +10,27 @@ describe('shots', () => {
 
   it('open routes of the web app', () => {
     for (const shot of shots) expect(shot.route).toMatch(/^\//);
+  });
+
+  it('show a kiosk on a tablet, as it hangs by the printers', () => {
+    const kiosk = shots.filter((shot) => shot.as === 'kiosk');
+    expect(kiosk.length).toBeGreaterThan(0);
+    for (const shot of kiosk) expect(shot.viewport).toBe('tablet');
+  });
+
+  it('show daily work on a phone, as an operator sees it', () => {
+    const daily = shots.filter((shot) => shot.as === 'operator');
+    expect(daily.length).toBeGreaterThan(0);
+    for (const shot of daily) expect(shot.viewport).toBe('phone');
+  });
+});
+
+describe('sharesFarm', () => {
+  it('keeps a shot that changes the farm on a farm of its own', () => {
+    expect(sharesFarm({ name: 'a', route: '/', viewport: 'phone' })).toBe(true);
+    expect(sharesFarm({ name: 'a', route: '/', viewport: 'phone', setUp: async () => {} })).toBe(
+      false,
+    );
   });
 });
 

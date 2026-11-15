@@ -1,0 +1,68 @@
+---
+title: Check a printer
+description: Why a printer needs a check, what to look at for each reason, and how to confirm the check for one printer or several.
+---
+
+# Check a printer
+
+Sometimes the manager cannot know what is on a printer's bed: it lost sight of the printer, or a print
+went wrong. Then the printer shows **Needs a check**, and nothing starts on it by itself until a person
+has looked. At the end of this page you know what to look at and how to say the printer is ready.
+
+Confirming a check needs the `printers.operate` permission; operators, kiosks and admins have it.
+
+## Where you see it
+
+- On the **Farm** page, under **Needs you**, in the **Check** group, with the reason on each row.
+- On the printer's tile and in the walk-through: **Needs a check**.
+- On the printer's page: a **Needs a check** panel with the reason.
+- In the Telegram bot: "needs a check". The bot has no button for it; check the printer in the app or
+  on the kiosk.
+
+![Needs you on a phone: Check 2 with Mark all 2 as checked, Ginger back after a lost connection, Smudge with its first connection, and Luna to clear](../../screenshots/en/needs-you-checks.png)
+
+## What to look at
+
+Go to the printer. Whatever the reason, make sure the bed is empty and nothing is in the way of the
+nozzle. Then look at what the reason points to:
+
+| Reason | What happened | What to look at |
+|---|---|---|
+| **First connection** | the manager has just been connected to the printer | the bed, and that the printer is the one its name says |
+| **Back after a lost connection** | the manager lost sight of the printer for a while | the bed: someone may have taken a print off or left something |
+| **The server restarted** / **The server stopped unexpectedly** | the manager itself restarted while the printer was not printing | the bed |
+| **Print failed** | the print stopped with an error | the bed, the nozzle, and the message the printer gave (see below) |
+| **Print cancelled** | someone cancelled the print | the bed and what is left of the print |
+| **Klipper error** | the printer's firmware stopped with an error | the printer's message; restart Klipper (see below) |
+| **Emergency stop** | someone pressed **Emergency stop**, or the firmware shut down | why it was stopped; restart the firmware (see below) |
+| **Back from out of service** | the printer was out of service and is back | that the repair is done and the printer is put together |
+| **The bed did not heat in time** | the bed did not reach its temperature at a start | the bed heater and its cable |
+| **Homing failed before a print** | the printer could not find its axes at a start | the end stops and anything blocking an axis |
+
+On the printer's page, a red box above the check panel shows what the printer itself said, such as
+"Tom says: Heater extruder not heating at expected rate". Warnings about the hardware appear there too.
+
+![Tom's page after a failed print: Tom says Heater extruder not heating at expected rate, Needs a check with Print failed, the Checked, ready to run button, and Plate to clear below](../../screenshots/en/printer-failed-print.png)
+
+## Confirm the check
+
+When the printer is fine and the bed is clear, press **Checked, ready to run** on its page, in the
+walk-through or on the kiosk, or **Mark as checked** on its row under **Needs you**.
+
+When two or more printers wait for a check, the **Check** group shows **Mark all 2 as checked** (with
+the number). It asks first and names the printers: by confirming you say you looked at each of them.
+
+Confirming a check does not clear a plate and does not change the printer's mode. A printer with a
+failed print needs both: press **Cleared** as well (see [Clear a plate](clear-plates.md)). Confirming a
+check counts as a visit, just like clearing a plate.
+
+## Restart a stopped Klipper
+
+After an emergency stop or a firmware error, the printer's page says **Klipper is shut down.** or that
+Klipper stopped with an error, with **Restart firmware** (and **Restart Klipper** after an error).
+Restarting does not mark the printer as checked: look it over and press **Checked, ready to run**
+afterwards. The kiosk cannot restart Klipper.
+
+## Next
+
+[Confirm a start](confirm-starts.md).

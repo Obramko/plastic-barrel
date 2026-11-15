@@ -31,6 +31,26 @@ From nothing to a first print.
 9. [Print from the manager](en/getting-started/first-print.md): from a sliced file to a print, and to the
    parts in their batch.
 
+## Daily work
+
+For the people who work with the printers.
+
+1. [A day at the farm](en/daily-work/your-day.md): the Farm page on a phone, when to go, "I'm going" and
+   the walk-through.
+2. [Tell the farm when you are there](en/daily-work/presence.md): your week, breaks, quick changes and
+   the calendar.
+3. [Clear a plate](en/daily-work/clear-plates.md): rejects, a repeat, several printers at once.
+4. [Check a printer](en/daily-work/checks.md): why a printer needs a check and what to look at.
+5. [Confirm a start](en/daily-work/confirm-starts.md): the starts of the scheduler that wait for a
+   person.
+6. [Spools and runouts](en/daily-work/spools.md): a new spool, a runout, "Spool replaced?".
+7. [Clearing holds and print blocks](en/daily-work/holds-and-blocks.md): what each stops and what still
+   works.
+8. [Watch the printers' condition](en/daily-work/printer-condition.md): the printer that needs care
+   first.
+9. [Work from the Telegram bot](en/daily-work/chat-bot.md): commands, messages and buttons.
+10. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
+
 ## Running the server
 
 - [Running a farm with Docker Compose](en/running-the-server/docker-compose.md): HTTPS, backups, restoring,

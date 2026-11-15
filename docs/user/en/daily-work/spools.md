@@ -1,0 +1,69 @@
+---
+title: Spools and runouts
+description: How to tell the manager which spool is on a printer, what to do when a spool runs out during a print, and how to answer "Spool replaced?".
+---
+
+# Spools and runouts
+
+The manager plans with the filament on each printer: it warns before a spool runs out and does not start
+a plate the spool cannot finish. For that it has to know what is loaded. At the end of this page you can
+tell it about a new spool and handle a spool that ran out in the middle of a print.
+
+Everything on this page needs the `printers.operate` permission; operators and admins have it.
+
+## The Filament panel
+
+Each printer's page has a **Filament** panel, under the cameras. It shows the material and colour, how
+much is **Left on the spool**, and where that comes from: **Spoolman #11** when the farm runs Spoolman,
+or **Entered by hand** when it does not. When a spool is nearly empty, the panel says **Nearly empty:
+have a new spool ready.** The panel may also say **Change the spool now.** or **Leave the spool on.**,
+with the time it runs out.
+
+A printer the manager knows nothing about shows that it **has no known filament**. Tell it first:
+
+- With Spoolman: press **Choose a spool** and pick the spool that is on the printer now.
+- Without Spoolman: press **Enter the filament** and fill in the **Material**, the **Colour** and how
+  much is **Left on the spool**. Tick **I do not know how much is left** if you cannot weigh it.
+
+## You put on a new spool of the same filament
+
+Press **Spool replaced**.
+
+- With Spoolman, a list opens with the unused spools of the same filament first. Pick the one you put
+  on and press **Use this spool**.
+- Without Spoolman, the manager counts the filament as a full spool at once.
+
+## You load another filament
+
+Press **Change filament** and pick the spool that is on the printer now, or enter the new filament by
+hand. A spool that sits on another printer can be taken from it, unless that printer prints from it.
+
+## A spool runs out during a print
+
+The printer's filament sensor pauses the print. The printer shows **Paused, no filament**, and the
+**Farm** page lists it under **Needs you**, in the **Load filament** group. The bot says the print
+paused, out of filament.
+
+1. Go to the printer and load a new spool.
+2. Resume the print on the printer itself. The manager never resumes a runout pause.
+3. Press **Spool replaced** on the printer's page or under the bot's message.
+
+## "Spool replaced?"
+
+If the print goes on after a runout and nobody told the manager about the spool, it asks: **The print
+went on after a runout. Spool replaced?** The question shows in the **Filament** panel, under **Needs
+you** on the **Farm** page and in the bot.
+
+![The Filament panel on Luna: PLA, 640 g of 1000 g, and the question The print went on after a runout. Spool replaced? with Yes, No and Change filament](../../screenshots/en/spool-question.png)
+
+- **Yes**: a new spool is on. With Spoolman, the app asks which one; the bot takes the oldest unused
+  spool of the same filament.
+- **No**: the same spool is still on, for example because it only got stuck.
+- **Change filament**: you loaded something else.
+
+Until someone answers, Spoolman keeps counting the filament against the old spool. If the spool that
+ran out was empty by the manager's count, it records the new spool by itself and does not ask.
+
+## Next
+
+[Clearing holds and print blocks](holds-and-blocks.md).

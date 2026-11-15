@@ -15,13 +15,19 @@ import { type Browser, chromium } from 'playwright-core';
 import { userDocsRoot } from '../user-docs/check.ts';
 import { compressed, differs } from './compare.ts';
 import { type DocsFarm, PRINTER_NAMES, startDocsFarm, webDistDir } from './farm.ts';
-import { type Shot, selectShots } from './shots.ts';
+import { type Shot, selectShots, sharesFarm } from './shots.ts';
 
 const LANGUAGES = ['en', 'uk'] as const;
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   phone: { width: 390, height: 844 },
+  tablet: { width: 1280, height: 800 },
 } as const;
+/**
+ * A cropped shot on a phone gets a tall screen, so the bar fixed to the bottom of the screen does
+ * not cover the element.
+ */
+const PHONE_CROP_HEIGHT = 1600;
 /** How long the browser container may take to answer, the first `npx` download included. */
 const BROWSER_START_MS = 180_000;
 
@@ -80,25 +86,44 @@ try {
   cleanups.push(() => {
     execFileSync('docker', ['rm', '--force', container], { stdio: 'ignore' });
   });
-  const farm = await startDocsFarm({
-    host: hostNetwork ? '127.0.0.1' : '0.0.0.0',
-    webDist: webDistDir,
-  });
-  cleanups.push(() => farm.stop());
+  const startFarm = () =>
+    startDocsFarm({ host: hostNetwork ? '127.0.0.1' : '0.0.0.0', webDist: webDistDir });
   const browser = await connectBrowser(browserPort);
   cleanups.push(() => browser.close());
 
+  // The shots that change nothing share one farm; each of the others gets a farm of its own.
+  let shared: DocsFarm | null = null;
   const written: string[] = [];
   for (const shot of selected) {
-    for (const language of LANGUAGES) {
-      const file = join(userDocsRoot, 'screenshots', language, `${shot.name}.png`);
-      const picture = compressed(await take(browser, farm, shot, language));
-      const onDisk = existsSync(file) ? readFileSync(file) : null;
-      if (differs(onDisk, picture)) {
-        mkdirSync(join(file, '..'), { recursive: true });
-        writeFileSync(file, picture);
-        written.push(relative(repositoryRoot, file));
+    let farm: DocsFarm;
+    let own: DocsFarm | null = null;
+    if (sharesFarm(shot)) {
+      if (shared === null) {
+        shared = await startFarm();
+        const started = shared;
+        cleanups.push(() => started.stop());
       }
+      farm = shared;
+    } else {
+      own = await startFarm();
+      farm = own;
+    }
+    try {
+      await shot.setUp?.(farm);
+      for (const language of LANGUAGES) {
+        const file = join(userDocsRoot, 'screenshots', language, `${shot.name}.png`);
+        const picture = compressed(await take(browser, farm, shot, language));
+        const onDisk = existsSync(file) ? readFileSync(file) : null;
+        if (differs(onDisk, picture)) {
+          mkdirSync(join(file, '..'), { recursive: true });
+          writeFileSync(file, picture);
+          written.push(relative(repositoryRoot, file));
+        }
+      }
+    } catch (error) {
+      throw new Error(`Shot ${shot.name}: ${error instanceof Error ? error.message : error}`);
+    } finally {
+      await own?.stop();
     }
   }
   console.log(written.length === 0 ? 'Nothing changed.' : `Wrote:\n  ${written.join('\n  ')}`);
@@ -119,7 +144,10 @@ async function take(
   const baseUrl = browserUrl(farm.baseUrl);
   const context = await browser.newContext({
     baseURL: baseUrl,
-    viewport: VIEWPORTS[shot.viewport],
+    viewport:
+      shot.viewport === 'phone' && shot.crop !== undefined
+        ? { ...VIEWPORTS.phone, height: PHONE_CROP_HEIGHT }
+        : VIEWPORTS[shot.viewport],
     deviceScaleFactor: 1,
     // The app has one theme, dark (docs/design/style-guide.md).
     colorScheme: 'dark',
@@ -132,7 +160,8 @@ async function take(
     // The language comes as it does for a person: the choice the app remembers.
     await context.addInitScript((locale) => localStorage.setItem('pb.locale', locale), language);
     if (shot.signedOut !== true) {
-      await context.addCookies([{ name: 'pb_session', value: farm.session, url: baseUrl }]);
+      const value = farm.sessions[shot.as ?? 'admin'];
+      await context.addCookies([{ name: 'pb_session', value, url: baseUrl }]);
     }
     const page = await context.newPage();
     await page.goto(routeOf(shot, farm), { waitUntil: 'networkidle' });

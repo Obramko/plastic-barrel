@@ -1,0 +1,82 @@
+---
+title: Clear a plate
+description: How to tell the manager that you took a print off the bed, with rejected parts, a repeat, several printers at once, and after a failed print.
+---
+
+# Clear a plate
+
+A printer with a finished print on its bed waits: nothing starts on it until someone takes the parts off
+and tells the manager. At the end of this page you can clear a plate from any screen, say how many parts
+went to rejects, and repeat a print.
+
+Clearing needs the `printers.operate` permission; operators, kiosks and admins have it. Rejects with
+numbers need `prints.reject`, and a repeat needs `prints.start`; operators and admins have both.
+
+## Clear it
+
+Take the parts off the bed, then press **Cleared** in any of these places:
+
+- on the printer's page, under **Plate to clear**;
+- on the **Farm** page, under **Needs you**, in the **Clear the plate** group;
+- in the walk-through, on the printer's slide;
+- on the kiosk by the printers;
+- in the Telegram bot, under "print finished".
+
+A plain **Cleared** says every part is good. The parts land in the batch they were printed for. With
+the scheduler on, the printer can then start its next plate.
+
+If the plate is still cooling, the printer shows **Cooling, ready to clear at** and a time. You can
+clear it earlier if the parts come off.
+
+## Rejects and a repeat
+
+The arrow beside **Cleared** opens more ways to clear.
+
+![Ginger's page with Plate to clear and the menu under Cleared: All rejected, Some rejected… and Cleared, repeat](../../screenshots/en/clear-plate-menu.png)
+
+- **All rejected**: no part goes on. The order still needs them, so they are printed again later.
+- **Some rejected…**: you count them now (see below).
+- **Cleared, repeat**: every part is good, and the printer prints the same plate again at once,
+  outside the queue.
+
+Without `prints.reject` the menu offers **Some rejected** instead: it clears the plate now, and someone
+with the permission enters the numbers later. The menu shows only for a print the manager started and
+that ended well. A print started on the printer itself has a plain **Cleared**.
+
+### Count the rejects
+
+**Some rejected…** opens **Rejects on** and the printer's name. For each part, set how many went to
+**Rejected**; the rest go on.
+
+![The Rejects on Ginger dialog: Handle, printed 4 for batch 1 of Cat wands for the shop, Rejected 0 of 4, and the Enter later, Cancel and Cleared buttons](../../screenshots/en/rejects-dialog.png)
+
+Press **Cleared** (it reads "Cleared, 1 rejected" once you count one) to finish. **Enter later** clears
+the plate now and puts the print on the **Needs details** page, where someone enters the numbers. Until
+then its parts neither count toward the batch nor get printed again.
+
+If the printer skipped objects during the print, they count as rejects already, and the number cannot
+go below them.
+
+You can change the rejects later on the printer's **History** tab.
+
+## Several printers at once
+
+When two or more printers wait in the **Clear the plate** group on the **Farm** page, the group shows
+**All 2 cleared** (with the number). It asks first and lists what each printer delivers. Every plate is
+cleared as good, except parts the printer skipped. Enter other rejects later in each printer's history.
+
+## A failed or cancelled print
+
+A print that failed or was cancelled delivers nothing. Its plate still needs clearing, so the printer
+shows both **Needs a check** and **Plate to clear**, and **Cleared** has no menu. Take off what is on the
+bed, then look the printer over: [Check a printer](checks.md) says what to look at.
+
+## During a clearing hold
+
+While clearing is on hold, leave finished prints on the beds. If you press **Cleared** anyway, the
+manager asks **Mark the plate as already cleared?** first. See
+[Clearing holds and print blocks](holds-and-blocks.md).
+
+## Next
+
+[Check a printer](checks.md).

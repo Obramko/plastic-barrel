@@ -1,0 +1,99 @@
+---
+title: A day at the farm
+description: What the Farm page asks of you on a phone, when to go to the printers, how to say "I'm going" and how to walk the farm printer by printer.
+---
+
+# A day at the farm
+
+This page is for the people who work with the printers: they come to clear plates and check printers,
+and do other work in between. At the end of it you can read the **Farm** page on your phone, know when
+to go, tell the others that you are on your way, and look at every printer in turn.
+
+The examples follow one morning on a farm with four printers: Luna, Tom, Ginger and Smudge. You are
+signed in as socks, with the **Operator** role.
+
+## The Farm page
+
+Open the manager on your phone. The **Farm** page comes first, and the bar at the bottom of the screen
+leads to **Farm**, **Notifications**, **More** and **Account**. Other pages, such as **Calendar** and
+**Printer condition**, are under **More**.
+
+![The Farm page on a phone: Time to go, Smudge to check, the visit after at 10:22, I'm going, Presence, and Smudge under Needs you](../../screenshots/en/farm-phone.png)
+
+From top to bottom the page shows:
+
+1. **Next visit**: when to go and what to do there. The next section explains it.
+2. **Needs you**: every printer that waits for a person now, in groups.
+3. **Places**: all printers, in the racks and tables they stand in. On a phone the places start closed;
+   tap one to open it. The button beside **Places** chooses how printers look on your phone, from
+   **Cards** to **One table**. The choice is yours alone, and your computer keeps its own.
+
+## Next visit
+
+A visit is one trip to the printers. The manager puts printers that are ready close together into one
+visit, so you clear several of them on one trip.
+
+The big line says when to go:
+
+- A time, such as **10:22**, and how long until then: you can go at that time.
+- **Go now**: something is ready, and you can go.
+- **Time to go**: the manager calls you. Printers are waiting, or will wait if nobody comes.
+
+Under it, **On shift** names the people who are at the farm now, and a list says which printers to
+visit, in the order they are ready, with what to do at each: **Clear the plate**, **Change the spool**,
+**Check the printer** or **See why it paused**. The time beside each printer says when it is ready, or
+how long it has waited.
+
+Further down you may see:
+
+- **The visit after** and its time: the visit that comes after this one.
+- A warning that a printer is ready soon after the farm empties, and how much idle time staying a little
+  longer would save.
+- **Nobody is called**: the printers that wait are within what the farm allows to stand idle. You can
+  still go.
+- **Nobody is called while clearing is on hold**: see
+  [Clearing holds and print blocks](holds-and-blocks.md).
+
+The **Calendar** shows the visits planned for the rest of the day and the week. See
+[Tell the farm when you are there](presence.md).
+
+### Who is called
+
+When it is time to go, the Telegram bot reminds the group chats of the farm and the private chats of
+the people on shift. A person with no schedule is never on shift, so they get no private reminder. While
+a clearing hold lasts, nobody is reminded.
+
+## Say "I'm going"
+
+Press **I'm going** on the **Next visit** card, or the same button under the bot's reminder. Everyone
+else then sees that you are on your way, and the bot stops reminding the others about this visit.
+
+![The Next visit card after I'm going: You're on your way, with the Not going button](../../screenshots/en/next-visit-going.png)
+
+The card now says **You're on your way**. If nobody clears a plate or checks a printer within 30
+minutes, everyone is reminded again. Changed your mind? Press **Not going**; the others are reminded
+again too. Taking it back within two minutes reminds nobody.
+
+Only one person is on the way at a time. If someone else presses **I'm going** after you, they take
+over. Your visit counts as done as soon as anyone clears a plate or checks a printer at the farm.
+
+Saying "I'm going" needs the `printers.operate` permission; operators and admins have it.
+
+## Walk the farm
+
+**Walk-through** at the top of the **Farm** page shows the farm one printer at a time, full screen:
+the camera, the state, and the buttons you need at the printer.
+
+![The walk-through on Smudge: no camera, Needs a check, First connection, and the Checked, ready to run button, with Luna and Tom below](../../screenshots/en/walk-through.png)
+
+- Swipe left for the next printer and right for the previous one, or press the buttons with their
+  names at the bottom.
+- The play button in the top corner starts a slideshow, which moves to the next printer every 10
+  seconds. A tap restarts the count without stopping the show.
+- **Open printer** opens the printer's own page; the cross closes the walk-through.
+
+The order is the farm's: place by place, row by row, then the printers without a place.
+
+## Next
+
+[Tell the farm when you are there](presence.md).

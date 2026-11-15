@@ -7,15 +7,24 @@
 import { join } from 'node:path';
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
 import { rectangleBed } from '@plastic-barrel/core';
-import { seedDevelopment } from '@plastic-barrel/db/testing';
+import { type SeededCatalog, seedDevelopment } from '@plastic-barrel/db/testing';
 import { MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 
 /** The printers on screen, the same in both languages. */
 export const PRINTER_NAMES = ['Luna', 'Tom', 'Ginger', 'Smudge'] as const;
 export type PrinterName = (typeof PRINTER_NAMES)[number];
 
-/** The account the screenshots sign in with. */
+/** The admin account the setup shots sign in with. */
 export const DOCS_ADMIN = { username: 'whiskers', password: 'docs-farm-only' } as const;
+
+/** The operator the daily-work shots sign in with: a person who works at the farm. */
+export const DOCS_OPERATOR = { username: 'socks', password: 'docs-farm-only' } as const;
+
+/** The touch kiosk by the printers, with one connected screen. */
+export const DOCS_KIOSK = { name: 'Farm screen' } as const;
+
+/** Who a shot signs in as. */
+export type Account = 'admin' | 'operator' | 'kiosk';
 
 /** The time on every screen: a working morning, the same on each run. */
 const SCREEN_TIME = new Date('2026-10-26T09:30:00Z');
@@ -32,12 +41,20 @@ export type DocsFarm = {
   t: TestApp;
   sims: Record<PrinterName, MoonrakerSim>;
   printerIds: Record<PrinterName, string>;
-  /** The session cookie of the docs admin. */
-  session: string;
+  /** The session cookie of each account. */
+  sessions: Record<Account, string>;
+  /** The cat wand and laser mouse catalog. */
+  catalog: SeededCatalog;
+  /** The farm's one location. */
+  locationId: string;
+  /** The farm's Spoolman, with spools 11 (Cat PLA Black, 640 g) and 12 (Cat PLA Pink, new). */
+  spoolman: SimSpoolmanServer;
   /** The server's clock, which the browser's clock follows. */
   now(): Date;
   /** A request to the server's API as the docs admin. */
   api(path: string, init?: RequestInit): Promise<Response>;
+  /** A request to the server's API as one of the accounts; fails unless the server says yes. */
+  send(account: Account, method: string, path: string, body?: unknown): Promise<unknown>;
   /**
    * Switches the farm and the docs admin to a language. A signed-in person sees their own setting,
    * whatever the browser remembers.
@@ -71,12 +88,57 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       variant: '0.4',
       nozzleDiameters: [0.4],
     });
-    await seedDevelopment(t.database.db, t.files, { printerProfileId: profile.id, clock: t.clock });
+    const catalog = await seedDevelopment(t.database.db, t.files, {
+      printerProfileId: profile.id,
+      clock: t.clock,
+    });
+
+    // A Spoolman with two cat filaments that no named colour claims yet. Its address changes from run
+    // to run, so no shot shows it.
+    const stock = await new SimSpoolmanServer({
+      filaments: [
+        {
+          id: 1,
+          name: 'Cat PLA Black',
+          vendor: 'Whisker Works',
+          material: 'PLA',
+          colourHex: '1a1a1a',
+        },
+        {
+          id: 2,
+          name: 'Cat PLA Pink',
+          vendor: 'Whisker Works',
+          material: 'PLA',
+          colourHex: 'f4a6c0',
+        },
+      ],
+      spools: [
+        {
+          id: 11,
+          filamentId: 1,
+          remainingG: 640,
+          initialG: 1000,
+          registered: '2026-10-01T08:00:00Z',
+        },
+        {
+          id: 12,
+          filamentId: 2,
+          remainingG: 1000,
+          initialG: 1000,
+          registered: '2026-10-02T08:00:00Z',
+        },
+      ],
+    }).start();
+    spoolman = stock;
 
     const named = {} as Record<PrinterName, MoonrakerSim>;
     const printerIds = {} as Record<PrinterName, string>;
     for (const name of PRINTER_NAMES) {
-      const sim = await MoonrakerSim.start({ apiKey: API_KEY });
+      // Every printer reports a Spoolman with no spool on it, so a shot can put one on.
+      const sim = await MoonrakerSim.start({
+        apiKey: API_KEY,
+        spoolman: stock.asPrinterSpoolman(null),
+      });
       sims.push(sim);
       sim.setTime(t.clock.now());
       named[name] = sim;
@@ -115,6 +177,8 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
 
     await t.createUser(DOCS_ADMIN.username, DOCS_ADMIN.password, ['admin']);
     const session = await t.login(DOCS_ADMIN.username, DOCS_ADMIN.password);
+    await t.createUser(DOCS_OPERATOR.username, DOCS_OPERATOR.password, ['operator']);
+    const operatorSession = await t.login(DOCS_OPERATOR.username, DOCS_OPERATOR.password);
     const address = await t.app.listen({ host: options.host, port: 0 });
     const baseUrl = address.replace('0.0.0.0', '127.0.0.1');
     const api = (path: string, init: RequestInit = {}) =>
@@ -122,68 +186,66 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
         ...init,
         headers: { cookie: `pb_session=${session}`, ...init.headers },
       });
-    const put = async (method: 'POST' | 'PUT', path: string, body: unknown) => {
-      const answer = await api(path, {
+    const sessions: Record<Account, string> = {
+      admin: session,
+      operator: operatorSession,
+      kiosk: '',
+    };
+    const send = async (account: Account | null, method: string, path: string, body?: unknown) => {
+      const headers: Record<string, string> = {};
+      if (account !== null) headers.cookie = `pb_session=${sessions[account]}`;
+      if (body !== undefined) headers['content-type'] = 'application/json';
+      const answer = await fetch(new URL(path, baseUrl), {
         method,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+        headers,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
       if (!answer.ok)
         throw new Error(`${method} ${path} answered ${answer.status}: ${await answer.text()}`);
+      if (path === '/api/kiosk/redeem') {
+        const cookie = answer.headers.getSetCookie().find((one) => one.startsWith('pb_session='));
+        return cookie?.slice('pb_session='.length).split(';')[0];
+      }
+      const text = await answer.text();
+      return text === '' ? null : JSON.parse(text);
     };
+    const put = (method: 'POST' | 'PUT', path: string, body: unknown) =>
+      send('admin', method, path, body);
 
-    // A Spoolman with two cat filaments that no named colour claims yet. Its address changes from run
-    // to run, so no shot shows it.
-    spoolman = await new SimSpoolmanServer({
-      filaments: [
-        {
-          id: 1,
-          name: 'Cat PLA Black',
-          vendor: 'Whisker Works',
-          material: 'PLA',
-          colourHex: '1a1a1a',
-        },
-        {
-          id: 2,
-          name: 'Cat PLA Pink',
-          vendor: 'Whisker Works',
-          material: 'PLA',
-          colourHex: 'f4a6c0',
-        },
-      ],
-      spools: [
-        {
-          id: 11,
-          filamentId: 1,
-          remainingG: 640,
-          initialG: 1000,
-          registered: '2026-10-01T08:00:00Z',
-        },
-        {
-          id: 12,
-          filamentId: 2,
-          remainingG: 1000,
-          initialG: 1000,
-          registered: '2026-10-02T08:00:00Z',
-        },
-      ],
-    }).start();
     await put('POST', '/api/external-services', {
       type: 'spoolman',
       name: 'Spoolman',
-      url: spoolman.url,
+      url: stock.url,
       username: null,
     });
     await put('PUT', '/api/channel-links/telegram/bot', { username: BOT_USERNAME });
+
+    // The kiosk and its screen, connected with a typed code as a person would.
+    const kiosk = (await send('admin', 'POST', '/api/kiosks', {
+      name: DOCS_KIOSK.name,
+      kind: 'touch',
+    })) as { id: string };
+    const { code } = (await send('admin', 'POST', `/api/kiosks/${kiosk.id}/codes`)) as {
+      code: string;
+    };
+    sessions.kiosk = (await send(null, 'POST', '/api/kiosk/redeem', {
+      code,
+    })) as string;
+    const [location] = await t.locations.list();
+    if (location === undefined) throw new Error('The docs farm has no location');
 
     return {
       baseUrl,
       t,
       sims: named,
       printerIds,
-      session,
+      sessions,
+      catalog,
+      locationId: location.id,
+      spoolman: stock,
       now: () => t.clock.now(),
       api,
+      send: (account, method, path, body) => send(account, method, path, body),
       async setLanguage(language) {
         for (const path of ['/api/settings/farm', '/api/settings/mine']) {
           await put('PUT', path, { language });
@@ -209,9 +271,13 @@ async function stopAll(
 /** The web app's path in this repository, built by `pnpm build:web`. */
 export const webDistDir = join(import.meta.dirname, '..', '..', 'packages', 'web', 'dist');
 
-async function until(what: string, check: () => boolean, tries = 1000): Promise<void> {
+export async function until(
+  what: string,
+  check: () => boolean | Promise<boolean>,
+  tries = 1000,
+): Promise<void> {
   for (let i = 0; i < tries; i++) {
-    if (check()) return;
+    if (await check()) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error(`Timed out waiting for ${what}`);

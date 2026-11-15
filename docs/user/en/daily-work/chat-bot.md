@@ -1,0 +1,89 @@
+---
+title: Work from the Telegram bot
+description: The bot's commands for the people at the farm, the messages it sends them, and what each button under a message does.
+---
+
+# Work from the Telegram bot
+
+If the farm runs the Telegram bot, you can do much of the daily work without opening the app: say when
+you are at the farm, answer "I'm going", clear plates and confirm starts. At the end of this page you know
+every command and button the bot has for you.
+
+The owner sets the bot up, and you link your own chat once; both are in
+[Set up the Telegram bot](../getting-started/telegram-bot.md). A button acts as you, with your
+permissions. Most need `printers.operate`, which operators and admins have.
+
+The bot speaks the language of your link. A group chat gets the farm's language.
+
+## Commands
+
+Type `/` in the chat to see the list. In a group chat only `/status`, `/confirm`, `/link`, `/unlink`
+and `/help` work; the rest are about one person and work in your private chat.
+
+| Command | What it does |
+|---|---|
+| `/status` | how many printers print, wait and need a check |
+| `/leaving` or `/leaving 18:00` | you leave now, or at that time |
+| `/break 14:00` | you take a break until that time |
+| `/staying 23:00` | you stay until that time |
+| `/coming tomorrow 10:00-20:00` | you come at those hours |
+| `/dropby 20:00-20:45` | you drop by for a short while; a visit is planned for it |
+| `/skip tomorrow morning` | you are away for that part of a day |
+| `/free 14:00` | until then you have time for plates that take attention |
+| `/busy` | you have no time for such plates |
+| `/confirm` or `/confirm Luna` | the starts that wait for a person, or confirm Luna's start |
+| `/quiet` | do not disturb for a while, or see your quiet hours (see [Quiet hours](../getting-started/telegram-bot.md#quiet-hours)) |
+| `/link CODE` | link this chat to your account |
+| `/unlink` | stop the messages in this chat |
+| `/help` | what the bot does and how to link a chat |
+
+A command sent without its time asks for it with buttons, such as **Now**, **In 30 minutes** and **Other
+time…**. A time already past today means tomorrow. Besides `today`, `tomorrow`, `morning`, `afternoon`
+and `now`, the bot takes the Ukrainian words «сьогодні», «завтра», «зранку», «вдень», «після обіду» and
+«зараз». On a farm with several locations, add the location's name as the last word.
+
+The bot answers each change with **Noted:** and what it understood.
+
+## Messages and their buttons
+
+**Time to go to the farm**, with the printers to visit. Press **I'm going** to tell the others you are
+on your way; the bot then tells everyone else that nobody else needs to go. **Not going** takes it back.
+The reminder goes to the group chats and to the private chats of the people on shift.
+
+**Visit at 10:45** and the printers: the next visit, updated as it changes. It has no buttons.
+
+**Print finished**, with three buttons:
+
+- **Cleared**: every part is good.
+- **Cleared, repeat**: every part is good, and the same plate prints again (needs `prints.start`).
+- **Rejects…**: opens **All rejected**, **Some rejected** and a counter for each part, with **Done**
+  when you have counted (the counter needs `prints.reject`).
+
+**Print paused, out of filament**, with **Spool replaced**: press it once the new spool is on and the
+print runs again. See [Spools and runouts](spools.md).
+
+**The print went on after a runout. Spool replaced?**, with **Yes** and **No**.
+
+**Still in manual. Return it to auto?**: someone worked on an idle printer and it switched to manual.
+**Back to auto** returns it. The bot sends this to the person who did it, after half an hour with no
+print.
+
+**No print, but a heater or the motors are on**, with **Switch off**.
+
+**Needs a check**: this one has no button. Check the printer in the app or on the kiosk; see
+[Check a printer](checks.md).
+
+**Until when are you staying today?**: up to five times to choose from, **Other time**, **Don't know
+yet** and **Don't ask today**. See [Tell the farm when you are there](presence.md).
+
+After someone presses a button, the buttons go from every copy of the message and it says who did what,
+such as "✓ cleared by socks".
+
+## In a group chat
+
+Buttons in a group chat work for anyone who has also linked their own private chat with the bot. The
+bot needs that link to know who pressed. Without it, the bot asks you to link your chat first.
+
+## Next
+
+[Use the kiosk](kiosk.md).

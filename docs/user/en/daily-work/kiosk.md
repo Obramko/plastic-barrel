@@ -1,0 +1,78 @@
+---
+title: Use the kiosk
+description: What the shared screen by the printers shows, what anyone can do on it without signing in, and how an admin connects one.
+---
+
+# Use the kiosk
+
+A kiosk is a screen by the printers, such as a tablet on the wall. It is connected to the farm once and
+then stays on, so anyone at the printers can clear a plate or confirm a check without taking out a
+phone or signing in. At the end of this page you can work on a kiosk, and an admin can connect one.
+
+## What it shows
+
+A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notifications**.
+
+![The kiosk overview: Time to go, The visit after 10:22, On the farm now with 2 printing and 1 needing you, and Smudge under Needs you with Mark as checked](../../screenshots/en/kiosk-overview.png)
+
+- **Overview** shows the **Next visit**, the counts **On the farm now** (printing, heating, needing
+  you, idle, offline, out of service) and **Needs you**, with the same groups and buttons as on the
+  **Farm** page.
+- **Printers** shows the places and their printers. Tap a printer to open its page.
+- **Notifications** lists the farm's notifications.
+
+A printer's page on the kiosk has its camera and heaters, the **Mode** switch, **Emergency stop**, and
+under **At the printer** whatever waits there: the check, the plate to clear, the filament.
+
+![Smudge on the kiosk: Back, the Mode switch and Emergency stop at the top, Needs a check with Checked, ready to run, then Last print, Filament and Recent events](../../screenshots/en/kiosk-printer.png)
+
+A kiosk goes back to the **Overview** after a couple of minutes without a touch, and shows a screen
+saver after a few more. The first touch only wakes it; it presses nothing.
+
+## What you can do on it
+
+Anyone at the kiosk can:
+
+- confirm a check: **Checked, ready to run**, **Mark as checked**, **Mark all 2 as checked**;
+- clear a plate: **Cleared** and **All 2 cleared**, and **Some rejected** when someone counts the
+  rejects later in the app;
+- confirm a start the scheduler waits for;
+- answer **No** to "Spool replaced?";
+- switch the printer's **Mode**;
+- **Turn the heaters off** on a printer with no print;
+- press **Emergency stop**.
+
+The manager records each of these as done on the kiosk. Everything else needs the app on your own phone
+or computer: starting or repeating a print, counting rejects, restarting Klipper, saying "I'm going",
+your presence, and choosing a Spoolman spool or changing the filament. A page the kiosk does not have
+says **Not on this screen**, with **Go to the overview**.
+
+A display board is a kiosk with nothing to press: it shows the overview and every place at once, for a
+screen people only look at.
+
+## For admins: connect a kiosk
+
+Kiosks are managed in **Farm settings**, on the **Kiosks** tab. Managing them needs `kiosks.manage`,
+which only admins have by default.
+
+1. On the **Kiosks** tab, press **Add a kiosk**. Give it a **Name**, choose **Touch screen** or
+   **Display board**, and under **Shows** keep **All places** or pick **Chosen ones**. Press **Add the
+   kiosk**.
+2. On the screen by the printers, open the farm's address in a browser and press **Kiosk mode** under
+   the sign-in form. The screen shows **Connect this screen** with a QR code and a keypad.
+3. Connect it in one of two ways:
+   - Scan the QR code with your phone, signed in as an admin. Pick the kiosk, give the screen a
+     **Screen name** such as "By the rack", and press **Connect**.
+   - Or press **Connect a screen** beside the kiosk on the **Kiosks** tab and type the 8-digit code on
+     the screen's keypad. A code works once, for 10 minutes.
+
+The screen then stays connected. It has to be connected again only after 14 days without contact, a
+value **Every kiosk** on the same tab can change, along with the size, the look of the printers and
+the screen saver. **Keep the screen on** works only when the farm is opened over HTTPS.
+
+To take a screen off the farm, press **Disconnect** beside it. Within seconds it shows the connect
+screen again.
+
+## Next
+
+That is the whole of daily work. [The table of contents](../../README.md) lists the other pages.

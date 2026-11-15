@@ -82,19 +82,10 @@ paused for a runout **Spool replaced**. A press acts as the person who pressed i
 permissions: clearing needs `printers.operate`, a repeat also `prints.start`. In a group chat, a press
 works only for someone who has linked their own private chat with the bot.
 
-In a private chat you can also tell the manager when you are at the farm. The command words are
-English; the bot also takes the Ukrainian words for today, tomorrow, morning, afternoon and now:
-
-| Command | Says |
-|---|---|
-| `/leaving now` or `/leaving 18:00` | you leave now, or at that time |
-| `/staying 23:00` | you stay until that time |
-| `/skip tomorrow` | you do not come tomorrow |
-| `/coming tomorrow 10:00-20:00` | you come at those hours |
-| `/dropby 20:00 22:00` | you drop by within those hours |
-
-A command sent without its time asks for it with buttons. `/status` shows the printers, and `/help`
-lists the commands.
+In a private chat you can also tell the manager when you are at the farm, with commands such as
+`/leaving 18:00` or `/break 14:00`. Type `/` in the chat for the list. `/help` says what the bot does and
+how to link a chat. [Work from the Telegram bot](../daily-work/chat-bot.md) describes every command and
+button.
 
 ## Quiet hours
 
