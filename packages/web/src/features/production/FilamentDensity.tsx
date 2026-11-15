@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
+import { printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -24,9 +25,10 @@ const ROW =
   'block border-rule border-b py-2 desk:table-row desk:border-b-0 desk:py-0 desk:[&:not(:last-child)>td]:border-rule desk:[&:not(:last-child)>td]:border-b';
 
 /**
- * The density section of the Filaments page (spec 12.3, step 1): each Spoolman filament with its
- * density in Spoolman, the density its used-up spools give and how many spools that is. Someone with
- * `filaments.density` can write the history's density to Spoolman where the server offers it.
+ * The density section of the Filaments page (spec 12.3): each Spoolman filament with its density in
+ * Spoolman, the density its used-up spools give and how many spools that is, and below it the
+ * density on each printer that has one. Someone with `filaments.density` can write the history's
+ * density to Spoolman where the server offers it.
  */
 export function FilamentDensity() {
   const { t, i18n } = useLingui();
@@ -35,6 +37,16 @@ export function FilamentDensity() {
   const me = useMe().data;
   const mayCorrect = me != null && can(me, 'filaments.density');
   const list = useQuery(filamentDensityQuery(api));
+  const printers = useQuery(printersQuery(api)).data;
+  const printerName = new Map((printers ?? []).map((printer) => [printer.id, printer.name]));
+  // Each printer the farm still lists, by name; one it no longer lists prints nothing.
+  const onPrinters = (row: FilamentDensityRow) =>
+    row.printers
+      .flatMap((entry) => {
+        const name = printerName.get(entry.printerId);
+        return name === undefined ? [] : [{ ...entry, name }];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
   const [correcting, setCorrecting] = useState<FilamentDensityRow | null>(null);
 
   const density = (value: number) => i18n.number(value, { maximumFractionDigits: 3 });
@@ -77,7 +89,9 @@ export function FilamentDensity() {
           Spoolman turns the length a printer uses into grams with the filament’s density, so a
           wrong density makes every spool weigh wrong. A used-up spool shows the real one: the grams
           it held over the length it gave. Spools more than 15 % off are left out as bad data, such
-          as a spool archived before it was empty.
+          as a spool archived before it was empty. Spools that stood on one printer only also give
+          the density on that printer, which holds its extruder and flow; the runout forecast counts
+          that printer’s spools with it.
         </Trans>
       </p>
       {list.data === undefined ? (
@@ -154,6 +168,27 @@ export function FilamentDensity() {
                         </span>
                         {change !== null && (
                           <span className="mono text-meta text-muted desk:block">{change}</span>
+                        )}
+                        {onPrinters(row).length > 0 && (
+                          <ul
+                            aria-label={t`On printers`}
+                            className="m-0 w-full list-none p-0 text-meta text-muted"
+                          >
+                            {onPrinters(row).map((entry) => {
+                              const printer = entry.name;
+                              const value = density(entry.density);
+                              return (
+                                <li key={entry.printerId} className="mono">
+                                  {t({
+                                    message: plural(entry.spools, {
+                                      one: `${printer}: ${value}, # spool`,
+                                      other: `${printer}: ${value}, # spools`,
+                                    }),
+                                  })}
+                                </li>
+                              );
+                            })}
+                          </ul>
                         )}
                       </td>
                       <td className={`${CELL} desk:text-right`}>

@@ -27,6 +27,13 @@ much is left on a spool. The printer's **History** tab keeps what you entered, a
   does not keep this, so the manager does. It also reads it from each printer's own job history, back to
   before the manager was installed; such an older row gives only the first and the last print with the
   spool.
+- A truer filament density, on the **Filaments** page under **Density**. Spoolman turns the length a
+  printer uses into grams with one density per filament, so a density that is only nominal makes every
+  spool weigh wrong. A used-up spool shows the real one, and **Correct** writes it to Spoolman once two
+  spools show it and it is 2 % or more off. Printers also differ: a spool that stood on one printer only
+  gives the density on that printer, with its extruder and flow in it. The page lists it under the
+  filament, such as `Whiskers: 1.271, 3 spools`, and the manager uses it by itself when it says when a
+  spool on that printer runs out. Nothing of it is written to Spoolman.
 
 ## 1. Point the printers at Spoolman
 

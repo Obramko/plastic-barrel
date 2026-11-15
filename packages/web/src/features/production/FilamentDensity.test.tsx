@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { Me } from '../../app/api.ts';
-import { fakeFetch, me, PRODUCTION_VIEWS, TEST_NOW } from '../../test/fixtures.ts';
+import { fakeFetch, me, PRODUCTION_VIEWS, printer, TEST_NOW } from '../../test/fixtures.ts';
 
 const clock = new FakeClock(TEST_NOW);
 
@@ -35,6 +35,7 @@ const filament = (overrides: Record<string, unknown>) => ({
   spools: 3,
   discarded: 1,
   correctable: true,
+  printers: [],
   ...overrides,
 });
 
@@ -53,8 +54,12 @@ const FILAMENTS = [
   }),
 ];
 
-function serve(user: Me, answer: { status: number; body?: unknown } | null = null) {
-  let filaments = structuredClone(FILAMENTS);
+function serve(
+  user: Me,
+  answer: { status: number; body?: unknown } | null = null,
+  options: { filaments?: unknown[]; printers?: unknown[] } = {},
+) {
+  let filaments = structuredClone(options.filaments ?? FILAMENTS) as typeof FILAMENTS;
   const settings = {
     farm: { language: 'en', timeZone: 'UTC' },
     mine: {},
@@ -63,7 +68,8 @@ function serve(user: Me, answer: { status: number; body?: unknown } | null = nul
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') return { status: 200, body: settings };
-    if (['/api/notifications', '/api/printers', '/api/places'].includes(path)) {
+    if (path === '/api/printers') return { status: 200, body: options.printers ?? [] };
+    if (['/api/notifications', '/api/places'].includes(path)) {
       return { status: 200, body: [] };
     }
     if (path === '/api/spoolman/filament-density') {
@@ -164,5 +170,27 @@ describe('filament density', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Correct' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/spools/);
+  });
+
+  it('lists the density on each printer under the history, printers by name', async () => {
+    const whiskers = printer({ id: '00000000-0000-4000-8000-0000000000e1', name: 'Whiskers' });
+    const tom = printer({ id: '00000000-0000-4000-8000-0000000000e2', name: 'Tom' });
+    const black = filament({
+      printers: [
+        { printerId: whiskers.id, density: 1.271, spools: 3 },
+        { printerId: tom.id, density: 1.241, spools: 2 },
+        // A printer the farm no longer lists is left out.
+        { printerId: '00000000-0000-4000-8000-0000000000e3', density: 1.3, spools: 2 },
+      ],
+    });
+    renderAt(serve(operator, null, { filaments: [black], printers: [whiskers, tom] }));
+    const table = await screen.findByRole('table', { name: 'Density' });
+    const [, row] = within(table).getAllByRole('row') as HTMLElement[];
+    const history = within(row as HTMLElement).getByRole('list', { name: 'On printers' });
+    expect(
+      within(history)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Tom: 1.241, 2 spools', 'Whiskers: 1.271, 3 spools']);
   });
 });

@@ -190,6 +190,25 @@ export function spoolLengthMm(grams: number, densityGcm3: number, diameterMm: nu
 }
 
 /**
+ * A spool's length left on a printer where its filament has a density of its own (density per
+ * printer): the whole spool at that density, less the grams Spoolman counted as used turned back into
+ * the millimetres the printer reported, at the density Spoolman counted them with. At least zero.
+ */
+export function spoolLengthOnPrinter(
+  fullG: number,
+  usedG: number,
+  printerDensity: number,
+  spoolmanDensity: number,
+  diameterMm: number,
+): number {
+  return Math.max(
+    0,
+    spoolLengthMm(fullG, printerDensity, diameterMm) -
+      spoolLengthMm(usedG, spoolmanDensity, diameterMm),
+  );
+}
+
+/**
  * How wide the runout period is: a share of the whole spool's length (`fullMm`), and at least
  * `minMm`. Spoolman's error is over the whole spool, a few per cent of what it was sold as, so near
  * its end it can be all of what Spoolman says is left.

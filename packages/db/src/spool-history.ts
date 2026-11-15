@@ -170,6 +170,22 @@ export class SpoolHistoryRepository {
     return row !== undefined;
   }
 
+  /** The printers each Spoolman spool stood on, by spool id, each printer once. */
+  async printersBySpool(): Promise<Map<string, string[]>> {
+    const rows = await this.#db
+      .selectFrom('printer_spool_history')
+      .select(['spool_id', 'printer_id'])
+      .distinct()
+      .where('spool_id', 'is not', null)
+      .execute();
+    const stood = new Map<string, string[]>();
+    for (const row of rows) {
+      if (row.spool_id === null) continue;
+      stood.set(row.spool_id, [...(stood.get(row.spool_id) ?? []), row.printer_id]);
+    }
+    return stood;
+  }
+
   /**
    * The stretches of one printer or all of them that overlap `from`..`to` (either end open), in the
    * order they began.

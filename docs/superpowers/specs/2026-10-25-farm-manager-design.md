@@ -606,7 +606,7 @@ from gcode metadata are a fallback for adapters that cannot report live usage.
 spool typically shows 3100 to 3300 g used. When Spoolman says 0 g but the filament sensor sees filament,
 the state is "remaining unknown", not empty. The sensor decides whether filament is present. A manual
 correction factor covers the gap until density calibration exists. Its first step, a filament's density
-from its used-up spools, is 4.5.12; a correction per printer is backlog 12.3.
+from its used-up spools, is 4.5.12; the second, a filament's density on each printer, is 4.5.12a.
 
 {4.5.5} "Spool replaced" (from the UI, a bot, a macro, a service file, or by itself after a runout,
 4.5.16) binds a new, full spool of the
@@ -675,6 +675,16 @@ counted as used; the diameter cancels out.
   density changed by hand in Spoolman is not known to the farm; until it writes one itself, the farm
   takes Spoolman's current density as the one the spools were counted at.
 
+{4.5.12a} Filament density per printer (step 2 of density calibration, F162, 16 November 2026; design in
+`2026-11-16-density-per-printer-design.md`). What a printer really pulls differs from the length it
+reports, by its extruder's calibration and the flow the slicer sets for it. A used-up spool that stood
+on one printer only, by the spool history (4.5.13), gives the filament's density on that printer by the
+formula and rules of 4.5.12. From 2 such spools on, their median, to three decimals, is the filament's
+density on the printer; it is kept per filament on each printer and worked out afresh, never stored or
+written to Spoolman. A spool the history does not know, or one that stood on several printers, counts
+for no printer. The runout forecast (4.5.14) counts a spool that stood on that printer only, or nowhere
+yet, with it. The Filaments page lists each printer's density under the filament's history.
+
 {4.5.13} Spool history (owner, 12 November 2026). Spoolman does not record which printer a spool is
 on, so the farm keeps which Spoolman spool sat on which printer and tool, from when to when (table
 `printer_spool_history`). The live record starts on the day this shipped; the time before comes from
@@ -722,7 +732,10 @@ runs out during a print and shows it as a period, not a minute.
   evenly over its print time from history, else the slicer's.
 - The spool's length left is Spoolman's remaining weight over the filament's density and the
   cross-section of its diameter (1.75 mm when Spoolman gives none), with the density as Spoolman has
-  it, corrected or not (4.5.12); nothing else is added. The farm reads the remaining weight from its
+  it, corrected or not (4.5.12); nothing else is added. Where the filament has a density on the
+  printer (4.5.12a) and the spool stood on no other printer, the length left is the whole spool (used
+  plus left) at that density less the used weight at Spoolman's density, and the whole spool counts at
+  that density too. The farm reads the remaining weight from its
   own Spoolman each minute, because the printer's reading changes only when its spool does. A filament
   entered by hand, or one without a density, gets no estimate.
 - While a print runs at extrusion u with length L left, the spool runs out at extrusion u + L. Past
@@ -1763,9 +1776,7 @@ capacity.
 {12.2} Energy and metrics: smart-plug watts with kWh and cost per print; MQTT and Prometheus export.
 `/metrics` may come early.
 
-{12.3} Spools: filament density calibration per printer from the farm's own spool history (the
-second step; the first, a filament's density from its used-up spools, is 4.5.12); analysis of
-Spoolman drift; plate ranking that uses up spools; showing spool advice (4.5.7) on the printer's own
+{12.3} Spools: analysis of Spoolman drift (density calibration is 4.5.12 and 4.5.12a); plate ranking that uses up spools; showing spool advice (4.5.7) on the printer's own
 screen.
 
 {12.4} Platform: horizontal scaling beyond one instance (for farms past about 50 printers), maintenance

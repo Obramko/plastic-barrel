@@ -160,7 +160,8 @@ It never appears in the maps and counts as an unknown filament everywhere below.
 
 The Filaments page has a third section, "Density": every Spoolman filament with its density in
 Spoolman, the density its used-up spools give and how many spools that is, and a "Correct" button
-that writes the history's density to Spoolman. The rules are in the main spec, 4.5.12.
+that writes the history's density to Spoolman. The rules are in the main spec, 4.5.12. Under the
+history, the filament's density on each printer that has one (main spec 4.5.12a).
 
 ### 2.5 Plates and plate versions
 

@@ -10,6 +10,8 @@ export interface SpoolHistoryLog {
   list(filter: { printerId?: string; from?: Date; to?: Date }): Promise<SpoolStretch[]>;
   /** Whether a spool sits on any tool of any printer now. */
   isLoaded(spoolId: string): Promise<boolean>;
+  /** The printers each Spoolman spool stood on, by spool id, each printer once. */
+  printersBySpool(): Promise<Map<string, string[]>>;
   /** Builds a printer's past from its job history, once; how many stretches it added. */
   fillFromHistory(
     printerId: string,

@@ -3,6 +3,7 @@ import {
   type ArchivedSpool,
   type DensityCorrection,
   filamentDensityHistory,
+  printerDensities,
 } from './filament-density.ts';
 
 const at = (iso: string) => new Date(iso);
@@ -137,5 +138,77 @@ describe('filamentDensityHistory', () => {
       expect(history.density).toBe(1.305);
       expect(history.spools).toBe(2);
     });
+  });
+});
+
+describe('printerDensities', () => {
+  // 1000 g counted as 976 g at 1.24 gives 1.270 on Whiskers; 1000 g counted as 1000 g gives 1.24 on Tom.
+  const printersOf = (stood: Record<string, string[]>) => (spoolId: string) => stood[spoolId] ?? [];
+
+  it('takes the median of the spools that stood on one printer only, from two spools on', () => {
+    const densities = printerDensities(
+      1.24,
+      [spool('a', 976), spool('b', 977), spool('c', 975), spool('d', 1000), spool('e', 1000)],
+      [],
+      printersOf({
+        a: ['whiskers'],
+        b: ['whiskers'],
+        c: ['whiskers'],
+        d: ['tom'],
+        e: ['tom'],
+      }),
+    );
+    expect(densities).toEqual([
+      { printerId: 'tom', density: 1.24, spools: 2 },
+      { printerId: 'whiskers', density: 1.27, spools: 3 },
+    ]);
+  });
+
+  it('leaves out a printer with one spool, a spool of two printers and one the history does not know', () => {
+    const densities = printerDensities(
+      1.24,
+      [spool('a', 976), spool('b', 977), spool('c', 975), spool('d', 1000)],
+      [],
+      printersOf({ a: ['whiskers'], b: ['whiskers', 'tom'], d: ['tom'] }),
+    );
+    expect(densities).toEqual([]);
+  });
+
+  it('applies the rules of the filament: a spool too far off or without use is left out', () => {
+    const densities = printerDensities(
+      1.24,
+      [spool('a', 976), spool('b', 500), spool('c', 0), spool('d', 977)],
+      [],
+      printersOf({ a: ['whiskers'], b: ['whiskers'], c: ['whiskers'], d: ['whiskers'] }),
+    );
+    expect(densities).toEqual([{ printerId: 'whiskers', density: 1.27, spools: 2 }]);
+  });
+
+  it('reads each spool at the density it was counted at, after the farm corrected it', () => {
+    const correction: DensityCorrection = {
+      filamentId: '1',
+      fromDensity: 1.24,
+      toDensity: 1.25,
+      at: at('2026-09-01T00:00:00Z'),
+    };
+    // Counted at 1.25: 1000 × 1.25 ÷ 984 = 1.270.
+    const densities = printerDensities(
+      1.25,
+      [spool('a', 984), spool('b', 984)],
+      [correction],
+      printersOf({ a: ['whiskers'], b: ['whiskers'] }),
+    );
+    expect(densities).toEqual([{ printerId: 'whiskers', density: 1.27, spools: 2 }]);
+  });
+
+  it('gives nothing without a density in Spoolman', () => {
+    expect(
+      printerDensities(
+        null,
+        [spool('a', 976), spool('b', 976)],
+        [],
+        printersOf({ a: ['whiskers'], b: ['whiskers'] }),
+      ),
+    ).toEqual([]);
   });
 });

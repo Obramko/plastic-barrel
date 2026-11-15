@@ -295,3 +295,23 @@ describe('SpoolHistoryRepository.fillFromHistory', () => {
     expect(await history.list({ printerId: archived })).toEqual([]);
   });
 });
+
+describe('SpoolHistoryRepository.printersBySpool', () => {
+  it('names the printers each Spoolman spool stood on, each once', async () => {
+    const fluff = await newPrinter('Fluff');
+    const pounce = await newPrinter('Pounce');
+    await history.record(fluff, [{ tool: null, spool: spool('901') }], at('09:00'), 'printer');
+    await history.record(fluff, [{ tool: null, spool: spool('902') }], at('10:00'), 'picked');
+    await history.record(fluff, [{ tool: null, spool: spool('901') }], at('11:00'), 'picked');
+    await history.record(pounce, [{ tool: null, spool: spool('902') }], at('12:00'), 'taken');
+    await history.record(
+      pounce,
+      [{ tool: null, spool: byHand('PLA', '#00ff00') }],
+      at('13:00'),
+      'picked',
+    );
+    const stood = await history.printersBySpool();
+    expect(stood.get('901')).toEqual([fluff]);
+    expect(stood.get('902')?.toSorted()).toEqual([fluff, pounce].toSorted());
+  });
+});

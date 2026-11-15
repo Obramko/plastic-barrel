@@ -109,6 +109,7 @@ const black = {
   spools: 2,
   discarded: 1,
   correctable: true,
+  printers: [],
 };
 
 describe('filament density', () => {
@@ -203,5 +204,36 @@ describe('filament density', () => {
     expect(down.statusCode).toBe(503);
     expect(down.json().code).toBe('spoolman_unreachable');
     expect(spoolman.filaments.get(2)?.density).toBe(1.24);
+  });
+
+  it('gives the density on each printer from the spools that stood on it alone', async () => {
+    const printer = async (name: string) =>
+      (
+        await t.printers.create({
+          adapter: 'moonraker',
+          name,
+          baseUrl: `http://${name.toLowerCase()}.local`,
+          apiKey: null,
+        })
+      ).id;
+    const whiskers = await printer('Whiskers');
+    const tom = await printer('Tom');
+    const put = (printerId: string, spoolId: string, filamentId: string, hour: number) =>
+      t.spoolHistory.record(
+        printerId,
+        [{ tool: null, spool: { id: spoolId, filamentId } }],
+        new Date(`2026-09-0${hour}T08:00:00Z`),
+        'printer',
+      );
+    await put(whiskers, '31', '1', 1);
+    await put(whiskers, '32', '1', 2);
+    await put(tom, '34', '2', 1);
+    await put(tom, '36', '2', 2);
+    await put(whiskers, '36', '2', 3);
+    const listed = await send('GET', '/api/spoolman/filament-density', operator);
+    const [blackRow, pinkRow] = listed.json().filaments;
+    // Black's two spools stood on Whiskers alone; pink has one spool on Tom and one on both.
+    expect(blackRow.printers).toEqual([{ printerId: whiskers, density: 1.305, spools: 2 }]);
+    expect(pinkRow.printers).toEqual([]);
   });
 });

@@ -67,6 +67,35 @@ function densityAtUse(
 }
 
 /**
+ * One used-up spool's density: initial weight × the density it was counted at ÷ used weight. Null
+ * when it has no initial weight or no use, was in use while the farm changed the density, or lies
+ * more than 15 % from `current`.
+ */
+function spoolDensity(
+  spool: ArchivedSpool,
+  current: number | null,
+  corrections: readonly DensityCorrection[],
+): number | null {
+  if (current === null || current <= 0 || spool.initialG === null || spool.usedG <= 0) return null;
+  const own = corrections
+    .filter((c) => c.filamentId === spool.filamentId)
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+  const atUse = densityAtUse(spool, current, own);
+  if (atUse === null) return null;
+  const density = (spool.initialG * atUse) / spool.usedG;
+  if (Math.abs(density / current - 1) > DENSITY_DISCARD_RATIO + EPSILON) return null;
+  return density;
+}
+
+function median(values: readonly number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] as number)
+    : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
+}
+
+/**
  * A filament's density from its used-up spools (spec 12.3, step 1). A spool's real density is its
  * initial weight over the length it gave times the filament's cross-section; since Spoolman stores
  * that length as grams at the density of the moment, this is initial weight × density at use ÷ used
@@ -85,27 +114,14 @@ export function filamentDensityHistory(
 ): DensityHistory {
   const densities: number[] = [];
   for (const spool of spools) {
-    if (current === null || current <= 0 || spool.initialG === null || spool.usedG <= 0) continue;
-    const own = corrections
-      .filter((c) => c.filamentId === spool.filamentId)
-      .sort((a, b) => a.at.getTime() - b.at.getTime());
-    const atUse = densityAtUse(spool, current, own);
-    if (atUse === null) continue;
-    const density = (spool.initialG * atUse) / spool.usedG;
-    if (Math.abs(density / current - 1) > DENSITY_DISCARD_RATIO + EPSILON) continue;
-    densities.push(density);
+    const density = spoolDensity(spool, current, corrections);
+    if (density !== null) densities.push(density);
   }
   const discarded = spools.length - densities.length;
   if (current === null || densities.length === 0) {
     return { density: null, spools: 0, discarded, correctable: false };
   }
-  densities.sort((a, b) => a - b);
-  const middle = Math.floor(densities.length / 2);
-  const median =
-    densities.length % 2 === 1
-      ? (densities[middle] as number)
-      : ((densities[middle - 1] as number) + (densities[middle] as number)) / 2;
-  const density = round3(median);
+  const density = round3(median(densities));
   return {
     density,
     spools: densities.length,
@@ -114,4 +130,47 @@ export function filamentDensityHistory(
       densities.length >= DENSITY_MIN_SPOOLS &&
       Math.abs(density - current) / current >= DENSITY_MIN_DIFFERENCE - EPSILON,
   };
+}
+
+/** A filament's density on one printer: what that printer's reported length weighs. */
+export interface PrinterDensity {
+  printerId: string;
+  /** The median of the printer's spools, g/cm³ to three decimals. */
+  density: number;
+  /** How many spools it comes from, at least `DENSITY_MIN_SPOOLS`. */
+  spools: number;
+}
+
+/**
+ * A filament's density on each printer (density per printer, F162 step 2): the used-up spools that
+ * stood on one printer only, by the rules of `filamentDensityHistory`, combined per printer by their
+ * median from two spools on. It holds the printer's extruder and flow as well as the plastic. A spool
+ * the history does not know, or one that stood on several printers, counts for none. Ordered by
+ * printer id.
+ *
+ * @param printersOf the printers the spool history says a spool stood on
+ */
+export function printerDensities(
+  current: number | null,
+  spools: readonly ArchivedSpool[],
+  corrections: readonly DensityCorrection[],
+  printersOf: (spoolId: string) => readonly string[],
+): PrinterDensity[] {
+  const byPrinter = new Map<string, number[]>();
+  for (const spool of spools) {
+    const printers = printersOf(spool.id);
+    const [printerId] = printers;
+    if (printers.length !== 1 || printerId === undefined) continue;
+    const density = spoolDensity(spool, current, corrections);
+    if (density === null) continue;
+    byPrinter.set(printerId, [...(byPrinter.get(printerId) ?? []), density]);
+  }
+  return [...byPrinter]
+    .filter(([, densities]) => densities.length >= DENSITY_MIN_SPOOLS)
+    .map(([printerId, densities]) => ({
+      printerId,
+      density: round3(median(densities)),
+      spools: densities.length,
+    }))
+    .sort((a, b) => (a.printerId < b.printerId ? -1 : a.printerId > b.printerId ? 1 : 0));
 }

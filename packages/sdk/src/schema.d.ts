@@ -17546,6 +17546,15 @@ export interface paths {
                                 discarded: number;
                                 /** @description Whether `POST …/density` takes `historyDensity`: it comes from 2 spools or more and differs from the density in Spoolman by 2 % or more. */
                                 correctable: boolean;
+                                /** @description The filament's density on each printer that has one (density per printer), ordered by printer id. The farm's runout forecast counts a spool that stood on that printer alone at it. */
+                                printers: {
+                                    /** Format: uuid */
+                                    printerId: string;
+                                    /** @description The median density of the used-up spools that stood on this printer alone, to three decimals: what the length this printer reports weighs, its extruder and flow included. */
+                                    density: number;
+                                    /** @description How many spools it comes from, at least 2. */
+                                    spools: number;
+                                }[];
                             }[];
                         };
                     };
@@ -17614,6 +17623,15 @@ export interface paths {
                             discarded: number;
                             /** @description Whether `POST …/density` takes `historyDensity`: it comes from 2 spools or more and differs from the density in Spoolman by 2 % or more. */
                             correctable: boolean;
+                            /** @description The filament's density on each printer that has one (density per printer), ordered by printer id. The farm's runout forecast counts a spool that stood on that printer alone at it. */
+                            printers: {
+                                /** Format: uuid */
+                                printerId: string;
+                                /** @description The median density of the used-up spools that stood on this printer alone, to three decimals: what the length this printer reports weighs, its extruder and flow included. */
+                                density: number;
+                                /** @description How many spools it comes from, at least 2. */
+                                spools: number;
+                            }[];
                         };
                     };
                 };

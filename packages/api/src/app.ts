@@ -104,6 +104,7 @@ import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
 import { PrintTimeBackfill } from './print-time-backfill.ts';
 import { PrinterControl } from './printer-control.ts';
+import { PrinterDensities } from './printer-densities.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
@@ -861,9 +862,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     })().catch((error: unknown) => onHookError(error, 'stock-feature'));
   });
   spoolListRoutes(app, { farm: deps.farm, colours: deps.colours, spoolman });
+  const printerDensities = new PrinterDensities({
+    spoolman,
+    corrections: deps.densityCorrections,
+    history: deps.spoolHistory,
+  });
   filamentDensityRoutes(app, {
     spoolman,
     corrections: deps.densityCorrections,
+    printerDensities,
     clock: deps.clock,
   });
   spoolHistoryRoutes(app, { history: deps.spoolHistory });
@@ -953,6 +960,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     curves: deps.filamentCurves,
     spoolman,
+    printerDensity: (printerId, spool) => printerDensities.forSpool(printerId, spool),
     onHookError,
   });
   spoolRunouts.start();

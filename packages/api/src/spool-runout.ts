@@ -19,6 +19,7 @@ import {
   type SpoolRunoutNote,
   slicerConsumption,
   spoolLengthMm,
+  spoolLengthOnPrinter,
   usedByTool,
   versionPrintS,
 } from '@plastic-barrel/core';
@@ -44,6 +45,15 @@ export interface SpoolRunoutDeps {
     'curve' | 'addPoint' | 'versionCurves' | 'check' | 'setCheck' | 'runoutChecks'
   >;
   spoolman: Pick<SpoolmanDirectory, 'filaments' | 'spools'>;
+  /**
+   * The density a spool's filament has on a printer (density per printer, F162 step 2), when the
+   * spool stood on that printer only, or nowhere yet; null otherwise. Without it Spoolman's density
+   * counts everywhere.
+   */
+  printerDensity?: (
+    printerId: string,
+    spool: { id: string; filamentId: string },
+  ) => Promise<number | null>;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
 }
@@ -261,7 +271,7 @@ export class SpoolRunouts {
     const tool = runoutTool(version, view.snapshot.activeTool);
     if (tool === undefined) return null;
     const slot = tool === null ? version.slots[0] : version.slots.find((s) => s.slot === tool);
-    const spool = await this.#spoolLength(view.spool);
+    const spool = await this.#spoolLength(view.id, view.spool);
     if (spool === null || slot === undefined) return null;
     const consumption = consumptionFor(followed.curves, tool, version, slot.grams, spool);
     if (consumption === null) return null;
@@ -302,10 +312,12 @@ export class SpoolRunouts {
   /**
    * A spool's length left in millimetres, from the farm's Spoolman: its remaining weight now (the
    * printer's own reading is only refreshed when its spool changes) over the filament's density
-   * and cross-section. Null for a filament entered by hand, or when Spoolman lacks the spool's
-   * weight or the filament's density.
+   * and cross-section. Where the filament has a density of its own on the printer and the spool
+   * stood on no other, the whole spool counts at that density, less what Spoolman counted as used.
+   * Null for a filament entered by hand, or when Spoolman lacks the spool's weight or the
+   * filament's density.
    */
-  async #spoolLength(spool: RunoutSpool): Promise<SpoolLength | null> {
+  async #spoolLength(printerId: string, spool: RunoutSpool): Promise<SpoolLength | null> {
     if (spool.source !== 'spoolman' || spool.id === null || spool.filamentId === null) return null;
     const { spoolman } = this.#deps;
     const [filaments, spools] = await Promise.all([spoolman.filaments(), spoolman.spools()]);
@@ -319,11 +331,28 @@ export class SpoolRunouts {
     // Spoolman stops the weight left at zero, so used plus left is the whole spool, or what it has
     // given so far when it ran on past its zero.
     const fullG = stock === undefined ? remainingG : remainingG + stock.usedG;
+    const common = {
+      minWidthMm: spoolLengthMm(RUNOUT_MIN_WIDTH_G, density, diameter),
+      perGramMm: spoolLengthMm(1, density, diameter),
+    };
+    const own =
+      stock === undefined
+        ? null
+        : ((await this.#deps.printerDensity?.(printerId, {
+            id: spool.id,
+            filamentId: spool.filamentId,
+          })) ?? null);
+    if (stock !== undefined && own !== null && own > 0) {
+      return {
+        mm: spoolLengthOnPrinter(fullG, stock.usedG, own, density, diameter),
+        fullMm: spoolLengthMm(fullG, own, diameter),
+        ...common,
+      };
+    }
     return {
       mm: spoolLengthMm(remainingG, density, diameter),
       fullMm: spoolLengthMm(fullG, density, diameter),
-      minWidthMm: spoolLengthMm(RUNOUT_MIN_WIDTH_G, density, diameter),
-      perGramMm: spoolLengthMm(1, density, diameter),
+      ...common,
     };
   }
 
@@ -351,7 +380,7 @@ export class SpoolRunouts {
     for (const { slot, tool } of tools) {
       const spool = spools.get(slot.slot);
       if (spool === undefined) continue;
-      const length = await this.#spoolLength(spool);
+      const length = await this.#spoolLength(input.printerId, spool);
       if (length === null) continue;
       const consumption = consumptionFor(curves, tool ?? null, version, slot.grams, length);
       if (consumption === null) continue;

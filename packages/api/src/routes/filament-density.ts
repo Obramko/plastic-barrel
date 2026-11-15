@@ -4,11 +4,13 @@ import {
   type Clock,
   type DensityCorrection,
   filamentDensityHistory,
+  type PrinterDensity,
   type SpoolmanFilament,
 } from '@plastic-barrel/core';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import type { PrinterDensities } from '../printer-densities.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { ServerSpoolmanDirectory } from '../spoolman-directory.ts';
 import { SpoolmanStatusSchema } from './colours.ts';
@@ -41,6 +43,20 @@ const FilamentDensitySchema = Type.Object({
     description:
       'Whether `POST …/density` takes `historyDensity`: it comes from 2 spools or more and differs from the density in Spoolman by 2 % or more.',
   }),
+  printers: Type.Array(
+    Type.Object({
+      printerId: Type.String({ format: 'uuid' }),
+      density: Type.Number({
+        description:
+          'The median density of the used-up spools that stood on this printer alone, to three decimals: what the length this printer reports weighs, its extruder and flow included.',
+      }),
+      spools: Type.Integer({ description: 'How many spools it comes from, at least 2.' }),
+    }),
+    {
+      description:
+        "The filament's density on each printer that has one (density per printer), ordered by printer id. The farm's runout forecast counts a spool that stood on that printer alone at it.",
+    },
+  ),
 });
 
 /** Where the farm writes the corrections it made, and reads them back. */
@@ -53,6 +69,7 @@ function row(
   filament: SpoolmanFilament,
   archived: readonly ArchivedSpool[],
   corrections: readonly DensityCorrection[],
+  printers: readonly PrinterDensity[],
 ) {
   const own = archived.filter((spool) => spool.filamentId === filament.id);
   const density = filament.density ?? null;
@@ -70,6 +87,7 @@ function row(
     spools: history.spools,
     discarded: history.discarded,
     correctable: history.correctable,
+    printers: printers.map(({ printerId, density, spools }) => ({ printerId, density, spools })),
   };
 }
 
@@ -79,20 +97,28 @@ function row(
  */
 export function filamentDensityRoutes(
   app: FastifyInstance,
-  deps: { spoolman: ServerSpoolmanDirectory; corrections: DensityCorrectionLog; clock: Clock },
+  deps: {
+    spoolman: ServerSpoolmanDirectory;
+    corrections: DensityCorrectionLog;
+    printerDensities: Pick<PrinterDensities, 'byFilament'>;
+    clock: Clock;
+  },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['filaments'];
 
   async function rows() {
-    const [filaments, archived, corrections] = await Promise.all([
+    const [filaments, archived, corrections, printers] = await Promise.all([
       deps.spoolman.filaments(),
       deps.spoolman.archivedSpools(),
       deps.corrections.list(),
+      deps.printerDensities.byFilament(),
     ]);
     return {
       filaments,
-      rows: (filaments ?? []).map((filament) => row(filament, archived ?? [], corrections)),
+      rows: (filaments ?? []).map((filament) =>
+        row(filament, archived ?? [], corrections, printers.get(filament.id) ?? []),
+      ),
     };
   }
 

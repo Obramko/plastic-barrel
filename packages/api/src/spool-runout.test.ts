@@ -7,6 +7,8 @@ import {
   type PlateVersion,
   type PrinterView,
   type SpoolRunoutNote,
+  spoolLengthMm,
+  spoolLengthOnPrinter,
 } from '@plastic-barrel/core';
 import type { StoredRunoutCheck } from '@plastic-barrel/db';
 import { describe, expect, it } from 'vitest';
@@ -50,7 +52,7 @@ function view(job: Partial<JobSnapshot>, extra: Partial<PrinterView> = {}): Prin
   } as unknown as PrinterView;
 }
 
-function setup() {
+function setup(options: { printerDensity?: SpoolRunoutDeps['printerDensity'] } = {}) {
   const hooks = createFarmHooks();
   const notes: Array<SpoolRunoutNote | null> = [];
   let current: PrinterView | null = null;
@@ -101,6 +103,7 @@ function setup() {
         { id: '57', filamentId: '7', remainingG: 20, usedG: 980, registeredAt: null },
       ],
     },
+    ...(options.printerDensity === undefined ? {} : { printerDensity: options.printerDensity }),
     clock: new FakeClock(new Date('2026-11-12T20:00:00Z')),
     onHookError: (error) => {
       throw error;
@@ -116,7 +119,8 @@ function setup() {
   return { runouts, notes, points, checks, show };
 }
 
-type SpoolRunoutDepsRuns = ConstructorParameters<typeof SpoolRunouts>[0]['runs'];
+type SpoolRunoutDeps = ConstructorParameters<typeof SpoolRunouts>[0];
+type SpoolRunoutDepsRuns = SpoolRunoutDeps['runs'];
 
 describe('SpoolRunouts', () => {
   it('records the run, places the runout on the slicer filament and checks it at the runout', async () => {
@@ -172,6 +176,34 @@ describe('SpoolRunouts', () => {
         untilEnd: false,
       },
     ]);
+  });
+});
+
+describe('SpoolRunouts with a density per printer', () => {
+  it('counts the length left at the density the filament has on that printer', async () => {
+    const asked: unknown[] = [];
+    const { runouts, checks, show } = setup({
+      printerDensity: async (printerId, stood) => {
+        asked.push([printerId, stood]);
+        return printerId === 'socks' ? 1.26 : null;
+      },
+    });
+    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
+    expect(asked).toContainEqual(['socks', { id: '57', filamentId: '7' }]);
+    // 980 g used of 1000 g as Spoolman counted it at 1.24, on a printer where the PLA has 1.26.
+    expect(checks.get('run-1')?.leftMm).toBeCloseTo(
+      spoolLengthOnPrinter(1000, 980, 1.26, 1.24, 1.75),
+      0,
+    );
+    expect(checks.get('run-1')?.fullMm).toBeCloseTo(spoolLengthMm(1000, 1.26, 1.75), 0);
+    await runouts.stop();
+  });
+
+  it("keeps Spoolman's density where the printer has none for the filament", async () => {
+    const { runouts, checks, show } = setup({ printerDensity: async () => null });
+    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
+    expect(checks.get('run-1')?.leftMm).toBeCloseTo(6705.8, 0);
+    await runouts.stop();
   });
 });
 

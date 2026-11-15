@@ -44,6 +44,11 @@ msgstr "«Котушку замінено»"
 msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
 msgstr "{0, plural, =1 {Після цього {leftNames} не обслуговуватиме жодної черги й друкуватиме лише тоді, коли його запустять вручну.} one {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.} few {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.} many {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.} other {Після цього {leftNames} не обслуговуватимуть жодної черги й друкуватимуть лише тоді, коли їх запустять вручну.}}"
 
+#. placeholder {0}: entry.spools
+#: src/features/production/FilamentDensity.tsx
+msgid "{0, plural, one {{printer}: {value}, # spool} other {{printer}: {value}, # spools}}"
+msgstr "{0, plural, one {{printer}: {value}, # котушка} few {{printer}: {value}, # котушки} many {{printer}: {value}, # котушок} other {{printer}: {value}, # котушки}}"
+
 #. placeholder {0}: stopping.length
 #: src/features/queues/QueueDialog.tsx
 msgid "{0, plural, one {{stoppingNames} stops serving it.} other {{stoppingNames} stop serving it.}}"
@@ -11315,6 +11320,7 @@ msgid "On disk"
 msgstr "На диску"
 
 #: src/features/files/PrintersWithFiles.tsx
+#: src/features/production/FilamentDensity.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "On printers"
 msgstr "На принтерах"
@@ -14961,8 +14967,8 @@ msgid "Spoolman tends to count high; the filament sensor pauses {printerName} if
 msgstr "Spoolman зазвичай рахує з запасом; датчик філаменту поставить {printerName} на паузу, якщо філамент закінчиться."
 
 #: src/features/production/FilamentDensity.tsx
-msgid "Spoolman turns the length a printer uses into grams with the filament’s density, so a wrong density makes every spool weigh wrong. A used-up spool shows the real one: the grams it held over the length it gave. Spools more than 15 % off are left out as bad data, such as a spool archived before it was empty."
-msgstr "Spoolman переводить довжину, яку витрачає принтер, у грами за густиною філаменту, тож через хибну густину кожна котушка важить не стільки, скільки показано. Відпрацьована котушка показує справжню густину: скільки грамів на ній було на довжину, яку вона дала. Котушки, що відхиляються більш як на 15 %, відкинуто як хибні дані, наприклад котушку, яку заархівували ще не порожньою."
+msgid "Spoolman turns the length a printer uses into grams with the filament’s density, so a wrong density makes every spool weigh wrong. A used-up spool shows the real one: the grams it held over the length it gave. Spools more than 15 % off are left out as bad data, such as a spool archived before it was empty. Spools that stood on one printer only also give the density on that printer, which holds its extruder and flow; the runout forecast counts that printer’s spools with it."
+msgstr "Spoolman переводить довжину, яку витрачає принтер, у грами за густиною філаменту, тож через хибну густину кожна котушка важить не стільки, скільки показано. Відпрацьована котушка показує справжню густину: скільки грамів на ній було на довжину, яку вона дала. Котушки, що відхиляються більш як на 15 %, відкинуто як хибні дані, наприклад котушку, яку заархівували ще не порожньою. Котушки, що стояли лише на одному принтері, дають ще й густину на цьому принтері: у ній враховано його екструдер і потік. Прогноз закінчення котушки рахує з нею котушки цього принтера."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman's http or https address."
