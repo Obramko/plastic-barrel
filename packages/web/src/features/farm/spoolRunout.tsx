@@ -14,8 +14,11 @@ export function useSpoolRunoutText() {
   const { t } = useLingui();
   const time = useTimeText();
   return {
-    /** "spool 20:50–21:20", for a tile's narrow line. */
-    short(runout: SpoolRunout, now: Date): string {
+    /**
+     * "spool" and "20:50–21:20", for a tile's narrow line: apart, so a narrow tile can cut the word
+     * and keep the times whole.
+     */
+    short(runout: SpoolRunout, now: Date): { spool: string; period: string } {
       const from = time.clock(new Date(runout.from), now);
       const to = time.clock(new Date(runout.to), now);
       const tool = runout.tool;
@@ -23,9 +26,10 @@ export function useSpoolRunoutText() {
         tool === null
           ? t({ context: 'printer tile', message: 'spool' })
           : t({ context: 'printer tile', message: `T${tool} spool` });
-      return runout.untilEnd
-        ? t({ context: 'printer tile', message: `${spool} from ${from}` })
-        : t({ context: 'printer tile', message: `${spool} ${from}–${to}` });
+      const period = runout.untilEnd
+        ? t({ context: 'printer tile', message: `from ${from}` })
+        : `${from}–${to}`;
+      return { spool, period };
     },
     /** "The spool may run out between 20:50 and 21:20.", for the printer page. */
     long(runout: SpoolRunout, now: Date): string {
@@ -41,7 +45,8 @@ export function useSpoolRunoutText() {
 
 /**
  * When the spool may run out, in the warning tone, beside a print's end; nothing when the spool
- * lasts or the farm cannot tell.
+ * lasts or the farm cannot tell. In a tile too narrow for it the word gives way first: the times
+ * stay whole, and the full sentence is in the tooltip and for a screen reader.
  */
 export function SpoolRunoutMark({
   printer,
@@ -57,9 +62,10 @@ export function SpoolRunoutMark({
   const runout = printer.spoolRunout ?? null;
   if (runout === null) return null;
   const long = text.long(runout, now);
+  const short = text.short(runout, now);
   return (
     <span
-      className={`inline-flex min-w-0 shrink-0 items-center gap-1 text-check ${wide ? 'text-body' : 'font-medium text-body'}`}
+      className={`inline-flex min-w-0 items-center gap-1 text-check ${wide ? 'text-body' : 'font-medium text-body'}`}
       title={wide ? undefined : long}
     >
       <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
@@ -67,7 +73,10 @@ export function SpoolRunoutMark({
         <span className="text-text">{long}</span>
       ) : (
         <>
-          <span aria-hidden="true">{text.short(runout, now)}</span>
+          <span aria-hidden="true" className="flex min-w-0 gap-1">
+            <span className="truncate">{short.spool}</span>{' '}
+            <span className="shrink-0">{short.period}</span>
+          </span>
           <span className="sr-only">{long}</span>
         </>
       )}

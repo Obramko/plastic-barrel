@@ -224,23 +224,34 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
         </span>
         {twoLines && <span className="flex min-w-0 text-label">{state}</span>}
         {extras && (
-          <span data-extras="" className="flex min-w-0 items-center gap-3">
-            {change !== null && (
-              <span className="truncate font-medium text-body text-check">{loadShort(change)}</span>
-            )}
-            {plate !== null && (
-              <span className="min-w-0 truncate font-medium text-body">{plate}</span>
-            )}
-            {runout && <SpoolRunoutMark printer={printer} now={now} />}
-            {(noFilament || stuck) && (
-              <span className="inline-flex min-w-0 shrink-0 items-center gap-1 font-medium text-body text-check">
-                <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
-                {/* Its own message: the tile's words must fit the narrow edge cells of a table. */}
-                <span className="truncate">
-                  {noFilament
-                    ? t({ context: 'printer tile', message: 'No filament' })
-                    : t({ context: 'printer tile', message: 'Filament stuck' })}
-                </span>
+          // Warnings wrap in a line of their own when they do not fit beside the rest, so a
+          // runout or a reason never squeezes them to nothing; without warnings the line stays one.
+          <span
+            data-extras=""
+            className={`flex min-w-0 items-center ${warnings === null ? 'gap-3' : 'flex-wrap gap-x-3 gap-y-1'}`}
+          >
+            {(change !== null || plate !== null || runout || noFilament || stuck) && (
+              <span className="flex min-w-0 max-w-full items-center gap-3">
+                {change !== null && (
+                  <span className="truncate font-medium text-body text-check">
+                    {loadShort(change)}
+                  </span>
+                )}
+                {plate !== null && (
+                  <span className="min-w-0 truncate font-medium text-body">{plate}</span>
+                )}
+                {runout && <SpoolRunoutMark printer={printer} now={now} />}
+                {(noFilament || stuck) && (
+                  <span className="inline-flex min-w-0 shrink-0 items-center gap-1 font-medium text-body text-check">
+                    <WarningAlt size={16} aria-hidden="true" className="shrink-0" />
+                    {/* Its own message: the tile's words must fit the narrow edge cells of a table. */}
+                    <span className="truncate">
+                      {noFilament
+                        ? t({ context: 'printer tile', message: 'No filament' })
+                        : t({ context: 'printer tile', message: 'Filament stuck' })}
+                    </span>
+                  </span>
+                )}
               </span>
             )}
             {warnings !== null && <WarningMark summary={warnings} />}

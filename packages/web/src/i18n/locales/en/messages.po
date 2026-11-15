@@ -1196,16 +1196,6 @@ msgstr "{sourceName} is busy. {printerName} starts by itself when power is free.
 msgid "{speed} MB/s, about {left} s left"
 msgstr "{speed} MB/s, about {left} s left"
 
-#: src/features/farm/spoolRunout.tsx
-msgctxt "printer tile"
-msgid "{spool} {from}–{to}"
-msgstr "{spool} {from}–{to}"
-
-#: src/features/farm/spoolRunout.tsx
-msgctxt "printer tile"
-msgid "{spool} from {from}"
-msgstr "{spool} from {from}"
-
 #: src/features/printing/SpoolWarnings.tsx
 msgid "{spoolName} is not linked to {profile}, the file’s profile."
 msgstr "{spoolName} is not linked to {profile}, the file’s profile."
@@ -5967,6 +5957,11 @@ msgid "From"
 msgstr "From"
 
 #: src/features/scheduler/decisionText.tsx
+msgid "from {from}"
+msgstr "from {from}"
+
+#: src/features/farm/spoolRunout.tsx
+msgctxt "printer tile"
 msgid "from {from}"
 msgstr "from {from}"
 

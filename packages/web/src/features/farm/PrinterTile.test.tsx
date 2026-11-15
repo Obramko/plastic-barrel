@@ -281,6 +281,55 @@ describe('PrinterTile', () => {
     );
   });
 
+  describe('a spool runout and a warning on the same print', () => {
+    const runout = {
+      from: '2026-10-27T00:20:00.000Z',
+      to: '2026-10-27T00:35:00.000Z',
+      untilEnd: false,
+      tool: null,
+    };
+    const warning: PrinterView['warnings'][number] = {
+      id: '00000000-0000-4000-8000-000000000101',
+      condition: 'bed_out_of_level',
+      subject: null,
+      severity: 'warning',
+      message: 'Bed deviation 0.67 mm, limit 0.5',
+      value: 0.67,
+      raisedAt: '2026-10-26T20:00:00Z',
+    };
+
+    it('lets the warning wrap to a line of its own instead of squeezing it to nothing', async () => {
+      const link = await tile(printing({ spoolRunout: runout, warnings: [warning] }, 72 * 60));
+      const extras = link.querySelector('[data-extras]');
+      const mark = within(link).getByText('The bed is out of level').closest('[data-warning-mark]');
+      const spool = within(link).getByText('00:20–00:35').closest('[data-extras] > *');
+      // In a wrapping line the warning is an item of its own: when it does not fit beside the
+      // runout it goes below, and the runout never takes its room.
+      expect(extras).toHaveClass('flex-wrap');
+      expect(mark?.parentElement).toBe(extras);
+      expect(spool).not.toBeNull();
+      expect(spool).not.toBe(mark);
+      expect(spool).not.toContainElement(mark as HTMLElement);
+    });
+
+    it('keeps the times of a runout whole in a narrow tile and cuts the word before them', async () => {
+      const link = await tile(printing({ spoolRunout: runout }, 72 * 60));
+      expect(link).toHaveTextContent('spool 00:20–00:35');
+      const word = within(link).getByText('spool');
+      expect(word).toHaveClass('truncate');
+      expect(within(link).getByText('00:20–00:35')).toHaveClass('shrink-0');
+      // The mark itself gives way to the tile's edge rather than run over it.
+      expect(word.closest('.inline-flex')).toHaveClass('min-w-0');
+      expect(word.closest('.inline-flex')).not.toHaveClass('shrink-0');
+    });
+
+    it('keeps the fixed height without a warning', async () => {
+      const link = await tile(printing({ spoolRunout: runout }, 72 * 60));
+      expect(link).toHaveClass('h-24');
+      expect(link.querySelector('[data-extras]')).not.toHaveClass('flex-wrap');
+    });
+  });
+
   it('takes the end time from the server, however old the view is', async () => {
     const link = await tile(printing({}, 72 * 60), new Date('2026-10-27T00:13:00Z'));
     expect(link).toHaveTextContent('00:55');
