@@ -90,6 +90,11 @@ repository.
 - Every new table and column gets a description through `describeTable` in the migration that creates
   it. Run `pnpm docs:schema` after any migration change and commit `docs/schema.md` with it; `pnpm check`
   and CI fail on a stale file.
+- The web app's translated messages load with the code that shows them. A build splits `messages.po`
+  along its chunks (`packages/web/vite-plugins/message-parts.ts`) and each chunk waits for its own
+  messages before its code runs, so a new page, tab or dialog needs nothing for it. Translate while
+  rendering or later (`useLingui`, `Trans`, `i18n._` of a `msg`), never at the top level of a module, and
+  do not split a catalog by hand.
 
 ## User documentation
 

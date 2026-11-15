@@ -1,7 +1,6 @@
 import { Download } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
-import { useEffect, useId, useState } from 'react';
-import { loadOrcaPluginMessages, orcaPluginMessagesLoaded } from '../../../i18n/i18n.ts';
+import { useId } from 'react';
 import { buttonClass } from '../../../ui/Button.tsx';
 
 /** Where the farm serves its plugin for OrcaSlicer (OrcaSlicer plugin design, "Setting up"). */
@@ -12,22 +11,8 @@ const ORCA_PLUGIN_URL = '/api/slicer-plugins/orcaslicer';
  * The plugin reads the address and key from the printer profile, so it needs nothing else.
  */
 export function OrcaPlugin({ profileName }: { profileName: string }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const titleId = useId();
-  const locale = i18n.locale;
-  const [, setLoaded] = useState(0);
-  const ready = orcaPluginMessagesLoaded(locale);
-  useEffect(() => {
-    if (ready) return;
-    let current = true;
-    void loadOrcaPluginMessages(locale).then(() => {
-      if (current) setLoaded((count) => count + 1);
-    });
-    return () => {
-      current = false;
-    };
-  }, [locale, ready]);
-  if (!ready) return null;
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3 border-rule border-t pt-4">
       <h3 id={titleId} className="m-0 font-semibold text-body">

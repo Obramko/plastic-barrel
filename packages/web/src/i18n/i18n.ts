@@ -5,12 +5,31 @@ export const LOCALES = ['en', 'uk'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 const STORAGE_KEY = 'pb.locale';
+/** The language shown last, chosen or not: an installed app offline has only its messages kept. */
+const SHOWN_KEY = 'pb.locale.shown';
 
-/** Each language's messages are a chunk of their own, so a page loads only the language it shows. */
-const CATALOGS: Record<Locale, () => Promise<{ messages: Messages }>> = {
-  en: () => import('./locales/en/messages.po'),
-  uk: () => import('./locales/uk/messages.po'),
-};
+declare global {
+  /**
+   * The messages files each chunk of a build loaded so far has named, one per language; a build
+   * splits the catalog along its chunks (`vite-plugins/message-parts.ts`). Absent on the dev server
+   * and in tests.
+   */
+  var __pbMessageParts: Record<string, string>[] | undefined;
+  /** What a chunk of a build awaits after naming its messages files, before its code runs. */
+  var __pbLoadMessageParts: (() => Promise<void>) | undefined;
+}
+
+/**
+ * The whole catalog of each language, for the dev server and the tests. A build has none: it loads
+ * the messages each chunk names instead, so a page loads only the messages its code can show.
+ */
+const WHOLE_CATALOGS: Record<Locale, () => Promise<{ messages: Messages }>> | undefined =
+  import.meta.env.PROD
+    ? undefined
+    : {
+        en: () => import('./locales/en/messages.po'),
+        uk: () => import('./locales/uk/messages.po'),
+      };
 
 const loading = new Map<Locale, Promise<void>>();
 const loaded = new Set<Locale>();
@@ -39,9 +58,9 @@ export function pickLocale(
   return 'en';
 }
 
-function readStored(): string | null {
+function readStored(key = STORAGE_KEY): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -69,73 +88,79 @@ export async function fetchFarmLanguage(
   }
 }
 
-/** The language of the first screen; the farm is asked only when this browser remembers none. */
+/**
+ * The language of the first screen; the farm is asked only when this browser remembers none. When
+ * the farm does not answer, such as offline, the language shown last stands in for it.
+ */
 export async function initialLocale(
   farmLanguage: () => Promise<string | null> = fetchFarmLanguage,
 ): Promise<Locale> {
   const stored = readStored();
-  const farm = isLocale(stored) ? null : await farmLanguage();
+  const farm = isLocale(stored) ? null : ((await farmLanguage()) ?? readStored(SHOWN_KEY));
   return pickLocale(stored, farm, typeof navigator === 'undefined' ? [] : navigator.languages);
 }
 
-/** A catalog of its own that loads with the part of the app that uses it (see lingui.config.ts). */
-function lazyCatalog(catalogs: Record<Locale, () => Promise<{ messages: Messages }>>) {
-  const pending = new Map<Locale, Promise<void>>();
-  const done = new Set<Locale>();
-  return {
-    /** Whether the catalog's messages of a language are loaded. */
-    loaded: (locale: string): boolean => isLocale(locale) && done.has(locale),
-    /** Loads the catalog's messages of a language once, next to the app's own. */
-    load: (locale: string): Promise<void> => {
-      if (!isLocale(locale)) return Promise.resolve();
-      let loading = pending.get(locale);
-      if (loading === undefined) {
-        loading = catalogs[locale]().then(
-          ({ messages }) => {
-            i18n.load(locale, messages);
-            done.add(locale);
-          },
-          (error: unknown) => {
-            pending.delete(locale);
-            throw error;
-          },
-        );
-        pending.set(locale, loading);
-      }
-      return loading;
-    },
-  };
+/** Messages files loading or loaded, by address. */
+const partLoads = new Map<string, Promise<void>>();
+
+/** Loads one messages file of a chunk once; a failed one is tried again on the next request. */
+function loadPart(locale: Locale, url: string): Promise<void> {
+  let pending = partLoads.get(url);
+  if (pending === undefined) {
+    pending = fetch(url)
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+        const { messages } = (await response.json()) as { messages: Messages };
+        i18n.load(locale, messages);
+      })
+      .catch((error: unknown) => {
+        partLoads.delete(url);
+        throw error;
+      });
+    partLoads.set(url, pending);
+  }
+  return pending;
 }
 
-/** The messages of the System tab of the farm settings. */
-const system = lazyCatalog({
-  en: () => import('./locales/en/system.po'),
-  uk: () => import('./locales/uk/system.po'),
-});
+/** Loads a language's messages of every chunk loaded so far, and of those that arrive meanwhile. */
+async function loadParts(locale: Locale): Promise<void> {
+  for (let done = 0; done < (globalThis.__pbMessageParts?.length ?? 0); ) {
+    const parts = globalThis.__pbMessageParts?.slice(done) ?? [];
+    done += parts.length;
+    await Promise.all(parts.map((part) => (part[locale] ? loadPart(locale, part[locale]) : null)));
+  }
+}
 
-/** Whether the System tab's messages of a language are loaded. */
-export const systemMessagesLoaded = system.loaded;
+/**
+ * A chunk the app loads later waits here before its code runs, until its messages are loaded in
+ * the language shown. It waits for as long as that takes, showing what stands in for it meanwhile:
+ * a chunk whose code failed to run would stay broken until the page reloads. A language switch
+ * under way loads the chunk's messages in the new language before it completes.
+ */
+globalThis.__pbLoadMessageParts = async () => {
+  for (let wait = 500; ; wait = Math.min(wait * 2, 8000)) {
+    const locale = i18n.locale;
+    if (!isLocale(locale)) return;
+    try {
+      return await loadParts(locale);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+};
 
-/** Loads the System tab's messages of a language once, next to the app's own. */
-export const loadSystemMessages = system.load;
-
-/** The messages of the OrcaSlicer plugin's setup steps in the slicer address dialog. */
-const orcaPlugin = lazyCatalog({
-  en: () => import('./locales/en/orca-plugin.po'),
-  uk: () => import('./locales/uk/orca-plugin.po'),
-});
-
-/** Whether the OrcaSlicer plugin block's messages of a language are loaded. */
-export const orcaPluginMessagesLoaded = orcaPlugin.loaded;
-
-/** Loads the OrcaSlicer plugin block's messages of a language once. */
-export const loadOrcaPluginMessages = orcaPlugin.load;
-
-/** Loads a language's messages once; the app shows a language only after this. */
+/**
+ * Loads a language's messages; the app shows a language only after this. A build loads those of
+ * every chunk loaded so far, the dev server and the tests the whole catalog once.
+ */
 export function loadLocale(locale: Locale): Promise<void> {
+  if (globalThis.__pbMessageParts !== undefined || WHOLE_CATALOGS === undefined)
+    return loadParts(locale).then(() => {
+      loaded.add(locale);
+    });
   let pending = loading.get(locale);
   if (pending === undefined) {
-    pending = CATALOGS[locale]().then(
+    pending = WHOLE_CATALOGS[locale]().then(
       ({ messages }) => {
         i18n.load(locale, messages);
         loaded.add(locale);
@@ -167,9 +192,9 @@ export function activateLocale(locale: Locale, remember = false): void {
   wanted = locale;
   i18n.activate(locale);
   document.documentElement.lang = locale;
-  if (!remember) return;
   try {
-    localStorage.setItem(STORAGE_KEY, locale);
+    localStorage.setItem(SHOWN_KEY, locale);
+    if (remember) localStorage.setItem(STORAGE_KEY, locale);
   } catch {
     // Storage can be blocked; the choice then lasts for this page only.
   }

@@ -42,10 +42,25 @@ msgstr "{0, plural, =1 {{stoppingNames} перестане її обслугов
 msgid "{0, plural, one {{unservedNames} serves no queue: the scheduler gives it no work, and it prints only when someone starts it.} other {{unservedNames} serve no queue: the scheduler gives them no work, and they print only when someone starts them.}}"
 msgstr "{0, plural, =1 {{unservedNames} не обслуговує жодної черги: планувальник не дає йому роботи, він друкує лише тоді, коли його запускають вручну.} one {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.} few {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.} many {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.} other {{unservedNames} не обслуговують жодної черги: планувальник не дає їм роботи, вони друкують лише тоді, коли їх запускають вручну.}}"
 
+#. placeholder {0}: eventStreams.clients
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# browser, kiosk or bot} other {# browsers, kiosks and bots}}"
+msgstr "{0, plural, one {# з’єднання: браузер, кіоск чи бот} few {# з’єднання: браузери, кіоски й боти} many {# з’єднань: браузери, кіоски й боти} other {# з’єднання: браузери, кіоски й боти}}"
+
 #. placeholder {0}: cpu.cores
 #: src/features/printer/HostPanel.tsx
 msgid "{0, plural, one {# core} other {# cores}}"
 msgstr "{0, plural, one {# ядро} few {# ядра} many {# ядер} other {# ядра}}"
+
+#. placeholder {0}: data.entries
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "{0, plural, one {# entry} other {# entries}}"
+msgstr "{0, plural, one {# запис} few {# записи} many {# записів} other {# запису}}"
+
+#. placeholder {0}: scheduler.waiting
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# event waits for the next run} other {# events wait for the next run}}"
+msgstr "{0, plural, one {# подія чекає наступного перерахунку} few {# події чекають наступного перерахунку} many {# подій чекають наступного перерахунку} other {# події чекає наступного перерахунку}}"
 
 #. placeholder {0}: rule.values.length
 #: src/features/production/OrderDetail.tsx
@@ -62,13 +77,20 @@ msgstr "{0, plural, one {# філамент} few {# філаменти} many {# 
 msgid "{0, plural, one {# file could not be repacked and stays as it was.} other {# files could not be repacked and stay as they were.}}"
 msgstr "{0, plural, one {# файл не вдалося перепакувати, він лишився як був.} few {# файли не вдалося перепакувати, вони лишились як були.} many {# файлів не вдалося перепакувати, вони лишились як були.} other {# файлу не вдалося перепакувати, вони лишились як були.}}"
 
+#. placeholder {0}: files.unused
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# file nothing uses; the hourly cleanup removes it.} other {# files nothing uses; the hourly cleanup removes them.}}"
+msgstr "{0, plural, one {# файл ніщо не використовує; щогодинне прибирання його видалить.} few {# файли ніщо не використовує; щогодинне прибирання їх видалить.} many {# файлів ніщо не використовує; щогодинне прибирання їх видалить.} other {# файлу ніщо не використовує; щогодинне прибирання їх видалить.}}"
+
 #. placeholder {0}: pending.files
 #: src/features/settings/RepackPanel.tsx
 msgid "{0, plural, one {# file, {bytes}, differs from these settings.} other {# files, {bytes}, differ from these settings.}}"
 msgstr "{0, plural, one {# файл, {bytes}, не відповідає цим налаштуванням.} few {# файли, {bytes}, не відповідають цим налаштуванням.} many {# файлів, {bytes}, не відповідають цим налаштуванням.} other {# файлу, {bytes}, не відповідають цим налаштуванням.}}"
 
+#. placeholder {0}: backend.files
 #. placeholder {0}: files.length
 #: src/features/printing/PlatePicker.tsx
+#: src/features/settings/system/HealthSection.tsx
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# файл} few {# файли} many {# файлів} other {# файла}}"
 
@@ -76,6 +98,11 @@ msgstr "{0, plural, one {# файл} few {# файли} many {# файлів} ot
 #: src/features/production/FilamentDensity.tsx
 msgid "{0, plural, one {# left out} other {# left out}}"
 msgstr "{0, plural, one {# відкинута} few {# відкинуті} many {# відкинуто} other {# відкинуто}}"
+
+#. placeholder {0}: uploadSessions.open
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# open} other {# open}}"
+msgstr "{0, plural, one {# відкрите} few {# відкриті} many {# відкритих} other {# відкритого}}"
 
 #. placeholder {0}: hits.length
 #: src/features/printing/PlatePicker.tsx
@@ -88,12 +115,32 @@ msgstr "{0, plural, one {# плита} few {# плити} many {# плит} othe
 msgid "{0, plural, one {# printer} other {# printers}}"
 msgstr "{0, plural, one {# принтер} few {# принтери} many {# принтерів} other {# принтера}}"
 
+#. placeholder {0}: scheduler.runsLastHour
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# run in the last hour} other {# runs in the last hour}}"
+msgstr "{0, plural, one {# перерахунок за останню годину} few {# перерахунки за останню годину} many {# перерахунків за останню годину} other {# перерахунку за останню годину}}"
+
 #. placeholder {0}: row.spools
 #. placeholder {0}: row.spools.length
 #: src/features/production/FilamentDensity.tsx
 #: src/features/production/RulePreview.tsx
 msgid "{0, plural, one {# spool} other {# spools}}"
 msgstr "{0, plural, one {# котушка} few {# котушки} many {# котушок} other {# котушки}}"
+
+#. placeholder {0}: dispatchJobs.running
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# under way} other {# under way}}"
+msgstr "{0, plural, one {# триває} few {# тривають} many {# тривають} other {# триває}}"
+
+#. placeholder {0}: printer.queued
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# waiting now} other {# waiting now}}"
+msgstr "{0, plural, one {# чекає зараз} few {# чекають зараз} many {# чекають зараз} other {# чекає зараз}}"
+
+#. placeholder {0}: eventStreams.tokens
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# with an access token} other {# with access tokens}}"
+msgstr "{0, plural, one {# з токеном доступу} few {# з токенами доступу} many {# з токенами доступу} other {# з токенами доступу}}"
 
 #. placeholder {0}: names.length
 #: src/features/queues/QueueDialog.tsx
@@ -142,6 +189,12 @@ msgstr "{0} прийматиме {1} відтепер, на кожній пли�
 msgid "{0} ago"
 msgstr "{0} тому"
 
+#. placeholder {0}: bytes(volume.freeBytes)
+#. placeholder {1}: bytes(volume.totalBytes)
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} free of {1}"
+msgstr "{0} вільно з {1}"
+
 #. placeholder {0}: Math.round(row.remainingG)
 #. placeholder {0}: Math.round(slot.grams)
 #. placeholder {0}: i18n.number(Math.round(rowGrams))
@@ -155,6 +208,11 @@ msgstr "{0} г"
 #: src/features/production/RulePreview.tsx
 msgid "{0} g on hand"
 msgstr "{0} г у наявності"
+
+#. placeholder {0}: printer.eventsLastMinute
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} in the last minute"
+msgstr "{0} за останню хвилину"
 
 #. placeholder {0}: selected.filament.name
 #. placeholder {1}: profile.name
@@ -188,6 +246,23 @@ msgstr "зайнято {0} з {1}"
 #: src/features/printer/HostPanel.tsx
 msgid "{0} of {1} used, {2} free"
 msgstr "зайнято {0} з {1}, вільно {2}"
+
+#. placeholder {0}: bytes(data.bytes)
+#. placeholder {1}: bytes(data.limits.bytes)
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "{0} of {1}; the oldest go first, and a restart empties the log."
+msgstr "{0} з {1}; найстаріші записи йдуть першими, а перезапуск очищує журнал."
+
+#. placeholder {0}: bytes(uploadSessions.bytes)
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} on disk"
+msgstr "{0} на диску"
+
+#. placeholder {0}: notifications.open
+#. placeholder {1}: notifications.raisedLastHour
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} open, {1} raised in the last hour"
+msgstr "{0} відкритих, {1} за останню годину"
 
 #. placeholder {0}: saved(index)
 #: src/features/settings/SwapTimeline.tsx
@@ -1008,6 +1083,10 @@ msgstr "{needCount, plural, one {# принтер потребує вас} few {
 msgid "{next} was reported by {by} on {day} at {time} and is not used until you accept it."
 msgstr "Ім’я {next} надійшло від {by} {day} о {time} і не використовується, доки ви його не приймете."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "{notArchive} is not a farm archive. Choose a .tar file downloaded here."
+msgstr "{notArchive} не архів ферми. Виберіть файл .tar, завантажений тут."
+
 #: src/features/production/OrderDetail.tsx
 msgid "{notOpened, plural, one {The last # kit is not opened yet.} other {The last # kits are not opened yet.}}"
 msgstr "{notOpened, plural, one {Останній # комплект ще не відкрито.} few {Останні # комплекти ще не відкрито.} many {Останні # комплектів ще не відкрито.} other {Останні # комплекту ще не відкрито.}}"
@@ -1059,6 +1138,10 @@ msgstr "{part}: {count} у брак"
 #: src/features/access/RolesPanel.tsx
 msgid "{people} and {kiosks} have this role."
 msgstr "{people} і {kiosks} мають цю роль."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "{perMinute} a minute over 15 minutes"
+msgstr "{perMinute} за хвилину в середньому за 15 хвилин"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{pickedModels, plural, one {# model picked} other {# models picked}}"
@@ -1298,6 +1381,10 @@ msgstr "ще {rest}"
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{retrying} tries again"
 msgstr "спробує ще раз: {retrying}"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "{runs}, {failed} failed"
+msgstr "{runs}, невдалих: {failed}"
 
 #: src/features/printing/BindRun.tsx
 msgid "{sameFileTimes}. Their parts land as good, with “check rejects”."
@@ -1695,6 +1782,10 @@ msgstr "Колір деталі вказує на слот, якого у вер
 #: src/app/api.ts
 msgid "A colour rule names a part or a colour this order does not have."
 msgstr "Правило кольору вказує деталь або колір, яких у цьому замовленні немає."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
+msgstr "Копія, що потрапить у чужі руки, не відкриє ключів принтерів і паролів. Зберігайте PB_SECRET_KEY з файлу .env сервера окремо: відновлення попросить його."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -2350,6 +2441,10 @@ msgstr "Залишилось близько {left} г, плиті треба {ne
 msgid "About {time} left"
 msgstr "Лишилось близько {time}"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "About the archive"
+msgstr "Про архів"
+
 #: src/features/settings/Personalisation.tsx
 msgid "Above the camera"
 msgstr "Над камерою"
@@ -2772,9 +2867,17 @@ msgstr "Адміністратор може надати вам роль із ц
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "An archive already waits for the server to restart and restore it."
+msgstr "Архів уже чекає, поки сервер перезапуститься й відновить його."
+
 #: src/features/access/permissions.ts
 msgid "an archive into an empty farm"
 msgstr "архів у порожню ферму"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "An archive is checked and waits for the server to restart and restore it."
+msgstr "Архів перевірено, він чекає, поки сервер перезапуститься й відновить його."
 
 #: src/features/access/permissions.ts
 msgid "an archive of the whole farm"
@@ -2864,6 +2967,10 @@ msgstr "Анімації"
 msgid "Announce"
 msgstr "Оголосити"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Another download of the farm is still running. Wait for it to end."
+msgstr "Ферму вже завантажують. Дочекайтеся кінця."
+
 #: src/app/api.ts
 msgid "Another kiosk already has this name."
 msgstr "Кіоск із такою назвою вже є."
@@ -2921,6 +3028,10 @@ msgstr "Будь-який матеріал"
 #: src/features/printer/PrinterSettings.tsx
 msgid "API key"
 msgstr "Ключ API"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "API requests"
+msgstr "Запити до API"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Applies to"
@@ -3070,6 +3181,10 @@ msgctxt "another person"
 msgid "At the farm until…"
 msgstr "На місці до…"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm."
+msgstr "Під час останнього запуску ферму відновлено з архіву від {made}. Ви ввійшли обліковим записом відновленої ферми."
+
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "At the printer"
 msgstr "Біля принтера"
@@ -3187,6 +3302,10 @@ msgstr "Назад до моделей принтерів"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Back up now"
 msgstr "Створити резервну копію зараз"
+
+#: src/features/settings/system/SystemTab.tsx
+msgid "Backup"
+msgstr "Резервна копія"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Badge on the tab icon"
@@ -3643,9 +3762,17 @@ msgstr "Потужність: {capacity} од. вартості запуску"
 msgid "Cards"
 msgstr "Картки"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Carries the encryption key of its farm"
+msgstr "Містить ключ шифрування своєї ферми"
+
 #: src/app/navItems.tsx
 msgid "Catalog"
 msgstr "Каталог"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Categories"
+msgstr "Категорії"
 
 #: src/features/farm/CellPicker.tsx
 #: src/features/farm/display.ts
@@ -3896,6 +4023,10 @@ msgstr "Перевірено"
 msgid "Checked, ready to run"
 msgstr "Перевірено, можна запускати"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Checking the archive…"
+msgstr "Перевіряємо архів…"
+
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
 msgstr "Перевіряємо, хто має цю роль…"
@@ -3940,6 +4071,14 @@ msgstr "Обрати плиту самому"
 #: src/features/printer/SpoolCard.tsx
 msgid "Choose a spool"
 msgstr "Обрати котушку"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Choose an archive"
+msgstr "Вибрати архів"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Choose another archive"
+msgstr "Вибрати інший архів"
 
 #: src/app/api.ts
 msgid "Choose another queue for the orders."
@@ -4383,6 +4522,10 @@ msgstr "підключив {by}, {when}"
 msgid "connecting"
 msgstr "під’єднується"
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
+msgstr "Підключення до Moonraker, обірвані з’єднання й пауза до наступної спроби, невдалі запити, неготовий Klipper."
+
 #: src/app/ConnectionBanner.tsx
 msgid "Connecting to the farm…"
 msgstr "Підключення до ферми…"
@@ -4574,6 +4717,10 @@ msgstr "Не вдалося завантажити календар."
 msgid "Could not load the configuration files."
 msgstr "Не вдалося завантажити файли конфігурації."
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Could not load the debug logs."
+msgstr "Не вдалося завантажити журнали налагодження."
+
 #: src/features/printer/panels.tsx
 msgid "Could not load the events."
 msgstr "Не вдалося завантажити події."
@@ -4763,6 +4910,10 @@ msgstr "Не вдалося завантажити записи."
 msgid "Could not load whether a token is set."
 msgstr "Не вдалося з’ясувати, чи задано токен."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Could not load whether the farm can take an archive."
+msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Could not load your schedule."
 msgstr "Не вдалося завантажити ваш розклад."
@@ -4869,6 +5020,10 @@ msgstr "Не вдалося зв’язатися із сервером. Спр�
 #: src/features/farm/NextVisit.tsx
 msgid "Could not reach the server. Try again."
 msgstr "Не вдалося зв’язатися із сервером. Спробуйте ще раз."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Could not read the health of the manager."
+msgstr "Не вдалося прочитати стан менеджера."
 
 #: src/features/printing/PlatePicker.tsx
 #: src/features/printing/PrintForBatch.tsx
@@ -5070,6 +5225,10 @@ msgstr "Пунктир: межа"
 msgid "Dashed: target"
 msgstr "Пунктир: ціль"
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "Database"
+msgstr "База даних"
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Date"
 msgstr "Дата"
@@ -5109,6 +5268,14 @@ msgstr "Дедлайн {0}"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Deadlines"
 msgstr "Дедлайни"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Debug log categories"
+msgstr "Категорії журналу налагодження"
+
+#: src/features/settings/system/SystemTab.tsx
+msgid "Debug logs"
+msgstr "Журнали налагодження"
 
 #: src/features/access/permissions.ts
 msgid "debug logs and their export"
@@ -5289,6 +5456,10 @@ msgstr "Густина"
 msgid "Depth, mm"
 msgstr "Глибина, мм"
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Detailed entries for the parts you tick, from now on and without a restart. Warnings and errors are always kept. Turn a category off once the bug is caught."
+msgstr "Докладні записи для позначених частин, відразу й без перезапуску. Попередження й помилки записуються завжди. Вимкніть категорію, коли помилку впіймано."
+
 #: src/features/blocks/BlockBanner.tsx
 msgid "Details"
 msgstr "Докладніше"
@@ -5390,9 +5561,18 @@ msgctxt "order state"
 msgid "Done"
 msgstr "Виконане"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Download the farm"
+msgstr "Завантажити ферму"
+
 #: src/features/access/permissions.ts
+msgctxt "permission"
 msgid "Download the farm"
 msgstr "Завантажувати ферму"
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "Download the plugin for OrcaSlicer 2.5"
+msgstr "Завантажити плагін для OrcaSlicer 2.5"
 
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
@@ -5432,6 +5612,14 @@ msgstr "Заскочить…"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
 msgstr "Кожен прийнятний колір — окрема група: чорний друк може перейти на інший чорний філамент, коли котушка закінчиться, але не на сірий."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
+msgstr "Кожна зміна з’єднання принтера, стану Klipper, завдання, технічного стану, перевірки й режиму — зі значенням до і після."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
+msgstr "Кожен перерахунок рішень (чому він стався, скільки тривав, що отримав кожен принтер) і заплановані запуски."
 
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "Each filament slot moves to the filament profile of the same name for {targetName}; a missing one is created without linked filaments. The tags stay."
@@ -5618,6 +5806,14 @@ msgstr "Порожнє: зараз."
 msgid "Empty: until someone lifts it."
 msgstr "Порожнє: доки хтось не зніме."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Encryption key"
+msgstr "Ключ шифрування"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Encryption key of the archive’s farm"
+msgstr "Ключ шифрування ферми, з якої архів"
+
 #: src/features/farm/HoldDialog.tsx
 msgid "End date"
 msgstr "Дата завершення"
@@ -5743,6 +5939,10 @@ msgstr "Щоб вносити числа, потрібен дозвіл «{permi
 msgid "error"
 msgstr "помилка"
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "Event loop delay"
+msgstr "Затримка циклу подій"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Every"
 msgstr "Кожні"
@@ -5786,6 +5986,10 @@ msgstr "Кожен принтер цієї моделі має це світло
 #: src/features/models/LightsBlock.tsx
 msgid "Every printer with this profile has these lights, besides those of the model. A printer can replace one."
 msgstr "Кожен принтер із цим профілем має це світло, окрім того, що задано в моделі. Принтер може замінити будь-яке з них."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Every request to the server with its time and answer. Fills the log fast."
+msgstr "Кожен запит до сервера з часом і відповіддю. Швидко заповнює журнал."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Every week"
@@ -5845,6 +6049,14 @@ msgstr "Наявний колір"
 msgid "Exit full screen"
 msgstr "Вийти з повного екрана"
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Export"
+msgstr "Експорт"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Export the log"
+msgstr "Експортувати журнал"
+
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/FarmSettingsView.tsx
 msgid "External services"
@@ -5866,6 +6078,10 @@ msgstr "Додаткові години {from}–{to}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Extra parts are not counted: {0}."
 msgstr "Зайві деталі не враховуються: {0}."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "failed"
+msgstr "невдалий"
 
 #: src/features/printer/panels.tsx
 #: src/features/printing/runText.ts
@@ -6086,6 +6302,7 @@ msgstr "Філаменти без назви кольору"
 #: src/features/printer/panels.tsx
 #: src/features/printing/PlateTitle.tsx
 #: src/features/production/PlateDetail.tsx
+#: src/features/settings/system/BackupSection.tsx
 #: src/features/walk/SlideState.tsx
 msgid "File"
 msgstr "Файл"
@@ -6158,6 +6375,10 @@ msgstr "Файли, що чекають"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Files the manager keeps on each printer. Start one from the printer’s screen and the manager records what happened to the plate, with no phone at hand. Each one is off until you turn it on, except Repair, which is on from the start; turned off, the manager removes its own file and nothing else."
 msgstr "Файли, які менеджер тримає на кожному принтері. Запустіть такий файл з екрана принтера, і менеджер запише, що сталося з друком, без телефона в руках. Кожен вимкнено, доки ви його не ввімкнете, крім «Ремонту»: він увімкнений із самого початку. Після вимкнення менеджер видаляє лише свій файл і більше нічого."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Files volume"
+msgstr "Том для файлів"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Filters"
@@ -6848,6 +7069,10 @@ msgstr "Маємо"
 msgid "Head moved by {subject}"
 msgstr "{subject} рухає голову"
 
+#: src/features/settings/system/SystemTab.tsx
+msgid "Health"
+msgstr "Стан"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
 msgstr "Нагріте"
@@ -7308,6 +7533,14 @@ msgstr "У черзі"
 msgid "in no queue"
 msgstr "у жодній черзі"
 
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "In OrcaSlicer, open Plugins, choose Install local plugin and pick the downloaded file."
+msgstr "В OrcaSlicer відкрийте «Plugins», виберіть «Install local plugin» і вкажіть завантажений файл."
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "In Preferences, Developer, turn on Use printer agents instead of print hosts."
+msgstr "У «Preferences», розділ «Developer», увімкніть «Use printer agents instead of print hosts»."
+
 #: src/features/production/FilamentDensity.tsx
 msgid "In Spoolman, g/cm³"
 msgstr "У Spoolman, г/см³"
@@ -7324,6 +7557,7 @@ msgstr "На складі"
 msgid "In the box"
 msgstr "У коробку"
 
+#: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
 msgid "In the database"
 msgstr "У базі даних"
@@ -7339,6 +7573,10 @@ msgstr "У порядку, в якому вони йдуть на котушці
 #: src/features/files/ProductCards.tsx
 msgid "In the Print dialog this plate shows under “No product”."
 msgstr "У діалозі «Друкувати» плита буде в групі «Без виробу»."
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "In the printer profile for {profileName}, set Printer agent to plastic-barrel. The address and key above stay where they are."
+msgstr "У профілі принтера для {profileName} виберіть у полі «Printer agent» значення plastic-barrel. Адреса й ключ вище лишаються на своїх місцях."
 
 #: src/features/files/VersionProject.tsx
 msgid "In the project"
@@ -7483,6 +7721,10 @@ msgstr "Залишити {stored}"
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Keep it open"
 msgstr "Лишити відкритою"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Keep printer and user names and addresses in the file"
+msgstr "Залишити у файлі назви принтерів, імена користувачів і адреси"
 
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Keep space free on printers"
@@ -7636,6 +7878,11 @@ msgstr "Найбільший проєкт слайсера (МіБ)"
 msgid "Laser mice"
 msgstr "Лазерні мишки"
 
+#. placeholder {0}: when(printer.lastEventAt)
+#: src/features/settings/system/HealthSection.tsx
+msgid "last at {0}"
+msgstr "остання о {0}"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Last backup {time}"
 msgstr "Остання резервна копія {time}"
@@ -7679,6 +7926,12 @@ msgstr "Останній друк, спершу нові"
 #: src/features/production/PlateBrowser.tsx
 msgid "Last printed, oldest first"
 msgstr "Останній друк, спершу давні"
+
+#. placeholder {0}: when(scheduler.lastRun.at)
+#. placeholder {1}: ms(scheduler.lastRun.tookMs)
+#: src/features/settings/system/HealthSection.tsx
+msgid "Last run at {0}, took {1}"
+msgstr "Останній перерахунок о {0}, тривав {1}"
 
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
@@ -7788,6 +8041,10 @@ msgstr "Зняти «{note}»"
 msgid "Light"
 msgstr "Світло"
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Light commands and failed camera lights."
+msgstr "Команди світлу й збої підсвітки камери."
+
 #: src/features/settings/LightsTab.tsx
 msgid "Light defaults"
 msgstr "Типові значення світла"
@@ -7837,6 +8094,7 @@ msgstr "Світло: {subject}"
 #: src/features/models/LightsBlock.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/system/DebugLogsSection.tsx
 msgid "Lights"
 msgstr "Світло"
 
@@ -7997,6 +8255,10 @@ msgstr "Список"
 msgid "live"
 msgstr "наживо"
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "Live connections"
+msgstr "Живі з’єднання"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Live status"
 msgstr "Стан наживо"
@@ -8012,6 +8274,10 @@ msgstr "Вставте {what}"
 #: src/features/printing/runText.ts
 msgid "Load {what} for {colours}"
 msgstr "Вставте {what} для: {colours}"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Load an archive downloaded from a farm into this empty one. The server restarts to restore it; then you sign in with an account of the restored farm."
+msgstr "Відновіть у цю порожню ферму архів, завантажений з іншої. Для відновлення сервер перезапуститься; після цього увійдіть обліковим записом відновленої ферми."
 
 #: src/features/access/permissions.ts
 msgid "load and unload filament, cold pull, levelling, bed mesh, saving to the printer's config"
@@ -8074,6 +8340,10 @@ msgstr "Завантажуємо файли конфігурації…"
 #: src/features/production/CustomersPanel.tsx
 msgid "Loading the customers…"
 msgstr "Завантажуємо замовників…"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Loading the debug logs…"
+msgstr "Завантаження журналів налагодження…"
 
 #: src/features/printer/panels.tsx
 msgid "Loading the events…"
@@ -8313,6 +8583,10 @@ msgstr "Завантаження користувачів…"
 msgid "Loading what was said…"
 msgstr "Завантажуємо записи…"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Loading whether the farm can take an archive…"
+msgstr "З’ясовуємо, чи можна відновити архів у цю ферму…"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Loading your schedule…"
 msgstr "Завантажуємо ваш розклад…"
@@ -8432,6 +8706,13 @@ msgstr "Макрос ввімкнення"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Macros"
 msgstr "Макроси"
+
+#. placeholder {0}: dates.format(new Date(chosen.manifest.createdAt), { dateStyle: 'long', timeStyle: 'short', })
+#. placeholder {1}: chosen.manifest.appVersion
+#. placeholder {2}: bytes(chosen.file.size)
+#: src/features/settings/system/BackupSection.tsx
+msgid "Made {0} by version {1} · {2}"
+msgstr "Зроблено {0} версією {1} · {2}"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Made when you link the file."
@@ -8669,7 +8950,12 @@ msgstr "Медіана останніх завершених друків ціє
 msgid "Median of the last finished prints of this version (up to five), pauses left out. Slicer: {slicer}."
 msgstr "Медіана останніх завершених друків цієї версії (до п’яти), без пауз. Слайсер: {slicer}."
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "Median, 99th percentile and longest over the last minute: how late the server got to its work. Steady values above 100 ms mean it does not keep up."
+msgstr "Медіана, 99-й процентиль і найдовша за останню хвилину: наскільки сервер запізнювався до своєї роботи. Стабільно понад 100 мс означає, що він не встигає."
+
 #: src/features/printer/HostPanel.tsx
+#: src/features/settings/system/HealthSection.tsx
 msgid "Memory"
 msgstr "Пам’ять"
 
@@ -9329,6 +9615,10 @@ msgstr "Замовників ще нема. Виріб чи замовлення
 msgid "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
 msgstr "Порівнювати ще нічого. Рядок з’явиться, коли після рішення планувальника хтось запустить друк або коли планувальник запустив би плиту, а ніхто нічого не запустив."
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "No disk storage"
+msgstr "Немає сховища на диску"
+
 #: src/features/settings/TabIconExplainer.tsx
 msgid "No dot. Nobody has to go yet."
 msgstr "Крапки немає. Йти нікому не треба."
@@ -9336,6 +9626,10 @@ msgstr "Крапки немає. Йти нікому не треба."
 #: src/features/printer/panels.tsx
 msgid "No end time yet"
 msgstr "Час завершення ще невідомий"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "No events in the last 15 minutes"
+msgstr "Жодної події за останні 15 хвилин"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "No exceptions ahead."
@@ -9678,6 +9972,10 @@ msgstr "Немає принтерів для показу"
 msgid "No printers yet"
 msgstr "Принтерів ще немає"
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "No printers."
+msgstr "Принтерів немає."
+
 #: src/features/printing/NeedsDetails.tsx
 msgid "No prints need details."
 msgstr "Жоден друк не потребує уточнення."
@@ -9868,6 +10166,7 @@ msgstr "немає"
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/VersionSettings.tsx
+#: src/features/settings/system/HealthSection.tsx
 #: src/ui/PresetField.tsx
 msgid "None"
 msgstr "Немає"
@@ -9887,6 +10186,10 @@ msgstr "Жодна з них"
 #: src/features/farm/PrinterCards.tsx
 msgid "none on this page"
 msgstr "зараз немає на сторінці"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "None yet"
+msgstr "Поки немає"
 
 #: src/features/production/PlateDetail.tsx
 msgid "None: any printer of the profile fits."
@@ -9944,6 +10247,10 @@ msgstr "не прийде, сказав(-ла) {by} {when}"
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
 msgstr "не під’єднаний"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Not connected"
+msgstr "Не підключений"
 
 #: src/features/printer/ConfigHistory.tsx
 msgid "Not copied this time: {unread}. The last copies stay."
@@ -10003,6 +10310,10 @@ msgstr "Немає в списку чи принтер не в мережі? В�
 #: src/app/LastKnown.tsx
 msgid "Not live, may be out of date"
 msgstr "Не наживо, дані можуть бути застарілими"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Not measured yet"
+msgstr "Ще не виміряно"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Not on the chart"
@@ -10152,12 +10463,21 @@ msgstr "Налаштування сповіщень"
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/kiosk/KioskShell.tsx
 #: src/features/notifications/NotificationsView.tsx
+#: src/features/settings/system/HealthSection.tsx
 msgid "Notifications"
 msgstr "Сповіщення"
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "Notifications about {name} stay. This cannot be undone."
 msgstr "Сповіщення про {name} залишаться. Цю дію не можна скасувати."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Notifications and bots"
+msgstr "Сповіщення й боти"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Notifications raised and closed; browsers, kiosks and bots connecting to the live stream."
+msgstr "Створені й закриті сповіщення; браузери, кіоски й боти, що підключаються до живого потоку."
 
 #: src/features/settings/texts.ts
 msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
@@ -10297,6 +10617,7 @@ msgstr "Від роботи, що лишилась у замовленні; по
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
 msgid "off"
 msgstr "вимкнено"
@@ -10340,6 +10661,10 @@ msgstr "вимкнено, менеджер транслітерує"
 msgid "Off, the manager transliterates"
 msgstr "Вимкнено, менеджер транслітерує"
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Off, they become ids such as “printer 3f2a9c10” and “[address]”, so the file can go to someone outside the farm."
+msgstr "Якщо вимкнено, вони стають ідентифікаторами на кшталт «printer 3f2a9c10» і «[address]», тож файл можна віддати комусь поза фермою."
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Off: no automatic measurement while the block is in force."
 msgstr "Вимкнено: жодного автоматичного виміру, поки блокування діє."
@@ -10376,6 +10701,7 @@ msgstr "Старші версії"
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+#: src/features/settings/system/HealthSection.tsx
 msgid "on"
 msgstr "увімкнено"
 
@@ -10421,6 +10747,10 @@ msgstr "На телефоні"
 msgid "on another printer"
 msgstr "на іншому принтері"
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "On disk"
+msgstr "На диску"
+
 #: src/features/files/PrintersWithFiles.tsx
 #: src/features/production/PlateDetail.tsx
 msgid "On printers"
@@ -10457,6 +10787,10 @@ msgstr "на сторінці «Розклади» вказувати за ін�
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
 msgstr "Один раз"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
+msgstr "Один архів усієї ферми: база даних і всі збережені файли разом з G-code, тож він може займати гігабайти. Браузер зберігає його в міру надходження. Тримайте його деінде, не на цьому сервері."
 
 #: src/features/production/AddKitsDialog.tsx
 msgid "One colour for all of them"
@@ -10500,6 +10834,10 @@ msgstr "На грам менше"
 #: src/features/printer/SpoolCard.tsx
 msgid "One gram more"
 msgstr "На грам більше"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
+msgstr "Один файл JSON Lines, щоб додати до опису помилки: заголовок із версією, часовими поясами, категоріями й налаштуваннями ферми, далі по одному запису в рядку. Паролі, ключі й токени в журнал не потрапляють ніколи."
 
 #: src/features/settings/LightsTab.tsx
 msgid "One lamp or strip that several printers use. Looking at a camera of any of them switches it on."
@@ -10612,6 +10950,10 @@ msgstr "Окремі дні, що відрізняються від вашого
 #: src/features/printer/PrinterSettings.tsx
 msgid "online"
 msgstr "на зв’язку"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Online"
+msgstr "Онлайн"
 
 #: src/features/kiosk/KiosksTab.tsx
 msgid "online now"
@@ -10782,6 +11124,10 @@ msgstr "Або наберіть код із налаштувань ферми"
 #: src/ui/ColourChooser.tsx
 msgid "orange"
 msgstr "помаранчевий"
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "OrcaSlicer 2.5 and newer"
+msgstr "OrcaSlicer 2.5 і новіші"
 
 #: src/features/production/OrdersView.tsx
 msgid "Order"
@@ -10998,6 +11344,10 @@ msgstr "Частини налаштувань живлення"
 msgid "Parts of the printer settings"
 msgstr "Частини налаштувань принтера"
 
+#: src/features/settings/system/SystemTab.tsx
+msgid "Parts of the system tab"
+msgstr "Частини вкладки «Система»"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
 msgstr "лише деталі"
@@ -11114,6 +11464,10 @@ msgstr "На паузі: закінчився філамент"
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Pauses that repeat every week, such as lunch. A break counts as away: no visit reminders then, and prints are planned to finish before or after it."
 msgstr "Паузи, що повторюються щотижня, як-от обід. Перерва вважається відсутністю: нагадувань про обходи тоді немає, а друк плануватиметься так, щоб закінчитися до або після неї."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "PB_SECRET_KEY from the .env of the server the archive came from. Without it the printer keys and passwords in the archive cannot be read."
+msgstr "PB_SECRET_KEY з файлу .env сервера, з якого архів. Без нього ключі принтерів і паролі в архіві не прочитати."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"
@@ -11767,9 +12121,17 @@ msgstr "Принтер"
 msgid "Printer condition"
 msgstr "Стан принтерів"
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Printer connection"
+msgstr "З’єднання з принтером"
+
 #: src/features/notifications/kinds.tsx
 msgid "Printer database"
 msgstr "База принтерів"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Printer events"
+msgstr "Події принтерів"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Printer in the file"
@@ -11825,6 +12187,10 @@ msgstr "Профілі принтерів"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Printer settings"
 msgstr "Налаштування принтера"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Printer state"
+msgstr "Стан принтера"
 
 #: src/features/settings/LightsTab.tsx
 msgid "Printer that switches it"
@@ -12101,6 +12467,12 @@ msgstr "Профіль"
 msgid "Profiles and printers use this name."
 msgstr "Профілі й принтери звертаються до світла за цією назвою."
 
+#. placeholder {0}: bytes(server.memory.heapUsedBytes)
+#. placeholder {1}: bytes(server.memory.heapTotalBytes)
+#: src/features/settings/system/HealthSection.tsx
+msgid "program data {0} of {1}"
+msgstr "дані програми {0} з {1}"
+
 #: src/features/farm/display.ts
 #: src/features/farm/PrinterCards.tsx
 #: src/features/farm/PrinterTables.tsx
@@ -12168,6 +12540,10 @@ msgstr "Черга {queue}"
 #: src/pages/QueuesPage.tsx
 msgid "Queues"
 msgstr "Черги"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Queues and delays"
+msgstr "Черги й затримки"
 
 #: src/features/queues/QueueServing.tsx
 msgid "Queues of {printerName}"
@@ -12237,6 +12613,10 @@ msgstr "читання сповіщень"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Reading the folder…"
 msgstr "Читаємо теку…"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Reading the health of the manager…"
+msgstr "Читаємо стан менеджера…"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Reading the models from the printer database…"
@@ -12668,6 +13048,14 @@ msgstr "Відновити типові"
 msgid "Restore defaults for {label}?"
 msgstr "Відновити типові налаштування для {label}?"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Restore from an archive"
+msgstr "Відновлення з архіву"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Restore from the archive"
+msgstr "Відновити з архіву"
+
 #: src/features/access/permissions.ts
 msgid "Restore the farm"
 msgstr "Відновлювати ферму"
@@ -12763,6 +13151,10 @@ msgstr "запускати дозволені на принтері макрос
 #: src/features/production/OrderDetail.tsx
 msgid "Running"
 msgstr "Друкується"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Running since"
+msgstr "Працює з"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Runout advice for idle printers up to, min"
@@ -12990,10 +13382,16 @@ msgstr "Запланувати"
 msgid "Schedule {name}"
 msgstr "Запланувати «{name}»"
 
+#: src/features/settings/system/HealthSection.tsx
+msgid "Scheduled starts"
+msgstr "Заплановані запуски"
+
 #: src/app/navItems.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/system/DebugLogsSection.tsx
+#: src/features/settings/system/HealthSection.tsx
 msgid "Scheduler"
 msgstr "Планувальник"
 
@@ -13141,6 +13539,16 @@ msgstr "Надсилати кожну нову версію на принтер�
 msgid "Send files to printers"
 msgstr "Надсилати файли на принтери"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Sending the archive"
+msgstr "Надсилання архіву"
+
+#. placeholder {0}: bytes(sent)
+#. placeholder {1}: bytes(phase.file.size)
+#: src/features/settings/system/BackupSection.tsx
+msgid "Sending the archive: {percent}% · {0} of {1}"
+msgstr "Надсилаємо архів: {percent}% · {0} з {1}"
+
 #: src/features/printing/useOpenRuns.ts
 msgid "Sending the file"
 msgstr "Надсилає файл"
@@ -13201,6 +13609,10 @@ msgstr "Розділяйте теги комами."
 #: src/features/models/ModelDialog.tsx
 msgid "Separate them with commas, such as 0.4, 0.6."
 msgstr "Через кому, наприклад 0.4, 0.6."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Server"
+msgstr "Сервер"
 
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/settings/LightsTab.tsx
@@ -13291,6 +13703,10 @@ msgstr "кілька кольорів"
 #: src/ui/ColourChooser.tsx
 msgid "Shade"
 msgstr "Насиченість і яскравість"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "shadow"
+msgstr "тіньовий"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Shadow mode"
@@ -13649,6 +14065,10 @@ msgstr "Хто відповів «Я йду» на нагадування про
 #: src/features/calendar/PeopleView.tsx
 msgid "Someone’s presence"
 msgstr "Присутність іншої людини"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Something else was connected to the database, so the restore did not run."
+msgstr "До бази даних було під’єднано ще щось, тому відновлення не почалося."
 
 #: src/features/production/PartDetail.tsx
 msgid "Something still uses this part."
@@ -14116,9 +14536,14 @@ msgid "Stopping after this file"
 msgstr "Зупиняється після цього файлу"
 
 #: src/features/settings/FilesSettings.tsx
+#: src/features/settings/system/HealthSection.tsx
 #: src/features/settings/texts.ts
 msgid "Storage"
 msgstr "Сховище"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Stored files"
+msgstr "Збережені файли"
 
 #: src/features/settings/CameraAccessField.tsx
 msgid "Straight from the printer"
@@ -14465,6 +14890,10 @@ msgstr "Цього сервісу вже немає. Перезавантажт�
 msgid "That stock lot no longer exists. Reload the page."
 msgstr "Цієї пачки на складі вже немає. Перезавантажте сторінку."
 
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "That switch is for every printer that is not a Bambu Lab one: a printer that sends straight to its own Moonraker needs Printer agent set to Moonraker."
+msgstr "Цей перемикач діє на всі принтери, крім Bambu Lab: принтеру, що надсилає файли просто у свій Moonraker, потрібен «Printer agent» зі значенням Moonraker."
+
 #: src/app/api.ts
 msgid "That user no longer exists."
 msgstr "Цього користувача вже немає."
@@ -14488,6 +14917,18 @@ msgstr "Роль адміністратора не можна видалити, 
 #: src/features/printing/PauseChange.tsx
 msgid "The answer was not taken. Try again."
 msgstr "Відповідь не прийнято. Спробуйте ще раз."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
+msgstr "Самого архіву досить, щоб відновити ферму. Хто має архів, той може прочитати ключі принтерів і паролі зовнішніх сервісів, тож бережіть його як пароль."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive is damaged or incomplete. Download it again."
+msgstr "Архів пошкоджений або неповний. Завантажте його ще раз."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive’s secrets need the encryption key of the farm it came from."
+msgstr "Для секретів з архіву потрібен ключ шифрування ферми, з якої він."
 
 #: src/features/production/CloseBatchDialog.tsx
 msgid "The batch was not closed."
@@ -14541,6 +14982,10 @@ msgstr "Камери приховано в налаштуваннях принт
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "The change is kept here until you press Save under My week."
 msgstr "Зміна тримається тут, доки ви не натиснете «Зберегти» біля «Мій тиждень»."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "The change was not saved."
+msgstr "Зміну не збережено."
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "the chosen one saves"
@@ -14791,6 +15236,10 @@ msgstr "Файл не називає об’єктів. Виберіть пли�
 #: src/features/files/DistributeDialog.tsx
 msgid "The file needs {needed}"
 msgstr "Файлу треба {needed}"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The file sent is not the archive that was chosen. Choose it again."
+msgstr "Надісланий файл не той архів, який було вибрано. Виберіть його ще раз."
 
 #: src/features/notifications/kinds.tsx
 msgid "the file waits to be linked to a plate"
@@ -15192,6 +15641,10 @@ msgstr "Зображення не збережено."
 #: src/features/farm/PlaceDialog.tsx
 msgid "The place’s printers follow this location’s clock and people."
 msgstr "Принтери цього місця живуть за часом і людьми цієї локації."
+
+#: src/features/files/orca-plugin/OrcaPlugin.tsx
+msgid "The plastic-barrel plugin sends files compressed and in parts, so large ones get through, and says what became of each."
+msgstr "Плагін plastic-barrel надсилає файли стиснутими й частинами, тож великі теж доходять, і каже, що сталося з кожним."
 
 #: src/app/api.ts
 msgid "The plate changed since you saw it. Look again before you clear it."
@@ -15658,6 +16111,10 @@ msgstr "Найшвидше, як ви міняєте котушку."
 msgid "The reserved plate stays: no other saves enough idle time to replace it."
 msgstr "Зарезервована плита лишається: жодна інша не заощаджує достатньо простою, щоб її замінити."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "The restore at the last start failed, and the farm is as it was before. {reason}"
+msgstr "Відновлення під час останнього запуску не вдалося, ферма така ж, як була. {reason}"
+
 #: src/features/printing/StartDialog.tsx
 msgid "The run will not know the filament of {unknownColours}. A colour rule of an order cannot check it."
 msgstr "У записі друку не буде філаменту для: {unknownColours}. Правило кольору замовлення не зможе його перевірити."
@@ -15735,6 +16192,10 @@ msgstr "Екран не перейменовано."
 #: src/features/printer/Cameras.tsx
 msgid "The server cannot reach this camera."
 msgstr "Сервер не може зв’язатися з цією камерою."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server could not be reached."
+msgstr "Не вдалося зв’язатися із сервером."
 
 #: src/features/access/UsersPanel.tsx
 msgid "The server did not accept the change."
@@ -16028,6 +16489,10 @@ msgstr "Сервер не знає цієї бази принтерів."
 msgid "The server does not know this setting."
 msgstr "Сервер не знає такого налаштування."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server has not come back for 3 minutes. If it runs without an automatic restart, such as from source, start it again: the restore runs at that start."
+msgstr "Сервер не відповідає вже 3 хвилини. Якщо він працює без автоматичного перезапуску, наприклад запущений з вихідного коду, запустіть його знову: відновлення відбудеться під час цього запуску."
+
 #: src/app/api.ts
 msgid "The server is almost out of disk space, so it did not store the file."
 msgstr "На сервері майже закінчилося місце на диску, тому файл не збережено."
@@ -16051,6 +16516,10 @@ msgstr "Сервер відхилив з’єднання з іншого сай
 #: src/features/farm/states.tsx
 msgid "The server restarted"
 msgstr "Сервер перезапустився"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server restarts to restore the farm. This page waits for it."
+msgstr "Сервер перезапускається, щоб відновити ферму. Ця сторінка чекає на нього."
 
 #: src/features/farm/states.tsx
 msgid "The server stopped unexpectedly"
@@ -16340,6 +16809,14 @@ msgstr "Вони беруть роботу з цієї черги. Принте�
 msgid "This adds to free stock"
 msgstr "Це додає до вільного складу"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "This archive comes from a newer version of the manager. Update this one first."
+msgstr "Архів зроблено новішою версією менеджера. Спершу оновіть цей."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This archive is in a format this version does not know. Update the manager."
+msgstr "Ця версія не знає формату архіву. Оновіть менеджер."
+
 #: src/app/api.ts
 msgid "This batch is closed already."
 msgstr "Ця партія вже закрита."
@@ -16400,9 +16877,21 @@ msgstr "Цієї розсилки вже немає."
 msgid "This farm has no Spoolman, so tell us what is loaded."
 msgstr "На цій фермі немає Spoolman, тож скажіть, що заряджено."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm holds data, and an archive goes into an empty farm only."
+msgstr "На цій фермі вже є дані, а архів відновлюється лише в порожню ферму."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm holds data, and an archive goes into an empty farm only. To move this farm to another server, download it here and restore it there before anything else is added."
+msgstr "На цій фермі вже є дані, а архів відновлюється лише в порожню ферму. Щоб перенести цю ферму на інший сервер, завантажте її тут і відновіть там, поки туди нічого не додано."
+
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"
 msgstr "Кольори ферми"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This file is not a farm archive."
+msgstr "Цей файл не архів ферми."
 
 #: src/app/api.ts
 msgid "This file is not waiting any more. Reload the page."
@@ -16513,6 +17002,10 @@ msgstr "Це не файл gcode."
 #: src/app/api.ts
 msgid "This is not available on a kiosk screen. Open it on your own phone or computer."
 msgstr "На екрані кіоска цього немає. Відкрийте це на своєму телефоні чи комп’ютері."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This is not the encryption key of the archive’s farm."
+msgstr "Це не ключ шифрування ферми, з якої архів."
 
 #: src/app/api.ts
 msgid "This is set for the farm and for each kiosk, not for a person."
@@ -17117,9 +17610,21 @@ msgstr "Завантажено {when}"
 msgid "Uploaded by {who}, {when}"
 msgstr "Завантажив(ла) {who}, {when}"
 
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Uploads"
+msgstr "Завантаження"
+
 #: src/features/settings/texts.ts
 msgid "Uploads are refused when the disk would have less free space than this, so the database and logs never run out of room."
 msgstr "Завантаження відхиляється, якщо після нього на диску залишилося б менше вільного місця, ніж указано тут. Так базі даних і журналам завжди вистачає місця."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Uploads in parts"
+msgstr "Завантаження частинами"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Uploads in parts opened, finished, refused and cleaned up, and files waiting for a plate."
+msgstr "Завантаження частинами: відкриті, завершені, відхилені й прибрані, а також файли, що чекають на плиту."
 
 #: src/features/printer/HostPanel.tsx
 msgid "Uptime"
@@ -17320,6 +17825,7 @@ msgid "Vendors"
 msgstr "Виробники"
 
 #: src/features/production/PlateDetail.tsx
+#: src/features/settings/system/HealthSection.tsx
 msgid "Version"
 msgstr "Версія"
 
@@ -17527,6 +18033,12 @@ msgstr "Чекає:"
 msgid "Waits: {reason}"
 msgstr "Чекає: {reason}"
 
+#. placeholder {0}: ms(printer.waitP95Ms)
+#. placeholder {1}: ms(printer.waitMaxMs)
+#: src/features/settings/system/HealthSection.tsx
+msgid "waits: 95% within {0}, longest {1}"
+msgstr "очікування: 95% у межах {0}, найдовше {1}"
+
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "Walk down the ranked plates; each step down has to save the threshold on its own."
@@ -17600,6 +18112,10 @@ msgstr "Що важливіше, коли котушка закінчуєтьс�
 #: src/features/printing/Recount.tsx
 msgid "What each print gets"
 msgstr "Що отримає кожен друк"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
+msgstr "Що надіслав кожен принтер і скільки його події чекали, поки менеджер їх обробить, за останні 5 хвилин. Довге очікування означає, що менеджер не встигає."
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "What happens around it"
@@ -17830,6 +18346,10 @@ msgstr "У режимі конкретних філаментів матеріа
 msgid "With it the printer <0>stands idle {less} less</0>. The scheduler does not replace a confirmed plate by itself: to switch, press Print in its row."
 msgstr "З нею принтер <0>простоїть на {less} менше</0>. Підтверджену плиту планувальник сам не замінює: щоб перейти на кращу, натисніть «Друкувати» в її рядку."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "With the key"
+msgstr "З ключем"
+
 #: src/features/farm/NextVisit.tsx
 msgid "With your settings: <0>{yoursClock}</0>"
 msgstr "З вашими налаштуваннями: <0>{yoursClock}</0>"
@@ -17845,6 +18365,14 @@ msgstr "Без токена GitHub відповідає серверу 60 раз
 #: src/features/files/LinkFileDialog.tsx
 msgid "Without it the scheduler cannot plan this plate."
 msgstr "Без нього планувальник не зможе планувати цю плиту."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Without the encryption key of its farm"
+msgstr "Без ключа шифрування своєї ферми"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Without the key"
+msgstr "Без ключа"
 
 #: src/features/settings/lightTexts.ts
 msgid "WLED over HTTP"

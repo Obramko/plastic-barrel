@@ -199,7 +199,8 @@ export function usePermissionLabel(): (name: string) => { label: string; hint: s
     'settings.manage': t`Manage settings`,
     'system.view': t`See system health`,
     'logs.manage': t`Manage debug logs`,
-    'farm.backup': t`Download the farm`,
+    // A context of its own: the System tab's button of the same words is translated as an action.
+    'farm.backup': t({ context: 'permission', message: 'Download the farm' }),
     'farm.restore': t`Restore the farm`,
     'kiosks.manage': t`Manage kiosks`,
     'users.manage': t`Manage users`,

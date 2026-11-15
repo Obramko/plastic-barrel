@@ -1,7 +1,8 @@
+import { msg } from '@lingui/core/macro';
 import { FakeClock } from '@plastic-barrel/core';
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { activateLocale } from '../../i18n/i18n.ts';
+import { activateLocale, i18n } from '../../i18n/i18n.ts';
 import { fakeFetch } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { useRoleLabel, useRoles } from './labels.ts';
@@ -137,5 +138,13 @@ describe('role and permission labels', () => {
     );
     expect(await screen.findByText('Dust the feathers|no hint')).toBeInTheDocument();
     expect(screen.getByTestId('laser.mouse')).toHaveTextContent('laser.mouse|no hint');
+  });
+
+  it('the permission to download the farm reads as a permission, the button as an action', async () => {
+    activateLocale('uk');
+    renderInApp(<PermissionNames names={['farm.backup']} />, { clock, fetch: serve([]) });
+
+    expect(await screen.findByTestId('farm.backup')).toHaveTextContent(/^Завантажувати ферму\|/);
+    expect(i18n._(msg`Download the farm`)).toBe('Завантажити ферму');
   });
 });

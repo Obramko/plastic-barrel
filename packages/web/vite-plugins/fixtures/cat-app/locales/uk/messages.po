@@ -1,0 +1,23 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+
+#: greeting.js
+msgid "Hello, cat"
+msgstr "Привіт, котику"
+
+#: wand.js
+msgid "Cat wand toy"
+msgstr "Вудка для кота"
+
+#: mouse.js
+msgid "Laser mouse"
+msgstr "Лазерна миша"
+
+#: feather.js
+msgid "Feather clip"
+msgstr "Затискач з пір'ям"
+
+#: scratching-post.js
+msgid "Scratching post"
+msgstr "Кігтеточка"

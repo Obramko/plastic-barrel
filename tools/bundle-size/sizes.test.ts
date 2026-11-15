@@ -82,6 +82,40 @@ describe('pageSizes', () => {
     ]);
   });
 
+  it('adds the messages of the language for every chunk of the page that loads some', () => {
+    const parts = {
+      'assets/index-whiskers.js': {
+        en: 'assets/messages-en-a.json',
+        uk: 'assets/messages-uk-a.json',
+      },
+      'assets/FarmPage-mittens.js': {
+        en: 'assets/messages-en-b.json',
+        uk: 'assets/messages-uk-b.json',
+      },
+    };
+    const messageSizes: Record<string, number> = {
+      'assets/messages-en-a.json': 1_000,
+      'assets/messages-uk-a.json': 2_000,
+      'assets/messages-en-b.json': 3_000,
+      'assets/messages-uk-b.json': 4_000,
+    };
+    const sized = (file: string) => messageSizes[file] ?? sizeOf(file);
+    const budget = { 'sign-in': { modules: ['index.html'], maxKB: 200 } };
+    expect(pageSizes(manifest, budget, sized, { parts, locale: 'uk' })[0]).toMatchObject({
+      kB: 162,
+      files: 4,
+    });
+    expect(pageSizes(manifest, budget, sized, { parts, locale: 'en' })[0]).toMatchObject({
+      kB: 161,
+      files: 4,
+    });
+    const farm = { farm: { modules: ['index.html', 'src/pages/FarmPage.tsx'], maxKB: 200 } };
+    expect(pageSizes(manifest, farm, sized, { parts, locale: 'uk' })[0]).toMatchObject({
+      kB: 191,
+      files: 7,
+    });
+  });
+
   it('rounds each size to one decimal', () => {
     const [tiles] = pageSizes(
       manifest,

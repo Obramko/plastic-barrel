@@ -4,6 +4,7 @@ import optimizeLocales from '@react-aria/optimize-locales-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { messageParts } from './vite-plugins/message-parts.ts';
 
 // Found by path, so the config works when vitest runs from the repository root.
 const linguiConfig = fileURLToPath(new URL('./lingui.config.ts', import.meta.url));
@@ -14,6 +15,8 @@ const api = process.env.PB_API_URL ?? 'http://127.0.0.1:18080';
 export default defineConfig({
   plugins: [
     lingui({ macroTransform: true, configPath: linguiConfig }),
+    // A build splits the messages along its chunks, so a page loads only those it can show.
+    messageParts({ configPath: linguiConfig }),
     react(),
     tailwindcss(),
     // React Aria ships screen-reader strings for 34 locales; keep only the app's languages.

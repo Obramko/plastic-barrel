@@ -22,11 +22,21 @@ export interface PageSize {
   missing: string[];
 }
 
-/** Each page's size: the files reachable through static imports, summed once each with `sizeOf`. */
+/**
+ * The translated messages the build split off the chunks (`.vite/messages.json`): per chunk file
+ * that loads some before it runs, the messages file of each language.
+ */
+export type MessageParts = Record<string, Record<string, string>>;
+
+/**
+ * Each page's size: the files reachable through static imports, and with `messages` the messages
+ * file of the language for each of them that loads one, summed once each with `sizeOf`.
+ */
 export function pageSizes(
   manifest: Manifest,
   pages: Record<string, PageBudget>,
   sizeOf: (file: string) => number,
+  messages?: { parts: MessageParts; locale: string },
 ): PageSize[] {
   return Object.entries(pages).map(([name, { modules, maxKB }]) => {
     const missing = modules.filter((key) => !(key in manifest));
@@ -40,6 +50,8 @@ export function pageSizes(
       const chunk = manifest[key];
       if (!chunk) continue;
       files.add(chunk.file);
+      const part = messages?.parts[chunk.file]?.[messages.locale];
+      if (part !== undefined) files.add(part);
       queue.push(...(chunk.imports ?? []));
     }
     const bytes = [...files].reduce((sum, file) => sum + sizeOf(file), 0);

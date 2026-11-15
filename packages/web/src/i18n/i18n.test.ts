@@ -1,5 +1,5 @@
 import { msg } from '@lingui/core/macro';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   activateLocale,
   fetchFarmLanguage,
@@ -44,6 +44,15 @@ describe('initialLocale', () => {
     const farm = vi.fn(async () => 'uk');
     expect(await initialLocale(farm)).toBe('en');
     expect(farm).not.toHaveBeenCalled();
+  });
+
+  it('shows the language it showed last when the farm does not answer, such as offline', async () => {
+    activateLocale('uk');
+    activateLocale('en');
+    activateLocale('uk');
+    expect(localStorage.getItem('pb.locale')).toBeNull();
+    expect(await initialLocale(async () => null)).toBe('uk');
+    expect(await initialLocale(async () => 'en')).toBe('en');
   });
 });
 
@@ -94,5 +103,112 @@ describe('loading the messages', () => {
     vi.resetModules();
     const fresh = await import('./i18n.ts');
     expect(() => fresh.activateLocale('uk')).toThrow('The messages of uk are not loaded');
+  });
+});
+
+describe('messages split along the chunks of a build', () => {
+  /** The messages files of a build, by address. */
+  const files: Record<string, Record<string, string>> = {
+    '/assets/messages-en-whiskers.json': { pbCat: 'Cat' },
+    '/assets/messages-uk-whiskers.json': { pbCat: 'Кіт' },
+    '/assets/messages-en-mittens.json': { pbMouse: 'Laser mouse' },
+    '/assets/messages-uk-mittens.json': { pbMouse: 'Лазерна миша' },
+  };
+  const whiskers = {
+    en: '/assets/messages-en-whiskers.json',
+    uk: '/assets/messages-uk-whiskers.json',
+  };
+  const mittens = {
+    en: '/assets/messages-en-mittens.json',
+    uk: '/assets/messages-uk-mittens.json',
+  };
+  const answer = async (url: string) => Response.json({ messages: files[url] });
+  let fetcher = vi.fn(answer);
+
+  /** A fresh copy of the module in a build whose loaded chunks named `parts`. */
+  async function built(...parts: Record<string, string>[]) {
+    vi.resetModules();
+    globalThis.__pbMessageParts = parts;
+    vi.stubGlobal('fetch', fetcher);
+    return import('./i18n.ts');
+  }
+
+  /** What a chunk the build splits does first: names its messages, then waits for them. */
+  async function chunkArrives(part: Record<string, string>) {
+    globalThis.__pbMessageParts?.push(part);
+    await globalThis.__pbLoadMessageParts?.();
+  }
+
+  beforeEach(() => {
+    fetcher = vi.fn(answer);
+  });
+
+  afterEach(() => {
+    globalThis.__pbMessageParts = undefined;
+    globalThis.__pbLoadMessageParts = undefined;
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
+  it('loads the messages of the chunks loaded so far, in the language asked for only', async () => {
+    const fresh = await built(whiskers);
+    await fresh.loadLocale('uk');
+    fresh.activateLocale('uk');
+    expect(fresh.i18n._('pbCat')).toBe('Кіт');
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([whiskers.uk]);
+  });
+
+  it('makes a chunk loaded later wait until its messages are here in the language shown', async () => {
+    const fresh = await built(whiskers);
+    await fresh.switchLocale('uk');
+    await chunkArrives(mittens);
+    expect(fresh.i18n._('pbMouse')).toBe('Лазерна миша');
+    expect(fetcher).not.toHaveBeenCalledWith(mittens.en);
+  });
+
+  it('loads the messages of every chunk loaded so far when the language switches', async () => {
+    const fresh = await built(whiskers);
+    await fresh.switchLocale('uk');
+    await chunkArrives(mittens);
+    await fresh.switchLocale('en');
+    expect(fresh.i18n.locale).toBe('en');
+    expect(fresh.i18n._('pbCat')).toBe('Cat');
+    expect(fresh.i18n._('pbMouse')).toBe('Laser mouse');
+  });
+
+  it('switches only once a chunk that arrived during the switch has its messages', async () => {
+    const fresh = await built(whiskers);
+    await fresh.switchLocale('uk');
+    let release = () => {};
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fetcher.mockImplementation(async (url: string) => {
+      if (url === whiskers.en) await slow;
+      return answer(url);
+    });
+    const switching = fresh.switchLocale('en');
+    await chunkArrives(mittens);
+    release();
+    await switching;
+    expect(fresh.i18n.locale).toBe('en');
+    expect(fresh.i18n._('pbMouse')).toBe('Laser mouse');
+  });
+
+  it('keeps trying to load the messages of a chunk until they come', async () => {
+    const fresh = await built(whiskers);
+    await fresh.switchLocale('uk');
+    vi.useFakeTimers();
+    fetcher.mockRejectedValueOnce(new TypeError('offline'));
+    let done = false;
+    const arriving = chunkArrives(mittens).then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await arriving;
+    expect(fresh.i18n._('pbMouse')).toBe('Лазерна миша');
   });
 });

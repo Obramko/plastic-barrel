@@ -461,11 +461,6 @@ export function FarmSettingsView({
                   {...(onSystemSectionChange === undefined
                     ? {}
                     : { onSectionChange: onSystemSectionChange })}
-                  loading={
-                    <p role="status" className="m-0 text-muted">
-                      <Trans>Loading the system tab…</Trans>
-                    </p>
-                  }
                 />
               </TabLoading>
             </TabPanel>
