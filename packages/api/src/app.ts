@@ -144,6 +144,7 @@ import { plateVersionSettingsRoutes } from './routes/plate-version-settings.ts';
 import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
 import { presenceRoutes } from './routes/presence.ts';
+import { presenceCalendarRoutes } from './routes/presence-calendar.ts';
 import { printBlockRoutes } from './routes/print-blocks.ts';
 import { printRunRoutes } from './routes/print-runs.ts';
 import { printStartRoutes } from './routes/print-start.ts';
@@ -868,6 +869,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   spoolRoutes(app, { ...deps, settings });
   scheduleRoutes(app, deps);
   scheduleWeekRoutes(app, { ...deps, settings });
+  presenceCalendarRoutes(app, { ...deps, settings });
   presenceRoutes(app, { ...deps, settings });
   printerModelRoutes(app, deps);
   imageRoutes(app, deps);

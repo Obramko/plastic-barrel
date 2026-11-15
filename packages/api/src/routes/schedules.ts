@@ -162,6 +162,16 @@ export const ExceptionSchema = Type.Object({
   avoidRunouts: Type.Boolean({
     description: 'On a row of the staffed hours: whether prints avoid running out that day.',
   }),
+  latest: Type.Union([Hhmm, Type.Null()], {
+    description:
+      'The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. ' +
+      'After `to` and within 24 hours of `from`; at or before `from` it falls on the next day.',
+  }),
+  instead: Type.Boolean({
+    description:
+      'On a `present` row: its stretch takes the place of the week’s stretches that start that ' +
+      'date, with their breaks, rather than adding to them.',
+  }),
   setBy: Type.Union([SetBySchema, Type.Null()], {
     description: 'Who set it; null for exceptions set before it was kept.',
   }),
@@ -435,7 +445,8 @@ export function scheduleRoutes(
           'the one already there. Without `userId` it is yours (`printers.operate`); another ' +
           'person’s needs `presence.manage`; `userId: null` is the staffed hours and needs ' +
           '`presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs ' +
-          '`from` and `to`. `avoidRunouts` counts on the staffed hours only.',
+          '`from` and `to`, and may take `latest` and `instead` (other hours in place of the ' +
+          'week). `avoidRunouts` counts on the staffed hours only.',
         body: Type.Object({
           locationId: Type.String({ format: 'uuid' }),
           // `null` first: the body parser would coerce it to "" for a string branch tried before it.
@@ -444,6 +455,17 @@ export function scheduleRoutes(
           kind: Type.Union([Type.Literal('off'), Type.Literal('present')]),
           from: Type.Optional(Hhmm),
           to: Type.Optional(Hhmm),
+          latest: Type.Optional(
+            Type.Union([Type.Null(), Hhmm], {
+              description: 'A flexible end of a `present` stretch, as on the exception.',
+            }),
+          ),
+          instead: Type.Optional(
+            Type.Boolean({
+              description:
+                'A `present` stretch in place of the week’s that date, not in addition to it.',
+            }),
+          ),
           avoidRunouts: Type.Optional(Type.Boolean()),
         }),
         response: { 201: ExceptionSchema, 400: ErrorBody, 403: ErrorBody, 404: ErrorBody },
@@ -459,15 +481,23 @@ export function scheduleRoutes(
         return reply.code(400).send(fail('invalid_request', 'Not a calendar date'));
       }
       const timed = body.kind === 'present';
-      if (timed !== (body.from !== undefined && body.to !== undefined)) {
+      const latest = body.latest ?? null;
+      const extras = latest !== null || body.instead === true;
+      if (timed !== (body.from !== undefined && body.to !== undefined) || (!timed && extras)) {
         return reply
           .code(400)
           .send(
             fail(
               'invalid_request',
-              'A `present` exception needs `from` and `to`; `off` takes none',
+              'A `present` exception needs `from` and `to`; `off` takes no times',
             ),
           );
+      }
+      if (
+        latest !== null &&
+        !latestInOrder([{ from: body.from ?? '', to: body.to ?? '', latest }])
+      ) {
+        return reply.code(400).send(LatestOutOfOrder);
       }
       if ((await deps.locations.get(body.locationId)) === null) {
         return reply.code(404).send(LocationNotFound);
@@ -482,6 +512,8 @@ export function scheduleRoutes(
         from: body.from ?? null,
         to: body.to ?? null,
         avoidRunouts: userId === null && body.avoidRunouts === true,
+        latest,
+        instead: body.instead === true,
       };
       const by = byOf(principal);
       const id = await deps.schedules.setException(body.locationId, exception, by);

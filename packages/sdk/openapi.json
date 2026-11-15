@@ -146143,6 +146143,8 @@
                       "from",
                       "to",
                       "avoidRunouts",
+                      "latest",
+                      "instead",
                       "setBy"
                     ],
                     "properties": {
@@ -146215,6 +146217,23 @@
                       "avoidRunouts": {
                         "type": "boolean",
                         "description": "On a row of the staffed hours: whether prints avoid running out that day."
+                      },
+                      "latest": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                            "description": "A local time, \"HH:MM\", in the location’s time zone."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day."
+                      },
+                      "instead": {
+                        "type": "boolean",
+                        "description": "On a `present` row: its stretch takes the place of the week’s stretches that start that date, with their breaks, rather than adding to them."
                       },
                       "setBy": {
                         "anyOf": [
@@ -147132,7 +147151,7 @@
         "tags": [
           "schedules"
         ],
-        "description": "Sets the exception of a person, or of the staffed hours, on a local date, replacing the one already there. Without `userId` it is yours (`printers.operate`); another person’s needs `presence.manage`; `userId: null` is the staffed hours and needs `presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs `from` and `to`. `avoidRunouts` counts on the staffed hours only.",
+        "description": "Sets the exception of a person, or of the staffed hours, on a local date, replacing the one already there. Without `userId` it is yours (`printers.operate`); another person’s needs `presence.manage`; `userId: null` is the staffed hours and needs `presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs `from` and `to`, and may take `latest` and `instead` (other hours in place of the week). `avoidRunouts` counts on the staffed hours only.",
         "requestBody": {
           "required": true,
           "content": {
@@ -147191,6 +147210,23 @@
                     "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
                     "description": "A local time, \"HH:MM\", in the location’s time zone."
                   },
+                  "latest": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                        "description": "A local time, \"HH:MM\", in the location’s time zone."
+                      }
+                    ],
+                    "description": "A flexible end of a `present` stretch, as on the exception."
+                  },
+                  "instead": {
+                    "type": "boolean",
+                    "description": "A `present` stretch in place of the week’s that date, not in addition to it."
+                  },
                   "avoidRunouts": {
                     "type": "boolean"
                   }
@@ -147215,6 +147251,8 @@
                     "from",
                     "to",
                     "avoidRunouts",
+                    "latest",
+                    "instead",
                     "setBy"
                   ],
                   "properties": {
@@ -147287,6 +147325,23 @@
                     "avoidRunouts": {
                       "type": "boolean",
                       "description": "On a row of the staffed hours: whether prints avoid running out that day."
+                    },
+                    "latest": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                          "description": "A local time, \"HH:MM\", in the location’s time zone."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day."
+                    },
+                    "instead": {
+                      "type": "boolean",
+                      "description": "On a `present` row: its stretch takes the place of the week’s stretches that start that date, with their breaks, rather than adding to them."
                     },
                     "setBy": {
                       "anyOf": [
@@ -149114,6 +149169,8 @@
                           "from",
                           "to",
                           "avoidRunouts",
+                          "latest",
+                          "instead",
                           "setBy"
                         ],
                         "properties": {
@@ -149186,6 +149243,23 @@
                           "avoidRunouts": {
                             "type": "boolean",
                             "description": "On a row of the staffed hours: whether prints avoid running out that day."
+                          },
+                          "latest": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                "description": "A local time, \"HH:MM\", in the location’s time zone."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day."
+                          },
+                          "instead": {
+                            "type": "boolean",
+                            "description": "On a `present` row: its stretch takes the place of the week’s stretches that start that date, with their breaks, rather than adding to them."
                           },
                           "setBy": {
                             "anyOf": [
@@ -149609,6 +149683,864 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "wrong_current_password",
+                        "too_many_attempts",
+                        "missing_permission",
+                        "kiosk_forbidden",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "kiosk_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "no_spool_question",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "stale_clear",
+                        "nothing_to_confirm",
+                        "scheduler_off",
+                        "plate_not_possible",
+                        "reject_above_yield",
+                        "reject_below_skipped",
+                        "repeat_needs_check",
+                        "repeat_no_version",
+                        "run_not_settled",
+                        "run_delivered_nothing",
+                        "run_has_outcome",
+                        "no_details_mark",
+                        "run_has_no_details",
+                        "recount_row_invalid",
+                        "run_has_version",
+                        "run_not_external",
+                        "run_not_ended",
+                        "run_not_same_file",
+                        "plate_profile_mismatch",
+                        "allocation_invalid",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "camera_unreachable",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "break_ends_before_start",
+                        "latest_end_out_of_order",
+                        "question_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "kiosk_not_found",
+                        "kiosk_name_taken",
+                        "screen_not_found",
+                        "shows_not_found",
+                        "pairing_not_found",
+                        "wrong_code",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "message_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "density_changed",
+                        "density_not_correctable",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "not_3mf",
+                        "sliced_file",
+                        "too_many_entries",
+                        "entry_too_large",
+                        "project_mismatch",
+                        "project_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "queue_not_found",
+                        "last_queue",
+                        "same_queue",
+                        "order_mismatch",
+                        "unknown_queue",
+                        "unknown_printer",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "not_at_change",
+                        "not_paused",
+                        "resume_failed",
+                        "newest_version",
+                        "version_in_use",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing",
+                        "file_damaged",
+                        "repack_running",
+                        "repack_nothing",
+                        "upload_session_not_found",
+                        "upload_session_closed",
+                        "upload_incomplete",
+                        "wrong_offset",
+                        "past_declared_size",
+                        "part_interrupted",
+                        "not_gzip",
+                        "backup_running",
+                        "restore_running",
+                        "not_a_backup",
+                        "backup_format_unknown",
+                        "backup_from_newer_build",
+                        "backup_damaged",
+                        "backup_changed",
+                        "secret_key_needed",
+                        "secret_key_mismatch",
+                        "farm_not_empty",
+                        "farm_in_use",
+                        "not_ready",
+                        "no_print",
+                        "not_supported",
+                        "unknown_heater",
+                        "not_a_step",
+                        "too_far",
+                        "no_binding",
+                        "macro_missing",
+                        "macro_not_allowed",
+                        "temperature_needed",
+                        "unknown_tool",
+                        "nothing_to_save",
+                        "command_failed",
+                        "unknown_fan"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/presence/calendar": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "description": "Who is at the farm on the local dates from `from` to `to`, both inclusive and at most 42 days, for every location: the staffed hours, each person’s stretches with breaks and flexible ends, and why someone whose week has hours that date is away.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "description": "A local date, \"YYYY-MM-DD\", in the location’s time zone."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "description": "A local date, \"YYYY-MM-DD\", in the location’s time zone."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to",
+                    "operators",
+                    "locations"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                      "description": "A local date, \"YYYY-MM-DD\", in the location’s time zone."
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                      "description": "A local date, \"YYYY-MM-DD\", in the location’s time zone."
+                    },
+                    "operators": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "userId",
+                          "username"
+                        ],
+                        "properties": {
+                          "userId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "username": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "description": "Everyone who can operate printers, by username: the people to pick from when adding someone on a date."
+                    },
+                    "locations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "locationId",
+                          "name",
+                          "timeZone",
+                          "hours",
+                          "hoursBreaks",
+                          "people",
+                          "days"
+                        ],
+                        "properties": {
+                          "locationId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "timeZone": {
+                            "type": "string",
+                            "description": "The zone the dates and times are in: the location’s, else the farm’s."
+                          },
+                          "hours": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "day",
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "day": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 7,
+                                  "description": "The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday."
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                  "description": "A local time, \"HH:MM\", in the location’s time zone."
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                  "description": "A local time, \"HH:MM\"; at or before `from` it ends the next day."
+                                }
+                              }
+                            },
+                            "description": "The location’s staffed hours."
+                          },
+                          "hoursBreaks": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "days",
+                                "from",
+                                "to"
+                              ],
+                              "properties": {
+                                "days": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "uniqueItems": true,
+                                  "description": "The ISO weekdays the break falls on: 1 is Monday, 7 is Sunday."
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                  "description": "A local time, \"HH:MM\", in the location’s time zone."
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                  "description": "A local time, \"HH:MM\", later than `from`: a break ends the day it starts."
+                                }
+                              }
+                            },
+                            "maxItems": 28,
+                            "description": "Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly stretches on their days, not the exceptions or the announced changes."
+                          },
+                          "people": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "userId",
+                                "username",
+                                "weekly",
+                                "breaks"
+                              ],
+                              "properties": {
+                                "userId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "username": {
+                                  "type": "string"
+                                },
+                                "weekly": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "day",
+                                      "from",
+                                      "to"
+                                    ],
+                                    "properties": {
+                                      "day": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 7,
+                                        "description": "The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday."
+                                      },
+                                      "from": {
+                                        "type": "string",
+                                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                        "description": "A local time, \"HH:MM\", in the location’s time zone."
+                                      },
+                                      "to": {
+                                        "type": "string",
+                                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                        "description": "A local time, \"HH:MM\"; at or before `from` it ends the next day."
+                                      },
+                                      "latest": {
+                                        "type": "string",
+                                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                        "description": "A flexible end, local \"HH:MM\": the person may stay until then, and the farm asks until when when it matters. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day."
+                                      }
+                                    }
+                                  }
+                                },
+                                "breaks": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "days",
+                                      "from",
+                                      "to"
+                                    ],
+                                    "properties": {
+                                      "days": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 7
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "uniqueItems": true,
+                                        "description": "The ISO weekdays the break falls on: 1 is Monday, 7 is Sunday."
+                                      },
+                                      "from": {
+                                        "type": "string",
+                                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                        "description": "A local time, \"HH:MM\", in the location’s time zone."
+                                      },
+                                      "to": {
+                                        "type": "string",
+                                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                                        "description": "A local time, \"HH:MM\", later than `from`: a break ends the day it starts."
+                                      }
+                                    }
+                                  },
+                                  "maxItems": 28,
+                                  "description": "Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly stretches on their days, not the exceptions or the announced changes."
+                                }
+                              }
+                            },
+                            "description": "Everyone who works at the location, as `GET /api/schedules/week` lists them. By username."
+                          },
+                          "days": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "date",
+                                "staffed",
+                                "closed",
+                                "exceptionId",
+                                "people"
+                              ],
+                              "properties": {
+                                "date": {
+                                  "type": "string",
+                                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                                  "description": "A local date, \"YYYY-MM-DD\", in the location’s time zone."
+                                },
+                                "staffed": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "to": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    }
+                                  },
+                                  "description": "The staffed hours that date."
+                                },
+                                "closed": {
+                                  "type": "boolean",
+                                  "description": "Whether an `off` exception closes the date."
+                                },
+                                "exceptionId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The staffed hours’ exception on the date; null without one."
+                                },
+                                "people": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "userId",
+                                      "stretches",
+                                      "breaks",
+                                      "away",
+                                      "exceptionId",
+                                      "changes"
+                                    ],
+                                    "properties": {
+                                      "userId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "stretches": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "from",
+                                            "to"
+                                          ],
+                                          "properties": {
+                                            "from": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "latestEnd": {
+                                              "type": "string",
+                                              "format": "date-time",
+                                              "description": "A flexible end not known yet (shift-end spec 2): the person may stay until then."
+                                            }
+                                          }
+                                        },
+                                        "description": "When the person is there that date, cut at the local midnights: a stretch past midnight shows on both dates."
+                                      },
+                                      "breaks": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "from",
+                                            "to"
+                                          ],
+                                          "properties": {
+                                            "from": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            }
+                                          }
+                                        },
+                                        "description": "The breaks that cut the stretches that date."
+                                      },
+                                      "away": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "kind",
+                                              "by",
+                                              "at"
+                                            ],
+                                            "properties": {
+                                              "kind": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "day_off"
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "not_coming"
+                                                    ]
+                                                  }
+                                                ],
+                                                "description": "`day_off`: an `off` exception. `not_coming`: the person, or someone for them, said they will not come."
+                                              },
+                                              "by": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "userId",
+                                                      "username"
+                                                    ],
+                                                    "properties": {
+                                                      "userId": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "format": "uuid"
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      },
+                                                      "username": {
+                                                        "type": "string"
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "Who set the day off or said it; null when not known."
+                                              },
+                                              "at": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "When it was said; null for a day off."
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Why the person is not there although their week has hours that date; null when they are."
+                                      },
+                                      "exceptionId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The exception that made the date what it is, to remove it; null without one."
+                                      },
+                                      "changes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "kind",
+                                            "saidBy",
+                                            "saidAt"
+                                          ],
+                                          "properties": {
+                                            "kind": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "stay_until"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "leave_at"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "not_coming"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "coming"
+                                                  ]
+                                                }
+                                              ],
+                                              "description": "What was said, as in `POST /api/presence/changes`."
+                                            },
+                                            "at": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "from": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "saidBy": {
+                                              "type": "object",
+                                              "required": [
+                                                "userId",
+                                                "username"
+                                              ],
+                                              "properties": {
+                                                "userId": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "format": "uuid"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "username": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            "saidAt": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            }
+                                          },
+                                          "description": "A change said about the person that touches the date. It wins over the date’s exception, since the changes apply after the week and its exceptions. `at` for `stay_until` and `leave_at`, `from` and `to` for the others."
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "description": "Everyone there that date, and everyone whose week has hours that date but who will not be there."
+                                }
+                              }
+                            },
+                            "description": "Every local date from `from` to `to`."
+                          }
+                        }
+                      },
+                      "description": "Every location, in their order."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
             "description": "Default Response",
             "content": {
               "application/json": {

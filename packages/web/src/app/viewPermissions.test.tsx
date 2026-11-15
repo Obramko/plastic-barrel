@@ -57,7 +57,9 @@ describe('production view permissions in the app', () => {
     expect(within(menu()).queryByRole('link', { name: /^Queues/ })).toBeNull();
     expect(within(menu()).queryByRole('link', { name: /^Needs details/ })).toBeNull();
     expect(within(menu()).getByRole('button', { name: 'Catalog' })).toBeVisible();
-    expect(within(menu()).getByRole('button', { name: 'Scheduler' })).toBeVisible();
+    // Everyone's weeks moved from the scheduler's fold to the calendar in the top group.
+    expect(within(menu()).getByRole('link', { name: 'Calendar' })).toBeVisible();
+    expect(within(menu()).queryByRole('button', { name: 'Scheduler' })).toBeNull();
   });
 
   it('a permission that changes a page shows its link too', async () => {
@@ -71,7 +73,7 @@ describe('production view permissions in the app', () => {
     ['/queues', 'Queues', 'View queues'],
     ['/parts', 'Parts', 'View the catalog'],
     ['/needs-details', 'Needs details', 'View prints that need details'],
-    ['/schedules', 'Schedules', 'View everyone’s schedules'],
+    ['/calendar', 'Calendar', 'View everyone’s schedules'],
   ])('%s says which permission it needs', async (path, title, permission) => {
     const fetch = renderAt(path, ['printers.view']);
     expect(await screen.findByRole('heading', { name: title, level: 1 })).toBeVisible();

@@ -136,6 +136,8 @@ describe('ScheduleRepository', () => {
         from: null,
         to: null,
         avoidRunouts: false,
+        latest: null,
+        instead: false,
         setBy: null,
       },
       expect.objectContaining({ userId: null, date: '2026-10-28', avoidRunouts: true }),
@@ -147,6 +149,8 @@ describe('ScheduleRepository', () => {
       kind: 'present',
       from: '12:00',
       to: '15:00',
+      latest: '17:00',
+      instead: true,
       avoidRunouts: false,
     });
     expect(replaced).toBe(off);
@@ -165,6 +169,8 @@ describe('ScheduleRepository', () => {
       from: '12:00',
       to: '15:00',
       avoidRunouts: false,
+      latest: '17:00',
+      instead: true,
       setBy: null,
     });
 

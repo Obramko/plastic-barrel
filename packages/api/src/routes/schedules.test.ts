@@ -205,6 +205,8 @@ describe('schedule exceptions', () => {
       from: null,
       to: null,
       avoidRunouts: false,
+      latest: null,
+      instead: false,
       setBy: { userId: tigerId, username: 'tiger' },
     });
     const listed = await call(

@@ -334,10 +334,6 @@ msgstr "{count, plural, one {{profileName} has # plate with this name. A file pr
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# day} other {# days}}"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "{count, plural, one {# exception} other {# exceptions}}"
-msgstr "{count, plural, one {# exception} other {# exceptions}}"
-
 #: src/features/files/UploadsBadge.tsx
 msgid "{count, plural, one {# file needs attention} other {# files need attention}}"
 msgstr "{count, plural, one {# file needs attention} other {# files need attention}}"
@@ -421,6 +417,10 @@ msgstr "{count, plural, one {# unread} other {# unread}}"
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "{count, plural, one {# version} other {# versions}}"
 msgstr "{count, plural, one {# version} other {# versions}}"
+
+#: src/features/calendar/MonthView.tsx
+msgid "{count, plural, one {# visit from {first}} other {# visits from {first}}}"
+msgstr "{count, plural, one {# visit from {first}} other {# visits from {first}}}"
 
 #: src/features/farm/WarningMark.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
@@ -691,7 +691,6 @@ msgstr "{hours} h {padded} min left"
 msgid "{hours} h {rest} min"
 msgstr "{hours} h {rest} min"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/WeekTracks.tsx
 msgid "{hours}, break {pauses}"
 msgstr "{hours}, break {pauses}"
@@ -803,6 +802,10 @@ msgstr "{models, plural, one {# model} other {# models}}"
 msgid "{name} comes back without a place and needs a check before it prints on its own."
 msgstr "{name} comes back without a place and needs a check before it prints on its own."
 
+#: src/features/calendar/MonthView.tsx
+msgid "{name} day off"
+msgstr "{name} day off"
+
 #: src/features/printing/StrayHeat.tsx
 msgid "{name} has heaters on and no print: {heaters}."
 msgstr "{name} has heaters on and no print: {heaters}."
@@ -912,9 +915,17 @@ msgstr "{name} leaves the farm. Its history stays, and you can restore it from t
 msgid "{name} left."
 msgstr "{name} left."
 
+#: src/features/calendar/MonthView.tsx
+msgid "{name} not coming"
+msgstr "{name} not coming"
+
 #: src/features/printer/lights.ts
 msgid "{name} not found on this printer"
 msgstr "{name} not found on this printer"
+
+#: src/features/calendar/DayList.tsx
+msgid "{name} on this day"
+msgstr "{name} on this day"
 
 #: src/features/schedule/QuickChange.tsx
 msgid "{name} said for you: {text}"
@@ -940,6 +951,10 @@ msgstr "{name} will not end before {note}."
 msgid "{name} will not end in time: it ends at {ends}."
 msgstr "{name} will not end in time: it ends at {ends}."
 
+#: src/features/calendar/WeekView.tsx
+msgid "{name}, {place}: {full}"
+msgstr "{name}, {place}: {full}"
+
 #: src/features/printing/ToolSpools.tsx
 msgid "{name}, colour of the part: {colours}"
 msgstr "{name}, colour of the part: {colours}"
@@ -955,6 +970,10 @@ msgstr "{name}, priority {priority}"
 #: src/features/scheduler/decisionText.tsx
 msgid "{name}, priority {priority}, deadline at risk"
 msgstr "{name}, priority {priority}, deadline at risk"
+
+#: src/features/calendar/WeekView.tsx
+msgid "{name}: {full}"
+msgstr "{name}: {full}"
 
 #: src/features/printing/StrayHeat.tsx
 msgid "{name}: {target} °C"
@@ -972,7 +991,7 @@ msgstr "{name}: could not reach the server."
 msgid "{name}: version {nextNumber}"
 msgstr "{name}: version {nextNumber}"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/WeekEditorDialog.tsx
 msgid "{name}’s week"
 msgstr "{name}’s week"
 
@@ -1053,6 +1072,15 @@ msgstr "{pickedModels, plural, one {# model picked} other {# models picked}}"
 #: src/features/models/OrcaPicker.tsx
 msgid "{pickedProfiles, plural, one {# profile} other {# profiles}}"
 msgstr "{pickedProfiles, plural, one {# profile} other {# profiles}}"
+
+#: src/features/calendar/MonthView.tsx
+msgid "{place} {hours}"
+msgstr "{place} {hours}"
+
+#: src/features/calendar/MonthView.tsx
+#: src/features/calendar/WeekView.tsx
+msgid "{place} closed"
+msgstr "{place} closed"
 
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/MoveDialog.tsx
@@ -1190,9 +1218,14 @@ msgstr "{printerName} waits and starts by itself. You can cancel while it waits.
 msgid "{printerName} was already cleared by someone else, so nothing changed."
 msgstr "{printerName} was already cleared by someone else, so nothing changed."
 
+#: src/features/calendar/DayList.tsx
 #: src/features/locations/LocationsPanel.tsx
 msgid "{printers, plural, one {# printer} other {# printers}}"
 msgstr "{printers, plural, one {# printer} other {# printers}}"
+
+#: src/features/calendar/WeekView.tsx
+msgid "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
+msgstr "{printers, plural, one {Planned visit at {time}, # printer} other {Planned visit at {time}, # printers}}"
 
 #: src/features/production/PartDetail.tsx
 msgid "{productCount, plural, one {# product} other {# products}}"
@@ -1452,7 +1485,7 @@ msgstr "{userCount, plural, one {# user has this role.} other {# users have this
 msgid "{userCount, plural, one {# user} other {# users}}"
 msgstr "{userCount, plural, one {# user} other {# users}}"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "{username} (you)"
 msgstr "{username} (you)"
 
@@ -1520,17 +1553,13 @@ msgstr "{where}, set by {by}. Nothing new starts."
 msgid "{where}, since {since}, set by {by}. Nothing new starts."
 msgstr "{where}, since {since}, set by {by}. Nothing new starts."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "{who} adds hours"
-msgstr "{who} adds hours"
-
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "{who} confirmed this plate at {time}, so it stays."
 msgstr "{who} confirmed this plate at {time}, so it stays."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "{who} is not here"
-msgstr "{who} is not here"
+#: src/features/calendar/DayList.tsx
+msgid "{who} said on {when}: {what}. That stays in force."
+msgstr "{who} said on {when}: {what}. That stays in force."
 
 #: src/app/models.ts
 msgid "{width} × {depth} mm"
@@ -1539,6 +1568,10 @@ msgstr "{width} × {depth} mm"
 #: src/app/models.ts
 msgid "{width} × {depth} mm, shaped"
 msgstr "{width} × {depth} mm, shaped"
+
+#: src/features/calendar/MonthView.tsx
+msgid "+{hidden} more"
+msgstr "+{hidden} more"
 
 #. placeholder {0}: takeFrom.name
 #. placeholder {1}: selected.id
@@ -2403,6 +2436,14 @@ msgstr "Add a named colour first."
 msgid "Add a part"
 msgstr "Add a part"
 
+#: src/features/calendar/DayList.tsx
+msgid "Add a person on this day"
+msgstr "Add a person on this day"
+
+#: src/features/calendar/DayList.tsx
+msgid "Add a person on this day…"
+msgstr "Add a person on this day…"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Add a printer"
 msgstr "Add a printer"
@@ -2630,6 +2671,7 @@ msgstr "after the last visit"
 msgid "all"
 msgstr "all"
 
+#: src/features/calendar/CalendarPage.tsx
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/FilamentsView.tsx
 #: src/features/production/LinkFilamentsDialog.tsx
@@ -2953,6 +2995,10 @@ msgstr "Archived printers"
 #: src/features/files/LinkFileDialog.tsx
 msgid "As in version {version}."
 msgstr "As in version {version}."
+
+#: src/features/calendar/DayList.tsx
+msgid "As scheduled"
+msgstr "As scheduled"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "as the next plate"
@@ -3365,6 +3411,10 @@ msgstr "Break {number}, from"
 msgid "Break {number}, to"
 msgstr "Break {number}, to"
 
+#: src/features/calendar/DayList.tsx
+msgid "break {span}"
+msgstr "break {span}"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Break until"
 msgstr "Break until"
@@ -3429,6 +3479,11 @@ msgstr "by name"
 msgid "By the rack"
 msgstr "By the rack"
 
+#: src/app/navItems.tsx
+#: src/features/calendar/CalendarPage.tsx
+msgid "Calendar"
+msgstr "Calendar"
+
 #: src/features/production/bits.tsx
 msgid "Calm"
 msgstr "Calm"
@@ -3468,6 +3523,9 @@ msgstr "Can go"
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/calendar/HoursDialog.tsx
+#: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/MoveDialog.tsx
@@ -3508,7 +3566,6 @@ msgstr "Can go"
 #: src/features/production/RenamePlateDialog.tsx
 #: src/features/queues/QueueDialog.tsx
 #: src/features/schedule/ExceptionsList.tsx
-#: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/LightsTab.tsx
@@ -3597,8 +3654,9 @@ msgid "Cell"
 msgstr "Cell"
 
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/calendar/DayList.tsx
+#: src/features/calendar/PeopleView.tsx
 #: src/features/queues/QueuesView.tsx
-#: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Change"
 msgstr "Change"
 
@@ -3615,10 +3673,14 @@ msgstr "Change {editedName}"
 msgid "Change {name}"
 msgstr "Change {name}"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 #: src/features/schedule/PersonPresence.tsx
 msgid "Change {name}’s week"
 msgstr "Change {name}’s week"
+
+#: src/features/calendar/DayList.tsx
+msgid "Change {name}’s week…"
+msgstr "Change {name}’s week…"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Change {note}"
@@ -3689,6 +3751,10 @@ msgstr "Change Spoolman"
 msgid "Change the colour"
 msgstr "Change the colour"
 
+#: src/features/calendar/DayList.tsx
+msgid "Change the day: {name}"
+msgstr "Change the day: {name}"
+
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Change the exception on {day}"
 msgstr "Change the exception on {day}"
@@ -3726,9 +3792,22 @@ msgstr "change the spool first"
 msgid "Change the spool now."
 msgstr "Change the spool now."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/DayList.tsx
+msgid "Change the staffed hours"
+msgstr "Change the staffed hours"
+
+#. placeholder {0}: location.name
+#: src/features/calendar/PeopleView.tsx
+msgid "Change the staffed hours: {0}"
+msgstr "Change the staffed hours: {0}"
+
+#: src/features/calendar/PeopleView.tsx
 msgid "Change their week and their exceptions."
 msgstr "Change their week and their exceptions."
+
+#: src/features/calendar/PeopleView.tsx
+msgid "Change their week…"
+msgstr "Change their week…"
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "Change week"
@@ -3846,9 +3925,14 @@ msgstr "Choose a filament profile of {profileName} for each slot."
 msgid "Choose a location: the farm has more than one."
 msgstr "Choose a location: the farm has more than one."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/HoursDialog.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "Choose a person"
 msgstr "Choose a person"
+
+#: src/features/calendar/HoursDialog.tsx
+msgid "Choose a person."
+msgstr "Choose a person."
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Choose a plate yourself"
@@ -4074,6 +4158,11 @@ msgstr "close batches and choose where extras go"
 msgid "Close to a colour"
 msgstr "Close to a colour"
 
+#: src/features/calendar/MonthView.tsx
+#: src/features/calendar/WeekView.tsx
+msgid "closed"
+msgstr "closed"
+
 #: src/features/notifications/kinds.tsx
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
@@ -4084,6 +4173,10 @@ msgstr "Closed"
 msgctxt "batch state"
 msgid "Closed"
 msgstr "Closed"
+
+#: src/features/calendar/DayList.tsx
+msgid "Closed on this day"
+msgstr "Closed on this day"
 
 #: src/features/notifications/kinds.tsx
 msgid "Closed: {reason}"
@@ -4454,6 +4547,10 @@ msgstr "Could not load all entries."
 msgid "Could not load Orca Slicer’s printer database."
 msgstr "Could not load Orca Slicer’s printer database."
 
+#: src/features/calendar/PeopleView.tsx
+msgid "Could not load people’s weeks."
+msgstr "Could not load people’s weeks."
+
 #: src/features/archive/ArchiveList.tsx
 msgid "Could not load the archive."
 msgstr "Could not load the archive."
@@ -4469,6 +4566,10 @@ msgstr "Could not load the bed measurements."
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Could not load the bed mesh."
 msgstr "Could not load the bed mesh."
+
+#: src/features/calendar/CalendarPage.tsx
+msgid "Could not load the calendar."
+msgstr "Could not load the calendar."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -4650,10 +4751,6 @@ msgstr "Could not load the tokens."
 msgid "Could not load the users."
 msgstr "Could not load the users."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "Could not load the week."
-msgstr "Could not load the week."
-
 #: src/features/production/bits.tsx
 #: src/features/production/RulePreview.tsx
 msgid "Could not load this. Reload the page."
@@ -4712,6 +4809,9 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/calendar/changes.ts
+#: src/features/calendar/PeopleView.tsx
+#: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/farmChanges.ts
 #: src/features/farm/PlaceDialog.tsx
@@ -4751,7 +4851,6 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/queues/QueuesView.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
-#: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
@@ -4975,6 +5074,16 @@ msgstr "Dashed: target"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Date"
 msgstr "Date"
+
+#: src/features/calendar/DayList.tsx
+#: src/features/calendar/MonthView.tsx
+#: src/features/calendar/WeekView.tsx
+msgid "day off"
+msgstr "day off"
+
+#: src/features/calendar/DayList.tsx
+msgid "Day off on this day"
+msgstr "Day off on this day"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Days of break {number}"
@@ -5367,14 +5476,6 @@ msgstr "Each printer that reports a Spoolman is checked against the farm’s."
 msgid "Each reserved print waits for a start confirmation"
 msgstr "Each reserved print waits for a start confirmation"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "Each thin line is one person. Point at a line to see the hours; click it to change the week. Exceptions and announced changes are included."
-msgstr "Each thin line is one person. Point at a line to see the hours; click it to change the week. Exceptions and announced changes are included."
-
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "Each thin line is one person. Point at a line to see the hours. Exceptions and announced changes are included."
-msgstr "Each thin line is one person. Point at a line to see the hours. Exceptions and announced changes are included."
-
 #: src/features/notifications/NotificationsView.tsx
 msgid "Earlier"
 msgstr "Earlier"
@@ -5708,7 +5809,7 @@ msgstr "Everyone who works at the farm"
 msgid "Everyone who works at this location"
 msgstr "Everyone who works at this location"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "Everyone who works here is marked not coming, and so are the staffed hours. The scheduler then plans for a farm nobody visits that day."
 msgstr "Everyone who works here is marked not coming, and so are the staffed hours. The scheduler then plans for a farm nobody visits that day."
 
@@ -6326,6 +6427,7 @@ msgstr "Free space to keep (MiB)"
 msgid "free stock"
 msgstr "free stock"
 
+#: src/features/calendar/HoursDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/printer/ConfigHistory.tsx
 #: src/features/schedule/ExceptionsList.tsx
@@ -6555,6 +6657,14 @@ msgstr "GitHub refused the farm’s GitHub token. Replace or remove it in Farm s
 msgid "GitHub token"
 msgstr "GitHub token"
 
+#: src/features/calendar/PeopleView.tsx
+msgid "Give someone a week"
+msgstr "Give someone a week"
+
+#: src/features/calendar/PeopleView.tsx
+msgid "Give someone a week…"
+msgstr "Give someone a week…"
+
 #: src/features/settings/LightFields.tsx
 msgid "Give the address of the controller."
 msgstr "Give the address of the controller."
@@ -6615,6 +6725,10 @@ msgstr "Give the time as hours and minutes."
 #: src/features/blocks/BlockDialog.tsx
 msgid "Give the time too, or clear the date."
 msgstr "Give the time too, or clear the date."
+
+#: src/features/calendar/HoursDialog.tsx
+msgid "Give the times as hours and minutes, such as 9 or 18.30."
+msgstr "Give the times as hours and minutes, such as 9 or 18.30."
 
 #: src/features/account/TokensPanel.tsx
 msgid "Give the token a name."
@@ -6799,6 +6913,12 @@ msgstr "Held by"
 #: src/features/production/PartsView.tsx
 msgid "Held by batches"
 msgstr "Held by batches"
+
+#. placeholder {0}: clock(change.from ?? '')
+#. placeholder {1}: clock(change.to ?? '')
+#: src/features/calendar/DayList.tsx
+msgid "here {0}–{1}"
+msgstr "here {0}–{1}"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Here since {since}"
@@ -7608,6 +7728,11 @@ msgctxt "another person"
 msgid "Leaving at"
 msgstr "Leaving at"
 
+#. placeholder {0}: clock(change.at ?? '')
+#: src/features/calendar/DayList.tsx
+msgid "leaving at {0}"
+msgstr "leaving at {0}"
+
 #: src/features/schedule/saidChanges.ts
 msgid "Leaving at {at}"
 msgstr "Leaving at {at}"
@@ -7634,7 +7759,7 @@ msgstr "LED"
 msgid "Left on the spool"
 msgstr "Left on the spool"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/CalendarPage.tsx
 #: src/features/settings/SwapTimeline.tsx
 msgid "Legend"
 msgstr "Legend"
@@ -7914,6 +8039,11 @@ msgstr "Loading all entries…"
 msgid "Loading Orca Slicer’s printer database…"
 msgstr "Loading Orca Slicer’s printer database…"
 
+#: src/features/calendar/CalendarPage.tsx
+#: src/features/calendar/PeopleView.tsx
+msgid "Loading people’s weeks…"
+msgstr "Loading people’s weeks…"
+
 #: src/features/archive/ArchiveList.tsx
 msgid "Loading the archive…"
 msgstr "Loading the archive…"
@@ -7929,6 +8059,10 @@ msgstr "Loading the bed measurements…"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Loading the bed mesh…"
 msgstr "Loading the bed mesh…"
+
+#: src/features/calendar/CalendarPage.tsx
+msgid "Loading the calendar…"
+msgstr "Loading the calendar…"
 
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the colours…"
@@ -8176,10 +8310,6 @@ msgstr "Loading the tokens…"
 msgid "Loading the users…"
 msgstr "Loading the users…"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "Loading the week…"
-msgstr "Loading the week…"
-
 #: src/features/schedule/PersonPresence.tsx
 msgid "Loading what was said…"
 msgstr "Loading what was said…"
@@ -8197,10 +8327,11 @@ msgid "Loading…"
 msgstr "Loading…"
 
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/calendar/CalendarPage.tsx
+#: src/features/calendar/PeopleView.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/power/PowerSourcesPanel.tsx
 #: src/features/schedule/MySchedulePanel.tsx
-#: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Location"
 msgstr "Location"
 
@@ -8486,6 +8617,18 @@ msgstr "Material, colour and what is left"
 msgid "maybe until"
 msgstr "maybe until"
 
+#: src/features/calendar/HoursDialog.tsx
+msgid "Maybe until"
+msgstr "Maybe until"
+
+#: src/features/calendar/DayList.tsx
+msgid "maybe until {latest}"
+msgstr "maybe until {latest}"
+
+#: src/features/calendar/HoursDialog.tsx
+msgid "Maybe until must come after Until."
+msgstr "Maybe until must come after Until."
+
 #: src/features/settings/texts.ts
 msgid "MCU board warning temperature (°C)"
 msgstr "MCU board warning temperature (°C)"
@@ -8606,6 +8749,10 @@ msgstr "Model"
 #: src/features/access/permissions.ts
 msgid "modes, checks"
 msgstr "modes, checks"
+
+#: src/features/calendar/CalendarPage.tsx
+msgid "Month"
+msgstr "Month"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Moonraker"
@@ -9191,10 +9338,6 @@ msgstr "No dot. Nobody has to go yet."
 msgid "No end time yet"
 msgstr "No end time yet"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "no exceptions"
-msgstr "no exceptions"
-
 #: src/features/schedule/ExceptionsList.tsx
 msgid "No exceptions ahead."
 msgstr "No exceptions ahead."
@@ -9618,6 +9761,10 @@ msgstr "No Spoolman"
 msgid "No Spoolman filament fits this rule yet."
 msgstr "No Spoolman filament fits this rule yet."
 
+#: src/features/calendar/DayList.tsx
+msgid "No staffed hours."
+msgstr "No staffed hours."
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "No temperatures yet. They appear once the printer is connected."
 msgstr "No temperatures yet. They appear once the printer is connected."
@@ -9650,7 +9797,7 @@ msgstr "No versions yet."
 msgid "No visit is planned after it."
 msgstr "No visit is planned after it."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 #: src/features/schedule/PersonPresence.tsx
 msgid "No weekly hours"
 msgstr "No weekly hours"
@@ -9689,15 +9836,27 @@ msgstr "Nobody is called while clearing is on hold"
 msgid "Nobody is called, within the idle allowance"
 msgstr "Nobody is called, within the idle allowance"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "Nobody tomorrow"
 msgstr "Nobody tomorrow"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
+msgid "Nobody tomorrow: {name}"
+msgstr "Nobody tomorrow: {name}"
+
+#: src/features/calendar/PeopleView.tsx
 msgid "Nobody tomorrow…"
 msgstr "Nobody tomorrow…"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/DayList.tsx
+msgid "Nobody will be there, and no location has staffed hours."
+msgstr "Nobody will be there, and no location has staffed hours."
+
+#: src/features/calendar/DayList.tsx
+msgid "Nobody will be there."
+msgstr "Nobody will be there."
+
+#: src/features/calendar/PeopleView.tsx
 msgid "Nobody works at this location yet."
 msgstr "Nobody works at this location yet."
 
@@ -9706,6 +9865,7 @@ msgstr "Nobody works at this location yet."
 msgid "none"
 msgstr "none"
 
+#: src/features/calendar/PeopleView.tsx
 #: src/features/production/BomEditor.tsx
 #: src/features/production/OrderForm.tsx
 #: src/features/production/VersionSettings.tsx
@@ -9745,6 +9905,17 @@ msgstr "Not a part"
 msgid "Not checked: this slicer’s project layout is not read yet."
 msgstr "Not checked: this slicer’s project layout is not read yet."
 
+#: src/features/calendar/MonthView.tsx
+#: src/features/calendar/WeekView.tsx
+msgid "not coming"
+msgstr "not coming"
+
+#. placeholder {0}: clock(change.from ?? '')
+#. placeholder {1}: clock(change.to ?? '')
+#: src/features/calendar/DayList.tsx
+msgid "not coming {0}–{1}"
+msgstr "not coming {0}–{1}"
+
 #: src/features/schedule/saidChanges.ts
 msgid "Not coming {from} – {to}"
 msgstr "Not coming {from} – {to}"
@@ -9762,6 +9933,14 @@ msgstr "Not coming tomorrow"
 msgctxt "another person"
 msgid "Not coming tomorrow"
 msgstr "Not coming tomorrow"
+
+#: src/features/calendar/DayList.tsx
+msgid "not coming, said by {by}"
+msgstr "not coming, said by {by}"
+
+#: src/features/calendar/DayList.tsx
+msgid "not coming, said by {by} on {when}"
+msgstr "not coming, said by {by} on {when}"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
@@ -9792,7 +9971,6 @@ msgctxt "another person"
 msgid "Not going"
 msgstr "Not going"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/WeekTracks.tsx
 msgid "not here"
 msgstr "not here"
@@ -10508,6 +10686,7 @@ msgstr "Only when Spoolman sits behind a login. Leave empty otherwise."
 msgid "Only your own permissions can be given to a token."
 msgstr "Only your own permissions can be given to a token."
 
+#: src/features/calendar/DayList.tsx
 #: src/features/farm/NeedsYou.tsx
 #: src/features/scheduler/ConfirmStartGroup.tsx
 msgid "Open"
@@ -10517,6 +10696,11 @@ msgstr "Open"
 msgctxt "batch state"
 msgid "Open"
 msgstr "Open"
+
+#. placeholder {0}: dayTitle(day.date)
+#: src/features/calendar/WeekView.tsx
+msgid "Open {0}"
+msgstr "Open {0}"
 
 #: src/features/farm/NeedsYou.tsx
 #: src/features/scheduler/ConfirmStartGroup.tsx
@@ -10648,6 +10832,10 @@ msgstr "Original"
 #: src/features/account/PasswordPanel.tsx
 msgid "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
 msgstr "Other browsers and devices where you are signed in will ask for the new password. This one stays signed in, and API tokens keep working."
+
+#: src/features/calendar/DayList.tsx
+msgid "Other hours on this day…"
+msgstr "Other hours on this day…"
 
 #: src/features/spools/SpoolPicker.tsx
 msgid "other material"
@@ -10936,9 +11124,13 @@ msgstr "pellets"
 msgid "Pellets"
 msgstr "Pellets"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/CalendarPage.tsx
 msgid "People"
 msgstr "People"
+
+#: src/features/calendar/PeopleView.tsx
+msgid "People and their weeks"
+msgstr "People and their weeks"
 
 #: src/features/farm/HoldDialog.tsx
 msgid "People on shift"
@@ -10980,7 +11172,8 @@ msgstr "Permission"
 msgid "Permissions"
 msgstr "Permissions"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/HoursDialog.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "Person"
 msgstr "Person"
 
@@ -11112,6 +11305,10 @@ msgstr "Plan nothing"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Planned power cut"
 msgstr "Planned power cut"
+
+#: src/features/calendar/DayList.tsx
+msgid "Planned visits"
+msgstr "Planned visits"
 
 #: src/features/printer/SpoolCard.tsx
 msgid "Planning uses the low end of the estimate."
@@ -12612,6 +12809,8 @@ msgstr "Same plate in {same} of {total}"
 #: src/features/access/UsersPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/blocks/BlocksPage.tsx
+#: src/features/calendar/HoursDialog.tsx
+#: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/kiosk/KioskDialog.tsx
@@ -12631,7 +12830,6 @@ msgstr "Same plate in {same} of {total}"
 #: src/features/queues/QueueServing.tsx
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
-#: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/settings/ExternalServices.tsx
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/FilesSettings.tsx
@@ -12704,7 +12902,7 @@ msgstr "Saved to the printer's config by {subject}"
 msgid "Saved."
 msgstr "Saved."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "Say for them what they would say themselves. It counts as theirs and shows who said it."
 msgstr "Say for them what they would say themselves. It counts as theirs and shows who said it."
 
@@ -12819,11 +13017,6 @@ msgstr "Scheduler would start"
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Scheduler:"
 msgstr "Scheduler:"
-
-#: src/app/navItems.tsx
-#: src/features/schedule/PeopleSchedulesPage.tsx
-msgid "Schedules"
-msgstr "Schedules"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "Scratching post base"
@@ -13454,7 +13647,7 @@ msgstr "someone skipped its next plate"
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
 msgstr "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "Someone’s presence"
 msgstr "Someone’s presence"
 
@@ -13624,11 +13817,19 @@ msgstr "Spoolman turns the length a printer uses into grams with the filament’
 msgid "Spoolman's http or https address."
 msgstr "Spoolman's http or https address."
 
+#: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx
 #: src/features/locations/StaffedHoursDialog.tsx
-#: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Staffed hours"
 msgstr "Staffed hours"
+
+#: src/features/calendar/DayList.tsx
+msgid "Staffed hours {staffed}"
+msgstr "Staffed hours {staffed}"
+
+#: src/features/calendar/DayList.tsx
+msgid "Staffed hours on this day"
+msgstr "Staffed hours on this day"
 
 #: src/features/locations/LocationDialog.tsx
 msgid "Staffed hours, schedules and visits of this location run on this clock."
@@ -14436,6 +14637,10 @@ msgstr "The farm has no Spoolman. Without one, filament is entered by hand on ea
 msgid "The farm has not read it yet. The farm reads it directly."
 msgstr "The farm has not read it yet. The farm reads it directly."
 
+#: src/features/calendar/DayList.tsx
+msgid "The farm is closed: no staffed hours."
+msgstr "The farm is closed: no staffed hours."
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
 msgstr "The farm keeps working with the last list it got at {at}: {filamentCount} and {spoolCount}. Nothing new is read until Spoolman answers."
@@ -14836,6 +15041,14 @@ msgstr "The model and its profiles are removed. This cannot be undone."
 #: src/features/settings/LightSettingsFields.tsx
 msgid "The model’s value: {value}"
 msgstr "The model’s value: {value}"
+
+#: src/features/calendar/CalendarPage.tsx
+msgid "The month after"
+msgstr "The month after"
+
+#: src/features/calendar/CalendarPage.tsx
+msgid "The month before"
+msgstr "The month before"
 
 #: src/features/access/permissions.ts
 msgid "the Needs details list and its count; Reject parts of a print includes it"
@@ -15737,7 +15950,8 @@ msgstr "The server did not take the answer."
 msgid "The server did not take the block. Check the fields."
 msgstr "The server did not take the block. Check the fields."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/changes.ts
+#: src/features/calendar/PeopleView.tsx
 #: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 msgid "The server did not take the change."
@@ -15779,7 +15993,7 @@ msgstr "The server did not take the queue. Check the fields."
 msgid "The server did not take the source."
 msgstr "The server did not take the source."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/WeekEditorDialog.tsx
 msgid "The server did not take the week."
 msgstr "The server did not take the week."
 
@@ -16038,11 +16252,11 @@ msgstr "The wait for a swap is idle time like any other."
 msgid "the warning cleared"
 msgstr "the warning cleared"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/CalendarPage.tsx
 msgid "The week after"
 msgstr "The week after"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/CalendarPage.tsx
 msgid "The week before"
 msgstr "The week before"
 
@@ -16162,6 +16376,10 @@ msgstr "This code has expired. Get a new one."
 #: src/features/farm/NeedsYou.tsx
 msgid "This confirms that you have looked at {names}."
 msgstr "This confirms that you have looked at {names}."
+
+#: src/features/calendar/HoursDialog.tsx
+msgid "This day only; the week stays as it is."
+msgstr "This day only; the week stays as it is."
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "This deletes every notification for everyone."
@@ -16524,7 +16742,7 @@ msgstr "This version has no file, print time or bed temperature."
 msgid "This version has no such file."
 msgstr "This version has no such file."
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/CalendarPage.tsx
 msgid "This week"
 msgstr "This week"
 
@@ -16645,6 +16863,7 @@ msgstr "To delete a printer for good, archive it first. Its page in the archive 
 msgid "today"
 msgstr "today"
 
+#: src/features/calendar/CalendarPage.tsx
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
 msgstr "Today"
@@ -16791,10 +17010,16 @@ msgstr "Untick the prints whose parts are not in the pile you are counting."
 msgid "Untick the prints whose parts are not in the pile you are counting. A print to check already gave its parts; “All good” only removes the mark."
 msgstr "Untick the prints whose parts are not in the pile you are counting. A print to check already gave its parts; “All good” only removes the mark."
 
+#: src/features/calendar/HoursDialog.tsx
 #: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 msgid "Until"
 msgstr "Until"
+
+#. placeholder {0}: clock(change.at ?? '')
+#: src/features/calendar/DayList.tsx
+msgid "until {0}"
+msgstr "until {0}"
 
 #: src/features/schedule/ShiftEndQuestion.tsx
 msgid "Until {time}"
@@ -17194,6 +17419,7 @@ msgstr "Version of {name}"
 msgid "Versions"
 msgstr "Versions"
 
+#: src/features/calendar/CalendarPage.tsx
 #: src/features/files/PrinterFileBrowser.tsx
 #: src/features/production/PlateBrowser.tsx
 msgid "View"
@@ -17347,6 +17573,7 @@ msgstr "We do not know whether {printerName} started"
 msgid "Webcam"
 msgstr "Webcam"
 
+#: src/features/calendar/CalendarPage.tsx
 #: src/features/schedule/PersonPresence.tsx
 msgid "Week"
 msgstr "Week"
@@ -17704,7 +17931,7 @@ msgstr "Yields"
 msgid "Yields:"
 msgstr "Yields:"
 
-#: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/calendar/PeopleView.tsx
 msgid "you"
 msgstr "you"
 

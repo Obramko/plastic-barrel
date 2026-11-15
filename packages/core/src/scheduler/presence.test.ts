@@ -1024,3 +1024,57 @@ describe('a flexible end (shift-end spec 2)', () => {
     ]);
   });
 });
+
+describe('other hours on a date (presence calendar spec 9.4)', () => {
+  const ann = {
+    userId: 'ann',
+    mayOperate: true,
+    weekly: ([1, 2, 3, 4, 5] as const).map((day) => ({ day, from: '09:00', to: '18:00' })),
+    breaks: [{ days: [5] as Array<5>, from: '12:40', to: '13:40' }],
+  };
+  const friday = (exceptions: ScheduleInput['exceptions'], hours: ScheduleInput['hours'] = []) =>
+    presenceFor(input({ people: [ann], hours, exceptions }), at('00:00'), at('23:59'), at('08:00'));
+  const spans = (presence: Presence[]) =>
+    presence.map(
+      (p) =>
+        `${p.userId ?? 'hours'} ${show(p.from)}-${show(p.to)} ${p.latestEnd ? show(p.latestEnd) : '-'}`,
+    );
+
+  it('a present exception adds to the week', () => {
+    const extra = { userId: 'ann', date: '2026-11-06', kind: 'present' as const };
+    expect(spans(friday([{ ...extra, from: '19:00', to: '21:00' }]))).toEqual([
+      `ann ${show(at('09:00'))}-${show(at('12:40'))} -`,
+      `ann ${show(at('13:40'))}-${show(at('18:00'))} -`,
+      `ann ${show(at('19:00'))}-${show(at('21:00'))} -`,
+    ]);
+  });
+
+  it('one instead of the week takes its place, without its breaks, and may have a flexible end', () => {
+    const other = {
+      userId: 'ann',
+      date: '2026-11-06',
+      kind: 'present' as const,
+      from: '14:00',
+      to: '18:00',
+      latest: '20:00',
+      instead: true,
+    };
+    expect(spans(friday([other]))).toEqual([
+      `ann ${show(at('14:00'))}-${show(at('18:00'))} ${show(at('20:00'))}`,
+    ]);
+  });
+
+  it('the staffed hours take other hours the same way', () => {
+    const other = {
+      userId: null,
+      date: '2026-11-06',
+      kind: 'present' as const,
+      from: '10:00',
+      to: '14:00',
+      instead: true,
+    };
+    expect(
+      spans(friday([other], hoursWeek('09:00', '18:00'))).filter((s) => s.startsWith('hours')),
+    ).toEqual([`hours ${show(at('10:00'))}-${show(at('14:00'))} -`]);
+  });
+});

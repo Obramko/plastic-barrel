@@ -55,7 +55,7 @@ function Fold({ fold }: { fold: NavFold }) {
 function MoreList({ me }: { me: Me }) {
   const { t } = useLingui();
   const { main, production, setup } = useNavItems(me);
-  const upkeep = main.filter((item) => item.to === '/condition');
+  const upkeep = main.filter((item) => item.to === '/condition' || item.to === '/calendar');
   const productionId = useId();
   const setupId = useId();
   return (

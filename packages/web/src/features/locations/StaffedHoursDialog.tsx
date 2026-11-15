@@ -43,6 +43,7 @@ function HoursForm({
         return;
       }
       await queryClient.invalidateQueries({ queryKey: hoursKey(location.id) });
+      void queryClient.invalidateQueries({ queryKey: ['schedules'] });
       onDone();
     } catch {
       setError(t`Could not reach the server. Try again in a moment.`);

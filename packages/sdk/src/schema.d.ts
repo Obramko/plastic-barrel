@@ -20266,6 +20266,10 @@ export interface paths {
                             to: string | null;
                             /** @description On a row of the staffed hours: whether prints avoid running out that day. */
                             avoidRunouts: boolean;
+                            /** @description The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day. */
+                            latest: string | null;
+                            /** @description On a `present` row: its stretch takes the place of the week’s stretches that start that date, with their breaks, rather than adding to them. */
+                            instead: boolean;
                             /** @description Who set it; null for exceptions set before it was kept. */
                             setBy: {
                                 userId: string | null;
@@ -20328,7 +20332,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** @description Sets the exception of a person, or of the staffed hours, on a local date, replacing the one already there. Without `userId` it is yours (`printers.operate`); another person’s needs `presence.manage`; `userId: null` is the staffed hours and needs `presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs `from` and `to`. `avoidRunouts` counts on the staffed hours only. */
+        /** @description Sets the exception of a person, or of the staffed hours, on a local date, replacing the one already there. Without `userId` it is yours (`printers.operate`); another person’s needs `presence.manage`; `userId: null` is the staffed hours and needs `presence.manage` or `locations.manage`. `kind: off` takes no times; `present` needs `from` and `to`, and may take `latest` and `instead` (other hours in place of the week). `avoidRunouts` counts on the staffed hours only. */
         post: {
             parameters: {
                 query?: never;
@@ -20349,6 +20353,10 @@ export interface paths {
                         from?: string;
                         /** @description A local time, "HH:MM", in the location’s time zone. */
                         to?: string;
+                        /** @description A flexible end of a `present` stretch, as on the exception. */
+                        latest?: null | string;
+                        /** @description A `present` stretch in place of the week’s that date, not in addition to it. */
+                        instead?: boolean;
                         avoidRunouts?: boolean;
                     };
                 };
@@ -20375,6 +20383,10 @@ export interface paths {
                             to: string | null;
                             /** @description On a row of the staffed hours: whether prints avoid running out that day. */
                             avoidRunouts: boolean;
+                            /** @description The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day. */
+                            latest: string | null;
+                            /** @description On a `present` row: its stretch takes the place of the week’s stretches that start that date, with their breaks, rather than adding to them. */
+                            instead: boolean;
                             /** @description Who set it; null for exceptions set before it was kept. */
                             setBy: {
                                 userId: string | null;
@@ -20621,6 +20633,10 @@ export interface paths {
                                 to: string | null;
                                 /** @description On a row of the staffed hours: whether prints avoid running out that day. */
                                 avoidRunouts: boolean;
+                                /** @description The flexible end of a `present` stretch (shift-end spec 2): the person may stay until then. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day. */
+                                latest: string | null;
+                                /** @description On a `present` row: its stretch takes the place of the week’s stretches that start that date, with their breaks, rather than adding to them. */
+                                instead: boolean;
                                 /** @description Who set it; null for exceptions set before it was kept. */
                                 setBy: {
                                     userId: string | null;
@@ -20669,6 +20685,196 @@ export interface paths {
                 };
                 /** @description Default Response */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/presence/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who is at the farm on the local dates from `from` to `to`, both inclusive and at most 42 days, for every location: the staffed hours, each person’s stretches with breaks and flexible ends, and why someone whose week has hours that date is away. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                    from: string;
+                    /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                            from: string;
+                            /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                            to: string;
+                            /** @description Everyone who can operate printers, by username: the people to pick from when adding someone on a date. */
+                            operators: {
+                                /** Format: uuid */
+                                userId: string;
+                                username: string;
+                            }[];
+                            /** @description Every location, in their order. */
+                            locations: {
+                                /** Format: uuid */
+                                locationId: string;
+                                name: string;
+                                /** @description The zone the dates and times are in: the location’s, else the farm’s. */
+                                timeZone: string;
+                                /** @description The location’s staffed hours. */
+                                hours: {
+                                    /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                    day: number;
+                                    /** @description A local time, "HH:MM", in the location’s time zone. */
+                                    from: string;
+                                    /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                    to: string;
+                                }[];
+                                /** @description Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly stretches on their days, not the exceptions or the announced changes. */
+                                hoursBreaks: {
+                                    /** @description The ISO weekdays the break falls on: 1 is Monday, 7 is Sunday. */
+                                    days: number[];
+                                    /** @description A local time, "HH:MM", in the location’s time zone. */
+                                    from: string;
+                                    /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
+                                    to: string;
+                                }[];
+                                /** @description Everyone who works at the location, as `GET /api/schedules/week` lists them. By username. */
+                                people: {
+                                    /** Format: uuid */
+                                    userId: string;
+                                    username: string;
+                                    weekly: {
+                                        /** @description The ISO weekday the stretch starts on: 1 is Monday, 7 is Sunday. */
+                                        day: number;
+                                        /** @description A local time, "HH:MM", in the location’s time zone. */
+                                        from: string;
+                                        /** @description A local time, "HH:MM"; at or before `from` it ends the next day. */
+                                        to: string;
+                                        /** @description A flexible end, local "HH:MM": the person may stay until then, and the farm asks until when when it matters. After `to` and within 24 hours of `from`; at or before `from` it falls on the next day. */
+                                        latest?: string;
+                                    }[];
+                                    /** @description Breaks that repeat every week, such as lunch (scheduler spec 4.1b): they cut the weekly stretches on their days, not the exceptions or the announced changes. */
+                                    breaks: {
+                                        /** @description The ISO weekdays the break falls on: 1 is Monday, 7 is Sunday. */
+                                        days: number[];
+                                        /** @description A local time, "HH:MM", in the location’s time zone. */
+                                        from: string;
+                                        /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
+                                        to: string;
+                                    }[];
+                                }[];
+                                /** @description Every local date from `from` to `to`. */
+                                days: {
+                                    /** @description A local date, "YYYY-MM-DD", in the location’s time zone. */
+                                    date: string;
+                                    /** @description The staffed hours that date. */
+                                    staffed: {
+                                        /** Format: date-time */
+                                        from: string;
+                                        /** Format: date-time */
+                                        to: string;
+                                    }[];
+                                    /** @description Whether an `off` exception closes the date. */
+                                    closed: boolean;
+                                    /** @description The staffed hours’ exception on the date; null without one. */
+                                    exceptionId: string | null;
+                                    /** @description Everyone there that date, and everyone whose week has hours that date but who will not be there. */
+                                    people: {
+                                        /** Format: uuid */
+                                        userId: string;
+                                        /** @description When the person is there that date, cut at the local midnights: a stretch past midnight shows on both dates. */
+                                        stretches: {
+                                            /** Format: date-time */
+                                            from: string;
+                                            /** Format: date-time */
+                                            to: string;
+                                            /**
+                                             * Format: date-time
+                                             * @description A flexible end not known yet (shift-end spec 2): the person may stay until then.
+                                             */
+                                            latestEnd?: string;
+                                        }[];
+                                        /** @description The breaks that cut the stretches that date. */
+                                        breaks: {
+                                            /** Format: date-time */
+                                            from: string;
+                                            /** Format: date-time */
+                                            to: string;
+                                        }[];
+                                        /** @description Why the person is not there although their week has hours that date; null when they are. */
+                                        away: {
+                                            /** @description `day_off`: an `off` exception. `not_coming`: the person, or someone for them, said they will not come. */
+                                            kind: "day_off" | "not_coming";
+                                            /** @description Who set the day off or said it; null when not known. */
+                                            by: {
+                                                userId: string | null;
+                                                username: string;
+                                            } | null;
+                                            /** @description When it was said; null for a day off. */
+                                            at: string | null;
+                                        } | null;
+                                        /** @description The exception that made the date what it is, to remove it; null without one. */
+                                        exceptionId: string | null;
+                                        changes: {
+                                            /** @description What was said, as in `POST /api/presence/changes`. */
+                                            kind: "stay_until" | "leave_at" | "not_coming" | "coming";
+                                            /** Format: date-time */
+                                            at?: string;
+                                            /** Format: date-time */
+                                            from?: string;
+                                            /** Format: date-time */
+                                            to?: string;
+                                            saidBy: {
+                                                userId: string | null;
+                                                username: string;
+                                            };
+                                            /** Format: date-time */
+                                            saidAt: string;
+                                        }[];
+                                    }[];
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };

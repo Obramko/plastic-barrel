@@ -25,7 +25,8 @@ export interface ScheduleInput {
   /**
    * Local dates ("YYYY-MM-DD") in the location's zone. `userId` null is the staffed hours. `off`
    * removes the stretches that start that day; `present` adds one from `from` to `to` ("HH:MM"),
-   * and adds nothing without both.
+   * and adds nothing without both. With `instead` it takes the place of the stretches that start
+   * that day, and their breaks; `latest` ("HH:MM") is its flexible end (shift-end spec 2).
    */
   exceptions: Array<{
     userId: string | null;
@@ -33,6 +34,8 @@ export interface ScheduleInput {
     kind: 'off' | 'present';
     from?: string;
     to?: string;
+    latest?: string;
+    instead?: boolean;
   }>;
   /** In the order they were said; each applies as of `saidAt`, or of `now` without one. */
   changes: Array<PresenceChange & { saidAt?: Date }>;
@@ -195,7 +198,10 @@ function expandOwner(
   to: Date,
 ): { presence: Presence[]; pauses: Span[] } {
   const exceptions = input.exceptions.filter((e) => e.userId === userId);
-  const off = new Set(exceptions.filter((e) => e.kind === 'off').map((e) => e.date));
+  // Other hours on a date take the place of the week's stretches that start on it.
+  const off = new Set(
+    exceptions.filter((e) => e.kind === 'off' || e.instead === true).map((e) => e.date),
+  );
   const weeklySpans: Span[] = [];
   /** The flexible end of each weekly stretch, by the instant it ends (shift-end spec 2). */
   const latestAt = new Map<number, number>();
@@ -220,6 +226,12 @@ function expandOwner(
     const endDate = e.to <= e.from ? addDays(e.date, 1) : e.date;
     const end = localToInstant(endDate, e.to, input.zone).getTime();
     if (end > from.getTime() && start < to.getTime()) present.push({ from: start, to: end });
+    if (e.latest === undefined) continue;
+    const latestDate = e.latest <= e.from ? addDays(e.date, 1) : e.date;
+    const latest = localToInstant(latestDate, e.latest, input.zone).getTime();
+    if (latest > end && latest - start <= DAY_MS) {
+      latestAt.set(end, Math.max(latest, latestAt.get(end) ?? 0));
+    }
   }
   // Over the whole reach of the weekly stretches, which are kept whole past `from` and `to`.
   const reachFrom = Math.min(from.getTime(), ...weeklySpans.map((span) => span.from));

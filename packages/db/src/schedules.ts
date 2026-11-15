@@ -32,6 +32,10 @@ export interface ScheduleException {
   to: string | null;
   /** Read on the location's rows only. */
   avoidRunouts: boolean;
+  /** Local "HH:MM" of the flexible end of a `present` stretch; null for none. */
+  latest: string | null;
+  /** A `present` stretch that takes the place of the week's stretches that date. */
+  instead: boolean;
   /** Who set it; null for exceptions set before it was kept. */
   setBy: SetBy | null;
 }
@@ -39,7 +43,12 @@ export interface ScheduleException {
 /** An exception with the location it is at. */
 export type LocatedScheduleException = ScheduleException & { locationId: string };
 
-export type ScheduleExceptionInput = Omit<ScheduleException, 'id' | 'setBy'>;
+/** An exception to set; without `latest` and `instead` it adds a plain stretch. */
+export type ScheduleExceptionInput = Omit<
+  ScheduleException,
+  'id' | 'setBy' | 'latest' | 'instead'
+> &
+  Partial<Pick<ScheduleException, 'latest' | 'instead'>>;
 
 /** An announced change with who said it and when. */
 export type ScheduleChange = PresenceChange & {
@@ -146,6 +155,8 @@ export class ScheduleRepository {
         'from_hhmm',
         'to_hhmm',
         'avoid_runouts',
+        'latest_hhmm',
+        'instead',
         'set_by_id',
         'set_by_name',
       ])
@@ -164,6 +175,8 @@ export class ScheduleRepository {
       from: row.from_hhmm,
       to: row.to_hhmm,
       avoidRunouts: row.avoid_runouts,
+      latest: row.latest_hhmm,
+      instead: row.instead,
       setBy: setByOf(row.set_by_id, row.set_by_name),
     }));
   }
@@ -181,6 +194,8 @@ export class ScheduleRepository {
         'from_hhmm',
         'to_hhmm',
         'avoid_runouts',
+        'latest_hhmm',
+        'instead',
         'set_by_id',
         'set_by_name',
       ])
@@ -196,6 +211,8 @@ export class ScheduleRepository {
       from: row.from_hhmm,
       to: row.to_hhmm,
       avoidRunouts: row.avoid_runouts,
+      latest: row.latest_hhmm,
+      instead: row.instead,
       setBy: setByOf(row.set_by_id, row.set_by_name),
     };
   }
@@ -214,6 +231,8 @@ export class ScheduleRepository {
       from_hhmm: exception.from,
       to_hhmm: exception.to,
       avoid_runouts: exception.avoidRunouts,
+      latest_hhmm: exception.kind === 'present' ? (exception.latest ?? null) : null,
+      instead: exception.kind === 'present' && exception.instead === true,
       set_by_id: by?.id ?? null,
       set_by_name: by?.name ?? null,
     };

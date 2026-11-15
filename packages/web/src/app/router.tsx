@@ -4,8 +4,10 @@ import {
   createRouter,
   lazyRouteComponent,
   type RouterHistory,
+  redirect,
 } from '@tanstack/react-router';
 import { accountSearch } from '../features/account/accountTabs.ts';
+import { calendarSearch } from '../features/calendar/search.ts';
 import { walkSearch } from '../features/farm/farmOrder.ts';
 import { pairSearch } from '../features/kiosk/pairSearch.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
@@ -78,9 +80,9 @@ const PrintBlocksPage = lazyRouteComponent(
   () => import('../pages/PrintBlocksPage.tsx'),
   'PrintBlocksPage',
 );
-const SchedulesPage = lazyRouteComponent(
-  () => import('../features/schedule/PeopleSchedulesPage.tsx'),
-  'PeopleSchedulesPage',
+const CalendarPage = lazyRouteComponent(
+  () => import('../features/calendar/CalendarPage.tsx'),
+  'CalendarPage',
 );
 const AccountPage = lazyRouteComponent(() => import('../pages/AccountPage.tsx'), 'AccountPage');
 const WalkPage = lazyRouteComponent(() => import('../pages/WalkPage.tsx'), 'WalkPage');
@@ -195,7 +197,20 @@ const routeTree = rootRoute.addChildren([
     path: '/print-blocks',
     component: PrintBlocksPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/schedules', component: SchedulesPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/calendar',
+    validateSearch: calendarSearch,
+    component: CalendarPage,
+  }),
+  // The schedules page became the calendar's People view (presence calendar spec 2.1).
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/schedules',
+    beforeLoad: () => {
+      throw redirect({ to: '/calendar', search: { view: 'people' } });
+    },
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/account',

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { LocationView } from '../../app/locations.ts';
 import { fakeFetch, me, TEST_NOW, visitPlan } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
-import { PeopleSchedulesPage } from './PeopleSchedulesPage.tsx';
+import { PeopleView } from '../calendar/PeopleView.tsx';
 import { QuickChange } from './QuickChange.tsx';
 
 // The clock stands at Monday 26 October 2026, 23:43 UTC; the farm is on UTC.
@@ -136,11 +136,14 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(await screen.findByRole('option', { name }));
 }
 
-describe('someone else’s presence on the schedules page', () => {
+describe('someone else’s presence in the calendar’s People view', () => {
   it('is not offered to someone who only sees the schedules', async () => {
     const watcher = me({ ...WHISKERS, permissions: [...WHISKERS.permissions, 'presence.view'] });
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(watcher) });
-    await screen.findByRole('region', { name: 'People' });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, {
+      clock,
+      fetch: serve(watcher),
+    });
+    await screen.findByRole('region', { name: 'People and their weeks' });
     expect(screen.queryByRole('button', { name: /Person/ })).toBeNull();
   });
 
@@ -151,7 +154,7 @@ describe('someone else’s presence on the schedules page', () => {
         ? { status: 201, body: { ids: ['x'] } }
         : null,
     );
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, { clock, fetch });
     await pick(user, 'pepper');
     const panel = await screen.findByRole('region', { name: 'Presence of pepper' });
     expect(await within(panel).findByText('pepper is here until 01:00')).toBeInTheDocument();
@@ -191,7 +194,7 @@ describe('someone else’s presence on the schedules page', () => {
         },
       };
     });
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, { clock, fetch });
     await pick(user, 'pepper');
     const panel = await screen.findByRole('region', { name: 'Presence of pepper' });
     await user.click(within(panel).getByRole('button', { name: 'Is going' }));
@@ -219,7 +222,7 @@ describe('someone else’s presence on the schedules page', () => {
           }
         : null,
     );
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, { clock, fetch });
     await pick(user, 'pepper');
     const panel = await screen.findByRole('region', { name: 'Presence of pepper' });
     expect(await within(panel).findByText('Leaving at 23:55')).toBeInTheDocument();
@@ -232,7 +235,10 @@ describe('someone else’s presence on the schedules page', () => {
       ...WHISKERS,
       permissions: [...WHISKERS.permissions, 'presence.manage'],
     });
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(manager) });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, {
+      clock,
+      fetch: serve(manager),
+    });
     await pick(user, 'pepper');
     const panel = await screen.findByRole('region', { name: 'Presence of pepper' });
     expect(within(panel).getByRole('button', { name: 'Change pepper’s week' })).toBeInTheDocument();
@@ -258,9 +264,9 @@ describe('a first week for someone who has none', () => {
           }
         : null,
     );
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, { clock, fetch });
     // Biscuit is not among the people who work here, so the list has no row to change.
-    const people = await screen.findByRole('region', { name: 'People' });
+    const people = await screen.findByRole('region', { name: 'People and their weeks' });
     expect(within(people).queryByText('biscuit')).toBeNull();
     await pick(user, 'biscuit');
     const panel = await screen.findByRole('region', { name: 'Presence of biscuit' });
@@ -275,6 +281,38 @@ describe('a first week for someone who has none', () => {
           method: 'PUT',
           path: `/api/schedules/users/${BISCUIT}/${CAT_ROOM.id}`,
           body: { weekly: [expect.objectContaining({ day: 5 })], breaks: [] },
+        }),
+      ),
+    );
+  });
+});
+
+describe('giving someone a week (presence calendar spec 7.3)', () => {
+  it('offers everyone who operates printers, and saves the week under their id', async () => {
+    const user = userEvent.setup();
+    const manager = me({
+      ...WHISKERS,
+      permissions: [...WHISKERS.permissions, 'presence.manage'],
+    });
+    const fetch = serve(manager, (method, path, body) =>
+      method === 'PUT' && path.startsWith('/api/schedules/users/')
+        ? { status: 200, body: { ...(body as object), changedBy: null, changedAt: null } }
+        : null,
+    );
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, { clock, fetch });
+    await user.click(await screen.findByRole('button', { name: 'Give someone a week…' }));
+    const picker = await screen.findByRole('dialog', { name: 'Give someone a week' });
+    await user.click(within(picker).getByRole('button', { name: /Person/ }));
+    await user.click(await screen.findByRole('option', { name: 'biscuit' }));
+    await user.click(within(picker).getByRole('button', { name: 'Change their week…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'biscuit’s week' });
+    await user.click(within(dialog).getByRole('button', { name: 'Add hours on Friday' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual(
+        expect.objectContaining({
+          method: 'PUT',
+          path: `/api/schedules/users/${BISCUIT}/${CAT_ROOM.id}`,
         }),
       ),
     );

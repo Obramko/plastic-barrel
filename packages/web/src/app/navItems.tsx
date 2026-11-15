@@ -39,6 +39,7 @@ type To =
   | '/'
   | '/condition'
   | '/notifications'
+  | '/calendar'
   | '/orders'
   | '/queues'
   | '/needs-details'
@@ -48,7 +49,6 @@ type To =
   | '/plates'
   | '/filaments'
   | '/print-blocks'
-  | '/schedules'
   | '/farm/edit'
   | '/printer-models'
   | '/access'
@@ -74,7 +74,7 @@ export type AlsoOn =
   | '/plates'
   | '/filaments'
   | '/print-blocks'
-  | '/schedules';
+  | '/calendar';
 
 export interface NavItem {
   to: To;
@@ -135,6 +135,10 @@ export function useNavItems(me: Me): {
       badge: (placement) => <UnreadBadge placement={placement} />,
     });
   }
+  // Who is at the farm and when (presence calendar spec 2.2); on a phone it waits under More.
+  if (can(me, 'presence.view')) {
+    main.push({ to: '/calendar', label: t`Calendar`, icon: Calendar });
+  }
   // Each production page has a view permission of its own (spec 6.2c); a page you may not see has no
   // link, and a fold with no links is left out.
   const productionItems: NavItem[] = [];
@@ -175,13 +179,8 @@ export function useNavItems(me: Me): {
     scheduler: {
       label: t`Scheduler`,
       icon: Roadmap,
-      // Print blocks leave with their feature switch; everyone's schedules need presence.view.
-      items: [
-        ...(blocks ? [{ to: '/print-blocks' as const, label: t`Print blocks`, icon: Locked }] : []),
-        ...(can(me, 'presence.view')
-          ? [{ to: '/schedules' as const, label: t`Schedules`, icon: Calendar }]
-          : []),
-      ],
+      // Print blocks leave with their feature switch; people's weeks are on the calendar.
+      items: blocks ? [{ to: '/print-blocks', label: t`Print blocks`, icon: Locked }] : [],
     },
   };
   const setup: NavItem[] = [];

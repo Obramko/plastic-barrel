@@ -896,6 +896,8 @@ export interface ScheduleExceptionsTable {
   created_at: Generated<Date>;
   set_by_id: string | null;
   set_by_name: string | null;
+  latest_hhmm: string | null;
+  instead: Generated<boolean>;
 }
 
 export interface PresenceChangesTable {

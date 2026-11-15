@@ -116,6 +116,8 @@ export async function presenceAndFreeAt(
         kind: e.kind,
         ...(e.from === null ? {} : { from: e.from }),
         ...(e.to === null ? {} : { to: e.to }),
+        ...(e.latest === null ? {} : { latest: e.latest }),
+        ...(e.instead ? { instead: true } : {}),
       })),
       changes,
       dropInS: farm.dropInMin * 60,

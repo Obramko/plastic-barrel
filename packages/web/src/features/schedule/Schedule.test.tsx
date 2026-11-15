@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import type { LocationView } from '../../app/locations.ts';
 import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
+import { PeopleView } from '../calendar/PeopleView.tsx';
 import { MySchedulePanel } from './MySchedulePanel.tsx';
-import { PeopleSchedulesPage } from './PeopleSchedulesPage.tsx';
 import { QuickChange } from './QuickChange.tsx';
 
 const clock = new FakeClock(TEST_NOW);
@@ -390,33 +390,37 @@ describe('quick changes', () => {
   });
 });
 
-describe('the schedules page', () => {
-  it('needs presence.view', async () => {
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(TABBY) });
-    expect(
-      await screen.findByText('This page needs the “View everyone’s schedules” permission.'),
-    ).toBeInTheDocument();
-  });
-
+describe('the calendar’s People view', () => {
   it('shows everyone’s week without ways to change it to someone with presence.view only', async () => {
     const watcher = me({ ...TABBY, permissions: [...TABBY.permissions, 'presence.view'] });
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(watcher) });
-    const people = await screen.findByRole('region', { name: 'People' });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, {
+      clock,
+      fetch: serve(watcher),
+    });
+    const people = await screen.findByRole('region', { name: 'People and their weeks' });
     expect(await within(people).findByText('tabby')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Change .*week$/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Nobody tomorrow/ })).toBeNull();
   });
 
-  it('shows everyone’s week with the staffed hours and a people list', async () => {
-    const manager = me({ ...TABBY, permissions: [...TABBY.permissions, 'presence.manage'] });
-    renderInApp(<PeopleSchedulesPage />, { clock, fetch: serve(manager) });
-    const people = await screen.findByRole('region', { name: 'People' });
+  it('lists the staffed hours and each person’s week, with ways to change them', async () => {
+    const manager = me({
+      ...TABBY,
+      permissions: [...TABBY.permissions, 'presence.manage', 'locations.manage'],
+    });
+    renderInApp(<PeopleView locations={[CAT_ROOM]} shown={CAT_ROOM.id} />, {
+      clock,
+      fetch: serve(manager),
+    });
+    const people = await screen.findByRole('region', { name: 'People and their weeks' });
     expect(await within(people).findByText('tabby')).toBeInTheDocument();
-    expect(within(people).getByText('2 exceptions')).toBeInTheDocument();
     expect(within(people).getByText('Mon 13:00–21:30 · break Mon 17:00–17:30')).toBeInTheDocument();
+    expect(within(people).getByText('Mon 08:00–18:00')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /tabby, Mon, Oct 26: 13:00–21:30/ }),
+      within(people).getByRole('button', { name: 'Change the staffed hours: Cat room' }),
     ).toBeInTheDocument();
+    expect(within(people).getByRole('button', { name: 'Change tabby’s week' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nobody tomorrow/ })).toBeInTheDocument();
   });
 });
 

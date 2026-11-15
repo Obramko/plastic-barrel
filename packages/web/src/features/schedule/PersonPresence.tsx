@@ -121,8 +121,8 @@ export function PersonPresence({
 
   async function refresh() {
     await Promise.all(
-      [['presence', locationId], ['schedules', 'week'], VISIT_FORECAST_KEY, VISIT_KEY].map(
-        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      [['presence', locationId], ['schedules'], VISIT_FORECAST_KEY, VISIT_KEY].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
       ),
     );
   }

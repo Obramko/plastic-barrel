@@ -738,6 +738,8 @@ erDiagram
     timestamptz created_at
     uuid set_by_id FK
     text set_by_name
+    text latest_hhmm
+    boolean instead
   }
   scheduler_decision_log {
     uuid id PK
@@ -2529,7 +2531,7 @@ A named set of permissions (Drupal-style RBAC). A role is built-in when the code
 
 ## schedule_exceptions
 
-A day that differs from the weekly schedule (scheduler spec 4.1): a person's day off or an extra stretch, or the same for the location's staffed hours.
+A day that differs from the weekly schedule (scheduler spec 4.1): a person's day off, an extra stretch or other hours in place of the week, or the same for the location's staffed hours.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -2544,6 +2546,8 @@ A day that differs from the weekly schedule (scheduler spec 4.1): a person's day
 | `created_at` | `timestamp with time zone` | no | `now()` | When the exception was added. |
 | `set_by_id` | `uuid` | yes |  | Who set the exception; null once that account is deleted, or for exceptions set before it was kept. |
 | `set_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null for exceptions set before it was kept. |
+| `latest_hhmm` | `text` | yes |  | Local "HH:MM" of the flexible end of a present stretch: the person may stay until then (shift-end spec 2); at or before from_hhmm it falls on the next day. Null for none and for off. |
+| `instead` | `boolean` | no | `false` | On a present row: whether its stretch takes the place of the week's stretches that start that date, with their breaks, rather than adding to them. |
 
 - Primary key: `id`
 - Unique: `location_id`, `user_id`, `date`
