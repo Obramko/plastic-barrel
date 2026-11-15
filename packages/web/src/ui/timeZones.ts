@@ -1,5 +1,6 @@
 import { isValidSetting } from '@plastic-barrel/core';
-import { getAllTimezones } from 'countries-and-timezones';
+import type { Timezone } from 'countries-and-timezones';
+import { useEffect, useState } from 'react';
 
 /** One entry of the time zone list. */
 export interface ZoneOption {
@@ -24,15 +25,55 @@ function key(name: string): string {
 let cached: ZoneOption[] | null = null;
 /** Every name in the tz data, `Etc/GMT-14` included, by its comparison key. */
 let spellings: Map<string, string> | null = null;
+let loading: Promise<void> | null = null;
 
 /**
- * Every place zone this browser can format, under its current IANA name, plus `UTC`. The names
- * come from the tz database through `countries-and-timezones`, because browsers list some zones
- * under names IANA has since replaced.
+ * Fetches the tz database (`countries-and-timezones`, about 10 kB) the first time a field needs it,
+ * so pages that never show a zone field do not carry it. A failed fetch is tried again next time.
+ */
+export function loadZones(): Promise<void> {
+  loading ??= import('countries-and-timezones').then(
+    ({ getAllTimezones }) => {
+      cached = buildOptions(getAllTimezones({ deprecated: true }));
+    },
+    (error: unknown) => {
+      loading = null;
+      throw error;
+    },
+  );
+  return loading;
+}
+
+/**
+ * Whether the zone list is here; asks for it on first use and renders again when it arrives. Until
+ * then a field shows the stored zone as stored, and typed names the browser knows are still taken.
+ */
+export function useZoneList(): boolean {
+  const [ready, setReady] = useState(cached !== null);
+  useEffect(() => {
+    if (ready) return;
+    let live = true;
+    loadZones().then(
+      () => live && setReady(true),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [ready]);
+  return ready;
+}
+
+/**
+ * Every place zone this browser can format, under its current IANA name, plus `UTC`; empty until
+ * `loadZones` is done. The names come from the tz database through `countries-and-timezones`,
+ * because browsers list some zones under names IANA has since replaced.
  */
 export function zoneOptions(): ZoneOption[] {
-  if (cached !== null) return cached;
-  const zones = getAllTimezones({ deprecated: true });
+  return cached ?? [];
+}
+
+function buildOptions(zones: Record<string, Timezone>): ZoneOption[] {
   spellings = new Map(Object.keys(zones).map((name) => [key(name), name]));
   const aliases = new Map<string, string[]>();
   for (const zone of Object.values(zones)) {
@@ -62,10 +103,9 @@ export function zoneOptions(): ZoneOption[] {
       options.push({ id: zone, name: readable(zone), also: [] });
     }
   }
-  cached = options.sort((a, b) =>
+  return options.sort((a, b) =>
     a.id === 'UTC' ? -1 : b.id === 'UTC' ? 1 : a.name.localeCompare(b.name, 'en'),
   );
-  return cached;
 }
 
 /** The list entry for a stored zone, whether it is stored under its current or a former name. */

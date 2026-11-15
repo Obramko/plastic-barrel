@@ -17,6 +17,7 @@ import { FieldLabel } from './FieldLabel.tsx';
 import {
   matchedFormerName,
   resolveZone,
+  useZoneList,
   zoneLabel,
   zoneOption,
   zoneOptions,
@@ -65,18 +66,20 @@ export function TimeZoneField({
 }: TimeZoneFieldProps) {
   const { t } = useLingui();
   const { contains } = useFilter({ sensitivity: 'base' });
+  // The list arrives just after the field shows; until then it holds the stored zone alone.
+  const listed = useZoneList();
   // Offsets change twice a year at most; the hour is fine enough.
   const hour = Math.floor(now.getTime() / 3_600_000);
   // A stored former name ("Asia/Calcutta") selects its entry under the current one.
   const chosen = zoneOption(value) ?? { id: value, name: zoneLabel(value), also: [] };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed by the hour, not the minute
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed by the hour, not the minute, and when the list arrives
   const zones = useMemo(() => {
     const list = zoneOptions();
     return (list.some((zone) => zone.id === chosen.id) ? list : [chosen, ...list]).map((zone) => ({
       ...zone,
       offset: zoneOffset(zone.id, now),
     }));
-  }, [chosen.id, hour]);
+  }, [chosen.id, hour, listed]);
   const searchText = useMemo(
     () => new Map(zones.map((zone) => [zone.name, zoneSearchText(zone)])),
     [zones],

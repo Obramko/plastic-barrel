@@ -1,13 +1,18 @@
 import { Checkmark, Close } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { lazy, useState } from 'react';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { SpoolPicker } from '../spools/SpoolPicker.tsx';
+import { LazyDialog } from '../../ui/LazyDialog.tsx';
+
+/** The spool picker loads when "Yes" first opens it: the question comes up only after a runout. */
+const SpoolPicker = lazy(() =>
+  import('../spools/SpoolPicker.tsx').then((module) => ({ default: module.SpoolPicker })),
+);
 
 export interface SpoolQuestionButtonsProps {
   printer: PrinterView;
@@ -86,15 +91,21 @@ export function SpoolQuestionButtons({
         </Button>
       </div>
       {problem !== null && <Alert tone="error">{problem}</Alert>}
-      <SpoolPicker
+      <LazyDialog
         isOpen={picking}
+        title={t`Spool replaced on ${printer.name}`}
         onClose={() => setPicking(false)}
-        printer={{ id: printer.id, name: printer.name }}
-        profileId={null}
-        mode="replaced"
-        {...(filamentId != null ? { loadedFilamentId: filamentId } : {})}
-        onDone={() => setPicking(false)}
-      />
+      >
+        <SpoolPicker
+          isOpen={picking}
+          onClose={() => setPicking(false)}
+          printer={{ id: printer.id, name: printer.name }}
+          profileId={null}
+          mode="replaced"
+          {...(filamentId != null ? { loadedFilamentId: filamentId } : {})}
+          onDone={() => setPicking(false)}
+        />
+      </LazyDialog>
     </div>
   );
 }

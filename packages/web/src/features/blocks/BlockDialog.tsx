@@ -23,7 +23,7 @@ import { Select } from '../../ui/Select.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { NoGroupChatWarning } from '../farm/NoGroupChatWarning.tsx';
-import { addDays, localDay } from '../schedule/ExceptionsList.tsx';
+import { addDays, localDay } from '../schedule/days.ts';
 import {
   endsNextDay,
   ISO_DAYS,

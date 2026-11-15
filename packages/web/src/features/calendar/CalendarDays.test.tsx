@@ -13,6 +13,7 @@ import {
   TOWER,
   TOWER_CLOSED,
 } from '../../test/calendar.ts';
+import { loadedDialog } from '../../test/dialogs.ts';
 import { fakeFetch, me, TEST_NOW } from '../../test/fixtures.ts';
 import { hourRange } from './WeekView.tsx';
 
@@ -195,7 +196,7 @@ describe('changing a day', () => {
     const day = await openDay(user, /^Wednesday, October 28:/, 'October 28, Wednesday');
     await user.click(within(day).getByRole('button', { name: 'Change the day: murka' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Other hours on this day…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'murka on this day' });
+    const dialog = await loadedDialog('murka on this day');
     const field = (name: RegExp) => within(dialog).getByRole('textbox', { name });
     await user.clear(field(/^From/));
     await user.type(field(/^From/), '10');
@@ -244,7 +245,7 @@ describe('changing a day', () => {
     const fetch = renderAt(tower, MANAGER);
     const day = await openDay(user, /^Tuesday, October 27:/, 'October 27, Tuesday');
     await user.click(within(day).getByRole('button', { name: 'Add a person on this day…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add a person on this day' });
+    const dialog = await loadedDialog('Add a person on this day');
     await user.click(within(dialog).getByRole('button', { name: /Person/ }));
     expect(screen.queryByRole('option', { name: 'murka' })).toBeNull();
     await user.click(await screen.findByRole('option', { name: 'tihon' }));

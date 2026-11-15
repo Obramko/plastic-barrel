@@ -2,7 +2,7 @@ import { WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
-import { useWarningText } from '../printer/ActiveWarnings.tsx';
+import { useWarningText } from '../printer/warningText.ts';
 
 /** The open warnings of one printer, worded once for every way the farm page shows them. */
 export interface WarningSummary {

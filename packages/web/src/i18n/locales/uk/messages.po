@@ -1173,6 +1173,7 @@ msgstr "{name}: не вдалося зв’язатися із сервером.
 msgid "{name}: version {nextNumber}"
 msgstr "{name}: версія {nextNumber}"
 
+#: src/features/calendar/DayList.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 msgid "{name}’s week"
 msgstr "Тиждень: {name}"
@@ -1594,7 +1595,7 @@ msgstr "{start}, доки не знімуть"
 msgid "{startedByName}, {where}"
 msgstr "{startedByName}, {where}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "{subject} started a print over heaters left on"
 msgstr "Друк запущено попри ввімкнені нагрівачі: {subject}"
 
@@ -2008,7 +2009,7 @@ msgstr "відмова перевірки"
 msgid "a guard refused every plate"
 msgstr "перевірка відхилила всі плити"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "A hardware warning"
 msgstr "Попередження про обладнання"
 
@@ -2281,7 +2282,7 @@ msgstr "Плита з цим профілем стартує лише після
 msgid "A prefix is folders under gcodes, without a leading slash."
 msgstr "Префікс — це теки всередині gcodes, без скісної риски на початку."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "a print block is in force"
 msgstr "діє блокування друку"
 
@@ -2325,11 +2326,11 @@ msgstr "Друк може продовжитися на будь-якому фі
 msgid "A print may still run after it begins for, min"
 msgstr "Друк може тривати після початку ще, хв"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "A print started over heaters left on"
 msgstr "Друк запущено попри ввімкнені нагрівачі"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "A print started over the power budget"
 msgstr "Друк запущено понад ліміт живлення"
 
@@ -2505,7 +2506,7 @@ msgstr "Котушка, якої не вистачить на весь друк"
 msgid "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
 msgstr "Під час старту принтер паркує осі (G28), поки гріється стіл. Вмикайте лише там, де стартовий G-код принтера пропускає паркування, якщо осі вже запарковані. Якщо паркування не вдалося, старт завершується, і принтер потребує перевірки."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "a start is under way"
 msgstr "старт уже триває"
 
@@ -3223,7 +3224,7 @@ msgstr "Архівувати принтер…"
 msgid "archived"
 msgstr "в архіві"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
@@ -3235,7 +3236,7 @@ msgstr "Архівовано"
 msgid "Archived {archivedOn}"
 msgstr "Архівовано {archivedOn}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Archived by {subject}"
 msgstr "Архівація: {subject}"
 
@@ -3364,7 +3365,7 @@ msgstr "Уникати закінчення філаменту в цей ден�
 msgid "Away until {to}"
 msgstr "Немає на місці до {to}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Axes homed by {subject}"
 msgstr "{subject} паркує осі"
 
@@ -3589,7 +3590,7 @@ msgstr "Сітка столу поверхнею, від {0} до {1} мм"
 msgid "Bed mesh in millimetres, back row first, each row from the left"
 msgstr "Сітка столу в міліметрах, від заднього ряду, кожен ряд зліва направо"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Bed mesh probed by {subject}"
 msgstr "{subject} знімає сітку столу"
 
@@ -4050,6 +4051,7 @@ msgstr "Змінити день: {name}"
 msgid "Change the exception on {day}"
 msgstr "Змінити виняток на {day}"
 
+#: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "Change the hold"
 msgstr "Змінити заборону зняття"
@@ -4207,10 +4209,6 @@ msgstr "Перевіряємо архів…"
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
 msgstr "Перевіряємо, хто має цю роль…"
-
-#: src/features/settings/MaintenanceGroup.tsx
-msgid "Checks that keep the printers in good shape."
-msgstr "Перевірки, що підтримують принтери в доброму стані."
 
 #: src/ui/ColourChooser.tsx
 msgid "Choose a colour"
@@ -4526,7 +4524,7 @@ msgstr "Співекструзія: {words}"
 msgid "Cold pull on {name}"
 msgstr "Cold pull на {name}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Cold pull run by {subject}"
 msgstr "{subject} робить холодне протягування"
 
@@ -4663,7 +4661,7 @@ msgstr "Резервні копії конфігурації"
 msgid "Configuration files"
 msgstr "Файли конфігурації"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Configuration files changed: {subject}"
 msgstr "Змінилися файли конфігурації: {subject}"
 
@@ -5302,7 +5300,7 @@ msgstr "Не вдалося почати перепаковування."
 msgid "Could not switch the light off"
 msgstr "Не вдалося вимкнути світло"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Could not switch the light off: {subject}"
 msgstr "Не вдалося вимкнути світло: {subject}"
 
@@ -5678,11 +5676,11 @@ msgstr "Видалити чергу «{queueName}»?"
 msgid "Delete user"
 msgstr "Видалити користувача"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Deleted {subject} to keep space free"
 msgstr "Видалено {subject}, щоб на принтері лишалося вільне місце"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Deleted {subject}, a file the manager did not put there, to keep space free"
 msgstr "Видалено {subject} — файл, який поклав не менеджер, — щоб на принтері лишалося вільне місце"
 
@@ -5988,12 +5986,12 @@ msgid "emergency stop"
 msgstr "аварійна зупинка"
 
 #: src/features/farm/states.tsx
-#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/EmergencyStop.tsx
+#: src/features/printer/warningText.ts
 msgid "Emergency stop"
 msgstr "Аварійна зупинка"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Emergency stop by {subject}"
 msgstr "Аварійна зупинка: {subject}"
 
@@ -6097,6 +6095,7 @@ msgstr "Дата завершення"
 msgid "End hold"
 msgstr "Завершити заборону зняття"
 
+#: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "End the clearing hold?"
 msgstr "Завершити заборону зняття?"
@@ -6384,7 +6383,7 @@ msgstr "збоїв {0} з {1}"
 msgid "Failed prints"
 msgstr "Збої друку"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Fan speed set by {subject}"
 msgstr "{subject} змінює швидкість вентилятора"
 
@@ -6494,7 +6493,7 @@ msgctxt "filament sensor"
 msgid "Filament in"
 msgstr "Філамент є"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Filament loaded by {subject}"
 msgstr "{subject} заправляє філамент"
 
@@ -6557,7 +6556,7 @@ msgstr "Тип філаменту"
 msgid "Filament type: {0}"
 msgstr "Тип філаменту: {0}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Filament unloaded by {subject}"
 msgstr "{subject} виймає філамент"
 
@@ -6698,11 +6697,11 @@ msgstr "Завершені друки, також із власної істор
 msgid "Finished, clear the plate"
 msgstr "Готово, зніміть друк"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Firmware restarted"
 msgstr "Прошивку перезапущено"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Firmware restarted by {subject}"
 msgstr "Прошивку перезапущено: {subject}"
 
@@ -7128,7 +7127,7 @@ msgstr "Далі від столу"
 msgid "G-code flavour"
 msgstr "Діалект G-коду"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Gantry levelled by {subject}"
 msgstr "{subject} вирівнює портал"
 
@@ -7391,7 +7390,7 @@ msgstr "Морока"
 msgid "Have"
 msgstr "Маємо"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Head moved by {subject}"
 msgstr "{subject} рухає голову"
 
@@ -7435,11 +7434,11 @@ msgstr "Нагрівачі, ввімкнені без друку, перегрі
 msgid "Heaters on, no print"
 msgstr "Нагрівачі ввімкнені, друку немає"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Heaters turned off"
 msgstr "Нагрівачі вимкнено"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Heaters turned off by {subject}"
 msgstr "Нагрівачі вимкнено: {subject}"
 
@@ -7544,6 +7543,7 @@ msgid "History: {name}"
 msgstr "Історія: {name}"
 
 #: src/features/access/permissions.ts
+#: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "Hold clearing"
 msgstr "Заборонити зняття"
@@ -8222,11 +8222,11 @@ msgstr "Пін Klipper"
 msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 msgstr "Klipper перечитає конфігурацію, а плати керування залишаться як є. Це не позначає принтер перевіреним."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper restarted"
 msgstr "Klipper перезапущено"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper restarted by {subject}"
 msgstr "Klipper перезапущено: {subject}"
 
@@ -8234,11 +8234,11 @@ msgstr "Klipper перезапущено: {subject}"
 msgid "Klipper runs these fans by itself; they are not set here: {autoList}."
 msgstr "Ці вентилятори Klipper вмикає сам, тут ними не керують: {autoList}."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper shut down"
 msgstr "Klipper вимкнувся"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper stopped with an error"
 msgstr "Klipper зупинився з помилкою"
 
@@ -8490,7 +8490,7 @@ msgstr "Підсвічувати сусідів"
 msgid "Light: {camera}"
 msgstr "Світло: {camera}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Light: {subject}"
 msgstr "Світло: {subject}"
 
@@ -9117,7 +9117,7 @@ msgid "Lost connection without a check, printing printer (minutes)"
 msgstr "Втрата зв’язку без перевірки, принтер друкує (хвилини)"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Low voltage on the host board"
 msgstr "Низька напруга живлення плати хоста"
 
@@ -9141,7 +9141,7 @@ msgstr "Машинне ім’я"
 msgid "Macro parameters"
 msgstr "Параметри макросу"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Macro run by {subject}"
 msgstr "{subject} запускає макрос"
 
@@ -9190,7 +9190,6 @@ msgstr "Обслуговувати принтери"
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
-#: src/features/settings/MaintenanceGroup.tsx
 msgid "Maintenance"
 msgstr "Обслуговування"
 
@@ -9568,7 +9567,7 @@ msgstr "Інші способи зняти плиту на {name}"
 msgid "Motors off"
 msgstr "Вимкнути мотори"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Motors switched off by {subject}"
 msgstr "{subject} вимикає мотори"
 
@@ -10409,7 +10408,7 @@ msgstr "Тут немає плит."
 msgid "No plates yet. A plate is made from a file sliced in your slicer."
 msgstr "Плит ще нема. Плита створюється з файлу, нарізаного у вашому слайсері."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "no power is free to heat the bed"
 msgstr "немає вільної потужності, щоб нагріти стіл"
 
@@ -10426,7 +10425,7 @@ msgid "No print since the printer connected."
 msgstr "Відколи принтер під’єднано, друку не було."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "No print, but a heater or the motors are on"
 msgstr "Немає друку, але ввімкнено нагрівач або мотори"
 
@@ -12009,8 +12008,8 @@ msgstr "Призупинити автопоказ"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
-#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/panels.tsx
+#: src/features/printer/warningText.ts
 msgid "Paused"
 msgstr "На паузі"
 
@@ -12038,7 +12037,7 @@ msgstr "На паузі, філамент застряг"
 msgid "Paused, no filament"
 msgstr "На паузі, немає філаменту"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Paused: filament stuck"
 msgstr "На паузі: філамент застряг"
 
@@ -12050,7 +12049,7 @@ msgstr "На паузі: недоступно"
 msgid "Paused: only when the printer is idle"
 msgstr "На паузі: лише коли принтер простоює"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Paused: out of filament"
 msgstr "На паузі: закінчився філамент"
 
@@ -12591,7 +12590,7 @@ msgstr "На цій фермі блокування друку вимкнено.
 msgid "Print cancelled"
 msgstr "Друк скасовано"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print cancelled by {subject}"
 msgstr "{subject} скасовує друк"
 
@@ -12645,7 +12644,7 @@ msgstr "Надрукувати один раз"
 msgid "Print paused"
 msgstr "Друк на паузі"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print paused by {subject}"
 msgstr "{subject} ставить друк на паузу"
 
@@ -12657,11 +12656,11 @@ msgstr "Друк на паузі: філамент застряг"
 msgid "Print paused: out of filament"
 msgstr "Друк на паузі: закінчився філамент"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print resumed"
 msgstr "Друк продовжено"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print resumed by {subject}"
 msgstr "{subject} продовжує друк"
 
@@ -13738,11 +13737,11 @@ msgstr "Відновлювати ферму"
 msgid "Restore to the farm"
 msgstr "Повернути на ферму"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Restored"
 msgstr "Відновлено"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Restored by {subject}"
 msgstr "Відновлення: {subject}"
 
@@ -13986,7 +13985,7 @@ msgstr "Зберегти в конфіг {name}?"
 msgid "Save…"
 msgstr "Зберегти…"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Saved to the printer's config by {subject}"
 msgstr "{subject} зберігає в конфіг принтера"
 
@@ -14856,7 +14855,7 @@ msgstr "Котушка {quickText} °C"
 msgid "Spool #{0} is on {1}. Pick another spool."
 msgstr "Котушка №{0} стоїть на {1}. Виберіть іншу котушку."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
 msgstr "Котушку №{subject} заархівовано в Spoolman: на ній нічого не лишилося"
 
@@ -14873,7 +14872,9 @@ msgstr "Котушка невідома"
 msgid "Spool replaced"
 msgstr "Котушку замінено"
 
+#. placeholder {0}: printer.name
 #. placeholder {0}: props.printer.name
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Spool replaced on {0}"
 msgstr "Котушку замінено на {0}"
@@ -15738,7 +15739,7 @@ msgstr "Стіл почне грітися, щойно ви підтвердит
 msgid "The bed is measured first, from {from} to {to}."
 msgstr "Спершу виміряють стіл, з {from} до {to}."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The bed is out of level"
 msgstr "Стіл не вирівняний"
 
@@ -15927,7 +15928,7 @@ msgstr "Значення ферми. Кожен кіоск може мати в�
 msgid "The filament must be in the nozzle: the print goes on at once."
 msgstr "Філамент має бути в соплі: друк піде одразу."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the filament on the printer is not known"
 msgstr "невідомо, який філамент завантажено в принтер"
 
@@ -15993,7 +15994,7 @@ msgstr "Файл не є зображенням PNG, JPEG чи WebP."
 msgid "The file is on the printer"
 msgstr "Файл уже на принтері"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the file is sliced for copy or mirror mode"
 msgstr "файл нарізано для режиму копіювання або дзеркала"
 
@@ -16025,7 +16026,7 @@ msgstr "Файлу треба {needed}"
 msgid "The file sent is not the archive that was chosen. Choose it again."
 msgstr "Надісланий файл не той архів, який було вибрано. Виберіть його ще раз."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the file waits to be linked to a plate"
 msgstr "файл чекає на прив’язку до плити"
 
@@ -16078,21 +16079,21 @@ msgid "The highest priority of the plates that fit."
 msgstr "Найвищий пріоритет серед плит, що підходять."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board had low voltage since it started"
 msgstr "Напруга живлення плати хоста просідала після запуску"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board is overheating"
 msgstr "Плата хоста перегрівається"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board is overheating: {temperature} °C"
 msgstr "Плата хоста перегрівається: {temperature} °C"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board is throttling"
 msgstr "Плата хоста знижує частоту (тротлінг)"
 
@@ -16140,7 +16141,7 @@ msgstr "Остання бере залишок."
 msgid "The last print has no plate to repeat. Start a print from a plate instead."
 msgstr "Останній друк не має плити, яку можна повторити. Запустіть друк із плити."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the last print has no plate version to repeat"
 msgstr "в останнього друку немає версії плити, яку можна повторити"
 
@@ -16184,11 +16185,11 @@ msgstr "Список задано для {ownerName}, і він замінює �
 msgid "The list is set for {ownerName}."
 msgstr "Список задано для {ownerName}."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament does not suit an order"
 msgstr "завантажений філамент не підходить для замовлення"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "завантажений філамент не пов’язано з філаментом плити"
 
@@ -16261,11 +16262,11 @@ msgid "The material starts as the profile’s own. Filaments already linked to t
 msgstr "Матеріал спочатку такий, як у профілі. Філаменти, уже привʼязані до цього профілю, не показано."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The MCU board is overheating"
 msgstr "Плата MCU перегрівається"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The MCU board is overheating: {temperature} °C"
 msgstr "Плата MCU перегрівається: {temperature} °C"
 
@@ -16467,7 +16468,7 @@ msgstr "Плагін plastic-barrel надсилає файли стиснути
 msgid "The plate changed since you saw it. Look again before you clear it."
 msgstr "Плита змінилася, відколи ви її бачили. Перегляньте ще раз, перш ніж знімати."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate does not fit the bed"
 msgstr "плита не вміщується на столі"
 
@@ -16495,7 +16496,7 @@ msgstr "Плита для нього, «{name}», простояла б {idle}."
 msgid "The plate has a filament change at a pause; someone has to be there."
 msgstr "Плита має зміну філаменту на паузі; хтось має бути поруч."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate is for another printer profile"
 msgstr "плита призначена для іншого профілю принтера"
 
@@ -16503,7 +16504,7 @@ msgstr "плита призначена для іншого профілю пр�
 msgid "The plate is lost."
 msgstr "Плиту буде втрачено."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate is not cleared"
 msgstr "плиту ще не знято"
 
@@ -16511,7 +16512,7 @@ msgstr "плиту ще не знято"
 msgid "The plate is not cleared"
 msgstr "Друк не знято"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate needs more tools than the printer has"
 msgstr "плиті потрібно більше інструментів, ніж має принтер"
 
@@ -16523,7 +16524,7 @@ msgstr "Плиту {printerName} не знято."
 msgid "The plate of this print has not been cleared yet. Clear it first."
 msgstr "Плиту цього друку ще не знято. Спершу зніміть її."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate prints with several tools, so the spools are picked in the start dialog"
 msgstr "плита друкується кількома інструментами, тому котушки обираються в діалозі запуску"
 
@@ -16535,11 +16536,11 @@ msgstr "плиті треба {grams} г"
 msgid "the plate that gets printed"
 msgstr "плита, яка друкуватиметься"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate version cannot be printed"
 msgstr "версію плити не можна надрукувати"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate version has no file"
 msgstr "у версії плити немає файлу"
 
@@ -16587,7 +16588,7 @@ msgstr "Друк завершено. Поки його не знято, тут �
 msgid "The print is not paused any more. Reload the page."
 msgstr "Друк уже не на паузі. Оновіть сторінку."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the print is paused"
 msgstr "друк на паузі"
 
@@ -16634,7 +16635,7 @@ msgstr "Принтер не підтвердив зупинку. Можливо,
 msgid "The printer did not report its lights. Type the name."
 msgstr "Принтер не повідомив про своє світло. Введіть назву."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer did not send these configuration files: {subject}"
 msgstr "Принтер не надіслав ці файли конфігурації: {subject}"
 
@@ -16702,7 +16703,7 @@ msgstr "Принтер зараз використовує цей файл"
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "Принтер тримає цей файл завантаженим, тому він лишається як є."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is heating"
 msgstr "принтер нагрівається"
 
@@ -16710,7 +16711,7 @@ msgstr "принтер нагрівається"
 msgid "The printer is heating for something else."
 msgstr "Принтер гріється для чогось іншого."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is offline"
 msgstr "принтер не на зв’язку"
 
@@ -16722,7 +16723,7 @@ msgstr "Принтер не на зв’язку, тож звідси він н�
 msgid "The printer is offline."
 msgstr "Принтер не на звʼязку."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is out of service"
 msgstr "принтер не працює"
 
@@ -16734,7 +16735,7 @@ msgstr "Принтер виведено з роботи."
 msgid "The printer is paused."
 msgstr "Принтер на паузі."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is printing"
 msgstr "принтер друкує"
 
@@ -16767,7 +16768,7 @@ msgstr "Принтер не має файлів конфігурації."
 msgid "The printer lists no macros for this, or it cannot be asked now."
 msgstr "На принтері немає відповідних макросів, або його зараз не можна запитати."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer needs a check"
 msgstr "принтеру потрібна перевірка"
 
@@ -16791,7 +16792,7 @@ msgstr "Цього файлу на принтері вже немає."
 msgid "The printer refused the command."
 msgstr "Принтер відхилив команду."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer refused: {done}"
 msgstr "Принтер відхилив: {done}"
 
@@ -16808,7 +16809,7 @@ msgid "The printer skipped {skipped} during the print: the count cannot go below
 msgstr "Під час друку принтер виключив {skipped}: менше вказати не можна."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer software warns about something"
 msgstr "Програма принтера про щось попереджає"
 
@@ -16825,7 +16826,7 @@ msgid "the printer stopped printing"
 msgstr "принтер припинив друк"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer uses another Spoolman than the farm"
 msgstr "Принтер використовує інший Spoolman, ніж ферма"
 
@@ -17448,7 +17449,7 @@ msgstr "Котушка може закінчитися після {from} або 
 msgid "The spool may run out between {from} and {to}."
 msgstr "Котушка може закінчитися між {from} і {to}."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the spool may run short"
 msgstr "котушки може не вистачити"
 
@@ -17468,7 +17469,7 @@ msgstr "котушку замінено"
 msgid "The staffed hours do not count that day."
 msgstr "Години з людьми в цей день не враховуються."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the start failed unexpectedly"
 msgstr "старт не вдався через несподівану помилку"
 
@@ -17484,15 +17485,15 @@ msgstr "Запуск надіслано, потім {printerName} переста
 msgid "The start was sent, then {printerName} stopped answering. The manager looks in {printerName}’s job history when it is back and ends this by itself."
 msgstr "Запуск надіслано, потім {printerName} перестав відповідати. Коли принтер повернеться, менеджер подивиться в його історію завдань і сам завершить цей друк."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The stepper driver of {subject} is overheating"
 msgstr "Драйвер крокового двигуна {subject} перегрівається"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The stepper driver of {subject} overheated"
 msgstr "Драйвер крокового двигуна {subject} перегрівся"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The stepper driver of {subject} reports a short circuit"
 msgstr "Драйвер крокового двигуна {subject} повідомляє про коротке замикання"
 
@@ -18048,7 +18049,7 @@ msgstr "Цей екран уже не підключено. Перезавант
 msgid "This server may not write to it"
 msgstr "Цей сервер не може на нього писати"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "this server may not write to the printer"
 msgstr "цей сервер не має права писати на принтер"
 
@@ -19592,7 +19593,7 @@ msgstr "Зміщення Z {offsetText} мм: його додадуть до п�
 msgid "Z offset {offsetText} mm, added to the probe offset"
 msgstr "Зміщення Z {offsetText} мм: його додадуть до зміщення датчика"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Z offset changed by {subject}"
 msgstr "{subject} змінює зміщення Z"
 

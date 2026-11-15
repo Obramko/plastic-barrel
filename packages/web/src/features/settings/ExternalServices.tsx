@@ -10,9 +10,9 @@ import {
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { type Api, ApiError, errorMessage, useApi } from '../../app/api.ts';
+import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useDates } from '../../app/dates.ts';
 import { useSettings } from '../../app/settings.ts';
@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { EXTERNAL_SERVICES_KEY, externalServicesQuery } from './externalServicesQuery.ts';
 import { GitHubTokenForm } from './GitHubTokenForm.tsx';
 import { SpoolArchiveForm } from './SpoolArchiveForm.tsx';
 import type { ExternalServiceSection } from './settingsTabs.ts';
@@ -32,19 +33,6 @@ type ServicesBody =
 type Service = ServicesBody['services'][number];
 type SpoolmanState = ServicesBody['spoolman'];
 type PrinterCheck = ServicesBody['printers'][number]['check'];
-
-export const EXTERNAL_SERVICES_KEY = ['external-services'] as const;
-
-export function externalServicesQuery(api: Api) {
-  return queryOptions({
-    queryKey: EXTERNAL_SERVICES_KEY,
-    queryFn: async () => {
-      const { data, response } = await api.GET('/api/external-services');
-      if (data === undefined) throw new ApiError('GET /api/external-services', response.status);
-      return data;
-    },
-  });
-}
 
 /** "14:02" today, "3 Nov, 14:02" before, in the user's zone. */
 function useReadAt(): (at: string) => string {

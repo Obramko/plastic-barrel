@@ -1,10 +1,11 @@
 import { Add, Calendar, ChevronDown, Edit, Pedestrian, Time, Undo } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useState } from 'react';
+import { lazy, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { LazyDialog } from '../../ui/LazyDialog.tsx';
 import { type DayChange, useDayChange } from './changes.ts';
 import {
   type CalendarDay,
@@ -15,8 +16,15 @@ import {
   type SaidChange,
   shiftsOf,
 } from './data.ts';
-import { HoursDialog } from './HoursDialog.tsx';
-import { WeekEditorDialog, type WeekOwner } from './WeekEditorDialog.tsx';
+import type { WeekOwner } from './WeekEditorDialog.tsx';
+
+// The dialogs load when one first opens: the calendar is mostly read.
+const HoursDialog = lazy(() =>
+  import('./HoursDialog.tsx').then((module) => ({ default: module.HoursDialog })),
+);
+const WeekEditorDialog = lazy(() =>
+  import('./WeekEditorDialog.tsx').then((module) => ({ default: module.WeekEditorDialog })),
+);
 
 /** Who may change what from the calendar (presence calendar spec 9.3). */
 export interface DayRights {
@@ -437,7 +445,18 @@ export function DayList({ day, grouped, todayAt, rights, operators, weekOf }: Da
     setOpened(null);
     change.clearError();
   };
-  const name = opened?.kind === 'hours' ? (opened.person?.name ?? '') : '';
+  const name =
+    opened?.kind === 'hours'
+      ? (opened.person?.name ?? '')
+      : opened?.kind === 'week'
+        ? opened.owner.username
+        : '';
+  const hoursTitle =
+    opened?.kind === 'hours'
+      ? opened.person === null
+        ? t`Staffed hours on this day`
+        : t`${name} on this day`
+      : t`Add a person on this day`;
   const save = async (write: Parameters<DayChange['set']>[0]) => {
     if (await change.set(write)) setOpened(null);
   };
@@ -463,75 +482,81 @@ export function DayList({ day, grouped, todayAt, rights, operators, weekOf }: Da
       {change.error !== null && opened === null && <Alert tone="error">{change.error}</Alert>}
       <Visits day={day} grouped={grouped} />
       {opened?.kind === 'hours' && (
-        <HoursDialog
-          title={opened.person === null ? t`Staffed hours on this day` : t`${name} on this day`}
-          isOpen
-          flexible={opened.person !== null}
-          {...(opened.person === null
-            ? opened.location.staffed.length > 0
-              ? {
+        <LazyDialog isOpen title={hoursTitle} onClose={close}>
+          <HoursDialog
+            title={hoursTitle}
+            isOpen
+            flexible={opened.person !== null}
+            {...(opened.person === null
+              ? opened.location.staffed.length > 0
+                ? {
+                    initial: {
+                      from: fullTime(opened.location.staffed[0]?.from ?? 0),
+                      to: fullTime(opened.location.staffed.at(-1)?.to ?? 0),
+                    },
+                  }
+                : {}
+              : {
                   initial: {
-                    from: fullTime(opened.location.staffed[0]?.from ?? 0),
-                    to: fullTime(opened.location.staffed.at(-1)?.to ?? 0),
+                    from: fullTime(opened.person.pieces[0]?.from ?? 0),
+                    to: fullTime(opened.person.pieces.at(-1)?.to ?? 0),
+                    ...(opened.person.latest === undefined
+                      ? {}
+                      : { latest: fullTime(opened.person.latest) }),
                   },
-                }
-              : {}
-            : {
-                initial: {
-                  from: fullTime(opened.person.pieces[0]?.from ?? 0),
-                  to: fullTime(opened.person.pieces.at(-1)?.to ?? 0),
-                  ...(opened.person.latest === undefined
-                    ? {}
-                    : { latest: fullTime(opened.person.latest) }),
-                },
-              })}
-          pending={change.pending}
-          error={change.error}
-          onClose={close}
-          onSave={(hours) =>
-            void save({
-              locationId: opened.location.locationId,
-              userId: opened.person?.userId ?? null,
-              date: opened.location.date,
-              kind: 'present',
-              from: hours.from,
-              to: hours.to,
-              instead: true,
-              ...(hours.latest === '' ? {} : { latest: hours.latest }),
-            })
-          }
-        />
+                })}
+            pending={change.pending}
+            error={change.error}
+            onClose={close}
+            onSave={(hours) =>
+              void save({
+                locationId: opened.location.locationId,
+                userId: opened.person?.userId ?? null,
+                date: opened.location.date,
+                kind: 'present',
+                from: hours.from,
+                to: hours.to,
+                instead: true,
+                ...(hours.latest === '' ? {} : { latest: hours.latest }),
+              })
+            }
+          />
+        </LazyDialog>
       )}
       {opened?.kind === 'add' && (
-        <HoursDialog
-          title={t`Add a person on this day`}
-          isOpen
-          flexible
-          people={operators.filter(
-            (one) =>
-              !opened.location.people.some(
-                (person) => person.userId === one.userId && person.away === null,
-              ),
-          )}
-          pending={change.pending}
-          error={change.error}
-          onClose={close}
-          onSave={(hours) =>
-            void save({
-              locationId: opened.location.locationId,
-              userId: hours.userId,
-              date: opened.location.date,
-              kind: 'present',
-              from: hours.from,
-              to: hours.to,
-              instead: true,
-              ...(hours.latest === '' ? {} : { latest: hours.latest }),
-            })
-          }
-        />
+        <LazyDialog isOpen title={hoursTitle} onClose={close}>
+          <HoursDialog
+            title={hoursTitle}
+            isOpen
+            flexible
+            people={operators.filter(
+              (one) =>
+                !opened.location.people.some(
+                  (person) => person.userId === one.userId && person.away === null,
+                ),
+            )}
+            pending={change.pending}
+            error={change.error}
+            onClose={close}
+            onSave={(hours) =>
+              void save({
+                locationId: opened.location.locationId,
+                userId: hours.userId,
+                date: opened.location.date,
+                kind: 'present',
+                from: hours.from,
+                to: hours.to,
+                instead: true,
+                ...(hours.latest === '' ? {} : { latest: hours.latest }),
+              })
+            }
+          />
+        </LazyDialog>
       )}
       {opened?.kind === 'week' && (
-        <WeekEditorDialog person={opened.owner} locationId={opened.locationId} onClose={close} />
+        <LazyDialog isOpen title={t`${name}’s week`} onClose={close}>
+          <WeekEditorDialog person={opened.owner} locationId={opened.locationId} onClose={close} />
+        </LazyDialog>
       )}
     </div>
   );

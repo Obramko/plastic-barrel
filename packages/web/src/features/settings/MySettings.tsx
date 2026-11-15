@@ -12,7 +12,7 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
-import { zoneLabel } from '../../ui/timeZones.ts';
+import { useZoneList, zoneLabel } from '../../ui/timeZones.ts';
 import { useIdleWords } from './LightSettingsFields.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
@@ -137,6 +137,8 @@ function GeneralFields({ settings, draft, set }: FieldsProps) {
   const { t } = useLingui();
   const texts = useSettingTexts();
   const now = useNow(60 * 60 * 1000);
+  // The farm's zone shows under its current name once the zone list is here.
+  useZoneList();
   const { farm } = settings;
   return (
     <>

@@ -4,11 +4,12 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { type Api, ApiError, type PrinterView, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
-import { type PrinterLogEntry, useWarningDetail, useWarningText } from './ActiveWarnings.tsx';
+import { useWarningDetail } from './ActiveWarnings.tsx';
 import { logKey } from './logKey.ts';
 import { Panel } from './panels.tsx';
+import { type PrinterLogEntry, useWarningText } from './warningText.ts';
 
-export type { PrinterLogEntry } from './ActiveWarnings.tsx';
+export type { PrinterLogEntry } from './warningText.ts';
 
 /** Conditions that are a moment in the log rather than trouble that lasts, as the core rules. */
 const MOMENTS: ReadonlySet<string> = new Set([

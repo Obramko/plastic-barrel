@@ -34,5 +34,20 @@ export default defineConfig({
     emptyOutDir: true,
     // No data: URIs, so fonts and images load under the server's CSP of 'self' only.
     assetsInlineLimit: 0,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              // Libraries the sign-in page already loads in full, kept in one chunk: left alone the
+              // bundler cuts them into pieces along the lazy pages, and every page pays for the
+              // glue. React Aria and the icons stay out, as most of them only later pages need.
+              name: 'framework',
+              test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack|@lingui|openapi-fetch)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
 });

@@ -9,7 +9,7 @@ import { VISIT_KEY } from '../../app/printers.ts';
 import { VISIT_FORECAST_KEY } from '../../app/visits.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { addDays, localDay } from './ExceptionsList.tsx';
+import { addDays, localDay } from './days.ts';
 
 export const SHIFT_END_KEY = ['presence', 'shift-end'] as const;
 

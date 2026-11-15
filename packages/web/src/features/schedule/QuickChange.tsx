@@ -31,7 +31,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
-import { addDays, localDay } from './ExceptionsList.tsx';
+import { addDays, localDay } from './days.ts';
 import { ShiftEndQuestion } from './ShiftEndQuestion.tsx';
 import { clockIn, useChangeText, useSaidChanges } from './saidChanges.ts';
 

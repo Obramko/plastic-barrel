@@ -16,6 +16,7 @@ import { useLingui } from '@lingui/react/macro';
 import type { Notification } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { useHoldEnd } from '../../app/hold.ts';
+import { useRepeatReasons } from './repeatReasons.ts';
 
 export interface KindLook {
   /** What happened, as a short sentence after the printer's name. */
@@ -256,43 +257,6 @@ function useUploadText(): (notification: {
       ? t`${file} waits to be linked to a plate`
       : t`${file} waits to be linked to a plate: ${why}`;
   };
-}
-
-/**
- * The reasons a repeat of the last print did not start, as a short list ("the spool may run short,
- * a print block is in force"). A code from a newer server is left out; with none known the text is
- * empty.
- */
-export function useRepeatReasons(): (codes: readonly string[]) => string {
-  const { t } = useLingui();
-  const reasons: Record<string, string> = {
-    needs_check: t`the printer needs a check`,
-    not_cleared: t`the plate is not cleared`,
-    print_blocked: t`a print block is in force`,
-    power_busy: t`no power is free to heat the bed`,
-    other_profile: t`the plate is for another printer profile`,
-    bed_too_small: t`the plate does not fit the bed`,
-    too_many_tools: t`the plate needs more tools than the printer has`,
-    no_file: t`the plate version has no file`,
-    not_printable: t`the plate version cannot be printed`,
-    waiting_upload: t`the file waits to be linked to a plate`,
-    copy_mode: t`the file is sliced for copy or mirror mode`,
-    offline: t`the printer is offline`,
-    printing: t`the printer is printing`,
-    paused: t`the print is paused`,
-    heating: t`the printer is heating`,
-    out_of_service: t`the printer is out of service`,
-    start_in_progress: t`a start is under way`,
-    print_writes_off: t`this server may not write to the printer`,
-    not_linked: t`the loaded filament is not linked to the plate’s filament`,
-    colour_refused: t`the loaded filament does not suit an order`,
-    may_run_short: t`the spool may run short`,
-    spool_unknown: t`the filament on the printer is not known`,
-    several_tools: t`the plate prints with several tools, so the spools are picked in the start dialog`,
-    no_version: t`the last print has no plate version to repeat`,
-    start_failed: t`the start failed unexpectedly`,
-  };
-  return (codes) => codes.flatMap((code) => reasons[code] ?? []).join(', ');
 }
 
 /**

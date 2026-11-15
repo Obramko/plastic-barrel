@@ -23,7 +23,7 @@ import {
   type SpoolmanFilament,
   spoolmanFilamentsQuery,
 } from '../production/queries.ts';
-import { externalServicesQuery } from '../settings/ExternalServices.tsx';
+import { externalServicesQuery } from '../settings/externalServicesQuery.ts';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
 import { Panel } from './panels.tsx';

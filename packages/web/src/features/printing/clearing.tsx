@@ -8,7 +8,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { Modal } from '../../ui/Modal.tsx';
-import { useRepeatReasons } from '../notifications/kinds.tsx';
+import { useRepeatReasons } from '../notifications/repeatReasons.ts';
 import { clearPlates, type PlateClearRequest, PRINT_RUNS_KEY, type PrintRun } from './queries.ts';
 import type { RejectsAnswer } from './RejectsDialog.tsx';
 import type { PlateTarget } from './StartDialog.tsx';

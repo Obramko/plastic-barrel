@@ -14,6 +14,7 @@ import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { ClockTimeField } from '../../ui/ClockTimeField.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { addDays, localDay } from './days.ts';
 
 /** Whose exceptions: yours, another person's, or a location’s staffed hours. */
 export type ExceptionOwner =
@@ -22,23 +23,6 @@ export type ExceptionOwner =
   | { kind: 'hours' };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** The local date `at` falls on in `zone`, "YYYY-MM-DD". */
-export function localDay(at: Date, zone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(at);
-}
-
-/** `day` moved by `days` calendar days. */
-export function addDays(day: string, days: number): string {
-  const date = new Date(`${day}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 /** "Sat 7 Nov": a local date in the interface language. */
 export function useShortDate(): (day: string) => string {

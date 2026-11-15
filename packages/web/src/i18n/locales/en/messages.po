@@ -1173,6 +1173,7 @@ msgstr "{name}: could not reach the server."
 msgid "{name}: version {nextNumber}"
 msgstr "{name}: version {nextNumber}"
 
+#: src/features/calendar/DayList.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
 msgid "{name}’s week"
 msgstr "{name}’s week"
@@ -1594,7 +1595,7 @@ msgstr "{start} until lifted"
 msgid "{startedByName}, {where}"
 msgstr "{startedByName}, {where}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "{subject} started a print over heaters left on"
 msgstr "{subject} started a print over heaters left on"
 
@@ -2008,7 +2009,7 @@ msgstr "a guard refused"
 msgid "a guard refused every plate"
 msgstr "a guard refused every plate"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "A hardware warning"
 msgstr "A hardware warning"
 
@@ -2281,7 +2282,7 @@ msgstr "A plate that uses this profile starts only after a person confirms the s
 msgid "A prefix is folders under gcodes, without a leading slash."
 msgstr "A prefix is folders under gcodes, without a leading slash."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "a print block is in force"
 msgstr "a print block is in force"
 
@@ -2325,11 +2326,11 @@ msgstr "A print may continue on any filament when a spool runs out."
 msgid "A print may still run after it begins for, min"
 msgstr "A print may still run after it begins for, min"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "A print started over heaters left on"
 msgstr "A print started over heaters left on"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "A print started over the power budget"
 msgstr "A print started over the power budget"
 
@@ -2505,7 +2506,7 @@ msgstr "A spool that will run out mid-print"
 msgid "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
 msgstr "A start homes the printer (G28) while the bed heats. Turn it on only where the printer’s start G-code skips homing when the printer is homed already. If homing fails, the start ends and the printer needs a check."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "a start is under way"
 msgstr "a start is under way"
 
@@ -3223,7 +3224,7 @@ msgstr "Archive printer…"
 msgid "archived"
 msgstr "archived"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 #: src/features/production/CustomersPanel.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
@@ -3235,7 +3236,7 @@ msgstr "Archived"
 msgid "Archived {archivedOn}"
 msgstr "Archived {archivedOn}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Archived by {subject}"
 msgstr "Archived by {subject}"
 
@@ -3364,7 +3365,7 @@ msgstr "Avoid runouts this day"
 msgid "Away until {to}"
 msgstr "Away until {to}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Axes homed by {subject}"
 msgstr "Axes homed by {subject}"
 
@@ -3589,7 +3590,7 @@ msgstr "Bed mesh as a surface, from {0} to {1} mm"
 msgid "Bed mesh in millimetres, back row first, each row from the left"
 msgstr "Bed mesh in millimetres, back row first, each row from the left"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Bed mesh probed by {subject}"
 msgstr "Bed mesh probed by {subject}"
 
@@ -4050,6 +4051,7 @@ msgstr "Change the day: {name}"
 msgid "Change the exception on {day}"
 msgstr "Change the exception on {day}"
 
+#: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "Change the hold"
 msgstr "Change the hold"
@@ -4207,10 +4209,6 @@ msgstr "Checking the archive…"
 #: src/features/access/RolesPanel.tsx
 msgid "Checking who holds this role…"
 msgstr "Checking who holds this role…"
-
-#: src/features/settings/MaintenanceGroup.tsx
-msgid "Checks that keep the printers in good shape."
-msgstr "Checks that keep the printers in good shape."
 
 #: src/ui/ColourChooser.tsx
 msgid "Choose a colour"
@@ -4526,7 +4524,7 @@ msgstr "Coextruded: {words}"
 msgid "Cold pull on {name}"
 msgstr "Cold pull on {name}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Cold pull run by {subject}"
 msgstr "Cold pull run by {subject}"
 
@@ -4663,7 +4661,7 @@ msgstr "Configuration backups"
 msgid "Configuration files"
 msgstr "Configuration files"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Configuration files changed: {subject}"
 msgstr "Configuration files changed: {subject}"
 
@@ -5302,7 +5300,7 @@ msgstr "Could not start repacking."
 msgid "Could not switch the light off"
 msgstr "Could not switch the light off"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Could not switch the light off: {subject}"
 msgstr "Could not switch the light off: {subject}"
 
@@ -5678,11 +5676,11 @@ msgstr "Delete the queue {queueName}?"
 msgid "Delete user"
 msgstr "Delete user"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Deleted {subject} to keep space free"
 msgstr "Deleted {subject} to keep space free"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Deleted {subject}, a file the manager did not put there, to keep space free"
 msgstr "Deleted {subject}, a file the manager did not put there, to keep space free"
 
@@ -5988,12 +5986,12 @@ msgid "emergency stop"
 msgstr "emergency stop"
 
 #: src/features/farm/states.tsx
-#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/EmergencyStop.tsx
+#: src/features/printer/warningText.ts
 msgid "Emergency stop"
 msgstr "Emergency stop"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Emergency stop by {subject}"
 msgstr "Emergency stop by {subject}"
 
@@ -6097,6 +6095,7 @@ msgstr "End date"
 msgid "End hold"
 msgstr "End hold"
 
+#: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "End the clearing hold?"
 msgstr "End the clearing hold?"
@@ -6384,7 +6383,7 @@ msgstr "failed {0} of {1}"
 msgid "Failed prints"
 msgstr "Failed prints"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Fan speed set by {subject}"
 msgstr "Fan speed set by {subject}"
 
@@ -6494,7 +6493,7 @@ msgctxt "filament sensor"
 msgid "Filament in"
 msgstr "Filament in"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Filament loaded by {subject}"
 msgstr "Filament loaded by {subject}"
 
@@ -6557,7 +6556,7 @@ msgstr "Filament type"
 msgid "Filament type: {0}"
 msgstr "Filament type: {0}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Filament unloaded by {subject}"
 msgstr "Filament unloaded by {subject}"
 
@@ -6698,11 +6697,11 @@ msgstr "Finished prints, from the printer’s own history before the farm too"
 msgid "Finished, clear the plate"
 msgstr "Finished, clear the plate"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Firmware restarted"
 msgstr "Firmware restarted"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Firmware restarted by {subject}"
 msgstr "Firmware restarted by {subject}"
 
@@ -7128,7 +7127,7 @@ msgstr "Further from the bed"
 msgid "G-code flavour"
 msgstr "G-code flavour"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Gantry levelled by {subject}"
 msgstr "Gantry levelled by {subject}"
 
@@ -7391,7 +7390,7 @@ msgstr "Hassle"
 msgid "Have"
 msgstr "Have"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Head moved by {subject}"
 msgstr "Head moved by {subject}"
 
@@ -7435,11 +7434,11 @@ msgstr "Heaters left on without a print, overheating, a shorted stepper driver a
 msgid "Heaters on, no print"
 msgstr "Heaters on, no print"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Heaters turned off"
 msgstr "Heaters turned off"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Heaters turned off by {subject}"
 msgstr "Heaters turned off by {subject}"
 
@@ -7544,6 +7543,7 @@ msgid "History: {name}"
 msgstr "History: {name}"
 
 #: src/features/access/permissions.ts
+#: src/features/farm/FarmOverview.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "Hold clearing"
 msgstr "Hold clearing"
@@ -8222,11 +8222,11 @@ msgstr "Klipper pin"
 msgid "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 msgstr "Klipper reloads its configuration and leaves the boards as they are. This does not mark the printer as checked."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper restarted"
 msgstr "Klipper restarted"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper restarted by {subject}"
 msgstr "Klipper restarted by {subject}"
 
@@ -8234,11 +8234,11 @@ msgstr "Klipper restarted by {subject}"
 msgid "Klipper runs these fans by itself; they are not set here: {autoList}."
 msgstr "Klipper runs these fans by itself; they are not set here: {autoList}."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper shut down"
 msgstr "Klipper shut down"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Klipper stopped with an error"
 msgstr "Klipper stopped with an error"
 
@@ -8490,7 +8490,7 @@ msgstr "Light the neighbours"
 msgid "Light: {camera}"
 msgstr "Light: {camera}"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Light: {subject}"
 msgstr "Light: {subject}"
 
@@ -9117,7 +9117,7 @@ msgid "Lost connection without a check, printing printer (minutes)"
 msgstr "Lost connection without a check, printing printer (minutes)"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Low voltage on the host board"
 msgstr "Low voltage on the host board"
 
@@ -9141,7 +9141,7 @@ msgstr "Machine name"
 msgid "Macro parameters"
 msgstr "Macro parameters"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Macro run by {subject}"
 msgstr "Macro run by {subject}"
 
@@ -9190,7 +9190,6 @@ msgstr "Maintain printers"
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
-#: src/features/settings/MaintenanceGroup.tsx
 msgid "Maintenance"
 msgstr "Maintenance"
 
@@ -9568,7 +9567,7 @@ msgstr "More ways to clear {name}"
 msgid "Motors off"
 msgstr "Motors off"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Motors switched off by {subject}"
 msgstr "Motors switched off by {subject}"
 
@@ -10409,7 +10408,7 @@ msgstr "No plates here."
 msgid "No plates yet. A plate is made from a file sliced in your slicer."
 msgstr "No plates yet. A plate is made from a file sliced in your slicer."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "no power is free to heat the bed"
 msgstr "no power is free to heat the bed"
 
@@ -10426,7 +10425,7 @@ msgid "No print since the printer connected."
 msgstr "No print since the printer connected."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "No print, but a heater or the motors are on"
 msgstr "No print, but a heater or the motors are on"
 
@@ -12009,8 +12008,8 @@ msgstr "Pause the slideshow"
 
 #: src/features/farm/groupLooks.ts
 #: src/features/farm/states.tsx
-#: src/features/printer/ActiveWarnings.tsx
 #: src/features/printer/panels.tsx
+#: src/features/printer/warningText.ts
 msgid "Paused"
 msgstr "Paused"
 
@@ -12038,7 +12037,7 @@ msgstr "Paused, filament stuck"
 msgid "Paused, no filament"
 msgstr "Paused, no filament"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Paused: filament stuck"
 msgstr "Paused: filament stuck"
 
@@ -12050,7 +12049,7 @@ msgstr "Paused: not available"
 msgid "Paused: only when the printer is idle"
 msgstr "Paused: only when the printer is idle"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Paused: out of filament"
 msgstr "Paused: out of filament"
 
@@ -12591,7 +12590,7 @@ msgstr "Print blocks are switched off for this farm. Turn them on in Farm settin
 msgid "Print cancelled"
 msgstr "Print cancelled"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print cancelled by {subject}"
 msgstr "Print cancelled by {subject}"
 
@@ -12645,7 +12644,7 @@ msgstr "Print once"
 msgid "Print paused"
 msgstr "Print paused"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print paused by {subject}"
 msgstr "Print paused by {subject}"
 
@@ -12657,11 +12656,11 @@ msgstr "Print paused: filament stuck"
 msgid "Print paused: out of filament"
 msgstr "Print paused: out of filament"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print resumed"
 msgstr "Print resumed"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Print resumed by {subject}"
 msgstr "Print resumed by {subject}"
 
@@ -13738,11 +13737,11 @@ msgstr "Restore the farm"
 msgid "Restore to the farm"
 msgstr "Restore to the farm"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Restored"
 msgstr "Restored"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Restored by {subject}"
 msgstr "Restored by {subject}"
 
@@ -13986,7 +13985,7 @@ msgstr "Save to the config of {name}?"
 msgid "Save…"
 msgstr "Save…"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Saved to the printer's config by {subject}"
 msgstr "Saved to the printer's config by {subject}"
 
@@ -14856,7 +14855,7 @@ msgstr "Spool {quickText} °C"
 msgid "Spool #{0} is on {1}. Pick another spool."
 msgstr "Spool #{0} is on {1}. Pick another spool."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Spool #{subject} archived in Spoolman: nothing was left on it"
 msgstr "Spool #{subject} archived in Spoolman: nothing was left on it"
 
@@ -14873,7 +14872,9 @@ msgstr "Spool not known"
 msgid "Spool replaced"
 msgstr "Spool replaced"
 
+#. placeholder {0}: printer.name
 #. placeholder {0}: props.printer.name
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Spool replaced on {0}"
 msgstr "Spool replaced on {0}"
@@ -15738,7 +15739,7 @@ msgstr "The bed heats as soon as you confirm. A better plate found later does no
 msgid "The bed is measured first, from {from} to {to}."
 msgstr "The bed is measured first, from {from} to {to}."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The bed is out of level"
 msgstr "The bed is out of level"
 
@@ -15927,7 +15928,7 @@ msgstr "The farm’s values. A kiosk can set its own."
 msgid "The filament must be in the nozzle: the print goes on at once."
 msgstr "The filament must be in the nozzle: the print goes on at once."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the filament on the printer is not known"
 msgstr "the filament on the printer is not known"
 
@@ -15993,7 +15994,7 @@ msgstr "The file is not a PNG, JPEG or WebP picture."
 msgid "The file is on the printer"
 msgstr "The file is on the printer"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the file is sliced for copy or mirror mode"
 msgstr "the file is sliced for copy or mirror mode"
 
@@ -16025,7 +16026,7 @@ msgstr "The file needs {needed}"
 msgid "The file sent is not the archive that was chosen. Choose it again."
 msgstr "The file sent is not the archive that was chosen. Choose it again."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the file waits to be linked to a plate"
 msgstr "the file waits to be linked to a plate"
 
@@ -16078,21 +16079,21 @@ msgid "The highest priority of the plates that fit."
 msgstr "The highest priority of the plates that fit."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board had low voltage since it started"
 msgstr "The host board had low voltage since it started"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board is overheating"
 msgstr "The host board is overheating"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board is overheating: {temperature} °C"
 msgstr "The host board is overheating: {temperature} °C"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The host board is throttling"
 msgstr "The host board is throttling"
 
@@ -16140,7 +16141,7 @@ msgstr "The last batch takes what is left."
 msgid "The last print has no plate to repeat. Start a print from a plate instead."
 msgstr "The last print has no plate to repeat. Start a print from a plate instead."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the last print has no plate version to repeat"
 msgstr "the last print has no plate version to repeat"
 
@@ -16184,11 +16185,11 @@ msgstr "The list is set for {ownerName} and replaces the model’s."
 msgid "The list is set for {ownerName}."
 msgstr "The list is set for {ownerName}."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament does not suit an order"
 msgstr "the loaded filament does not suit an order"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the loaded filament is not linked to the plate’s filament"
 msgstr "the loaded filament is not linked to the plate’s filament"
 
@@ -16261,11 +16262,11 @@ msgid "The material starts as the profile’s own. Filaments already linked to t
 msgstr "The material starts as the profile’s own. Filaments already linked to this profile are not listed."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The MCU board is overheating"
 msgstr "The MCU board is overheating"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The MCU board is overheating: {temperature} °C"
 msgstr "The MCU board is overheating: {temperature} °C"
 
@@ -16467,7 +16468,7 @@ msgstr "The plastic-barrel plugin sends files compressed and in parts, so large 
 msgid "The plate changed since you saw it. Look again before you clear it."
 msgstr "The plate changed since you saw it. Look again before you clear it."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate does not fit the bed"
 msgstr "the plate does not fit the bed"
 
@@ -16495,7 +16496,7 @@ msgstr "The plate for it, {name}, would stand idle {idle}."
 msgid "The plate has a filament change at a pause; someone has to be there."
 msgstr "The plate has a filament change at a pause; someone has to be there."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate is for another printer profile"
 msgstr "the plate is for another printer profile"
 
@@ -16503,7 +16504,7 @@ msgstr "the plate is for another printer profile"
 msgid "The plate is lost."
 msgstr "The plate is lost."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate is not cleared"
 msgstr "the plate is not cleared"
 
@@ -16511,7 +16512,7 @@ msgstr "the plate is not cleared"
 msgid "The plate is not cleared"
 msgstr "The plate is not cleared"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate needs more tools than the printer has"
 msgstr "the plate needs more tools than the printer has"
 
@@ -16523,7 +16524,7 @@ msgstr "The plate of {printerName} is not cleared."
 msgid "The plate of this print has not been cleared yet. Clear it first."
 msgstr "The plate of this print has not been cleared yet. Clear it first."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate prints with several tools, so the spools are picked in the start dialog"
 msgstr "the plate prints with several tools, so the spools are picked in the start dialog"
 
@@ -16535,11 +16536,11 @@ msgstr "the plate takes {grams} g"
 msgid "the plate that gets printed"
 msgstr "the plate that gets printed"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate version cannot be printed"
 msgstr "the plate version cannot be printed"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the plate version has no file"
 msgstr "the plate version has no file"
 
@@ -16587,7 +16588,7 @@ msgstr "The print is done. Nothing starts here until the plate is cleared."
 msgid "The print is not paused any more. Reload the page."
 msgstr "The print is not paused any more. Reload the page."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the print is paused"
 msgstr "the print is paused"
 
@@ -16634,7 +16635,7 @@ msgstr "The printer did not confirm the stop. It may still be running: switch it
 msgid "The printer did not report its lights. Type the name."
 msgstr "The printer did not report its lights. Type the name."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer did not send these configuration files: {subject}"
 msgstr "The printer did not send these configuration files: {subject}"
 
@@ -16702,7 +16703,7 @@ msgstr "The printer has this file in use"
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "The printer has this file loaded, so it stays as it is."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is heating"
 msgstr "the printer is heating"
 
@@ -16710,7 +16711,7 @@ msgstr "the printer is heating"
 msgid "The printer is heating for something else."
 msgstr "The printer is heating for something else."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is offline"
 msgstr "the printer is offline"
 
@@ -16722,7 +16723,7 @@ msgstr "The printer is offline, so it takes no action from here."
 msgid "The printer is offline."
 msgstr "The printer is offline."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is out of service"
 msgstr "the printer is out of service"
 
@@ -16734,7 +16735,7 @@ msgstr "The printer is out of service."
 msgid "The printer is paused."
 msgstr "The printer is paused."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer is printing"
 msgstr "the printer is printing"
 
@@ -16767,7 +16768,7 @@ msgstr "The printer lists no configuration files."
 msgid "The printer lists no macros for this, or it cannot be asked now."
 msgstr "The printer lists no macros for this, or it cannot be asked now."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the printer needs a check"
 msgstr "the printer needs a check"
 
@@ -16791,7 +16792,7 @@ msgstr "The printer no longer has this file."
 msgid "The printer refused the command."
 msgstr "The printer refused the command."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer refused: {done}"
 msgstr "The printer refused: {done}"
 
@@ -16808,7 +16809,7 @@ msgid "The printer skipped {skipped} during the print: the count cannot go below
 msgstr "The printer skipped {skipped} during the print: the count cannot go below that."
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer software warns about something"
 msgstr "The printer software warns about something"
 
@@ -16825,7 +16826,7 @@ msgid "the printer stopped printing"
 msgstr "the printer stopped printing"
 
 #: src/features/notifications/kinds.tsx
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The printer uses another Spoolman than the farm"
 msgstr "The printer uses another Spoolman than the farm"
 
@@ -17448,7 +17449,7 @@ msgstr "The spool may run out after {from}, or last to the end."
 msgid "The spool may run out between {from} and {to}."
 msgstr "The spool may run out between {from} and {to}."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the spool may run short"
 msgstr "the spool may run short"
 
@@ -17468,7 +17469,7 @@ msgstr "the spool was replaced"
 msgid "The staffed hours do not count that day."
 msgstr "The staffed hours do not count that day."
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "the start failed unexpectedly"
 msgstr "the start failed unexpectedly"
 
@@ -17484,15 +17485,15 @@ msgstr "The start was sent, then {printerName} stopped answering. Look at the ca
 msgid "The start was sent, then {printerName} stopped answering. The manager looks in {printerName}’s job history when it is back and ends this by itself."
 msgstr "The start was sent, then {printerName} stopped answering. The manager looks in {printerName}’s job history when it is back and ends this by itself."
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The stepper driver of {subject} is overheating"
 msgstr "The stepper driver of {subject} is overheating"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The stepper driver of {subject} overheated"
 msgstr "The stepper driver of {subject} overheated"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "The stepper driver of {subject} reports a short circuit"
 msgstr "The stepper driver of {subject} reports a short circuit"
 
@@ -18048,7 +18049,7 @@ msgstr "This screen is no longer connected. Reload the page."
 msgid "This server may not write to it"
 msgstr "This server may not write to it"
 
-#: src/features/notifications/kinds.tsx
+#: src/features/notifications/repeatReasons.ts
 msgid "this server may not write to the printer"
 msgstr "this server may not write to the printer"
 
@@ -19592,7 +19593,7 @@ msgstr "Z offset {offsetText} mm, added to the endstop position"
 msgid "Z offset {offsetText} mm, added to the probe offset"
 msgstr "Z offset {offsetText} mm, added to the probe offset"
 
-#: src/features/printer/ActiveWarnings.tsx
+#: src/features/printer/warningText.ts
 msgid "Z offset changed by {subject}"
 msgstr "Z offset changed by {subject}"
 

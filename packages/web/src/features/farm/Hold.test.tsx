@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { ClearingHold, Me, PrinterView } from '../../app/api.ts';
 import { activateLocale } from '../../i18n/i18n.ts';
+import { loadedDialog } from '../../test/dialogs.ts';
 import {
   fakeFetch,
   me,
@@ -295,7 +296,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     renderApp(fetch);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    const dialog = await loadedDialog('Hold clearing');
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'visitors on site');
     await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
     expect(within(dialog).getByLabelText(/End date/)).toHaveValue('2026-10-26');
@@ -317,7 +318,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     renderApp(fetch);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    const dialog = await loadedDialog('Hold clearing');
     const warning = 'The farm has no group chat, so nobody will be told.';
     expect(within(dialog).queryByText(warning)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('checkbox', { name: 'Tell the group chats too' }));
@@ -330,7 +331,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     renderApp(fetch);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    let dialog = await loadedDialog('Hold clearing');
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'film crew');
     await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
     fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '08:00' } });
@@ -345,7 +346,7 @@ describe('clearing hold (spec 4.2.15)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Change the hold…' }));
-    dialog = await screen.findByRole('dialog', { name: 'Change the hold' });
+    dialog = await loadedDialog('Change the hold');
     expect(within(dialog).getByRole('textbox', { name: /Why/ })).toHaveValue('film crew');
     await user.click(within(dialog).getByRole('radio', { name: 'When someone ends it' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -363,7 +364,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     renderApp(fetch, '/', later);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    const dialog = await loadedDialog('Hold clearing');
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'visitors on site');
     await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
     fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '23:44' } });
@@ -388,7 +389,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     await screen.findByText(/— set by whiskers/);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Change the hold…' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Change the hold' });
+    let dialog = await loadedDialog('Change the hold');
     expect(within(dialog).getByLabelText(/End date/)).toHaveValue('2026-10-29');
     const why = within(dialog).getByRole('textbox', { name: /Why/ });
     await user.clear(why);
@@ -402,7 +403,7 @@ describe('clearing hold (spec 4.2.15)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Change the hold…' }));
-    dialog = await screen.findByRole('dialog', { name: 'Change the hold' });
+    dialog = await loadedDialog('Change the hold');
     fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '10:30' } });
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -420,7 +421,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     await screen.findByText(/— set by whiskers/);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Change the hold…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Change the hold' });
+    const dialog = await loadedDialog('Change the hold');
     expect(within(dialog).getByRole('button', { name: /Tell/ })).toHaveTextContent('Admins');
     expect(
       within(dialog).getByRole('checkbox', { name: 'Tell the group chats too' }),
@@ -442,7 +443,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     renderApp(fetch);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    const dialog = await loadedDialog('Hold clearing');
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'vet visit');
     // Nobody is told unless the person picks whom.
     expect(within(dialog).getByRole('button', { name: /Tell/ })).toHaveTextContent('Nobody');
@@ -477,7 +478,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     renderApp(fetch);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hold clearing…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Hold clearing' });
+    const dialog = await loadedDialog('Hold clearing');
     await user.type(within(dialog).getByRole('textbox', { name: /Why/ }), 'vet visit');
     await user.click(within(dialog).getByRole('radio', { name: 'At a time' }));
     fireEvent.change(within(dialog).getByLabelText(/End time/), { target: { value: '08:00' } });
@@ -508,7 +509,7 @@ describe('clearing hold (spec 4.2.15)', () => {
     await screen.findByText(/— set by whiskers/);
     await user.click(await screen.findByRole('button', { name: 'Farm menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'End hold' }));
-    const dialog = await screen.findByRole('dialog', { name: 'End the clearing hold?' });
+    const dialog = await loadedDialog('End the clearing hold?');
     await user.click(within(dialog).getByRole('button', { name: 'End hold' }));
     await waitFor(() => expect(screen.queryByText(/— set by whiskers/)).not.toBeInTheDocument());
     expect(fetch.calls.some((call) => call.method === 'DELETE' && call.path === '/api/hold')).toBe(

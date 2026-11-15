@@ -1,5 +1,5 @@
 import { I18nProvider } from '@lingui/react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -56,9 +56,9 @@ describe('TimeZoneField', { timeout: 15_000 }, () => {
     expect(screen.queryByRole('option', { name: /Saigon/ })).toBeNull();
   });
 
-  it('shows a zone stored under its former name by the current one', () => {
+  it('shows a zone stored under its former name by the current one', async () => {
     const { input } = setup('Asia/Saigon');
-    expect(input).toHaveValue('Asia/Ho Chi Minh');
+    await waitFor(() => expect(input).toHaveValue('Asia/Ho Chi Minh'));
   });
 
   it('takes a typed former place name without opening the list', async () => {

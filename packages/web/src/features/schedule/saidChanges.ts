@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, useApi } from '../../app/api.ts';
-import { localDay } from './ExceptionsList.tsx';
+import { localDay } from './days.ts';
 
 /** A change of presence said in the last 24 hours, with who said it. */
 export type SaidChange =

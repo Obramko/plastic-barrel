@@ -9,7 +9,7 @@ import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { lazy, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -20,6 +20,7 @@ import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
 import { Button, buttonClass } from '../../ui/Button.tsx';
+import { LazyDialog } from '../../ui/LazyDialog.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { ArchiveLink } from '../archive/ArchiveLink.tsx';
 import { archivePrintersQuery } from '../archive/queries.ts';
@@ -28,13 +29,19 @@ import { useOpenRuns } from '../printing/useOpenRuns.ts';
 import { attentionList } from './attention.ts';
 import { useFarmDisplay, useSaveMyDisplay } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
-import { EndHoldDialog, HoldDialog } from './HoldDialog.tsx';
 import { NeedsYou } from './NeedsYou.tsx';
 import { NextVisit } from './NextVisit.tsx';
 import { NoPrinterAccess } from './NoPrinterAccess.tsx';
 import { Places } from './Places.tsx';
 
 const ALL = '';
+
+/** The hold dialogs load when the farm menu first opens: few people set a hold. */
+const loadHoldDialogs = () => import('./HoldDialog.tsx');
+const HoldDialog = lazy(() => loadHoldDialogs().then((module) => ({ default: module.HoldDialog })));
+const EndHoldDialog = lazy(() =>
+  loadHoldDialogs().then((module) => ({ default: module.EndHoldDialog })),
+);
 
 function Summary({ printers }: { printers: PrinterView[] }) {
   const { t } = useLingui();
@@ -66,7 +73,11 @@ function FarmMenu({ canManage, canHold }: { canManage: boolean; canHold: boolean
   const [dialog, setDialog] = useState<'hold' | 'end' | null>(null);
   return (
     <>
-      <MenuTrigger>
+      <MenuTrigger
+        onOpenChange={(open) => {
+          if (open && canHold) loadHoldDialogs().catch(() => {});
+        }}
+      >
         <Button variant="quiet" size="icon" aria-label={t`Farm menu`}>
           <OverflowMenuVertical size={20} aria-hidden="true" />
         </Button>
@@ -103,8 +114,20 @@ function FarmMenu({ canManage, canHold }: { canManage: boolean; canHold: boolean
           </Menu>
         </Popover>
       </MenuTrigger>
-      <HoldDialog hold={hold} isOpen={dialog === 'hold'} onClose={() => setDialog(null)} />
-      <EndHoldDialog isOpen={dialog === 'end'} onClose={() => setDialog(null)} />
+      <LazyDialog
+        isOpen={dialog === 'hold'}
+        title={hold === null ? t`Hold clearing` : t`Change the hold`}
+        onClose={() => setDialog(null)}
+      >
+        <HoldDialog hold={hold} isOpen={dialog === 'hold'} onClose={() => setDialog(null)} />
+      </LazyDialog>
+      <LazyDialog
+        isOpen={dialog === 'end'}
+        title={t`End the clearing hold?`}
+        onClose={() => setDialog(null)}
+      >
+        <EndHoldDialog isOpen={dialog === 'end'} onClose={() => setDialog(null)} />
+      </LazyDialog>
     </>
   );
 }
