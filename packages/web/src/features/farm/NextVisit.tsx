@@ -163,14 +163,17 @@ function WalkList({ visit, now }: { visit: Visit; now: Date }) {
             key={printer.id}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2 desk:grid-cols-[minmax(6rem,1fr)_minmax(8rem,1fr)_9rem]"
           >
+            {/* On a phone the name's 44 px target reaches over the action under it, which lets
+                clicks through to it; the target takes no room, so a name on two lines pushes the
+                action down instead of running into it. */}
             <Link
               to="/printers/$printerId"
               params={{ printerId: printer.id }}
-              className="inline-flex min-h-11 items-center font-semibold text-label text-text no-underline hover:underline desk:min-h-0"
+              className="relative font-semibold text-label text-text no-underline before:absolute before:inset-x-0 before:-top-2 before:-bottom-4 before:content-[''] hover:underline desk:before:hidden"
             >
               {printer.name}
             </Link>
-            <span className="pointer-events-none col-start-1 row-start-2 -mt-2.5 text-muted desk:pointer-events-auto desk:col-start-auto desk:row-start-auto desk:mt-0">
+            <span className="pointer-events-none col-start-1 row-start-2 text-muted desk:pointer-events-auto desk:col-start-auto desk:row-start-auto">
               <ActionLabel action={printer.action} />
             </span>
             <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-muted desk:col-start-auto desk:row-start-auto">

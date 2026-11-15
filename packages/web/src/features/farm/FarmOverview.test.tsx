@@ -567,6 +567,29 @@ describe('farm page: when to go to the printers (spec 2.1.8)', () => {
     ]);
   });
 
+  it('puts what a printer needs under its name, however many lines the name takes', async () => {
+    const name = 'Tiger the long-whiskered tabby of the attic';
+    openFarm(
+      serve(operator, [luna], {
+        visit: visitPlan({
+          next: {
+            canGoAt: at(40),
+            shouldGoAt: at(40),
+            printers: [{ id: luna.id, name, action: 'clear', readyAt: at(40) }],
+          },
+        }),
+      }),
+    );
+    const header = await visitHeader();
+    const link = await within(header).findByRole('link', { name });
+    const action = within(header).getByText('Clear the plate');
+    // The action stays in the flow below the name rather than pulled up into the name's box, which
+    // a wrapped name fills; the 44 px target comes from a hit area that does not take up room.
+    expect(action.className).not.toMatch(/(^|\s)-mt-/);
+    expect(link).not.toHaveClass('min-h-11');
+    expect(link).toHaveClass('relative', 'before:absolute');
+  });
+
   it('names the plate a printer likely prints after the visit clears it', async () => {
     const likely = (printerId: string, plateName: string, endsAt: string) =>
       schedulerDecision({
