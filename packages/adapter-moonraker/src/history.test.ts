@@ -9,6 +9,7 @@ const job = (extra: Record<string, unknown> = {}) => ({
   start_time: 1_000.5,
   end_time: 1_600.25,
   print_duration: 540.4,
+  filament_used: 1234.56,
   ...extra,
 });
 
@@ -21,7 +22,32 @@ describe('historyJobFrom', () => {
       startedAt: new Date(1_000_500),
       endedAt: new Date(1_600_250),
       printDurationS: 540,
+      filamentMm: 1234.56,
+      spoolIds: null,
     });
+  });
+
+  it('reads the Spoolman spools set during the job, as text', () => {
+    const spools = (value: unknown, extra: Record<string, unknown> = {}) =>
+      job({
+        auxiliary_data: [
+          { provider: 'sensor', name: 'chamber', value: 31 },
+          { provider: 'spoolman', name: 'spool_ids', value, ...extra },
+        ],
+      });
+    expect(historyJobFrom(spools([41, 7]))?.spoolIds).toEqual(['41', '7']);
+    expect(historyJobFrom(spools([]))?.spoolIds).toEqual([]);
+    // Spoolman sets no spool as null in the list; a value that is no list says nothing.
+    expect(historyJobFrom(spools([41, null, 'x', 1.5]))?.spoolIds).toEqual(['41']);
+    expect(historyJobFrom(spools('41'))?.spoolIds).toBeNull();
+    expect(historyJobFrom(job({ auxiliary_data: [] }))?.spoolIds).toBeNull();
+    expect(historyJobFrom(job({ auxiliary_data: 'none' }))?.spoolIds).toBeNull();
+  });
+
+  it('leaves the filament empty when the entry has none', () => {
+    expect(historyJobFrom(job({ filament_used: undefined }))?.filamentMm).toBeNull();
+    expect(historyJobFrom(job({ filament_used: 'lots' }))?.filamentMm).toBeNull();
+    expect(historyJobFrom(job({ filament_used: -1 }))?.filamentMm).toBeNull();
   });
 
   it('leaves the print time empty when the entry has none', () => {
@@ -71,15 +97,26 @@ describe('readHistorySince', () => {
     await expect(readHistorySince(async () => null, new Date(0))).rejects.toThrow(/jobs/);
   });
 
-  it('stops after 200 pages when the printer never ends a list', async () => {
+  it('reads a long history page by page, up to 2000 pages', async () => {
+    let asked = 0;
+    const call = async (params: Record<string, unknown>) => {
+      asked++;
+      const start = Number(params.start);
+      return { jobs: Array.from({ length: 50 }, (_, i) => job({ job_id: String(start + i) })) };
+    };
+    await expect(readHistorySince(call, new Date(0))).rejects.toThrow(/2000 pages/);
+    expect(asked).toBe(2000);
+  });
+
+  it('rejects a printer that answers the same page again, as one that ignores where to start', async () => {
     let asked = 0;
     const full = Array.from({ length: 50 }, (_, i) => job({ job_id: String(i) }));
     const call = async () => {
       asked++;
       return { jobs: full };
     };
-    await expect(readHistorySince(call, new Date(0))).rejects.toThrow(/200 pages/);
-    expect(asked).toBe(200);
+    await expect(readHistorySince(call, new Date(0))).rejects.toThrow(/again/);
+    expect(asked).toBe(2);
   });
 
   it('sends the time in seconds, oldest first, and keeps the readable entries', async () => {

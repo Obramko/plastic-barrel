@@ -8,8 +8,9 @@
  * Its PAUSE macro turns the runout sensor off, as some printers' macros do, and RESUME turns it on.
  * Each lists a camera that the simulator serves at `/webcam/`: a live MJPEG stream, a snapshot of a
  * stream the browser cannot play, one the browser cannot reach, and a stream turned on its side.
+ * Each has months of jobs in its history from before the farm, which the farm reads into its mileage.
  */
-import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { MoonrakerSim, type SimJobStatus } from '@plastic-barrel/moonraker-sim';
 
 const printing = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17101 });
 const heating = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17102 });
@@ -18,6 +19,34 @@ const troubled = await MoonrakerSim.start({ apiKey: 'dev-key', port: 17104 });
 // The simulators' history is stamped with their own clocks; start them at the real time, so it lines
 // up with the manager's.
 for (const printer of [printing, heating, idle, troubled]) printer.setTime(new Date());
+
+// Months of prints before the farm: mostly finished, now and then cancelled or cut off. The farm
+// reads them once into each printer's mileage.
+const HISTORY_FILES = ['cat-wand-handle.gcode', 'laser-mouse.gcode', 'feather-clip.gcode'];
+const HISTORY_ENDINGS: SimJobStatus[] = [
+  'completed',
+  'completed',
+  'completed',
+  'cancelled',
+  'completed',
+  'error',
+];
+[printing, heating, idle, troubled].forEach((printer, index) => {
+  const jobs = 30 + index * 15;
+  for (let job = 0; job < jobs; job++) {
+    const startedAt = new Date(Date.now() - (120 - job * (100 / jobs)) * 86_400_000);
+    const status = HISTORY_ENDINGS[(job + index) % HISTORY_ENDINGS.length] ?? 'completed';
+    const printedS = status === 'completed' ? 3600 + ((job * 1700) % 10_800) : 900;
+    printer.addHistoryJob({
+      filename: HISTORY_FILES[job % HISTORY_FILES.length] ?? 'laser-mouse.gcode',
+      status,
+      startedAt,
+      endedAt: new Date(startedAt.getTime() + printedS * 1000 + 120_000),
+      printedS,
+      filamentMm: Math.round(printedS * 1.6),
+    });
+  }
+});
 printing.setWebcams([
   {
     name: 'Whisker cam',

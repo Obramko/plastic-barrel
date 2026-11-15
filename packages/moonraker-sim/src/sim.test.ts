@@ -344,6 +344,7 @@ describe('MoonrakerSim', () => {
         startedAt: at(2_000),
         endedAt: at(2_100),
         printedS: 90,
+        filamentMm: 1500.5,
       });
       sim.addHistoryJob({
         filename: 'Feather clip A.gcode',
@@ -361,6 +362,8 @@ describe('MoonrakerSim', () => {
           start_time: 2_000,
           end_time: 2_100,
           print_duration: 90,
+          total_duration: 100,
+          filament_used: 1500.5,
         },
         {
           job_id: '000003',
@@ -369,6 +372,7 @@ describe('MoonrakerSim', () => {
           start_time: 3_000,
           end_time: null,
           print_duration: 0,
+          filament_used: 0,
         },
       ]);
       expect((await list(client, {})).map((job) => job.job_id)).toEqual([
@@ -433,7 +437,39 @@ describe('MoonrakerSim', () => {
       sim.tick(30);
       sim.finishPrint('complete');
       expect(await list(client, {})).toMatchObject([
-        { status: 'completed', start_time: 5_000, end_time: 5_030 },
+        { status: 'completed', start_time: 5_000, end_time: 5_030, total_duration: 30 },
+      ]);
+      expect((await list(client, {}))[0]?.filament_used).toEqual(expect.any(Number));
+    });
+
+    it('lists the Spoolman spools of each job as auxiliary data', async () => {
+      const { sim, client } = await setup();
+      await identify(client);
+      sim.addHistoryJob({
+        filename: 'Wand handle.gcode',
+        status: 'completed',
+        startedAt: at(1_000),
+        endedAt: at(1_600),
+        spoolIds: [41, 7],
+      });
+      sim.addHistoryJob({
+        filename: 'Laser mouse.gcode',
+        status: 'completed',
+        startedAt: at(2_000),
+        endedAt: at(2_600),
+      });
+      const jobs = await list(client, { order: 'asc' });
+      expect(jobs.map((job) => job.auxiliary_data)).toEqual([
+        [
+          {
+            provider: 'spoolman',
+            name: 'spool_ids',
+            value: [41, 7],
+            description: 'Spool IDs used',
+            units: null,
+          },
+        ],
+        [],
       ]);
     });
 
@@ -911,6 +947,18 @@ describe('MoonrakerSim', () => {
       const { client: enabled } = await withSpoolman();
       const info = await enabled.call('server.info');
       expect((info.result as { components: string[] }).components).toContain('spoolman');
+    });
+
+    it('a job started here lists the spool active at its start and each one set during it', async () => {
+      const { sim, client } = await withSpoolman();
+      sim.files.put('wand.gcode', new Uint8Array(1));
+      sim.startPrint('wand.gcode');
+      sim.setActiveSpool(8);
+      sim.setActiveSpool(7);
+      sim.finishPrint('complete');
+      const reply = await client.call('server.history.list', {});
+      const [job] = (reply.result as { jobs: Array<{ auxiliary_data: unknown }> }).jobs;
+      expect(job?.auxiliary_data).toMatchObject([{ name: 'spool_ids', value: [7, 8] }]);
     });
 
     it('answers the active id and one spool through the proxy, in v2 only when asked', async () => {

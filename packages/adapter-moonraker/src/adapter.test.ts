@@ -1676,6 +1676,8 @@ describe('jobsSince', () => {
           startedAt: at(10_000 + i * 10),
           endedAt: at(10_005 + i * 10),
           printedS: 4,
+          filamentMm: 120.5,
+          spoolIds: [41],
         });
       }
     });
@@ -1689,6 +1691,8 @@ describe('jobsSince', () => {
       startedAt: at(10_050),
       endedAt: at(10_055),
       printDurationS: 4,
+      filamentMm: 120.5,
+      spoolIds: ['41'],
     });
     expect(jobs?.at(-1)?.filename).toBe('Wand handle 119.gcode');
     const asked = sim.received.filter((r) => r.method === 'server.history.list');

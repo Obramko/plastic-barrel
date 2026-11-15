@@ -27,9 +27,11 @@ export function printerStatsRoutes(
         tags: ['printers'],
         description:
           'What each printer of the farm did, for a page about its condition: its runs, failures and ' +
-          'rejected parts in the last `days` days, its mileage since it joined the farm, when a ' +
-          'person last confirmed a check and when its configuration last changed. Archived ' +
-          'printers are left out.',
+          'rejected parts in the last `days` days, its mileage overall, when a person last ' +
+          'confirmed a check and when its configuration last changed. Runs, failures and mileage ' +
+          "also count the jobs of the printer's own history from before the farm followed it, " +
+          'read once from the printer; rejected parts are the farm’s own. Archived printers are ' +
+          'left out.',
         querystring: Type.Object({
           days: Type.Optional(
             Type.Integer({ minimum: 1, maximum: MAX_DAYS, default: DEFAULT_DAYS }),

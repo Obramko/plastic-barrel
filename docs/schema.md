@@ -603,6 +603,18 @@ erDiagram
     text origin
     text service_action
   }
+  printer_job_history {
+    uuid printer_id PK,FK
+    text job_id PK
+    text filename
+    text status
+    timestamptz started_at
+    timestamptz ended_at
+    integer printed_s
+    double_precision filament_mm
+    text_array spool_ids
+    timestamptz imported_at
+  }
   printer_log {
     uuid id PK
     uuid printer_id FK
@@ -700,6 +712,7 @@ erDiagram
     timestamptz manual_since
     boolean manual_reminded
     timestamptz last_control_at
+    timestamptz history_imported_at
   }
   products {
     uuid id PK
@@ -1003,6 +1016,7 @@ erDiagram
   plate_versions |o--o{ print_runs : "version_id"
   printers ||--o{ printer_files : "printer_id"
   plate_versions |o--o{ printer_files : "version_id"
+  printers ||--o{ printer_job_history : "printer_id"
   printers ||--o{ printer_log : "printer_id"
   users |o--o{ printer_log : "user_id"
   stored_files |o--o{ printer_models : "image_id"
@@ -2298,6 +2312,26 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 - Check: `CHECK ((origin = ANY (ARRAY['uploaded'::text, 'adopted'::text, 'bound'::text])))`
 - Check: `CHECK ((service_action = ANY (ARRAY['cleared'::text, 'cleared_all_rejected'::text, 'cleared_some_rejected'::text, 'cleared_repeat'::text, 'spool_replaced'::text, 'repair'::text])))`
 
+## printer_job_history
+
+A job from a printer's own history (Moonraker's server.history.list), read once so the printer's mileage and run counts reach back before the farm followed it. A job that a print run of the same printer already recorded, by its job id, or that started after the printer's first run, is counted from the run instead.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `printer_id` | `uuid` | no |  | The printer whose history holds the job. |
+| `job_id` | `text` | no |  | Moonraker's job id, unique within the printer. |
+| `filename` | `text` | no |  | The file the job printed, relative to the printer's G-code folder. |
+| `status` | `text` | no |  | How the job ended, in Moonraker's words: completed, cancelled, error, klippy_shutdown, klippy_disconnect, interrupted, server_exit, or unknown for a status this code does not know. |
+| `started_at` | `timestamp with time zone` | no |  | When the job began, by the printer’s clock. |
+| `ended_at` | `timestamp with time zone` | yes |  | When the job ended; null when the printer never saw it end. |
+| `printed_s` | `integer` | yes |  | How long the job printed, in seconds, pauses left out (Moonraker's print_duration); null when unknown. |
+| `filament_mm` | `double precision` | yes |  | Filament the job extruded, in millimetres (Moonraker's filament_used); null when unknown. |
+| `spool_ids` | `text[]` | yes |  | Spoolman's ids of every spool set during the job (Moonraker's spool_ids auxiliary data), as text like printer_spool_history.spool_id; null when the entry had none, as without Spoolman. |
+| `imported_at` | `timestamp with time zone` | no |  | When the farm read the job. |
+
+- Primary key: `printer_id`, `job_id`
+- `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+
 ## printer_log
 
 The log of each printer: one row per warning, from when it was raised until it cleared, one per change of its configuration files, and one per pause of its job, written when the pause ends.
@@ -2448,6 +2482,7 @@ A printer the farm manages, reached through one adapter.
 | `manual_since` | `timestamp with time zone` | yes |  | When the action switched the printer to manual; null when a person set the mode. |
 | `manual_reminded` | `boolean` | no | `false` | Whether the reminder that the printer is still in manual went out for this switch, or a print started after it, so it comes at most once. |
 | `last_control_at` | `timestamp with time zone` | yes |  | When a person last acted on the printer from the farm since the switch; null when a person set the mode. |
+| `history_imported_at` | `timestamp with time zone` | yes |  | When the printer's own job history was read into printer_job_history; null while it is still to read, as for a printer just added. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
@@ -2466,7 +2501,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
 
 ## products
 

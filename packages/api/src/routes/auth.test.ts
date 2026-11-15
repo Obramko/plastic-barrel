@@ -1,6 +1,7 @@
 import { createFarmHooks } from '@plastic-barrel/core';
 import {
   ChannelMessageRepository,
+  PrinterHistoryRepository,
   PrinterStatsRepository,
   SystemStateRepository,
 } from '@plastic-barrel/db';
@@ -146,6 +147,7 @@ describe('access control', () => {
       heaterActions: t.heaterActions,
       bedMeasurements: t.bedMeasurements,
       printerStats: new PrinterStatsRepository(t.database.db),
+      printerHistory: new PrinterHistoryRepository(t.database.db),
       configBackups: t.configBackups,
       settings: t.settings,
       system: new SystemStateRepository(t.database.db),

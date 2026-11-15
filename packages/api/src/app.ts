@@ -51,6 +51,7 @@ import {
   type PowerSourceRepository,
   type PrintBlockRepository,
   type PrinterFileRepository,
+  type PrinterHistoryRepository,
   type PrinterLogRepository,
   type PrinterModelRepository,
   type PrinterRepository,
@@ -88,6 +89,7 @@ import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
 import { DecisionRunStats, readHealth, watchLoopDelay } from './health.ts';
 import { HeatWatch } from './heat-watch.ts';
+import { HistoryImport } from './history-import.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
@@ -279,6 +281,8 @@ export interface AppDeps {
   heaterActions: HeaterActionRepository;
   bedMeasurements: BedMeasurementRepository;
   printerStats: PrinterStatsRepository;
+  /** Each printer's own job history, read once into the farm. */
+  printerHistory: PrinterHistoryRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   /** Facts about the manager itself, such as which printers' print times were read back. */
@@ -917,6 +921,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   reconciler.start();
   deps.onReconciler?.(reconciler);
   new PrintTimeBackfill({ ...deps, onHookError }).start(tracker);
+  const historyImport = new HistoryImport({ ...deps, onHookError });
+  historyImport.start();
+  app.addHook('onClose', () => historyImport.stop());
   await tracker.start();
   const spoolRunouts = new SpoolRunouts({
     ...deps,

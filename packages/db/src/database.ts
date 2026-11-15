@@ -45,7 +45,22 @@ export interface PrintersTable {
   files_from_printer_id: string | null;
   archived_at: Date | null;
   archived_from: unknown;
+  history_imported_at: Date | null;
   created_at: Generated<Date>;
+}
+
+/** A job from a printer's own history, read once (migration 0110). */
+export interface PrinterJobHistoryTable {
+  printer_id: string;
+  job_id: string;
+  filename: string;
+  status: string;
+  started_at: Date;
+  ended_at: Date | null;
+  printed_s: number | null;
+  filament_mm: number | null;
+  spool_ids: string[] | null;
+  imported_at: Date;
 }
 
 export interface PrinterModelsTable {
@@ -1057,6 +1072,7 @@ export interface Database {
   channel_messages: ChannelMessagesTable;
   channel_presses: ChannelPressesTable;
   config_versions: ConfigVersionsTable;
+  printer_job_history: PrinterJobHistoryTable;
   stored_files: StoredFilesTable;
   file_usage: FileUsageTable;
   stored_file_bytes: StoredFileBytesTable;

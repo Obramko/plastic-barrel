@@ -16,6 +16,8 @@ let storage: TestFiles;
 let stats: PrinterStatsRepository;
 let tiger: string;
 let luna: string;
+let mittens: string;
+let biscuit: string;
 let farm: string;
 
 const since = new Date('2026-10-16T00:00:00Z');
@@ -30,6 +32,7 @@ async function run(
     yields?: Record<string, number>;
     rejects?: Record<string, number>;
     settled?: boolean;
+    jobId?: string;
   },
 ) {
   const curve =
@@ -40,11 +43,27 @@ async function run(
           [600, fields.filamentMm, 0],
         ]);
   await sql`insert into print_runs
-    (printer_id, printer_name, source, state, outcome, yields, rejects, printed_s, filament_curve, created_at, settled_at)
+    (printer_id, printer_name, source, state, outcome, yields, rejects, printed_s, filament_curve, created_at, settled_at, job_id)
     values (${printerId}, 'cat', 'manager', ${fields.outcome === null ? 'printing' : 'ended'}, ${fields.outcome},
       ${JSON.stringify(fields.yields ?? {})}::jsonb, ${JSON.stringify(fields.rejects ?? {})}::jsonb,
       ${fields.printedS ?? null}, ${curve}::jsonb, ${new Date(fields.at)},
-      ${fields.settled === false ? null : new Date(fields.at)})`.execute(test.db);
+      ${fields.settled === false ? null : new Date(fields.at)}, ${fields.jobId ?? null})`.execute(
+    test.db,
+  );
+}
+
+/** A job read from the printer's own history. */
+async function imported(
+  printerId: string,
+  jobId: string,
+  fields: { at: string; status: string; printedS?: number; filamentMm?: number },
+) {
+  await sql`insert into printer_job_history
+    (printer_id, job_id, filename, status, started_at, ended_at, printed_s, filament_mm, imported_at)
+    values (${printerId}, ${jobId}, 'laser-mouse.gcode', ${fields.status}, ${new Date(fields.at)},
+      ${new Date(fields.at)}, ${fields.printedS ?? null}, ${fields.filamentMm ?? null}, now())`.execute(
+    test.db,
+  );
 }
 
 beforeAll(async () => {
@@ -63,6 +82,8 @@ beforeAll(async () => {
     ).id;
   tiger = await create('Tiger');
   luna = await create('Luna');
+  mittens = await create('Mittens');
+  biscuit = await create('Biscuit');
   farm = (await new LocationRepository(test.db).default()).id;
 });
 
@@ -150,5 +171,81 @@ describe('PrinterStatsRepository', () => {
     expect(one?.lastCheckedAt).toEqual(new Date('2026-11-03T08:00:00Z'));
     expect(one?.configChangedAt).toEqual(new Date('2026-11-02T08:00:00Z'));
     expect(one?.ended).toBe(0);
+  });
+
+  it('counts the jobs of the printer’s own history that no run recorded, before its first run', async () => {
+    // The farm's first run of Mittens, and the job the printer kept for it.
+    await run(mittens, {
+      at: '2026-10-20T10:00:00Z',
+      outcome: 'complete',
+      printedS: 7200,
+      filamentMm: 12000,
+      jobId: '000010',
+    });
+    await imported(mittens, '000010', {
+      at: '2026-10-20T10:00:00Z',
+      status: 'completed',
+      printedS: 7100,
+      filamentMm: 11900,
+    });
+    // Before the period: mileage only.
+    await imported(mittens, '000001', {
+      at: '2026-08-01T10:00:00Z',
+      status: 'completed',
+      printedS: 3600,
+      filamentMm: 5000,
+    });
+    // In the period, before the farm followed the printer.
+    await imported(mittens, '000002', {
+      at: '2026-10-17T10:00:00Z',
+      status: 'klippy_shutdown',
+      printedS: 600,
+      filamentMm: 800,
+    });
+    await imported(mittens, '000003', {
+      at: '2026-10-18T10:00:00Z',
+      status: 'cancelled',
+      printedS: 300,
+    });
+    // A status this code does not know: printed time, but no outcome to count.
+    await imported(mittens, '000004', {
+      at: '2026-10-19T10:00:00Z',
+      status: 'unknown',
+      printedS: 100,
+    });
+    // After the first run the farm's own runs say what happened, even when one job has no run.
+    await imported(mittens, '000011', {
+      at: '2026-10-25T10:00:00Z',
+      status: 'completed',
+      printedS: 9999,
+      filamentMm: 9999,
+    });
+    // A printer the farm has not run anything on yet: its history is all it has.
+    await imported(biscuit, '000001', {
+      at: '2026-11-01T10:00:00Z',
+      status: 'completed',
+      printedS: 1800,
+      filamentMm: 2500,
+    });
+
+    const all = await stats.stats(since);
+    expect(all.get(mittens)).toEqual({
+      ended: 3,
+      failed: 2,
+      parts: 0,
+      rejected: 0,
+      prints: 2,
+      printedS: 7200 + 3600 + 600 + 300 + 100,
+      filamentMm: 12000 + 5000 + 800,
+      lastCheckedAt: null,
+      configChangedAt: null,
+    });
+    expect(all.get(biscuit)).toMatchObject({
+      ended: 1,
+      failed: 0,
+      prints: 1,
+      printedS: 1800,
+      filamentMm: 2500,
+    });
   });
 });

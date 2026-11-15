@@ -6185,8 +6185,8 @@ msgid "Finished prints on blocked printers call people"
 msgstr "Завершені друки на заблокованих принтерах кличуть людей"
 
 #: src/features/condition/columns.tsx
-msgid "Finished prints since the printer joined the farm"
-msgstr "Завершені друки, відколи принтер на фермі"
+msgid "Finished prints, from the printer’s own history before the farm too"
+msgstr "Завершені друки, також із власної історії принтера до ферми"
 
 #: src/features/farm/states.tsx
 msgid "Finished, clear the plate"
@@ -8694,8 +8694,8 @@ msgid "Messages already sent"
 msgstr "Уже надіслані повідомлення"
 
 #: src/features/condition/columns.tsx
-msgid "Metres of filament the recorded prints used"
-msgstr "Метри філаменту, які витратили записані друки"
+msgid "Metres of filament the prints used, from the printer’s own history too"
+msgstr "Метри філаменту, які витратили друки, також із власної історії принтера"
 
 #: src/features/condition/columns.tsx
 msgctxt "condition columns"
@@ -11982,6 +11982,10 @@ msgstr "друк може тривати ще {overrun} хв після поча
 msgid "prints must end before it"
 msgstr "друк має закінчитися до початку"
 
+#: src/features/condition/columns.tsx
+msgid "Prints that stopped with an error or were cancelled, the printer’s own history included"
+msgstr "Друки, що зупинилися з помилкою або їх скасували, разом із власною історією принтера"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "Prints the {winner}. It is the cheapest plate that saves at least the threshold against the top one (it saves {saving})."
 msgstr "Друкуватиметься «{winner}». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує {saving})."
@@ -12768,10 +12772,6 @@ msgstr "Порада про закінчення філаменту для пр�
 msgid "Runs that did not finish"
 msgstr "Запуски, що не завершилися"
 
-#: src/features/condition/columns.tsx
-msgid "Runs that stopped with an error or were cancelled"
-msgstr "Друки, що зупинилися з помилкою або їх скасували"
-
 #: src/features/schedule/PersonPresence.tsx
 msgid "said by {by} at {when}"
 msgstr "запис: {by}, {when}"
@@ -13448,8 +13448,8 @@ msgid "since {time}"
 msgstr "з {time}"
 
 #: src/features/condition/columns.tsx
-msgid "Since the printer joined the farm"
-msgstr "Відколи принтер на фермі"
+msgid "Since the printer’s first print, from its own history before the farm"
+msgstr "Від першого друку принтера, з його власної історії до ферми"
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Single printers"

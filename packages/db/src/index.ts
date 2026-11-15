@@ -210,6 +210,7 @@ export {
   PrintRunRepository,
 } from './print-runs.ts';
 export { PrinterFileRepository } from './printer-files.ts';
+export { PrinterHistoryRepository } from './printer-history.ts';
 export {
   type OpenLogWarning,
   type PrinterLogEntry,

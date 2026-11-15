@@ -176,6 +176,10 @@ describe('print jobs', () => {
           start_time: expect.any(Number),
           end_time: null,
           print_duration: 0,
+          total_duration: 0,
+          filament_used: 0,
+          // A printer without Spoolman lists no auxiliary data.
+          auxiliary_data: [],
         },
       ],
     });

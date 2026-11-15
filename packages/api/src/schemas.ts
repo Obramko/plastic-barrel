@@ -1237,9 +1237,13 @@ export const PrinterStatsList = Type.Object({
   items: Type.Array(
     Type.Object({
       printerId: Type.String({ format: 'uuid' }),
-      ended: Type.Integer({ description: 'Runs started in the period that have ended.' }),
+      ended: Type.Integer({
+        description:
+          "Runs started in the period that have ended, with the jobs of the printer's own history that no run recorded.",
+      }),
       failed: Type.Integer({
-        description: 'Of them, the ones that stopped with an error or were cancelled.',
+        description:
+          'Of them, the ones that stopped with an error or were cancelled, or that Klipper or Moonraker cut off.',
       }),
       parts: Type.Integer({
         description:
@@ -1247,13 +1251,16 @@ export const PrinterStatsList = Type.Object({
       }),
       rejected: Type.Integer({ description: 'Of those parts, how many were rejected.' }),
       prints: Type.Integer({
-        description: 'Runs that ended complete since the printer joined the farm.',
+        description:
+          "Runs that ended complete, and the completed jobs of the printer's own history from before the farm followed it.",
       }),
       printedS: Type.Integer({
-        description: 'How long the printer printed in all its runs, in seconds, pauses left out.',
+        description:
+          'How long the printer printed in all its runs and the jobs of its own history, in seconds, pauses left out.',
       }),
       filamentMm: Type.Integer({
-        description: 'Filament its runs extruded, in millimetres, as far as the runs recorded it.',
+        description:
+          'Filament its runs and the jobs of its own history extruded, in millimetres, as far as they recorded it.',
       }),
       /** When a person last confirmed a check on the printer. */
       lastCheckedAt: Nullable(DateTime),

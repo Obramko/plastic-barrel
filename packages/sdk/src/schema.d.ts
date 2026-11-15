@@ -4380,7 +4380,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description What each printer of the farm did, for a page about its condition: its runs, failures and rejected parts in the last `days` days, its mileage since it joined the farm, when a person last confirmed a check and when its configuration last changed. Archived printers are left out. */
+        /** @description What each printer of the farm did, for a page about its condition: its runs, failures and rejected parts in the last `days` days, its mileage overall, when a person last confirmed a check and when its configuration last changed. Runs, failures and mileage also count the jobs of the printer's own history from before the farm followed it, read once from the printer; rejected parts are the farm’s own. Archived printers are left out. */
         get: {
             parameters: {
                 query?: {
@@ -4404,19 +4404,19 @@ export interface paths {
                             items: {
                                 /** Format: uuid */
                                 printerId: string;
-                                /** @description Runs started in the period that have ended. */
+                                /** @description Runs started in the period that have ended, with the jobs of the printer's own history that no run recorded. */
                                 ended: number;
-                                /** @description Of them, the ones that stopped with an error or were cancelled. */
+                                /** @description Of them, the ones that stopped with an error or were cancelled, or that Klipper or Moonraker cut off. */
                                 failed: number;
                                 /** @description Parts the runs of the period that ended complete and were settled made, from what each plate yields. */
                                 parts: number;
                                 /** @description Of those parts, how many were rejected. */
                                 rejected: number;
-                                /** @description Runs that ended complete since the printer joined the farm. */
+                                /** @description Runs that ended complete, and the completed jobs of the printer's own history from before the farm followed it. */
                                 prints: number;
-                                /** @description How long the printer printed in all its runs, in seconds, pauses left out. */
+                                /** @description How long the printer printed in all its runs and the jobs of its own history, in seconds, pauses left out. */
                                 printedS: number;
-                                /** @description Filament its runs extruded, in millimetres, as far as the runs recorded it. */
+                                /** @description Filament its runs and the jobs of its own history extruded, in millimetres, as far as they recorded it. */
                                 filamentMm: number;
                                 lastCheckedAt: string | null;
                                 configChangedAt: string | null;

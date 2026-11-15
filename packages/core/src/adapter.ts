@@ -78,6 +78,13 @@ export interface HistoryJob {
   endedAt: Date | null;
   /** How long the job printed, in seconds, pauses left out (Moonraker's `print_duration`); null when unknown. */
   printDurationS: number | null;
+  /** Filament the job extruded, in millimetres (Moonraker's `filament_used`); null when unknown. */
+  filamentMm: number | null;
+  /**
+   * Spoolman's ids of every spool set during the job, as text (Moonraker's `spool_ids` auxiliary
+   * data); null when the entry has none, as without Spoolman.
+   */
+  spoolIds: string[] | null;
 }
 
 /** The active spool as Spoolman describes it. */

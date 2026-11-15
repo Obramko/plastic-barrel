@@ -90,6 +90,10 @@ export interface SimHistoryJob {
   endedAt: Date | null;
   /** How long it printed, pauses left out (`print_duration`); 0 when not given. */
   printedS?: number;
+  /** Filament it extruded, in millimetres (`filament_used`); 0 when not given. */
+  filamentMm?: number;
+  /** Spoolman's spools set during it, listed as Moonraker's `spool_ids` auxiliary data; none when left out. */
+  spoolIds?: number[];
 }
 
 /** A job started through `printer.print.start`, as `server.history.list` reports it. */
@@ -103,6 +107,10 @@ interface SimJob {
   endedS: number | null;
   printedS: number;
   lengthS: number;
+  /** Filament a job put into the history extruded; null for one started here, which counts its own. */
+  filamentMm: number | null;
+  /** The Spoolman spools set during the job, in order; null for a printer without Spoolman. */
+  spoolIds: number[] | null;
   /** Where the file changes filament, in order; see `pauseStops`. */
   pauses: Array<{ time: number; file: number }>;
 }
@@ -758,6 +766,8 @@ export class MoonrakerSim {
       endedS: job.endedAt === null ? null : job.endedAt.getTime() / 1000,
       printedS: job.printedS ?? 0,
       lengthS: 0,
+      filamentMm: job.filamentMm ?? 0,
+      spoolIds: job.spoolIds ?? null,
       pauses: [],
     });
   }
@@ -843,6 +853,14 @@ export class MoonrakerSim {
       endedS: null,
       printedS: 0,
       lengthS: typeof estimated === 'number' ? estimated : DEFAULT_JOB_LENGTH_S,
+      filamentMm: null,
+      // As Moonraker's Spoolman component: the spool active at the start, and each one set after.
+      spoolIds:
+        this.#spoolman === null
+          ? null
+          : this.#spoolman.activeId === null
+            ? []
+            : [this.#spoolman.activeId],
       pauses: pauseStops(this.files.get(filename)),
     };
     this.#history.push(this.#job);
@@ -1173,6 +1191,8 @@ export class MoonrakerSim {
     if (spoolman === null) throw new Error('The simulated printer has no Spoolman');
     if (id !== null && !spoolman.spools.has(id)) throw new Error(`No simulated spool ${id}`);
     spoolman.activeId = id;
+    const job = this.#job;
+    if (id !== null && job?.spoolIds != null && !job.spoolIds.includes(id)) job.spoolIds.push(id);
     this.#broadcast('notify_active_spool_set', [{ spool_id: id }]);
   }
 
@@ -1509,6 +1529,21 @@ export class MoonrakerSim {
             start_time: job.startedS,
             end_time: job.endedS,
             print_duration: job.printedS,
+            // As Moonraker: the time since the start, pauses included, up to the end or now.
+            total_duration: (job.endedS ?? this.#clockS) - job.startedS,
+            filament_used: job.filamentMm ?? this.#filamentUsed(job),
+            auxiliary_data:
+              job.spoolIds === null
+                ? []
+                : [
+                    {
+                      provider: 'spoolman',
+                      name: 'spool_ids',
+                      value: [...job.spoolIds],
+                      description: 'Spool IDs used',
+                      units: null,
+                    },
+                  ],
           }));
         return { count: jobs.length, jobs };
       }

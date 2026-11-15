@@ -252,7 +252,7 @@ export function useConditionColumns(
       id: 'failed',
       group: G.quality,
       label: t`Failed prints`,
-      hint: t`Runs that stopped with an error or were cancelled`,
+      hint: t`Prints that stopped with an error or were cancelled, the printer’s own history included`,
       numeric: true,
       cell: ({ stats }) =>
         stats.ended === 0 ? (
@@ -272,7 +272,7 @@ export function useConditionColumns(
       id: 'hours',
       group: G.mileage,
       label: t`Print hours`,
-      hint: t`Since the printer joined the farm`,
+      hint: t`Since the printer’s first print, from its own history before the farm`,
       numeric: true,
       cell: ({ stats }) => {
         const hours = n(stats.printedS / 3600);
@@ -285,7 +285,7 @@ export function useConditionColumns(
       id: 'prints',
       group: G.mileage,
       label: t`Prints`,
-      hint: t`Finished prints since the printer joined the farm`,
+      hint: t`Finished prints, from the printer’s own history before the farm too`,
       numeric: true,
       cell: ({ stats }) => n(stats.prints),
       short: () => null,
@@ -295,7 +295,7 @@ export function useConditionColumns(
       id: 'filament',
       group: G.mileage,
       label: t`Filament used`,
-      hint: t`Metres of filament the recorded prints used`,
+      hint: t`Metres of filament the prints used, from the printer’s own history too`,
       numeric: true,
       cell: ({ stats }) => {
         const metres = n(stats.filamentMm / 1000);
