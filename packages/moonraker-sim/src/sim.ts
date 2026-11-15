@@ -178,6 +178,7 @@ const METHODS = new Set([
   'server.history.list',
   'printer.print.start',
   'printer.print.cancel',
+  'printer.print.pause',
   'printer.print.resume',
   'printer.emergency_stop',
   'printer.restart',
@@ -435,10 +436,15 @@ function defaultObjects(): ObjectState {
       filament_used: 0,
       message: '',
     },
-    gcode_move: { extrude_factor: 1 },
+    gcode_move: { extrude_factor: 1, homing_origin: [0, 0, 0, 0], absolute_coordinates: true },
     virtual_sdcard: { progress: 0, is_active: false, file_position: 0, file_size: 0 },
     display_status: { progress: 0, message: null },
-    toolhead: { axis_minimum: [0, 0, 0, 0], axis_maximum: [220, 220, 250, 0], homed_axes: '' },
+    toolhead: {
+      axis_minimum: [0, 0, 0, 0],
+      axis_maximum: [220, 220, 250, 0],
+      homed_axes: '',
+      position: [0, 0, 0, 0],
+    },
     stepper_enable: steppersEnabled(false),
     exclude_object: excludeObjectState(),
     heater_bed: { temperature: 22, target: 0, power: 0 },
@@ -458,6 +464,8 @@ function defaultObjects(): ObjectState {
       },
     }),
     configfile: {
+      save_config_pending: false,
+      save_config_pending_items: {},
       settings: {
         heater_bed: { max_power: 1, max_temp: 110 },
         extruder: { max_power: 1, max_temp: 300 },
@@ -548,6 +556,12 @@ export class MoonrakerSim {
   #nextPrintStartFails: 'refuse' | 'silent' | null = null;
   /** What `G28` answers with instead of homing; null homes. */
   #homingFailure: string | null = null;
+  /** Whether `G1` moves relative to where the toolhead is (`G91`) rather than to a position. */
+  #relativeMoves = false;
+  /** The G-code states `SAVE_GCODE_STATE` saved, by name. */
+  #savedGcodeStates = new Map<string, boolean>();
+  /** Every line that ran a macro of the printer, with its parameters, in order. */
+  readonly macroRuns: string[] = [];
 
   readonly #server: Server;
   readonly #wss: WebSocketServer;
@@ -848,6 +862,60 @@ export class MoonrakerSim {
         message: '',
       },
       virtual_sdcard: { progress: 0, is_active: true },
+    });
+  }
+
+  /** A running job pauses, as `PAUSE` does. */
+  pausePrint(): void {
+    if (this.#job === null || this.#objects.print_stats?.state !== 'printing') {
+      throw new RpcError(400, 'Print is not printing');
+    }
+    this.setStatus({ print_stats: { state: 'paused' } });
+    if (this.#pauseMacroDisablesSensor) this.setFilamentSensorEnabled(false);
+  }
+
+  /**
+   * Gives the printer `gcode_macro`s with the `description` Klipper reports for each; running one
+   * records the line in `macroRuns`. A macro takes any parameters.
+   */
+  addMacros(macros: Record<string, { description?: string }>): void {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    for (const [name, macro] of Object.entries(macros)) {
+      this.#objects[`gcode_macro ${name}`] = {};
+      settings[`gcode_macro ${name.toLowerCase()}`] = {
+        gcode: '',
+        ...(macro.description === undefined ? {} : { description: macro.description }),
+      };
+      if (this.#objectNames !== null) this.#objectNames.push(`gcode_macro ${name}`);
+    }
+  }
+
+  /** Gives the printer a gantry it levels by `Z_TILT_ADJUST` (`z_tilt`) or `QUAD_GANTRY_LEVEL`. */
+  addLevelling(kind: 'z_tilt' | 'quad_gantry_level'): void {
+    this.#objects[kind] = { applied: false };
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    settings[kind] = {};
+    if (this.#objectNames !== null) this.#objectNames.push(kind);
+  }
+
+  /** The toolhead's position and the Z offset of the G-code, as the printer holds them. */
+  get toolhead(): { position: number[]; zOffset: number; homedAxes: string } {
+    const toolhead = this.#objects.toolhead as { position: number[]; homed_axes: string };
+    const origin = this.#objects.gcode_move?.homing_origin as number[] | undefined;
+    return {
+      position: [...toolhead.position],
+      zOffset: origin?.[2] ?? 0,
+      homedAxes: toolhead.homed_axes,
+    };
+  }
+
+  /** Klipper holds a change to its configuration that `SAVE_CONFIG` would write, as after a calibration. */
+  setSavePending(pending: boolean): void {
+    this.#applyStatus({
+      configfile: {
+        save_config_pending: pending,
+        save_config_pending_items: pending ? { probe: { z_offset: '1.950' } } : {},
+      },
     });
   }
 
@@ -1376,6 +1444,9 @@ export class MoonrakerSim {
       case 'printer.print.resume':
         this.resumePrint();
         return 'ok';
+      case 'printer.print.pause':
+        this.pausePrint();
+        return 'ok';
       case 'printer.print.cancel':
         if (this.#job === null) throw new RpcError(400, 'No print to cancel');
         this.finishPrint('cancelled');
@@ -1641,7 +1712,11 @@ export class MoonrakerSim {
     }
     if (command === 'G28') {
       if (this.#homingFailure !== null) throw new RpcError(400, this.#homingFailure);
-      this.#applyStatus({ toolhead: { homed_axes: 'xyz' }, stepper_enable: steppersEnabled(true) });
+      const max = (this.#objects.toolhead as { axis_maximum: number[] }).axis_maximum;
+      this.#applyStatus({
+        toolhead: { homed_axes: 'xyz', position: [max[0] ?? 0, max[1] ?? 0, 0, 0] },
+        stepper_enable: steppersEnabled(true),
+      });
       return;
     }
     if (command === 'TURN_OFF_HEATERS') {
@@ -1652,6 +1727,7 @@ export class MoonrakerSim {
       }
       return;
     }
+    if (this.#runControlLine(command, args, words.slice(1))) return;
     if (command === 'SET_PIN') {
       const pin = lights?.pins.get(args.PIN ?? '');
       if (pin === undefined) throw new RpcError(400, `Pin '${args.PIN}' is not a valid pin name`);
@@ -1666,7 +1742,132 @@ export class MoonrakerSim {
       return;
     }
     if (lights?.macros.some((macro) => macro.toUpperCase() === command)) return;
+    if (this.#objects[`gcode_macro ${words[0] ?? ''}`] !== undefined || this.#hasMacro(command)) {
+      this.macroRuns.push(line.trim());
+      return;
+    }
     throw new RpcError(400, `Unknown command:"${command}"`);
+  }
+
+  #hasMacro(command: string): boolean {
+    return Object.keys(this.#objects).some(
+      (name) => name.toUpperCase() === `GCODE_MACRO ${command}`,
+    );
+  }
+
+  #requireHomed(axes: string): void {
+    const homed = String((this.#objects.toolhead as { homed_axes: string }).homed_axes);
+    for (const axis of axes) {
+      if (!homed.includes(axis.toLowerCase()))
+        throw new RpcError(400, 'Must home axis first: 0.000 0.000 0.000 [0.000]');
+    }
+  }
+
+  /**
+   * Runs a line of printer control or maintenance, as Klipper would: moves, babysteps, the Z offset,
+   * levelling, the bed mesh and `SAVE_CONFIG`. False when the line is none of them.
+   */
+  #runControlLine(command: string, args: Record<string, string>, params: string[]): boolean {
+    const toolhead = this.#objects.toolhead as {
+      position: number[];
+      axis_minimum: number[];
+      axis_maximum: number[];
+    };
+    switch (command) {
+      case 'M84':
+        this.#applyStatus({ toolhead: { homed_axes: '' }, stepper_enable: steppersEnabled(false) });
+        return true;
+      case 'G90':
+      case 'G91':
+        this.#relativeMoves = command === 'G91';
+        return true;
+      case 'SAVE_GCODE_STATE':
+        this.#savedGcodeStates.set(args.NAME ?? 'default', this.#relativeMoves);
+        return true;
+      case 'RESTORE_GCODE_STATE': {
+        const saved = this.#savedGcodeStates.get(args.NAME ?? 'default');
+        if (saved === undefined) throw new RpcError(400, `Unknown g-code state: ${args.NAME}`);
+        this.#relativeMoves = saved;
+        return true;
+      }
+      case 'G1': {
+        const position = [...toolhead.position];
+        const moves = Object.fromEntries(
+          params.map((word) => [word.slice(0, 1).toUpperCase(), word.slice(1)]),
+        );
+        for (const [index, axis] of ['X', 'Y', 'Z'].entries()) {
+          const value = moves[axis];
+          if (value === undefined) continue;
+          this.#requireHomed(axis);
+          const target = this.#relativeMoves
+            ? (position[index] ?? 0) + Number(value)
+            : Number(value);
+          const min = toolhead.axis_minimum[index] ?? 0;
+          const max = toolhead.axis_maximum[index] ?? 0;
+          if (target < min || target > max) {
+            throw new RpcError(400, `Move out of range: ${target.toFixed(3)} [${axis}]`);
+          }
+          position[index] = Math.round(target * 1000) / 1000;
+        }
+        this.#applyStatus({ toolhead: { position } });
+        return true;
+      }
+      case 'SET_GCODE_OFFSET': {
+        const origin = [...((this.#objects.gcode_move?.homing_origin as number[]) ?? [0, 0, 0, 0])];
+        if (args.Z_ADJUST !== undefined) origin[2] = (origin[2] ?? 0) + Number(args.Z_ADJUST);
+        if (args.Z !== undefined) origin[2] = Number(args.Z);
+        origin[2] = Math.round((origin[2] ?? 0) * 1000) / 1000;
+        this.#applyStatus({ gcode_move: { homing_origin: origin } });
+        return true;
+      }
+      case 'Z_OFFSET_APPLY_PROBE':
+      case 'Z_OFFSET_APPLY_ENDSTOP': {
+        if (command === 'Z_OFFSET_APPLY_PROBE' && this.#objects.probe === undefined) {
+          throw new RpcError(400, `Unknown command:"${command}"`);
+        }
+        this.setSavePending(true);
+        return true;
+      }
+      case 'SAVE_CONFIG':
+        this.setSavePending(false);
+        this.#applyStatus({ gcode_move: { homing_origin: [0, 0, 0, 0] } });
+        this.#beginRestart(false);
+        return true;
+      case 'Z_TILT_ADJUST':
+      case 'QUAD_GANTRY_LEVEL': {
+        const object = command === 'Z_TILT_ADJUST' ? 'z_tilt' : 'quad_gantry_level';
+        if (this.#objects[object] === undefined) {
+          throw new RpcError(400, `Unknown command:"${command}"`);
+        }
+        this.#requireHomed('XYZ');
+        this.#applyStatus({ [object]: { applied: true } });
+        return true;
+      }
+      case 'BED_MESH_CALIBRATE': {
+        if (this.#objects.bed_mesh === undefined) {
+          throw new RpcError(400, `Unknown command:"${command}"`);
+        }
+        this.#requireHomed('XYZ');
+        const mesh = DEFAULT_MESH.map((row) => row.map((value) => Math.round(value * 900) / 1000));
+        const profiles = {
+          ...(this.#bedMesh().profiles as Record<string, unknown>),
+          default: {
+            points: structuredClone(mesh),
+            mesh_params: meshParams(mesh, MESH_MIN, MESH_MAX),
+          },
+        };
+        this.#updateBedMesh({
+          profile_name: 'default',
+          probed_matrix: mesh,
+          mesh_matrix: interpolate(mesh),
+          profiles,
+        });
+        this.setSavePending(true);
+        return true;
+      }
+      default:
+        return false;
+    }
   }
 
   #spoolmanCall(method: string, params: Record<string, unknown>): unknown {

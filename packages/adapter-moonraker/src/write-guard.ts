@@ -1,7 +1,12 @@
 import {
   type CheckedDeletePath,
   type CheckedUploadPath,
+  isBabystep,
+  isMoveStep,
+  type JobState,
   type KlippyState,
+  MAX_MOVE_FEED_MM_MIN,
+  type MoveAxis,
   mayDelete,
 } from '@plastic-barrel/core';
 import { READ_ONLY_METHODS } from './adapter.ts';
@@ -30,7 +35,32 @@ export type GcodeStep =
    */
   | { kind: 'set_led'; led: string; red: number; green: number; blue: number }
   /** Runs a `gcode_macro` the printer listed, by its bare name and with no parameters. */
-  | { kind: 'run_macro'; macro: string };
+  | { kind: 'run_macro'; macro: string }
+  /**
+   * Moves the toolhead along one axis by a distance of the step list, relative to where it is, and
+   * leaves the printer's G-code state (absolute or relative, the feed rate) as it found it.
+   */
+  | { kind: 'move'; axis: MoveAxis; distanceMm: number; feedMmMin: number }
+  /** Shifts the Z offset by one babystep and moves the nozzle with it. */
+  | { kind: 'babystep'; adjustMm: number }
+  /** Writes the Z offset into the probe's or the endstop's position, for a later `save_config`. */
+  | { kind: 'apply_z_offset'; source: 'probe' | 'endstop' }
+  /** Saves what Klipper holds for the configuration and restarts it; only while the job is idle. */
+  | { kind: 'save_config' }
+  /** Levels the gantry by the printer's own command. */
+  | { kind: 'level'; command: 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL' }
+  /** Probes a new bed mesh. */
+  | { kind: 'bed_mesh' }
+  /**
+   * Runs a macro bound to a maintenance action, with at most its temperature and its tool, both
+   * numbers, under the parameter names of the binding.
+   */
+  | {
+      kind: 'bound_macro';
+      macro: string;
+      temp?: { param: string; valueC: number };
+      tool?: { param: string; index: number };
+    };
 
 /** A number of a light step as Klipper reads it: plain decimals, never an exponent. */
 function lightNumber(value: number): string {
@@ -54,8 +84,35 @@ export function stepLine(step: GcodeStep): string {
       return `SET_LED LED=${step.led} RED=${lightNumber(step.red)} GREEN=${lightNumber(step.green)} BLUE=${lightNumber(step.blue)} SYNC=0`;
     case 'run_macro':
       return step.macro;
+    case 'move':
+      return [
+        `SAVE_GCODE_STATE NAME=${MOVE_STATE}`,
+        'G91',
+        `G1 ${step.axis}${lightNumber(step.distanceMm)} F${step.feedMmMin}`,
+        `RESTORE_GCODE_STATE NAME=${MOVE_STATE}`,
+      ].join('\n');
+    case 'babystep':
+      return `SET_GCODE_OFFSET Z_ADJUST=${lightNumber(step.adjustMm)} MOVE=1`;
+    case 'apply_z_offset':
+      return step.source === 'probe' ? 'Z_OFFSET_APPLY_PROBE' : 'Z_OFFSET_APPLY_ENDSTOP';
+    case 'save_config':
+      return 'SAVE_CONFIG';
+    case 'level':
+      return step.command;
+    case 'bed_mesh':
+      return 'BED_MESH_CALIBRATE';
+    case 'bound_macro': {
+      const params = [
+        ...(step.temp === undefined ? [] : [`${step.temp.param}=${lightNumber(step.temp.valueC)}`]),
+        ...(step.tool === undefined ? [] : [`${step.tool.param}=${step.tool.index}`]),
+      ];
+      return [step.macro, ...params].join(' ');
+    }
   }
 }
+
+/** The name a move saves the G-code state under, so the move leaves it as it was. */
+const MOVE_STATE = 'pb_move';
 
 /** A command the write guard refused; the message says why. */
 export class WriteRefusedError extends Error {}
@@ -83,6 +140,17 @@ export interface GuardedPrinter {
   recordedPaths?: ReadonlySet<string>;
   /** Klipper's state as last seen; without it every restart is refused. */
   klippy?: KlippyState | null;
+  /** The `gcode_macro` names the printer lists; without them only light macros are known. */
+  macros?: readonly string[];
+  /** How many tools (extruders) the printer has; without it a tool parameter is refused. */
+  tools?: number;
+  /** The job's state as last seen; without it `SAVE_CONFIG` is refused. */
+  job?: JobState | null;
+  /**
+   * The binding of the macro sent with parameters: which parameter takes the temperature and which
+   * the tool. Without it a macro takes no parameters.
+   */
+  binding?: { macro: string; tempParam: string | null; toolParam: string | null };
 }
 
 /**
@@ -92,7 +160,12 @@ export interface GuardedPrinter {
 export interface WriteGuard {
   /**
    * Every line must be the line of a typed step: a heater, a pin, an LED or a macro the printer
-   * listed, within its limits, or one of the fixed lines (heaters off, motors off, homing).
+   * listed, within its limits, or one of the fixed lines (heaters off, motors off, homing, applying
+   * the Z offset, levelling, the bed mesh). A move is one block that saves and restores the G-code
+   * state around a relative `G1` of a listed step; a babystep is a listed step. `SAVE_CONFIG` passes
+   * only as a line of its own while `printer.job` is idle. A macro takes parameters only as
+   * `printer.binding` names them: a temperature within its tool's `max_temp` and a tool the printer
+   * has.
    */
   gcode(lines: string[], printer: GuardedPrinter): void;
   /**
@@ -103,7 +176,8 @@ export interface WriteGuard {
    * `machine.wled.post_strip` with a `strip` the printer listed, `action` `on` or `off` and an
    * optional whole `brightness` from 1 to 255. The last two need `printer`; never `toggle`, whose
    * result is not known in advance. `printer.print.start` with a `filename` in
-   * `printer.recordedPaths` and nothing else. `printer.print.resume` with no parameters.
+   * `printer.recordedPaths` and nothing else. `printer.print.resume`, `printer.print.pause` and
+   * `printer.print.cancel` with no parameters.
    * `printer.emergency_stop` with no parameters: Klipper
    * halts at once, where a queued `M112` would wait behind the G-code before it, which is why `gcode`
    * refuses that line. `printer.restart` and `printer.firmware_restart` with no parameters, only
@@ -134,7 +208,18 @@ export interface WriteGuard {
 }
 
 const HEATER_LINE = /^SET_HEATER_TEMPERATURE HEATER=([A-Za-z0-9_]+) TARGET=(\d+(?:\.\d+)?)$/;
-const FIXED_LINES: ReadonlySet<string> = new Set(['TURN_OFF_HEATERS', 'M84', 'G28']);
+const FIXED_LINES: ReadonlySet<string> = new Set([
+  'TURN_OFF_HEATERS',
+  'M84',
+  'G28',
+  'Z_OFFSET_APPLY_PROBE',
+  'Z_OFFSET_APPLY_ENDSTOP',
+  'Z_TILT_ADJUST',
+  'QUAD_GANTRY_LEVEL',
+  'BED_MESH_CALIBRATE',
+]);
+/** The job states in which nothing prints, so a Klipper restart loses nothing. */
+const IDLE_JOBS: ReadonlySet<JobState> = new Set(['standby', 'complete', 'cancelled', 'error']);
 const NUMBER = '(\\d+(?:\\.\\d+)?)';
 const NAME = '([A-Za-z0-9_]+)';
 const PIN_LINE = new RegExp(`^SET_PIN PIN=${NAME} VALUE=${NUMBER}$`);
@@ -142,6 +227,12 @@ const LED_LINE = new RegExp(
   `^SET_LED LED=${NAME} RED=${NUMBER} GREEN=${NUMBER} BLUE=${NUMBER} SYNC=0$`,
 );
 const MACRO_LINE = new RegExp(`^${NAME}$`);
+const SIGNED = '(-?\\d+(?:\\.\\d+)?)';
+const MOVE_BLOCK = new RegExp(
+  `^SAVE_GCODE_STATE NAME=${MOVE_STATE}\\nG91\\nG1 ([XYZ])${SIGNED} F(\\d+)\\nRESTORE_GCODE_STATE NAME=${MOVE_STATE}$`,
+);
+const BABYSTEP_LINE = new RegExp(`^SET_GCODE_OFFSET Z_ADJUST=${SIGNED} MOVE=1$`);
+const PARAM = /^([A-Za-z0-9_]+)=(.*)$/;
 const SWITCH_ACTIONS: ReadonlySet<unknown> = new Set(['on', 'off']);
 const FORBIDDEN = /\b(SAVE_CONFIG|M112|RESTART|FIRMWARE_RESTART)\b/i;
 
@@ -188,8 +279,78 @@ function checkLightLine(line: string, printer: GuardedPrinter): void {
     return;
   }
   const macro = MACRO_LINE.exec(line);
-  if (macro !== null && lights !== undefined && listed(lights.macros, macro[1] ?? '')) return;
+  if (macro !== null && macroListed(printer, macro[1] ?? '')) return;
   refuse(`Not a typed step: ${line}`);
+}
+
+function macroListed(printer: GuardedPrinter, name: string): boolean {
+  return listed(printer.macros ?? printer.lights?.macros ?? [], name);
+}
+
+/** The `max_temp` of a tool's extruder: `extruder` for tool 0, `extruder<n>` for the others. */
+function toolMaxTemp(printer: GuardedPrinter, tool: number): number | undefined {
+  const id = tool === 0 ? 'extruder' : `extruder${tool}`;
+  return printer.heaters.find((heater) => heater.id === id)?.maxTempC;
+}
+
+/**
+ * Checks a line of the printer control steps; true when it is one and passes, false when the line
+ * is not of these steps at all. Refuses a line of these steps that breaks their limits.
+ */
+function checkControlLine(line: string, printer: GuardedPrinter): boolean {
+  const move = MOVE_BLOCK.exec(line);
+  if (move !== null) {
+    const [, axis = '', distance = '', feed = ''] = move;
+    const moveAxis = axis as MoveAxis;
+    if (!isMoveStep(moveAxis, Number(distance)))
+      refuse(`${distance} mm is not a move step on ${axis}`);
+    const feedMmMin = Number(feed);
+    if (!(feedMmMin >= 1 && feedMmMin <= MAX_MOVE_FEED_MM_MIN[moveAxis])) {
+      refuse(`A feed rate of ${feed} mm/min is outside the limit on ${axis}`);
+    }
+    return true;
+  }
+  const babystep = BABYSTEP_LINE.exec(line);
+  if (babystep !== null) {
+    if (!isBabystep(Number(babystep[1]))) refuse(`${babystep[1]} mm is not a babystep`);
+    return true;
+  }
+  const words = line.split(' ');
+  const [name = '', ...params] = words;
+  const binding = printer.binding;
+  if (params.length === 0 || !MACRO_LINE.test(name) || !macroListed(printer, name)) return false;
+  if (binding === undefined || binding.macro.toLowerCase() !== name.toLowerCase()) {
+    refuse(`${name} takes no parameters`);
+  }
+  const seen = new Set<string>();
+  for (const param of params) {
+    const [, key = '', value = ''] = PARAM.exec(param) ?? [];
+    if (seen.has(key)) refuse(`${name} takes ${key} once`);
+    seen.add(key);
+    const number = /^\d+(?:\.\d+)?$/.test(value) ? Number(value) : Number.NaN;
+    if (key !== '' && key === binding.toolParam) {
+      if (!(Number.isInteger(number) && number >= 0 && number < (printer.tools ?? 0))) {
+        refuse(`The printer has no tool ${value}`);
+      }
+    } else if (key !== '' && key === binding.tempParam) {
+      if (Number.isNaN(number)) refuse(`${value} is not a temperature`);
+    } else {
+      refuse(`${name} takes no parameter ${key || param}`);
+    }
+  }
+  if (binding.tempParam !== null) {
+    const temp = params.find((param) => param.startsWith(`${binding.tempParam}=`));
+    if (temp !== undefined) {
+      const tool = params.find((param) => param.startsWith(`${binding.toolParam}=`));
+      const index = tool === undefined ? 0 : Number(tool.split('=')[1]);
+      const maxTempC = toolMaxTemp(printer, index);
+      const valueC = Number(temp.split('=')[1]);
+      if (maxTempC === undefined || valueC > maxTempC) {
+        refuse(`${valueC} °C is above the limit of tool ${index}`);
+      }
+    }
+  }
+  return true;
 }
 
 /** Refuses a path that could leave `gcodes`. */
@@ -211,7 +372,14 @@ export function createWriteGuard(): WriteGuard {
     gcode(lines, printer) {
       if (lines.length === 0) refuse('No G-code to send');
       for (const line of lines) {
+        if (line === 'SAVE_CONFIG') {
+          if (printer.job == null || !IDLE_JOBS.has(printer.job)) {
+            refuse('SAVE_CONFIG is sent only while nothing prints');
+          }
+          continue;
+        }
         if (FORBIDDEN.test(line)) refuse(`Refusing ${line}`);
+        if (checkControlLine(line, printer)) continue;
         if (FIXED_LINES.has(line)) continue;
         const match = HEATER_LINE.exec(line);
         if (match === null) {
@@ -286,8 +454,12 @@ export function createWriteGuard(): WriteGuard {
         }
         return;
       }
-      if (method === 'printer.print.resume') {
-        if (Object.keys(values).length > 0) refuse('A resume takes no parameters');
+      if (
+        method === 'printer.print.resume' ||
+        method === 'printer.print.pause' ||
+        method === 'printer.print.cancel'
+      ) {
+        if (Object.keys(values).length > 0) refuse(`${method} takes no parameters`);
         return;
       }
       if (method === 'printer.emergency_stop') {

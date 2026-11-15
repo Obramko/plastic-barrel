@@ -58,7 +58,7 @@ export function mergeStatus(state: ObjectState, update: ObjectState): ObjectStat
   return merged;
 }
 
-const JOB_STATES: ReadonlySet<string> = new Set([
+export const JOB_STATES: ReadonlySet<string> = new Set([
   'standby',
   'printing',
   'paused',

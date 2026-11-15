@@ -59,7 +59,6 @@ describe('the write guard', () => {
 
   it('refuses printer.gcode.script outside the typed steps and unknown methods', () => {
     expect(() => guard.rpc('printer.gcode.script', { script: 'M84' })).toThrow(WriteRefusedError);
-    expect(() => guard.rpc('printer.print.cancel', {})).toThrow(WriteRefusedError);
     expect(() => guard.rpc('machine.reboot', {})).toThrow(WriteRefusedError);
     expect(() => guard.rpc('printer.objects.query', { objects: {} })).not.toThrow();
   });
@@ -422,5 +421,144 @@ describe('starting a print', () => {
     expect(() => guard.rpc('server.files.delete_file', { path: 'gcodes/a.gcode' })).toThrow(
       WriteRefusedError,
     );
+  });
+});
+
+describe('the steps of printer control', () => {
+  const simba: GuardedPrinter = {
+    heaters: [
+      { id: 'heater_bed', maxTempC: 110 },
+      { id: 'extruder', maxTempC: 300 },
+      { id: 'extruder1', maxTempC: 280 },
+    ],
+    macros: ['FILAMENT_IN', 'LOAD_FILAMENT', 'PURR_CLEAN_NOZZLE'],
+    tools: 2,
+    job: 'standby',
+  };
+  const loading = { macro: 'FILAMENT_IN', tempParam: 'EXTRUDER_TEMP', toolParam: 'TOOL' };
+
+  it('a pause and a cancel take no parameters', () => {
+    expect(() => guard.rpc('printer.print.pause', {})).not.toThrow();
+    expect(() => guard.rpc('printer.print.cancel', {})).not.toThrow();
+    expect(() => guard.rpc('printer.print.pause', { now: true })).toThrow(WriteRefusedError);
+    expect(() => guard.rpc('printer.print.cancel', { reason: 'cat' })).toThrow(WriteRefusedError);
+  });
+
+  it('a move is one block that saves and restores the G-code state', () => {
+    const line = stepLine({ kind: 'move', axis: 'X', distanceMm: 10, feedMmMin: 6000 });
+    expect(line).toBe(
+      'SAVE_GCODE_STATE NAME=pb_move\nG91\nG1 X10 F6000\nRESTORE_GCODE_STATE NAME=pb_move',
+    );
+    expect(() => guard.gcode([line], simba)).not.toThrow();
+    const down = stepLine({ kind: 'move', axis: 'Z', distanceMm: -0.1, feedMmMin: 600 });
+    expect(down).toContain('G1 Z-0.1 F600');
+    expect(() => guard.gcode([down], simba)).not.toThrow();
+  });
+
+  it.each([
+    ['a distance off the step list', { axis: 'X', distanceMm: 7, feedMmMin: 6000 }],
+    ['50 mm on Z', { axis: 'Z', distanceMm: 50, feedMmMin: 600 }],
+    ['a feed rate too fast', { axis: 'Y', distanceMm: 1, feedMmMin: 50_000 }],
+    ['a feed rate of 0', { axis: 'Y', distanceMm: 1, feedMmMin: 0 }],
+    ['the extruder', { axis: 'E', distanceMm: 10, feedMmMin: 300 }],
+  ])('a move with %s is refused', (_, move) => {
+    const line = stepLine({
+      kind: 'move',
+      ...(move as { axis: 'X'; distanceMm: number; feedMmMin: number }),
+    });
+    expect(() => guard.gcode([line], simba)).toThrow(WriteRefusedError);
+  });
+
+  it.each([
+    ['G91'],
+    ['G1 X10 F6000'],
+    ['SAVE_GCODE_STATE NAME=pb_move\nG91\nG1 X10 F6000'],
+    ['SAVE_GCODE_STATE NAME=pb_move\nG91\nG1 X10 Y10 F6000\nRESTORE_GCODE_STATE NAME=pb_move'],
+  ])('a move outside its block is refused: %j', (line) => {
+    expect(() => guard.gcode([line], simba)).toThrow(WriteRefusedError);
+  });
+
+  it('a babystep passes only by the steps of the list', () => {
+    expect(stepLine({ kind: 'babystep', adjustMm: -0.025 })).toBe(
+      'SET_GCODE_OFFSET Z_ADJUST=-0.025 MOVE=1',
+    );
+    for (const adjustMm of [0.01, -0.01, 0.025, 0.05, -0.05]) {
+      expect(() => guard.gcode([stepLine({ kind: 'babystep', adjustMm })], simba)).not.toThrow();
+    }
+    for (const adjustMm of [0.02, 0.5, 1, -0.1]) {
+      expect(() => guard.gcode([stepLine({ kind: 'babystep', adjustMm })], simba)).toThrow(
+        WriteRefusedError,
+      );
+    }
+    expect(() => guard.gcode(['SET_GCODE_OFFSET Z=-5 MOVE=1'], simba)).toThrow(WriteRefusedError);
+  });
+
+  it('a Z offset is applied from the probe or the endstop', () => {
+    expect(stepLine({ kind: 'apply_z_offset', source: 'probe' })).toBe('Z_OFFSET_APPLY_PROBE');
+    expect(stepLine({ kind: 'apply_z_offset', source: 'endstop' })).toBe('Z_OFFSET_APPLY_ENDSTOP');
+    expect(() =>
+      guard.gcode(['Z_OFFSET_APPLY_PROBE', 'Z_OFFSET_APPLY_ENDSTOP'], simba),
+    ).not.toThrow();
+  });
+
+  it('SAVE_CONFIG passes as its own step only while the job is idle', () => {
+    const line = stepLine({ kind: 'save_config' });
+    expect(line).toBe('SAVE_CONFIG');
+    for (const job of ['standby', 'complete', 'cancelled', 'error'] as const) {
+      expect(() => guard.gcode(['Z_OFFSET_APPLY_PROBE', line], { ...simba, job })).not.toThrow();
+    }
+    for (const job of ['printing', 'paused'] as const) {
+      expect(() => guard.gcode([line], { ...simba, job })).toThrow(WriteRefusedError);
+    }
+    expect(() => guard.gcode([line], { ...simba, job: null })).toThrow(WriteRefusedError);
+    expect(() => guard.gcode(['SAVE_CONFIG X=1'], simba)).toThrow(WriteRefusedError);
+    expect(() => guard.gcode(['G28\nSAVE_CONFIG'], simba)).toThrow(WriteRefusedError);
+  });
+
+  it('levelling and the bed mesh pass by their fixed names', () => {
+    const lines = [
+      stepLine({ kind: 'level', command: 'Z_TILT_ADJUST' }),
+      stepLine({ kind: 'level', command: 'QUAD_GANTRY_LEVEL' }),
+      stepLine({ kind: 'bed_mesh' }),
+    ];
+    expect(lines).toEqual(['Z_TILT_ADJUST', 'QUAD_GANTRY_LEVEL', 'BED_MESH_CALIBRATE']);
+    expect(() => guard.gcode(lines, simba)).not.toThrow();
+    expect(() => guard.gcode(['BED_MESH_CALIBRATE PROFILE=cat'], simba)).toThrow(WriteRefusedError);
+  });
+
+  it('a bound macro takes its temperature and tool parameters', () => {
+    const line = stepLine({
+      kind: 'bound_macro',
+      macro: 'FILAMENT_IN',
+      temp: { param: 'EXTRUDER_TEMP', valueC: 220 },
+      tool: { param: 'TOOL', index: 1 },
+    });
+    expect(line).toBe('FILAMENT_IN EXTRUDER_TEMP=220 TOOL=1');
+    expect(() => guard.gcode([line], { ...simba, binding: loading })).not.toThrow();
+    expect(() =>
+      guard.gcode([stepLine({ kind: 'bound_macro', macro: 'LOAD_FILAMENT' })], simba),
+    ).not.toThrow();
+  });
+
+  it.each([
+    ['a macro the printer does not list', 'HISS EXTRUDER_TEMP=220'],
+    ['a temperature above the tool limit', 'FILAMENT_IN EXTRUDER_TEMP=290 TOOL=1'],
+    ['a tool the printer lacks', 'FILAMENT_IN EXTRUDER_TEMP=220 TOOL=2'],
+    ['another parameter', 'FILAMENT_IN EXTRUDER_TEMP=220 SPEED=5'],
+    ['a temperature that is not a number', 'FILAMENT_IN EXTRUDER_TEMP=hot'],
+    ['a tool that is not a whole number', 'FILAMENT_IN TOOL=0.5'],
+    ['a parameter given twice', 'FILAMENT_IN TOOL=0 TOOL=1'],
+  ])('a bound macro with %s is refused', (_, line) => {
+    expect(() => guard.gcode([line], { ...simba, binding: loading })).toThrow(WriteRefusedError);
+  });
+
+  it('a macro with parameters needs its binding', () => {
+    expect(() => guard.gcode(['FILAMENT_IN EXTRUDER_TEMP=220'], simba)).toThrow(WriteRefusedError);
+  });
+
+  it('a macro of the farm runs by its bare name', () => {
+    expect(() =>
+      guard.gcode([stepLine({ kind: 'run_macro', macro: 'PURR_CLEAN_NOZZLE' })], simba),
+    ).not.toThrow();
   });
 });

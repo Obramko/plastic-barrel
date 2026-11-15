@@ -11,6 +11,7 @@ export * from './camera.ts';
 export * from './catalog.ts';
 export * from './clock.ts';
 export * from './config-backups.ts';
+export * from './control.ts';
 export * from './eta.ts';
 export * from './farm.ts';
 export * from './farm-action.ts';

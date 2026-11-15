@@ -11,13 +11,19 @@ import {
   type HistoryJob,
   type HostHealth,
   type HostInfo,
+  type JobState,
   type KlipperRestartKind,
   type KlippyState,
+  type LevelCommand,
   type LightCandidates,
   type LightDriver,
+  type MacroCall,
+  MOVE_FEED_MM_MIN,
+  type MoveAxis,
   type PrinterAdapter,
   type PrinterFile,
   PrinterFileError,
+  type PrinterMacro,
   type PrinterSnapshot,
   PrinterUploadError,
   type ResolvedLight,
@@ -47,6 +53,7 @@ import {
   hostFrom,
   hostInfoFrom,
   isTemperatureSensor,
+  JOB_STATES,
   mergeStatus,
   type ObjectState,
   type ProcStats,
@@ -338,6 +345,10 @@ class MoonrakerAdapter implements PrinterAdapter {
   #components: string[] | null = null;
   /** The heaters with their `max_temp`, for the write guard. */
   #heaterLimits: GuardedPrinter['heaters'] = [];
+  /** The printer's levelling command, found when Klipper was last ready. */
+  #levelling: LevelCommand | null = null;
+  /** How many tools (`extruder`, `extruder1`, …) the printer has, found when Klipper was last ready. */
+  #tools = 0;
   /** The Klipper objects that can be lights, found when Klipper was last ready. */
   #lightObjects: LightObjects = { pins: new Map(), leds: new Map(), macros: [] };
   /** The power devices and WLED strips Moonraker listed when last asked. */
@@ -705,6 +716,120 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'home' }]);
   }
 
+  async pausePrint(): Promise<void> {
+    // A PAUSE macro may park the head first, and Moonraker answers once it is done.
+    await this.#jobCall('printer.print.pause');
+  }
+
+  async cancelPrint(): Promise<void> {
+    await this.#jobCall('printer.print.cancel');
+  }
+
+  async #jobCall(method: 'printer.print.pause' | 'printer.print.cancel'): Promise<void> {
+    this.#guard.rpc(method, {});
+    if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
+    await this.#rpc.call(method, {}, { timeoutMs: this.#gcodeTimeoutMs });
+  }
+
+  async setHeaterTarget(heater: string, targetC: number): Promise<void> {
+    await this.#runSteps([{ kind: 'set_heater', heater: klipperHeater(heater), targetC }]);
+  }
+
+  async move(axis: MoveAxis, distanceMm: number): Promise<void> {
+    await this.#runSteps([{ kind: 'move', axis, distanceMm, feedMmMin: MOVE_FEED_MM_MIN[axis] }]);
+  }
+
+  async babystep(adjustMm: number): Promise<void> {
+    await this.#runSteps([{ kind: 'babystep', adjustMm }]);
+  }
+
+  async zOffset(): Promise<number> {
+    const objects = { gcode_move: ['homing_origin'] };
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    const origin = record(status.gcode_move).homing_origin;
+    const z = Array.isArray(origin) ? origin[2] : undefined;
+    return typeof z === 'number' ? z : 0;
+  }
+
+  async motorsOff(): Promise<void> {
+    await this.#runSteps([{ kind: 'motors_off' }]);
+  }
+
+  async level(command: LevelCommand): Promise<void> {
+    await this.#runSteps([{ kind: 'level', command }]);
+  }
+
+  async bedMeshCalibrate(): Promise<void> {
+    await this.#runSteps([{ kind: 'bed_mesh' }]);
+  }
+
+  async applyZOffset(source: 'probe' | 'endstop'): Promise<void> {
+    await this.#runSteps([{ kind: 'apply_z_offset', source }]);
+  }
+
+  async saveConfig(): Promise<void> {
+    await this.#runSteps([{ kind: 'save_config' }]);
+  }
+
+  async savePending(): Promise<boolean> {
+    const objects = { configfile: ['save_config_pending'] };
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    return record(status.configfile).save_config_pending === true;
+  }
+
+  async runBoundMacro(call: MacroCall): Promise<void> {
+    const temp =
+      call.tempParam != null && call.tempC !== undefined
+        ? { param: call.tempParam, valueC: call.tempC }
+        : undefined;
+    const tool =
+      call.toolParam != null && call.tool !== undefined
+        ? { param: call.toolParam, index: call.tool }
+        : undefined;
+    await this.#runSteps(
+      [
+        {
+          kind: 'bound_macro',
+          macro: call.macro,
+          ...(temp === undefined ? {} : { temp }),
+          ...(tool === undefined ? {} : { tool }),
+        },
+      ],
+      {
+        binding: {
+          macro: call.macro,
+          tempParam: call.tempParam ?? null,
+          toolParam: call.toolParam ?? null,
+        },
+      },
+    );
+  }
+
+  async runMacro(name: string): Promise<void> {
+    await this.#runSteps([{ kind: 'run_macro', macro: name }]);
+  }
+
+  async macros(): Promise<PrinterMacro[]> {
+    const list = record(await this.#call('printer.objects.list'));
+    const names = (Array.isArray(list.objects) ? list.objects.map(String) : []).filter((name) =>
+      name.startsWith('gcode_macro '),
+    );
+    const objects = { configfile: ['settings'] };
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    const settings = record(record(status.configfile).settings);
+    return names.map((object) => {
+      const description = record(settings[object.toLowerCase()]).description;
+      return {
+        name: object.slice('gcode_macro '.length),
+        description: typeof description === 'string' ? description : null,
+      };
+    });
+  }
+
+  controlObjects(): { levelling: LevelCommand | null; tools: number } {
+    return { levelling: this.#levelling, tools: this.#tools };
+  }
+
   async resumePrint(): Promise<void> {
     this.#guard.rpc('printer.print.resume', {});
     if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
@@ -821,7 +946,11 @@ class MoonrakerAdapter implements PrinterAdapter {
   /** What the write guard checks commands against. */
   #guarded(): GuardedPrinter {
     const objects = this.#lightObjects;
+    const job = this.#status.print_stats?.state;
     return {
+      macros: [...objects.macros],
+      tools: this.#tools,
+      job: typeof job === 'string' && JOB_STATES.has(job) ? (job as JobState) : null,
       heaters: this.#heaterLimits.map(({ id, maxTempC }) => ({ id: klipperHeater(id), maxTempC })),
       lights: {
         pins: Object.fromEntries([...objects.pins].map(([name, pin]) => [name, { pwm: pin.pwm }])),
@@ -838,9 +967,9 @@ class MoonrakerAdapter implements PrinterAdapter {
    * the printer's lists, sent as one `printer.gcode.script`. It waits up to `gcodeTimeoutMs`, as
    * the lines wait their turn behind the printer's own G-code.
    */
-  async #runSteps(steps: GcodeStep[]): Promise<void> {
+  async #runSteps(steps: GcodeStep[], extra: Partial<GuardedPrinter> = {}): Promise<void> {
     const lines = steps.map(stepLine);
-    this.#guard.gcode(lines, this.#guarded());
+    this.#guard.gcode(lines, { ...this.#guarded(), ...extra });
     if (this.#rpc === null) throw new RpcError(-1, 'Not connected');
     await this.#rpc.call(
       'printer.gcode.script',
@@ -1212,6 +1341,12 @@ class MoonrakerAdapter implements PrinterAdapter {
           return typeof maxTemp === 'number' ? [{ id: name, maxTempC: maxTemp }] : [];
         });
       this.#lightObjects = lightObjectsFrom(objects, settings);
+      this.#levelling = objects.includes('quad_gantry_level')
+        ? 'QUAD_GANTRY_LEVEL'
+        : objects.includes('z_tilt')
+          ? 'Z_TILT_ADJUST'
+          : null;
+      this.#tools = objects.filter((name) => /^extruder\d*$/.test(name)).length;
       const capabilities: Set<Capability> = capabilitiesFrom(
         objects,
         components,

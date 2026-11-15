@@ -1,5 +1,6 @@
 import type { BedMeshReading } from './bed-level.ts';
 import type { Camera } from './camera.ts';
+import type { MoveAxis } from './control.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
 import type { ResolvedLight } from './light/light.ts';
 import type { LightDriver } from './light/runner.ts';
@@ -124,6 +125,27 @@ export interface LightCandidates {
   devices: Array<{ name: string; type: string; lockedWhilePrinting: boolean }> | null;
   strips: string[] | null;
 }
+
+/** A `gcode_macro` the printer lists, with the `description` its configuration gives it. */
+export interface PrinterMacro {
+  name: string;
+  description: string | null;
+}
+
+/**
+ * A macro bound to a maintenance action, and what it gets: a temperature under `tempParam` and a
+ * tool under `toolParam`, each only when both the parameter and the value are given.
+ */
+export interface MacroCall {
+  macro: string;
+  tempParam?: string | null;
+  tempC?: number;
+  toolParam?: string | null;
+  tool?: number;
+}
+
+/** The command a printer levels its gantry with. */
+export type LevelCommand = 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL';
 
 /** One printer connection. Vendor details stay behind this interface (spec 5.2.2). */
 export interface PrinterAdapter {
@@ -250,6 +272,48 @@ export interface PrinterAdapter {
   home?(): Promise<void>;
   /** Takes a paused job on, as Resume on the printer's screen does. */
   resumePrint?(): Promise<void>;
+  /**
+   * Pauses the running job by the printer's own pause (its `PAUSE` macro when it has one). Rejects
+   * with the printer's answer. The methods below go through the write guard; each is optional, like
+   * `gcodeDirectory`, and rejects with the printer's answer when the printer refuses.
+   */
+  pausePrint?(): Promise<void>;
+  /** Cancels the running or paused job. */
+  cancelPrint?(): Promise<void>;
+  /** Sets the target of one heater the printer listed, by the id of its readings, without waiting. */
+  setHeaterTarget?(heater: string, targetC: number): Promise<void>;
+  /** Moves the toolhead by a step of `MOVE_STEPS_MM`, relative to where it is. */
+  move?(axis: MoveAxis, distanceMm: number): Promise<void>;
+  /** Shifts the Z offset of the G-code by one babystep and moves the nozzle with it. */
+  babystep?(adjustMm: number): Promise<void>;
+  /** The Z offset the G-code runs with now, in millimetres; babysteps add up here. */
+  zOffset?(): Promise<number>;
+  /** Switches the stepper motors off. */
+  motorsOff?(): Promise<void>;
+  /** Levels the gantry by the printer's own command. */
+  level?(command: LevelCommand): Promise<void>;
+  /** Probes a new bed mesh. */
+  bedMeshCalibrate?(): Promise<void>;
+  /** Writes the Z offset into the probe's or the endstop's position, for `saveConfig`. */
+  applyZOffset?(source: 'probe' | 'endstop'): Promise<void>;
+  /**
+   * Saves the configuration Klipper holds and restarts Klipper; refused unless the job is idle.
+   * Resolves once the printer took the command, before Klipper is back.
+   */
+  saveConfig?(): Promise<void>;
+  /** Whether Klipper holds a change to its configuration that `saveConfig` would write. */
+  savePending?(): Promise<boolean>;
+  /** Runs a macro bound to a maintenance action, with its temperature and tool. */
+  runBoundMacro?(call: MacroCall): Promise<void>;
+  /** Runs a `gcode_macro` the printer lists by its bare name, with no parameters. */
+  runMacro?(name: string): Promise<void>;
+  /** Every `gcode_macro` the printer lists, asked of the printer now. */
+  macros?(): Promise<PrinterMacro[]>;
+  /**
+   * What the printer offered for control when Klipper was last ready: its levelling command (null
+   * without one) and how many tools it has.
+   */
+  controlObjects?(): { levelling: LevelCommand | null; tools: number };
   /**
    * Halts the printer at once and leaves it shut down until someone restarts its firmware, through
    * the write guard. Rejects when the printer cannot be asked or did not take it. Optional, like

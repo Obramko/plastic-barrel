@@ -1910,3 +1910,133 @@ describe('print writes', () => {
     await expect(adapter?.startPrint?.(PATH, new Set([PATH]))).rejects.toBeInstanceOf(StartRefused);
   });
 });
+
+describe('printer control', () => {
+  const PATH = 'cat-wand-handle.gcode';
+  const ready = (snapshot: PrinterSnapshot) => snapshot.klippy === 'ready';
+
+  it('pauses and cancels a print by their calls', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    sim.files.put(PATH, new Uint8Array(1));
+    sim.startPrint(PATH);
+    await waitFor((snapshot) => snapshot.job.state === 'printing', 'printing');
+    await adapter?.pausePrint?.();
+    await waitFor((snapshot) => snapshot.job.state === 'paused', 'paused');
+    await adapter?.cancelPrint?.();
+    await waitFor((snapshot) => snapshot.job.state === 'cancelled', 'cancelled');
+    expect(sim.received.map(({ method }) => method)).toEqual(
+      expect.arrayContaining(['printer.print.pause', 'printer.print.cancel']),
+    );
+  });
+
+  it('sets one heater target by the name Klipper knows it by', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await adapter?.setHeaterTarget?.('extruder', 215);
+    expect(sim.sentScripts).toEqual(['SET_HEATER_TEMPERATURE HEATER=extruder TARGET=215']);
+    await expect(adapter?.setHeaterTarget?.('extruder', 400)).rejects.toThrow(WriteRefusedError);
+  });
+
+  it('homes, moves an axis in a saved G-code state and switches the motors off', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await adapter?.home?.();
+    await adapter?.move?.('Z', 10);
+    await adapter?.move?.('X', -50);
+    expect(sim.toolhead.position.slice(0, 3)).toEqual([170, 220, 10]);
+    expect(sim.sentScripts).toContain('G1 Z10 F600');
+    expect(sim.sentScripts.at(-1)).toBe('RESTORE_GCODE_STATE NAME=pb_move');
+    await adapter?.motorsOff?.();
+    expect(sim.toolhead.homedAxes).toBe('');
+  });
+
+  it("a move Klipper refuses rejects with Klipper's answer", async () => {
+    const { waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await expect(adapter?.move?.('X', 10)).rejects.toThrow('Must home axis first');
+  });
+
+  it('a move off the step list never reaches the printer', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await expect(adapter?.move?.('X', 7)).rejects.toThrow(WriteRefusedError);
+    expect(sim.sentScripts).toEqual([]);
+  });
+
+  it('babysteps the Z offset and reads it back', async () => {
+    const { waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await adapter?.babystep?.(-0.05);
+    await adapter?.babystep?.(-0.025);
+    expect(await adapter?.zOffset?.()).toBeCloseTo(-0.075);
+  });
+
+  it('applies the offset and saves the config, which restarts Klipper', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    await adapter?.babystep?.(0.05);
+    expect(await adapter?.savePending?.()).toBe(false);
+    await adapter?.applyZOffset?.('probe');
+    expect(await adapter?.savePending?.()).toBe(true);
+    await adapter?.saveConfig?.();
+    expect(sim.sentScripts.slice(-2)).toEqual(['Z_OFFSET_APPLY_PROBE', 'SAVE_CONFIG']);
+    await waitFor((snapshot) => snapshot.klippy !== 'ready', 'the restart');
+  });
+
+  it('refuses to save the config while a print runs', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    sim.files.put(PATH, new Uint8Array(1));
+    sim.startPrint(PATH);
+    await waitFor((snapshot) => snapshot.job.state === 'printing', 'printing');
+    await expect(adapter?.saveConfig?.()).rejects.toThrow(WriteRefusedError);
+    expect(sim.sentScripts).toEqual([]);
+  });
+
+  it('levels the gantry and probes a bed mesh', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) => printer.addLevelling('z_tilt'));
+    await waitFor(ready, 'ready');
+    expect(adapter?.controlObjects?.()).toEqual({ levelling: 'Z_TILT_ADJUST', tools: 1 });
+    await adapter?.home?.();
+    await adapter?.level?.('Z_TILT_ADJUST');
+    await adapter?.bedMeshCalibrate?.();
+    expect(sim.sentScripts.slice(-2)).toEqual(['Z_TILT_ADJUST', 'BED_MESH_CALIBRATE']);
+  });
+
+  it("lists the printer's macros with their descriptions", async () => {
+    const { waitFor } = await connect('cat-key', (printer) =>
+      printer.addMacros({
+        PURR_CLEAN_NOZZLE: { description: 'Wipes the nozzle on the brush' },
+        LOAD_FILAMENT: {},
+      }),
+    );
+    await waitFor(ready, 'ready');
+    expect(await adapter?.macros?.()).toEqual(
+      expect.arrayContaining([
+        { name: 'PURR_CLEAN_NOZZLE', description: 'Wipes the nozzle on the brush' },
+        { name: 'LOAD_FILAMENT', description: null },
+      ]),
+    );
+  });
+
+  it('runs a bound macro with its temperature, and an allowed macro by its bare name', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) =>
+      printer.addMacros({ FILAMENT_IN: {}, PURR_CLEAN_NOZZLE: {} }),
+    );
+    await waitFor(ready, 'ready');
+    await adapter?.runBoundMacro?.({
+      macro: 'FILAMENT_IN',
+      tempParam: 'EXTRUDER_TEMP',
+      tempC: 220,
+      toolParam: 'TOOL',
+      tool: 0,
+    });
+    await adapter?.runMacro?.('PURR_CLEAN_NOZZLE');
+    expect(sim.macroRuns).toEqual(['FILAMENT_IN EXTRUDER_TEMP=220 TOOL=0', 'PURR_CLEAN_NOZZLE']);
+    await expect(
+      adapter?.runBoundMacro?.({ macro: 'FILAMENT_IN', tempParam: 'EXTRUDER_TEMP', tempC: 400 }),
+    ).rejects.toThrow(WriteRefusedError);
+    await expect(adapter?.runMacro?.('HISS')).rejects.toThrow(WriteRefusedError);
+  });
+});
