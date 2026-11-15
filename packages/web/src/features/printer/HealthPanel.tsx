@@ -40,6 +40,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'cold_pull',
   'config_saved',
   'macro',
+  'fan_set',
 ]);
 
 /** How many log entries the printer page shows. */

@@ -48,6 +48,8 @@ function useControlText(): (entry: LogItem) => string | null {
         return t`Saved to the printer's config by ${subject}`;
       case 'macro':
         return t`Macro run by ${subject}`;
+      case 'fan_set':
+        return t`Fan speed set by ${subject}`;
       default:
         return null;
     }

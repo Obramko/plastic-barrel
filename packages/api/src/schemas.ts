@@ -311,6 +311,7 @@ export const PrinterLogEntry = Type.Object({
       'cold_pull',
       'config_saved',
       'macro',
+      'fan_set',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -336,7 +337,7 @@ export const PrinterLogEntry = Type.Object({
       'printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`). ' +
       '`print_paused`, `print_cancelled`, `homed`, `moved`, `motors_off`, `babystep`, ' +
       '`filament_loaded`, `filament_unloaded`, `levelled`, `bed_mesh`, `cold_pull`, ' +
-      '`config_saved` and `macro` are what a person did to the printer from the farm, named in ' +
+      '`config_saved`, `macro` and `fan_set` are what a person did to the printer from the farm, named in ' +
       '`subject`; `message` says what was sent (such as `X +10` for a move, the macro for ' +
       '`macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one ' +
       'person within a minute extend one entry. A command the printer refused has `failed` and ' +

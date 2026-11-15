@@ -52,6 +52,11 @@ export type GcodeStep =
   /** Probes a new bed mesh. */
   | { kind: 'bed_mesh' }
   /**
+   * Sets a fan's speed in whole per cent: the part cooling fan (`fan`) by `M106`, a `fan_generic`
+   * the printer listed by `SET_FAN_SPEED`. Fans Klipper runs by itself are never set.
+   */
+  | { kind: 'set_fan'; fan: string; speedPct: number }
+  /**
    * Runs a macro bound to a maintenance action, with at most its temperature and its tool, both
    * numbers, under the parameter names of the binding.
    */
@@ -101,6 +106,10 @@ export function stepLine(step: GcodeStep): string {
       return step.command;
     case 'bed_mesh':
       return 'BED_MESH_CALIBRATE';
+    case 'set_fan':
+      return step.fan === 'fan'
+        ? `M106 S${Math.round((step.speedPct * 255) / 100)}`
+        : `SET_FAN_SPEED FAN=${step.fan.slice('fan_generic '.length)} SPEED=${lightNumber(step.speedPct / 100)}`;
     case 'bound_macro': {
       const params = [
         ...(step.temp === undefined ? [] : [`${step.temp.param}=${lightNumber(step.temp.valueC)}`]),
@@ -144,6 +153,8 @@ export interface GuardedPrinter {
   macros?: readonly string[];
   /** How many tools (extruders) the printer has; without it a tool parameter is refused. */
   tools?: number;
+  /** The fans a person may set: whether the printer has a part cooling fan, and its `fan_generic`s. */
+  fans?: { part: boolean; generic: readonly string[] };
   /** The job's state as last seen; without it `SAVE_CONFIG` is refused. */
   job?: JobState | null;
   /**
@@ -232,6 +243,8 @@ const MOVE_BLOCK = new RegExp(
   `^SAVE_GCODE_STATE NAME=${MOVE_STATE}\\nG91\\nG1 ([XYZ])${SIGNED} F(\\d+)\\nRESTORE_GCODE_STATE NAME=${MOVE_STATE}$`,
 );
 const BABYSTEP_LINE = new RegExp(`^SET_GCODE_OFFSET Z_ADJUST=${SIGNED} MOVE=1$`);
+const PART_FAN_LINE = /^M106 S(\d{1,3})$/;
+const GENERIC_FAN_LINE = new RegExp(`^SET_FAN_SPEED FAN=${NAME} SPEED=${NUMBER}$`);
 const PARAM = /^([A-Za-z0-9_]+)=(.*)$/;
 const SWITCH_ACTIONS: ReadonlySet<unknown> = new Set(['on', 'off']);
 const FORBIDDEN = /\b(SAVE_CONFIG|M112|RESTART|FIRMWARE_RESTART)\b/i;
@@ -308,6 +321,19 @@ function checkControlLine(line: string, printer: GuardedPrinter): boolean {
     if (!(feedMmMin >= 1 && feedMmMin <= MAX_MOVE_FEED_MM_MIN[moveAxis])) {
       refuse(`A feed rate of ${feed} mm/min is outside the limit on ${axis}`);
     }
+    return true;
+  }
+  const part = PART_FAN_LINE.exec(line);
+  if (part !== null) {
+    if (printer.fans?.part !== true) refuse('The printer has no part cooling fan');
+    if (Number(part[1]) > 255) refuse(`${part[1]} is outside 0 to 255 for the part cooling fan`);
+    return true;
+  }
+  const generic = GENERIC_FAN_LINE.exec(line);
+  if (generic !== null) {
+    const [, name = '', speed = ''] = generic;
+    if (!listed(printer.fans?.generic ?? [], name)) refuse(`The printer has no fan ${name}`);
+    if (!unit(speed)) refuse(`${speed} is outside 0 to 1 for ${name}`);
     return true;
   }
   const babystep = BABYSTEP_LINE.exec(line);

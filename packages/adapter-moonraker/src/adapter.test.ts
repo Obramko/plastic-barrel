@@ -2040,3 +2040,32 @@ describe('printer control', () => {
     await expect(adapter?.runMacro?.('HISS')).rejects.toThrow(WriteRefusedError);
   });
 });
+
+describe('fans', () => {
+  it('lists the fans a person may set with their speed, and sets them', async () => {
+    const { sim, waitFor } = await connect('cat-key', (printer) =>
+      printer.addFans({ part: true, generic: ['exhaust'] }),
+    );
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    expect(await adapter?.fans?.()).toEqual([
+      { id: 'fan', kind: 'part', speedPct: 0 },
+      { id: 'fan_generic exhaust', kind: 'generic', speedPct: 0 },
+    ]);
+    await adapter?.setFanSpeed?.('fan', 40);
+    await adapter?.setFanSpeed?.('fan_generic exhaust', 100);
+    expect(sim.sentScripts).toEqual(['M106 S102', 'SET_FAN_SPEED FAN=exhaust SPEED=1']);
+    expect(await adapter?.fans?.()).toEqual([
+      { id: 'fan', kind: 'part', speedPct: 40 },
+      { id: 'fan_generic exhaust', kind: 'generic', speedPct: 100 },
+    ]);
+    await expect(adapter?.setFanSpeed?.('heater_fan hotend', 50)).rejects.toThrow(
+      WriteRefusedError,
+    );
+  });
+
+  it('a printer without fans to set lists none', async () => {
+    const { waitFor } = await connect();
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    expect(await adapter?.fans?.()).toEqual([]);
+  });
+});

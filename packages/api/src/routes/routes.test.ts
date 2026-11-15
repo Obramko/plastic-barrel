@@ -145,6 +145,7 @@ describe('route table', () => {
         'POST /api/printers/:id/resume',
         'POST /api/printers/:id/cancel-print',
         'PUT /api/printers/:id/heaters/:heater',
+        'PUT /api/printers/:id/fans/:fan',
         'POST /api/printers/:id/cool-down',
         'POST /api/printers/:id/home',
         'POST /api/printers/:id/move',

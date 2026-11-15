@@ -5788,6 +5788,10 @@ msgstr "збоїв {0} з {1}"
 msgid "Failed prints"
 msgstr "Збої друку"
 
+#: src/features/printer/ActiveWarnings.tsx
+msgid "Fan speed set by {subject}"
+msgstr "{subject} змінює швидкість вентилятора"
+
 #: src/app/navItems.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
@@ -15187,6 +15191,10 @@ msgstr "Для цього принтера ще не вказано філаме
 #: src/app/api.ts
 msgid "The printer has no print to do this with."
 msgstr "На принтері немає друку, з яким можна це зробити."
+
+#: src/app/api.ts
+msgid "The printer has no such fan to set."
+msgstr "У принтера немає такого вентилятора, яким можна керувати."
 
 #: src/app/api.ts
 msgid "The printer has no such heater."

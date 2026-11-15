@@ -2,9 +2,9 @@
  * Starts simulated Moonraker printers for local development: `pnpm dev:sim`.
  * Ports 17101-17104, API key `dev-key`. One prints, one heats and then stays too slow to reach a
  * print's temperature, one idles with its filament sensor switched off and its motors powered, as if
- * someone homed it and walked away, with a gantry to level and filament macros, and one prints into
- * hardware trouble every few minutes: a hot host, an overheating stepper driver, low voltage, and a
- * filament runout that pauses the print until a new spool goes in.
+ * someone homed it and walked away, with a gantry to level, filament macros and fans, and one prints
+ * into hardware trouble every few minutes: a hot host, an overheating stepper driver, low voltage,
+ * and a filament runout that pauses the print until a new spool goes in.
  * Its PAUSE macro turns the runout sensor off, as some printers' macros do, and RESUME turns it on.
  * Each lists a camera that the simulator serves at `/webcam/`: a live MJPEG stream, a snapshot of a
  * stream the browser cannot play, one the browser cannot reach, and a stream turned on its side.
@@ -66,6 +66,7 @@ idle.setFilamentSensorEnabled(false);
 idle.setSteppersEnabled(true);
 // Something to control and maintain: a gantry to level, filament macros and one of the farm's own.
 idle.addLevelling('z_tilt');
+idle.addFans({ part: true, generic: ['exhaust'] });
 idle.addMacros({
   LOAD_FILAMENT: { description: 'Loads filament into the hot end' },
   UNLOAD_FILAMENT: { description: 'Unloads filament from the hot end' },

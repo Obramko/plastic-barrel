@@ -72,6 +72,20 @@ const ControlBody = Type.Object({
     description: 'Whether Klipper holds a configuration change that saving would write.',
   }),
   tools: Type.Integer({ minimum: 0 }),
+  fans: Type.Array(
+    Type.Object({
+      id: Type.String({
+        description:
+          'The Klipper object: `fan` for the part cooling fan, `fan_generic NAME` for the others.',
+      }),
+      kind: Type.Union([Type.Literal('part'), Type.Literal('generic')]),
+      speedPct: Type.Integer({ minimum: 0, maximum: 100 }),
+    }),
+    {
+      description:
+        'The fans a person may set (`PUT …/fans/{fan}`), with their speed now in per cent; fans Klipper runs by itself (heater, controller and temperature fans) are not listed. Empty while the printer cannot be asked.',
+    },
+  ),
   coldPull: Type.Object({ hotC: Type.Integer(), coldC: Type.Integer() }),
   steps: Type.Object({
     moveMm: Type.Object({
@@ -266,6 +280,36 @@ export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlR
           request.params.id,
           request.params.heater,
           request.body.targetC,
+          actorOf(request),
+        );
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.put(
+    '/api/printers/:id/fans/:fan',
+    {
+      config: { permission: 'printers.control', kiosk: true },
+      schema: {
+        tags,
+        description: `Sets a fan’s speed in whole per cent, 0 switching it off, in any job state like a heater target: the part cooling fan (\`fan\`, by \`M106\`) or a \`fan_generic NAME\` (by \`SET_FAN_SPEED\`), as \`GET …/control\` lists them. 409 \`unknown_fan\` for any other fan, such as one Klipper runs by itself. Presses by one person within a minute make one log entry. ${RefusalText}`,
+        params: Type.Object({
+          id: Type.String({ format: 'uuid' }),
+          fan: Type.String({ maxLength: 100 }),
+        }),
+        body: Type.Object({ speedPct: Type.Integer({ minimum: 0, maximum: 100 }) }),
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.setFan(
+          request.params.id,
+          request.params.fan,
+          request.body.speedPct,
           actorOf(request),
         );
       } catch (error) {

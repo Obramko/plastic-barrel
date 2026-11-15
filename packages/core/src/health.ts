@@ -92,6 +92,8 @@ export type PrinterLogEvent =
   | 'cold_pull'
   | 'config_saved'
   | 'macro'
+  /** A person set fans' speeds; the message lists each fan with its speed after the presses. */
+  | 'fan_set'
   /**
    * The farm archived in Spoolman a spool that left the printer empty (spec 4.5.15); the subject is
    * Spoolman's id of the spool.

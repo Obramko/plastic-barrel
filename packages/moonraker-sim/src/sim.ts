@@ -890,6 +890,23 @@ export class MoonrakerSim {
     }
   }
 
+  /**
+   * Gives the printer fans a person may set: the part cooling fan (`[fan]`, by `M106` and `M107`)
+   * and `[fan_generic NAME]`s (by `SET_FAN_SPEED`), all still at the start.
+   */
+  addFans(fans: { part?: boolean; generic?: string[] }): void {
+    const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    const names = [
+      ...(fans.part === true ? ['fan'] : []),
+      ...(fans.generic ?? []).map((name) => `fan_generic ${name}`),
+    ];
+    for (const name of names) {
+      this.#objects[name] = { speed: 0, rpm: null };
+      settings[name] = { pin: 'PA8' };
+      if (this.#objectNames !== null) this.#objectNames.push(name);
+    }
+  }
+
   /** Gives the printer a gantry it levels by `Z_TILT_ADJUST` (`z_tilt`) or `QUAD_GANTRY_LEVEL`. */
   addLevelling(kind: 'z_tilt' | 'quad_gantry_level'): void {
     this.#objects[kind] = { applied: false };
@@ -1774,6 +1791,23 @@ export class MoonrakerSim {
       axis_maximum: number[];
     };
     switch (command) {
+      case 'M106':
+      case 'M107': {
+        if (this.#objects.fan === undefined)
+          throw new RpcError(400, `Unknown command:"${command}"`);
+        const given = params.find((word) => word.toUpperCase().startsWith('S'));
+        const speed = command === 'M107' ? 0 : Number(given?.slice(1) ?? 255) / 255;
+        this.#applyStatus({ fan: { speed: Math.round(speed * 1000) / 1000 } });
+        return true;
+      }
+      case 'SET_FAN_SPEED': {
+        const name = `fan_generic ${args.FAN ?? ''}`;
+        if (this.#objects[name] === undefined) {
+          throw new RpcError(400, `Unknown fan: ${args.FAN}`);
+        }
+        this.#applyStatus({ [name]: { speed: Number(args.SPEED) } });
+        return true;
+      }
       case 'M84':
         this.#applyStatus({ toolhead: { homed_axes: '' }, stepper_enable: steppersEnabled(false) });
         return true;

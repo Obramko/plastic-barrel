@@ -21,6 +21,7 @@ import {
   MOVE_FEED_MM_MIN,
   type MoveAxis,
   type PrinterAdapter,
+  type PrinterFan,
   type PrinterFile,
   PrinterFileError,
   type PrinterMacro,
@@ -347,6 +348,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #heaterLimits: GuardedPrinter['heaters'] = [];
   /** The printer's levelling command, found when Klipper was last ready. */
   #levelling: LevelCommand | null = null;
+  /** The fans a person may set (`fan`, `fan_generic …`), found when Klipper was last ready. */
+  #fanObjects: string[] = [];
   /** How many tools (`extruder`, `extruder1`, …) the printer has, found when Klipper was last ready. */
   #tools = 0;
   /** The Klipper objects that can be lights, found when Klipper was last ready. */
@@ -826,6 +829,24 @@ class MoonrakerAdapter implements PrinterAdapter {
     });
   }
 
+  async fans(): Promise<PrinterFan[]> {
+    if (this.#fanObjects.length === 0) return [];
+    const objects = Object.fromEntries(this.#fanObjects.map((name) => [name, ['speed']]));
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    return this.#fanObjects.map((id) => {
+      const speed = record(status[id]).speed;
+      return {
+        id,
+        kind: id === 'fan' ? ('part' as const) : ('generic' as const),
+        speedPct: typeof speed === 'number' ? Math.round(speed * 100) : 0,
+      };
+    });
+  }
+
+  async setFanSpeed(fan: string, speedPct: number): Promise<void> {
+    await this.#runSteps([{ kind: 'set_fan', fan, speedPct }]);
+  }
+
   controlObjects(): { levelling: LevelCommand | null; tools: number } {
     return { levelling: this.#levelling, tools: this.#tools };
   }
@@ -950,6 +971,12 @@ class MoonrakerAdapter implements PrinterAdapter {
     return {
       macros: [...objects.macros],
       tools: this.#tools,
+      fans: {
+        part: this.#fanObjects.includes('fan'),
+        generic: this.#fanObjects
+          .filter((name) => name.startsWith('fan_generic '))
+          .map((name) => name.slice('fan_generic '.length)),
+      },
       job: typeof job === 'string' && JOB_STATES.has(job) ? (job as JobState) : null,
       heaters: this.#heaterLimits.map(({ id, maxTempC }) => ({ id: klipperHeater(id), maxTempC })),
       lights: {
@@ -1347,6 +1374,9 @@ class MoonrakerAdapter implements PrinterAdapter {
           ? 'Z_TILT_ADJUST'
           : null;
       this.#tools = objects.filter((name) => /^extruder\d*$/.test(name)).length;
+      this.#fanObjects = objects.filter(
+        (name) => name === 'fan' || name.startsWith('fan_generic '),
+      );
       const capabilities: Set<Capability> = capabilitiesFrom(
         objects,
         components,

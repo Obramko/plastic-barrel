@@ -5788,6 +5788,10 @@ msgstr "failed {0} of {1}"
 msgid "Failed prints"
 msgstr "Failed prints"
 
+#: src/features/printer/ActiveWarnings.tsx
+msgid "Fan speed set by {subject}"
+msgstr "Fan speed set by {subject}"
+
 #: src/app/navItems.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
@@ -15187,6 +15191,10 @@ msgstr "The printer has no known filament yet."
 #: src/app/api.ts
 msgid "The printer has no print to do this with."
 msgstr "The printer has no print to do this with."
+
+#: src/app/api.ts
+msgid "The printer has no such fan to set."
+msgstr "The printer has no such fan to set."
 
 #: src/app/api.ts
 msgid "The printer has no such heater."

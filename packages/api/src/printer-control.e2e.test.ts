@@ -77,6 +77,7 @@ beforeAll(async () => {
       _HELPER: {},
     });
     sim.addLevelling('z_tilt');
+    sim.addFans({ part: true, generic: ['exhaust'] });
   });
 }, 60_000);
 
@@ -266,5 +267,37 @@ describe('printer control from the API', () => {
     tiger.sim.tick(600);
     expect((await resumed).statusCode).toBe(204);
     await until('printing again', () => view()?.snapshot.job.state === 'printing');
+  });
+
+  it('sets the part fan and a generic fan while printing, and merges the presses', async () => {
+    await startPrint();
+    for (const [fan, speedPct] of [
+      ['fan', 40],
+      ['fan', 60],
+      ['fan_generic exhaust', 100],
+    ] as const) {
+      const set = await send(operator, 'PUT', `/api/printers/${tiger.id}/fans/${fan}`, {
+        speedPct,
+      });
+      expect(set.statusCode).toBe(204);
+    }
+    expect(tiger.sim.sentScripts.slice(-3)).toEqual([
+      'M106 S102',
+      'M106 S153',
+      'SET_FAN_SPEED FAN=exhaust SPEED=1',
+    ]);
+    const control = (await send(operator, 'GET', `/api/printers/${tiger.id}/control`)).json();
+    expect(control.fans).toEqual([
+      { id: 'fan', kind: 'part', speedPct: 60 },
+      { id: 'fan_generic exhaust', kind: 'generic', speedPct: 100 },
+    ]);
+    expect(control.actions.set_fan).toBeNull();
+    const entries = (await log()).filter((entry) => entry.condition === 'fan_set');
+    expect(entries.map((entry) => entry.message)).toEqual(['fan 60%, fan_generic exhaust 100%']);
+    const hotend = await send(operator, 'PUT', `/api/printers/${tiger.id}/fans/heater_fan hotend`, {
+      speedPct: 50,
+    });
+    expect(hotend.json().code).toBe('unknown_fan');
+    expect(view()?.mode).toBe('auto');
   });
 });

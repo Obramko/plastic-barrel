@@ -30,6 +30,7 @@ const TABLE: Record<ControlAction, [boolean, boolean, boolean]> = {
   resume: [false, true, false],
   cancel: [true, true, false],
   set_heater: [true, true, true],
+  set_fan: [true, true, true],
   cool_down: [false, true, true],
   babystep: [true, true, false],
   move: [false, true, true],

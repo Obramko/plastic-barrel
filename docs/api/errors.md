@@ -224,6 +224,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `macro_missing` | 409 | The bound or allowed macro is not on the printer (any more). |
 | `macro_not_allowed` | 409 | A macro that is not on the printer's allow-list, or one that is never offered. |
 | `temperature_needed` | 409 | Loading or unloading filament without a temperature where the farm knows none for the tool. |
+| `unknown_fan` | 409 | A fan the printer does not offer to set: not its part cooling fan nor one of its `fan_generic` fans, such as a fan Klipper runs by itself. |
 | `unknown_tool` | 409 | A tool number the printer does not have. |
 | `nothing_to_save` | 409 | Saving to the config when Klipper holds no change and no Z offset waits. |
 | `command_failed` | 502 | The printer refused a control or maintenance command, or did not answer; `error` holds its answer, and the printer log has the entry. |

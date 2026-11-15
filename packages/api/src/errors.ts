@@ -302,6 +302,7 @@ export const ERROR_CODES = [
   'unknown_tool',
   'nothing_to_save',
   'command_failed',
+  'unknown_fan',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

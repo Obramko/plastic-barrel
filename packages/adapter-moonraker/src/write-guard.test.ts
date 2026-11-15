@@ -562,3 +562,36 @@ describe('the steps of printer control', () => {
     ).not.toThrow();
   });
 });
+
+describe('fan speeds', () => {
+  const tabby: GuardedPrinter = {
+    heaters: [{ id: 'extruder', maxTempC: 300 }],
+    fans: { part: true, generic: ['exhaust'] },
+  };
+
+  it('sets the part cooling fan by M106 and a generic fan by SET_FAN_SPEED', () => {
+    const part = stepLine({ kind: 'set_fan', fan: 'fan', speedPct: 40 });
+    const exhaust = stepLine({ kind: 'set_fan', fan: 'fan_generic exhaust', speedPct: 100 });
+    expect(part).toBe('M106 S102');
+    expect(exhaust).toBe('SET_FAN_SPEED FAN=exhaust SPEED=1');
+    expect(stepLine({ kind: 'set_fan', fan: 'fan', speedPct: 0 })).toBe('M106 S0');
+    expect(() => guard.gcode([part, exhaust], tabby)).not.toThrow();
+  });
+
+  it.each([
+    ['M106 S256'],
+    ['M106 S-1'],
+    ['M106 S100 P1'],
+    ['SET_FAN_SPEED FAN=exhaust SPEED=1.5'],
+    ['SET_FAN_SPEED FAN=hotend SPEED=1'],
+    ['SET_FAN_SPEED FAN=exhaust SPEED=0.5 TEMPLATE=x'],
+  ])('refuses %j', (line) => {
+    expect(() => guard.gcode([line], tabby)).toThrow(WriteRefusedError);
+  });
+
+  it('refuses the part fan on a printer without one', () => {
+    expect(() =>
+      guard.gcode(['M106 S10'], { ...tabby, fans: { part: false, generic: [] } }),
+    ).toThrow(WriteRefusedError);
+  });
+});

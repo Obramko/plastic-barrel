@@ -17,6 +17,7 @@ import {
   macroCandidates,
   offeredMacros,
   type PrinterAdapter,
+  type PrinterFan,
   type PrinterLogEvent,
   type PrinterView,
   type ResolvedBinding,
@@ -41,7 +42,8 @@ export type ControlRefusalCode =
   | 'macro_not_allowed'
   | 'temperature_needed'
   | 'unknown_tool'
-  | 'nothing_to_save';
+  | 'nothing_to_save'
+  | 'unknown_fan';
 
 /** The action is refused now; nothing reached the printer. */
 export class ControlRefused extends Error {
@@ -77,6 +79,7 @@ const LOGGED: Partial<Record<ControlAction, PrinterLogEvent>> = {
   cold_pull: 'cold_pull',
   save_config: 'config_saved',
   macro: 'macro',
+  set_fan: 'fan_set',
 };
 
 /** Repeated moves and babysteps by one person within this time extend one entry (spec 9.3). */
@@ -110,6 +113,8 @@ export interface ControlOverview {
   savePending: boolean;
   /** How many tools the printer has. */
   tools: number;
+  /** The fans a person may set, with their speed now; empty while the printer cannot be asked. */
+  fans: PrinterFan[];
   /** The temperatures of a guided cold pull (spec 6.5). */
   coldPull: { hotC: number; coldC: number };
 }
@@ -192,6 +197,15 @@ function movesOf(message: string | null): Map<string, number> {
   return moves;
 }
 
+/** The fan speeds a log entry holds: `fan 40%, fan_generic exhaust 100%`. */
+function speedsOf(message: string | null): Map<string, number> {
+  const speeds = new Map<string, number>();
+  for (const [, id = '', pct = ''] of (message ?? '').matchAll(/(fan_generic \S+|fan) (\d+)%/g)) {
+    speeds.set(id, Number(pct));
+  }
+  return speeds;
+}
+
 function movesText(moves: Map<string, number>): string {
   return ['X', 'Y', 'Z']
     .filter((axis) => moves.has(axis))
@@ -242,10 +256,11 @@ export class PrinterControl {
       ),
     ) as Record<MaintenanceAction, ResolvedBinding | null>;
     const online = view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
-    const [unsavedZOffsetMm, savePending, spoolTempsC] = await Promise.all([
+    const [unsavedZOffsetMm, savePending, spoolTempsC, fans] = await Promise.all([
       online ? adapter?.zOffset?.().catch(() => 0) : 0,
       online ? adapter?.savePending?.().catch(() => false) : false,
       this.#deps.spoolTemps(printerId).catch((): Record<number, number> => ({})),
+      online ? adapter?.fans?.().catch((): PrinterFan[] => []) : [],
     ]);
     if (actions.save_config === null && !savePending && (unsavedZOffsetMm ?? 0) === 0) {
       actions.save_config = 'nothing_to_save';
@@ -257,6 +272,7 @@ export class PrinterControl {
       unsavedZOffsetMm: unsavedZOffsetMm ?? 0,
       savePending: savePending ?? false,
       tools: adapter?.controlObjects?.().tools ?? 0,
+      fans: fans ?? [],
       coldPull: { hotC: settings?.coldPullHotC ?? 250, coldC: settings?.coldPullColdC ?? 90 },
     };
   }
@@ -335,6 +351,31 @@ export class PrinterControl {
       } catch (error) {
         throw new ControlFailed(messageOf(error));
       }
+    });
+  }
+
+  /**
+   * Sets a fan's speed in whole per cent: the part cooling fan or a `fan_generic` the printer lists
+   * (`fans()`). Fans Klipper runs by itself are refused. Presses by one person within a minute
+   * extend one log entry.
+   */
+  setFan(printerId: string, fan: string, speedPct: number, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'set_fan', actor, async (adapter) => {
+      const fans = (await adapter.fans?.()) ?? [];
+      if (!fans.some((candidate) => candidate.id === fan)) {
+        throw new ControlRefused('unknown_fan', `The printer has no fan ${fan} to set`);
+      }
+      try {
+        await this.#need(adapter.setFanSpeed?.bind(adapter))(fan, speedPct);
+      } catch (error) {
+        await this.#log(printerId, 'set_fan', actor, messageOf(error), null, true);
+        throw new ControlFailed(messageOf(error));
+      }
+      await this.#merge(printerId, 'set_fan', actor, (previous) => {
+        const speeds = speedsOf(previous?.message ?? null);
+        speeds.set(fan, speedPct);
+        return { message: [...speeds].map(([id, pct]) => `${id} ${pct}%`).join(', '), value: null };
+      });
     });
   }
 
@@ -616,7 +657,7 @@ export class PrinterControl {
   /** Extends the person's entry of the last minute, or writes a new one (spec 9.3). */
   async #merge(
     printerId: string,
-    action: 'move' | 'babystep',
+    action: 'move' | 'babystep' | 'set_fan',
     actor: ControlActor,
     next: (previous: { message: string | null; value: number | null } | null) => {
       message: string | null;

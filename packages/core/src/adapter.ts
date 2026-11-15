@@ -144,6 +144,17 @@ export interface MacroCall {
   tool?: number;
 }
 
+/**
+ * A fan a person may set (printer control spec 1.2): the part cooling fan (`fan`) or a
+ * `fan_generic`, by its Klipper object name; fans Klipper runs by itself are not listed.
+ */
+export interface PrinterFan {
+  id: string;
+  kind: 'part' | 'generic';
+  /** Its speed now, in whole per cent. */
+  speedPct: number;
+}
+
 /** The command a printer levels its gantry with. */
 export type LevelCommand = 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL';
 
@@ -307,6 +318,10 @@ export interface PrinterAdapter {
   runBoundMacro?(call: MacroCall): Promise<void>;
   /** Runs a `gcode_macro` the printer lists by its bare name, with no parameters. */
   runMacro?(name: string): Promise<void>;
+  /** The fans a person may set, with their speed, asked of the printer now. */
+  fans?(): Promise<PrinterFan[]>;
+  /** Sets a fan of `fans()` to a speed in whole per cent, without waiting. */
+  setFanSpeed?(fan: string, speedPct: number): Promise<void>;
   /** Every `gcode_macro` the printer lists, asked of the printer now. */
   macros?(): Promise<PrinterMacro[]>;
   /**
