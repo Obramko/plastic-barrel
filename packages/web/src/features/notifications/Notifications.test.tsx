@@ -219,6 +219,8 @@ const CLOSED_REASONS = [
   ],
   ['version_seen', 'Socks', 'someone looked at the version', 'версію переглянуто'],
   ['retried', 'Oreo', 'the file was sent again', 'файл надіслано ще раз'],
+  ['spool_replaced', 'Luna', 'the spool was replaced', 'котушку замінено'],
+  ['spool_kept', 'Ginger', 'the same spool is on', 'котушка та сама'],
 ] as const;
 
 function closedForEveryReason() {

@@ -302,6 +302,19 @@ export function runoutWidth(
   return { share: RUNOUT_DEFAULT_SHARE, basis: 'default', checks: 0 };
 }
 
+/**
+ * A spool's measurement error in grams (main design 4.5.16): the runout period's half-width, the
+ * share `runoutWidth` gives of the whole spool `wholeG`, at least `RUNOUT_MIN_WIDTH_G`. A spool whose
+ * weight left is no more than this may as well be empty.
+ */
+export function runoutErrorG(
+  checks: readonly RunoutCheck[],
+  spool: { filamentId: string | null; material: string },
+  wholeG: number,
+): number {
+  return Math.max(RUNOUT_MIN_WIDTH_G, runoutWidth(checks, spool).share * wholeG);
+}
+
 /** What a check's miss is a share of: the whole spool, or the length left for an older check. */
 function baseOf(check: RunoutCheck): number {
   return check.fullMm ?? check.leftMm;

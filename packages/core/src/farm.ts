@@ -55,6 +55,7 @@ import {
   type PrinterPlace,
   type PrinterPower,
   type PrinterView,
+  type SpoolQuestion,
   type UploadNotice,
 } from './hooks.ts';
 import type { HostInfo, PrinterFile } from './host.ts';
@@ -1395,6 +1396,42 @@ export class FarmRuntime {
   }
 
   /**
+   * Asks "Spool replaced?" about a printer whose print resumed after a runout (spec 4.5.16), about
+   * the spool that ran out (null for a filament entered by hand). Everyone, the group chats and the
+   * private chats of the people on shift at its location are told. False when it is asked already
+   * or the printer is unknown.
+   */
+  async askSpoolReplaced(printerId: string, spoolId: string | null): Promise<boolean> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined) return false;
+    const open = this.#openNotifications.get(printerId) ?? [];
+    if (open.some(({ kind }) => kind === 'spool_replaced_question')) return false;
+    await this.announce(
+      'spool_replaced_question',
+      spoolId,
+      { recipientIds: null, toGroupChats: true },
+      { printer: { id: printerId, name: entry.printer.name } },
+    );
+    await this.#publish(entry);
+    return true;
+  }
+
+  /**
+   * Closes "Spool replaced?" about a printer: a spool change answered it (`spool_replaced`), or a
+   * person said no (`spool_kept`). False when none was open.
+   */
+  async settleSpoolQuestion(
+    printerId: string,
+    reason: 'spool_replaced' | 'spool_kept',
+  ): Promise<boolean> {
+    const entry = this.#entries.get(printerId);
+    if (entry === undefined || this.#spoolQuestionOf(entry) === null) return false;
+    await this.closeAbout('spool_replaced_question', printerId, reason);
+    await this.#publish(entry);
+    return this.#spoolQuestionOf(entry) === null;
+  }
+
+  /**
    * Makes the oldest unused spool of `current`'s filament the printer's active spool in Spoolman.
    * A spool another printer holds, or one being handed to another printer right now, is skipped.
    */
@@ -2422,6 +2459,14 @@ export class FarmRuntime {
       } catch (error) {
         this.#hookError(error, 'printer-log');
       }
+      // Filament is back and the print goes on: the spool may have been replaced (spec 4.5.16).
+      if (cause === 'runout' && next.lastJobState === 'printing') {
+        void callSafely(
+          this.#deps.hooks.runoutResumed,
+          { printerId: entry.printer.id, pausedSince: since },
+          (error, tap) => this.#hookError(error, tap),
+        );
+      }
     }
     if (pause.began) await this.#notifyPause(entry);
     if (previousConnection === 'online' && snapshot.connection === 'unreachable') {
@@ -2744,7 +2789,15 @@ export class FarmRuntime {
       warnings: entry.warnings.list(),
       bedLevel: this.#bedLevelView(entry),
       spool: spoolOf(entry),
+      spoolQuestion: this.#spoolQuestionOf(entry),
     };
+  }
+
+  /** "Spool replaced?" while it is open about the printer (spec 4.5.16), else null. */
+  #spoolQuestionOf(entry: Entry): SpoolQuestion | null {
+    const open = this.#openNotifications.get(entry.printer.id) ?? [];
+    const question = open.find(({ kind }) => kind === 'spool_replaced_question');
+    return question === undefined ? null : { since: question.createdAt, spoolId: question.reason };
   }
 
   /** Why the print is paused: a filament change it waits for, else the cause kept for the pause. */

@@ -85,3 +85,41 @@ describe('spools', () => {
     ).toBe(404);
   });
 });
+
+describe('spool kept (spec 4.5.16)', () => {
+  it('"No" closes "Spool replaced?" and answers the printer without the question', async () => {
+    expect(
+      (await call(operator, 'POST', `/api/printers/${printerId}/spool-kept`)).json().code,
+    ).toBe('no_spool_question');
+    const closed: Array<string | null> = [];
+    t.hooks.notificationClosed.tapPromise('spool-kept-test', async (notification) => {
+      if (notification.kind === 'spool_replaced_question') closed.push(notification.closedReason);
+    });
+    await t.farm.askSpoolReplaced(printerId, null);
+    expect(t.farm.view(printerId)?.spoolQuestion).not.toBeNull();
+    expect((await call(viewer, 'POST', `/api/printers/${printerId}/spool-kept`)).statusCode).toBe(
+      403,
+    );
+    const response = await call(operator, 'POST', `/api/printers/${printerId}/spool-kept`);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().spoolQuestion).toBeNull();
+    expect(closed).toEqual(['spool_kept']);
+  });
+
+  it('"Spool replaced" answers the question too', async () => {
+    await call(operator, 'PUT', `/api/printers/${printerId}/filament`, {
+      filament: { material: 'PLA', colour: 'orange', remainingG: 300 },
+    });
+    await t.farm.askSpoolReplaced(printerId, null);
+    const response = await call(operator, 'POST', `/api/printers/${printerId}/spool-replaced`);
+    expect(response.statusCode).toBe(200);
+    await expect.poll(() => t.farm.view(printerId)?.spoolQuestion ?? null).toBeNull();
+  });
+
+  it('says a printer that does not exist is not found', async () => {
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    expect((await call(operator, 'POST', `/api/printers/${unknown}/spool-kept`)).statusCode).toBe(
+      404,
+    );
+  });
+});

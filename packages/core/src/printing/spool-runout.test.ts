@@ -7,6 +7,7 @@ import {
   medianConsumption,
   nextCurvePoint,
   type RunoutCheck,
+  runoutErrorG,
   runoutWidth,
   runoutWindow,
   slicerConsumption,
@@ -287,5 +288,29 @@ describe('runoutWidth', () => {
     };
     const checks = [older, older, older];
     expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' }).share).toBeCloseTo(0.05, 6);
+  });
+});
+
+describe('runoutErrorG', () => {
+  const check = (missMm: number): RunoutCheck => ({
+    filamentId: '7',
+    material: 'PLA',
+    fromMm: 1000,
+    leftMm: 10_000,
+    fullMm: 100_000,
+    runoutMm: 1000 + 10_000 + missMm,
+  });
+  const spool = { filamentId: '7', material: 'PLA' };
+
+  it('is the default share of the whole spool without enough runouts', () => {
+    expect(runoutErrorG([], spool, 1000)).toBeCloseTo(50, 6);
+  });
+
+  it('is the share history gives of the whole spool', () => {
+    expect(runoutErrorG([check(3000), check(100), check(200)], spool, 3000)).toBeCloseTo(90, 6);
+  });
+
+  it('is never less than Spoolman counts in whole grams', () => {
+    expect(runoutErrorG([], spool, 100)).toBe(10);
   });
 });

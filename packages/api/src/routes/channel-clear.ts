@@ -7,7 +7,7 @@ import { ClearError, type PlateClearing } from '../clearing.ts';
 import { fail } from '../errors.ts';
 import { ErrorBody, PrinterView, RepeatResult } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
-import { replaceSpoolFor, SpoolRefused } from './spools.ts';
+import { keepSpoolFor, replaceSpoolFor, SpoolRefused } from './spools.ts';
 
 export const ChatParams = Type.Object({
   channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
@@ -201,6 +201,31 @@ export function channelClearRoutes(
         { userId: user.userId, via: 'bot' },
         reply,
       );
+    },
+  );
+
+  api.post(
+    '/api/channel-links/:channel/:address/printers/:printerId/spool-kept',
+    {
+      config: { permission: 'channels.link' },
+      schema: {
+        tags: ['channels'],
+        description:
+          'A channel extension says "No" to "Spool replaced?" for a linked private chat: the ' +
+          'chat’s user does what `POST /api/printers/{id}/spool-kept` does, and the answers are ' +
+          'the same. 404 for a chat that is not a linked private chat, 403 when the chat’s user ' +
+          'lacks `printers.operate`.',
+        params: Type.Object({
+          ...ChatParams.properties,
+          printerId: Type.String({ format: 'uuid' }),
+        }),
+        response: { 200: PrinterView, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const user = await chatUser(request.params, reply, 'printers.operate');
+      if (user === null) return reply;
+      return keepSpoolFor(deps, request.params.printerId, reply);
     },
   );
 }

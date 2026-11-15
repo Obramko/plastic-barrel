@@ -1061,6 +1061,30 @@ describe('farm page: what needs you', () => {
     expect(within(list).queryByText('Patches')).toBeNull();
   });
 
+  it('asks "Spool replaced?" under Load filament with Yes and No, while the print runs on', async () => {
+    const asked = printing(
+      {
+        id: '00000000-0000-4000-8000-00000000001b',
+        name: 'Mittens',
+        place: cell(2, 1),
+        spoolQuestion: { since: '2026-10-26T23:44:00Z', spoolId: '57' },
+      },
+      3600,
+    );
+    openFarm(serve(operator, [asked]));
+    const list = await needsYou();
+    const [load] = within(list).getAllByRole('list') as [HTMLElement];
+    expect(accessibleName(load)).toBe('Load filament');
+    const row = within(load).getByRole('listitem');
+    expect(row).toHaveTextContent('The print went on after a runout. Spool replaced?');
+    expect(
+      within(row).getByRole('button', { name: 'Yes, the spool on Mittens was replaced' }),
+    ).toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', { name: 'No, the same spool is on Mittens' }),
+    ).toBeInTheDocument();
+  });
+
   describe('a start that waits for a confirmation', () => {
     const ginger = printer({
       id: '00000000-0000-4000-8000-00000000001a',

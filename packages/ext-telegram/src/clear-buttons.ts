@@ -9,7 +9,8 @@ type Client = ReturnType<typeof createPlasticBarrelClient>;
 
 /**
  * What the buttons under "print finished" and a runout say in their callback data (spec M2c 7,
- * R15): `pb:<action>:<run id>`, and `pb:sp:<printer id>` for "Spool replaced". Telegram allows 64
+ * R15): `pb:<action>:<run id>`, `pb:sp:<printer id>` for "Spool replaced" (also "Yes" to "Spool
+ * replaced?") and `pb:sk:<printer id>` for "No" to it (main design 4.5.16). Telegram allows 64
  * bytes; an action and an id take at most 45.
  *
  * - `c` Cleared, `r` Cleared, repeat, `x` Rejects… (opens the next buttons),
@@ -20,6 +21,7 @@ export type ClearAction = 'c' | 'r' | 'x' | 'all' | 'some';
 const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export const CLEAR_DATA = new RegExp(`^pb:(c|r|x|all|some):(${ID})$`);
 export const SPOOL_DATA = new RegExp(`^pb:sp:(${ID})$`);
+export const SPOOL_KEPT_DATA = new RegExp(`^pb:sk:(${ID})$`);
 
 /** The rejects stepper: `pb:s:<run id>:<part index>:<+|->`, and `pb:sd|sb|sn:<run id>` for Done, Back and the label. */
 export const STEP_DATA = new RegExp(`^pb:s:(${ID}):(\\d{1,2}):([+-])$`);
@@ -33,6 +35,7 @@ export const stepperButtonData = (action: 'd' | 'b' | 'n', runId: string): strin
 export const clearButtonData = (action: ClearAction, runId: string): string =>
   `pb:${action}:${runId}`;
 export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId}`;
+export const spoolKeptButtonData = (printerId: string): string => `pb:sk:${printerId}`;
 
 /** An inline button: what it says and the callback data it sends. */
 export interface Button {
@@ -51,10 +54,10 @@ export interface Done {
 
 /**
  * The buttons of one plate or spool under a sent message. `id` is the run a clear names, or the
- * printer a spool change names.
+ * printer a spool change or "Spool replaced?" (`spool_question`) names.
  */
 export interface Control {
-  kind: 'clear' | 'spool';
+  kind: 'clear' | 'spool' | 'spool_question';
   id: string;
   /** The notification the buttons belong to; its line carries the note once someone pressed. */
   eventId: string;
@@ -74,6 +77,14 @@ export function controlRows(language: Language, control: Control, named: boolean
   const label = (name: string) => (named ? texts.printerButton(control.printerName, name) : name);
   if (control.kind === 'spool') {
     return [[{ text: label(texts.spoolReplacedButton), data: spoolButtonData(control.id) }]];
+  }
+  if (control.kind === 'spool_question') {
+    return [
+      [
+        { text: label(texts.yesButton), data: spoolButtonData(control.id) },
+        { text: label(texts.noButton), data: spoolKeptButtonData(control.id) },
+      ],
+    ];
   }
   if (control.open !== null) return control.open;
   return [
@@ -526,6 +537,29 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     }
     await ctx.answerCallbackQuery({ text: texts.spoolReplacedAnswer });
     await finish(ctx, chat, printerId, { what: 'spool', who: sender.username });
+  });
+
+  bot.callbackQuery(SPOOL_KEPT_DATA, async (ctx) => {
+    const printerId = ctx.match[1] as string;
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    const texts = text(sender.language);
+    const answer = await call(async () => {
+      const { response, error } = await deps.client.POST(
+        '/api/channel-links/{channel}/{address}/printers/{printerId}/spool-kept',
+        { params: { path: { channel: 'telegram', address: sender.address, printerId } } },
+      );
+      return { ok: response.ok, status: response.status, code: error?.code };
+    });
+    if (!answer.ok) {
+      return ctx.answerCallbackQuery({
+        text:
+          answer.code === 'no_spool_question' ? texts.noSpoolQuestion : spoolRefusal(texts, answer),
+      });
+    }
+    await ctx.answerCallbackQuery({ text: texts.spoolKeptAnswer });
+    await finish(ctx, chat, printerId, { what: 'spool_kept', who: sender.username });
   });
 }
 

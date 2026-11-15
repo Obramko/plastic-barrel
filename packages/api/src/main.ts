@@ -152,6 +152,7 @@ if (config.webDist !== null && !webBuilt) {
 
 const hooks = createFarmHooks();
 const spoolHistory = new SpoolHistoryRepository(db);
+const farmActions = new FarmActionRepository(db);
 const farm = new FarmRuntime({
   store: createFarmStore({
     bedMeasurements,
@@ -164,7 +165,7 @@ const farm = new FarmRuntime({
     ways,
     settings,
     spoolHistory,
-    actions: new FarmActionRepository(db),
+    actions: farmActions,
   }),
   hooks,
   clock: systemClock,
@@ -226,6 +227,7 @@ const app = await buildApp({
   densityCorrections: new DensityCorrectionRepository(db),
   filamentCurves: new FilamentCurveRepository(db),
   spoolHistory,
+  farmActions,
   lights: new LightRepository(db),
   allowPublicLightAddresses: config.allowPublicLightAddresses,
   printBlocks: new PrintBlockRepository(db),

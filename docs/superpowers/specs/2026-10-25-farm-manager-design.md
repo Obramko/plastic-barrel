@@ -608,7 +608,8 @@ the state is "remaining unknown", not empty. The sensor decides whether filament
 correction factor covers the gap until density calibration exists. Its first step, a filament's density
 from its used-up spools, is 4.5.12; a correction per printer is backlog 12.3.
 
-{4.5.5} "Spool replaced" (from the UI, a bot, a macro or a service file) binds a new, full spool of the
+{4.5.5} "Spool replaced" (from the UI, a bot, a macro, a service file, or by itself after a runout,
+4.5.16) binds a new, full spool of the
 same filament from Spoolman. Moonraker and Spoolman write `last_used` only when a print starts, so when
 several printers get new spools at once, the manager tracks its own reservations and never offers a
 spool it has already handed to another printer.
@@ -773,6 +774,36 @@ replaced" (`spoolAutoArchive`, farm only, off by default) lets the farm do it.
 - Off by default, because Spoolman tends to over-count use (4.5.4): a spool it shows at 0 g may still
   hold a little filament, and the owner turns this on knowing that. The switch sits under the farm's
   Spoolman in Farm settings > External services.
+
+{4.5.16} A spool replaced at a runout (owner, 14 November 2026). After a runout a person loads a new
+spool and resumes the print, and often forgets to say "spool replaced", so the spool records go wrong.
+The farm works it out from what the printer did, and asks only when the facts leave doubt.
+
+- It acts when a print paused for a runout (4.5.10, also a pause kept across a restart) prints on. A
+  pause that ends any other way, such as a cancelled print, is not a replacement. The resume itself
+  shows the filament is back: the print would pause again without it.
+- A spool change the farm heard of during the pause settles it, and nothing more happens: "spool
+  replaced" or a spool picked (4.5.5), or another active spool the printer reported (4.5.13).
+- Otherwise the farm reads the weight left on the spool that ran out, from its own Spoolman (a filament
+  entered by hand: the weight entered). The spool's measurement error is the half-width of the runout
+  period (4.5.14): the share from the latest runouts of the filament or material (5 % with fewer than
+  three) of the whole spool, at least 10 g. A whole spool Spoolman does not know, as for a filament
+  entered by hand without a full weight, is the farm's full spool weight (`fullSpoolG`).
+- With 0 g left, or no more than the error, the spool certainly ran out: the farm records "spool
+  replaced" by itself, with no person and `via: printer`, exactly as 4.5.5 does (the oldest unused
+  spool of the filament becomes the active one in Spoolman). When that is refused, such as when
+  Spoolman has no unused spool of the filament, it asks instead, since a person can pick any spool.
+- With more left, or a weight nobody knows, it asks "Spool replaced?". The question is the
+  notification `spool_replaced_question`, whose reason is the id of the spool it is about. The web
+  app shows it in Needs you under Load filament and in the Filament panel of the printer page, with
+  "Yes", which opens the spool picker of "spool replaced", and "No". The bot sends it to the group
+  chats and to the private chats of the people on shift at the printer's location, with "Yes", which
+  does "spool replaced", and "No". The farm cannot tell who resumed: a runout pause is resumed on the
+  printer, never from the farm (M2b spec 6.1).
+- The question closes on any spool change of the printer (`spool_replaced`), on "No" (`spool_kept`),
+  and when the printer leaves service or the farm. It stays open when the print ends, since the
+  records are wrong either way, and while it is open a later runout asks nothing new.
+- Until someone answers, Spoolman counts the use against the spool that ran out, as it did before.
 
 ### 4.6 Files
 

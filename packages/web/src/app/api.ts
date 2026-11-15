@@ -152,6 +152,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   not_on_my_way: msg`You are not on your way right now.`,
   no_filament_known: msg`The printer has no known filament yet.`,
   no_unused_spool: msg`Spoolman has no unused spool of this filament left. Add one in Spoolman.`,
+  no_spool_question: msg`Nobody asks about this spool any more.`,
   spoolman_unreachable: msg`Spoolman cannot be reached right now. Nothing changed.`,
   spool_on_other_printer: msg`This spool is on another printer.`,
   spool_printing: msg`The other printer is printing from this spool, so it cannot be taken off.`,

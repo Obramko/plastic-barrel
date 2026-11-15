@@ -109,6 +109,15 @@ export interface BedLevelView {
   latest: { quick: BedSummary | null; controlled: BedSummary | null };
 }
 
+/**
+ * "Spool replaced?" asked about a printer whose print resumed after a runout (main design 4.5.16):
+ * since when, and the spool that ran out (null for a filament entered by hand).
+ */
+export interface SpoolQuestion {
+  since: Date;
+  spoolId: string | null;
+}
+
 /** The period a spool may run out in, while a print runs (main design 4.5.14). */
 export interface SpoolRunoutView {
   from: Date;
@@ -170,6 +179,11 @@ export interface PrinterView {
    * like `endsAt`; null or missing when it lasts, is unknown or nothing prints.
    */
   spoolRunout?: SpoolRunoutView | null;
+  /**
+   * "Spool replaced?" while the farm waits for an answer (main design 4.5.16); null or missing when
+   * nothing is asked.
+   */
+  spoolQuestion?: SpoolQuestion | null;
   /**
    * When the printer began to wait for a person (a check, a plate to clear or a pause), or null when
    * it does not wait. Kept in memory, except for a pause, which counts from when it began (spec
@@ -249,7 +263,13 @@ export type NotificationKind =
    * `print_blocked`, `spool_unknown`, `several_tools`, a spool warning (`not_linked`,
    * `colour_refused`, `may_run_short`), `no_version` or `start_failed`.
    */
-  | 'repeat_not_started';
+  | 'repeat_not_started'
+  /**
+   * A print resumed after a runout and the farm cannot tell whether the spool was replaced: "Spool
+   * replaced?" (spec 4.5.16). `reason` is the id of the spool that ran out, null for a filament
+   * entered by hand.
+   */
+  | 'spool_replaced_question';
 
 /**
  * What a notification about the clearing hold (spec 4.2.15) or a print block says: who and why. A
@@ -436,6 +456,11 @@ export interface FarmHooks {
   /** Someone replaced the spool on a printer (spec 4.5.5); the plan that ran it out is stale. */
   spoolReplaced: AsyncParallelHook<[{ printerId: string }]>;
   /**
+   * A print paused for a runout prints on (spec 4.5.16): someone loaded filament and resumed it.
+   * `pausedSince` is when the pause began.
+   */
+  runoutResumed: AsyncParallelHook<[{ printerId: string; pausedSince: Date }]>;
+  /**
    * The spool history recorded that these Spoolman spools left a tool of the printer (spec 4.5.13),
    * for `cause` at `at`. A spool may still sit on another tool or printer.
    */
@@ -609,6 +634,7 @@ export function createFarmHooks(): FarmHooks {
     powerChanged: new AsyncParallelHook(['change']),
     powerFreed: new AsyncParallelHook(['change']),
     spoolReplaced: new AsyncParallelHook(['change']),
+    runoutResumed: new AsyncParallelHook(['change']),
     spoolsUnloaded: new AsyncParallelHook(['change']),
     presenceChanged: new AsyncParallelHook(['change']),
     beforeStart: new AsyncSeriesBailHook(['context']),

@@ -698,6 +698,26 @@ export const PrinterView = Type.Object({
       ),
     ),
   ),
+  spoolQuestion: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          since: DateTime,
+          spoolId: Nullable(
+            Type.String({
+              description: 'The Spoolman spool that ran out; null for a filament entered by hand.',
+            }),
+          ),
+        },
+        {
+          description:
+            '"Spool replaced?" (spec 4.5.16): a print paused for a runout resumed and the farm ' +
+            'could not tell whether the spool was replaced. Answered by any spool change of the ' +
+            'printer or `POST /api/printers/{id}/spool-kept`. Null or missing when nothing is asked.',
+        },
+      ),
+    ),
+  ),
   waitingSince: Nullable(DateTime),
   coolingUntil: Nullable(
     Type.Unsafe<Date>({

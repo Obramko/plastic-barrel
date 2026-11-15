@@ -75,6 +75,8 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
   const [entering, setEntering] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  // "Spool replaced?" takes the place of "Spool replaced" while the farm asks (spec 4.5.16).
+  const asked = printer.spoolQuestion != null;
 
   const filament =
     spool?.filamentId == null
@@ -94,18 +96,25 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
       return;
     }
     // Without Spoolman the farm only needs to hear that a full spool of the same filament is on.
+    await send(false);
+  }
+
+  /** "Spool replaced" without Spoolman, or "No" to "Spool replaced?" (`kept`, spec 4.5.16). */
+  async function send(kept: boolean) {
+    setResult(null);
     setReplacing(true);
-    const answer = await api
-      .POST('/api/printers/{id}/spool-replaced', {
-        params: { path: { id: printer.id } },
-        body: {},
-      })
-      .catch(() => null);
+    const params = { path: { id: printer.id } };
+    const answer = await (kept
+      ? api.POST('/api/printers/{id}/spool-kept', { params })
+      : api.POST('/api/printers/{id}/spool-replaced', { params, body: {} })
+    ).catch(() => null);
     setReplacing(false);
     if (answer?.data !== undefined) {
       const view = answer.data;
       queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, view));
-      setResult({ ok: true, text: t`Spool replaced: ${printer.name} has a full spool now.` });
+      if (!kept) {
+        setResult({ ok: true, text: t`Spool replaced: ${printer.name} has a full spool now.` });
+      }
     } else {
       setResult({
         ok: false,
@@ -134,17 +143,34 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
           <SpoolLine spool={spool} filament={filament} named={named} />
           <Grams spool={spool} />
           {advice !== undefined && <Advice advice={advice} />}
+          {asked && (
+            <p className="m-0 font-medium">
+              <Trans>The print went on after a runout. Spool replaced?</Trans>
+            </p>
+          )}
           {canOperate && (
             <div className="flex flex-wrap gap-2">
+              {/* While the farm asks, "Spool replaced" is the answer "Yes". */}
               <Button
                 variant="brass"
                 isDisabled={!ready}
                 isPending={replacing}
                 onPress={() => void replaced()}
               >
-                <Renew size={16} aria-hidden="true" />
-                <Trans>Spool replaced</Trans>
+                {asked ? (
+                  <Trans>Yes</Trans>
+                ) : (
+                  <>
+                    <Renew size={16} aria-hidden="true" />
+                    <Trans>Spool replaced</Trans>
+                  </>
+                )}
               </Button>
+              {asked && (
+                <Button isDisabled={replacing} onPress={() => void send(true)}>
+                  <Trans>No</Trans>
+                </Button>
+              )}
               <Button isDisabled={!ready} onPress={change}>
                 <Edit size={16} aria-hidden="true" />
                 <Trans>Change filament</Trans>

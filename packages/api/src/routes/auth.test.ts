@@ -122,6 +122,7 @@ describe('access control', () => {
       colours: t.colours,
       densityCorrections: t.densityCorrections,
       spoolHistory: t.spoolHistory,
+      farmActions: t.farmActions,
       filamentCurves: t.filamentCurves,
       lights: t.lights,
       lightSchedule: t.lightSchedule,

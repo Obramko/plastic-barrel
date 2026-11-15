@@ -4430,6 +4430,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/printer/PrinterPhotoSection.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
@@ -8573,6 +8574,8 @@ msgstr "Наступні обходи:"
 msgid "Night at home"
 msgstr "Ніч удома"
 
+#: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "No"
 msgstr "Ні"
@@ -9102,10 +9105,19 @@ msgstr "Обходу після цього не заплановано."
 msgid "No weekly hours"
 msgstr "Без тижневих годин"
 
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "No, the same spool is on {0}"
+msgstr "Ні, на {0} та сама котушка"
+
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "Nobody"
 msgstr "Нікого"
+
+#: src/app/api.ts
+msgid "Nobody asks about this spool any more."
+msgstr "Про цю котушку вже не питають."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Nobody comes until {swap}: a pause of about {idle}."
@@ -14302,6 +14314,12 @@ msgstr "Друк уже не чекає на цю зміну філаменту.
 msgid "the print resumed"
 msgstr "друк продовжено"
 
+#: src/features/farm/NeedsYou.tsx
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/SpoolCard.tsx
+msgid "The print went on after a runout. Spool replaced?"
+msgstr "Друк продовжився після закінчення філаменту. Котушку замінено?"
+
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."
@@ -14616,6 +14634,10 @@ msgstr "Ті самі дії як макроси Klipper, для власної 
 #: src/features/production/VersionSettings.tsx
 msgid "The same settings as version {otherNumber}."
 msgstr "Налаштування такі самі, як у версії {otherNumber}."
+
+#: src/features/notifications/kinds.tsx
+msgid "the same spool is on"
+msgstr "котушка та сама"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The scheduler decides nothing. People start every print."
@@ -15078,6 +15100,10 @@ msgstr "Котушка закінчиться між {from} і {to}."
 #: src/features/spools/SpoolPicker.tsx
 msgid "The spool was not taken."
 msgstr "Котушку не взято."
+
+#: src/features/notifications/kinds.tsx
+msgid "the spool was replaced"
+msgstr "котушку замінено"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The staffed hours do not count that day."
@@ -16728,9 +16754,16 @@ msgstr "Неправильне ім’я користувача або паро�
 msgid "yellow"
 msgstr "жовтий"
 
+#: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Yes"
 msgstr "Так"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Yes, the spool on {0} was replaced"
+msgstr "Так, котушку на {0} замінено"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"

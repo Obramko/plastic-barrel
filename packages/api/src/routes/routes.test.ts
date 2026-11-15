@@ -124,6 +124,8 @@ describe('route table', () => {
         'PUT /api/printers/:id/mode',
         'POST /api/printers/:id/start-confirmation',
         'POST /api/printers/:id/spool-replaced',
+        // "No" to "Spool replaced?" (spec 4.5.16), the other answer beside "Spool replaced".
+        'POST /api/printers/:id/spool-kept',
         'POST /api/printers/:id/heaters-off',
         'POST /api/printers/:id/emergency-stop',
       ].sort(),

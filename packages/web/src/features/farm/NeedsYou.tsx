@@ -15,6 +15,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { SpoolQuestionButtons } from '../printer/SpoolQuestion.tsx';
 import { ClearButton } from '../printing/ClearButton.tsx';
 import { useClearProblem, usePlateClearing } from '../printing/clearing.tsx';
 import type { PrintRun } from '../printing/queries.ts';
@@ -309,6 +310,7 @@ function AttentionRow({
     },
     runout: () => muted(progress === null ? null : t`Paused at ${progress}%`),
     filament_change: () => muted(change == null ? null : loadText(change)),
+    spool_question: () => muted(t`The print went on after a runout. Spool replaced?`),
     paused: () => muted(progress === null ? null : `${progress}%`),
     overrun: () => muted(time.pastEstimate(item.overrunS ?? 0)),
   };
@@ -350,6 +352,8 @@ function AttentionRow({
           <CheckmarkOutline size={16} aria-hidden="true" />
           <Trans>Mark as checked</Trans>
         </Button>
+      ) : item.reason === 'spool_question' && canOperate ? (
+        <SpoolQuestionButtons printer={printer} named className="w-full desk:w-auto" />
       ) : (item.reason === 'finished' || item.reason === 'cooling') && canOperate ? (
         <ClearButton
           printer={printer}

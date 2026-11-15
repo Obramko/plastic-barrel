@@ -9,6 +9,7 @@ import {
   Notification as NotificationIcon,
   PauseOutline,
   PlayOutline,
+  Renew,
   WarningAlt,
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
@@ -87,6 +88,11 @@ export function useKindLook(): (kind: string) => KindLook {
       tone: 'text-check',
     },
     repeat_not_started: { text: t`A repeat did not start`, icon: MisuseOutline, tone: 'text-err' },
+    spool_replaced_question: {
+      text: t`The print went on after a runout. Spool replaced?`,
+      icon: Renew,
+      tone: 'text-check',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -112,6 +118,8 @@ export function useClosedText(): (closedReason: string | null) => string {
     upload_decided: t`the file was linked or discarded`,
     version_seen: t`someone looked at the version`,
     retried: t`the file was sent again`,
+    spool_replaced: t`the spool was replaced`,
+    spool_kept: t`the same spool is on`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];

@@ -140,6 +140,7 @@ export interface TestApp {
   densityCorrections: DensityCorrectionRepository;
   filamentCurves: FilamentCurveRepository;
   spoolHistory: SpoolHistoryRepository;
+  farmActions: FarmActionRepository;
   lights: LightRepository;
   /** The lights' timers, on the test clock: `advance` moves both. */
   lightSchedule: FakeScheduler;
@@ -258,6 +259,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const densityCorrections = new DensityCorrectionRepository(database.db);
   const filamentCurves = new FilamentCurveRepository(database.db);
   const spoolHistory = new SpoolHistoryRepository(database.db);
+  const farmActions = new FarmActionRepository(database.db);
   const lights = new LightRepository(database.db);
   const lightSchedule = new FakeScheduler(clock);
   let lightService: LightService | null = null;
@@ -295,7 +297,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       ways,
       settings,
       spoolHistory,
-      actions: new FarmActionRepository(database.db),
+      actions: farmActions,
     }),
     hooks,
     clock,
@@ -348,6 +350,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     densityCorrections,
     filamentCurves,
     spoolHistory,
+    farmActions,
     lights,
     lightSchedule,
     onDistributions: (distributions, files) => {
@@ -442,6 +445,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     densityCorrections,
     filamentCurves,
     spoolHistory,
+    farmActions,
     lights,
     lightSchedule,
     get distributionService(): PrinterDistributions {

@@ -63,6 +63,27 @@ export async function replaceSpoolFor(
 }
 
 /**
+ * "No" to "Spool replaced?" (spec 4.5.16): the spool that ran out stays the printer's. Answers the
+ * printer as it is now, 404 for a printer that does not exist, 409 `no_spool_question` when nothing
+ * is asked about it.
+ */
+export async function keepSpoolFor(
+  deps: { farm: FarmRuntime },
+  printerId: string,
+  reply: FastifyReply,
+) {
+  if (deps.farm.view(printerId) === null) {
+    return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+  }
+  if (!(await deps.farm.settleSpoolQuestion(printerId, 'spool_kept'))) {
+    return reply
+      .code(409)
+      .send(fail('no_spool_question', 'Nothing asks whether the spool was replaced'));
+  }
+  return deps.farm.view(printerId) as never;
+}
+
+/**
  * The filament on a printer (scheduler spec 8, spec 4.5.5, I18): "spool replaced", and a filament
  * entered by hand for a printer without Spoolman. Nothing here sends a command to a printer.
  */
@@ -115,6 +136,24 @@ export function spoolRoutes(
         reply,
       );
     },
+  );
+
+  api.post(
+    '/api/printers/:id/spool-kept',
+    {
+      config: { permission: 'printers.operate', kiosk: true },
+      schema: {
+        tags,
+        description:
+          '"No" to "Spool replaced?" (spec 4.5.16): a print resumed after a runout and the spool ' +
+          'that ran out is still on the printer. Closes the question and changes nothing in ' +
+          'Spoolman. 409 `no_spool_question` when nothing is asked about the printer. "Yes" is ' +
+          '`POST /api/printers/{id}/spool-replaced`, or any other spool change.',
+        params: IdParams,
+        response: { 200: PrinterView, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => keepSpoolFor(deps, request.params.id, reply),
   );
 
   api.put(

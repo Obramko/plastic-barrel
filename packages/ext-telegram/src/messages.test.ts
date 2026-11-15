@@ -27,6 +27,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   distribution_failed: true,
   run_needs_details: true,
   repeat_not_started: true,
+  spool_replaced_question: true,
 };
 
 const WAITING = {
@@ -351,6 +352,8 @@ describe('closedSuffix', () => {
       ['✓ file linked or discarded', '✓ файл прив’язано або відкинуто'],
       ['✓ version looked at', '✓ версію переглянуто'],
       ['✓ sent again', '✓ надіслано ще раз'],
+      ['✓ spool replaced', '✓ котушку замінено'],
+      ['✓ same spool', '✓ котушка та сама'],
     ]);
   });
 

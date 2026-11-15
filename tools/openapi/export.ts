@@ -78,6 +78,7 @@ const app = await buildApp({
   colours: unused,
   densityCorrections: unused,
   spoolHistory: unused,
+  farmActions: unused,
   filamentCurves: unused,
   printBlocks: { listOpen: async () => [] } as never,
   shiftEndQuestions: { from: async () => [] } as never,

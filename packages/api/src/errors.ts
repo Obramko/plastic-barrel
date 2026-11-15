@@ -33,6 +33,7 @@ export const ERROR_CODES = [
   'printer_not_found',
   'no_filament_known',
   'no_unused_spool',
+  'no_spool_question',
   'spoolman_unreachable',
   'spool_on_other_printer',
   'spool_printing',

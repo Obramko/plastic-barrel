@@ -1,0 +1,100 @@
+import { Checkmark, Close } from '@carbon/icons-react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
+import { mergePrinter } from '../../app/events.ts';
+import { PRINTERS_KEY } from '../../app/printers.ts';
+import { Alert } from '../../ui/Alert.tsx';
+import { Button } from '../../ui/Button.tsx';
+import { SpoolPicker } from '../spools/SpoolPicker.tsx';
+
+export interface SpoolQuestionButtonsProps {
+  printer: PrinterView;
+  /** Puts the printer's name in the buttons' accessible names, for a list of printers. */
+  named?: boolean;
+  className?: string;
+}
+
+/**
+ * "Yes" and "No" to "Spool replaced?" (main design 4.5.16). "Yes" is "Spool replaced": for a Spoolman
+ * spool it opens the spool picker, and a filament entered by hand counts as full. "No" says the spool
+ * that ran out is still on. Either answer takes the question away.
+ */
+export function SpoolQuestionButtons({
+  printer,
+  named = false,
+  className,
+}: SpoolQuestionButtonsProps) {
+  const { t } = useLingui();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  // A filament entered by hand only needs to hear that a full spool is on; a Spoolman spool is picked.
+  const manual = printer.spool?.source === 'manual';
+  const [picking, setPicking] = useState(false);
+  const [pending, setPending] = useState<'yes' | 'no' | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const filamentId = printer.spool?.filamentId;
+
+  async function answer(kept: boolean) {
+    setProblem(null);
+    setPending(kept ? 'no' : 'yes');
+    const params = { path: { id: printer.id } };
+    const sent = await (kept
+      ? api.POST('/api/printers/{id}/spool-kept', { params })
+      : api.POST('/api/printers/{id}/spool-replaced', { params, body: {} })
+    ).catch(() => null);
+    setPending(null);
+    const view = sent?.data;
+    if (view !== undefined) {
+      queryClient.setQueryData<PrinterView[]>(PRINTERS_KEY, (list) => mergePrinter(list, view));
+      return;
+    }
+    setProblem(
+      (sent === null ? null : errorMessage(sent.error)) ??
+        t`Could not reach the server. Try again in a moment.`,
+    );
+  }
+
+  function yes() {
+    if (manual) void answer(false);
+    else {
+      setProblem(null);
+      setPicking(true);
+    }
+  }
+
+  return (
+    <div className={`flex min-w-0 flex-col gap-2 ${className ?? ''}`}>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="brass"
+          isPending={pending === 'yes'}
+          onPress={yes}
+          {...(named ? { 'aria-label': t`Yes, the spool on ${printer.name} was replaced` } : {})}
+        >
+          <Checkmark size={16} aria-hidden="true" />
+          <Trans>Yes</Trans>
+        </Button>
+        <Button
+          isPending={pending === 'no'}
+          onPress={() => void answer(true)}
+          {...(named ? { 'aria-label': t`No, the same spool is on ${printer.name}` } : {})}
+        >
+          <Close size={16} aria-hidden="true" />
+          <Trans>No</Trans>
+        </Button>
+      </div>
+      {problem !== null && <Alert tone="error">{problem}</Alert>}
+      <SpoolPicker
+        isOpen={picking}
+        onClose={() => setPicking(false)}
+        printer={{ id: printer.id, name: printer.name }}
+        profileId={null}
+        mode="replaced"
+        {...(filamentId != null ? { loadedFilamentId: filamentId } : {})}
+        onDone={() => setPicking(false)}
+      />
+    </div>
+  );
+}

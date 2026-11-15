@@ -174,6 +174,7 @@ import { visitNoticeRoutes } from './routes/visit-notices.ts';
 import { currentForecast, visitForecastRoutes } from './routes/visits-forecast.ts';
 import { RunOutcomes } from './run-outcomes.ts';
 import { RunTracker } from './run-tracker.ts';
+import { type RunoutReplacementDeps, RunoutReplacements } from './runout-replacement.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { createSchedulerLoop } from './scheduler-loop.ts';
 import { compileOnFirstUse } from './schema-compilers.ts';
@@ -236,6 +237,8 @@ export interface AppDeps {
   densityCorrections: DensityCorrectionLog;
   /** Which spool sat on which printer and tool, from when to when (spec 4.5.13). */
   spoolHistory: SpoolHistoryLog;
+  /** The actions recorded at the farm (notifications plan R2), read back by location and time. */
+  farmActions: RunoutReplacementDeps['farmActions'];
   /** Each run's filament use over its print and the runout it predicted (spec 4.5.14). */
   filamentCurves: FilamentCurveRepository;
   /** The farm's external services: its one Spoolman (M2a plan R2). */
@@ -893,6 +896,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   spoolRunouts.start();
+  const runoutReplacements = new RunoutReplacements({
+    ...deps,
+    curves: deps.filamentCurves,
+    spoolman,
+    fullSpoolG: async () => effectiveSettings(await settings.farm(), {}).fullSpoolG,
+    onHookError,
+  });
+  runoutReplacements.start();
   const heat = new HeatWatch({ ...deps, onHookError });
   await heat.start();
   const dispatcher = new MoonrakerDispatcher({
@@ -990,6 +1001,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await printStarts.stop();
     await tracker.stop();
     await spoolRunouts.stop();
+    await runoutReplacements.whenIdle();
     heat.stop();
   });
   schedulerDecisionLogRoutes(app, deps);

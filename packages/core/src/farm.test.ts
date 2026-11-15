@@ -5615,3 +5615,110 @@ describe('service jobs', () => {
     expect(farm.view('a')?.needsCheck).toBeNull();
   });
 });
+
+describe('a spool replaced at a runout (spec 4.5.16)', () => {
+  function paused(cause: PauseCause | null): PrinterSnapshot {
+    const snapshot = online('paused');
+    return { ...snapshot, job: { ...snapshot.job, pauseCause: cause } };
+  }
+
+  async function resumed(cause: PauseCause | null, end: JobState) {
+    const { adapters, hooks, farm, clock } = await setup([printer('a', awaitingCheck)]);
+    const heard: Array<{ printerId: string; pausedSince: Date }> = [];
+    hooks.runoutResumed.tapPromise('test', async (change) => {
+      heard.push(change);
+    });
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.push(online('printing'));
+    await farm.whenIdle();
+    const pausedAt = new Date('2026-10-26T14:20:00Z');
+    clock.set(pausedAt);
+    adapter.push(paused(cause));
+    await farm.whenIdle();
+    clock.set(new Date('2026-10-26T14:35:00Z'));
+    adapter.push(online(end));
+    adapter.push(online(end));
+    await farm.whenIdle();
+    return { heard, pausedAt };
+  }
+
+  it('tells once that a print paused for a runout prints on, with when the pause began', async () => {
+    const { heard, pausedAt } = await resumed('runout', 'printing');
+    expect(heard).toEqual([{ printerId: 'a', pausedSince: pausedAt }]);
+  });
+
+  it('tells nothing for a pause of another cause, or a runout pause that ended the print', async () => {
+    expect((await resumed('jam', 'printing')).heard).toEqual([]);
+    expect((await resumed(null, 'printing')).heard).toEqual([]);
+    expect((await resumed('runout', 'cancelled')).heard).toEqual([]);
+  });
+
+  it('asks once whether the spool was replaced, and the printer shows the question', async () => {
+    const { store, hooks, farm, clock } = await setup([printer('a', awaitingCheck)]);
+    const views: PrinterView[] = [];
+    hooks.printerUpdated.tapPromise('test', async (view) => {
+      views.push(view);
+    });
+    const at = clock.now();
+    expect(await farm.askSpoolReplaced('a', '57')).toBe(true);
+    expect(await farm.askSpoolReplaced('a', '57')).toBe(false);
+    expect(store.notifications).toEqual([
+      expect.objectContaining({
+        kind: 'spool_replaced_question',
+        printerId: 'a',
+        reason: '57',
+        recipientIds: null,
+        toGroupChats: true,
+        toPrivateChats: true,
+        closedAt: null,
+      }),
+    ]);
+    expect(farm.view('a')?.spoolQuestion).toEqual({ since: at, spoolId: '57' });
+    expect(views.at(-1)?.spoolQuestion).toEqual({ since: at, spoolId: '57' });
+    expect(await farm.askSpoolReplaced('nobody', null)).toBe(false);
+  });
+
+  it('keeps the question when the print ends, and closes it when it is settled', async () => {
+    const { store, adapters, hooks, farm } = await setup([printer('a', awaitingCheck)]);
+    const closed: string[] = [];
+    hooks.notificationClosed.tapPromise('test', async (notification) => {
+      closed.push(notification.closedReason ?? '');
+    });
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.push(online('printing'));
+    await farm.whenIdle();
+    await farm.askSpoolReplaced('a', '57');
+    adapter.push(online('complete'));
+    await farm.whenIdle();
+    expect(farm.view('a')?.spoolQuestion).not.toBeNull();
+    expect(await farm.settleSpoolQuestion('a', 'spool_kept')).toBe(true);
+    expect(await farm.settleSpoolQuestion('a', 'spool_kept')).toBe(false);
+    expect(closed).toEqual(['spool_kept']);
+    expect(farm.view('a')?.spoolQuestion).toBeNull();
+    const question = store.notifications.find((n) => n.kind === 'spool_replaced_question');
+    expect(question?.closedReason).toBe('spool_kept');
+  });
+
+  it('shows a question asked before a restart', async () => {
+    const since = new Date('2026-10-26T00:30:00Z');
+    const { farm } = await setup([printer('a', awaitingCheck)], (store) => {
+      store.notifications.push({
+        id: 'q1',
+        kind: 'spool_replaced_question',
+        printerId: 'a',
+        printerName: 'a',
+        reason: '57',
+        hold: null,
+        bed: null,
+        recipientIds: null,
+        toGroupChats: true,
+        toPrivateChats: true,
+        privateChatIds: null,
+        createdAt: since,
+        closedAt: null,
+        closedReason: null,
+      });
+    });
+    expect(farm.view('a')?.spoolQuestion).toEqual({ since, spoolId: '57' });
+  });
+});

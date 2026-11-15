@@ -132,20 +132,29 @@ function serve({ user = operator, spoolman = 'available', rainbow, advice }: Ser
     if (method === 'POST' && path === `/api/printers/${LUNA_ID}/spool-replaced`) {
       return { status: 200, body: luna(null) };
     }
+    if (method === 'POST' && path === `/api/printers/${LUNA_ID}/spool-kept`) {
+      return { status: 200, body: luna(mustardSpool) };
+    }
     return { status: 404, body: { error: 'Not found' } };
   });
 }
 
-function luna(spool: Spool | null): PrinterView {
-  return printer({ id: LUNA_ID, name: 'Luna', spool });
+function luna(spool: Spool | null, asked = false): PrinterView {
+  return printer({
+    id: LUNA_ID,
+    name: 'Luna',
+    spool,
+    spoolQuestion: asked ? { since: TEST_NOW.toISOString(), spoolId: spool?.id ?? null } : null,
+  });
 }
 
 async function renderCard(
   spool: Spool | null,
-  options: ServeOptions & { canOperate?: boolean } = {},
+  options: ServeOptions & { canOperate?: boolean; asked?: boolean } = {},
 ) {
   const fetch = serve(options);
-  renderInApp(<SpoolCard printer={luna(spool)} canOperate={options.canOperate ?? true} />, {
+  const view = luna(spool, options.asked);
+  renderInApp(<SpoolCard printer={view} canOperate={options.canOperate ?? true} />, {
     fetch,
     clock,
   });
@@ -391,6 +400,39 @@ describe('spool card', () => {
     ).toBeInTheDocument();
     expect(within(dialog).queryByRole('combobox', { name: 'Material' })).toBeNull();
     expect(within(dialog).queryByText(/tell us what is loaded/)).toBeNull();
+  });
+
+  it('asks "Spool replaced?" with Yes, which opens the picker, in place of "Spool replaced"', async () => {
+    await renderCard(mustardSpool, { asked: true });
+    expect(
+      within(card()).getByText('The print went on after a runout. Spool replaced?'),
+    ).toBeInTheDocument();
+    expect(within(card()).queryByRole('button', { name: 'Spool replaced' })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(await within(card()).findByRole('button', { name: 'Yes' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Spool replaced on Luna' }),
+    ).toBeInTheDocument();
+  });
+
+  it('answers No with the same spool', async () => {
+    const fetch = await renderCard(mustardSpool, { asked: true });
+    const user = userEvent.setup();
+    await user.click(await within(card()).findByRole('button', { name: 'No' }));
+    await waitFor(() =>
+      expect(
+        fetch.calls.some((call) => call.method === 'POST' && call.path.endsWith('/spool-kept')),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows the question without buttons to someone who may not operate', async () => {
+    await renderCard(mustardSpool, { user: viewer, canOperate: false, asked: true });
+    expect(
+      await within(card()).findByText('The print went on after a runout. Spool replaced?'),
+    ).toBeInTheDocument();
+    expect(within(card()).queryByRole('button')).toBeNull();
   });
 
   it('reads only without permission to operate printers', async () => {

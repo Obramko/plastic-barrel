@@ -9,6 +9,7 @@ import {
   clearButtonData,
   notifierOutbox,
   spoolButtonData,
+  spoolKeptButtonData,
   stepButtonData,
   stepperButtonData,
   waitingRunsOf,
@@ -719,6 +720,63 @@ describe('Spool replaced', () => {
     const answer = await press(SOCKS, spoolButtonData(printerId));
     expect(answer.text).toBe('The printer’s filament is not known, so nothing was changed.');
     expect(shown(SOCKS).rows).not.toEqual([]);
+  });
+});
+
+describe('"Spool replaced?" (spec 4.5.16)', () => {
+  async function asked(name: string) {
+    const { printerId } = await waitingPlate(name);
+    await t.app.inject({
+      method: 'PUT',
+      url: `/api/printers/${printerId}/filament`,
+      cookies: { pb_session: await t.login('socks', 'meow-meow') },
+      payload: { filament: { material: 'PLA', colour: 'black', remainingG: 400 } },
+    });
+    await t.farm.askSpoolReplaced(printerId, null);
+    await announce(event('spool_replaced_question', printerId, name));
+    return printerId;
+  }
+
+  it('asks with Yes, which replaces the spool, and No', async () => {
+    const name = cat();
+    const printerId = await asked(name);
+    expect(shown(SOCKS)).toEqual({
+      text: `${name}: the print went on after a runout. Spool replaced?`,
+      rows: [
+        [
+          { text: 'Yes', data: spoolButtonData(printerId) },
+          { text: 'No', data: spoolKeptButtonData(printerId) },
+        ],
+      ],
+    });
+    const answer = await press(SOCKS, spoolButtonData(printerId));
+    expect(answer).toEqual({ text: 'Spool replaced.', alert: false });
+    expect(t.farm.view(printerId)?.spool?.remainingG).toBeGreaterThan(400);
+    expect(shown(SOCKS).rows).toEqual([]);
+  });
+
+  it('No closes the question and leaves the spool', async () => {
+    const name = cat();
+    const printerId = await asked(name);
+    const answer = await press(SOCKS, spoolKeptButtonData(printerId));
+    expect(answer).toEqual({ text: 'Noted: the same spool.', alert: false });
+    expect(t.farm.view(printerId)?.spoolQuestion ?? null).toBeNull();
+    expect(t.farm.view(printerId)?.spool?.remainingG).toBe(400);
+    expect(shown(SOCKS)).toEqual({
+      text: `${name}: the print went on after a runout. Spool replaced? ✓ same spool, said socks`,
+      rows: [],
+    });
+  });
+
+  it('No from someone who may not operate changes nothing', async () => {
+    const name = cat();
+    const printerId = await asked(name);
+    const answer = await press(GROUP, spoolKeptButtonData(printerId), {
+      chatType: 'group',
+      fromId: PUMPKIN,
+    });
+    expect(answer.text).toBe('Your account cannot clear plates or confirm checks.');
+    expect(t.farm.view(printerId)?.spoolQuestion).not.toBeNull();
   });
 });
 

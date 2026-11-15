@@ -271,6 +271,29 @@ describe('load filament', () => {
   });
 });
 
+describe('"Spool replaced?" (main design 4.5.16)', () => {
+  const asked = { since: ago(6), spoolId: '57' };
+
+  it('lists a printer the farm asks about under load filament, while it prints on', () => {
+    const list = attentionList([printing({ name: 'Socks', spoolQuestion: asked }, 0)], TEST_NOW);
+    expect(list).toEqual([
+      expect.objectContaining({ reason: 'spool_question', since: new Date(ago(6)) }),
+    ]);
+    expect(attentionGroups(list).map(({ group }) => group)).toEqual(['load_filament']);
+  });
+
+  it('lets what the printer waits for come first, and leaves out a printer out of service', () => {
+    const waiting = printer({
+      state: 'awaiting_clear',
+      waitingSince: ago(1),
+      spoolQuestion: asked,
+    });
+    expect(attentionList([waiting], TEST_NOW)[0]?.reason).toBe('finished');
+    const resting = printer({ mode: 'out_of_service', spoolQuestion: asked });
+    expect(attentionList([resting], TEST_NOW)).toEqual([]);
+  });
+});
+
 describe('pausedFilamentStuck', () => {
   const stopped = { kind: 'motion', enabled: true, filamentDetected: false } as const;
 

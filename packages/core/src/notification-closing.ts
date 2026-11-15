@@ -16,6 +16,8 @@ export const CLOSE_REASONS = [
   'upload_decided',
   'version_seen',
   'retried',
+  'spool_replaced',
+  'spool_kept',
 ] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
@@ -36,7 +38,8 @@ const HOLD_KINDS: ReadonlySet<NotificationKind> = new Set([
  * never closes it, only the printer going away does. A waiting upload closes the same way once
  * the upload is confirmed or discarded (`upload_decided`), a version made by itself once someone
  * who confirms files has looked at its plate (`version_seen`), and a distribution that failed
- * once no printer of it is left failed after it was tried again (`retried`).
+ * once no printer of it is left failed after it was tried again (`retried`). "Spool replaced?"
+ * closes on a spool change (`spool_replaced`) or on "No" (`spool_kept`), never by printer state.
  */
 export const CLOSING_KINDS: readonly NotificationKind[] = [
   ...PRINT_KINDS,
@@ -52,6 +55,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'upload_waiting',
   'plate_version_added',
   'distribution_failed',
+  'spool_replaced_question',
 ];
 
 /** What the farm knows about one printer now, as far as its notifications care. */

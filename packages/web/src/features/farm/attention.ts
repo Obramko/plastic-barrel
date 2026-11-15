@@ -6,7 +6,8 @@ export type { AttentionGroup };
 /**
  * Why a printer is on the "Needs you" list. `runout` is a pause without filament (see
  * `pausedWithoutFilament`), `filament_change` a pause at a change the file asks for, and `paused`
- * any other pause.
+ * any other pause. `spool_question` is "Spool replaced?" after a print went on from a runout (main
+ * design 4.5.16).
  */
 export type AttentionReason =
   | 'check'
@@ -15,6 +16,7 @@ export type AttentionReason =
   | 'cooling'
   | 'runout'
   | 'filament_change'
+  | 'spool_question'
   | 'paused'
   | 'overrun';
 
@@ -28,6 +30,7 @@ const GROUP_OF: Record<AttentionReason, AttentionGroup> = {
   cooling: 'clear',
   runout: 'load_filament',
   filament_change: 'load_filament',
+  spool_question: 'load_filament',
   paused: 'paused',
   overrun: 'overrun',
 };
@@ -40,8 +43,9 @@ const RANK: Record<AttentionReason, number> = {
   cooling: 3,
   runout: 4,
   filament_change: 5,
-  paused: 6,
-  overrun: 7,
+  spool_question: 6,
+  paused: 7,
+  overrun: 8,
 };
 
 export interface AttentionItem {
@@ -155,6 +159,7 @@ function reasonOf(
     }
   }
   if (printer.state === 'error') return 'error';
+  if (printer.spoolQuestion != null) return 'spool_question';
   return overrunS(printer, now) === null ? null : 'overrun';
 }
 
@@ -175,10 +180,11 @@ export function attentionList(
   for (const printer of printers) {
     const reason = reasonOf(printer, now, atChange);
     if (reason === null) continue;
+    const since = reason === 'spool_question' ? printer.spoolQuestion?.since : printer.waitingSince;
     items.push({
       printer,
       reason,
-      since: printer.waitingSince === null ? null : new Date(printer.waitingSince),
+      since: since == null ? null : new Date(since),
       overrunS: reason === 'overrun' ? overrunS(printer, now) : null,
       coolingUntil: reason === 'cooling' ? coolingEnd(printer, now) : null,
     });

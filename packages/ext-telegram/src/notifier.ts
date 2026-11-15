@@ -397,8 +397,8 @@ export class Notifier implements ControlHost {
   }
 
   /**
-   * The buttons for the notifications in a message: clearing under "print finished" and "Spool
-   * replaced" under a runout. A private chat gets them when its user may operate printers (the
+   * The buttons for the notifications in a message: clearing under "print finished", "Spool
+   * replaced" under a runout, and "Yes" and "No" under "Spool replaced?". A private chat gets them when its user may operate printers (the
    * repeat when they may start prints too); a group chat always, since whoever presses is judged
    * on their own permissions.
    */
@@ -421,11 +421,17 @@ export class Notifier implements ControlHost {
       const id =
         event.kind === 'print_finished'
           ? waiting.get(event.printerId)
-          : event.kind === 'print_paused' && event.reason === 'runout'
+          : (event.kind === 'print_paused' && event.reason === 'runout') ||
+              event.kind === 'spool_replaced_question'
             ? event.printerId
             : undefined;
       if (id === undefined) continue;
-      const kind = event.kind === 'print_finished' ? 'clear' : 'spool';
+      const kind =
+        event.kind === 'print_finished'
+          ? 'clear'
+          : event.kind === 'spool_replaced_question'
+            ? 'spool_question'
+            : 'spool';
       controls.set(`${kind}:${id}`, {
         kind,
         id,

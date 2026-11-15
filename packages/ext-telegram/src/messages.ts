@@ -133,6 +133,8 @@ const TEXT = {
     allRejectedButton: 'All rejected',
     someRejectedButton: 'Some rejected',
     spoolReplacedButton: 'Spool replaced',
+    yesButton: 'Yes',
+    noButton: 'No',
     printerButton: (printer: string, label: string) => `${printer}: ${label}`,
     clearedAnswer: 'Cleared.',
     clearedRepeatAnswer: 'Cleared, and the print started again.',
@@ -143,6 +145,8 @@ const TEXT = {
     alreadyCleared: 'The plate is already cleared.',
     plateInUse: 'A print is on this plate, so it cannot be cleared.',
     spoolReplacedAnswer: 'Spool replaced.',
+    spoolKeptAnswer: 'Noted: the same spool.',
+    noSpoolQuestion: 'Nobody asks about this spool any more.',
     noFilamentKnown: 'The printer’s filament is not known, so nothing was changed.',
     noUnusedSpool: 'Spoolman has no unused spool of this filament left.',
     spoolmanDown: 'Spoolman cannot be reached.',
@@ -276,6 +280,8 @@ const TEXT = {
     allRejectedButton: 'Усе в брак',
     someRejectedButton: 'Частковий брак',
     spoolReplacedButton: 'Котушку замінено',
+    yesButton: 'Так',
+    noButton: 'Ні',
     printerButton: (printer: string, label: string) => `${printer}: ${label}`,
     clearedAnswer: 'Знято.',
     clearedRepeatAnswer: 'Знято, друк почався знову.',
@@ -286,6 +292,8 @@ const TEXT = {
     alreadyCleared: 'Плиту вже знято.',
     plateInUse: 'На плиті йде друк, тож її не можна знімати.',
     spoolReplacedAnswer: 'Котушку замінено.',
+    spoolKeptAnswer: 'Записано: котушка та сама.',
+    noSpoolQuestion: 'Про цю котушку вже не питають.',
     noFilamentKnown: 'Невідомо, який філамент у принтері, тож нічого не змінено.',
     noUnusedSpool: 'У Spoolman не лишилося невикористаної котушки цього філаменту.',
     spoolmanDown: 'Spoolman недоступний.',
@@ -442,7 +450,8 @@ export type DoneWhat =
   | 'all_rejected'
   | 'some_rejected'
   | 'rejects'
-  | 'spool';
+  | 'spool'
+  | 'spool_kept';
 
 const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => string>> = {
   en: {
@@ -452,6 +461,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     some_rejected: (who) => `cleared by ${who}, some rejected`,
     rejects: (who, count) => `cleared by ${who}, ${count} rejected`,
     spool: (who) => `spool replaced by ${who}`,
+    spool_kept: (who) => `same spool, said ${who}`,
   },
   uk: {
     cleared: (who) => `знято: ${who}`,
@@ -460,6 +470,7 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     some_rejected: (who) => `знято: ${who}, частковий брак`,
     rejects: (who, count) => `знято: ${who}, у браку: ${count}`,
     spool: (who) => `котушку замінено: ${who}`,
+    spool_kept: (who) => `котушка та сама: ${who}`,
   },
 };
 
@@ -553,6 +564,8 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     run_needs_details: (printer) => `${printer}: say how many parts were rejected`,
     repeat_not_started: (printer) => `${printer}: the repeat did not start`,
     print_start_failed: (printer) => `${printer}: the print did not start`,
+    spool_replaced_question: (printer) =>
+      `${printer}: the print went on after a runout. Spool replaced?`,
   },
   uk: {
     print_finished: (printer) => `${printer}: друк завершено`,
@@ -566,6 +579,8 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     run_needs_details: (printer) => `${printer}: вкажіть, скільки деталей у браку`,
     repeat_not_started: (printer) => `${printer}: повтор друку не почався`,
     print_start_failed: (printer) => `${printer}: друк не почався`,
+    spool_replaced_question: (printer) =>
+      `${printer}: друк продовжився після закінчення філаменту. Котушку замінено?`,
   },
 };
 
@@ -1033,6 +1048,8 @@ const CLOSED: Record<Language, Record<string, string>> = {
     upload_decided: 'file linked or discarded',
     version_seen: 'version looked at',
     retried: 'sent again',
+    spool_replaced: 'spool replaced',
+    spool_kept: 'same spool',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -1049,6 +1066,8 @@ const CLOSED: Record<Language, Record<string, string>> = {
     upload_decided: 'файл прив’язано або відкинуто',
     version_seen: 'версію переглянуто',
     retried: 'надіслано ще раз',
+    spool_replaced: 'котушку замінено',
+    spool_kept: 'котушка та сама',
   },
 };
 

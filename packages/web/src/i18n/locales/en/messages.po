@@ -4430,6 +4430,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/printer/PrinterPhotoSection.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/ChangeRejectsDialog.tsx
@@ -8573,6 +8574,8 @@ msgstr "Next visits:"
 msgid "Night at home"
 msgstr "Night at home"
 
+#: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "No"
 msgstr "No"
@@ -9102,10 +9105,19 @@ msgstr "No visit is planned after it."
 msgid "No weekly hours"
 msgstr "No weekly hours"
 
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "No, the same spool is on {0}"
+msgstr "No, the same spool is on {0}"
+
 #: src/features/blocks/BlockDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 msgid "Nobody"
 msgstr "Nobody"
+
+#: src/app/api.ts
+msgid "Nobody asks about this spool any more."
+msgstr "Nobody asks about this spool any more."
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Nobody comes until {swap}: a pause of about {idle}."
@@ -14302,6 +14314,12 @@ msgstr "The print no longer waits for this filament change. Reload the page."
 msgid "the print resumed"
 msgstr "the print resumed"
 
+#: src/features/farm/NeedsYou.tsx
+#: src/features/notifications/kinds.tsx
+#: src/features/printer/SpoolCard.tsx
+msgid "The print went on after a runout. Spool replaced?"
+msgstr "The print went on after a runout. Spool replaced?"
+
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/ConfigHistory.tsx
 msgid "The printer cannot be asked right now."
@@ -14616,6 +14634,10 @@ msgstr "The same actions as Klipper macros, for a button or a menu of your own. 
 #: src/features/production/VersionSettings.tsx
 msgid "The same settings as version {otherNumber}."
 msgstr "The same settings as version {otherNumber}."
+
+#: src/features/notifications/kinds.tsx
+msgid "the same spool is on"
+msgstr "the same spool is on"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The scheduler decides nothing. People start every print."
@@ -15078,6 +15100,10 @@ msgstr "The spool runs out between {from} and {to}."
 #: src/features/spools/SpoolPicker.tsx
 msgid "The spool was not taken."
 msgstr "The spool was not taken."
+
+#: src/features/notifications/kinds.tsx
+msgid "the spool was replaced"
+msgstr "the spool was replaced"
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The staffed hours do not count that day."
@@ -16728,9 +16754,16 @@ msgstr "Wrong username or password."
 msgid "yellow"
 msgstr "yellow"
 
+#: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolQuestion.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Yes"
 msgstr "Yes"
+
+#. placeholder {0}: printer.name
+#: src/features/printer/SpoolQuestion.tsx
+msgid "Yes, the spool on {0} was replaced"
+msgstr "Yes, the spool on {0} was replaced"
 
 #: src/features/notifications/NotificationsView.tsx
 msgid "Yesterday"

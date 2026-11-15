@@ -57,6 +57,13 @@ const spoolReplacedFrom = (address: string, printerId: string) =>
     headers: { authorization: `Bearer ${extensionToken}` },
   });
 
+const spoolKeptFrom = (address: string, printerId: string) =>
+  farm.t.app.inject({
+    method: 'POST',
+    url: `/api/channel-links/telegram/${address}/printers/${printerId}/spool-kept`,
+    headers: { authorization: `Bearer ${extensionToken}` },
+  });
+
 /** Prints the plate once on the cat, to the end; the plate waits to be cleared. */
 async function printed(cat: Cat): Promise<string> {
   farm.t.clock.advance(1000);
@@ -362,5 +369,17 @@ describe('spool replaced from a chat', () => {
   it('a group chat and a person without printers.operate change nothing', async () => {
     expect((await spoolReplacedFrom('-6004', mittens.id)).statusCode).toBe(404);
     expect((await spoolReplacedFrom('6003', mittens.id)).statusCode).toBe(403);
+  });
+});
+
+describe('"No" to "Spool replaced?" from a chat (spec 4.5.16)', () => {
+  it('closes the question, as the printer route does, for a linked person who may operate', async () => {
+    expect((await spoolKeptFrom('6001', mittens.id)).json().code).toBe('no_spool_question');
+    await farm.t.farm.askSpoolReplaced(mittens.id, null);
+    expect((await spoolKeptFrom('-6004', mittens.id)).statusCode).toBe(404);
+    expect((await spoolKeptFrom('6003', mittens.id)).statusCode).toBe(403);
+    const response = await spoolKeptFrom('6001', mittens.id);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().spoolQuestion).toBeNull();
   });
 });
