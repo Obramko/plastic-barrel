@@ -114,6 +114,7 @@ describe('GET /api/plate-versions/{id}/settings', () => {
       profiles: null,
       changedFromBase: null,
       settings: null,
+      objectSettings: null,
     });
 
     const unknown = await version('Laser mouse');
@@ -123,6 +124,7 @@ describe('GET /api/plate-versions/{id}/settings', () => {
       profiles: null,
       changedFromBase: null,
       settings: null,
+      objectSettings: null,
     });
   });
 

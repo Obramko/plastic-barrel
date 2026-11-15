@@ -100,6 +100,7 @@ const DEFAULTS = {
   shiftEndWaitMin: 15,
   printerUploadConcurrency: 2,
   gcodeMaxMiB: 512,
+  projectMaxMiB: 256,
   fileBackendGcode: 'disk',
   gcodeCompress: 'on',
   gcodeCompressLevel: 3,

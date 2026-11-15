@@ -85,12 +85,17 @@ describe('PlateFileRepository', () => {
       await files.attach(trx, v.id, 'marked', marked);
       await files.attach(trx, v.id, 'thumbnail', thumbnail);
     });
-    expect(await files.files(v.id)).toEqual({ original, marked, thumbnail });
+    expect(await files.files(v.id)).toEqual({ original, marked, thumbnail, project: null });
     expect((await uses(v.id)).map((use) => use.role)).toEqual(['marked', 'original', 'thumbnail']);
 
     const released = await test.db.transaction().execute(async (trx) => files.release(trx, v.id));
     expect(released.sort()).toEqual([original, marked, thumbnail].sort());
-    expect(await files.files(v.id)).toEqual({ original: null, marked: null, thumbnail: null });
+    expect(await files.files(v.id)).toEqual({
+      original: null,
+      marked: null,
+      thumbnail: null,
+      project: null,
+    });
     expect(await uses(v.id)).toEqual([]);
   });
 

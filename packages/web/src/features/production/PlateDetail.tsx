@@ -16,6 +16,7 @@ import { Select } from '../../ui/Select.tsx';
 import { printersWithFilesQuery } from '../files/distribution.ts';
 import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
+import { VersionProjectCell } from '../files/VersionProjectLazy.tsx';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
 import { PrintTimeSource } from '../printing/PrintTimeSource.tsx';
 import { PlateRuns } from '../printing/RunHistory.tsx';
@@ -561,6 +562,7 @@ function VersionTable({ plate, parts }: { plate: Plate; parts: readonly Part[] |
                   />
                   <VersionSettingsButton version={version} versions={plate.versions} />
                   {index > 0 && version.hasFile && <DeleteVersionFile version={version} />}
+                  <VersionProjectCell versionId={version.id} number={version.number} />
                 </td>
               </tr>
             ))}

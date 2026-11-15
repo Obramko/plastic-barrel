@@ -1,6 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { describeSlicerSettings } from '@plastic-barrel/core';
-import type { PlateRepository, PlateVersionSettingsRepository } from '@plastic-barrel/db';
+import type {
+  PlateRepository,
+  PlateVersionProjectRepository,
+  PlateVersionSettingsRepository,
+} from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
@@ -15,6 +19,8 @@ const Profile = Type.Object({
     Type.String({ description: 'The slicer’s own profile it inherits from; null for none.' }),
   ),
 });
+
+const Setting = Type.Object({ key: Type.String(), value: Type.String() });
 
 const SettingsAnswer = Type.Object({
   state: Type.Union([Type.Literal('read'), Type.Literal('not_written'), Type.Literal('unknown')], {
@@ -53,11 +59,29 @@ const SettingsAnswer = Type.Object({
       { description: 'Every key of the settings block with its value, by key.' },
     ),
   ),
+  objectSettings: Nullable(
+    Type.Array(
+      Type.Object({
+        name: Type.String(),
+        copies: Type.Integer(),
+        settings: Type.Array(Setting),
+        parts: Type.Array(Type.Object({ name: Type.String(), settings: Type.Array(Setting) })),
+        layerRanges: Type.Array(
+          Type.Object({ minZ: Type.Number(), maxZ: Type.Number(), settings: Type.Array(Setting) }),
+        ),
+      }),
+      {
+        description:
+          'From the version’s slicer project: the objects of its plate with the keys changed on them, their parts and their layer ranges. Null when the version has no project or it was not checked.',
+      },
+    ),
+  ),
 });
 
 interface PlateVersionSettingsDeps {
   plates: PlateRepository;
   versionSettings: PlateVersionSettingsRepository;
+  versionProjects: PlateVersionProjectRepository;
 }
 
 const NONE = { slicer: null, profiles: null, changedFromBase: null, settings: null };
@@ -87,8 +111,10 @@ export function plateVersionSettingsRoutes(
         return reply.code(404).send(fail('version_not_found', 'No such plate version'));
       }
       const row = await deps.versionSettings.get(version.id);
-      if (row === null) return { state: 'unknown' as const, ...NONE };
-      if (row.settings === null) return { state: 'not_written' as const, ...NONE };
+      const project = await deps.versionProjects.get(version.id);
+      const objectSettings = project?.slicer.checked ? project.objectSettings : null;
+      if (row === null) return { state: 'unknown' as const, ...NONE, objectSettings };
+      if (row.settings === null) return { state: 'not_written' as const, ...NONE, objectSettings };
       const { settings } = row;
       const cut = new Set(settings.cut);
       return {
@@ -98,6 +124,7 @@ export function plateVersionSettingsRoutes(
         settings: Object.keys(settings.values)
           .sort()
           .map((key) => ({ key, value: settings.values[key] ?? '', cut: cut.has(key) })),
+        objectSettings,
       };
     },
   );

@@ -177,6 +177,12 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `three_mf` | 415 | The file is a 3MF project, not gcode; slice it first. |
 | `not_gcode` | 415 | The file does not start like gcode. |
 | `thumbnail_not_found` | 404 | The upload's file has no thumbnail. |
+| `not_3mf` | 415 | The file is not a 3MF: no zip, a damaged one, or no `3D/3dmodel.model` in it. |
+| `sliced_file` | 415 | The 3MF is a sliced file packed without its models (`.gcode.3mf`), not a project; save the project in the slicer instead. |
+| `too_many_entries` | 415 | The 3MF has more than 10 000 entries. |
+| `entry_too_large` | 415 | An entry the farm reads from the 3MF unpacks to more than its limit. |
+| `project_mismatch` | 409 | The project does not fit the plate version: no plate matched, a plate must be picked, or settings differ. The body's `check` says how; send `accept=mismatch` to attach it anyway. |
+| `project_not_found` | 404 | The plate version or upload has no slicer project. |
 | `slicer_endpoint_not_found` | 404 | No slicer endpoint with that id. |
 | `slicer_endpoint_exists` | 409 | The printer profile has a slicer endpoint already; replace its key instead. |
 | `invalid_slicer_key` | 403 | A slicer endpoint was called with a wrong address or key, or none. Nothing was stored. |

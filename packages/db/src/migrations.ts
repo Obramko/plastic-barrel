@@ -106,6 +106,7 @@ import * as m0100 from './migrations/0100-shift-end-questions.ts';
 import * as m0101 from './migrations/0101-light-log-message.ts';
 import * as m0102 from './migrations/0102-kiosks.ts';
 import * as m0103 from './migrations/0103-plate-version-settings.ts';
+import * as m0104 from './migrations/0104-plate-version-projects.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -260,6 +261,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0101-light-log-message': m0101,
   '0102-kiosks': m0102,
   '0103-plate-version-settings': m0103,
+  '0104-plate-version-projects': m0104,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

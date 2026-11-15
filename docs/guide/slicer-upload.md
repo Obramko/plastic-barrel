@@ -70,9 +70,11 @@ to the start of a print; a file that waits is linked to a plate first. Through "
 tells the slicer the print is queued, so the slicer does not try to start it.
 
 The manager takes plain gcode only. Binary gcode (`.bgcode`) is refused, since Klipper does not read it;
-turn binary G-code off in the slicer's printer settings. A 3MF project is refused too; slice it first. The
-same goes for the sliced plate file (`.gcode.3mf`) that OrcaSlicer sends when its printer profile has
-**Use 3MF instead of G-code** on: turn that option off for printers that send to the manager.
+turn binary G-code off in the slicer's printer settings. A 3MF project is refused here too: slice it and send
+the gcode, then add the project to the version with **Add project** on its row on the plate page, or in
+**Link the file**. The sliced plate file (`.gcode.3mf`) that OrcaSlicer sends when its printer profile has
+**Use 3MF instead of G-code** on is refused as well: turn that option off for printers that send to the
+manager.
 Files larger than the farm setting `gcodeMaxMiB` (512 MiB unless changed) are refused before they are read.
 
 ## Replacing the key

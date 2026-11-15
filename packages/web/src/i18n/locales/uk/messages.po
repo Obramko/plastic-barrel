@@ -282,6 +282,10 @@ msgstr "{closed} із {total} деталей закрито"
 msgid "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
 msgstr "{configVersions, plural, one {# версія конфігурації} few {# версії конфігурації} many {# версій конфігурації} other {# версії конфігурації}}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "{copies, plural, one {{name}, # copy} other {{name}, # copies}}"
+msgstr "{copies, plural, one {{name}, # копія} few {{name}, # копії} many {{name}, # копій} other {{name}, # копії}}"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "{count, plural, =0 {It has no orders.} one {Its # order, finished ones included, moves to the queue you choose here.} other {Its # orders, finished ones included, move to the queue you choose here.}}"
 msgstr "{count, plural, =0 {У ній немає замовлень.} one {Її # замовлення, зокрема завершене, перейде до черги, яку ви оберете тут.} few {Її # замовлення, зокрема завершені, перейдуть до черги, яку ви оберете тут.} many {Її # замовлень, зокрема завершені, перейдуть до черги, яку ви оберете тут.} other {Її # замовлення, зокрема завершені, перейдуть до черги, яку ви оберете тут.}}"
@@ -372,6 +376,10 @@ msgstr "{count, plural, one {# секунда} few {# секунди} many {# с
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, one {Обрано #} few {Обрано #} many {Обрано #} other {Обрано #}}"
+
+#: src/features/files/VersionProject.tsx
+msgid "{count, plural, one {# setting differs from the file. The project may have been saved after a change in the slicer.} other {# settings differ from the file. The project may have been saved after a change in the slicer.}}"
+msgstr "{count, plural, one {# налаштування відрізняється від файлу. Можливо, проєкт зберегли вже після зміни в слайсері.} few {# налаштування відрізняються від файлу. Можливо, проєкт зберегли вже після зміни в слайсері.} many {# налаштувань відрізняються від файлу. Можливо, проєкт зберегли вже після зміни в слайсері.} other {# налаштування відрізняються від файлу. Можливо, проєкт зберегли вже після зміни в слайсері.}}"
 
 #: src/features/notifications/texts.ts
 msgid "{count, plural, one {# unread} other {# unread}}"
@@ -1801,6 +1809,10 @@ msgid "A part keeps at least one colour."
 msgstr "У деталі лишається щонайменше один колір."
 
 #: src/app/api.ts
+msgid "A part of the 3MF is too large to read."
+msgstr "Частина 3MF завелика, щоб її прочитати."
+
+#: src/app/api.ts
 msgid "A part of the file arrived out of order."
 msgstr "Частина файлу надійшла не в тому порядку."
 
@@ -2353,6 +2365,10 @@ msgstr "Додати виріб"
 msgid "Add profile"
 msgstr "Додати профіль"
 
+#: src/features/files/VersionProject.tsx
+msgid "Add project"
+msgstr "Додати проєкт"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "Add queue"
 msgstr "Додати чергу"
@@ -2831,6 +2847,14 @@ msgstr "Не більше {MAX_TEXT} символів."
 msgid "At the printer"
 msgstr "Біля принтера"
 
+#: src/features/files/VersionProject.tsx
+msgid "Attach anyway"
+msgstr "Усе одно додати"
+
+#: src/features/files/VersionProject.tsx
+msgid "Attach this project anyway?"
+msgstr "Усе одно додати цей проєкт?"
+
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
@@ -3197,6 +3221,7 @@ msgstr "Можна йти"
 #: src/features/files/FilesNeedingAttention.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/files/VersionProject.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationDialog.tsx
@@ -4354,6 +4379,7 @@ msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Не вдалося зв’язатися з базою принтерів. Спробуйте ще раз за хвилину."
 
 #: src/app/Root.tsx
+#: src/features/files/VersionProject.tsx
 msgid "Could not reach the server."
 msgstr "Не вдалося зв’язатися із сервером."
 
@@ -4936,6 +4962,10 @@ msgstr "Перетягнути «{0}»"
 #: src/features/farm/FarmEdit.tsx
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Перетягніть принтер у вільну комірку або скористайтеся його кнопкою «Перемістити». Поки ви переміщуєте принтери тут, вони працюють далі."
+
+#: src/features/files/VersionProject.tsx
+msgid "Drop a slicer project here"
+msgstr "Перетягніть сюди проєкт слайсера"
 
 #: src/features/files/UploadButton.tsx
 msgid "Drop gcode files here"
@@ -6718,6 +6748,10 @@ msgstr "У коробку"
 msgid "In the database"
 msgstr "У базі даних"
 
+#: src/features/files/VersionProject.tsx
+msgid "In the file"
+msgstr "У файлі"
+
 #: src/features/printer/SpoolCard.tsx
 msgid "In the order they run on the spool."
 msgstr "У порядку, в якому вони йдуть на котушці."
@@ -6725,6 +6759,10 @@ msgstr "У порядку, в якому вони йдуть на котушці
 #: src/features/files/ProductCards.tsx
 msgid "In the Print dialog this plate shows under “No product”."
 msgstr "У діалозі «Друкувати» плита буде в групі «Без виробу»."
+
+#: src/features/files/VersionProject.tsx
+msgid "In the project"
+msgstr "У проєкті"
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
@@ -7000,6 +7038,10 @@ msgstr "Великі картки"
 msgid "Largest file (MiB)"
 msgstr "Найбільший файл (МіБ)"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Largest slicer project (MiB)"
+msgstr "Найбільший проєкт слайсера (МіБ)"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "Laser mice"
 msgstr "Лазерні мишки"
@@ -7027,6 +7069,10 @@ msgstr "Останній друк тут"
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
 msgstr "Останній обхід"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Layers from {from} to {to} mm"
+msgstr "Шари від {from} до {to} мм"
 
 #: src/features/settings/texts.ts
 msgid "Leave as sent"
@@ -9025,6 +9071,18 @@ msgstr "немає"
 msgid "None"
 msgstr "Немає"
 
+#: src/features/files/VersionProject.tsx
+msgid "None of the project’s plates has the objects of this file."
+msgstr "Жодна плита проєкту не має об’єктів цього файлу."
+
+#: src/features/files/VersionProject.tsx
+msgid "None of the project’s plates has the objects of version {version}."
+msgstr "Жодна плита проєкту не має об’єктів версії {version}."
+
+#: src/features/files/VersionProject.tsx
+msgid "None of them"
+msgstr "Жодна з них"
+
 #: src/features/farm/PrinterCards.tsx
 msgid "none on this page"
 msgstr "зараз немає на сторінці"
@@ -9040,6 +9098,10 @@ msgstr "Звичайна"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
 msgstr "Не деталь"
+
+#: src/features/files/VersionProject.tsx
+msgid "Not checked: this slicer’s project layout is not read yet."
+msgstr "Не перевірено: проєкти цього слайсера ферма ще не читає."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Not coming tomorrow"
@@ -9819,6 +9881,10 @@ msgstr "Необовʼязково. Порожнє — береться {farmFul
 msgid "Optional. Empty uses the farm’s full spool weight."
 msgstr "Необовʼязково. Порожнє — береться вага повної котушки ферми."
 
+#: src/features/files/VersionProject.tsx
+msgid "Optional. The project 3MF keeps the models and the settings changed on single objects; it goes with the version."
+msgstr "Необов’язково. Проєкт 3MF зберігає моделі й налаштування, змінені на окремих об’єктах; він піде разом із версією."
+
 #: src/app/SignIn.tsx
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "or"
@@ -10004,6 +10070,10 @@ msgstr "Деталь за деталлю"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Part for {0}"
 msgstr "Деталь для {0}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Part: {partName}"
+msgstr "Частина: {partName}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "part: {text}"
@@ -10343,6 +10413,22 @@ msgstr "Планування бере нижню межу оцінки."
 msgid "Plate"
 msgstr "Плита"
 
+#: src/features/files/VersionProject.tsx
+msgid "Plate {index}"
+msgstr "Плита {index}"
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate {index}: {objects}"
+msgstr "Плита {index}: {objects}"
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate {matched} of the project matches this file."
+msgstr "Плита {matched} проєкту відповідає цьому файлу."
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate {matched} of the project matches version {version}."
+msgstr "Плита {matched} проєкту відповідає версії {version}."
+
 #: src/features/notifications/kinds.tsx
 msgid "plate cleared"
 msgstr "друк знято"
@@ -10350,6 +10436,10 @@ msgstr "друк знято"
 #: src/features/settings/FilesSettings.tsx
 msgid "Plate names"
 msgstr "Назви плит"
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate of the project"
+msgstr "Плита проєкту"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Plate replaced"
@@ -11056,6 +11146,14 @@ msgstr "Профілі й принтери звертаються до світ�
 msgid "Progress"
 msgstr "Прогрес"
 
+#: src/features/files/VersionProject.tsx
+msgid "Project"
+msgstr "Проєкт"
+
+#: src/features/files/VersionProject.tsx
+msgid "Project added"
+msgstr "Проєкт додано"
+
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Proposals come from version {number}, the newest one."
 msgstr "Пропозиції зібрано з версії {number}, найновішої."
@@ -11341,6 +11439,10 @@ msgstr "Прибрати рядок: {name}"
 msgid "Remove permission"
 msgstr "Прибрати дозвіл"
 
+#: src/features/files/VersionProject.tsx
+msgid "Remove project"
+msgstr "Прибрати проєкт"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Remove Spoolman"
 msgstr "Вилучити Spoolman"
@@ -11364,6 +11466,14 @@ msgstr "Прибрати гнучкий кінець проміжку {number}: 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
 msgstr "Прибрати фото"
+
+#: src/features/files/VersionProject.tsx
+msgid "Remove the project of version {number}"
+msgstr "Прибрати проєкт версії {number}"
+
+#: src/features/files/VersionProject.tsx
+msgid "Remove the project of version {number}?"
+msgstr "Прибрати проєкт версії {number}?"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Remove the tag {tag}"
@@ -11450,6 +11560,7 @@ msgstr "Повторіть новий пароль"
 msgid "Repeating a plate"
 msgstr "Повтор плити"
 
+#: src/features/files/VersionProject.tsx
 #: src/features/production/PartDetail.tsx
 msgid "Replace"
 msgstr "Замінити"
@@ -12098,6 +12209,10 @@ msgstr "Задайте тут джерело, яке живить лише це 
 msgid "Set up a slicer address"
 msgstr "Налаштувати адресу для слайсера"
 
+#: src/features/files/VersionProject.tsx
+msgid "Setting"
+msgstr "Налаштування"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Settings"
 msgstr "Налаштування"
@@ -12107,8 +12222,8 @@ msgid "Settings → Kiosks"
 msgstr "Налаштування → Кіоски"
 
 #: src/features/production/VersionSettings.tsx
-msgid "Settings changed on single objects in the slicer, such as a brim or supports for one part, are not in the file. The slicer project of the version holds them."
-msgstr "Налаштування, змінені в слайсері для окремих об’єктів (скажімо, кайма чи підтримки лише для однієї деталі), у файл не потрапляють. Їх зберігає проєкт слайсера цієї версії."
+msgid "Settings changed on single objects in the slicer, such as a brim or supports for one part, are not in the file. The slicer project of the version holds them: add it with “Add project” on the version’s row."
+msgstr "Налаштувань, змінених у слайсері на окремих об’єктах, як-от кайми чи підтримок для однієї деталі, у файлі немає. Їх містить проєкт слайсера: додайте його кнопкою «Додати проєкт» у рядку версії."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Settings for all blocks"
@@ -12117,6 +12232,10 @@ msgstr "Налаштування для всіх блокувань"
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
 msgstr "Налаштування {name}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Settings of single objects"
+msgstr "Налаштування окремих об’єктів"
 
 #: src/app/MoreView.tsx
 #: src/app/Shell.tsx
@@ -12344,6 +12463,10 @@ msgstr "Адресу для слайсера налаштовано. Остан�
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Slicer address set up. No file has come yet."
 msgstr "Адресу для слайсера налаштовано. Файлів ще не було."
+
+#: src/features/files/VersionProject.tsx
+msgid "Slicer project"
+msgstr "Проєкт слайсера"
 
 #: src/features/production/VersionSettings.tsx
 msgid "Slicer settings of version {number}"
@@ -13255,6 +13378,10 @@ msgid "The {source} source is full."
 msgstr "Джерело {source} заповнене."
 
 #: src/app/api.ts
+msgid "The 3MF holds too many files to read."
+msgstr "У 3MF забагато файлів, щоб його прочитати."
+
+#: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "Роль адміністратора не можна видалити, а її дозволи не можна змінити."
 
@@ -13548,6 +13675,10 @@ msgstr "Файл переміститься і на принтерах: {others}
 #: src/features/production/VersionSettings.tsx
 msgid "The file names no key changed from the base profiles."
 msgstr "Файл не називає жодного ключа, зміненого відносно базових профілів."
+
+#: src/features/files/VersionProject.tsx
+msgid "The file names no objects. Pick the plate of the project it was sliced from."
+msgstr "Файл не називає об’єктів. Виберіть плиту проєкту, з якої його нарізали."
 
 #: src/features/files/DistributeDialog.tsx
 msgid "The file needs {needed}"
@@ -14313,6 +14444,18 @@ msgstr "Профіль буде видалено. Профіль, який ви�
 msgid "The profile’s value: {value}"
 msgstr "Значення профілю: {value}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "The project changes nothing on single objects of this plate."
+msgstr "Проєкт нічого не змінює на окремих об’єктах цієї плити."
+
+#: src/app/api.ts
+msgid "The project does not fit this version."
+msgstr "Проєкт не підходить до цієї версії."
+
+#: src/features/files/VersionProject.tsx
+msgid "The project was not removed."
+msgstr "Проєкт не прибрано."
+
 #: src/app/api.ts
 msgid "The quantity cannot go below what the closed batches hold."
 msgstr "Кількість не може бути меншою, ніж у закритих партіях."
@@ -14657,6 +14800,10 @@ msgstr "Сервер не прийняв локацію."
 msgid "The server did not take the numbers."
 msgstr "Сервер не прийняв числа."
 
+#: src/features/files/VersionProject.tsx
+msgid "The server did not take the project."
+msgstr "Сервер не прийняв проєкт."
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The server did not take the queue. Check the fields."
 msgstr "Сервер не прийняв чергу. Перевірте поля."
@@ -14756,6 +14903,15 @@ msgstr "Слайсер не записав свої налаштування в 
 #: src/app/api.ts
 msgid "The slicer endpoint’s address or key is wrong."
 msgstr "Адреса або ключ ендпоінта слайсера неправильні."
+
+#: src/features/files/VersionProject.tsx
+msgid "The slicer project of version {number}"
+msgstr "Проєкт слайсера версії {number}"
+
+#. placeholder {0}: project.plate
+#: src/features/files/VersionProject.tsx
+msgid "The slicer project of version {number}, plate {0}"
+msgstr "Проєкт слайсера версії {number}, плита {0}"
 
 #: src/features/production/VersionSettings.tsx
 msgid "The slicer settings of this version are not known. Its file was deleted before the farm kept settings, or it has not been read yet."
@@ -14871,6 +15027,10 @@ msgstr "Відпрацьовані котушки вже не пропонуют
 msgid "The used-up spools now give another density. Reload the page and check the new value."
 msgstr "Відпрацьовані котушки тепер дають іншу густину. Перезавантажте сторінку й перевірте нове значення."
 
+#: src/features/files/VersionProject.tsx
+msgid "The version and its gcode stay. The project file goes once no other version uses it. This cannot be undone."
+msgstr "Версія та її gcode лишаються. Файл проєкту зникне, коли жодна інша версія його не використовуватиме. Це не можна скасувати."
+
 #: src/features/production/PlateDetail.tsx
 msgid "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
 msgstr "Версія лишиться в списку, але друкувати її більше не можна. Копії на принтерах лишаться на місці. Цю дію не скасувати."
@@ -14930,6 +15090,10 @@ msgstr "далі, ймовірно, <0>{name}</0> до <1>{until}</1>"
 #: src/features/queues/QueuesView.tsx
 msgid "There are no queues yet."
 msgstr "Черг ще немає."
+
+#: src/app/api.ts
+msgid "There is no slicer project here. Reload the page."
+msgstr "Тут немає проєкту слайсера. Перезавантажте сторінку."
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -15107,8 +15271,12 @@ msgid "This gives no file name. Add {plateToken} or another token after the last
 msgstr "Так не виходить назви файлу. Додайте {plateToken} або інший токен після останньої скісної риски."
 
 #: src/app/api.ts
-msgid "This is a 3MF project. Slice it and upload the gcode."
-msgstr "Це проєкт 3MF. Наріжте його й завантажте gcode."
+msgid "This is a 3MF, not gcode. Upload the gcode here. A slicer project goes with a version: press “Add project” on its row on the plate page, or in “Link the file”."
+msgstr "Це 3MF, а не gcode. Сюди завантажуйте gcode. Проєкт слайсера додають до версії: кнопкою «Додати проєкт» у її рядку на сторінці плити або в «Прив’язати файл»."
+
+#: src/app/api.ts
+msgid "This is a sliced file without its models. Save the project in the slicer (File, Save project) and add that."
+msgstr "Це нарізаний файл без моделей. Збережіть проєкт у слайсері (File, Save project) і додайте його."
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "This is an illustration, not your queue. Once the scheduler places plates, the example runs on the queue of the printer that finishes next."
@@ -15117,6 +15285,10 @@ msgstr "Це ілюстрація, а не ваша черга. Коли пла�
 #: src/app/api.ts
 msgid "This is binary gcode (.bgcode), which Klipper does not read. Export plain gcode from the slicer."
 msgstr "Це двійковий gcode (.bgcode), якого Klipper не читає. Експортуйте зі слайсера звичайний gcode."
+
+#: src/app/api.ts
+msgid "This is not a 3MF project."
+msgstr "Це не проєкт 3MF."
 
 #: src/features/printing/PauseChange.tsx
 msgid "This is not a change"

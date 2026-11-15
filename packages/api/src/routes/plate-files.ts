@@ -8,6 +8,7 @@ import type {
   PlateFileRepository,
   PlateRepository,
   PlateUploadRepository,
+  PlateVersionProjectRepository,
   PrinterModelRepository,
   PrintRunRepository,
   ProductRepository,
@@ -45,6 +46,7 @@ interface PlateFileDeps {
   customers: CustomerRepository;
   colours: ColourRepository;
   uploads: PlateUploadRepository;
+  versionProjects: PlateVersionProjectRepository;
   accounts: AccountRepository;
   runs: PrintRunRepository;
   clock: Clock;
@@ -88,6 +90,43 @@ export function plateFileRoutes(app: FastifyInstance, deps: PlateFileDeps): void
             original: FileInfo,
             marked: FileInfo,
             thumbnail: FileInfo,
+            project: Type.Union([
+              Type.Object(
+                {
+                  sizeBytes: Type.Integer(),
+                  url: Type.String({ description: 'Where to download it.' }),
+                  plate: Type.Union([Type.Integer(), Type.Null()], {
+                    description: 'The plate of the project the version was sliced from, from 1.',
+                  }),
+                  checked: Type.Boolean({
+                    description:
+                      'False for a layout the farm does not read yet, such as PrusaSlicer’s.',
+                  }),
+                  slicer: Type.Object({
+                    name: Type.Union([Type.String(), Type.Null()]),
+                    version: Type.Union([Type.String(), Type.Null()]),
+                  }),
+                  differences: Type.Array(
+                    Type.Object({
+                      key: Type.String(),
+                      project: Type.String(),
+                      file: Type.String(),
+                    }),
+                    {
+                      description:
+                        'Global settings that differed from the file when it was attached.',
+                    },
+                  ),
+                  attachedBy: Type.Union([Type.String(), Type.Null()]),
+                  attachedAt: Type.String({ format: 'date-time' }),
+                },
+                {
+                  description:
+                    'The slicer project 3MF of the version (plate version project design).',
+                },
+              ),
+              Type.Null(),
+            ]),
             printerPath: Type.String(),
             origin: Type.Union([
               Type.Object(
@@ -132,6 +171,10 @@ export function plateFileRoutes(app: FastifyInstance, deps: PlateFileDeps): void
             };
       };
       const upload = await deps.uploads.byVersion(found.version.id);
+      const stored = await deps.versionProjects.get(found.version.id);
+      const projectFile = stored === null ? null : await deps.files.stat(stored.sha256);
+      const attacher =
+        stored?.attachedBy == null ? null : await deps.accounts.getUser(stored.attachedBy);
       const users =
         upload?.decidedBy == null ? null : await deps.accounts.getUser(upload.decidedBy);
       const profiles = upload?.source === 'slicer' ? await deps.models.listProfiles() : [];
@@ -139,6 +182,19 @@ export function plateFileRoutes(app: FastifyInstance, deps: PlateFileDeps): void
         original: await info('original'),
         marked: await info('marked'),
         thumbnail: await info('thumbnail'),
+        project:
+          stored === null || projectFile === null
+            ? null
+            : {
+                sizeBytes: projectFile.sizeBytes,
+                url: `/api/plate-versions/${found.version.id}/project`,
+                plate: stored.plateIndex,
+                checked: stored.slicer.checked,
+                slicer: { name: stored.slicer.name, version: stored.slicer.version },
+                differences: stored.differences,
+                attachedBy: attacher?.username ?? null,
+                attachedAt: stored.attachedAt.toISOString(),
+              },
         printerPath: await versionPath(deps, found.plate, found.version),
         origin:
           upload === null

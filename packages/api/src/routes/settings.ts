@@ -641,6 +641,12 @@ const FARM_FIELDS = {
     description:
       'The largest gcode file the manager accepts, in MiB. A larger upload is refused before its body is read.',
   },
+  projectMaxMiB: {
+    type: 'integer',
+    ...bounds('projectMaxMiB'),
+    description:
+      'The largest slicer project 3MF the manager keeps with a plate version, in MiB. A larger one is refused before its body is read.',
+  },
   fileBackendGcode: {
     type: 'string',
     enum: choices('fileBackendGcode'),
@@ -912,6 +918,7 @@ const AllSettings = Type.Object({
   sharedFolderName: field('sharedFolderName'),
   printerUploadConcurrency: field('printerUploadConcurrency'),
   gcodeMaxMiB: field('gcodeMaxMiB'),
+  projectMaxMiB: field('projectMaxMiB'),
   fileBackendGcode: field('fileBackendGcode'),
   gcodeCompress: field('gcodeCompress'),
   gcodeCompressLevel: field('gcodeCompressLevel'),
@@ -1006,6 +1013,7 @@ const FARM_ONLY = [
   'sharedFolderName',
   'printerUploadConcurrency',
   'gcodeMaxMiB',
+  'projectMaxMiB',
   'fileBackendGcode',
   'gcodeCompress',
   'gcodeCompressLevel',
@@ -1137,6 +1145,7 @@ const AllChanges = Type.Object({
   sharedFolderName: nullable('sharedFolderName'),
   printerUploadConcurrency: nullable('printerUploadConcurrency'),
   gcodeMaxMiB: nullable('gcodeMaxMiB'),
+  projectMaxMiB: nullable('projectMaxMiB'),
   fileBackendGcode: nullable('fileBackendGcode'),
   gcodeCompress: nullable('gcodeCompress'),
   gcodeCompressLevel: nullable('gcodeCompressLevel'),

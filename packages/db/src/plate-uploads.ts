@@ -21,6 +21,8 @@ export interface PlateUpload {
   sourcePath: string | null;
   sha256: string;
   thumbnailSha256: string | null;
+  /** The slicer project added to the upload, used with role `project`; null when none was. */
+  projectSha256: string | null;
   printRequested: boolean;
   analysis: UploadAnalysis;
   proposal: UploadProposal;
@@ -70,6 +72,7 @@ function toUpload(row: Selectable<PlateUploadsTable>): PlateUpload {
     sourcePath: row.source_path,
     sha256: row.sha256,
     thumbnailSha256: row.thumbnail_sha256,
+    projectSha256: row.project_sha256,
     printRequested: row.print_requested,
     analysis: row.analysis as UploadAnalysis,
     proposal: row.proposal as UploadProposal,
@@ -213,6 +216,40 @@ export class PlateUploadRepository {
     const row = await this.#decide(trx, id, { state: 'confirmed', version_id: versionId, by });
     await this.#files.detach(trx, { consumer: CONSUMER, refId: id });
     return row;
+  }
+
+  /**
+   * Gives a waiting upload its slicer project, replacing one it had, or takes it away with null; the
+   * replaced bytes go once nothing else uses them. One that is not waiting throws `UploadStateError`.
+   */
+  async setProject(id: string, sha256: string | null): Promise<PlateUpload> {
+    const { upload, released } = await this.#db.transaction().execute(async (trx) => {
+      const current = await trx
+        .selectFrom('plate_uploads')
+        .select('state')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (current === undefined) throw new UploadNotFoundError(id);
+      if (current.state !== 'waiting') throw new UploadStateError(current.state as UploadState);
+      const released = await this.#files.detach(trx, {
+        consumer: CONSUMER,
+        refId: id,
+        role: 'project',
+      });
+      if (sha256 !== null) {
+        await this.#files.attach(trx, { sha256, consumer: CONSUMER, refId: id, role: 'project' });
+      }
+      const row = await trx
+        .updateTable('plate_uploads')
+        .set({ project_sha256: sha256 })
+        .where('id', '=', id)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      return { upload: toUpload(row), released: released.filter((hash) => hash !== sha256) };
+    });
+    await this.#files.purge(released);
+    return upload;
   }
 
   /** Discards a waiting upload and deletes its files when nothing else uses them. */

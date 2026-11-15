@@ -427,6 +427,7 @@ erDiagram
     timestamptz created_at
     timestamptz decided_at
     uuid decided_by FK
+    text project_sha256
   }
   plate_version_files {
     uuid version_id PK,FK
@@ -444,6 +445,15 @@ erDiagram
     uuid version_id PK,FK
     uuid part_id PK,FK
     integer count
+  }
+  plate_version_projects {
+    uuid version_id PK,FK
+    integer plate_index
+    jsonb slicer
+    jsonb object_settings
+    jsonb differences
+    uuid attached_by FK
+    timestamptz attached_at
   }
   plate_version_roles {
     uuid version_id PK,FK
@@ -946,6 +956,8 @@ erDiagram
   plate_versions ||--o{ plate_version_objects : "version_id"
   parts ||--o{ plate_version_parts : "part_id"
   plate_versions ||--o{ plate_version_parts : "version_id"
+  users |o--o{ plate_version_projects : "attached_by"
+  plate_versions ||--o{ plate_version_projects : "version_id"
   parts ||--o{ plate_version_roles : "part_id"
   part_roles ||--o{ plate_version_roles : "role_id"
   plate_version_slots ||--o{ plate_version_roles : "version_id, slot"
@@ -1889,6 +1901,7 @@ A gcode file that came in and is not a plate version yet (M2b spec 2.1). It wait
 | `created_at` | `timestamp with time zone` | no | `now()` | When it came in. |
 | `decided_at` | `timestamp with time zone` | yes |  | When it was confirmed or discarded; null while it waits. |
 | `decided_by` | `uuid` | yes |  | Who confirmed or discarded it; null while it waits, or for a version made by itself. |
+| `project_sha256` | `text` | yes |  | The slicer project 3MF added to the waiting upload, used with consumer plate_upload and role project; confirming moves it to the version, discarding releases it. Null when none was added. |
 
 - Primary key: `id`
 - `decided_by` → [`users`](#users)`.id` (on delete set null)
@@ -1906,13 +1919,13 @@ The files of a plate version (M2b spec 2.5), each also used with consumer plate_
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `version_id` | `uuid` | no |  | The version. |
-| `role` | `text` | no |  | `original` (the bytes as uploaded), `marked` (with the version marker; the file printers get) or `thumbnail` (the picture). |
+| `role` | `text` | no |  | `original` (the bytes as uploaded), `marked` (with the version marker; the file printers get), `thumbnail` (the picture) or `project` (the slicer project 3MF the version was sliced from). |
 | `sha256` | `text` | no |  | The stored file. |
 
 - Primary key: `version_id`, `role`
 - `sha256` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
-- Check: `CHECK ((role = ANY (ARRAY['original'::text, 'marked'::text, 'thumbnail'::text])))`
+- Check: `CHECK ((role = ANY (ARRAY['original'::text, 'marked'::text, 'thumbnail'::text, 'project'::text])))`
 
 ## plate_version_objects
 
@@ -1945,6 +1958,24 @@ The yields of a plate version: how many of each part one print gives.
 - `part_id` → [`parts`](#parts)`.id` (on delete no action)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
 - Check: `CHECK ((count > 0))`
+
+## plate_version_projects
+
+What the farm read from the slicer project of a plate version when it was attached (plate version project design). The file itself is the version’s file with role project; removing the project removes the row.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `version_id` | `uuid` | no |  | The version; deleting the version deletes the row. |
+| `plate_index` | `integer` | yes |  | The plate of the project the version was sliced from, from 1; null when no plate matched or the project was not checked. |
+| `slicer` | `jsonb` | no |  | The slicer that saved the project, as `name` and `version`, and `checked`: false for a project whose layout the farm does not read yet, such as PrusaSlicer’s. |
+| `object_settings` | `jsonb` | no |  | The objects of the matched plate (of the whole project when none matched) that have settings changed on them: per object its name, copies, keys and values, its parts with theirs, and its layer ranges with theirs. |
+| `differences` | `jsonb` | no |  | The global settings whose value in the project differed from the version’s file when the project was attached: key, project value, file value. |
+| `attached_by` | `uuid` | yes |  | Who attached it; null when that account is gone. |
+| `attached_at` | `timestamp with time zone` | no |  | When it was attached. |
+
+- Primary key: `version_id`
+- `attached_by` → [`users`](#users)`.id` (on delete set null)
+- `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete cascade)
 
 ## plate_version_roles
 
@@ -2015,7 +2046,7 @@ An immutable version of a plate (M2a spec 2.5). Its files are in plate_version_f
 - Unique: `plate_id`, `number`
 - `plate_id` → [`plates`](#plates)`.id` (on delete no action)
 - Check: `CHECK ((duration_s >= 0))`
-- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_version_id`
+- Referenced by: [`distributions`](#distributions)`.version_id`, [`plate_uploads`](#plate_uploads)`.version_id`, [`plate_version_files`](#plate_version_files)`.version_id`, [`plate_version_objects`](#plate_version_objects)`.version_id`, [`plate_version_parts`](#plate_version_parts)`.version_id`, [`plate_version_projects`](#plate_version_projects)`.version_id`, [`plate_version_settings`](#plate_version_settings)`.version_id`, [`plate_version_slots`](#plate_version_slots)`.version_id`, [`print_runs`](#print_runs)`.version_id`, [`printer_files`](#printer_files)`.version_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_version_id`
 
 ## plates
 
@@ -2795,4 +2826,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

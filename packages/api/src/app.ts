@@ -46,6 +46,7 @@ import {
   type PlateFileRepository,
   type PlateRepository,
   type PlateUploadRepository,
+  type PlateVersionProjectRepository,
   type PlateVersionSettingsRepository,
   type PowerSourceRepository,
   type PrintBlockRepository,
@@ -96,6 +97,7 @@ import { PrintTimeBackfill } from './print-time-backfill.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
+import { ProjectService } from './projects.ts';
 import { holdAudience, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
@@ -128,6 +130,7 @@ import { partRoutes } from './routes/parts.ts';
 import { permissionRoutes } from './routes/permissions.ts';
 import { placeRoutes } from './routes/places.ts';
 import { plateFileRoutes } from './routes/plate-files.ts';
+import { PROJECT_MEDIA_TYPES, plateProjectRoutes } from './routes/plate-projects.ts';
 import { plateVersionSettingsRoutes } from './routes/plate-version-settings.ts';
 import { plateRoutes } from './routes/plates.ts';
 import { powerSourceRoutes } from './routes/power-sources.ts';
@@ -212,6 +215,7 @@ export interface AppDeps {
   plateFiles: PlateFileRepository;
   /** The slicer settings of plate versions (plate version slicer settings design). */
   versionSettings: PlateVersionSettingsRepository;
+  versionProjects: PlateVersionProjectRepository;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   /** Print runs with their allocations and filaments (M2b spec 4). */
@@ -575,6 +579,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const backups = await startConfigBackups(app, deps, settings);
   registerUploadParsers(app, IMAGE_MEDIA_TYPES);
   registerUploadParsers(app, GCODE_MEDIA_TYPES, { multipart: false });
+  registerUploadParsers(app, PROJECT_MEDIA_TYPES, { multipart: false });
   const printWriteHosts = deps.printWriteHosts ?? null;
   const writesAllowed = async (id: string) => {
     if (printWriteHosts === null) return true;
@@ -621,8 +626,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     writesAllowed,
     onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'distribution step failed'),
   });
+  const projects = new ProjectService(deps);
   const uploadService = new UploadService({
     ...deps,
+    projects,
     adoptFile: (input) => printerFileService.adopt(input),
     versionAdded: (versionId) => distributions.versionAdded(versionId),
     profileValuesFilled,
@@ -717,6 +724,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   uploadRoutes(app, { ...deps, uploadService, uploadSessions });
   plateFileRoutes(app, deps);
   plateVersionSettingsRoutes(app, deps);
+  plateProjectRoutes(app, { ...deps, projects, uploadSessions });
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });
   externalServiceRoutes(app, {

@@ -41,6 +41,7 @@ import {
   PlateFileRepository,
   PlateRepository,
   PlateUploadRepository,
+  PlateVersionProjectRepository,
   PlateVersionSettingsRepository,
   PowerSourceRepository,
   PrintBlockRepository,
@@ -174,6 +175,7 @@ await trustedProxies.refresh();
 // A proxy container that restarts gets a new address; it is trusted again at the next lookup.
 const stopFollowingProxies = trustedProxies.follow(10_000);
 const versionSettings = new PlateVersionSettingsRepository(db);
+const plateFiles = new PlateFileRepository(db, files);
 const app = await buildApp({
   permissions,
   kiosks,
@@ -194,8 +196,9 @@ const app = await buildApp({
   products: new ProductRepository(db),
   plates: new PlateRepository(db),
   uploads: new PlateUploadRepository(db, files),
-  plateFiles: new PlateFileRepository(db, files),
+  plateFiles,
   versionSettings,
+  versionProjects: new PlateVersionProjectRepository(db, plateFiles, files),
   printerFiles: new PrinterFileRepository(db),
   distributions: new DistributionRepository(db),
   runs,

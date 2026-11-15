@@ -44,6 +44,7 @@ import {
   type UploadDetail,
   uploadQuery,
 } from './queries.ts';
+import { UploadProjectField } from './VersionProjectLazy.tsx';
 
 const NEW = 'new';
 const NONE = 'none';
@@ -868,6 +869,16 @@ function LinkForm({
             ))}
           </section>
         )}
+
+        <section className="flex flex-col gap-2">
+          <UploadProjectField
+            uploadId={detail.id}
+            attached={detail.hasProject}
+            onChange={() =>
+              queryClient.invalidateQueries({ queryKey: [...UPLOADS_KEY, 'one', detail.id] })
+            }
+          />
+        </section>
 
         {error !== null && <Alert tone="error">{error}</Alert>}
         {fromPrinter && (

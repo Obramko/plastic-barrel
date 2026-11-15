@@ -189,6 +189,13 @@ export const ERROR_CODES = [
   'not_gcode',
   'thumbnail_not_found',
   'version_file_not_found',
+  // Slicer projects of plate versions
+  'not_3mf',
+  'sliced_file',
+  'too_many_entries',
+  'entry_too_large',
+  'project_mismatch',
+  'project_not_found',
   // Slicer endpoints
   'slicer_endpoint_not_found',
   'slicer_endpoint_exists',

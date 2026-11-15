@@ -282,6 +282,10 @@ msgstr "{closed} of {total} parts closed"
 msgid "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
 msgstr "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "{copies, plural, one {{name}, # copy} other {{name}, # copies}}"
+msgstr "{copies, plural, one {{name}, # copy} other {{name}, # copies}}"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "{count, plural, =0 {It has no orders.} one {Its # order, finished ones included, moves to the queue you choose here.} other {Its # orders, finished ones included, move to the queue you choose here.}}"
 msgstr "{count, plural, =0 {It has no orders.} one {Its # order, finished ones included, moves to the queue you choose here.} other {Its # orders, finished ones included, move to the queue you choose here.}}"
@@ -372,6 +376,10 @@ msgstr "{count, plural, one {# second} other {# seconds}}"
 #: src/features/production/LinkFilamentsDialog.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, one {# selected} other {# selected}}"
+
+#: src/features/files/VersionProject.tsx
+msgid "{count, plural, one {# setting differs from the file. The project may have been saved after a change in the slicer.} other {# settings differ from the file. The project may have been saved after a change in the slicer.}}"
+msgstr "{count, plural, one {# setting differs from the file. The project may have been saved after a change in the slicer.} other {# settings differ from the file. The project may have been saved after a change in the slicer.}}"
 
 #: src/features/notifications/texts.ts
 msgid "{count, plural, one {# unread} other {# unread}}"
@@ -1801,6 +1809,10 @@ msgid "A part keeps at least one colour."
 msgstr "A part keeps at least one colour."
 
 #: src/app/api.ts
+msgid "A part of the 3MF is too large to read."
+msgstr "A part of the 3MF is too large to read."
+
+#: src/app/api.ts
 msgid "A part of the file arrived out of order."
 msgstr "A part of the file arrived out of order."
 
@@ -2353,6 +2365,10 @@ msgstr "Add product"
 msgid "Add profile"
 msgstr "Add profile"
 
+#: src/features/files/VersionProject.tsx
+msgid "Add project"
+msgstr "Add project"
+
 #: src/features/queues/QueueDialog.tsx
 msgid "Add queue"
 msgstr "Add queue"
@@ -2831,6 +2847,14 @@ msgstr "At most {MAX_TEXT} characters."
 msgid "At the printer"
 msgstr "At the printer"
 
+#: src/features/files/VersionProject.tsx
+msgid "Attach anyway"
+msgstr "Attach anyway"
+
+#: src/features/files/VersionProject.tsx
+msgid "Attach this project anyway?"
+msgstr "Attach this project anyway?"
+
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/ModeSwitch.tsx
 msgid "Auto"
@@ -3197,6 +3221,7 @@ msgstr "Can go"
 #: src/features/files/FilesNeedingAttention.tsx
 #: src/features/files/LinkFileDialog.tsx
 #: src/features/files/PrinterFileBrowser.tsx
+#: src/features/files/VersionProject.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
 #: src/features/locations/LocationDialog.tsx
@@ -4354,6 +4379,7 @@ msgid "Could not reach the printer database. Try again in a moment."
 msgstr "Could not reach the printer database. Try again in a moment."
 
 #: src/app/Root.tsx
+#: src/features/files/VersionProject.tsx
 msgid "Could not reach the server."
 msgstr "Could not reach the server."
 
@@ -4936,6 +4962,10 @@ msgstr "Drag {0}"
 #: src/features/farm/FarmEdit.tsx
 msgid "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
 msgstr "Drag a printer to a free cell, or use its Move button. Printers keep running while you move them here."
+
+#: src/features/files/VersionProject.tsx
+msgid "Drop a slicer project here"
+msgstr "Drop a slicer project here"
 
 #: src/features/files/UploadButton.tsx
 msgid "Drop gcode files here"
@@ -6718,6 +6748,10 @@ msgstr "In the box"
 msgid "In the database"
 msgstr "In the database"
 
+#: src/features/files/VersionProject.tsx
+msgid "In the file"
+msgstr "In the file"
+
 #: src/features/printer/SpoolCard.tsx
 msgid "In the order they run on the spool."
 msgstr "In the order they run on the spool."
@@ -6725,6 +6759,10 @@ msgstr "In the order they run on the spool."
 #: src/features/files/ProductCards.tsx
 msgid "In the Print dialog this plate shows under “No product”."
 msgstr "In the Print dialog this plate shows under “No product”."
+
+#: src/features/files/VersionProject.tsx
+msgid "In the project"
+msgstr "In the project"
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "In your slicer, add a physical printer with host type Moonraker or Octo/Klipper and paste these two. Files sliced for {profileName} then land in Files that need attention."
@@ -7000,6 +7038,10 @@ msgstr "Large cards"
 msgid "Largest file (MiB)"
 msgstr "Largest file (MiB)"
 
+#: src/features/settings/FilesSettings.tsx
+msgid "Largest slicer project (MiB)"
+msgstr "Largest slicer project (MiB)"
+
 #: src/features/settings/SwapTimeline.tsx
 msgid "Laser mice"
 msgstr "Laser mice"
@@ -7027,6 +7069,10 @@ msgstr "Last print here"
 #: src/features/locations/LocationsPanel.tsx
 msgid "Last visit"
 msgstr "Last visit"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Layers from {from} to {to} mm"
+msgstr "Layers from {from} to {to} mm"
 
 #: src/features/settings/texts.ts
 msgid "Leave as sent"
@@ -9025,6 +9071,18 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
+#: src/features/files/VersionProject.tsx
+msgid "None of the project’s plates has the objects of this file."
+msgstr "None of the project’s plates has the objects of this file."
+
+#: src/features/files/VersionProject.tsx
+msgid "None of the project’s plates has the objects of version {version}."
+msgstr "None of the project’s plates has the objects of version {version}."
+
+#: src/features/files/VersionProject.tsx
+msgid "None of them"
+msgstr "None of them"
+
 #: src/features/farm/PrinterCards.tsx
 msgid "none on this page"
 msgstr "none on this page"
@@ -9040,6 +9098,10 @@ msgstr "Normal"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
 msgstr "Not a part"
+
+#: src/features/files/VersionProject.tsx
+msgid "Not checked: this slicer’s project layout is not read yet."
+msgstr "Not checked: this slicer’s project layout is not read yet."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Not coming tomorrow"
@@ -9819,6 +9881,10 @@ msgstr "Optional. Empty uses the farm’s {farmFull} g."
 msgid "Optional. Empty uses the farm’s full spool weight."
 msgstr "Optional. Empty uses the farm’s full spool weight."
 
+#: src/features/files/VersionProject.tsx
+msgid "Optional. The project 3MF keeps the models and the settings changed on single objects; it goes with the version."
+msgstr "Optional. The project 3MF keeps the models and the settings changed on single objects; it goes with the version."
+
 #: src/app/SignIn.tsx
 #: src/features/kiosk/ConnectScreen.tsx
 msgid "or"
@@ -10004,6 +10070,10 @@ msgstr "Part by part"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Part for {0}"
 msgstr "Part for {0}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Part: {partName}"
+msgstr "Part: {partName}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "part: {text}"
@@ -10343,6 +10413,22 @@ msgstr "Planning uses the low end of the estimate."
 msgid "Plate"
 msgstr "Plate"
 
+#: src/features/files/VersionProject.tsx
+msgid "Plate {index}"
+msgstr "Plate {index}"
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate {index}: {objects}"
+msgstr "Plate {index}: {objects}"
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate {matched} of the project matches this file."
+msgstr "Plate {matched} of the project matches this file."
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate {matched} of the project matches version {version}."
+msgstr "Plate {matched} of the project matches version {version}."
+
 #: src/features/notifications/kinds.tsx
 msgid "plate cleared"
 msgstr "plate cleared"
@@ -10350,6 +10436,10 @@ msgstr "plate cleared"
 #: src/features/settings/FilesSettings.tsx
 msgid "Plate names"
 msgstr "Plate names"
+
+#: src/features/files/VersionProject.tsx
+msgid "Plate of the project"
+msgstr "Plate of the project"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Plate replaced"
@@ -11056,6 +11146,14 @@ msgstr "Profiles and printers use this name."
 msgid "Progress"
 msgstr "Progress"
 
+#: src/features/files/VersionProject.tsx
+msgid "Project"
+msgstr "Project"
+
+#: src/features/files/VersionProject.tsx
+msgid "Project added"
+msgstr "Project added"
+
 #: src/features/production/RenamePlateDialog.tsx
 msgid "Proposals come from version {number}, the newest one."
 msgstr "Proposals come from version {number}, the newest one."
@@ -11341,6 +11439,10 @@ msgstr "Remove line: {name}"
 msgid "Remove permission"
 msgstr "Remove permission"
 
+#: src/features/files/VersionProject.tsx
+msgid "Remove project"
+msgstr "Remove project"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Remove Spoolman"
 msgstr "Remove Spoolman"
@@ -11364,6 +11466,14 @@ msgstr "Remove the flexible end of {dayName} stretch {number}"
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
 msgstr "Remove the photo"
+
+#: src/features/files/VersionProject.tsx
+msgid "Remove the project of version {number}"
+msgstr "Remove the project of version {number}"
+
+#: src/features/files/VersionProject.tsx
+msgid "Remove the project of version {number}?"
+msgstr "Remove the project of version {number}?"
 
 #: src/features/production/PlateDetail.tsx
 msgid "Remove the tag {tag}"
@@ -11450,6 +11560,7 @@ msgstr "Repeat the new password"
 msgid "Repeating a plate"
 msgstr "Repeating a plate"
 
+#: src/features/files/VersionProject.tsx
 #: src/features/production/PartDetail.tsx
 msgid "Replace"
 msgstr "Replace"
@@ -12098,6 +12209,10 @@ msgstr "Set one here for a source that feeds only this place."
 msgid "Set up a slicer address"
 msgstr "Set up a slicer address"
 
+#: src/features/files/VersionProject.tsx
+msgid "Setting"
+msgstr "Setting"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Settings"
 msgstr "Settings"
@@ -12107,8 +12222,8 @@ msgid "Settings → Kiosks"
 msgstr "Settings → Kiosks"
 
 #: src/features/production/VersionSettings.tsx
-msgid "Settings changed on single objects in the slicer, such as a brim or supports for one part, are not in the file. The slicer project of the version holds them."
-msgstr "Settings changed on single objects in the slicer, such as a brim or supports for one part, are not in the file. The slicer project of the version holds them."
+msgid "Settings changed on single objects in the slicer, such as a brim or supports for one part, are not in the file. The slicer project of the version holds them: add it with “Add project” on the version’s row."
+msgstr "Settings changed on single objects in the slicer, such as a brim or supports for one part, are not in the file. The slicer project of the version holds them: add it with “Add project” on the version’s row."
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Settings for all blocks"
@@ -12117,6 +12232,10 @@ msgstr "Settings for all blocks"
 #: src/features/farm/FarmEdit.tsx
 msgid "Settings of {name}"
 msgstr "Settings of {name}"
+
+#: src/features/production/VersionSettings.tsx
+msgid "Settings of single objects"
+msgstr "Settings of single objects"
 
 #: src/app/MoreView.tsx
 #: src/app/Shell.tsx
@@ -12344,6 +12463,10 @@ msgstr "Slicer address set up. Last file {lastFile}."
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Slicer address set up. No file has come yet."
 msgstr "Slicer address set up. No file has come yet."
+
+#: src/features/files/VersionProject.tsx
+msgid "Slicer project"
+msgstr "Slicer project"
 
 #: src/features/production/VersionSettings.tsx
 msgid "Slicer settings of version {number}"
@@ -13255,6 +13378,10 @@ msgid "The {source} source is full."
 msgstr "The {source} source is full."
 
 #: src/app/api.ts
+msgid "The 3MF holds too many files to read."
+msgstr "The 3MF holds too many files to read."
+
+#: src/app/api.ts
 msgid "The admin role cannot be deleted, and its permissions cannot be changed."
 msgstr "The admin role cannot be deleted, and its permissions cannot be changed."
 
@@ -13548,6 +13675,10 @@ msgstr "The file moves on {others} too, as they share this folder."
 #: src/features/production/VersionSettings.tsx
 msgid "The file names no key changed from the base profiles."
 msgstr "The file names no key changed from the base profiles."
+
+#: src/features/files/VersionProject.tsx
+msgid "The file names no objects. Pick the plate of the project it was sliced from."
+msgstr "The file names no objects. Pick the plate of the project it was sliced from."
 
 #: src/features/files/DistributeDialog.tsx
 msgid "The file needs {needed}"
@@ -14313,6 +14444,18 @@ msgstr "The profile is removed. A profile that plates use cannot be deleted."
 msgid "The profile’s value: {value}"
 msgstr "The profile’s value: {value}"
 
+#: src/features/production/VersionSettings.tsx
+msgid "The project changes nothing on single objects of this plate."
+msgstr "The project changes nothing on single objects of this plate."
+
+#: src/app/api.ts
+msgid "The project does not fit this version."
+msgstr "The project does not fit this version."
+
+#: src/features/files/VersionProject.tsx
+msgid "The project was not removed."
+msgstr "The project was not removed."
+
 #: src/app/api.ts
 msgid "The quantity cannot go below what the closed batches hold."
 msgstr "The quantity cannot go below what the closed batches hold."
@@ -14657,6 +14800,10 @@ msgstr "The server did not take the location."
 msgid "The server did not take the numbers."
 msgstr "The server did not take the numbers."
 
+#: src/features/files/VersionProject.tsx
+msgid "The server did not take the project."
+msgstr "The server did not take the project."
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The server did not take the queue. Check the fields."
 msgstr "The server did not take the queue. Check the fields."
@@ -14756,6 +14903,15 @@ msgstr "The slicer did not write its settings into this file."
 #: src/app/api.ts
 msgid "The slicer endpoint’s address or key is wrong."
 msgstr "The slicer endpoint’s address or key is wrong."
+
+#: src/features/files/VersionProject.tsx
+msgid "The slicer project of version {number}"
+msgstr "The slicer project of version {number}"
+
+#. placeholder {0}: project.plate
+#: src/features/files/VersionProject.tsx
+msgid "The slicer project of version {number}, plate {0}"
+msgstr "The slicer project of version {number}, plate {0}"
 
 #: src/features/production/VersionSettings.tsx
 msgid "The slicer settings of this version are not known. Its file was deleted before the farm kept settings, or it has not been read yet."
@@ -14871,6 +15027,10 @@ msgstr "The used-up spools no longer offer a correction. Reload the page."
 msgid "The used-up spools now give another density. Reload the page and check the new value."
 msgstr "The used-up spools now give another density. Reload the page and check the new value."
 
+#: src/features/files/VersionProject.tsx
+msgid "The version and its gcode stay. The project file goes once no other version uses it. This cannot be undone."
+msgstr "The version and its gcode stay. The project file goes once no other version uses it. This cannot be undone."
+
 #: src/features/production/PlateDetail.tsx
 msgid "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
 msgstr "The version stays in the list, and it cannot be printed any more. Copies on printers stay where they are. This cannot be undone."
@@ -14930,6 +15090,10 @@ msgstr "then likely <0>{name}</0> until <1>{until}</1>"
 #: src/features/queues/QueuesView.tsx
 msgid "There are no queues yet."
 msgstr "There are no queues yet."
+
+#: src/app/api.ts
+msgid "There is no slicer project here. Reload the page."
+msgstr "There is no slicer project here. Reload the page."
 
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -15107,8 +15271,12 @@ msgid "This gives no file name. Add {plateToken} or another token after the last
 msgstr "This gives no file name. Add {plateToken} or another token after the last slash."
 
 #: src/app/api.ts
-msgid "This is a 3MF project. Slice it and upload the gcode."
-msgstr "This is a 3MF project. Slice it and upload the gcode."
+msgid "This is a 3MF, not gcode. Upload the gcode here. A slicer project goes with a version: press “Add project” on its row on the plate page, or in “Link the file”."
+msgstr "This is a 3MF, not gcode. Upload the gcode here. A slicer project goes with a version: press “Add project” on its row on the plate page, or in “Link the file”."
+
+#: src/app/api.ts
+msgid "This is a sliced file without its models. Save the project in the slicer (File, Save project) and add that."
+msgstr "This is a sliced file without its models. Save the project in the slicer (File, Save project) and add that."
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "This is an illustration, not your queue. Once the scheduler places plates, the example runs on the queue of the printer that finishes next."
@@ -15117,6 +15285,10 @@ msgstr "This is an illustration, not your queue. Once the scheduler places plate
 #: src/app/api.ts
 msgid "This is binary gcode (.bgcode), which Klipper does not read. Export plain gcode from the slicer."
 msgstr "This is binary gcode (.bgcode), which Klipper does not read. Export plain gcode from the slicer."
+
+#: src/app/api.ts
+msgid "This is not a 3MF project."
+msgstr "This is not a 3MF project."
 
 #: src/features/printing/PauseChange.tsx
 msgid "This is not a change"

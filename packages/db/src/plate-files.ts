@@ -3,8 +3,13 @@ import type { Database } from './database.ts';
 import type { FileStore } from './files/store.ts';
 
 /** The files a plate version keeps (M2b spec 2.5). */
-export type VersionFileRole = 'original' | 'marked' | 'thumbnail';
-export const VERSION_FILE_ROLES: readonly VersionFileRole[] = ['original', 'marked', 'thumbnail'];
+export type VersionFileRole = 'original' | 'marked' | 'thumbnail' | 'project';
+export const VERSION_FILE_ROLES: readonly VersionFileRole[] = [
+  'original',
+  'marked',
+  'thumbnail',
+  'project',
+];
 
 /** An object of a version's file and the part it prints; `partId` null is "not a part". */
 export interface VersionObject {
@@ -62,12 +67,13 @@ export class PlateFileRepository {
   }
 
   /**
-   * Deletes a version's files and marks it (M2b spec 2.5); the version stays. The storage layer drops
-   * the bytes once nothing else uses them.
+   * Deletes a version's files, its project among them, and marks it (M2b spec 2.5); the version
+   * stays. The storage layer drops the bytes once nothing else uses them.
    */
   async deleteFiles(versionId: string, at: Date): Promise<void> {
     const released = await this.#db.transaction().execute(async (trx) => {
       const held = await this.release(trx, versionId);
+      await trx.deleteFrom('plate_version_projects').where('version_id', '=', versionId).execute();
       await trx
         .updateTable('plate_versions')
         .set({ files_deleted_at: at })
@@ -90,6 +96,7 @@ export class PlateFileRepository {
       original: byRole.get('original') ?? null,
       marked: byRole.get('marked') ?? null,
       thumbnail: byRole.get('thumbnail') ?? null,
+      project: byRole.get('project') ?? null,
     };
   }
 

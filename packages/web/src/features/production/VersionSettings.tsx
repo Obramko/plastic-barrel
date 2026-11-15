@@ -118,11 +118,14 @@ function VersionSettings({
   }
   if (!isRead(body)) {
     return (
-      <p className="m-0 max-w-prose text-muted">
-        {body.state === 'not_written'
-          ? t`The slicer did not write its settings into this file.`
-          : t`The slicer settings of this version are not known. Its file was deleted before the farm kept settings, or it has not been read yet.`}
-      </p>
+      <div className="flex min-w-0 flex-col gap-6">
+        <p className="m-0 max-w-prose text-muted">
+          {body.state === 'not_written'
+            ? t`The slicer did not write its settings into this file.`
+            : t`The slicer settings of this version are not known. Its file was deleted before the farm kept settings, or it has not been read yet.`}
+        </p>
+        {body.objectSettings != null && <ObjectSettings objects={body.objectSettings} />}
+      </div>
     );
   }
   const slicer = [body.slicer?.name, body.slicer?.version].filter(Boolean).join(' ');
@@ -135,13 +138,79 @@ function VersionSettings({
       <Comparison version={version} versions={versions} settings={body.settings} />
       <ChangedFromBase settings={body} />
       <AllSettings settings={body.settings} />
-      <p className="m-0 max-w-prose text-meta text-muted">
-        <Trans>
-          Settings changed on single objects in the slicer, such as a brim or supports for one part,
-          are not in the file. The slicer project of the version holds them.
-        </Trans>
-      </p>
+      {body.objectSettings == null ? (
+        <p className="m-0 max-w-prose text-meta text-muted">
+          <Trans>
+            Settings changed on single objects in the slicer, such as a brim or supports for one
+            part, are not in the file. The slicer project of the version holds them: add it with
+            “Add project” on the version’s row.
+          </Trans>
+        </p>
+      ) : (
+        <ObjectSettings objects={body.objectSettings} />
+      )}
     </div>
+  );
+}
+
+type ObjectEntry = NonNullable<SettingsBody['objectSettings']>[number];
+
+/**
+ * The settings changed on single objects, their parts and ranges of layers, from the version's
+ * slicer project (plate version project design, "What changes for people", 6).
+ */
+function ObjectSettings({ objects }: { objects: ObjectEntry[] }) {
+  const { t, i18n } = useLingui();
+  const mm = (value: number) => i18n.number(value, { maximumFractionDigits: 2 });
+  return (
+    <Part title={t`Settings of single objects`}>
+      {objects.length === 0 ? (
+        <p className="m-0 text-muted">
+          <Trans>The project changes nothing on single objects of this plate.</Trans>
+        </p>
+      ) : (
+        objects.map((object, index) => {
+          const copies = object.copies;
+          const name = object.name;
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: objects have no id and may share a name; the list never reorders
+            <div key={`${object.name}-${index}`} className="flex min-w-0 flex-col gap-2">
+              <p className="m-0 font-medium">
+                {copies > 1
+                  ? t({
+                      message: plural(copies, {
+                        one: `${name}, # copy`,
+                        other: `${name}, # copies`,
+                      }),
+                    })
+                  : object.name}
+              </p>
+              {object.settings.length > 0 && <KeyList entries={object.settings} />}
+              {object.parts.map((part, partIndex) => {
+                const partName = part.name;
+                return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: parts have no id and may share a name; the list never reorders
+                  <div key={`${partName}-${partIndex}`} className="flex flex-col gap-1 pl-4">
+                    <p className="m-0 text-muted">{t`Part: ${partName}`}</p>
+                    <KeyList entries={part.settings} />
+                  </div>
+                );
+              })}
+              {object.layerRanges.map((range) => {
+                const from = mm(range.minZ);
+                const to = mm(range.maxZ);
+                return (
+                  <div key={`${range.minZ}-${range.maxZ}`} className="flex flex-col gap-1 pl-4">
+                    <p className="m-0 text-muted">{t`Layers from ${from} to ${to} mm`}</p>
+                    <KeyList entries={range.settings} />
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })
+      )}
+    </Part>
   );
 }
 

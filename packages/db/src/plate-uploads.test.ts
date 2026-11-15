@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
 import { ColourRepository } from './colours.ts';
 import { GCODE_KIND } from './files/gcode-kind.ts';
+import { PROJECT_KIND } from './files/project-kind.ts';
 import { FILE_GRACE_MS } from './files/store.ts';
 import { IMAGE_KIND } from './images.ts';
 import { PartRepository } from './parts.ts';
@@ -184,6 +185,32 @@ describe('PlateUploadRepository', () => {
     const discarded = await uploads.markDiscarded(created.id, whiskers);
     expect(discarded.analysis).not.toHaveProperty('settings');
     expect(discarded.analysis.slicer).toEqual(ANALYSIS.slicer);
+  });
+
+  it('a waiting upload takes a project, replaces it, drops it, and a decision releases it', async () => {
+    const project = async (text: string) =>
+      (
+        await storage.files.put(
+          Readable.from([
+            Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from(text)]),
+          ]),
+          PROJECT_KIND,
+        )
+      ).sha256;
+    const created = await upload('; wand handles with a project\n');
+    expect(created.projectSha256).toBeNull();
+    const first = await project('cat wand one');
+    const second = await project('cat wand two');
+    expect((await uploads.setProject(created.id, first)).projectSha256).toBe(first);
+    expect((await uploads.setProject(created.id, second)).projectSha256).toBe(second);
+    expect((await usesOf(created.id)).map((use) => use.role)).toEqual(['original', 'project']);
+    expect((await usesOf(created.id)).find((use) => use.role === 'project')?.sha256).toBe(second);
+    expect((await uploads.setProject(created.id, null)).projectSha256).toBeNull();
+    expect((await usesOf(created.id)).map((use) => use.role)).toEqual(['original']);
+    await uploads.setProject(created.id, first);
+    await uploads.markDiscarded(created.id, whiskers);
+    expect(await usesOf(created.id)).toEqual([]);
+    await expect(uploads.setProject(created.id, second)).rejects.toBeInstanceOf(UploadStateError);
   });
 
   it('a discarded upload’s file and thumbnail are deleted once the grace has passed', async () => {

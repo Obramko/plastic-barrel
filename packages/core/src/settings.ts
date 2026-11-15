@@ -384,6 +384,8 @@ export interface Settings {
   printerUploadConcurrency: number;
   /** The largest gcode file the manager accepts, in MiB (file storage spec 3). */
   gcodeMaxMiB: number;
+  /** The largest slicer project 3MF the manager keeps, in MiB (plate version project design). */
+  projectMaxMiB: number;
   /** Where new gcode files are stored; files already stored stay where they are. */
   fileBackendGcode: FileBackend;
   /** Whether new gcode files are stored compressed; files already stored stay as they are. */
@@ -1031,6 +1033,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   gcodeMaxMiB: {
     type: { kind: 'integer', minimum: 1, maximum: 4096 },
     default: 512,
+    scopes: ['farm'],
+  },
+  projectMaxMiB: {
+    type: { kind: 'integer', minimum: 1, maximum: 4096 },
+    default: 256,
     scopes: ['farm'],
   },
   fileBackendGcode: {

@@ -15,6 +15,7 @@ const FARM = {
   filesAutoDistribute: 'off',
   printerUploadConcurrency: 2,
   gcodeMaxMiB: 512,
+  projectMaxMiB: 256,
   fileBackendGcode: 'disk',
   fileBackendImage: 'disk',
   fileBackendConfig: 'database',

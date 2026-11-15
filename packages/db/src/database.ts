@@ -241,6 +241,7 @@ export interface PlateUploadsTable {
   created_at: Generated<Date>;
   decided_at: Date | null;
   decided_by: string | null;
+  project_sha256: Generated<string | null>;
 }
 
 export interface SlicerEndpointsTable {
@@ -366,6 +367,16 @@ export interface PlateVersionSettingsTable {
   version_id: string;
   settings: NullableJson;
   read_at: Date;
+}
+
+export interface PlateVersionProjectsTable {
+  version_id: string;
+  plate_index: number | null;
+  slicer: Json;
+  object_settings: Json;
+  differences: Json;
+  attached_by: string | null;
+  attached_at: Date;
 }
 
 export interface PlateVersionFilesTable {
@@ -973,6 +984,7 @@ export interface Database {
   plate_uploads: PlateUploadsTable;
   plate_version_files: PlateVersionFilesTable;
   plate_version_settings: PlateVersionSettingsTable;
+  plate_version_projects: PlateVersionProjectsTable;
   plate_version_objects: PlateVersionObjectsTable;
   slicer_endpoints: SlicerEndpointsTable;
   printer_files: PrinterFilesTable;

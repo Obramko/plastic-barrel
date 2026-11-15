@@ -39,9 +39,11 @@ import {
   type PlateRepository,
   type PlateUpload,
   type PlateUploadRepository,
+  type PlateVersionProjectRepository,
   type PlateVersionSettingsRepository,
   type PrinterModelRepository,
   type ProductRepository,
+  type ProjectInfo,
   type SettingsRepository,
   type StoredFile,
   type StoredPlateVersion,
@@ -113,6 +115,9 @@ export interface UploadDeps {
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
   versionSettings: PlateVersionSettingsRepository;
+  versionProjects: PlateVersionProjectRepository;
+  /** Reads the slicer project of an upload as its version will keep it. */
+  projects?: { infoForUpload(upload: PlateUpload): Promise<ProjectInfo | null> };
   plates: PlateRepository;
   parts: PartRepository;
   products: ProductRepository;
@@ -333,6 +338,8 @@ export class UploadService {
     if (original === null) throw new UploadNotFoundError(uploadId);
     const versionId = randomUUID();
     const marked = await this.#mark(original, versionId);
+    // The project is read before the transaction: reading a zip is slow next to a row lock.
+    const project = (await this.#deps.projects?.infoForUpload(upload)) ?? null;
 
     let filled = false;
     const version = await uploads.transaction(async (trx) => {
@@ -423,6 +430,16 @@ export class UploadService {
           versionId,
           upload.analysis.settings,
           upload.createdAt,
+          trx,
+        );
+      }
+      if (project !== null && upload.projectSha256 !== null) {
+        await this.#deps.versionProjects.attach(
+          versionId,
+          upload.projectSha256,
+          project,
+          by,
+          this.#deps.clock.now(),
           trx,
         );
       }

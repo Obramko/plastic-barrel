@@ -28,6 +28,7 @@ const FARM = {
   printerKeepFreePct: 0,
   printerDeleteOthersFiles: 'off',
   gcodeMaxMiB: 512,
+  projectMaxMiB: 256,
   fileBackendGcode: 'disk',
   fileBackendImage: 'disk',
   fileBackendConfig: 'database',

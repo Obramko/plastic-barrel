@@ -59,6 +59,7 @@ const app = await buildApp({
   uploads: unused,
   plateFiles: unused,
   versionSettings: unused,
+  versionProjects: unused,
   printerFiles: unused,
   distributions: {
     interrupted: async () => {},

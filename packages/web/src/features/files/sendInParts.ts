@@ -12,10 +12,22 @@ const POLL_MS = 1000;
 
 export type SendAnswer<T> = { result: T } | { error: unknown };
 
+/** Opens the session a file goes through: the gcode uploads' by default, or a project's. */
+export type OpenSession = (
+  api: Api,
+  file: File,
+) => Promise<{ data?: { id: string; partBytes: number } | undefined; error?: unknown }>;
+
+const openGcodeSession: OpenSession = (api, file) =>
+  api.POST('/api/uploads/sessions', {
+    body: { name: file.name, sizeBytes: file.size, source: 'browser' },
+  });
+
 /**
- * Sends a gcode file through an upload session: parts in order, each retried from what the server
- * holds after a broken link or a server error, then the finish, then the server's answer once it has
- * read the file. `onProgress` hears how many bytes the server holds after each part.
+ * Sends a file through an upload session: parts in order, each retried from what the server holds
+ * after a broken link or a server error, then the finish, then the server's answer once it has read
+ * the file. `onProgress` hears how many bytes the server holds after each part. A session's result
+ * of the form `{ result }` gives its `result`; any other result is given as it is.
  */
 export async function sendInParts<T>(
   api: Api,
@@ -23,13 +35,12 @@ export async function sendInParts<T>(
   options: {
     onProgress?: (sentBytes: number) => void;
     wait?: (ms: number) => Promise<void>;
+    open?: OpenSession;
   } = {},
 ): Promise<SendAnswer<T>> {
   const wait =
     options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const opened = await api.POST('/api/uploads/sessions', {
-    body: { name: file.name, sizeBytes: file.size, source: 'browser' },
-  });
+  const opened = await (options.open ?? openGcodeSession)(api, file);
   if (opened.data === undefined) return { error: opened.error };
   const { id, partBytes } = opened.data;
   const path = { id };
@@ -96,7 +107,12 @@ export async function sendInParts<T>(
     const known = await read();
     if ('failure' in known) return { error: known.failure };
     const { session } = known;
-    if (session.state === 'done') return { result: (session.result as { result: T }).result };
+    if (session.state === 'done') {
+      const result = session.result as { result?: T } | T;
+      return {
+        result: options.open === undefined ? (result as { result: T }).result : (result as T),
+      };
+    }
     if (session.state === 'failed') {
       return { error: { error: session.error?.message, code: session.error?.code ?? undefined } };
     }

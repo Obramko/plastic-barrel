@@ -56,6 +56,7 @@ export const FILES_TAB_KEYS = [
   ...PRINTER_SPACE_KEYS,
   ...SERVICE_SETTING_KEYS,
   'gcodeMaxMiB',
+  'projectMaxMiB',
   'fileBackendGcode',
   'fileBackendImage',
   'fileBackendConfig',
@@ -232,6 +233,15 @@ export function FilesSettings({ farm }: FilesSettingsProps) {
               onChange={(value) => value !== null && set('gcodeMaxMiB', value)}
               {...bounds('gcodeMaxMiB')}
               labelAside={<SettingLevels setting="gcodeMaxMiB" editing="farm" />}
+              incrementLabel={t`A mebibyte more`}
+              decrementLabel={t`A mebibyte less`}
+            />
+            <NumberField
+              label={t`Largest slicer project (MiB)`}
+              value={draft.projectMaxMiB}
+              onChange={(value) => value !== null && set('projectMaxMiB', value)}
+              {...bounds('projectMaxMiB')}
+              labelAside={<SettingLevels setting="projectMaxMiB" editing="farm" />}
               incrementLabel={t`A mebibyte more`}
               decrementLabel={t`A mebibyte less`}
             />

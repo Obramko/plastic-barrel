@@ -261,6 +261,10 @@ export const UploadSchema = Type.Object({
   printRequested: Type.Boolean({
     description: 'Whether the slicer asked to print it ("Upload and print").',
   }),
+  hasProject: Type.Boolean({
+    description:
+      'Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version.',
+  }),
   state: Type.Union([
     Type.Literal('waiting'),
     Type.Literal('confirmed'),
@@ -448,6 +452,7 @@ export function uploadOut(upload: PlateUpload, names: ReadonlyMap<string, string
     sourcePrinterId: upload.sourcePrinterId,
     sourcePath: upload.sourcePath,
     printRequested: upload.printRequested,
+    hasProject: upload.projectSha256 !== null,
     state: upload.state,
     reasons: upload.reasons,
     analysis: upload.analysis,

@@ -43,6 +43,7 @@ import {
   PlateFileRepository,
   PlateRepository,
   PlateUploadRepository,
+  PlateVersionProjectRepository,
   PlateVersionSettingsRepository,
   PowerSourceRepository,
   PrintBlockRepository,
@@ -124,6 +125,7 @@ export interface TestApp {
   uploads: PlateUploadRepository;
   plateFiles: PlateFileRepository;
   versionSettings: PlateVersionSettingsRepository;
+  versionProjects: PlateVersionProjectRepository;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   runs: PrintRunRepository;
@@ -237,6 +239,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const uploads = new PlateUploadRepository(database.db, storage.files);
   const plateFiles = new PlateFileRepository(database.db, storage.files);
   const versionSettings = new PlateVersionSettingsRepository(database.db);
+  const versionProjects = new PlateVersionProjectRepository(database.db, plateFiles, storage.files);
   const printerFiles = new PrinterFileRepository(database.db);
   const distributions = new DistributionRepository(database.db);
   const runs = new PrintRunRepository(database.db);
@@ -324,6 +327,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     uploads,
     plateFiles,
     versionSettings,
+    versionProjects,
     printerFiles,
     distributions,
     runs,
@@ -415,6 +419,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     uploads,
     plateFiles,
     versionSettings,
+    versionProjects,
     printerFiles,
     distributions,
     runs,

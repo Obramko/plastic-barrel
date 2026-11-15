@@ -174,6 +174,11 @@ export {
   UploadStateError,
 } from './plate-uploads.ts';
 export {
+  PlateVersionProjectRepository,
+  type ProjectInfo,
+  type StoredProject,
+} from './plate-version-projects.ts';
+export {
   PlateVersionSettingsRepository,
   type StoredVersionSettings,
 } from './plate-version-settings.ts';

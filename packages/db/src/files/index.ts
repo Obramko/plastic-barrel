@@ -5,6 +5,7 @@ export { type FileErrorCode, FileStorageError } from './errors.ts';
 export { GCODE_KIND, GCODE_MEDIA_TYPE, type GcodeRefusal, gcodeRefusal } from './gcode-kind.ts';
 export type { BackendName, FileKind } from './kind.ts';
 export { refillFromOldPictures } from './old-pictures.ts';
+export { PROJECT_KIND, PROJECT_MEDIA_TYPE } from './project-kind.ts';
 export {
   FILE_GRACE_MS,
   type FilePolicy,
