@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { type Kysely, sql } from 'kysely';
 import pg from 'pg';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Database } from './database.ts';
 import { MIGRATIONS, migrateToLatest } from './migrations.ts';
 import {
   buildingName,
+  cleanTestDatabases,
+  copyTemplate,
   createTestDatabase,
   ensureTemplate,
   LOADED_CODE,
@@ -379,5 +381,191 @@ describe('ensureTemplate', () => {
     }
     await Promise.all([slow, second]);
     expect(builds).toBe(0);
+  });
+});
+
+describe('copyTemplate', () => {
+  const clients: pg.Client[] = [];
+  const names: string[] = [];
+
+  async function client(): Promise<pg.Client> {
+    const admin = new pg.Client({ connectionString: ADMIN_URL });
+    await admin.connect();
+    clients.push(admin);
+    return admin;
+  }
+
+  async function waitingOn(watcher: pg.Client, statement: string): Promise<void> {
+    await vi.waitFor(
+      async () => {
+        const { rows: seen } = await watcher.query(
+          "select 1 from pg_stat_activity where query = $1 and wait_event_type = 'Lock'",
+          [statement],
+        );
+        expect(seen).toHaveLength(1);
+      },
+      { timeout: 10_000 },
+    );
+  }
+
+  afterEach(async () => {
+    const admin = await client();
+    for (const name of names.splice(0)) {
+      const { rows: found } = await admin.query('select 1 from pg_database where datname = $1', [
+        name,
+      ]);
+      if (found.length === 0) continue;
+      await admin.query(`alter database ${name} with is_template false`);
+      await admin.query(`drop database ${name} with (force)`);
+    }
+    await Promise.all(clients.splice(0).map((open) => open.end()));
+  });
+
+  it('builds the template again when a cleaner drops it during the copy', async () => {
+    const template = templateName({ 'cat.ts': randomBytes(6).toString('hex') });
+    const copy = `pb_test_${randomBytes(6).toString('hex')}`;
+    names.push(template, buildingName(template), copy);
+    let builds = 0;
+    const migrate = async () => {
+      builds += 1;
+    };
+    const admin = await client();
+    await ensureTemplate({ admin, adminUrl: ADMIN_URL, template, migrate });
+
+    // A cleaner has the template's lock for its drop and waits for the catalog row.
+    const cleaner = await client();
+    await cleaner.query(`alter database ${template} with is_template false`);
+    const blocker = await client();
+    await blocker.query('begin');
+    await blocker.query('select 1 from pg_database where datname = $1 for update', [template]);
+    const dropStatement = `drop database ${template}`;
+    const dropped = cleaner.query(dropStatement);
+    const watcher = await client();
+    await waitingOn(watcher, dropStatement);
+
+    const copied = copyTemplate({ admin, adminUrl: ADMIN_URL, template, migrate, name: copy });
+    await waitingOn(watcher, `create database ${copy} template ${template}`);
+    await blocker.query('rollback');
+    await dropped;
+    await copied;
+
+    expect(builds).toBe(2);
+    const { rows: found } = await watcher.query('select 1 from pg_database where datname = $1', [
+      copy,
+    ]);
+    expect(found).toHaveLength(1);
+  });
+});
+
+describe('cleanTestDatabases', () => {
+  let admin: pg.Client;
+  const made: string[] = [];
+  const mine = (name: string) => made.includes(name);
+  const hex = () => randomBytes(6).toString('hex');
+
+  async function make(name: string, options: { template?: boolean } = {}): Promise<string> {
+    await admin.query(`create database ${name}`);
+    made.push(name);
+    if (options.template === true) {
+      await admin.query(`alter database ${name} with is_template true allow_connections false`);
+    }
+    return name;
+  }
+
+  async function left(): Promise<string[]> {
+    const { rows: found } = await admin.query<{ datname: string }>(
+      'select datname from pg_database where datname = any($1) order by datname',
+      [made],
+    );
+    return found.map((row) => row.datname);
+  }
+
+  beforeEach(async () => {
+    admin = new pg.Client({ connectionString: ADMIN_URL });
+    await admin.connect();
+  });
+
+  afterEach(async () => {
+    for (const name of await left()) {
+      await admin.query(`alter database ${name} with is_template false`);
+      await admin.query(`drop database ${name} with (force)`);
+    }
+    made.splice(0);
+    await admin.end();
+  });
+
+  it('drops abandoned test databases, templates and half-built templates', async () => {
+    const test = await make(`pb_test_${hex()}`);
+    const template = await make(templateName({ 'cat.ts': hex() }), { template: true });
+    const building = await make(buildingName(templateName({ 'cat.ts': hex() })), {
+      template: true,
+    });
+
+    const cleaned = await cleanTestDatabases({ minAgeSeconds: 0, only: mine });
+
+    expect(cleaned.dropped.sort()).toEqual([building, test, template].sort());
+    expect(cleaned.inUse).toEqual([]);
+    expect(await left()).toEqual([]);
+  });
+
+  it('leaves a database somebody is connected to', async () => {
+    const test = await make(`pb_test_${hex()}`);
+    const url = new URL(ADMIN_URL);
+    url.pathname = `/${test}`;
+    const user = new pg.Client({ connectionString: url.toString() });
+    await user.connect();
+    try {
+      expect(await cleanTestDatabases({ minAgeSeconds: 0, only: mine })).toEqual({
+        dropped: [],
+        inUse: [test],
+      });
+    } finally {
+      await user.end();
+    }
+    expect(await left()).toEqual([test]);
+  });
+
+  it('leaves a template that a test run is building', async () => {
+    const template = templateName({ 'cat.ts': hex() });
+    const building = await make(buildingName(template));
+    const builder = new pg.Client({ connectionString: ADMIN_URL });
+    await builder.connect();
+    try {
+      await builder.query('select pg_advisory_lock($1)', [lockKey(template)]);
+      expect(await cleanTestDatabases({ minAgeSeconds: 0, only: mine })).toEqual({
+        dropped: [],
+        inUse: [building],
+      });
+    } finally {
+      await builder.end();
+    }
+    expect(await left()).toEqual([building]);
+  });
+
+  it('leaves databases younger than the given age', async () => {
+    const test = await make(`pb_test_${hex()}`);
+    expect(await cleanTestDatabases({ minAgeSeconds: 3600, only: mine })).toEqual({
+      dropped: [],
+      inUse: [],
+    });
+    expect(await left()).toEqual([test]);
+  });
+
+  it('keeps the templates of the migrations this checkout has', async () => {
+    const current = await make(templateName(await migrationSources(), 'cat-toy'), {
+      template: true,
+    });
+    expect((await cleanTestDatabases({ minAgeSeconds: 0, only: mine })).dropped).toEqual([]);
+    expect(await left()).toEqual([current]);
+  });
+
+  it('never touches a database outside the test names', async () => {
+    const others = [
+      await make(`pb_cat_${hex()}`),
+      await make(`laser_mouse_${hex()}`),
+      await make(`xpb_test_${hex()}`),
+    ];
+    expect((await cleanTestDatabases({ minAgeSeconds: 0, only: mine })).dropped).toEqual([]);
+    expect(await left()).toEqual(others.sort());
   });
 });

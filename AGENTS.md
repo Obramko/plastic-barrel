@@ -34,6 +34,7 @@ repository.
 | `pnpm test` | vitest, all projects |
 | `pnpm colours:check` | fail on a raw colour in the web app; colours come from `tokens.css`, exceptions sit in `tools/raw-colours/exceptions.ts` |
 | `pnpm db:up` / `pnpm db:down` | start or stop the development PostgreSQL (docker, port 54329); database tests need it |
+| `pnpm db:clean-tests` | drop the test databases and templates that test runs left on the development PostgreSQL: only those older than three hours that nobody uses, never the templates of your migrations; `pnpm test` does the same before it starts |
 | `pnpm docs:schema` | regenerate `docs/schema.md` (entities, fields, relations) from the migrations; `--check` fails when it is stale |
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
 | `pnpm docker:check` | build the image, start the compose stack under its own name and port and check it end to end; needs Docker, takes minutes, not part of `pnpm check` |

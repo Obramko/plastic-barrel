@@ -515,6 +515,26 @@ describe('the start sequence', () => {
       expect(sim.printStarts).toEqual(['Wand handles x4.gcode']);
     });
 
+    it('a start that fails after a cancel that came too late ends as the failure it was', async () => {
+      const { id, sim } = await farm.addPrinter('Heathcliff');
+      sim.failNextPrintStart('refuse');
+      const runId = await farm.t.printStarts.start(request(id));
+      let cancelling: Promise<void> | undefined;
+      whileStepping(runId, (run) => {
+        const read = vi.spyOn(farm.t.runs, 'get');
+        read.mockResolvedValueOnce({ ...run, state: 'preheating' });
+        cancelling = farm.t.printStarts.cancel(runId, whiskers);
+        cancelling.catch(() => undefined);
+        read.mockRestore();
+      });
+      await heatUp(sim, id);
+      await until('the cancel', () => cancelling !== undefined);
+      await expect(cancelling).rejects.toMatchObject({ code: 'too_late' });
+      await runState(runId, 'ended');
+      expect((await farm.t.runs.get(runId))?.outcome).toBe('error');
+      await until('the notification', async () => (await notifications(id)).length === 1);
+    });
+
     it('an emergency stop still holds the print back', async () => {
       const { id, sim } = await farm.addPrinter('Arlene');
       const runId = await farm.t.printStarts.start(request(id));

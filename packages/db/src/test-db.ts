@@ -52,11 +52,15 @@ const MAX_NAME_LENGTH = 63;
  * migrations never share a template, and a stale one is never copied.
  */
 export function templateName(sources: Record<string, string>, target?: string): string {
+  const label = (target ?? 'latest').toLowerCase().replace(/[^a-z0-9]/g, '_');
+  return `pb_tpl_${templateKey(sources)}_${label}`.slice(0, MAX_NAME_LENGTH);
+}
+
+/** The part of a template name that stands for `sources`; every target of them shares it. */
+function templateKey(sources: Record<string, string>): string {
   const hash = createHash('sha256');
   for (const file of Object.keys(sources).sort()) hash.update(`${file}\0${sources[file]}\0`);
-  const key = hash.digest('hex').slice(0, 12);
-  const label = (target ?? 'latest').toLowerCase().replace(/[^a-z0-9]/g, '_');
-  return `pb_tpl_${key}_${label}`.slice(0, MAX_NAME_LENGTH);
+  return hash.digest('hex').slice(0, 12);
 }
 
 /** Where a template is migrated. A crash leaves this name behind, never a half-built template. */
@@ -173,6 +177,124 @@ export async function ensureTemplate(options: {
 }
 
 /**
+ * Creates the database `name` as a copy of `template`, which is built first unless it exists.
+ * `cleanTestDatabases` may drop an old template between that check and the copy; the copy then
+ * finds no template, and builds it again.
+ */
+export async function copyTemplate(options: {
+  admin: pg.Client;
+  adminUrl: string;
+  template: string;
+  migrate: (db: Kysely<Database>) => Promise<void>;
+  name: string;
+}): Promise<void> {
+  const { admin, template, name } = options;
+  for (let attempt = 1; ; attempt++) {
+    await ensureTemplate(options);
+    try {
+      await admin.query(`create database ${name} template ${template}`);
+      return;
+    } catch (error) {
+      const gone = (error as { code?: string }).code === UNDEFINED_DATABASE;
+      if (!gone || attempt === 3) throw error;
+    }
+  }
+}
+
+/** The PostgreSQL error code of a database that does not exist. */
+const UNDEFINED_DATABASE = '3D000';
+
+/** The PostgreSQL error code of a database that has connections, which a plain drop refuses. */
+const OBJECT_IN_USE = '55006';
+
+/** Names of the databases that tests create: copies, templates and templates being built. */
+const TEST_DATABASE_NAME = '^pb_(test|tpl|bld)_';
+
+/**
+ * How old a test database must be before `cleanTestDatabases` drops it by default. A test file runs
+ * for minutes, and its pool may close idle connections, so a young database without connections may
+ * still be in use. Three hours is far longer than any run.
+ */
+export const STALE_AFTER_SECONDS = 3 * 60 * 60;
+
+export interface CleanedDatabases {
+  dropped: string[];
+  /** Old enough to drop, but somebody is connected to it or building it. */
+  inUse: string[];
+}
+
+/**
+ * Drops the test databases, templates and half-built templates that runs left behind: a killed
+ * run, a timed-out hook or a drop that never finished leaves its copy, and every change of the
+ * migrations leaves a set of templates. It drops only what is at least `minAgeSeconds` old, has no
+ * connection and is not being built, and keeps the templates of this checkout's migrations. A run
+ * that still copies a dropped template builds it again (`copyTemplate`).
+ */
+export async function cleanTestDatabases(
+  options: {
+    minAgeSeconds?: number;
+    /** Looks only at the databases this accepts, so that a test can leave other runs alone. */
+    only?: (name: string) => boolean;
+  } = {},
+): Promise<CleanedDatabases> {
+  const adminUrl = process.env.TEST_DATABASE_URL ?? DEFAULT_URL;
+  const keep = `pb_tpl_${templateKey(await migrationSources())}_`;
+  const admin = await connectAdmin(adminUrl);
+  const cleaned: CleanedDatabases = { dropped: [], inUse: [] };
+  try {
+    // The server writes PG_VERSION once, when it creates the database, and never again.
+    const { rows } = await admin.query<{ name: string; connections: number }>(
+      `select d.datname as name,
+         (select count(*)::int from pg_stat_activity a where a.datname = d.datname) as connections
+       from pg_database d
+       where d.datname ~ $1
+         and now() - (pg_stat_file('base/' || d.oid || '/PG_VERSION', true)).modification
+           >= make_interval(secs => $2)
+       order by d.datname`,
+      [TEST_DATABASE_NAME, options.minAgeSeconds ?? STALE_AFTER_SECONDS],
+    );
+    for (const { name, connections } of rows) {
+      if (name.startsWith(keep) || (options.only !== undefined && !options.only(name))) continue;
+      const dropped = connections === 0 && (await dropTestDatabase(admin, name));
+      (dropped ? cleaned.dropped : cleaned.inUse).push(name);
+    }
+  } finally {
+    await admin.end();
+  }
+  return cleaned;
+}
+
+/** Drops one test database unless somebody uses it; false when it stays. */
+async function dropTestDatabase(admin: pg.Client, name: string): Promise<boolean> {
+  if (name.startsWith('pb_test_')) return dropUnused(admin, name);
+  // A template or a build: the build of its template holds this lock, and so does the cleaner.
+  const key = lockKey(name.replace(/^pb_bld_/, 'pb_tpl_'));
+  const { rows } = await admin.query('select pg_try_advisory_lock($1) as locked', [key]);
+  if (rows[0]?.locked !== true) return false;
+  try {
+    await admin.query(`alter database ${name} with is_template false`);
+    const dropped = await dropUnused(admin, name);
+    if (!dropped && name.startsWith('pb_tpl_')) {
+      await admin.query(`alter database ${name} with is_template true`);
+    }
+    return dropped;
+  } finally {
+    await admin.query('select pg_advisory_unlock($1)', [key]);
+  }
+}
+
+/** A drop without force, which the server refuses while anybody is connected. */
+async function dropUnused(admin: pg.Client, name: string): Promise<boolean> {
+  try {
+    await admin.query(`drop database if exists ${name}`);
+    return true;
+  } catch (error) {
+    if ((error as { code?: string }).code === OBJECT_IN_USE) return false;
+    throw error;
+  }
+}
+
+/**
  * A throwaway, migrated database for one test file: a copy of a template that holds the migrations'
  * result, built on first use. Needs the development database (`pnpm db:up`).
  */
@@ -211,8 +333,7 @@ export async function createTestDatabase(options: TestDatabaseOptions = {}): Pro
       await migrate(db);
     } else {
       const template = templateName(await migrationSources(), target);
-      await ensureTemplate({ admin, adminUrl, template, migrate });
-      await admin.query(`create database ${name} template ${template}`);
+      await copyTemplate({ admin, adminUrl, template, migrate, name });
     }
   } catch (error) {
     await drop();

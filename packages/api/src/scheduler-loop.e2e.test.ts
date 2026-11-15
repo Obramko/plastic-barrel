@@ -35,6 +35,7 @@ describe('the scheduler loop in shadow mode', () => {
     ),
   });
 
+  // The waits below may take 90 s together under load, far over the default 10 s of a hook.
   beforeAll(async () => {
     t = await createTestApp();
     sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
@@ -82,7 +83,7 @@ describe('the scheduler loop in shadow mode', () => {
       },
       { timeout: 60_000, interval: 100 },
     );
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await t?.close();

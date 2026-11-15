@@ -696,10 +696,20 @@ export class PrinterStarts {
     error: unknown,
   ): Promise<DispatchJobEnd> {
     const { printerId, by } = request;
-    const { dispatcher, farm, onHookError } = this.#deps;
+    const { dispatcher, farm, runs, onHookError } = this.#deps;
     const { signal } = open.control;
     // Why the start was aborted, as it stood when it stopped: a later abort changes nothing here.
-    const aborted: unknown = signal.aborted ? signal.reason : undefined;
+    let aborted: unknown = signal.aborted ? signal.reason : undefined;
+    // A cancel holds only until the run reads `starting`: after that the print is the printer's,
+    // `cancel` has said it came too late, and a start that fails then fails for its own reason
+    // (spec 5.7). An emergency stop halts the printer and counts at any step.
+    if (
+      aborted instanceof StartCancelled &&
+      !open.halt.signal.aborted &&
+      (await runs.get(run.id))?.state === 'starting'
+    ) {
+      aborted = undefined;
+    }
     const stop =
       error instanceof ScheduledStop ? error : aborted instanceof ScheduledStop ? aborted : null;
     const claim = open.claim;

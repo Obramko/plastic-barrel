@@ -5,10 +5,14 @@
  * then time out. The lock lives in the clone's shared git directory, so all worktrees of one clone queue
  * behind each other. Set PB_TEST_QUEUE=off to run without waiting (for example in CI).
  *
+ * Before the command starts, it drops the test databases that earlier runs left behind
+ * (`cleanTestDatabases`, the same as `pnpm db:clean-tests`).
+ *
  * Usage: node tools/test-queue/run.ts <command> [args...]
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { join, resolve } from 'node:path';
+import { cleanTestDatabases } from '@plastic-barrel/db/testing';
 import { releaseLock, tryLock } from './lock.ts';
 
 const WAIT_MS = 2000;
@@ -49,6 +53,14 @@ if (dir !== null) {
     }
     await new Promise((done) => setTimeout(done, WAIT_MS));
   }
+}
+
+try {
+  const { dropped } = await cleanTestDatabases();
+  if (dropped.length > 0) console.error(`Dropped ${dropped.length} old test databases.`);
+} catch (error) {
+  // Without the database the tests say what is wrong themselves.
+  console.error(`Did not clean old test databases: ${(error as Error).message}`);
 }
 
 const child = spawn(command, args, { stdio: 'inherit', shell: process.platform === 'win32' });
