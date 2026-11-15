@@ -44,6 +44,14 @@ describe('NotificationRepository', () => {
     });
   }
 
+  it('counts the open notifications and those raised since a time', async () => {
+    await add('Mittens', '01:00');
+    const later = await add('Socks', '03:00');
+    await add('Tiger', '04:00');
+    await notifications.close([later.id], 'resolved', at('04:30'));
+    expect(await notifications.counts(at('02:00'))).toEqual({ open: 2, raisedSince: 2 });
+  });
+
   it('old notifications have null recipients and reach everyone', async () => {
     const plain = await add('Mittens', '01:00');
     expect(plain).toMatchObject({ recipientIds: null, toGroupChats: true, toPrivateChats: true });

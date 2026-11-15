@@ -1,9 +1,9 @@
 import { useLingui } from '@lingui/react/macro';
 import type { paths } from '@plastic-barrel/sdk';
 import type { PrinterView } from '../../app/api.ts';
+import { useBytes } from '../../app/units.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { useMillimetres } from './BedChart.tsx';
-import { useBytes } from './HostPanel.tsx';
 
 /** One entry of a printer's log (`GET /api/printers/{id}/log`). */
 export type PrinterLogEntry =

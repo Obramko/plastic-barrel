@@ -78,6 +78,40 @@ export async function initialLocale(
   return pickLocale(stored, farm, typeof navigator === 'undefined' ? [] : navigator.languages);
 }
 
+/** The messages of the System tab of the farm settings, a catalog of its own (see lingui.config.ts). */
+const SYSTEM_CATALOGS: Record<Locale, () => Promise<{ messages: Messages }>> = {
+  en: () => import('./locales/en/system.po'),
+  uk: () => import('./locales/uk/system.po'),
+};
+
+const systemLoading = new Map<Locale, Promise<void>>();
+const systemLoaded = new Set<Locale>();
+
+/** Whether the System tab's messages of a language are loaded. */
+export function systemMessagesLoaded(locale: string): boolean {
+  return isLocale(locale) && systemLoaded.has(locale);
+}
+
+/** Loads the System tab's messages of a language once, next to the app's own. */
+export function loadSystemMessages(locale: string): Promise<void> {
+  if (!isLocale(locale)) return Promise.resolve();
+  let pending = systemLoading.get(locale);
+  if (pending === undefined) {
+    pending = SYSTEM_CATALOGS[locale]().then(
+      ({ messages }) => {
+        i18n.load(locale, messages);
+        systemLoaded.add(locale);
+      },
+      (error: unknown) => {
+        systemLoading.delete(locale);
+        throw error;
+      },
+    );
+    systemLoading.set(locale, pending);
+  }
+  return pending;
+}
+
 /** Loads a language's messages once; the app shows a language only after this. */
 export function loadLocale(locale: Locale): Promise<void> {
   let pending = loading.get(locale);

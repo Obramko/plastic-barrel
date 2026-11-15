@@ -10,6 +10,7 @@ export const FARM_SETTINGS_TABS = [
   'external-services',
   'files',
   'kiosks',
+  'system',
 ] as const;
 
 export type FarmSettingsTab = (typeof FARM_SETTINGS_TABS)[number];

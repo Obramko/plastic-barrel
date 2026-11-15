@@ -6,6 +6,7 @@ import { type Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Clock } from '@plastic-barrel/core';
 import type { ErrorCode } from './errors.ts';
+import { type DebugLog, NO_DEBUG_LOG } from './log-book.ts';
 
 /** The part size a client is told to send (upload sessions design, section 3). */
 export const PART_BYTES = 8 * 1024 * 1024;
@@ -100,6 +101,7 @@ export class UploadSessions {
   readonly #clock: Clock;
   readonly #room: (bytes: number) => Promise<void>;
   readonly #onError: (error: unknown) => void;
+  readonly #debug: DebugLog;
   readonly #sessions = new Map<string, Session>();
 
   constructor(deps: {
@@ -109,11 +111,25 @@ export class UploadSessions {
     room: (bytes: number) => Promise<void>;
     /** Hears of a consumer's failure that was not a refusal; the client gets a 500. */
     onError?: (error: unknown) => void;
+    /** Where the sessions' steps go when the `uploads` category is on. */
+    debug?: DebugLog;
   }) {
     this.#dir = deps.dir;
     this.#clock = deps.clock;
     this.#room = deps.room;
     this.#onError = deps.onError ?? (() => {});
+    this.#debug = deps.debug ?? NO_DEBUG_LOG;
+  }
+
+  /** How many sessions there are, how many still take parts, and the bytes they hold on disk. */
+  stats(): { open: number; receiving: number; bytes: number } {
+    let receiving = 0;
+    let bytes = 0;
+    for (const session of this.#sessions.values()) {
+      if (session.state === 'receiving') receiving += 1;
+      if (session.state === 'receiving' || session.state === 'processing') bytes += session.offset;
+    }
+    return { open: this.#sessions.size, receiving, bytes };
   }
 
   /** Opens a session once the disk has room for it and for what the open sessions still expect. */
@@ -138,6 +154,12 @@ export class UploadSessions {
       settled: Promise.resolve(),
     };
     this.#sessions.set(id, session);
+    this.#debug.write('uploads', 'Upload session opened', {
+      sessionId: id,
+      owner: input.owner,
+      name: input.name,
+      sizeBytes: input.sizeBytes,
+    });
     return this.#view(session);
   }
 
@@ -229,6 +251,7 @@ export class UploadSessions {
       await this.#discard(session);
       ended += 1;
     }
+    if (ended > 0) this.#debug.write('uploads', 'Upload sessions swept', { ended });
     return ended;
   }
 
@@ -317,12 +340,18 @@ export class UploadSessions {
     } finally {
       session.touchedAt = this.#now();
       await this.#discard(session);
+      this.#debug.write('uploads', 'Upload session finished', {
+        sessionId: session.id,
+        state: session.state,
+        error: session.error,
+      });
     }
   }
 
   async #fail(session: Session, failure: SessionFailure): Promise<void> {
     session.state = 'failed';
     session.error = failure;
+    this.#debug.write('uploads', 'Upload session refused', { sessionId: session.id, failure });
     await this.#discard(session);
   }
 

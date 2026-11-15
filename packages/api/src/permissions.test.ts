@@ -70,6 +70,13 @@ describe('permission registry', () => {
     expect([...BOARD_PERMISSIONS]).toEqual(['printers.view']);
   });
 
+  it('knows system.view and logs.manage, which no kiosk may hold', () => {
+    expect(isPermission('system.view')).toBe(true);
+    expect(isPermission('logs.manage')).toBe(true);
+    expect(PERMISSION_KIOSK['system.view']).toBe(false);
+    expect(PERMISSION_KIOSK['logs.manage']).toBe(false);
+  });
+
   it('knows kiosks.manage, which no kiosk may hold', () => {
     expect(isPermission('kiosks.manage')).toBe(true);
     expect(PERMISSION_KIOSK['kiosks.manage']).toBe(false);

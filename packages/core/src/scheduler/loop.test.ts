@@ -6,6 +6,7 @@ import { bodyPlate, laserMouse, mouseOrder } from './fixtures/laser-mouse.ts';
 import { exampleTime } from './fixtures/worked-example.ts';
 import {
   type DecisionLog,
+  type DecisionRun,
   type DispatchJobEnd,
   type DispatchJobFactory,
   type LoggedDecision,
@@ -831,6 +832,37 @@ describe('SchedulerLoop', () => {
     context.state.mode = 'shadow';
     await pokeAndRun(context, { kind: 'settings_changed' });
     expect(heard).toHaveLength(2);
+  });
+
+  it('onRun hears each run with its events, times and outcome; waiting counts the events queued', async () => {
+    const context = setup();
+    const runs: DecisionRun[] = [];
+    const stop = context.loop.onRun((run) => runs.push(run));
+    await context.loop.start();
+    expect(context.loop.waiting()).toBe(1);
+    await context.timers.advance(500);
+    expect(context.loop.waiting()).toBe(0);
+    expect(runs).toEqual([
+      {
+        events: ['restart'],
+        mode: 'shadow',
+        startedAt: context.clock.now(),
+        endedAt: context.clock.now(),
+        failed: false,
+      },
+    ]);
+    context.source.snapshot = vi.fn(async () => {
+      throw new Error('the database went for a nap');
+    });
+    void context.loop.poke({ kind: 'order_changed' });
+    void context.loop.poke({ kind: 'stock_changed' });
+    expect(context.loop.waiting()).toBe(2);
+    await context.timers.advance(500);
+    await settle();
+    expect(runs.at(-1)).toMatchObject({ events: ['order_changed', 'stock_changed'], failed: true });
+    stop();
+    await pokeAndRun(context, { kind: 'queue_changed' });
+    expect(runs).toHaveLength(2);
   });
 
   it('mode reads the mode in force now', async () => {

@@ -23,7 +23,13 @@ describe('loadConfig', () => {
       filesAccelPrefix: null,
       trustedProxies: [],
       migrationLockWaitMin: 10,
+      commit: null,
     });
+  });
+
+  it('reads the commit the image was built from', () => {
+    expect(loadConfig({ ...base, PB_COMMIT: ' 3f1da0ab ' }).commit).toBe('3f1da0ab');
+    expect(loadConfig({ ...base, PB_COMMIT: '' }).commit).toBeNull();
   });
 
   it("reads how long to wait for another copy's migrations", () => {

@@ -43,6 +43,11 @@ export interface ServerConfig {
    * 10 when unset; spec 9.3).
    */
   migrationLockWaitMin: number;
+  /**
+   * The commit the image was built from (`PB_COMMIT`, set by the image build), shown in the health
+   * view and the log export; null when not given.
+   */
+  commit: string | null;
 }
 
 /** How long a start waits for another copy's migrations when `PB_MIGRATION_LOCK_WAIT_MIN` is unset. */
@@ -122,6 +127,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     printWriteHosts: printWriteHosts(env.PB_PRINT_WRITE_HOSTS),
     trustedProxies: trustedProxies.entries,
     migrationLockWaitMin,
+    commit: (env.PB_COMMIT ?? '').trim() || null,
   };
 }
 

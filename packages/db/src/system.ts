@@ -1,9 +1,17 @@
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 
 const RUNNING = 'running';
 /** Prefix of the key, per printer, saying its runs' print times were read back from its history. */
 const PRINT_TIMES = 'print_times_backfilled';
+/** The debug log categories that are on (F74), as a JSON array of names. */
+const DEBUG_CATEGORIES = 'debug_log_categories';
+
+/** The size of the database and of its largest tables, indexes and TOAST included. */
+export interface DatabaseSize {
+  bytes: number;
+  tables: Array<{ name: string; bytes: number }>;
+}
 
 /**
  * Facts about the manager itself: whether it stopped cleanly, so the next start can latch the
@@ -59,5 +67,41 @@ export class SystemStateRepository {
       .values({ key: RUNNING, value: JSON.stringify(false) })
       .onConflict((oc) => oc.column('key').doUpdateSet({ value: JSON.stringify(false) }))
       .execute();
+  }
+
+  /** The names of the debug log categories that are on; the caller checks they are known. */
+  async debugCategories(): Promise<string[]> {
+    const row = await this.#db
+      .selectFrom('system_state')
+      .select('value')
+      .where('key', '=', DEBUG_CATEGORIES)
+      .executeTakeFirst();
+    const value: unknown = row?.value;
+    return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+  }
+
+  async setDebugCategories(categories: readonly string[]): Promise<void> {
+    const value = JSON.stringify(categories);
+    await this.#db
+      .insertInto('system_state')
+      .values({ key: DEBUG_CATEGORIES, value })
+      .onConflict((oc) => oc.column('key').doUpdateSet({ value }))
+      .execute();
+  }
+
+  /** The database's size on disk and its `limit` largest tables. */
+  async databaseSize(limit: number): Promise<DatabaseSize> {
+    const total = await sql<{ bytes: string }>`
+      select pg_database_size(current_database()) as bytes`.execute(this.#db);
+    const tables = await sql<{ name: string; bytes: string }>`
+      select c.relname as name, pg_total_relation_size(c.oid) as bytes
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind = 'r' and n.nspname = current_schema()
+      order by pg_total_relation_size(c.oid) desc, c.relname
+      limit ${limit}`.execute(this.#db);
+    return {
+      bytes: Number(total.rows[0]?.bytes ?? 0),
+      tables: tables.rows.map((row) => ({ name: row.name, bytes: Number(row.bytes) })),
+    };
   }
 }

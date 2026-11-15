@@ -1,4 +1,5 @@
 import {
+  type AdapterEvent,
   type Capability,
   emptySnapshot,
   type LightCandidates,
@@ -357,6 +358,15 @@ export class PrinterBusyError extends Error {
 
 export type AdapterFactory = (printer: StoredPrinter, secret: string | null) => PrinterAdapter;
 
+/** When an adapter event arrived, when its printer's queue took it up and when it was done. */
+export interface EventTiming {
+  printerId: string;
+  type: AdapterEvent['type'];
+  arrivedAt: Date;
+  startedAt: Date;
+  endedAt: Date;
+}
+
 export interface FarmDeps {
   store: FarmStore;
   adapters: AdapterFactory;
@@ -367,6 +377,8 @@ export interface FarmDeps {
   holdCheckMs?: number;
   /** Hears every printer snapshot as it arrives. */
   observeSnapshot?: (printerId: string, snapshot: PrinterSnapshot) => void;
+  /** Hears how long each adapter event waited in its printer's queue and how long it took. */
+  observeEvent?: (timing: EventTiming) => void;
   /**
    * The service files the manager put on a printer, by path under `gcodes` (M2c ruling R9). A job of
    * such a file is no print: it leaves no plate waiting, latches no check, and raises `serviceAction`
@@ -434,6 +446,8 @@ interface Entry {
   /** Whether its tool macros were last read with spools in them; null before they were read. */
   toolMacros: boolean | null;
   queue: Promise<void>;
+  /** How many adapter events wait in `queue` now. */
+  waitingEvents: number;
   /** Set once the printer is archived; work still queued for it then does nothing. */
   retired: boolean;
 }
@@ -668,6 +682,7 @@ function runoutView(
 export class FarmRuntime {
   readonly #deps: FarmDeps;
   #observeSnapshot: FarmDeps['observeSnapshot'];
+  #observeEvent: FarmDeps['observeEvent'];
   #servicePaths: FarmDeps['servicePaths'];
   #ownFile: ((printerId: string, path: string) => boolean) | undefined;
   /**
@@ -717,6 +732,7 @@ export class FarmRuntime {
   constructor(deps: FarmDeps) {
     this.#deps = deps;
     this.#observeSnapshot = deps.observeSnapshot;
+    this.#observeEvent = deps.observeEvent;
     this.#servicePaths = deps.servicePaths;
     this.#onHookError = deps.onHookError;
   }
@@ -864,6 +880,16 @@ export class FarmRuntime {
   printerSettings(id: string): ResolvedPrinterSettings | null {
     const entry = this.#entries.get(id);
     return entry === undefined ? null : this.#settings(entry);
+  }
+
+  /** Who hears the timing of every adapter event from now on, in the place of `FarmDeps.observeEvent`. */
+  setEventObserver(observer: (timing: EventTiming) => void): void {
+    this.#observeEvent = observer;
+  }
+
+  /** How many adapter events of a printer wait in its queue now; 0 for a printer not known. */
+  queuedEvents(id: string): number {
+    return this.#entries.get(id)?.waitingEvents ?? 0;
   }
 
   /** Who hears every snapshot from now on, in the place of `FarmDeps.observeSnapshot`. */
@@ -2099,6 +2125,7 @@ export class FarmRuntime {
       spoolHistory: Promise.resolve(),
       toolMacros: null,
       queue: Promise.resolve(),
+      waitingEvents: 0,
       retired: false,
     };
     this.#trackWaiting(entry);
@@ -2110,7 +2137,9 @@ export class FarmRuntime {
       await this.#publish(entry);
     }
     entry.unsubscribe = adapter.subscribe((event) => {
-      this.#enqueue(entry, async () => {
+      const arrivedAt = this.#deps.clock.now();
+      entry.waitingEvents++;
+      const handle = async (): Promise<void> => {
         if (entry.retired) return;
         if (event.type === 'snapshot') {
           this.#observeSnapshot?.(entry.printer.id, event.snapshot);
@@ -2182,6 +2211,21 @@ export class FarmRuntime {
               this.#hookError(error, 'spoolman-check'),
             );
           }
+        }
+      };
+      this.#enqueue(entry, async () => {
+        entry.waitingEvents--;
+        const startedAt = this.#deps.clock.now();
+        try {
+          await handle();
+        } finally {
+          this.#observeEvent?.({
+            printerId: entry.printer.id,
+            type: event.type,
+            arrivedAt,
+            startedAt,
+            endedAt: this.#deps.clock.now(),
+          });
         }
       }).catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     });

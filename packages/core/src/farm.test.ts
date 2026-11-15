@@ -11,6 +11,7 @@ import type { BedMeasurement, BedMeshReading } from './bed-level.ts';
 import type { Camera } from './camera.ts';
 import { FakeClock } from './clock.ts';
 import {
+  type EventTiming,
   FarmRuntime,
   type FarmStore,
   type HoldChanges,
@@ -4812,6 +4813,38 @@ describe('observing snapshots', () => {
     adapters.get('a')?.push(online());
     await farm.whenIdle();
     expect(seen).toEqual([['a', 'online']]);
+    await farm.stop();
+  });
+});
+
+describe('observing adapter events', () => {
+  it('tells when each event arrived, started and ended, and how many wait', async () => {
+    const store = new MemoryStore();
+    store.printers = [printer('a')];
+    const adapters = new Map<string, FakeAdapter>();
+    const clock = new FakeClock(new Date('2026-10-26T01:00:00Z'));
+    const heard: EventTiming[] = [];
+    const farm = new FarmRuntime({
+      store,
+      hooks: createFarmHooks(),
+      clock,
+      adapters: (stored) => {
+        const adapter = new FakeAdapter();
+        adapters.set(stored.id, adapter);
+        return adapter;
+      },
+    });
+    farm.setEventObserver((timing) => heard.push(timing));
+    await farm.start();
+    adapters.get('a')?.push(online());
+    expect(farm.queuedEvents('a')).toBe(1);
+    await farm.whenIdle();
+    expect(farm.queuedEvents('a')).toBe(0);
+    expect(farm.queuedEvents('nobody')).toBe(0);
+    const at = new Date('2026-10-26T01:00:00Z');
+    expect(heard).toEqual([
+      { printerId: 'a', type: 'snapshot', arrivedAt: at, startedAt: at, endedAt: at },
+    ]);
     await farm.stop();
   });
 });

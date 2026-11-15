@@ -150,6 +150,30 @@ describe('Moonraker adapter', () => {
     expect(back.job.state).toBe('printing');
   });
 
+  it('tells its debug log each step of the connection, never the API key', async () => {
+    sim = await MoonrakerSim.start({ apiKey: 'cat-key' });
+    const heard: Array<[string, Record<string, unknown>]> = [];
+    adapter = createMoonrakerAdapter(
+      { baseUrl: sim.url, apiKey: 'cat-key' },
+      { version: '0.0.0-test', ...FAST, onDebug: (msg, fields) => heard.push([msg, fields]) },
+    );
+    const events: AdapterEvent[] = [];
+    adapter.subscribe((event) => events.push(event));
+    adapter.start();
+    await until('online', () => events.some((e) => e.type === 'snapshot' && online(e.snapshot)));
+    sim.dropConnections();
+    await until(
+      'a retry after the drop',
+      () => heard.filter(([msg]) => msg === 'Connecting').length >= 2,
+    );
+    const messages = heard.map(([msg]) => msg);
+    expect(messages.slice(0, 3)).toEqual(['Connecting', 'Identified', 'Klippy ready']);
+    expect(messages).toContain('Socket lost');
+    const lost = heard.find(([msg]) => msg === 'Socket lost');
+    expect(lost?.[1]).toMatchObject({ retryInMs: expect.any(Number) });
+    expect(JSON.stringify(heard)).not.toContain('cat-key');
+  });
+
   it('reports the webcams on connect, on a change and again after a reconnect', async () => {
     const whisker = { name: 'Whisker cam', stream_url: '/webcam/?action=stream' };
     const { sim, events, waitFor } = await connect('cat-key', (sim) => sim.setWebcams([whisker]));

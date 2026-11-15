@@ -244,6 +244,15 @@ const FORECAST_EVENTS: ReadonlySet<SchedulerEventKind> = new Set<SchedulerEventK
   'settings_changed',
 ]);
 
+/** One decision run: the events it answered, when it ran, in which mode and whether it failed. */
+export interface DecisionRun {
+  events: SchedulerEventKind[];
+  mode: SchedulerMode;
+  startedAt: Date;
+  endedAt: Date;
+  failed: boolean;
+}
+
 /** Hears the decisions of every decision run and the mode it ran in. */
 export type DecidedListener = (
   decisions: ReadonlyMap<string, Decision>,
@@ -486,6 +495,7 @@ export class SchedulerLoop {
   /** Each printer's plates from the last run that no person narrowed (see `candidates`). */
   #candidates = new Map<string, Option[]>();
   #listeners = new Set<DecidedListener>();
+  #runListeners = new Set<(run: DecisionRun) => void>();
   /**
    * Printers whose last scheduled start failed, with why: until their next plate clear (`until`
    * null) or until `until`, so a refusal is not tried again at once (M3 plan Task 7.4).
@@ -549,6 +559,17 @@ export class SchedulerLoop {
       this.#pending.push({ event, resolve });
       if (this.#cancelFlush === null && this.#running === null) this.#armFlush(delayMs);
     });
+  }
+
+  /** How many events wait for the next decision run. */
+  waiting(): number {
+    return this.#pending.length;
+  }
+
+  /** Hears every decision run as it ends, failed ones too; returns the way to stop listening. */
+  onRun(listener: (run: DecisionRun) => void): () => void {
+    this.#runListeners.add(listener);
+    return () => this.#runListeners.delete(listener);
   }
 
   /** The decisions of the last run, by printer. */
@@ -701,11 +722,28 @@ export class SchedulerLoop {
 
   async #flush(): Promise<void> {
     const batch = this.#pending.splice(0);
+    const startedAt = this.#deps.clock.now();
+    let failed = false;
     try {
       await this.#decideOnce(batch.map((pending) => pending.event));
     } catch (error) {
+      failed = true;
       this.#deps.onError(error);
     } finally {
+      const run: DecisionRun = {
+        events: [...new Set(batch.map((pending) => pending.event.kind))],
+        mode: this.#deps.mode(),
+        startedAt,
+        endedAt: this.#deps.clock.now(),
+        failed,
+      };
+      for (const listener of this.#runListeners) {
+        try {
+          listener(run);
+        } catch (error) {
+          this.#deps.onError(error);
+        }
+      }
       if (this.#started) this.#armTimer();
       for (const pending of batch) pending.resolve();
     }

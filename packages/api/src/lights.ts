@@ -16,6 +16,7 @@ import type {
   PrinterModelRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
+import { type DebugLog, NO_DEBUG_LOG } from './log-book.ts';
 import type { SettingsService } from './settings.ts';
 
 /** How a holder appears in the printer log. */
@@ -66,9 +67,12 @@ export async function startLights(
     allowPublicLightAddresses: boolean;
     /** Replaces the WLED driver; tests use it so no address is ever called. */
     wledDriver?: (address: string) => LightDriver;
+    /** Where light commands and failures go when the `lights` category is on. */
+    debug?: DebugLog;
   },
   settings: SettingsService,
 ): Promise<LightService> {
+  const debug = deps.debug ?? NO_DEBUG_LOG;
   const names = new Map<string, string>();
   const service: LightService = new LightService({
     store: {
@@ -98,6 +102,7 @@ export async function startLights(
     log: (event) => {
       const name = names.get(event.lightId) ?? service.light(event.lightId)?.name ?? event.lightId;
       names.set(event.lightId, name);
+      debug.write('lights', 'Light command', { ...event, name });
       const at = deps.clock.now();
       for (const printerId of event.printerIds) {
         deps.printerLog
@@ -107,7 +112,10 @@ export async function startLights(
           );
       }
     },
-    onError: (error) => app.log.warn({ err: error }, 'Camera light failed'),
+    onError: (error) => {
+      app.log.warn({ err: error }, 'Camera light failed');
+      debug.write('lights', 'Camera light failed', { err: error });
+    },
   });
   await service.start();
   // A person's own values only matter to their leases, which read them on every renewal.

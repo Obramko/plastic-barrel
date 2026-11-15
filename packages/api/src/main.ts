@@ -67,6 +67,7 @@ import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { filePolicy } from './file-policy.ts';
+import { LogBook } from './log-book.ts';
 import { createPermissionRegistry, PERMISSIONS } from './permissions.ts';
 import { SlicerSettingsBackfill } from './slicer-settings-backfill.ts';
 import { closeApp, stopInOrder } from './stop.ts';
@@ -75,6 +76,8 @@ import { TrustedProxies } from './trusted-proxies.ts';
 import { VERSION } from './version.ts';
 
 const config = loadConfig(process.env);
+// The recent log (F74): the server's log lines and the debug entries of the categories that are on.
+const logBook = new LogBook({ clock: systemClock });
 // The server's log does not exist yet when the database first answers; stderr until it does.
 let warnLostConnection = (error: Error) =>
   console.warn(`Lost a database connection, connecting again: ${error.message}`);
@@ -166,7 +169,17 @@ const farm = new FarmRuntime({
   hooks,
   clock: systemClock,
   adapters: (printer, secret) =>
-    createMoonrakerAdapter({ baseUrl: printer.baseUrl, apiKey: secret }, { version: VERSION }),
+    createMoonrakerAdapter(
+      { baseUrl: printer.baseUrl, apiKey: secret },
+      {
+        version: VERSION,
+        onDebug: (msg, fields) => {
+          if (logBook.on('printer-link')) {
+            logBook.write('printer-link', msg, { printerId: printer.id, ...fields });
+          }
+        },
+      },
+    ),
 });
 const runs = new PrintRunRepository(db);
 const bookStore = new OrderBookStore(db, { clock: systemClock, running: runs.toRunningWork() });
@@ -232,6 +245,9 @@ const app = await buildApp({
   clock: systemClock,
   cookieSecure: config.cookieSecure,
   logger: true,
+  logStream: logBook.stream(process.stdout),
+  logBook,
+  commit: config.commit,
   trustedProxies,
   webDist: webBuilt ? webDist : null,
 });

@@ -12,7 +12,18 @@ export default defineConfig({
     {
       path: '<rootDir>/src/i18n/locales/{locale}/messages',
       include: ['<rootDir>/src'],
-      exclude: ['**/*.test.*', '<rootDir>/src/test/**'],
+      exclude: [
+        '**/*.test.*',
+        '<rootDir>/src/test/**',
+        '<rootDir>/src/features/settings/system/**',
+      ],
+    },
+    // The System tab of the farm settings is for admins only: its messages load with the tab, so
+    // the first screen of everyone else stays as light as before.
+    {
+      path: '<rootDir>/src/i18n/locales/{locale}/system',
+      include: ['<rootDir>/src/features/settings/system'],
+      exclude: ['**/*.test.*'],
     },
   ],
 });

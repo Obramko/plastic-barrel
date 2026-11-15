@@ -43,6 +43,7 @@ const app = await buildApp({
     setShiftResolver: () => {},
     setServicePaths: () => {},
     setSnapshotObserver: () => {},
+    setEventObserver: () => {},
   } as unknown as FarmRuntime,
   hooks: createFarmHooks(),
   accounts: unused,
@@ -105,7 +106,7 @@ const app = await buildApp({
   configBackups: unused,
   // The farm's health limits are read from the settings while the app is built.
   settings: { farm: async () => ({}) } as never,
-  system: unused,
+  system: { debugCategories: async () => [] } as never,
   clock: systemClock,
   cookieSecure: false,
 });

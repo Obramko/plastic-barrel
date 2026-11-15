@@ -29,4 +29,21 @@ describe('SystemStateRepository', () => {
     expect(await system.printTimesBackfilled('luna')).toBe(true);
     expect(await system.printTimesBackfilled('mittens')).toBe(false);
   });
+
+  it('keeps the debug log categories, none at first', async () => {
+    expect(await system.debugCategories()).toEqual([]);
+    await system.setDebugCategories(['printer-link', 'scheduler']);
+    expect(await system.debugCategories()).toEqual(['printer-link', 'scheduler']);
+    await system.setDebugCategories([]);
+    expect(await system.debugCategories()).toEqual([]);
+  });
+
+  it('reads the database size and its largest tables', async () => {
+    const size = await system.databaseSize(3);
+    expect(size.bytes).toBeGreaterThan(0);
+    expect(size.tables).toHaveLength(3);
+    const [first, second] = size.tables;
+    expect(first?.bytes).toBeGreaterThanOrEqual(second?.bytes ?? 0);
+    expect(typeof first?.name).toBe('string');
+  });
 });

@@ -30,6 +30,7 @@ import {
   FARM_SETTINGS_TABS,
   type FarmSettingsTab,
 } from './settingsTabs.ts';
+import { SystemTab } from './system/SystemTab.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
 /** The Kiosks tab loads when opened: only people who manage kiosks need it. */
@@ -287,18 +288,26 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
   const me = useMe().data;
   const farmWide = me != null && can(me, 'settings.manage');
   const kiosks = me != null && can(me, 'kiosks.manage');
-  const allowed = farmWide || kiosks;
+  const system = me != null && (can(me, 'system.view') || can(me, 'logs.manage'));
+  const allowed = farmWide || kiosks || system;
   const lights = me != null && can(me, 'lights.manage');
   const settings = useSettings();
   const [ownTab, setOwnTab] = useState<FarmSettingsTab>('general');
   const wanted = tab ?? ownTab;
-  // A link to a tab the person may not use opens one they may: General, or Kiosks for someone who
-  // manages kiosks alone.
-  const current: FarmSettingsTab = !farmWide
-    ? 'kiosks'
-    : (wanted === 'lights' && !lights) || (wanted === 'kiosks' && !kiosks)
+  const usable = (name: FarmSettingsTab): boolean => {
+    if (name === 'kiosks') return kiosks;
+    if (name === 'system') return system;
+    if (name === 'lights') return farmWide && lights;
+    return farmWide;
+  };
+  // A link to a tab the person may not use opens one they may: General, else Kiosks, else System.
+  const current: FarmSettingsTab = usable(wanted)
+    ? wanted
+    : farmWide
       ? 'general'
-      : wanted;
+      : kiosks
+        ? 'kiosks'
+        : 'system';
   const changeTab = onTabChange ?? setOwnTab;
 
   return (
@@ -306,7 +315,10 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
       <PageHeader title={t`Farm settings`} />
       {!allowed ? (
         <p className="m-0 text-muted">
-          <Trans>Farm settings need the settings.manage or kiosks.manage permission.</Trans>
+          <Trans>
+            Farm settings need the settings.manage, kiosks.manage, system.view or logs.manage
+            permission.
+          </Trans>
         </p>
       ) : settings.data === undefined ? (
         <p role={settings.isError ? 'alert' : 'status'} className="m-0 text-muted">
@@ -364,6 +376,11 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
                 <Trans>Kiosks</Trans>
               </Tab>
             )}
+            {system && (
+              <Tab id="system" className={PAGE_TAB_CLASS}>
+                <Trans>System</Trans>
+              </Tab>
+            )}
           </TabList>
           {farmWide && (
             <>
@@ -410,6 +427,17 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
               >
                 <KiosksTab />
               </Suspense>
+            </TabPanel>
+          )}
+          {system && (
+            <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>
+              <SystemTab
+                loading={
+                  <p role="status" className="m-0 text-muted">
+                    <Trans>Loading the system tab…</Trans>
+                  </p>
+                }
+              />
             </TabPanel>
           )}
         </Tabs>

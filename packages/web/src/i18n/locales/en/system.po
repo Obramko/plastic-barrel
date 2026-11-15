@@ -1,0 +1,362 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-15 02:13+0200\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: eventStreams.clients
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# browser, kiosk or bot} other {# browsers, kiosks and bots}}"
+msgstr "{0, plural, one {# browser, kiosk or bot} other {# browsers, kiosks and bots}}"
+
+#. placeholder {0}: data.entries
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "{0, plural, one {# entry} other {# entries}}"
+msgstr "{0, plural, one {# entry} other {# entries}}"
+
+#. placeholder {0}: scheduler.waiting
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# event waits for the next run} other {# events wait for the next run}}"
+msgstr "{0, plural, one {# event waits for the next run} other {# events wait for the next run}}"
+
+#. placeholder {0}: files.unused
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# file nothing uses; the hourly cleanup removes it.} other {# files nothing uses; the hourly cleanup removes them.}}"
+msgstr "{0, plural, one {# file nothing uses; the hourly cleanup removes it.} other {# files nothing uses; the hourly cleanup removes them.}}"
+
+#. placeholder {0}: backend.files
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# file} other {# files}}"
+msgstr "{0, plural, one {# file} other {# files}}"
+
+#. placeholder {0}: uploadSessions.open
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# open} other {# open}}"
+msgstr "{0, plural, one {# open} other {# open}}"
+
+#. placeholder {0}: scheduler.runsLastHour
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# run in the last hour} other {# runs in the last hour}}"
+msgstr "{0, plural, one {# run in the last hour} other {# runs in the last hour}}"
+
+#. placeholder {0}: dispatchJobs.running
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# under way} other {# under way}}"
+msgstr "{0, plural, one {# under way} other {# under way}}"
+
+#. placeholder {0}: printer.queued
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# waiting now} other {# waiting now}}"
+msgstr "{0, plural, one {# waiting now} other {# waiting now}}"
+
+#. placeholder {0}: eventStreams.tokens
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0, plural, one {# with an access token} other {# with access tokens}}"
+msgstr "{0, plural, one {# with an access token} other {# with access tokens}}"
+
+#. placeholder {0}: bytes(volume.freeBytes)
+#. placeholder {1}: bytes(volume.totalBytes)
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} free of {1}"
+msgstr "{0} free of {1}"
+
+#. placeholder {0}: printer.eventsLastMinute
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} in the last minute"
+msgstr "{0} in the last minute"
+
+#. placeholder {0}: bytes(data.bytes)
+#. placeholder {1}: bytes(data.limits.bytes)
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "{0} of {1}; the oldest go first, and a restart empties the log."
+msgstr "{0} of {1}; the oldest go first, and a restart empties the log."
+
+#. placeholder {0}: bytes(uploadSessions.bytes)
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} on disk"
+msgstr "{0} on disk"
+
+#. placeholder {0}: notifications.open
+#. placeholder {1}: notifications.raisedLastHour
+#: src/features/settings/system/HealthSection.tsx
+msgid "{0} open, {1} raised in the last hour"
+msgstr "{0} open, {1} raised in the last hour"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "{perMinute} a minute over 15 minutes"
+msgstr "{perMinute} a minute over 15 minutes"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "{runs}, {failed} failed"
+msgstr "{runs}, {failed} failed"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "API requests"
+msgstr "API requests"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Categories"
+msgstr "Categories"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
+msgstr "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Could not load the debug logs."
+msgstr "Could not load the debug logs."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Could not read the health of the manager."
+msgstr "Could not read the health of the manager."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Database"
+msgstr "Database"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Debug log categories"
+msgstr "Debug log categories"
+
+#: src/features/settings/system/SystemTab.tsx
+msgid "Debug logs"
+msgstr "Debug logs"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Detailed entries for the parts you tick, from now on and without a restart. Warnings and errors are always kept. Turn a category off once the bug is caught."
+msgstr "Detailed entries for the parts you tick, from now on and without a restart. Warnings and errors are always kept. Turn a category off once the bug is caught."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
+msgstr "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
+msgstr "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Event loop delay"
+msgstr "Event loop delay"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Every request to the server with its time and answer. Fills the log fast."
+msgstr "Every request to the server with its time and answer. Fills the log fast."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Export"
+msgstr "Export"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Export the log"
+msgstr "Export the log"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "failed"
+msgstr "failed"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Files volume"
+msgstr "Files volume"
+
+#: src/features/settings/system/SystemTab.tsx
+msgid "Health"
+msgstr "Health"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "In the database"
+msgstr "In the database"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Keep printer and user names and addresses in the file"
+msgstr "Keep printer and user names and addresses in the file"
+
+#. placeholder {0}: when(printer.lastEventAt)
+#: src/features/settings/system/HealthSection.tsx
+msgid "last at {0}"
+msgstr "last at {0}"
+
+#. placeholder {0}: when(scheduler.lastRun.at)
+#. placeholder {1}: ms(scheduler.lastRun.tookMs)
+#: src/features/settings/system/HealthSection.tsx
+msgid "Last run at {0}, took {1}"
+msgstr "Last run at {0}, took {1}"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Light commands and failed camera lights."
+msgstr "Light commands and failed camera lights."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Lights"
+msgstr "Lights"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Live connections"
+msgstr "Live connections"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Loading the debug logs…"
+msgstr "Loading the debug logs…"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Median, 99th percentile and longest over the last minute: how late the server got to its work. Steady values above 100 ms mean it does not keep up."
+msgstr "Median, 99th percentile and longest over the last minute: how late the server got to its work. Steady values above 100 ms mean it does not keep up."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Memory"
+msgstr "Memory"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "No disk storage"
+msgstr "No disk storage"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "No events in the last 15 minutes"
+msgstr "No events in the last 15 minutes"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "No printers."
+msgstr "No printers."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "None"
+msgstr "None"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "None yet"
+msgstr "None yet"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Not connected"
+msgstr "Not connected"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Not measured yet"
+msgstr "Not measured yet"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Notifications"
+msgstr "Notifications"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Notifications and bots"
+msgstr "Notifications and bots"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Notifications raised and closed; browsers, kiosks and bots connecting to the live stream."
+msgstr "Notifications raised and closed; browsers, kiosks and bots connecting to the live stream."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "off"
+msgstr "off"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Off, they become ids such as “printer 3f2a9c10” and “[address]”, so the file can go to someone outside the farm."
+msgstr "Off, they become ids such as “printer 3f2a9c10” and “[address]”, so the file can go to someone outside the farm."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "on"
+msgstr "on"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "On disk"
+msgstr "On disk"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
+msgstr "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Online"
+msgstr "Online"
+
+#: src/features/settings/system/SystemTab.tsx
+msgid "Parts of the system tab"
+msgstr "Parts of the system tab"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Printer connection"
+msgstr "Printer connection"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Printer events"
+msgstr "Printer events"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Printer state"
+msgstr "Printer state"
+
+#. placeholder {0}: bytes(server.memory.heapUsedBytes)
+#. placeholder {1}: bytes(server.memory.heapTotalBytes)
+#: src/features/settings/system/HealthSection.tsx
+msgid "program data {0} of {1}"
+msgstr "program data {0} of {1}"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Queues and delays"
+msgstr "Queues and delays"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Reading the health of the manager…"
+msgstr "Reading the health of the manager…"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Running since"
+msgstr "Running since"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Scheduled starts"
+msgstr "Scheduled starts"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+#: src/features/settings/system/HealthSection.tsx
+msgid "Scheduler"
+msgstr "Scheduler"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Server"
+msgstr "Server"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "shadow"
+msgstr "shadow"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Storage"
+msgstr "Storage"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Stored files"
+msgstr "Stored files"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "The change was not saved."
+msgstr "The change was not saved."
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Uploads"
+msgstr "Uploads"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Uploads in parts"
+msgstr "Uploads in parts"
+
+#: src/features/settings/system/DebugLogsSection.tsx
+msgid "Uploads in parts opened, finished, refused and cleaned up, and files waiting for a plate."
+msgstr "Uploads in parts opened, finished, refused and cleaned up, and files waiting for a plate."
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "Version"
+msgstr "Version"
+
+#. placeholder {0}: ms(printer.waitP95Ms)
+#. placeholder {1}: ms(printer.waitMaxMs)
+#: src/features/settings/system/HealthSection.tsx
+msgid "waits: 95% within {0}, longest {1}"
+msgstr "waits: 95% within {0}, longest {1}"
+
+#: src/features/settings/system/HealthSection.tsx
+msgid "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
+msgstr "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."

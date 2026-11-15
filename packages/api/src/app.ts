@@ -74,6 +74,7 @@ import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
 import { PlateClearing } from './clearing.ts';
+import { tapDebugLog, trackDispatchJobs } from './debug-taps.ts';
 import { DeliveryLog } from './delivery-log.ts';
 import { DispatchJobs } from './dispatch-jobs.ts';
 import { MoonrakerDispatcher } from './dispatcher.ts';
@@ -83,9 +84,11 @@ import { registerEvents } from './events.ts';
 import { filePolicy } from './file-policy.ts';
 import { RepackService, repackTarget } from './file-repack.ts';
 import { registerUploadParsers } from './files.ts';
+import { DecisionRunStats, readHealth, watchLoopDelay } from './health.ts';
 import { HeatWatch } from './heat-watch.ts';
 import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
+import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
 import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
@@ -95,6 +98,7 @@ import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
 import { PrintTimeBackfill } from './print-time-backfill.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
+import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
@@ -160,6 +164,7 @@ import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
 import { stockRoutes } from './routes/stock.ts';
+import { systemRoutes } from './routes/system.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { uploadSessionRoutes } from './routes/upload-sessions.ts';
 import { GCODE_MEDIA_TYPES, uploadRoutes } from './routes/uploads.ts';
@@ -183,6 +188,7 @@ import { registerWebApp } from './static.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
 import { UploadService } from './uploads.ts';
+import { VERSION } from './version.ts';
 
 export interface AppDeps {
   /** Every permission the farm knows; the same registry gives the admin role its permissions. */
@@ -265,6 +271,15 @@ export interface AppDeps {
   /** Set the Secure flag on the session cookie (behind HTTPS). */
   cookieSecure: boolean;
   logger?: boolean;
+  /**
+   * Where the server's log lines go with `logger` on, such as `LogBook.stream(process.stdout)`;
+   * standard output by default.
+   */
+  logStream?: { write(line: string): void };
+  /** The recent log and the debug categories (F74); a fresh one by default. */
+  logBook?: LogBook;
+  /** The commit the image was built from (`PB_COMMIT`), for the health view and the log export. */
+  commit?: string | null;
   /**
    * When the routes' schemas compile: all of them while the server starts (the default), so a
    * schema that does not compile stops the start, or each on its route's first use, which starts
@@ -439,8 +454,14 @@ async function followPrintBlocks(
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const proxies = deps.trustedProxies;
+  const startedAt = deps.clock.now();
+  const logBook = deps.logBook ?? new LogBook({ clock: deps.clock });
+  logBook.setCategories((await deps.system.debugCategories()).filter(isDebugCategory));
   const app = Fastify({
-    logger: deps.logger ?? false,
+    logger:
+      deps.logger === true && deps.logStream !== undefined
+        ? { level: 'info', stream: deps.logStream }
+        : (deps.logger ?? false),
     // A function, so a proxy named by host name is trusted at the address it has now.
     trustProxy: proxies?.any ? (address: string) => proxies.trusts(address) : false,
     ...(deps.schemaCompilation === 'on-first-use'
@@ -551,6 +572,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const onHookError = (error: unknown, tap: string) =>
     app.log.error({ err: error, tap }, 'hook failed');
+  const debugTaps = tapDebugLog({ hooks: deps.hooks, debug: logBook });
+  const printerEvents = new PrinterEventStats({ clock: deps.clock });
+  deps.farm.setEventObserver((timing) => printerEvents.record(timing));
+  deps.hooks.printerRemoved.tapPromise('printer-events', async ({ id }) =>
+    printerEvents.forget(id),
+  );
+  const loopDelay = watchLoopDelay();
+  app.addHook('onClose', async () => loopDelay.stop());
   const blocks = new PrintBlocks({
     repository: deps.printBlocks,
     farm: deps.farm,
@@ -642,6 +671,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ...deps,
       schedule: deps.lightSchedule ?? timerScheduler,
       allowPublicLightAddresses: deps.allowPublicLightAddresses ?? false,
+      debug: logBook,
     },
     settings,
   );
@@ -709,6 +739,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clock: deps.clock,
     room: (bytes) => deps.files.ensureRoom(bytes),
     onError: (error) => app.log.error({ err: error }, 'An upload in parts failed'),
+    debug: logBook,
   });
   const sweepSessions = setInterval(() => {
     uploadSessions
@@ -970,6 +1001,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onError: (error) => app.log.error({ err: error }, 'A scheduled start failed'),
   });
   deps.onDispatchJobs?.(dispatchJobs);
+  const trackedJobs = trackDispatchJobs(dispatchJobs, logBook);
   app.addHook('onClose', async () => dispatchJobs.close());
   const shiftEnds = new ShiftEndQuestions({
     questions: deps.shiftEndQuestions,
@@ -1001,17 +1033,22 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reservations: deps.reservations,
     decisionLog: deps.decisionLog,
     blocks,
-    jobs: dispatchJobs,
+    jobs: trackedJobs,
     onError: (error) => app.log.error({ err: error }, 'A scheduler decision run failed'),
     onRefused: (printerId, reason) =>
       app.log.info({ printerId, reason }, 'A printer confirmed a start; nothing waited there'),
   });
   app.addHook('onClose', scheduler.close);
+  const decisionRuns = new DecisionRunStats({ clock: deps.clock });
+  scheduler.loop.onRun((run) => {
+    decisionRuns.record(run);
+    debugTaps.decisionRun(run);
+  });
   await scheduler.loop.start();
   schedulerLoop = scheduler.loop;
   schedulerRoutes(app, { ...deps, loop: scheduler.loop });
   deps.onSchedulerLoop?.(scheduler.loop);
-  await registerEvents(app, {
+  const events = await registerEvents(app, {
     ...deps,
     settings,
     schedulerInputs,
@@ -1019,6 +1056,39 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     accountChanges,
     blocks,
     schedulerLoop: scheduler.loop,
+    debug: logBook,
+  });
+  const loop = scheduler.loop;
+  systemRoutes(app, {
+    ...deps,
+    logBook,
+    settings,
+    version: VERSION,
+    commit: deps.commit ?? null,
+    readHealth: () =>
+      readHealth({
+        clock: deps.clock,
+        version: VERSION,
+        commit: deps.commit ?? null,
+        startedAt,
+        memory: () => process.memoryUsage(),
+        loopDelay: loopDelay.read,
+        database: () => deps.system.databaseSize(5),
+        files: () => deps.files.stats(),
+        printers: () => deps.farm.views(),
+        queuedEvents: (id) => deps.farm.queuedEvents(id),
+        events: printerEvents,
+        scheduler: { mode: () => loop.mode(), waiting: () => loop.waiting(), runs: decisionRuns },
+        dispatchJobs: () => trackedJobs.running(),
+        notifications: async () => {
+          const counts = await deps.notifications.counts(
+            new Date(deps.clock.now().getTime() - 3_600_000),
+          );
+          return { open: counts.open, raisedLastHour: counts.raisedSince };
+        },
+        streams: events.streams,
+        uploads: () => uploadSessions.stats(),
+      }),
   });
   if (deps.webDist != null) await registerWebApp(app, deps.webDist);
   return app;

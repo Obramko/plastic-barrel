@@ -24,6 +24,7 @@ export const PERMISSIONS = [
   'lights.manage',
   'lights.use',
   'locations.manage',
+  'logs.manage',
   'notifications.manage',
   'notifications.view',
   'orders.manage',
@@ -46,6 +47,7 @@ export const PERMISSIONS = [
   'settings.manage',
   'stock.adjust',
   'stock.view',
+  'system.view',
   'tokens.own',
   'users.manage',
 ] as const;
@@ -78,6 +80,7 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'lights.manage': false,
   'lights.use': false,
   'locations.manage': false,
+  'logs.manage': false,
   'notifications.manage': false,
   'notifications.view': true,
   'orders.manage': false,
@@ -100,6 +103,7 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'settings.manage': false,
   'stock.adjust': false,
   'stock.view': false,
+  'system.view': false,
   'tokens.own': false,
   'users.manage': false,
 };

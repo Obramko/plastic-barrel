@@ -112,6 +112,11 @@ export interface MoonrakerOptions {
   livenessMs?: number;
   /** Sees every raw incoming WebSocket message; used by the development recorder. */
   onRawMessage?: (text: string) => void;
+  /**
+   * Hears each step of the connection (connecting, identified, Klipper's state, socket lost and the
+   * retry delay, request errors), for a debug log. Never given the API key.
+   */
+  onDebug?: (msg: string, fields: Record<string, unknown>) => void;
 }
 
 /**
@@ -282,6 +287,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   readonly #printStartTimeoutMs: number;
   readonly #livenessMs: number;
   readonly #onRawMessage: ((text: string) => void) | undefined;
+  readonly #onDebug: (msg: string, fields: Record<string, unknown>) => void;
   readonly #listeners = new Set<(event: AdapterEvent) => void>();
   /** Every JSON-RPC call passes it first. */
   readonly #guard: WriteGuard = createWriteGuard();
@@ -350,6 +356,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#printStartTimeoutMs = options.printStartTimeoutMs ?? 60_000;
     this.#livenessMs = options.livenessMs ?? 15_000;
     this.#onRawMessage = options.onRawMessage;
+    this.#onDebug = options.onDebug ?? (() => {});
     this.#backoffMs = this.#backoffInitialMs;
   }
 
@@ -1015,6 +1022,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   async #connect(): Promise<void> {
     if (this.#stopped) return;
     const generation = ++this.#generation;
+    this.#onDebug('Connecting', { generation });
     let rpc: RpcConnection;
     try {
       rpc = await RpcConnection.open(websocketUrl(this.#config.baseUrl), {
@@ -1029,7 +1037,8 @@ class MoonrakerAdapter implements PrinterAdapter {
           if (this.#rpc === rpc) this.#onSocketLost();
         },
       });
-    } catch {
+    } catch (error) {
+      this.#onDebug('Could not open the socket', { generation, error: problemText(error) });
       this.#onSocketLost();
       return;
     }
@@ -1053,6 +1062,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     }
     this.#backoffMs = this.#backoffInitialMs;
     this.#connection = 'online';
+    this.#onDebug('Identified', { generation });
     // Moonraker answers for the host without a ready Klipper, so a host that rebooted after a
     // brown-out is known even while Klipper is still down.
     await this.#refreshHost(generation);
@@ -1070,6 +1080,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   #onRequestError(error: unknown): void {
     if (this.#stopped) return;
     const code = error instanceof RpcError ? error.code : -1;
+    this.#onDebug('A request failed', { code, error: problemText(error) });
     if (code === 401) {
       const rpc = this.#rpc;
       this.#rpc = null;
@@ -1124,6 +1135,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     this.#klippy = null;
     this.#emitSnapshot();
     const delay = this.#backoffMs;
+    this.#onDebug('Socket lost', { retryInMs: delay });
     this.#backoffMs = Math.min(this.#backoffMs * 2, this.#backoffMaxMs);
     this.#schedule(delay, () => void this.#connect());
   }
@@ -1140,6 +1152,7 @@ class MoonrakerAdapter implements PrinterAdapter {
     if (generation !== this.#generation || this.#stopped) return;
     this.#takeWarnings(info);
     const state = String(info.klippy_state ?? 'disconnected');
+    this.#onDebug(state === 'ready' ? 'Klippy ready' : 'Klippy not ready', { klippy: state });
     if (state === 'ready') {
       await this.#onReady();
       return;
@@ -1484,9 +1497,11 @@ class MoonrakerAdapter implements PrinterAdapter {
         void this.#refreshMetadata();
         break;
       case 'notify_klippy_ready':
+        this.#onDebug('Klippy ready', { notified: true });
         void this.#onReady();
         break;
       case 'notify_klippy_shutdown': {
+        this.#onDebug('Klippy shut down', { notified: true });
         // The snapshot waits for Klipper's reason, so the shutdown is reported with it.
         const generation = ++this.#generation;
         this.#clearLiveness();
@@ -1499,6 +1514,7 @@ class MoonrakerAdapter implements PrinterAdapter {
         break;
       }
       case 'notify_klippy_disconnected':
+        this.#onDebug('Klippy disconnected', { notified: true });
         this.#generation++;
         this.#clearLiveness();
         this.#klippy = 'disconnected';
@@ -1538,6 +1554,12 @@ class MoonrakerAdapter implements PrinterAdapter {
         break;
     }
   }
+}
+
+/** What went wrong, in words, for the debug log. */
+function problemText(error: unknown): string {
+  if (error instanceof RpcError) return `${error.code} ${error.message}`;
+  return error instanceof Error ? error.message : String(error);
 }
 
 export function createMoonrakerAdapter(

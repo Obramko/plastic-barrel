@@ -45,6 +45,10 @@ RUN apt-get update \
  && rm -rf /tmp/pg /tmp/*.deb /var/lib/apt/lists/* \
  && pg_dump --version && pg_restore --version
 ENV NODE_ENV=production
+# The commit the image is built from, for the health view and the log export:
+# `docker build --build-arg PB_COMMIT=$(git rev-parse --short HEAD) .`
+ARG PB_COMMIT=
+ENV PB_COMMIT=${PB_COMMIT}
 WORKDIR /app
 COPY --from=prod-deps /app ./
 COPY --from=build /app/packages/web/dist packages/web/dist

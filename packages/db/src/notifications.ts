@@ -190,6 +190,18 @@ export class NotificationRepository {
     return Number(row.count);
   }
 
+  /** How many notifications are open, and how many were raised at `since` or later. */
+  async counts(since: Date): Promise<{ open: number; raisedSince: number }> {
+    const row = await this.#db
+      .selectFrom('notifications')
+      .select((eb) => [
+        eb.fn.count<string>('id').filterWhere('closed_at', 'is', null).as('open'),
+        eb.fn.count<string>('id').filterWhere('created_at', '>=', since).as('raised'),
+      ])
+      .executeTakeFirstOrThrow();
+    return { open: Number(row.open), raisedSince: Number(row.raised) };
+  }
+
   /** Every notification of these kinds that is still open, oldest first, for everyone; `readAt` is null. */
   async open(kinds: readonly string[]): Promise<NotificationRecord[]> {
     if (kinds.length === 0) return [];

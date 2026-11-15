@@ -273,4 +273,37 @@ describe('UploadSessions', () => {
     await sessions.append(id, whiskers, 0, bytes('G28 '));
     expect(await readFile(join(dir, id), 'utf8')).toBe('G28 ');
   });
+
+  it('counts the open sessions and their bytes, and writes its steps to the debug log', async () => {
+    const written: Array<[string, Record<string, unknown>]> = [];
+    const logged = new UploadSessions({
+      dir,
+      clock,
+      room: async () => {},
+      debug: {
+        on: () => true,
+        write: (_category, msg, fields) => written.push([msg, fields ?? {}]),
+      },
+    });
+    const first = await logged.open(keep());
+    await logged.append(first.id, whiskers, 0, bytes('laser '));
+    await logged.open(keep({ name: 'cat-wand-handle.gcode' }));
+    expect(logged.stats()).toEqual({ open: 2, receiving: 2, bytes: 6 });
+    await logged.append(first.id, whiskers, 6, bytes('mouse!'));
+    logged.finish(first.id, whiskers);
+    await logged.settled(first.id);
+    expect(logged.stats()).toEqual({ open: 2, receiving: 1, bytes: 0 });
+    clock.advance(2 * 60 * 60_000);
+    await logged.sweep();
+    expect(logged.stats()).toEqual({ open: 0, receiving: 0, bytes: 0 });
+    expect(written.map(([msg]) => msg)).toEqual([
+      'Upload session opened',
+      'Upload session opened',
+      'Upload session finished',
+      'Upload sessions swept',
+    ]);
+    expect(written[0]?.[1]).toMatchObject({ name: 'laser-mouse.gcode', sizeBytes: 12 });
+    expect(written[2]?.[1]).toMatchObject({ state: 'done' });
+    await logged.stop();
+  });
 });

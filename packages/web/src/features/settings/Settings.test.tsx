@@ -168,7 +168,9 @@ describe('settings', () => {
     renderAt('/settings', serve({ user: me() }));
     expect(await screen.findByRole('heading', { name: 'Farm settings' })).toBeInTheDocument();
     expect(
-      await screen.findByText(/the settings\.manage or kiosks\.manage permission/),
+      await screen.findByText(
+        'Farm settings need the settings.manage, kiosks.manage, system.view or logs.manage permission.',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save farm settings' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Farm settings' })).toBeNull();

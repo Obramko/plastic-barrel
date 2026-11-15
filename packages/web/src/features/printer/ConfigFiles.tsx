@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { type Api, ApiError, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
+import { useBytes } from '../../app/units.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { BackUpNow, ConfigHistory } from './ConfigHistory.tsx';
-import { useBytes } from './HostPanel.tsx';
 import { Panel } from './panels.tsx';
 
 function filesQuery(api: Api, id: string) {

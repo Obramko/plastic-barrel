@@ -20,6 +20,7 @@ import type { AccountChanges } from './account-changes.ts';
 import { type Principal, routesNotifications } from './auth/plugin.ts';
 import { fail } from './errors.ts';
 import { narrowFarm, type ShownPrinter, shownBy, showsPrinter } from './kiosk-shows.ts';
+import { type DebugLog, NO_DEBUG_LOG } from './log-book.ts';
 import type { NotificationChanges } from './notification-changes.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
@@ -247,8 +248,11 @@ export async function registerEvents(
     plates: Pick<PlateRepository, 'version'>;
     plateFiles: Pick<PlateFileRepository, 'files'>;
     colours: Pick<ColourRepository, 'getProfile' | 'linkProfile'>;
+    /** Where streams opening and closing go when the `notifications` category is on. */
+    debug?: DebugLog;
   },
-): Promise<void> {
+): Promise<{ streams: () => { clients: number; tokens: number } }> {
+  const debug = deps.debug ?? NO_DEBUG_LOG;
   const recheckMs = deps.eventsRecheckMs ?? DEFAULT_RECHECK_MS;
   await app.register(websocket, { options: STREAM_OPTIONS });
   const clients = new Set<Client>();
@@ -702,6 +706,13 @@ export async function registerEvents(
         lookup: (printerId) => deps.farm.view(printerId),
       };
       clients.add(client);
+      debug.write('notifications', 'Event stream opened', {
+        userId: principal.userId,
+        via: principal.via,
+        tokenName: principal.tokenName,
+        kiosk: principal.kiosk !== null,
+        clients: clients.size,
+      });
       const timer = setInterval(() => {
         recheck(client).catch((error: unknown) =>
           request.log.warn({ error }, 'Could not re-check event stream access'),
@@ -710,6 +721,10 @@ export async function registerEvents(
       socket.on('close', () => {
         clearInterval(timer);
         clients.delete(client);
+        debug.write('notifications', 'Event stream closed', {
+          userId: principal.userId,
+          clients: clients.size,
+        });
         for (const slot of client.pending.values())
           if (slot.timer !== null) clearTimeout(slot.timer);
       });
@@ -732,4 +747,11 @@ export async function registerEvents(
       }
     },
   );
+  return {
+    streams: () => {
+      let tokens = 0;
+      for (const client of clients) if (client.principal.via === 'token') tokens += 1;
+      return { clients: clients.size, tokens };
+    },
+  };
 }

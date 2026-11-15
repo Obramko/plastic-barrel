@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { type Api, ApiError, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
 import { PRINTERS_KEY } from '../../app/printers.ts';
+import { useBytes } from '../../app/units.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { logKey } from './HealthPanel.tsx';
-import { useBytes } from './HostPanel.tsx';
 
 type Backups =
   paths['/api/printers/{id}/config-backups']['get']['responses'][200]['content']['application/json'];

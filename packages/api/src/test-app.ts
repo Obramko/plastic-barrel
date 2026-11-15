@@ -77,6 +77,7 @@ import { hashPassword } from './auth/passwords.ts';
 import type { PlateClearing } from './clearing.ts';
 import type { DispatchJobs } from './dispatch-jobs.ts';
 import { filePolicy } from './file-policy.ts';
+import { LogBook } from './log-book.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
@@ -176,6 +177,10 @@ export interface TestApp {
   bedMeasurements: BedMeasurementRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
+  /** Facts about the manager itself, the debug log categories among them. */
+  system: SystemStateRepository;
+  /** The app's recent log and debug categories. */
+  logBook: LogBook;
   farm: FarmRuntime;
   hooks: FarmHooks;
   clock: FakeClock;
@@ -308,7 +313,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       ),
   });
   await farm.start();
+  const logBook = new LogBook({ clock });
   const app = await buildApp({
+    logBook,
     permissions,
     kiosks,
     system,
@@ -403,6 +410,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   await app.ready();
   return {
     app,
+    logBook,
+    system,
     permissions,
     database,
     accounts,
