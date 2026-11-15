@@ -20,7 +20,9 @@ import { useReceiving } from '../files/distribution.ts';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { useColumnTexts } from './display.ts';
 import { ListSearchContext } from './farmOrder.ts';
+import { jobThumbnailUrl } from './jobThumbnail.ts';
 import { receivingPercent } from './PrinterTile.tsx';
+import { SpoolRunoutMark } from './spoolRunout.tsx';
 import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type PrinterStatus, usePrinterStatus } from './status.ts';
 import { parseSort } from './tableSort.ts';
@@ -32,11 +34,22 @@ import {
   type WarningSummary,
 } from './WarningMark.tsx';
 
-function Photo({ printer, size }: { printer: PrinterView; size: 'size-8' | 'size-10' }) {
-  if (printer.photo === null) return null;
+function Photo({
+  printer,
+  size,
+}: {
+  printer: PrinterView;
+  size: 'size-8' | 'size-10' | 'size-20' | 'size-24';
+}) {
+  // The tall table shows what is on the bed; the small photos stay the printer's.
+  const big = size === 'size-20' || size === 'size-24';
+  const src =
+    (big ? jobThumbnailUrl(printer) : null) ??
+    (printer.photo === null ? null : imageUrl(printer.photo.id));
+  if (src === null) return null;
   return (
     <img
-      src={imageUrl(printer.photo.id)}
+      src={src}
       alt=""
       loading="lazy"
       className={`${size} shrink-0 rounded-control bg-ground object-contain`}
@@ -101,7 +114,15 @@ function Getting({ printerId }: { printerId: string }) {
 }
 
 /** The end time of a print on time, or how far past its estimate it has run. */
-function Ends({ status, printer }: { status: PrinterStatus; printer: PrinterView }) {
+function Ends({
+  status,
+  printer,
+  now,
+}: {
+  status: PrinterStatus;
+  printer: PrinterView;
+  now: Date;
+}) {
   const time = useTimeText();
   if (status.overS !== null) {
     return (
@@ -111,11 +132,19 @@ function Ends({ status, printer }: { status: PrinterStatus; printer: PrinterView
     );
   }
   if (status.ends === null) return null;
-  // The row is a link, so the mark of where the time comes from is no button of its own.
+  // The row is a link, so the mark of where the time comes from is no button of its own. When the
+  // spool may run out before the end, that time goes under it: it is the sooner trip to the printer.
   return (
-    <span className="mono inline-flex items-center gap-1">
-      {status.ends}
-      <PrinterTimeSource printer={printer} interactive={false} />
+    <span className="inline-flex flex-col items-start gap-0.5">
+      <span className="mono inline-flex items-center gap-1">
+        {status.ends}
+        <PrinterTimeSource printer={printer} interactive={false} />
+      </span>
+      {printer.spoolRunout != null && (
+        <span className="whitespace-nowrap text-meta">
+          <SpoolRunoutMark printer={printer} now={now} />
+        </span>
+      )}
     </span>
   );
 }
@@ -167,6 +196,8 @@ export interface PrinterTableProps {
   whereColumn: 'cell' | 'place';
   /** Lets every header sort the table; a place's table has none. */
   sort?: SortControl;
+  /** The tall table: a large picture of the plate or the printer first, the spool last. */
+  tall?: boolean;
 }
 
 /**
@@ -180,7 +211,13 @@ export function PrinterTable({
   where,
   whereColumn,
   sort,
+  tall = false,
 }: PrinterTableProps) {
+  const { t } = useLingui();
+  const grams = (g: number) => {
+    const left = Math.round(g);
+    return t`${left} g`;
+  };
   const search = useContext(ListSearchContext);
   const columns = useColumnTexts();
   const status = usePrinterStatus();
@@ -192,18 +229,26 @@ export function PrinterTable({
     <div className="max-w-full overflow-x-auto">
       <table
         aria-label={label}
-        className="w-full min-w-[56rem] table-fixed border-collapse text-left"
+        className={`w-full border-collapse text-left ${tall ? '' : 'min-w-[56rem] table-fixed'}`}
       >
-        <colgroup>
-          <col className="w-44" />
-          <col className={whereColumn === 'cell' ? 'w-22' : 'w-44'} />
-          <col className="w-76" />
-          <col className="w-44" />
-          <col className="w-28" />
-          <col />
-        </colgroup>
+        {/* The tall table sizes its columns to what they hold, so its picture and spool fit too. */}
+        {!tall && (
+          <colgroup>
+            <col className="w-44" />
+            <col className={whereColumn === 'cell' ? 'w-22' : 'w-44'} />
+            <col className="w-76" />
+            <col className="w-44" />
+            <col className="w-28" />
+            <col />
+          </colgroup>
+        )}
         <thead>
           <tr className="border-rule border-b">
+            {tall && (
+              <th scope="col" className="p-0">
+                <span className="sr-only">{columns.picture}</span>
+              </th>
+            )}
             {headers.map((column) =>
               sort === undefined ? (
                 <th
@@ -217,6 +262,11 @@ export function PrinterTable({
                 <SortHeader key={column} column={column} label={headerText(column)} sort={sort} />
               ),
             )}
+            {tall && (
+              <th scope="col" className="h-11 p-0 pr-3 text-left font-medium text-meta text-muted">
+                {columns.spool}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -228,11 +278,16 @@ export function PrinterTable({
               <tr
                 key={printer.id}
                 data-out-of-service={outOfService}
-                className={`relative h-11 border-rule border-b hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : ''}`}
+                className={`relative ${tall ? 'h-28' : 'h-11'} border-rule border-b hover:bg-surface-hover ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : ''}`}
               >
+                {tall && (
+                  <td className="min-w-27 py-2 pr-3">
+                    <Photo printer={printer} size="size-24" />
+                  </td>
+                )}
                 <td className="py-1.5 pr-3">
                   <span className="flex min-w-0 items-center gap-2">
-                    <Photo printer={printer} size="size-8" />
+                    {!tall && <Photo printer={printer} size="size-8" />}
                     <Link
                       to="/printers/$printerId"
                       params={{ printerId: printer.id }}
@@ -259,7 +314,7 @@ export function PrinterTable({
                     {warnings !== null && <WarningMark summary={warnings} />}
                   </span>
                 </td>
-                <td className="pr-3">
+                <td className={`pr-3 ${tall ? 'min-w-44' : ''}`}>
                   <Getting printerId={printer.id} />
                   {state.bar !== null && (
                     <span className="flex items-center gap-2">
@@ -273,9 +328,31 @@ export function PrinterTable({
                   )}
                 </td>
                 <td className="pr-3">
-                  <Ends status={state} printer={printer} />
+                  <Ends status={state} printer={printer} now={now} />
                 </td>
-                <td className="truncate text-muted">{state.file}</td>
+                <td
+                  className={`text-muted ${tall ? 'min-w-40 pr-3 [overflow-wrap:anywhere]' : 'truncate'}`}
+                >
+                  {state.file}
+                </td>
+                {tall && (
+                  <td className="pr-3">
+                    {printer.spool !== null && (
+                      <span className="flex min-w-0 items-baseline gap-2">
+                        <span className="truncate">
+                          {printer.spool.colour === null
+                            ? printer.spool.material
+                            : `${printer.spool.material}, ${printer.spool.colour}`}
+                        </span>
+                        {printer.spool.remainingG !== null && (
+                          <span className="mono shrink-0 text-muted">
+                            {grams(printer.spool.remainingG)}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </td>
+                )}
               </tr>
             );
           })}
@@ -295,11 +372,14 @@ export function PrinterRows({
   printers,
   now,
   where,
+  tall = false,
 }: {
   label: string;
   printers: PrinterView[];
   now: Date;
   where: (printer: PrinterView) => string;
+  /** The tall table's rows: a large picture of the plate or the printer. */
+  tall?: boolean;
 }) {
   const status = usePrinterStatus();
   const warningsOf = useWarningSummary();
@@ -312,6 +392,8 @@ export function PrinterRows({
             status={status(printer, now)}
             warnings={warningsOf(printer)}
             where={where(printer)}
+            now={now}
+            tall={tall}
           />
         </li>
       ))}
@@ -324,11 +406,15 @@ function PrinterRow({
   status,
   warnings,
   where,
+  now,
+  tall,
 }: {
   printer: PrinterView;
   status: PrinterStatus;
   warnings: WarningSummary | null;
   where: string;
+  now: Date;
+  tall: boolean;
 }) {
   const search = useContext(ListSearchContext);
   const nameId = useId();
@@ -344,7 +430,7 @@ function PrinterRow({
       data-out-of-service={outOfService}
       className={`flex min-w-0 items-start gap-3 py-3 no-underline outline-brass-hi ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
-      <Photo printer={printer} size="size-10" />
+      <Photo printer={printer} size={tall ? 'size-20' : 'size-10'} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-w-0 items-baseline justify-between gap-3">
           <span id={nameId} className="truncate font-semibold text-label">
@@ -357,7 +443,7 @@ function PrinterRow({
           {(status.percent !== null || status.ends !== null || status.overS !== null) && (
             <span className="mono inline-flex shrink-0 items-center gap-2 text-meta text-muted">
               {status.percent}
-              <Ends status={status} printer={printer} />
+              <Ends status={status} printer={printer} now={now} />
             </span>
           )}
         </span>

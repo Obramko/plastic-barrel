@@ -82,6 +82,8 @@ describe('settings registry', () => {
       animations: 'on',
       tabBadge: 'on',
       bedMeshView: '2d',
+      conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed',
+      conditionSort: 'state:asc',
       walkButtonsComputer: 'beside',
       walkButtonsPhone: 'below',
       walkIntervalS: 10,
@@ -448,6 +450,8 @@ describe('settings registry', () => {
       'animations',
       'tabBadge',
       'bedMeshView',
+      'conditionColumns',
+      'conditionSort',
       'walkButtonsComputer',
       'walkButtonsPhone',
       'walkIntervalS',
@@ -471,6 +475,22 @@ describe('settings registry', () => {
     expect(isValidSetting('animations', 'auto')).toBe(false);
     expect(isValidSetting('animations', true)).toBe(false);
     expect(isValidSetting('animations', null)).toBe(false);
+  });
+
+  it('keeps a person’s columns and sort of the printer condition table, with no farm value', () => {
+    expect(SETTINGS.conditionColumns.scopes).toEqual(['user']);
+    expect(SETTINGS.conditionSort.scopes).toEqual(['user']);
+    expect(DEFAULT_SETTINGS.conditionColumns).toBe(
+      'state,warnings,bed,nozzle,spool,rejects,failed',
+    );
+    expect(DEFAULT_SETTINGS.conditionSort).toBe('state:asc');
+    expect(isValidSetting('conditionColumns', 'state,cpu,uptime')).toBe(true);
+    // State always shows; a column twice or one the table lacks is refused.
+    expect(isValidSetting('conditionColumns', 'cpu,uptime')).toBe(false);
+    expect(isValidSetting('conditionColumns', 'state,cpu,cpu')).toBe(false);
+    expect(isValidSetting('conditionColumns', 'state,whiskers')).toBe(false);
+    expect(isValidSetting('conditionSort', 'rejects:desc')).toBe(true);
+    expect(isValidSetting('conditionSort', 'whiskers:asc')).toBe(false);
   });
 
   it('keeps how a person views a bed mesh, 2D by default, with no farm value', () => {
@@ -589,7 +609,14 @@ describe('settings registry', () => {
     for (const style of DISPLAY_STYLES) {
       expect(isValidSetting('displayStyleComputer', style)).toBe(true);
     }
-    expect(DISPLAY_STYLES).toEqual(['cards', 'large', 'small', 'tablePlaces', 'table']);
+    expect(DISPLAY_STYLES).toEqual([
+      'cards',
+      'large',
+      'small',
+      'tablePlaces',
+      'table',
+      'tallTable',
+    ]);
     expect(isValidSetting('displayStylePhone', 'tiles')).toBe(false);
     expect(isValidSetting('displayPlacesPhone', 'first')).toBe(true);
     expect(isValidSetting('displayPlacesPhone', 'some')).toBe(false);

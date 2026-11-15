@@ -1,5 +1,9 @@
 import { createFarmHooks } from '@plastic-barrel/core';
-import { ChannelMessageRepository, SystemStateRepository } from '@plastic-barrel/db';
+import {
+  ChannelMessageRepository,
+  PrinterStatsRepository,
+  SystemStateRepository,
+} from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -141,6 +145,7 @@ describe('access control', () => {
       printerLog: t.printerLog,
       heaterActions: t.heaterActions,
       bedMeasurements: t.bedMeasurements,
+      printerStats: new PrinterStatsRepository(t.database.db),
       configBackups: t.configBackups,
       settings: t.settings,
       system: new SystemStateRepository(t.database.db),

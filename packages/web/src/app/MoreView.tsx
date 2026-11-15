@@ -54,12 +54,20 @@ function Fold({ fold }: { fold: NavFold }) {
  */
 function MoreList({ me }: { me: Me }) {
   const { t } = useLingui();
-  const { production, setup } = useNavItems(me);
+  const { main, production, setup } = useNavItems(me);
+  const upkeep = main.filter((item) => item.to === '/condition');
   const productionId = useId();
   const setupId = useId();
   return (
     <>
       <PageHeader title={t`Menu`} />
+      {upkeep.length > 0 && (
+        <ul className="m-0 max-w-[40rem] list-none p-0">
+          {upkeep.map((item) => (
+            <Row key={item.to} item={item} />
+          ))}
+        </ul>
+      )}
       {hasProduction(production) && (
         <nav aria-labelledby={productionId} className="flex max-w-[40rem] flex-col gap-1">
           <h2 id={productionId} className="m-0 px-1 font-medium text-meta text-muted">

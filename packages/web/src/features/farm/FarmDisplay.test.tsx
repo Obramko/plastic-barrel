@@ -181,6 +181,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
       'Small cards',
       'Table by place',
       'One table',
+      'Tall table',
     ]);
     expect(items[0]).toHaveAttribute('aria-checked', 'true');
     await user.click(within(menu).getByRole('menuitemradio', { name: /^Small cards/ }));
@@ -351,6 +352,72 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     expect(fileHeader).toHaveAttribute('aria-sort', 'ascending');
     expect(printerHeader).not.toHaveAttribute('aria-sort');
     expect(order().slice(0, 2)).toEqual(['Biscuit', 'Patches']);
+  });
+
+  it('shows the tall table: a large picture of the plate or the printer, and the spool', async () => {
+    const onBed = {
+      ...patches,
+      photo: { id: 'patches-photo', inherited: false },
+      spool: {
+        id: null,
+        filamentId: null,
+        material: 'PLA',
+        colour: 'orange',
+        remainingG: 620,
+        initialG: 1000,
+        source: 'manual' as const,
+      },
+      snapshot: {
+        ...patches.snapshot,
+        job: { ...patches.snapshot.job, thumbnail: { modifiedS: 1794700000 } },
+      },
+    };
+    const idle = { ...ginger, photo: { id: 'ginger-photo', inherited: true } };
+    const fetch = serve({
+      printers: [onBed, idle],
+      settings: { displayStyleComputer: 'tallTable' },
+    });
+    renderFarm(fetch);
+    const table = await within(await places()).findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: /Spool/ })).toBeInTheDocument();
+    const pictureOf = (name: string) =>
+      within(table)
+        .getByRole('row', { name: new RegExp(name) })
+        .querySelector('img');
+    expect(pictureOf('Patches')?.getAttribute('src')).toContain('/gcode-files/thumbnail?path=');
+    expect(pictureOf('Patches')).toHaveClass('size-24');
+    expect(pictureOf('Ginger')?.getAttribute('src')).toContain('ginger-photo');
+    expect(within(table).getByRole('row', { name: /Patches/ })).toHaveTextContent('PLA, orange');
+    expect(within(table).getByRole('row', { name: /Patches/ })).toHaveTextContent('620 g');
+    // It sorts like one table.
+    expect(within(table).getByRole('columnheader', { name: /Printer/ })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    );
+  });
+
+  it('says under the end time when the spool may run out, in a table and on large cards', async () => {
+    const end = new Date(TEST_NOW.getTime() + 60 * MIN).toISOString();
+    const runningOut = {
+      ...patches,
+      endsAt: end,
+      spoolRunout: {
+        from: new Date(TEST_NOW.getTime() + 20 * MIN).toISOString(),
+        to: new Date(TEST_NOW.getTime() + 35 * MIN).toISOString(),
+        untilEnd: false,
+        tool: null,
+      },
+    };
+    const table = serve({ printers: [runningOut], settings: { displayStyleComputer: 'table' } });
+    const { unmount } = renderFarm(table);
+    const row = within(await within(await places()).findByRole('table')).getByRole('row', {
+      name: /Patches/,
+    });
+    expect(row).toHaveTextContent(/spool \d\d:\d\d–\d\d:\d\d/);
+    unmount();
+    renderFarm(serve({ printers: [runningOut], settings: { displayStyleComputer: 'large' } }));
+    const card = await within(await places()).findByRole('link', { name: /Patches/ });
+    expect(card).toHaveTextContent(/spool \d\d:\d\d–\d\d:\d\d/);
   });
 
   it('opens one table in the sort I chose before', async () => {

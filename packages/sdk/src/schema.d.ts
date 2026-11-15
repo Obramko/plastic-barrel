@@ -947,10 +947,10 @@ export interface paths {
                                  */
                                 kioskSize?: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -987,10 +987,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -1061,10 +1061,10 @@ export interface paths {
                          */
                         kioskSize?: "100" | "125" | "150" | null;
                         /**
-                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.
+                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
-                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -1111,10 +1111,10 @@ export interface paths {
                                  */
                                 kioskSize?: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -1151,10 +1151,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -1243,10 +1243,10 @@ export interface paths {
                          */
                         kioskSize?: "100" | "125" | "150" | null;
                         /**
-                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.
+                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk. Null clears the override, so the next level up applies.
                          * @enum {string|null}
                          */
-                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk. Null clears the override, so the next level up applies.
                          * @enum {string|null}
@@ -1280,10 +1280,10 @@ export interface paths {
                              */
                             kioskSize: "100" | "125" | "150";
                             /**
-                             * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                             * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                              * @enum {string}
                              */
-                            kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                            kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                             /**
                              * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                              * @enum {string}
@@ -4360,6 +4360,67 @@ export interface paths {
                              * @enum {string}
                              */
                             code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printer-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What each printer of the farm did, for a page about its condition: its runs, failures and rejected parts in the last `days` days, its mileage since it joined the farm, when a person last confirmed a check and when its configuration last changed. Archived printers are left out. */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The period the run counts cover, in days back from now. */
+                            days: number;
+                            items: {
+                                /** Format: uuid */
+                                printerId: string;
+                                /** @description Runs started in the period that have ended. */
+                                ended: number;
+                                /** @description Of them, the ones that stopped with an error or were cancelled. */
+                                failed: number;
+                                /** @description Parts the runs of the period that ended complete and were settled made, from what each plate yields. */
+                                parts: number;
+                                /** @description Of those parts, how many were rejected. */
+                                rejected: number;
+                                /** @description Runs that ended complete since the printer joined the farm. */
+                                prints: number;
+                                /** @description How long the printer printed in all its runs, in seconds, pauses left out. */
+                                printedS: number;
+                                /** @description Filament its runs extruded, in millimetres, as far as the runs recorded it. */
+                                filamentMm: number;
+                                lastCheckedAt: string | null;
+                                configChangedAt: string | null;
+                            }[];
                         };
                     };
                 };
@@ -23174,20 +23235,20 @@ export interface paths {
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
                                  */
                                 displayPlacesComputer: "all" | "first" | "none";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -23384,10 +23445,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -23434,10 +23495,10 @@ export interface paths {
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin?: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
@@ -23449,10 +23510,10 @@ export interface paths {
                                  */
                                 displaySortComputer?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -23468,6 +23529,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 bedMeshView?: "2d" | "3d";
+                                /** @description The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value. */
+                                conditionColumns?: string;
+                                /**
+                                 * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
+                                 * @enum {string}
+                                 */
+                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -23514,10 +23582,10 @@ export interface paths {
                                  */
                                 kioskSize?: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -23674,10 +23742,10 @@ export interface paths {
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
@@ -23689,10 +23757,10 @@ export interface paths {
                                  */
                                 displaySortComputer: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -23708,6 +23776,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 bedMeshView: "2d" | "3d";
+                                /** @description The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value. */
+                                conditionColumns: string;
+                                /**
+                                 * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
+                                 * @enum {string}
+                                 */
+                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -23904,10 +23979,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -24129,20 +24204,20 @@ export interface paths {
                         /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                         runoutIdleMaxMin?: number | null;
                         /**
-                         * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                         * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                          * @enum {string|null}
                          */
-                        displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                          * @enum {string|null}
                          */
                         displayPlacesComputer?: "all" | "first" | "none" | null;
                         /**
-                         * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                         * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                          * @enum {string|null}
                          */
-                        displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                          * @enum {string|null}
@@ -24334,10 +24409,10 @@ export interface paths {
                          */
                         kioskSize?: "100" | "125" | "150" | null;
                         /**
-                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                          * @enum {string|null}
                          */
-                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                          * @enum {string|null}
@@ -24499,20 +24574,20 @@ export interface paths {
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
                                  */
                                 displayPlacesComputer: "all" | "first" | "none";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -24709,10 +24784,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -24759,10 +24834,10 @@ export interface paths {
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin?: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
@@ -24774,10 +24849,10 @@ export interface paths {
                                  */
                                 displaySortComputer?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -24793,6 +24868,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 bedMeshView?: "2d" | "3d";
+                                /** @description The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value. */
+                                conditionColumns?: string;
+                                /**
+                                 * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
+                                 * @enum {string}
+                                 */
+                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -24839,10 +24921,10 @@ export interface paths {
                                  */
                                 kioskSize?: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -24999,10 +25081,10 @@ export interface paths {
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
@@ -25014,10 +25096,10 @@ export interface paths {
                                  */
                                 displaySortComputer: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -25033,6 +25115,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 bedMeshView: "2d" | "3d";
+                                /** @description The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value. */
+                                conditionColumns: string;
+                                /**
+                                 * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
+                                 * @enum {string}
+                                 */
+                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -25229,10 +25318,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -25326,10 +25415,10 @@ export interface paths {
                         /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                         shiftEndAskLeadMin?: number | null;
                         /**
-                         * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                         * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                          * @enum {string|null}
                          */
-                        displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                          * @enum {string|null}
@@ -25341,10 +25430,10 @@ export interface paths {
                          */
                         displaySortComputer?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc" | null;
                         /**
-                         * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                         * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                          * @enum {string|null}
                          */
-                        displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                          * @enum {string|null}
@@ -25360,6 +25449,13 @@ export interface paths {
                          * @enum {string|null}
                          */
                         bedMeshView?: "2d" | "3d" | null;
+                        /** @description The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value. */
+                        conditionColumns?: string | null;
+                        /**
+                         * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
+                         * @enum {string|null}
+                         */
+                        conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc" | null;
                         /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                         attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[] | null;
                         /**
@@ -25401,10 +25497,10 @@ export interface paths {
                          */
                         kioskSize?: "100" | "125" | "150" | null;
                         /**
-                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                         * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                          * @enum {string|null}
                          */
-                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | null;
+                        kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable" | null;
                         /**
                          * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                          * @enum {string|null}
@@ -25566,20 +25662,20 @@ export interface paths {
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
                                  */
                                 displayPlacesComputer: "all" | "first" | "none";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -25776,10 +25872,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -25826,10 +25922,10 @@ export interface paths {
                                 /** @description How many minutes before the end of a shift with a flexible end a chat may first ask until when the person stays (shift-end spec 4.2). */
                                 shiftEndAskLeadMin?: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
@@ -25841,10 +25937,10 @@ export interface paths {
                                  */
                                 displaySortComputer?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -25860,6 +25956,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 bedMeshView?: "2d" | "3d";
+                                /** @description The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value. */
+                                conditionColumns?: string;
+                                /**
+                                 * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
+                                 * @enum {string}
+                                 */
+                                conditionSort?: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -25906,10 +26009,10 @@ export interface paths {
                                  */
                                 kioskSize?: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle?: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}
@@ -26066,10 +26169,10 @@ export interface paths {
                                 /** @description The longest time, in minutes, a printer may stand idle after a spool runs out and still get advice about the runout. */
                                 runoutIdleMaxMin: number;
                                 /**
-                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a wide screen, a computer or a tablet: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStyleComputer: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a wide screen.
                                  * @enum {string}
@@ -26081,10 +26184,10 @@ export interface paths {
                                  */
                                 displaySortComputer: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
                                 /**
-                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places).
+                                 * @description How the farm page shows printers on a phone: `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo).
                                  * @enum {string}
                                  */
-                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                displayStylePhone: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a phone.
                                  * @enum {string}
@@ -26100,6 +26203,13 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 bedMeshView: "2d" | "3d";
+                                /** @description The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value. */
+                                conditionColumns: string;
+                                /**
+                                 * @description How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.
+                                 * @enum {string}
+                                 */
+                                conditionSort: "state:asc" | "state:desc" | "check:asc" | "check:desc" | "warnings:asc" | "warnings:desc" | "checked:asc" | "checked:desc" | "bed:asc" | "bed:desc" | "bedAt:asc" | "bedAt:desc" | "nozzle:asc" | "nozzle:desc" | "spool:asc" | "spool:desc" | "rejects:asc" | "rejects:desc" | "failed:asc" | "failed:desc" | "hours:asc" | "hours:desc" | "prints:asc" | "prints:desc" | "filament:asc" | "filament:desc" | "cpu:asc" | "cpu:desc" | "uptime:asc" | "uptime:desc" | "config:asc" | "config:desc" | "sensor:asc" | "sensor:desc" | "cameras:asc" | "cameras:desc" | "power:asc" | "power:desc";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -26296,10 +26406,10 @@ export interface paths {
                                  */
                                 kioskSize: "100" | "125" | "150";
                                 /**
-                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table without places). Set for the farm and for each kiosk.
+                                 * @description How a kiosk shows printers. `cards` (today’s tiles), `large` (large cards with the full state and the file), `small` (small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table without places) or `tallTable` (one table with a large picture per printer: what is on the bed, else its photo). Set for the farm and for each kiosk.
                                  * @enum {string}
                                  */
-                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table";
+                                kioskDisplayStyle: "cards" | "large" | "small" | "tablePlaces" | "table" | "tallTable";
                                 /**
                                  * @description Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table has no places and ignores it. On a kiosk; set for the farm and for each kiosk.
                                  * @enum {string}

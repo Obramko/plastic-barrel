@@ -347,6 +347,8 @@ describe('catalog screens', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual([
+      // Printer condition waits here on a phone, outside the bottom bar.
+      '/condition',
       '/orders',
       '/queues',
       '/needs-details',

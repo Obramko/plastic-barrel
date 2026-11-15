@@ -201,9 +201,11 @@ function DeviceDisplay(props: DeviceDisplayProps) {
           <StyleRadio key={id} id={id} name={styles[id].name} hint={styles[id].hint} />
         ))}
       </RadioGroup>
-      {props.style === 'table' ? (
+      {props.style === 'table' || props.style === 'tallTable' ? (
         <p className="m-0 text-meta text-muted">
-          {t`One table has no places to fold: it is always shown in full.`}
+          {props.style === 'table'
+            ? t`One table has no places to fold: it is always shown in full.`
+            : t`The tall table has no places to fold: it is always shown in full.`}
         </p>
       ) : (
         // The field belongs to the screen's heading above, so its label steps down.

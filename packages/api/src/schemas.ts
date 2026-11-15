@@ -1190,6 +1190,38 @@ export const LatestBedMeshes = Type.Object({
   quick: Nullable(BedMeasurementMesh),
 });
 
+/** What each printer did, for a page about its condition (`GET /api/printer-stats`). */
+export const PrinterStatsList = Type.Object({
+  days: Type.Integer({ description: 'The period the run counts cover, in days back from now.' }),
+  items: Type.Array(
+    Type.Object({
+      printerId: Type.String({ format: 'uuid' }),
+      ended: Type.Integer({ description: 'Runs started in the period that have ended.' }),
+      failed: Type.Integer({
+        description: 'Of them, the ones that stopped with an error or were cancelled.',
+      }),
+      parts: Type.Integer({
+        description:
+          'Parts the runs of the period that ended complete and were settled made, from what each plate yields.',
+      }),
+      rejected: Type.Integer({ description: 'Of those parts, how many were rejected.' }),
+      prints: Type.Integer({
+        description: 'Runs that ended complete since the printer joined the farm.',
+      }),
+      printedS: Type.Integer({
+        description: 'How long the printer printed in all its runs, in seconds, pauses left out.',
+      }),
+      filamentMm: Type.Integer({
+        description: 'Filament its runs extruded, in millimetres, as far as the runs recorded it.',
+      }),
+      /** When a person last confirmed a check on the printer. */
+      lastCheckedAt: Nullable(DateTime),
+      /** When a configuration file last changed, by the printer's time of it; a first copy is no change. */
+      configChangedAt: Nullable(DateTime),
+    }),
+  ),
+});
+
 /** What a repeat of a plate did (M2c spec 6): it started, or something stood in the way. */
 export const RepeatResult = Type.Union(
   [

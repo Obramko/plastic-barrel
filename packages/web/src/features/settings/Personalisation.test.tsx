@@ -319,7 +319,7 @@ describe('personalisation: how the farm page shows printers', () => {
           (radio) =>
             document.getElementById(radio.getAttribute('aria-labelledby') ?? '')?.textContent,
         ),
-    ).toEqual(['Cards', 'Large cards', 'Small cards', 'Table by place', 'One table']);
+    ).toEqual(['Cards', 'Large cards', 'Small cards', 'Table by place', 'One table', 'Tall table']);
     expect(within(computer).getByRole('radio', { name: 'Cards' })).toBeChecked();
     expect(within(phone).getByRole('radio', { name: 'Cards' })).toBeChecked();
     expect(

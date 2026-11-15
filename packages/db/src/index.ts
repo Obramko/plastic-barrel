@@ -231,6 +231,7 @@ export {
   type PrinterProfileChanges,
   type PrinterProfileRecord,
 } from './printer-models.ts';
+export { type PrinterStats, PrinterStatsRepository } from './printer-stats.ts';
 export {
   type ArchivedFrom,
   type ArchivedPrinter,

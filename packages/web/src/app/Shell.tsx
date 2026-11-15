@@ -117,7 +117,8 @@ export function Shell({ me }: { me: Me }) {
   useEffectiveLanguage();
   // On a phone production and setup share one entry, which opens the same tree as a list.
   const bottom: NavItem[] = [
-    ...main,
+    // The phone's bar keeps the farm and notifications; printer condition waits under More.
+    ...main.filter((item) => item.to !== '/condition'),
     {
       to: '/more',
       label: t`More`,
@@ -131,6 +132,7 @@ export function Shell({ me }: { me: Me }) {
         ...production.catalog.items.map((item) => item.to as AlsoOn),
         ...production.scheduler.items.map((item) => item.to as AlsoOn),
         '/farm/edit',
+        '/condition',
         '/printer-models',
         '/access',
         '/settings',

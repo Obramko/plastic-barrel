@@ -54,6 +54,7 @@ import {
   type PrinterLogRepository,
   type PrinterModelRepository,
   type PrinterRepository,
+  type PrinterStatsRepository,
   type PrintRunRepository,
   type ProductRepository,
   type QueueRepository,
@@ -147,6 +148,7 @@ import { printStartRoutes } from './routes/print-start.ts';
 import { printerGcodeFileRoutes } from './routes/printer-gcode-files.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerPathRoutes } from './routes/printer-path.ts';
+import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
 import { queueRoutes } from './routes/queues.ts';
@@ -270,6 +272,7 @@ export interface AppDeps {
   /** Every command to a heater (notifications plan R24). */
   heaterActions: HeaterActionRepository;
   bedMeasurements: BedMeasurementRepository;
+  printerStats: PrinterStatsRepository;
   configBackups: ConfigBackupRepository;
   settings: SettingsRepository;
   /** Facts about the manager itself, such as which printers' print times were read back. */
@@ -730,6 +733,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   printerGcodeFileRoutes(app, { ...deps, printerFileService, uploadService });
   archiveRoutes(app, { ...deps, blocks });
   bedMeasurementRoutes(app, deps);
+  printerStatsRoutes(app, deps);
   configBackupRoutes(app, { ...deps, backups });
   holdRoutes(app, deps);
   serviceFileRoutes(app);

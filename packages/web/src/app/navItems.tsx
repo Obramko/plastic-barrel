@@ -1,4 +1,5 @@
 import {
+  Activity,
   Box,
   Calendar,
   type CarbonIconType,
@@ -36,6 +37,7 @@ import { useStockFeature } from './settings.ts';
 
 type To =
   | '/'
+  | '/condition'
   | '/notifications'
   | '/orders'
   | '/queues'
@@ -56,6 +58,7 @@ type To =
 
 export type AlsoOn =
   | '/printers/$printerId'
+  | '/condition'
   | '/archive'
   | '/farm/edit'
   | '/printer-models'
@@ -119,6 +122,10 @@ export function useNavItems(me: Me): {
   // The count reads the printer list, so only people who may see printers get it.
   if (farm !== undefined && can(me, 'printers.view')) {
     farm.badge = (placement) => <PrintersBadge placement={placement} />;
+  }
+  // Upkeep rather than the moment: on a phone it waits under More (see `Shell`).
+  if (can(me, 'printers.view')) {
+    main.push({ to: '/condition', label: t`Printer condition`, icon: Activity });
   }
   if (can(me, 'notifications.view')) {
     main.push({

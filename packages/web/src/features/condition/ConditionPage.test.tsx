@@ -1,0 +1,253 @@
+import { DEFAULT_SETTINGS, FakeClock } from '@plastic-barrel/core';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PrinterView } from '../../app/api.ts';
+import { activateLocale } from '../../i18n/i18n.ts';
+import { fakeFetch, me, printer, printerProfile } from '../../test/fixtures.ts';
+import { renderInApp } from '../../test/render.tsx';
+import { ConditionPage } from './ConditionPage.tsx';
+
+const clock = new FakeClock(new Date('2026-11-15T12:00:00Z'));
+const profile = printerProfile({ nozzleType: 'hardened steel' });
+
+const luna = printer({
+  id: '00000000-0000-4000-8000-0000000000a1',
+  name: 'Luna',
+  profileId: profile.id,
+});
+const ginger = printer({
+  id: '00000000-0000-4000-8000-0000000000a2',
+  name: 'Ginger',
+  needsCheck: { reason: 'print_failed' },
+});
+const tiger = printer({
+  id: '00000000-0000-4000-8000-0000000000a3',
+  name: 'Tiger',
+  bedLevel: {
+    enabled: true,
+    availability: 'available',
+    limitMm: 0.2,
+    quickLimitMm: 0.4,
+    latest: {
+      controlled: { at: '2026-11-14T21:19:00Z', deviationMm: 0.27, limitMm: 0.2 },
+      quick: null,
+    },
+  },
+});
+const printers = [luna, ginger, tiger];
+
+function stats(printerId: string, fields = {}) {
+  return {
+    printerId,
+    ended: 0,
+    failed: 0,
+    parts: 0,
+    rejected: 0,
+    prints: 0,
+    printedS: 0,
+    filamentMm: 0,
+    lastCheckedAt: null,
+    configChangedAt: null,
+    ...fields,
+  };
+}
+
+function stubDevice(device: 'computer' | 'phone') {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: device === 'computer',
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
+function serve(list: PrinterView[] = printers) {
+  let mine: Record<string, unknown> = {};
+  const asked: string[] = [];
+  const body = () => ({
+    farm: DEFAULT_SETTINGS,
+    mine,
+    effective: { ...DEFAULT_SETTINGS, ...mine },
+  });
+  const fetch = fakeFetch((method, path, sent, query) => {
+    if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === '/api/printers') return { status: 200, body: list };
+    if (path === '/api/printer-profiles') return { status: 200, body: [profile] };
+    if (path === '/api/settings') return { status: 200, body: body() };
+    if (method === 'PUT' && path === '/api/settings/mine') {
+      mine = { ...mine, ...(sent as Record<string, unknown>) };
+      return { status: 200, body: body() };
+    }
+    if (path === '/api/printer-stats') {
+      const days = query.get('days') ?? '30';
+      asked.push(days);
+      return {
+        status: 200,
+        body: {
+          days: Number(days),
+          items: [
+            stats(luna.id, {
+              ended: 40,
+              failed: 1,
+              parts: 300,
+              rejected: 3,
+              prints: 380,
+              printedS: 1412 * 3600,
+            }),
+            stats(
+              tiger.id,
+              days === '7'
+                ? { ended: 5, failed: 0, parts: 40, rejected: 0 }
+                : { ended: 41, failed: 4, parts: 333, rejected: 23 },
+            ),
+          ],
+        },
+      };
+    }
+    if (path.endsWith('/bed-measurements/latest'))
+      return { status: 200, body: { controlled: null, quick: null } };
+    return { status: 404, body: { error: 'not here' } };
+  });
+  return { fetch, asked };
+}
+
+const rowNames = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('button')[0]?.textContent);
+
+beforeEach(() => stubDevice('computer'));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  activateLocale('en');
+});
+
+describe('printer condition page', () => {
+  it('lists every printer, the worst first, in the default columns', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual([
+      'Printer',
+      'State: worst first',
+      'Warnings',
+      'Bed level',
+      'Nozzle',
+      'Spool',
+      'Rejects',
+      'Failed prints',
+    ]);
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger', 'Luna']));
+    const tigerRow = within(table).getByRole('row', { name: /Tiger/ });
+    expect(tigerRow).toHaveTextContent('0.27 mm');
+    expect(tigerRow).toHaveTextContent('6.9 %');
+    expect(tigerRow).toHaveTextContent('4 of 41');
+    expect(within(table).getByRole('row', { name: /Luna/ })).toHaveTextContent(
+      '0.4 mm, hardened steel',
+    );
+    expect(screen.getByText('3 printers, 2 need attention')).toBeInTheDocument();
+  });
+
+  it('shows only the printers that need attention on request', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Need attention (2)' }));
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger']));
+  });
+
+  it('counts the runs of another period on request', async () => {
+    const { fetch, asked } = serve();
+    renderInApp(<ConditionPage />, { clock, fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() =>
+      expect(within(table).getByRole('row', { name: /Tiger/ })).toHaveTextContent('6.9 %'),
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Period/ }));
+    await user.click(await screen.findByRole('option', { name: '7 days' }));
+    await waitFor(() => expect(asked).toContain('7'));
+    await waitFor(() =>
+      expect(within(table).getByRole('row', { name: /Tiger/ })).toHaveTextContent('0.0 %'),
+    );
+  });
+
+  it('sorts by any column and keeps the sort as my own', async () => {
+    const { fetch } = serve();
+    renderInApp(<ConditionPage />, { clock, fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger', 'Luna']));
+    const rejects = within(table).getByRole('columnheader', { name: 'Rejects' });
+    await userEvent.setup().click(within(rejects).getByRole('button'));
+    expect(rejects).toHaveAttribute('aria-sort', 'ascending');
+    await waitFor(() => expect(rowNames(table)).toEqual(['Tiger', 'Luna', 'Ginger']));
+    expect(fetch.calls).toContainEqual({
+      method: 'PUT',
+      path: '/api/settings/mine',
+      body: { conditionSort: 'rejects:asc' },
+    });
+  });
+
+  it('adds a column from the menu and keeps the choice as my own', async () => {
+    const { fetch } = serve();
+    renderInApp(<ConditionPage />, { clock, fetch });
+    await screen.findByRole('table', { name: 'Printer condition' });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Columns (7)' }));
+    const menu = await screen.findByRole('dialog', { name: 'Table columns' });
+    expect(within(menu).getByRole('checkbox', { name: /^State/ })).toBeDisabled();
+    await user.click(within(menu).getByRole('checkbox', { name: /^Print hours/ }));
+    expect(fetch.calls).toContainEqual({
+      method: 'PUT',
+      path: '/api/settings/mine',
+      body: { conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed,hours' },
+    });
+    await user.keyboard('{Escape}');
+    expect(await screen.findByRole('columnheader', { name: 'Print hours' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Luna/ })).toHaveTextContent('1,412 h');
+  });
+
+  it('opens a printer’s condition beside the list, with the way to its page', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await userEvent.setup().click(within(table).getByRole('button', { name: 'Tiger' }));
+    const panel = await screen.findByRole('complementary', { name: 'Tiger' });
+    expect(panel).toHaveTextContent('Print hours');
+    expect(within(panel).getByRole('link', { name: 'Printer page' })).toHaveAttribute(
+      'href',
+      `/printers/${tiger.id}`,
+    );
+    await userEvent.setup().click(within(panel).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('complementary', { name: 'Tiger' })).toBeNull();
+  });
+
+  it('lists cards on a phone and opens the details from the bottom', async () => {
+    stubDevice('phone');
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const list = await screen.findByRole('list', { name: 'Printer condition' });
+    await waitFor(() =>
+      expect(within(list).getAllByRole('listitem')[1]).toHaveTextContent(/Tiger.*bed 0\.27 mm/),
+    );
+    await userEvent.setup().click(within(list).getByRole('button', { name: /Tiger/ }));
+    expect(await screen.findByRole('dialog', { name: 'Tiger' })).toBeInTheDocument();
+  });
+
+  it('says when no printer needs attention', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve([luna]).fetch });
+    await screen.findByRole('table', { name: 'Printer condition' });
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Need attention (0)' }));
+    expect(await screen.findByText('No printer needs attention.')).toBeInTheDocument();
+  });
+
+  it('speaks Ukrainian', async () => {
+    activateLocale('uk');
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    expect(await screen.findByRole('heading', { name: 'Стан принтерів' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Стан: найгірші спершу' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Потребують уваги (2)' })).toBeInTheDocument();
+  });
+});

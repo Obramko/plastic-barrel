@@ -9,7 +9,14 @@ export const LANGUAGES = ['en', 'uk'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** How the farm page shows its printers (spec 4.1.10): from today's cards to one table. */
-export const DISPLAY_STYLES = ['cards', 'large', 'small', 'tablePlaces', 'table'] as const;
+export const DISPLAY_STYLES = [
+  'cards',
+  'large',
+  'small',
+  'tablePlaces',
+  'table',
+  'tallTable',
+] as const;
 export type DisplayStyle = (typeof DISPLAY_STYLES)[number];
 
 /** How the thumbnails of service files are drawn (M2c ruling R11). */
@@ -58,6 +65,49 @@ export type FileBackend = (typeof FILE_BACKENDS)[number];
 /** Where the walk-through's previous and next buttons sit around the camera (walk-through spec 10). */
 export const WALK_BUTTONS = ['beside', 'above', 'below'] as const;
 export type WalkButtons = (typeof WALK_BUTTONS)[number];
+/**
+ * The columns of the printer condition table (F75), in the order the table shows them. `state` always
+ * shows; a person picks the rest.
+ */
+export const CONDITION_COLUMNS = [
+  'state',
+  'check',
+  'warnings',
+  'checked',
+  'bed',
+  'bedAt',
+  'nozzle',
+  'spool',
+  'rejects',
+  'failed',
+  'hours',
+  'prints',
+  'filament',
+  'cpu',
+  'uptime',
+  'config',
+  'sensor',
+  'cameras',
+  'power',
+] as const;
+export type ConditionColumn = (typeof CONDITION_COLUMNS)[number];
+/** A sort of the condition table as a column and a direction, such as `rejects:desc`. */
+export type ConditionSort = `${ConditionColumn}:${SortDirection}`;
+export const CONDITION_SORTS: readonly ConditionSort[] = CONDITION_COLUMNS.flatMap((column) => [
+  `${column}:asc` as const,
+  `${column}:desc` as const,
+]);
+
+/** Whether a comma-separated list of columns names `state` and only known columns, each once. */
+export function isConditionColumns(value: string): boolean {
+  const columns = value.split(',');
+  return (
+    columns.includes('state') &&
+    new Set(columns).size === columns.length &&
+    columns.every((column) => (CONDITION_COLUMNS as readonly string[]).includes(column))
+  );
+}
+
 /** How a bed mesh is drawn: flat cells with their heights, or a surface. */
 export const BED_MESH_VIEWS = ['2d', '3d'] as const;
 export type BedMeshView = (typeof BED_MESH_VIEWS)[number];
@@ -212,6 +262,13 @@ export interface Settings {
   tabBadge: OnOff;
   /** How a person sees a printer's bed mesh, flat or as a surface; a person's own, with no farm value. */
   bedMeshView: BedMeshView;
+  /**
+   * The columns a person shows in the printer condition table, comma-separated in the table's order;
+   * `state` always among them. A person's own, with no farm value.
+   */
+  conditionColumns: string;
+  /** How a person sorted the printer condition table; `state:asc` puts the worst first. */
+  conditionSort: ConditionSort;
   /** Where the walk-through's previous and next buttons sit on a wide screen (walk-through spec 10). */
   walkButtonsComputer: WalkButtons;
   /** Where the walk-through's previous and next buttons sit on a phone (walk-through spec 10). */
@@ -482,6 +539,8 @@ export type UserSettingKey =
   | 'animations'
   | 'tabBadge'
   | 'bedMeshView'
+  | 'conditionColumns'
+  | 'conditionSort'
   | 'walkButtonsComputer'
   | 'walkButtonsPhone'
   | 'walkIntervalS'
@@ -750,6 +809,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   bedMeshView: {
     type: { kind: 'choice', values: BED_MESH_VIEWS },
     default: '2d',
+    scopes: PERSONAL,
+  },
+  conditionColumns: {
+    type: { kind: 'text', maxLength: 300, check: isConditionColumns },
+    default: 'state,warnings,bed,nozzle,spool,rejects,failed',
+    scopes: PERSONAL,
+  },
+  conditionSort: {
+    type: { kind: 'choice', values: CONDITION_SORTS },
+    default: 'state:asc',
     scopes: PERSONAL,
   },
   walkButtonsComputer: {

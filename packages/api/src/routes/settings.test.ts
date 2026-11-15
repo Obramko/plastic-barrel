@@ -127,6 +127,8 @@ const EFFECTIVE_DEFAULTS = {
   displaySortComputer: 'name:asc',
   displaySortPhone: 'name:asc',
   bedMeshView: '2d',
+  conditionColumns: 'state,warnings,bed,nozzle,spool,rejects,failed',
+  conditionSort: 'state:asc',
   printerFileNamesUtf8: 'on',
   homeWhileHeating: 'off',
 };
@@ -309,6 +311,21 @@ describe('settings API', () => {
       displaySortComputer: 'name:asc',
       attentionGroupOrder: DEFAULTS.attentionGroupOrder,
     });
+  });
+
+  it('keeps a person’s condition table and refuses columns it lacks', async () => {
+    const set = await put(viewer, 'mine', {
+      conditionColumns: 'state,cpu,rejects',
+      conditionSort: 'rejects:desc',
+    });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().effective).toMatchObject({
+      conditionColumns: 'state,cpu,rejects',
+      conditionSort: 'rejects:desc',
+    });
+    expect((await put(viewer, 'mine', { conditionColumns: 'cpu,rejects' })).statusCode).toBe(400);
+    expect((await put(admin, 'farm', { conditionSort: 'rejects:desc' })).statusCode).toBe(400);
+    await put(viewer, 'mine', { conditionColumns: null, conditionSort: null });
   });
 
   it('keeps how a person views a bed mesh, and refuses it for the farm', async () => {

@@ -131,6 +131,11 @@ msgstr "{0, plural, other {Show # more}}"
 msgid "{0} {1} is recorded for this colour."
 msgstr "{0} {1} is recorded for this colour."
 
+#. placeholder {0}: spool.material
+#: src/features/condition/columns.tsx
+msgid "{0} {left} g"
+msgstr "{0} {left} g"
+
 #. placeholder {0}: profile.name
 #. placeholder {1}: selected.filament.name
 #: src/features/spools/SpoolPicker.tsx
@@ -169,6 +174,12 @@ msgstr "{0} is not linked to {1}"
 msgctxt "bed mesh point"
 msgid "{0} mm at X {1}, Y {2}"
 msgstr "{0} mm at X {1}, Y {2}"
+
+#. placeholder {0}: stats.failed
+#. placeholder {1}: stats.ended
+#: src/features/condition/columns.tsx
+msgid "{0} of {1}"
+msgstr "{0} of {1}"
 
 #. placeholder {0}: bytes(memory.usedKb * 1024)
 #. placeholder {1}: bytes(memory.totalKb * 1024)
@@ -483,6 +494,11 @@ msgstr "{count} × {partName}: batch {batchNumber} of {orderName}"
 msgid "{count} × {partName}: free stock"
 msgstr "{count} × {partName}: free stock"
 
+#. days ago, short
+#: src/features/condition/columns.tsx
+msgid "{count} d ago"
+msgstr "{count} d ago"
+
 #: src/features/files/ProductCards.tsx
 msgid "{count} in the file"
 msgstr "{count} in the file"
@@ -498,6 +514,10 @@ msgstr "{count} objects with the same name"
 #: src/features/files/LinkFileDialog.tsx
 msgid "{creating, plural, one {Create # product and the plate} other {Create # products and the plate}}"
 msgstr "{creating, plural, one {Create # product and the plate} other {Create # products and the plate}}"
+
+#: src/features/condition/columns.tsx
+msgid "{d} d {h} h"
+msgstr "{d} d {h} h"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "{date}, {time}"
@@ -522,6 +542,10 @@ msgstr "{dayName}, stretch {number}, maybe until"
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "{dayName}, stretch {number}, to"
 msgstr "{dayName}, stretch {number}, to"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "{days, plural, one {# day} other {# days}}"
+msgstr "{days, plural, one {# day} other {# days}}"
 
 #: src/features/printer/ActiveWarnings.tsx
 msgid "{deviation} over the {limit} limit"
@@ -600,6 +624,10 @@ msgstr "{gives} per print · {0}"
 msgid "{good} of {total} are good, {rejected} rejected."
 msgstr "{good} of {total} are good, {rejected} rejected."
 
+#: src/features/condition/columns.tsx
+msgid "{h} h"
+msgstr "{h} h"
+
 #: src/features/power/PowerSourcesPanel.tsx
 msgid "{heating} of {capacity}"
 msgstr "{heating} of {capacity}"
@@ -632,6 +660,7 @@ msgstr "{hidden, plural, one {The material starts as the profile’s own. # spoo
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# h ago} other {# h ago}}"
 
+#: src/features/condition/columns.tsx
 #: src/features/farm/time.ts
 #: src/features/settings/SwapTimeline.tsx
 msgid "{hours} h"
@@ -707,6 +736,8 @@ msgstr "{language}, linked on {date}"
 msgid "{later} get it later"
 msgstr "{later} get it later"
 
+#: src/features/condition/columns.tsx
+#: src/features/farm/PrinterTables.tsx
 #: src/features/printer/SpoolCard.tsx
 msgid "{left} g"
 msgstr "{left} g"
@@ -734,6 +765,10 @@ msgstr "{material}, Spoolman №{id}"
 #: src/features/printing/ToolSpools.tsx
 msgid "{material}, Spoolman №{spoolId}"
 msgstr "{material}, Spoolman №{spoolId}"
+
+#: src/features/condition/columns.tsx
+msgid "{metres} m"
+msgstr "{metres} m"
 
 #: src/app/ConnectionBanner.tsx
 msgid "{minutes, plural, one {# min ago} other {# min ago}}"
@@ -1260,6 +1295,10 @@ msgstr "{sent} / {total} MB"
 msgid "{sent} / {total}, {speed} MB/s, about {left} s left"
 msgstr "{sent} / {total}, {speed} MB/s, about {left} s left"
 
+#: src/features/condition/columns.tsx
+msgid "{shown} mm"
+msgstr "{shown} mm"
+
 #. placeholder {0}: printable.length
 #: src/features/printing/PlatePicker.tsx
 msgid "{shownCount} of {0} plates"
@@ -1369,6 +1408,10 @@ msgstr "{total, plural, one {# printer off the farm. Its history is kept.} other
 msgid "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 msgstr "{total, plural, one {# printer, {online} online} other {# printers, {online} online}}"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "{total, plural, one {# printer} other {# printers}}"
+msgstr "{total, plural, one {# printer} other {# printers}}"
+
 #: src/features/production/AddKitsDialog.tsx
 msgid "{total, plural, one {Add # part} other {Add # parts}}"
 msgstr "{total, plural, one {Add # part} other {Add # parts}}"
@@ -1413,10 +1456,12 @@ msgstr "{userCount, plural, one {# user} other {# users}}"
 msgid "{username} (you)"
 msgstr "{username} (you)"
 
+#: src/features/condition/columns.tsx
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "{value} %"
 msgstr "{value} %"
 
+#: src/features/condition/columns.tsx
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "{value} °C"
 msgstr "{value} °C"
@@ -1433,9 +1478,15 @@ msgstr "{value} is more than the ticked prints made: {printed}. Check the count,
 msgid "{value} MiB"
 msgstr "{value} MiB"
 
+#: src/features/condition/columns.tsx
 #: src/features/printer/BedChart.tsx
 msgid "{value} mm"
 msgstr "{value} mm"
+
+#. placeholder {0}: profile.nozzleType
+#: src/features/condition/columns.tsx
+msgid "{value} mm, {0}"
+msgstr "{value} mm, {0}"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{variant} mm nozzle"
@@ -1444,6 +1495,10 @@ msgstr "{variant} mm nozzle"
 #: src/features/production/PartDetail.tsx
 msgid "{versionCount, plural, one {# plate version} other {# plate versions}}"
 msgstr "{versionCount, plural, one {# plate version} other {# plate versions}}"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "{waiting, plural, one {# needs attention} other {# need attention}}"
+msgstr "{waiting, plural, one {# needs attention} other {# need attention}}"
 
 #: src/features/farm/Places.tsx
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
@@ -2582,6 +2637,10 @@ msgstr "all"
 msgid "All"
 msgstr "All"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "All ({total})"
+msgstr "All ({total})"
+
 #: src/features/farm/display.ts
 msgid "All closed"
 msgstr "All closed"
@@ -3141,10 +3200,20 @@ msgstr "bed"
 msgid "Bed"
 msgstr "Bed"
 
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Bed"
+msgstr "Bed"
+
 #: src/features/printing/RunStatus.tsx
 msgctxt "start step"
 msgid "Bed"
 msgstr "Bed"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition card"
+msgid "bed {value}"
+msgstr "bed {value}"
 
 #: src/features/printer/heaterName.ts
 msgid "Bed {zone} zone"
@@ -3163,6 +3232,8 @@ msgid "Bed deviation measurements, newest first"
 msgstr "Bed deviation measurements, newest first"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/condition/columns.tsx
+#: src/features/condition/ConditionPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Bed level"
@@ -3176,6 +3247,10 @@ msgstr "Bed level check"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Bed level of {0}"
 msgstr "Bed level of {0}"
+
+#: src/features/condition/columns.tsx
+msgid "Bed measured"
+msgstr "Bed measured"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Bed measurements may run inside it"
@@ -3363,6 +3438,7 @@ msgstr "Camera"
 msgid "Camera pictures"
 msgstr "Camera pictures"
 
+#: src/features/condition/columns.tsx
 #: src/features/printer/Cameras.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Cameras"
@@ -3936,6 +4012,7 @@ msgstr "Clears the plate. The parts land; rejects already known, such as exclude
 msgid "Clears the plate. The run needs details: its parts wait until someone enters the numbers."
 msgstr "Clears the plate. The run needs details: its parts wait until someone enters the numbers."
 
+#: src/features/condition/ConditionPage.tsx
 #: src/features/files/UploadButton.tsx
 #: src/features/printing/clearing.tsx
 #: src/features/printing/PrintFlow.tsx
@@ -4079,6 +4156,10 @@ msgstr "Colours of the part"
 msgid "Columns"
 msgstr "Columns"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "Columns ({count})"
+msgstr "Columns ({count})"
+
 #: src/features/schedule/saidChanges.ts
 msgid "Coming {from} – {to}"
 msgstr "Coming {from} – {to}"
@@ -4119,6 +4200,10 @@ msgstr "Compression level, 1 to 19"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Computer (host) limit (°C)"
 msgstr "Computer (host) limit (°C)"
+
+#: src/features/condition/columns.tsx
+msgid "Config changed"
+msgstr "Config changed"
 
 #: src/features/settings/texts.ts
 msgid "Configuration backup interval (hours)"
@@ -4469,6 +4554,7 @@ msgstr "Could not load the printer."
 msgid "Could not load the printer’s own settings."
 msgstr "Could not load the printer’s own settings."
 
+#: src/features/condition/ConditionPage.tsx
 #: src/features/farm/FarmOverview.tsx
 #: src/features/kiosk/KioskOverview.tsx
 #: src/features/kiosk/KioskPrinters.tsx
@@ -4478,6 +4564,10 @@ msgstr "Could not load the printer’s own settings."
 #: src/features/walk/WalkScreen.tsx
 msgid "Could not load the printers."
 msgstr "Could not load the printers."
+
+#: src/features/condition/ConditionPage.tsx
+msgid "Could not load the printers’ runs; their numbers show as none."
+msgstr "Could not load the printers’ runs; their numbers show as none."
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "Could not load the prints."
@@ -4905,6 +4995,10 @@ msgstr "Decision"
 msgid "Default"
 msgstr "Default"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "Default set"
+msgstr "Default set"
+
 #: src/features/access/RoleMenu.tsx
 #: src/features/locations/LocationDialog.tsx
 #: src/features/production/FilamentsView.tsx
@@ -5321,6 +5415,11 @@ msgstr "Emergency stop by {subject}"
 msgid "empty"
 msgstr "empty"
 
+#: src/features/condition/columns.tsx
+msgctxt "filament sensor"
+msgid "Empty"
+msgstr "Empty"
+
 #: src/features/power/PrinterPower.tsx
 msgid "Empty follows the location. A source set here wins."
 msgstr "Empty follows the location. A source set here wins."
@@ -5650,6 +5749,17 @@ msgctxt "bed measurement run"
 msgid "Failed"
 msgstr "Failed"
 
+#. placeholder {0}: stats.failed
+#. placeholder {1}: stats.ended
+#: src/features/condition/columns.tsx
+msgctxt "condition card"
+msgid "failed {0} of {1}"
+msgstr "failed {0} of {1}"
+
+#: src/features/condition/columns.tsx
+msgid "Failed prints"
+msgstr "Failed prints"
+
 #: src/app/navItems.tsx
 #: src/features/archive/ArchiveList.tsx
 #: src/features/farm/FarmOverview.tsx
@@ -5746,6 +5856,11 @@ msgctxt "why a printer waits, short"
 msgid "filament colour"
 msgstr "filament colour"
 
+#: src/features/condition/columns.tsx
+msgctxt "filament sensor"
+msgid "Filament in"
+msgstr "Filament in"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament motion sensor"
 msgstr "Filament motion sensor"
@@ -5774,6 +5889,7 @@ msgstr "Filament profile"
 msgid "Filament profiles"
 msgstr "Filament profiles"
 
+#: src/features/condition/columns.tsx
 #: src/features/printer/FilamentSensors.tsx
 #: src/features/printer/PrinterSettings.tsx
 msgid "Filament sensor"
@@ -5803,6 +5919,10 @@ msgstr "Filament type"
 #: src/features/files/PlateNameChoice.tsx
 msgid "Filament type: {0}"
 msgstr "Filament type: {0}"
+
+#: src/features/condition/columns.tsx
+msgid "Filament used"
+msgstr "Filament used"
 
 #: src/features/production/VersionSettings.tsx
 msgid "Filament, slot {slot}"
@@ -5923,6 +6043,10 @@ msgstr "Finished"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Finished prints on blocked printers call people"
 msgstr "Finished prints on blocked printers call people"
+
+#: src/features/condition/columns.tsx
+msgid "Finished prints since the printer joined the farm"
+msgstr "Finished prints since the printer joined the farm"
 
 #: src/features/farm/states.tsx
 msgid "Finished, clear the plate"
@@ -6247,6 +6371,10 @@ msgstr "from the printer"
 #: src/features/printing/ToolSpools.tsx
 msgid "From the printer: macro {name}."
 msgstr "From the printer: macro {name}."
+
+#: src/features/condition/columns.tsx
+msgid "From the printer’s model and profile"
+msgstr "From the printer’s model and profile"
 
 #: src/features/settings/inheritedLabel.ts
 msgid "from the profile"
@@ -6693,9 +6821,18 @@ msgstr "Homing failed before a print"
 msgid "Host"
 msgstr "Host"
 
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Host and hardware"
+msgstr "Host and hardware"
+
 #: src/features/settings/texts.ts
 msgid "Host board warning temperature (°C)"
 msgstr "Host board warning temperature (°C)"
+
+#: src/features/condition/columns.tsx
+msgid "Host CPU"
+msgstr "Host CPU"
 
 #: src/features/printer/HostPanel.tsx
 msgid "Host name"
@@ -6766,6 +6903,10 @@ msgstr "How long the farm keeps what each chat was sent and which buttons people
 msgid "How long the light stays on after the last viewer left."
 msgstr "How long the light stays on after the last viewer left."
 
+#: src/features/condition/columns.tsx
+msgid "How long the printer’s computer has run since it started"
+msgstr "How long the printer’s computer has run since it started"
+
 #: src/features/settings/Personalisation.tsx
 msgid "How long the slideshow stays on each printer."
 msgstr "How long the slideshow stays on each printer."
@@ -6785,6 +6926,10 @@ msgstr "How long you take to swap a spool, from the quickest to the slowest; the
 #: src/features/files/ProductCards.tsx
 msgid "How many {name} in one product"
 msgstr "How many {name} in one product"
+
+#: src/features/condition/columns.tsx
+msgid "How many cameras the printer has"
+msgstr "How many cameras the printer has"
 
 #: src/features/settings/texts.ts
 msgid "How many hours before a forecast miss the owner is warned. An order may have its own value."
@@ -7323,6 +7468,10 @@ msgstr "Last backup {time}"
 #: src/features/schedule/PersonPresence.tsx
 msgid "Last changed by {changer}, {changedAt}"
 msgstr "Last changed by {changer}, {changedAt}"
+
+#: src/features/condition/columns.tsx
+msgid "Last checked"
+msgstr "Last checked"
 
 #: src/app/ConnectionBanner.tsx
 msgid "Last data at {time}"
@@ -7877,6 +8026,7 @@ msgstr "Loading the printer…"
 msgid "Loading the printer’s own settings…"
 msgstr "Loading the printer’s own settings…"
 
+#: src/features/condition/ConditionPage.tsx
 #: src/features/farm/FarmOverview.tsx
 #: src/features/kiosk/KioskOverview.tsx
 #: src/features/kiosk/KioskPrinters.tsx
@@ -8255,6 +8405,10 @@ msgstr "material"
 msgid "Material"
 msgstr "Material"
 
+#: src/features/condition/columns.tsx
+msgid "Material, colour and what is left"
+msgstr "Material, colour and what is left"
+
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "maybe until"
 msgstr "maybe until"
@@ -8323,6 +8477,15 @@ msgstr "Message about the next visit after (minutes)"
 #: src/features/settings/texts.ts
 msgid "Messages already sent"
 msgstr "Messages already sent"
+
+#: src/features/condition/columns.tsx
+msgid "Metres of filament the recorded prints used"
+msgstr "Metres of filament the recorded prints used"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Mileage"
+msgstr "Mileage"
 
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
@@ -8593,6 +8756,10 @@ msgstr "Narrow screens: phones."
 #: src/features/printer/SpoolCard.tsx
 msgid "Nearly empty: have a new spool ready."
 msgstr "Nearly empty: have a new spool ready."
+
+#: src/features/condition/ConditionPage.tsx
+msgid "Need attention ({waiting})"
+msgstr "Need attention ({waiting})"
 
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Need you"
@@ -9260,6 +9427,10 @@ msgstr "No printer has this plate’s profile."
 msgid "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
 msgstr "No printer models yet. Import them from Orca Slicer’s printer database, or add one by hand."
 
+#: src/features/condition/ConditionPage.tsx
+msgid "No printer needs attention."
+msgstr "No printer needs attention."
+
 #: src/features/farm/NeedsYou.tsx
 msgid "No printer needs you right now."
 msgstr "No printer needs you right now."
@@ -9275,6 +9446,10 @@ msgstr "No printers"
 #: src/features/archive/ArchiveList.tsx
 msgid "No printers are archived."
 msgstr "No printers are archived."
+
+#: src/features/condition/ConditionPage.tsx
+msgid "No printers on the farm yet."
+msgstr "No printers on the farm yet."
 
 #: src/features/walk/WalkScreen.tsx
 msgid "No printers to show"
@@ -9744,6 +9919,7 @@ msgstr "Now on: {heaters}. Every heater of the printer goes off, whoever set it.
 msgid "Now, if ticked"
 msgstr "Now, if ticked"
 
+#: src/features/condition/columns.tsx
 #: src/features/printer/heaterName.ts
 #: src/features/printer/TemperatureChart.tsx
 msgid "Nozzle"
@@ -9756,6 +9932,16 @@ msgstr "Nozzle {nozzles} mm"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Nozzle {number}"
 msgstr "Nozzle {number}"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition card"
+msgid "nozzle {value} mm"
+msgstr "nozzle {value} mm"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Nozzle and filament"
+msgstr "Nozzle and filament"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "nozzle diameter"
@@ -9867,6 +10053,11 @@ msgstr "off"
 #: src/features/settings/Personalisation.tsx
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
+msgid "Off"
+msgstr "Off"
+
+#: src/features/condition/columns.tsx
+msgctxt "filament sensor"
 msgid "Off"
 msgstr "Off"
 
@@ -10139,6 +10330,10 @@ msgstr "One table has no places to fold: it is always shown in full."
 #: src/features/farm/display.ts
 msgid "One table per place, a row per printer"
 msgstr "One table per place, a row per printer"
+
+#: src/features/farm/display.ts
+msgid "One table, a large picture of the plate or the printer in each row"
+msgstr "One table, a large picture of the plate or the printer in each row"
 
 #: src/features/settings/FilesSettings.tsx
 msgid "One version less"
@@ -10682,6 +10877,7 @@ msgid "Per kit: {name}"
 msgstr "Per kit: {name}"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
+#: src/features/condition/ConditionPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "Period"
@@ -10761,6 +10957,7 @@ msgstr "Pick the spool you put on. Unused spools of the same filament come first
 msgid "picture"
 msgstr "picture"
 
+#: src/features/farm/display.ts
 #: src/features/production/PartDetail.tsx
 msgid "Picture"
 msgstr "Picture"
@@ -10928,6 +11125,7 @@ msgstr "Play"
 msgid "Point at a day to see the hours. Click it to change them."
 msgstr "Point at a day to see the hours. Click it to change them."
 
+#: src/features/condition/columns.tsx
 #: src/features/power/PrinterPower.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/settings/FarmSettingsView.tsx
@@ -11166,6 +11364,10 @@ msgstr "Print for batch {number} of {orderName}"
 msgid "Print for this batch"
 msgstr "Print for this batch"
 
+#: src/features/condition/columns.tsx
+msgid "Print hours"
+msgstr "Print hours"
+
 #: src/features/production/PartColoursEditor.tsx
 msgid "Print in several colours"
 msgstr "Print in several colours"
@@ -11256,6 +11458,7 @@ msgid "Printed parts waiting for an order, and parts held for one"
 msgstr "Printed parts waiting for an order, and parts held for one"
 
 #: src/features/blocks/BlockDialog.tsx
+#: src/features/condition/ConditionPage.tsx
 #: src/features/farm/display.ts
 #: src/features/files/ImportFromPrinter.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -11265,6 +11468,11 @@ msgstr "Printed parts waiting for an order, and parts held for one"
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Printer"
+
+#: src/app/navItems.tsx
+#: src/features/condition/ConditionPage.tsx
+msgid "Printer condition"
+msgstr "Printer condition"
 
 #: src/features/notifications/kinds.tsx
 msgid "Printer database"
@@ -11297,6 +11505,7 @@ msgstr "Printer models"
 msgid "Printer models need the printers.manage or files.upload permission."
 msgstr "Printer models need the printers.manage or files.upload permission."
 
+#: src/features/condition/ConditionPage.tsx
 #: src/features/printer/PrinterDetail.tsx
 msgid "Printer page"
 msgstr "Printer page"
@@ -11426,10 +11635,15 @@ msgstr "printing from the manager is off on this server"
 msgid "Printing, has version {older}"
 msgstr "Printing, has version {older}"
 
+#: src/features/condition/columns.tsx
+msgid "Printing, idle, needs a check; it always shows"
+msgstr "Printing, idle, needs a check; it always shows"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Printing, no file of this plate"
 msgstr "Printing, no file of this plate"
 
+#: src/features/condition/columns.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Prints"
@@ -11634,6 +11848,11 @@ msgstr "QR code of {url}"
 msgid "QR code to connect this screen"
 msgstr "QR code to connect this screen"
 
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "Quality in the period"
+msgstr "Quality in the period"
+
 #: src/features/production/OrderForm.tsx
 #: src/features/queues/QueuesView.tsx
 msgid "Queue"
@@ -11807,10 +12026,20 @@ msgstr "Rejected {name}"
 msgid "Rejected {partName}"
 msgstr "Rejected {partName}"
 
+#: src/features/condition/columns.tsx
+msgid "Rejected parts out of all the period’s finished parts"
+msgstr "Rejected parts out of all the period’s finished parts"
+
+#: src/features/condition/columns.tsx
 #: src/features/printing/BindRun.tsx
 #: src/features/printing/RunHistory.tsx
 msgid "Rejects"
 msgstr "Rejects"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition card"
+msgid "rejects {value}"
+msgstr "rejects {value}"
 
 #: src/features/printing/Recount.tsx
 msgid "Rejects are spread in proportion to what each print gives, rounded down; the rest goes to the prints with the largest fraction, the oldest first. You can change a print’s numbers later in its history."
@@ -12237,6 +12466,10 @@ msgstr "Runout advice for idle printers up to, min"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Runs that did not finish"
 msgstr "Runs that did not finish"
+
+#: src/features/condition/columns.tsx
+msgid "Runs that stopped with an error or were cancelled"
+msgstr "Runs that stopped with an error or were cancelled"
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "said by {by} at {when}"
@@ -12913,6 +13146,10 @@ msgstr "since {start} until lifted"
 msgid "since {time}"
 msgstr "since {time}"
 
+#: src/features/condition/columns.tsx
+msgid "Since the printer joined the farm"
+msgstr "Since the printer joined the farm"
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Single printers"
 msgstr "Single printers"
@@ -13125,6 +13362,7 @@ msgstr "Something still uses this part. Archive it instead."
 msgid "Sort"
 msgstr "Sort"
 
+#: src/features/condition/ConditionPage.tsx
 #: src/features/farm/Places.tsx
 msgid "Sort by"
 msgstr "Sort by"
@@ -13146,6 +13384,8 @@ msgctxt "printer tile"
 msgid "spool"
 msgstr "spool"
 
+#: src/features/condition/columns.tsx
+#: src/features/farm/display.ts
 #: src/features/spools/SpoolFilters.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Spool"
@@ -13446,10 +13686,20 @@ msgstr "starts by itself"
 msgid "starts by itself after"
 msgstr "starts by itself after"
 
+#: src/features/condition/columns.tsx
 #: src/features/farm/display.ts
 #: src/features/printer/panels.tsx
 msgid "State"
 msgstr "State"
+
+#: src/features/condition/columns.tsx
+msgctxt "condition columns"
+msgid "State"
+msgstr "State"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "State: worst first"
+msgstr "State: worst first"
 
 #: src/ui/unsavedChanges.tsx
 msgid "Stay"
@@ -13631,6 +13881,10 @@ msgstr "Table"
 msgid "Table by place"
 msgstr "Table by place"
 
+#: src/features/condition/ConditionPage.tsx
+msgid "Table columns"
+msgstr "Table columns"
+
 #: src/features/farm/FarmOverview.tsx
 msgid "Tag"
 msgstr "Tag"
@@ -13666,6 +13920,10 @@ msgstr "Taking {name} from {printerName}"
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Taking it from {printerName}"
 msgstr "Taking it from {printerName}"
+
+#: src/features/farm/display.ts
+msgid "Tall table"
+msgstr "Tall table"
 
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/production/OrderForm.tsx
@@ -14284,6 +14542,10 @@ msgstr "The host board is overheating: {temperature} °C"
 msgid "The host board is throttling"
 msgstr "The host board is throttling"
 
+#: src/features/condition/columns.tsx
+msgid "The host, the drivers, Klipper and Moonraker, the bed"
+msgstr "The host, the drivers, Klipper and Moonraker, the bed"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
 msgstr "The icons beside a name show where the setting can be changed, from the whole farm down to a printer or a person. A lower level overrides a higher one."
@@ -14465,6 +14727,10 @@ msgstr "The new part of another row."
 #: src/features/account/PasswordPanel.tsx
 msgid "The new passwords do not match."
 msgstr "The new passwords do not match."
+
+#: src/features/condition/columns.tsx
+msgid "The newest measurement: the highest point minus the lowest"
+msgstr "The newest measurement: the highest point minus the lowest"
 
 #: src/app/api.ts
 msgid "The newest version has no file for printers."
@@ -14677,6 +14943,10 @@ msgstr "The plate was not saved."
 #: src/features/scheduler/decisionText.tsx
 msgid "the plates that would serve start by hand only"
 msgstr "the plates that would serve start by hand only"
+
+#: src/features/condition/columns.tsx
+msgid "The power source the printer takes"
+msgstr "The power source the printer takes"
 
 #: src/features/production/RulePreview.tsx
 msgid "The preview cannot say which filaments this rule accepts. Check the login and password under Farm settings, External services."
@@ -15550,6 +15820,14 @@ msgstr "The stored file is damaged; upload it again"
 msgid "The stored file is damaged. Upload it again."
 msgstr "The stored file is damaged. Upload it again."
 
+#: src/features/settings/Personalisation.tsx
+msgid "The tall table has no places to fold: it is always shown in full."
+msgstr "The tall table has no places to fold: it is always shown in full."
+
+#: src/features/condition/columns.tsx
+msgid "The temperature of the printer’s computer now"
+msgstr "The temperature of the printer’s computer now"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "The test failed."
 msgstr "The test failed."
@@ -16190,6 +16468,10 @@ msgstr "To"
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 
+#: src/features/condition/columns.tsx
+msgid "today"
+msgstr "today"
+
 #: src/features/notifications/NotificationsView.tsx
 msgid "Today"
 msgstr "Today"
@@ -16380,6 +16662,10 @@ msgstr "Until, time"
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Up a folder"
 msgstr "Up a folder"
+
+#: src/features/condition/columns.tsx
+msgid "Up for"
+msgstr "Up for"
 
 #: src/app/models.ts
 msgid "up to {height} mm high"
@@ -16872,6 +17158,10 @@ msgstr "Warm white"
 msgid "Warn the owner ahead by, h"
 msgstr "Warn the owner ahead by, h"
 
+#: src/features/condition/columns.tsx
+msgid "Warnings"
+msgstr "Warnings"
+
 #: src/features/archive/useArchiveText.ts
 msgid "Was in {place}, {location}"
 msgstr "Was in {place}, {location}"
@@ -16929,6 +17219,10 @@ msgstr "What it can do"
 msgid "What it has goes into the box: {0}."
 msgstr "What it has goes into the box: {0}."
 
+#: src/features/condition/columns.tsx
+msgid "What made the printer wait for a check"
+msgstr "What made the printer wait for a check"
+
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
 msgstr "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
@@ -16940,6 +17234,10 @@ msgstr "What to do with the link"
 #: src/features/production/OrderForm.tsx
 msgid "What to make"
 msgstr "What to make"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "What to show"
+msgstr "What to show"
 
 #: src/features/account/TokensPanel.tsx
 msgid "What uses it, such as shelf-display."
@@ -16957,6 +17255,14 @@ msgstr "Whatever uses this token loses access at once."
 #: src/features/production/StockHistory.tsx
 msgid "When"
 msgstr "When"
+
+#: src/features/condition/columns.tsx
+msgid "When a configuration file last changed after the farm first saw it"
+msgstr "When a configuration file last changed after the farm first saw it"
+
+#: src/features/condition/columns.tsx
+msgid "When a person last marked a check as done"
+msgstr "When a person last marked a check as done"
 
 #: src/features/settings/SpoolArchiveForm.tsx
 msgid "When a spool leaves a printer and Spoolman shows 0 g left on it, the farm archives it in Spoolman and notes it in the printer log. For example, you load a new spool and the old one, at 0 g, leaves the spool lists. A spool still on another printer is left alone. Spoolman tends to count more than was used, so a spool it shows as empty may still hold a little filament."
@@ -16982,6 +17288,10 @@ msgstr "When someone ends it"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "When someone says “I’ll drop by” and not for how long."
 msgstr "When someone says “I’ll drop by” and not for how long."
+
+#: src/features/condition/columns.tsx
+msgid "When the newest bed measurement ran"
+msgstr "When the newest bed measurement ran"
 
 #: src/features/settings/SchedulerSettings.tsx
 #: src/features/settings/SwapSettingsFields.tsx
@@ -17036,6 +17346,10 @@ msgstr "Where this setting can be set"
 msgid "Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count."
 msgstr "Whether a print that finishes on a blocked printer counts toward calling people to clear plates. Off means it does not count."
 
+#: src/features/condition/columns.tsx
+msgid "Whether it is on and sees filament"
+msgstr "Whether it is on and sees filament"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"
 msgstr "Which filaments"
@@ -17043,6 +17357,10 @@ msgstr "Which filaments"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which part is each object"
 msgstr "Which part is each object"
+
+#: src/features/condition/ConditionPage.tsx
+msgid "Which printers"
+msgstr "Which printers"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which slot prints which colour of the part"
@@ -17084,6 +17402,10 @@ msgstr "Why"
 msgctxt "why a print is listed"
 msgid "Why"
 msgstr "Why"
+
+#: src/features/condition/columns.tsx
+msgid "Why check"
+msgstr "Why check"
 
 #: src/features/settings/Personalisation.tsx
 msgid "Wide screens: computers and tablets."
@@ -17136,6 +17458,10 @@ msgstr "WLED strip"
 #: src/features/kiosk/KiosksTab.tsx
 msgid "Works only when the farm is opened over HTTPS."
 msgstr "Works only when the farm is opened over HTTPS."
+
+#: src/features/condition/ConditionPage.tsx
+msgid "Worst first"
+msgstr "Worst first"
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "would end"

@@ -56,8 +56,9 @@ function choices(key: SettingKey): readonly string[] {
 
 const STYLE_TEXT =
   '`cards` (today’s tiles), `large` (large cards with the full state and the file), `small` ' +
-  '(small cards: a name and an icon), `tablePlaces` (a table per place) or `table` (one table ' +
-  'without places).';
+  '(small cards: a name and an icon), `tablePlaces` (a table per place), `table` (one table ' +
+  'without places) or `tallTable` (one table with a large picture per printer: what is on the bed, ' +
+  'else its photo).';
 const PLACES_TEXT =
   'Which places start open: `all`, `first` (the first in the farm’s order) or `none`. One table ' +
   'has no places and ignores it.';
@@ -152,6 +153,19 @@ const USER_FIELDS = {
     type: 'string',
     enum: choices('displaySortComputer'),
     description: `${SORT_TEXT} On a wide screen.`,
+  },
+  conditionColumns: {
+    type: 'string',
+    minLength: 1,
+    maxLength: maxLength('conditionColumns'),
+    description:
+      'The columns the person shows in the printer condition table, comma-separated in the table’s order, such as `state,warnings,bed,rejects`. `state` is always among them; each column once. A person’s own; the farm has no value.',
+  },
+  conditionSort: {
+    type: 'string',
+    enum: choices('conditionSort'),
+    description:
+      'How the person sorted the printer condition table, a column and a direction; `state:asc` puts the printers that need attention first. A person’s own.',
   },
   bedMeshView: {
     type: 'string',
@@ -890,6 +904,8 @@ const AllSettings = Type.Object({
   displayPlacesPhone: field('displayPlacesPhone'),
   displaySortPhone: field('displaySortPhone'),
   bedMeshView: field('bedMeshView'),
+  conditionColumns: field('conditionColumns'),
+  conditionSort: field('conditionSort'),
   attentionGroupOrder: field('attentionGroupOrder'),
   animations: field('animations'),
   tabBadge: field('tabBadge'),
@@ -1040,6 +1056,8 @@ const PERSONAL = [
   'displaySortComputer',
   'displaySortPhone',
   'bedMeshView',
+  'conditionColumns',
+  'conditionSort',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a printer model, a profile or a printer has; the farm has no value for them. */
 const PRINTER_ONLY = [
@@ -1120,6 +1138,8 @@ const AllChanges = Type.Object({
   displayPlacesPhone: nullable('displayPlacesPhone'),
   displaySortPhone: nullable('displaySortPhone'),
   bedMeshView: nullable('bedMeshView'),
+  conditionColumns: nullable('conditionColumns'),
+  conditionSort: nullable('conditionSort'),
   attentionGroupOrder: nullable('attentionGroupOrder'),
   animations: nullable('animations'),
   tabBadge: nullable('tabBadge'),

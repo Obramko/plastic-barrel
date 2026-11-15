@@ -3,6 +3,7 @@ import {
   type CarbonIconType,
   DataTable,
   Grid,
+  Image,
   TableSplit,
   Thumbnail_2,
 } from '@carbon/icons-react';
@@ -103,6 +104,7 @@ export const STYLE_ICONS: Record<DisplayStyle, CarbonIconType> = {
   small: Apps,
   tablePlaces: TableSplit,
   table: DataTable,
+  tallTable: Image,
 };
 
 /** Each style's name, a one-line hint and its icon, for the menu and the settings. */
@@ -134,6 +136,11 @@ export function useStyleTexts(): Record<DisplayStyle, StyleText> {
       hint: t`All printers in one table, without places`,
       icon: STYLE_ICONS.table,
     },
+    tallTable: {
+      name: t`Tall table`,
+      hint: t`One table, a large picture of the plate or the printer in each row`,
+      icon: STYLE_ICONS.tallTable,
+    },
   };
 }
 
@@ -144,7 +151,7 @@ export function usePlacesTexts(): Record<PlacesOpen, string> {
 }
 
 /** The columns of the tables, by the column the one table sorts on. */
-export function useColumnTexts(): Record<TableSortColumn | 'cell', string> {
+export function useColumnTexts(): Record<TableSortColumn | 'cell' | 'spool' | 'picture', string> {
   const { t } = useLingui();
   return {
     name: t`Printer`,
@@ -154,6 +161,8 @@ export function useColumnTexts(): Record<TableSortColumn | 'cell', string> {
     progress: t`Progress`,
     ends: t`Ends`,
     file: t`Plate`,
+    spool: t`Spool`,
+    picture: t`Picture`,
   };
 }
 

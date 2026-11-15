@@ -266,7 +266,7 @@ interface BlockProps {
   printers: PrinterView[];
   now: Date;
   needsYou: ReadonlySet<string>;
-  style: Exclude<DisplayStyle, 'table'>;
+  style: Exclude<DisplayStyle, 'table' | 'tallTable'>;
   device: Device;
   initiallyOpen: boolean;
   /** Each printer's model name, for large cards. */
@@ -461,7 +461,8 @@ export function Places({
   const locations = useQuery(locationsQuery(useApi())).data ?? [];
 
   let content: ReactNode;
-  if (style === 'table') {
+  if (style === 'table' || style === 'tallTable') {
+    const tall = style === 'tallTable';
     const order = new Map(grids.map((grid, index) => [grid.id, index]));
     const rows = sortPrinters(printers, display.sort, order, now);
     const sort: SortControl = { value: display.sort, onChange: onSortChange ?? (() => {}) };
@@ -475,11 +476,12 @@ export function Places({
           where={where}
           whereColumn="place"
           sort={sort}
+          tall={tall}
         />
       ) : (
         <div className="flex flex-col gap-2">
           <SortSelect sort={sort} />
-          <PrinterRows label={t`Printers`} printers={rows} now={now} where={where} />
+          <PrinterRows label={t`Printers`} printers={rows} now={now} where={where} tall={tall} />
         </div>
       );
   } else {
@@ -575,7 +577,11 @@ export function Places({
       }
     >
       {style === 'small' && <Legend printers={printers} now={now} />}
-      {style === 'table' ? <div data-style="table">{content}</div> : content}
+      {style === 'table' || style === 'tallTable' ? (
+        <div data-style={style}>{content}</div>
+      ) : (
+        content
+      )}
     </Section>
   );
 }
