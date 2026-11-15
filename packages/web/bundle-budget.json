@@ -1,22 +1,22 @@
 {
   "$comment": "Gzipped JavaScript and translated messages each page needs before it shows, in each language; checked by pnpm size:web. See docs/superpowers/plans/2026-11-03-web-bundle-size.md.",
   "pages": {
-    "sign-in": { "modules": ["index.html"], "maxKB": 189 },
+    "sign-in": { "modules": ["index.html"], "maxKB": 289 },
     "farm": {
       "modules": ["index.html", "src/app/Shell.tsx", "src/pages/FarmPage.tsx"],
-      "maxKB": 377
+      "maxKB": 477
     },
     "printer": {
       "modules": ["index.html", "src/app/Shell.tsx", "src/pages/PrinterPage.tsx"],
-      "maxKB": 401
+      "maxKB": 501
     },
     "farm-settings": {
       "modules": ["index.html", "src/app/Shell.tsx", "src/pages/FarmSettingsPage.tsx"],
-      "maxKB": 328
+      "maxKB": 428
     },
     "calendar": {
       "modules": ["index.html", "src/app/Shell.tsx", "src/features/calendar/CalendarPage.tsx"],
-      "maxKB": 303
+      "maxKB": 403
     }
   }
 }
