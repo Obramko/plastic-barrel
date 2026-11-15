@@ -278,16 +278,93 @@ describe('runoutWidth', () => {
     });
   });
 
-  it('reads an older check without the whole spool against its length left', () => {
+  it('leaves out an older check that lacks the whole spool', () => {
+    // Measured against the length left, a spool swapped unnoticed could miss by many times it.
     const older: RunoutCheck = {
       filamentId: '7',
       material: 'PLA',
       fromMm: 1000,
       leftMm: 10_000,
-      runoutMm: 1000 + 10_500,
+      runoutMm: 1000 + 40_000,
     };
-    const checks = [older, older, older];
-    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' }).share).toBeCloseTo(0.05, 6);
+    const checks = [check('7', 'PLA', 4000), older, older, check('7', 'PLA', 500)];
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' })).toEqual({
+      share: 0.05,
+      basis: 'default',
+      checks: 0,
+    });
+  });
+
+  it('drops a runout whose miss shows another spool ran out than the one predicted', () => {
+    // A fresh spool loaded unnoticed: 40 % of the spool more than Spoolman said.
+    const checks = [
+      check('7', 'PLA', 40_000),
+      check('7', 'PLA', 4000),
+      check('7', 'PLA', -2000),
+      check('7', 'PLA', 500),
+    ];
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' })).toEqual({
+      share: expect.closeTo(0.04, 6),
+      basis: 'filament',
+      checks: 3,
+    });
+  });
+
+  it('keeps a miss right at the widest width', () => {
+    const checks = [check('7', 'PLA', 25_000), check('7', 'PLA', 100), check('7', 'PLA', 200)];
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' }).share).toBeCloseTo(0.25, 6);
+  });
+
+  it('takes the largest miss of up to four runouts', () => {
+    const misses = [20_000, 4000, 3000, 2000];
+    const checks = misses.map((miss) => check('7', 'PLA', miss));
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' }).share).toBeCloseTo(0.2, 6);
+  });
+
+  it('leaves the single largest miss out from five runouts on', () => {
+    const misses = [20_000, 4000, -3000, 2000, 1000];
+    const checks = misses.map((miss) => check('7', 'PLA', miss));
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' })).toEqual({
+      share: expect.closeTo(0.04, 6),
+      basis: 'filament',
+      checks: 5,
+    });
+  });
+
+  it('still widens for two runouts that both missed by much', () => {
+    const misses = [20_000, 15_000, 3000, 2000, 1000];
+    const checks = misses.map((miss) => check('7', 'PLA', miss));
+    expect(runoutWidth(checks, { filamentId: '7', material: 'PLA' }).share).toBeCloseTo(0.15, 6);
+  });
+});
+
+describe('a 3 kg PETG spool whose history holds spools swapped unnoticed', () => {
+  // The runouts of the scratching-post PETG, newest first: one that knows the whole spool, three
+  // older ones that do not, two of them from spools swapped without telling the farm.
+  const petg = { filamentId: '12', material: 'PETG' };
+  const checks: RunoutCheck[] = [
+    { ...petg, fromMm: 60.1, leftMm: 0, fullMm: 1_080_129.5, runoutMm: 8625.5 },
+    { ...petg, fromMm: 60.2, leftMm: 9126, runoutMm: 35_949.8 },
+    { ...petg, fromMm: 15_868.6, leftMm: 29_066, runoutMm: 87_537.8 },
+    { ...petg, fromMm: 60.2, leftMm: 15_715.2, runoutMm: 17_834.5 },
+  ];
+  const fullMm = 1_028_240;
+  const mmPerG = fullMm / 3000;
+
+  it('takes the default width, with only one runout that counts', () => {
+    expect(runoutWidth(checks, petg)).toEqual({ share: 0.05, basis: 'default', checks: 0 });
+    expect(runoutErrorG(checks, petg, 3000)).toBeCloseTo(150, 6);
+  });
+
+  it('gives no warning for a plate of 60 g with 240 g left', () => {
+    const window = runoutWindow({
+      consumption: slicerConsumption(60 * mmPerG, 4 * 3600),
+      usedMm: 0,
+      elapsedS: 0,
+      spoolMm: 240 * mmPerG,
+      width: { share: runoutWidth(checks, petg).share, minMm: 10 * mmPerG, fullMm },
+    });
+    expect(window).toBeNull();
   });
 });
 

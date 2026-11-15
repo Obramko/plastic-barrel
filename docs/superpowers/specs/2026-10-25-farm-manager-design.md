@@ -734,14 +734,17 @@ runs out during a print and shows it as a period, not a minute.
   length when new as far as Spoolman knows (its weight used plus left; Spoolman stops the weight left
   at zero, so a spool that ran on counts what it gave). Spoolman's error lies over the whole spool, a
   few per cent of what it was sold as, so near its end it can be all of L: on 13 November 2026 two
-  3 kg spools printed on for 3 and 4 % of the spool after Spoolman said they were empty. The share
-  is the largest miss among the latest ten runouts of the same filament, else of the same material,
-  at least 1 % and at most 25 %; 5 % with fewer than three such runouts. It is at least 10 g of
-  filament either way, as Spoolman counts in whole grams. A miss is measured on each run: when it can
-  first estimate, it keeps the tool's extrusion, the length left, the whole spool and the spool
-  (`print_runs.runout_check`); when a runout pauses the print with that spool, it keeps the extrusion
-  then. The miss is the length the spool really gave less the length predicted, over the whole spool
-  (over the length left for a check kept before the whole spool was).
+  3 kg spools printed on for 3 and 4 % of the spool after Spoolman said they were empty. A miss is
+  measured on each run: when it can first estimate, it keeps the tool's extrusion, the length left,
+  the whole spool and the spool (`print_runs.runout_check`); when a runout pauses the print with that
+  spool, it keeps the extrusion then. The miss is the length the spool really gave less the length
+  predicted, over the whole spool. A check kept before the whole spool was does not count. Neither
+  does a miss over 25 % of the spool: the spool that ran out was another than the one predicted,
+  swapped without telling the farm, and Spoolman's weight belonged to that other spool (15 November
+  2026). The share is the largest miss among the latest ten counted runouts of the same filament,
+  else of the same material, and from five such runouts on the second largest, so one bad runout
+  cannot set it; at least 1 %, and 5 % with fewer than three such runouts. It is at least 10 g of
+  filament either way, as Spoolman counts in whole grams.
 - The farm tile shows the period beside the plate's name under the print's progress and end, as "spool
   20:50–21:20" in the warning tone, or "spool from 20:50" when its end reaches the print's end. The
   printer page says it in a sentence under the end. Nothing is shown when the spool lasts. The period
