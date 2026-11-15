@@ -19694,6 +19694,7 @@
                                           "hasFile",
                                           "filesDeletedAt",
                                           "sentByName",
+                                          "thumbnailUrl",
                                           "pauseChanges",
                                           "unmapped"
                                         ],
@@ -19861,6 +19862,17 @@
                                               }
                                             ],
                                             "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
+                                          },
+                                          "thumbnailUrl": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ],
+                                            "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
                                           },
                                           "pauseChanges": {
                                             "type": "array",
@@ -21106,6 +21118,7 @@
                                       "hasFile",
                                       "filesDeletedAt",
                                       "sentByName",
+                                      "thumbnailUrl",
                                       "pauseChanges",
                                       "unmapped"
                                     ],
@@ -21273,6 +21286,17 @@
                                           }
                                         ],
                                         "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
+                                      },
+                                      "thumbnailUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
                                       },
                                       "pauseChanges": {
                                         "type": "array",
@@ -47676,7 +47700,7 @@
         "tags": [
           "plates"
         ],
-        "description": "Plates by name with every version. `archived` keeps only archived or only active ones.",
+        "description": "Plates by name with every version, each with its thumbnail address and when it last printed. `archived` keeps only archived or only active ones. The answer is the whole catalog; a client filters, sorts and pages it.",
         "parameters": [
           {
             "schema": {
@@ -47703,7 +47727,8 @@
                       "requiredTags",
                       "hassle",
                       "archived",
-                      "versions"
+                      "versions",
+                      "lastPrintedAt"
                     ],
                     "properties": {
                       "id": {
@@ -47766,6 +47791,7 @@
                             "hasFile",
                             "filesDeletedAt",
                             "sentByName",
+                            "thumbnailUrl",
                             "pauseChanges",
                             "unmapped"
                           ],
@@ -47934,6 +47960,17 @@
                               ],
                               "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                             },
+                            "thumbnailUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                            },
                             "pauseChanges": {
                               "type": "array",
                               "items": {
@@ -48003,6 +48040,18 @@
                           }
                         },
                         "description": "Every version, oldest first."
+                      },
+                      "lastPrintedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "When the newest complete print of any of its versions started; null when none has finished."
                       }
                     }
                   }
@@ -48043,7 +48092,8 @@
                     "requiredTags",
                     "hassle",
                     "archived",
-                    "versions"
+                    "versions",
+                    "lastPrintedAt"
                   ],
                   "properties": {
                     "id": {
@@ -48106,6 +48156,7 @@
                           "hasFile",
                           "filesDeletedAt",
                           "sentByName",
+                          "thumbnailUrl",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -48274,6 +48325,17 @@
                             ],
                             "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                           },
+                          "thumbnailUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
                           "pauseChanges": {
                             "type": "array",
                             "items": {
@@ -48343,6 +48405,18 @@
                         }
                       },
                       "description": "Every version, oldest first."
+                    },
+                    "lastPrintedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the newest complete print of any of its versions started; null when none has finished."
                     }
                   }
                 }
@@ -48697,7 +48771,8 @@
                     "requiredTags",
                     "hassle",
                     "archived",
-                    "versions"
+                    "versions",
+                    "lastPrintedAt"
                   ],
                   "properties": {
                     "id": {
@@ -48760,6 +48835,7 @@
                           "hasFile",
                           "filesDeletedAt",
                           "sentByName",
+                          "thumbnailUrl",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -48928,6 +49004,17 @@
                             ],
                             "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                           },
+                          "thumbnailUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
                           "pauseChanges": {
                             "type": "array",
                             "items": {
@@ -48997,6 +49084,18 @@
                         }
                       },
                       "description": "Every version, oldest first."
+                    },
+                    "lastPrintedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the newest complete print of any of its versions started; null when none has finished."
                     }
                   }
                 }
@@ -50134,7 +50233,8 @@
                     "requiredTags",
                     "hassle",
                     "archived",
-                    "versions"
+                    "versions",
+                    "lastPrintedAt"
                   ],
                   "properties": {
                     "id": {
@@ -50197,6 +50297,7 @@
                           "hasFile",
                           "filesDeletedAt",
                           "sentByName",
+                          "thumbnailUrl",
                           "pauseChanges",
                           "unmapped"
                         ],
@@ -50365,6 +50466,17 @@
                             ],
                             "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
                           },
+                          "thumbnailUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
+                          },
                           "pauseChanges": {
                             "type": "array",
                             "items": {
@@ -50434,6 +50546,18 @@
                         }
                       },
                       "description": "Every version, oldest first."
+                    },
+                    "lastPrintedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the newest complete print of any of its versions started; null when none has finished."
                     }
                   }
                 }
@@ -55555,6 +55679,7 @@
                                 "hasFile",
                                 "filesDeletedAt",
                                 "sentByName",
+                                "thumbnailUrl",
                                 "pauseChanges",
                                 "unmapped"
                               ],
@@ -55722,6 +55847,17 @@
                                     }
                                   ],
                                   "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
+                                },
+                                "thumbnailUrl": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
                                 },
                                 "pauseChanges": {
                                   "type": "array",
@@ -60633,6 +60769,7 @@
                         "hasFile",
                         "filesDeletedAt",
                         "sentByName",
+                        "thumbnailUrl",
                         "pauseChanges",
                         "unmapped"
                       ],
@@ -60800,6 +60937,17 @@
                             }
                           ],
                           "description": "The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone."
+                        },
+                        "thumbnailUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached."
                         },
                         "pauseChanges": {
                           "type": "array",

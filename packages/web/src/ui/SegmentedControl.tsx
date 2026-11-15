@@ -26,6 +26,11 @@ export interface SegmentedControlProps<K extends string> {
   labelAside?: ReactNode;
   /** Names the group for screen readers only, where a table column header already says it. */
   labelHidden?: boolean;
+  /**
+   * Shows only the icons, for a narrow screen; each label stays for screen readers. Every option
+   * needs an icon.
+   */
+  iconsOnly?: boolean;
 }
 
 /** One choice of a few, shown all at once: a radio group drawn as joined segments. */
@@ -40,6 +45,7 @@ export function SegmentedControl<K extends string>({
   isRequired = false,
   labelAside,
   labelHidden = false,
+  iconsOnly = false,
 }: SegmentedControlProps<K>) {
   return (
     <RadioGroup
@@ -67,10 +73,10 @@ export function SegmentedControl<K extends string>({
               key={option.id}
               value={option.id}
               {...(option.lang === undefined ? {} : { lang: option.lang })}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[0.25rem] px-3 font-medium text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-progress data-[selected]:bg-surface-hover data-[selected]:text-text data-[selected]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-[0.25rem] px-3 font-medium text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-progress data-[selected]:bg-surface-hover data-[selected]:text-text data-[selected]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1"
             >
               {Icon !== undefined && <Icon size={16} aria-hidden="true" />}
-              {option.label}
+              {iconsOnly ? <span className="sr-only">{option.label}</span> : option.label}
             </Radio>
           );
         })}

@@ -66,6 +66,7 @@ function version(
     durationS: number;
     historyS?: number;
     unmapped?: Array<[string, string]>;
+    thumbnail?: boolean;
   },
 ) {
   return {
@@ -81,6 +82,10 @@ function version(
     hasFile: options.hasFile,
     filesDeletedAt: null,
     unmapped: (options.unmapped ?? []).map(([partId, roleId]) => ({ partId, roleId })),
+    thumbnailUrl:
+      options.thumbnail === true
+        ? `/api/plate-versions/00000000-0000-4000-8000-0000000f000${number}/files/thumbnail`
+        : null,
   };
 }
 
@@ -93,6 +98,7 @@ function plates() {
       requiredTags: ['enclosed'],
       hassle: 'hassle',
       archived: false,
+      lastPrintedAt: '2026-11-03T08:00:00Z',
       versions: [
         version(1, {
           yields: { [MOUSE]: 1 },
@@ -128,6 +134,7 @@ function plates() {
           ],
           hasFile: false,
           durationS: 12000,
+          thumbnail: true,
         }),
       ],
     },
@@ -138,6 +145,7 @@ function plates() {
       requiredTags: [],
       hassle: 'normal',
       archived: false,
+      lastPrintedAt: null,
       versions: [
         version(1, {
           yields: { [HANDLE]: 4 },
@@ -151,8 +159,35 @@ function plates() {
   ];
 }
 
-function serve(user: Me = manager) {
-  let list = plates();
+const BELLS = '00000000-0000-4000-8000-00000000c003';
+
+/** A plate for the second printer profile, so the list opens with folders. */
+function kittenPlate() {
+  return {
+    id: BELLS,
+    name: 'Bell balls',
+    printerProfileId: KITTEN.id,
+    requiredTags: [],
+    hassle: 'normal',
+    archived: false,
+    lastPrintedAt: null,
+    versions: [
+      version(1, {
+        yields: { [HANDLE]: 8 },
+        slots: [[1, 30]],
+        roles: [[HANDLE, 'r-handle', 1]],
+        hasFile: true,
+        durationS: 1800,
+      }),
+    ],
+  };
+}
+
+function serve(user: Me = manager, options: { kitten?: boolean; orders?: unknown[] } = {}) {
+  let list: Array<ReturnType<typeof plates>[number] | ReturnType<typeof kittenPlate>> = [
+    ...plates(),
+    ...(options.kitten === true ? [kittenPlate()] : []),
+  ];
   const settings = {
     farm: { language: 'en', timeZone: 'UTC', stockFeature: 'on' },
     mine: {},
@@ -161,7 +196,8 @@ function serve(user: Me = manager) {
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/settings') return { status: 200, body: settings };
-    if (['/api/notifications', '/api/printers', '/api/places', '/api/orders'].includes(path)) {
+    if (path === '/api/orders') return { status: 200, body: options.orders ?? [] };
+    if (['/api/notifications', '/api/printers', '/api/places'].includes(path)) {
       return { status: 200, body: [] };
     }
     if (path === '/api/parts') return { status: 200, body: parts };
@@ -207,25 +243,117 @@ function writes(fetch: ReturnType<typeof serve>) {
 describe('plate screens', () => {
   beforeEach(() => {
     vi.stubGlobal('WebSocket', SilentSocket);
+    localStorage.clear();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('lists plates with what they yield, their printer profile and versions', async () => {
+  it('shows plates of one printer profile as cards with their pictures, without folders', async () => {
     renderAt('/plates', serve());
-    expect(await screen.findByRole('heading', { level: 1, name: 'Plates' })).toBeInTheDocument();
-    const mice = (await screen.findByRole('link', { name: /Laser mice/ })).closest('tr');
+    // The first render of the file loads the lazy page cold.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Plates' }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    const cards = await screen.findByRole('list', { name: 'Plates' });
+    const mice = within(cards).getByRole('link', { name: /Laser mice/ });
+    expect(mice.querySelector('img')).toHaveAttribute(
+      'src',
+      '/api/plate-versions/00000000-0000-4000-8000-0000000f0003/files/thumbnail',
+    );
+    expect(mice).toHaveTextContent('Hassle');
+    expect(mice).toHaveTextContent('colour without a slot');
+    expect(screen.queryByRole('list', { name: 'Printer profiles' })).toBeNull();
+  });
+
+  it('the list view is a table with what plates yield, the time and the last print, and is remembered', async () => {
+    const user = userEvent.setup();
+    const shown = renderAt('/plates', serve());
+    await user.click(await screen.findByRole('radio', { name: 'List' }));
+    const table = await screen.findByRole('table', { name: 'Plates' });
+    const mice = within(table)
+      .getByRole('link', { name: /Laser mice/ })
+      .closest('tr');
     expect(mice).toHaveTextContent('Laser mouse ×2');
-    expect(mice).toHaveTextContent('Cat printer 220');
+    expect(mice).toHaveTextContent('PLA');
+    expect(mice).toHaveTextContent('3 h 20');
+    expect(mice).toHaveTextContent('Nov 3');
     expect(mice).toHaveTextContent('3');
     expect(mice).toHaveTextContent('does not say which slot prints a new colour');
-    expect(mice).toHaveTextContent('Hassle');
-    const wands = screen.getByRole('link', { name: /Wand handles/ }).closest('tr');
+    const wands = within(table)
+      .getByRole('link', { name: /Wand handles/ })
+      .closest('tr');
     expect(wands).toHaveTextContent('Wand handle ×4');
+    expect(wands).toHaveTextContent('never');
     expect(wands).not.toHaveTextContent('does not say');
     expect(wands).not.toHaveTextContent('Normal');
+    shown.unmount();
+    renderAt('/plates', serve());
+    expect(await screen.findByRole('table', { name: 'Plates' })).toBeInTheDocument();
+  });
+
+  it('sorts by a header and by the sort menu', async () => {
+    const user = userEvent.setup();
+    renderAt('/plates', serve());
+    await user.click(await screen.findByRole('radio', { name: 'List' }));
+    const table = await screen.findByRole('table', { name: 'Plates' });
+    const names = () =>
+      within(table)
+        .getAllByRole('link')
+        .map((link) => link.textContent?.split(/(?=Hassle|does)/)[0]);
+    expect(names()).toEqual(['Laser mice', 'Wand handles']);
+    await user.click(within(table).getByRole('button', { name: 'Print time' }));
+    expect(names()).toEqual(['Wand handles', 'Laser mice']);
+    await user.click(screen.getByRole('button', { name: /Sort/ }));
+    await user.click(await screen.findByRole('option', { name: 'Last printed, newest first' }));
+    expect(names()).toEqual(['Laser mice', 'Wand handles']);
+  });
+
+  it('several printer profiles make folders; a folder has a trail back and a search looks everywhere', async () => {
+    const user = userEvent.setup();
+    renderAt('/plates', serve(manager, { kitten: true }));
+    const folders = await screen.findByRole('list', { name: 'Printer profiles' });
+    const cat = within(folders).getByRole('link', { name: /Cat printer 220/ });
+    expect(cat).toHaveTextContent('2 plates');
+    expect(within(folders).getByRole('link', { name: /Kitten mini 150/ })).toHaveTextContent(
+      '1 plate',
+    );
+    expect(screen.queryByRole('link', { name: /Laser mice/ })).toBeNull();
+    await user.click(cat);
+    const trail = await screen.findByRole('navigation', { name: 'Folder' });
+    expect(within(trail).getByText('Cat printer 220')).toHaveAttribute('aria-current', 'page');
+    const plates = screen.getByRole('list', { name: 'Plates' });
+    expect(
+      within(plates)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual([expect.stringContaining('Laser mice'), expect.stringContaining('Wand handles')]);
+    await user.click(within(trail).getByRole('link', { name: 'Printer profiles' }));
+    await user.type(await screen.findByRole('searchbox', { name: 'Search plates' }), 'bell');
+    const found = await screen.findByRole('list', { name: 'Plates' });
+    expect(within(found).getByRole('link', { name: /Bell balls/ })).toHaveTextContent(
+      'Kitten mini 150',
+    );
+  });
+
+  it('filters by what orders still need', async () => {
+    const user = userEvent.setup();
+    const orders = [
+      { id: 'o1', name: 'Mice for the shop', state: 'active', demand: { [MOUSE]: 4 } },
+    ];
+    renderAt('/plates', serve(manager, { orders }));
+    await screen.findByRole('link', { name: /Wand handles/ });
+    await user.click(screen.getByRole('checkbox', { name: 'Needed by orders' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Wand handles/ })).toBeNull());
+    expect(screen.getByRole('link', { name: /Laser mice/ })).toBeInTheDocument();
+  });
+
+  it('a filter that finds nothing says so', async () => {
+    const user = userEvent.setup();
+    renderAt('/plates', serve());
+    await user.type(await screen.findByRole('searchbox', { name: 'Search plates' }), 'scratching');
+    expect(await screen.findByText('No plate fits these filters.')).toBeInTheDocument();
   });
 
   it('the plates page has no way to create a plate or a version', async () => {

@@ -1,4 +1,6 @@
+import { Readable } from 'node:stream';
 import { rectangleBed } from '@plastic-barrel/core';
+import { GCODE_KIND, PlateFileRepository } from '@plastic-barrel/db';
 import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestApp } from '../test-app.ts';
@@ -88,6 +90,31 @@ describe('plate routes', () => {
       });
     }
     expect((await read()).historyS).toBe(3100);
+    const listed = (await send('GET', '/api/plates', operator)).json();
+    const clips = listed.find((plate: { id: string }) => plate.id === seeded.plates.clips);
+    expect(clips.lastPrintedAt).toBe('2026-11-07T10:03:00.000Z');
+    const handles = listed.find((plate: { id: string }) => plate.id === seeded.plates.handles);
+    expect(handles.lastPrintedAt).toBeNull();
+  });
+
+  it('a version gives the address of its thumbnail, or null without one', async () => {
+    const read = async () =>
+      (await send('GET', `/api/plates/${seeded.plates.handles}`, operator)).json().versions[0];
+    const version = await read();
+    expect(version.thumbnailUrl).toBeNull();
+    const picture = await t.files.put(
+      Readable.from([Buffer.from('; a cat wand picture\nG28\n')]),
+      GCODE_KIND,
+    );
+    await t.database.db.transaction().execute(async (trx) => {
+      await new PlateFileRepository(t.database.db, t.files).attach(
+        trx,
+        version.id,
+        'thumbnail',
+        picture.sha256,
+      );
+    });
+    expect((await read()).thumbnailUrl).toBe(`/api/plate-versions/${version.id}/files/thumbnail`);
   });
 
   it('the API has no route that creates a plate or a version', async () => {

@@ -71,11 +71,15 @@ export interface StoredPlateVersion extends PlateVersion {
    * when the file had no known sender, the account is gone or no upload made it.
    */
   sentByName: string | null;
+  /** Whether its file carried a picture, kept as its thumbnail. */
+  hasThumbnail: boolean;
 }
 
 export interface PlateWithVersions extends Plate {
   /** Every version, oldest first. */
   versions: StoredPlateVersion[];
+  /** When the newest complete print of any of its versions started; null when none finished. */
+  lastPrintedAt: Date | null;
 }
 
 export interface NewPlate {
@@ -502,8 +506,8 @@ export class PlateRepository {
               .execute(),
             db
               .selectFrom('plate_version_files')
-              .select('version_id as ref_id')
-              .where('role', '=', 'marked')
+              .select(['version_id as ref_id', 'role'])
+              .where('role', 'in', ['marked', 'thumbnail'])
               .where('version_id', 'in', ids)
               .execute(),
             lastPrinted(db, ids),
@@ -518,8 +522,32 @@ export class PlateRepository {
               .orderBy('plate_uploads.created_at')
               .execute(),
           ]);
+    const lastRuns =
+      ids.length === 0
+        ? []
+        : await db
+            .selectFrom('print_runs')
+            .select(['version_id', (eb) => eb.fn.max('created_at').as('at')])
+            .where('version_id', 'in', ids)
+            .where('outcome', '=', 'complete')
+            .groupBy('version_id')
+            .execute();
     const parts = await partsById(db, [...new Set(yields.map((entry) => entry.part_id))]);
-    const withFile = new Set(files.map((file) => file.ref_id));
+    const withFile = new Set(
+      files.filter((file) => file.role === 'marked').map((file) => file.ref_id),
+    );
+    const withThumbnail = new Set(
+      files.filter((file) => file.role === 'thumbnail').map((file) => file.ref_id),
+    );
+    const plateOfVersion = new Map(versionRows.map((version) => [version.id, version.plate_id]));
+    const printedAt = new Map<string, Date>();
+    for (const run of lastRuns) {
+      const plateId = plateOfVersion.get(run.version_id ?? '');
+      const at = run.at === null ? null : new Date(run.at);
+      if (plateId === undefined || at === null) continue;
+      const known = printedAt.get(plateId);
+      if (known === undefined || at > known) printedAt.set(plateId, at);
+    }
     const senderOf = new Map(senders.map((row) => [row.version_id, row.username]));
     const yieldsOf = Map.groupBy(yields, (entry) => entry.version_id);
     const slotsOf = Map.groupBy(slots, (slot) => slot.version_id);
@@ -561,6 +589,7 @@ export class PlateRepository {
           pauseChanges: version.pause_changes as StoredPlateVersion['pauseChanges'],
           filesDeletedAt: version.files_deleted_at,
           sentByName: senderOf.get(version.id) ?? null,
+          hasThumbnail: withThumbnail.has(version.id),
         },
       ];
     });
@@ -568,6 +597,7 @@ export class PlateRepository {
     return plates.map((plate) => ({
       ...toPlate(plate),
       versions: (versionsOf.get(plate.id) ?? []).map(([, version]) => version),
+      lastPrintedAt: printedAt.get(plate.id) ?? null,
     }));
   }
 }

@@ -62,6 +62,10 @@ export const VersionSchema = Type.Object({
     description:
       'The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone.',
   }),
+  thumbnailUrl: Type.Union([Type.String(), Type.Null()], {
+    description:
+      'Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached.',
+  }),
   pauseChanges: Type.Array(
     Type.Object({
       toSlot: Type.Union([Type.Integer(), Type.Null()]),
@@ -107,6 +111,10 @@ export const PlateSchema = Type.Object({
   hassle: HassleSchema,
   archived: Type.Boolean(),
   versions: Type.Array(VersionSchema, { description: 'Every version, oldest first.' }),
+  lastPrintedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
+    description:
+      'When the newest complete print of any of its versions started; null when none has finished.',
+  }),
 });
 
 /** A version as the API shows it. */
@@ -126,6 +134,7 @@ export function versionOut(version: StoredPlateVersion) {
     pauseChanges: version.pauseChanges,
     filesDeletedAt: version.filesDeletedAt?.toISOString() ?? null,
     sentByName: version.sentByName,
+    thumbnailUrl: version.hasThumbnail ? `/api/plate-versions/${version.id}/files/thumbnail` : null,
   };
 }
 
@@ -138,6 +147,7 @@ function plateOut(plate: PlateWithVersions) {
     hassle: plate.hassle,
     archived: plate.archived,
     versions: plate.versions.map(versionOut),
+    lastPrintedAt: plate.lastPrintedAt?.toISOString() ?? null,
   };
 }
 
@@ -167,7 +177,7 @@ export function plateRoutes(app: FastifyInstance, deps: { plates: PlateRepositor
       schema: {
         tags,
         description:
-          'Plates by name with every version. `archived` keeps only archived or only active ones.',
+          'Plates by name with every version, each with its thumbnail address and when it last printed. `archived` keeps only archived or only active ones. The answer is the whole catalog; a client filters, sorts and pages it.',
         querystring: Type.Object({ archived: Type.Optional(Type.Boolean()) }),
         response: { 200: Type.Array(PlateSchema) },
       },

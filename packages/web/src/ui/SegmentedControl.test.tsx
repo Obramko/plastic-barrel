@@ -1,3 +1,4 @@
+import { Grid, ListBulleted } from '@carbon/icons-react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,5 +25,24 @@ describe('SegmentedControl', () => {
     const radio = screen.getByRole('radio', { name: 'Play' });
     expect(radio.closest('label')).toHaveClass('min-h-11');
     expect(screen.getByRole('radiogroup').querySelector('.field')).not.toBeNull();
+  });
+
+  it('can show only the icons, keeping each label for screen readers', () => {
+    render(
+      <SegmentedControl
+        label="View"
+        options={[
+          { id: 'list', label: 'List', icon: ListBulleted },
+          { id: 'cards', label: 'Cards', icon: Grid },
+        ]}
+        value="list"
+        onChange={() => {}}
+        iconsOnly
+      />,
+    );
+    const cards = screen.getByRole('radio', { name: 'Cards' });
+    const segment = cards.closest('label');
+    expect(segment).toHaveClass('min-w-11');
+    expect(segment?.querySelector('.sr-only')).toHaveTextContent('Cards');
   });
 });

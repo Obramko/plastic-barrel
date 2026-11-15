@@ -109,7 +109,20 @@ describe('PlateRepository', () => {
       );
     });
     const read = await plates.get(plate.id);
-    expect(read?.versions.map((v) => [v.number, v.hasFile])).toEqual([[1, true]]);
+    expect(read?.versions.map((v) => [v.number, v.hasFile, v.hasThumbnail])).toEqual([
+      [1, true, false],
+    ]);
+    await test.db.transaction().execute(async (trx) => {
+      await versionFiles.attach(
+        trx,
+        first.id,
+        'thumbnail',
+        await gcode('; a cat wand picture\nG28\n'),
+      );
+    });
+    expect((await plates.list()).find((p) => p.id === plate.id)?.versions[0]?.hasThumbnail).toBe(
+      true,
+    );
     expect(read).toMatchObject({
       name: 'Wand handles x4',
       requiredTags: ['small'],

@@ -285,6 +285,33 @@ describe('PrintRunRepository', () => {
     expect(listed?.versions.find((v) => v.id === clipsVersion.id)?.historyS).toBe(3100);
   });
 
+  it('a plate was last printed when its newest complete run started', async () => {
+    const mice = await test.db
+      .selectFrom('plate_versions')
+      .select('id')
+      .where('plate_id', '=', seeded.plates.mice)
+      .executeTakeFirstOrThrow();
+    const lastPrintedAt = async () => (await plates.get(seeded.plates.mice))?.lastPrintedAt;
+    expect(await lastPrintedAt()).toBeNull();
+    const tom = await printer('Tom 1');
+    const run = async (day: number, outcome: 'complete' | 'cancelled' | null) => {
+      const at = new Date(Date.UTC(2026, 10, day, 9));
+      await runs.create(
+        newRun(tom, {
+          versionId: mice.id,
+          at,
+          ...(outcome === null ? {} : { ended: { outcome, at, printedS: 600 } }),
+        }),
+      );
+    };
+    await run(3, 'complete');
+    await run(5, 'cancelled');
+    await run(6, null);
+    expect(await lastPrintedAt()).toEqual(new Date(Date.UTC(2026, 10, 3, 9)));
+    const listed = (await plates.list()).find((plate) => plate.id === seeded.plates.mice);
+    expect(listed?.lastPrintedAt).toEqual(new Date(Date.UTC(2026, 10, 3, 9)));
+  });
+
   it('a state records its time, and an ended run does not move again', async () => {
     const luna = await printer('Luna 4');
     const run = await runs.create(newRun(luna));

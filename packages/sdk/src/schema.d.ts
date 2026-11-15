@@ -3251,6 +3251,8 @@ export interface paths {
                                         filesDeletedAt: string | null;
                                         /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                         sentByName: string | null;
+                                        /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                                        thumbnailUrl: string | null;
                                         /** @description The filament changes at a pause, in file order. */
                                         pauseChanges: {
                                             toSlot: number | null;
@@ -3487,6 +3489,8 @@ export interface paths {
                                     filesDeletedAt: string | null;
                                     /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                     sentByName: string | null;
+                                    /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                                    thumbnailUrl: string | null;
                                     /** @description The filament changes at a pause, in file order. */
                                     pauseChanges: {
                                         toSlot: number | null;
@@ -7691,7 +7695,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Plates by name with every version. `archived` keeps only archived or only active ones. */
+        /** @description Plates by name with every version, each with its thumbnail address and when it last printed. `archived` keeps only archived or only active ones. The answer is the whole catalog; a client filters, sorts and pages it. */
         get: {
             parameters: {
                 query?: {
@@ -7760,6 +7764,8 @@ export interface paths {
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
+                                /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                                thumbnailUrl: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -7776,6 +7782,8 @@ export interface paths {
                                     roleId: string;
                                 }[];
                             }[];
+                            /** @description When the newest complete print of any of its versions started; null when none has finished. */
+                            lastPrintedAt: string | null;
                         }[];
                     };
                 };
@@ -7864,6 +7872,8 @@ export interface paths {
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
+                                /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                                thumbnailUrl: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -7880,6 +7890,8 @@ export interface paths {
                                     roleId: string;
                                 }[];
                             }[];
+                            /** @description When the newest complete print of any of its versions started; null when none has finished. */
+                            lastPrintedAt: string | null;
                         };
                     };
                 };
@@ -8040,6 +8052,8 @@ export interface paths {
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
+                                /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                                thumbnailUrl: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -8056,6 +8070,8 @@ export interface paths {
                                     roleId: string;
                                 }[];
                             }[];
+                            /** @description When the newest complete print of any of its versions started; null when none has finished. */
+                            lastPrintedAt: string | null;
                         };
                     };
                 };
@@ -8181,6 +8197,8 @@ export interface paths {
                                 filesDeletedAt: string | null;
                                 /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                 sentByName: string | null;
+                                /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                                thumbnailUrl: string | null;
                                 /** @description The filament changes at a pause, in file order. */
                                 pauseChanges: {
                                     toSlot: number | null;
@@ -8197,6 +8215,8 @@ export interface paths {
                                     roleId: string;
                                 }[];
                             }[];
+                            /** @description When the newest complete print of any of its versions started; null when none has finished. */
+                            lastPrintedAt: string | null;
                         };
                     };
                 };
@@ -8860,6 +8880,8 @@ export interface paths {
                                     filesDeletedAt: string | null;
                                     /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                                     sentByName: string | null;
+                                    /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                                    thumbnailUrl: string | null;
                                     /** @description The filament changes at a pause, in file order. */
                                     pauseChanges: {
                                         toSlot: number | null;
@@ -9439,6 +9461,8 @@ export interface paths {
                             filesDeletedAt: string | null;
                             /** @description The username of the person who sent the file it was made from, through the browser, the API, their slicer address or a printer import; null when the sender is unknown or their account is gone. */
                             sentByName: string | null;
+                            /** @description Where the picture its file carried can be read, `/api/plate-versions/{id}/files/thumbnail`; null when the file had none. The picture never changes, so it may be cached. */
+                            thumbnailUrl: string | null;
                             /** @description The filament changes at a pause, in file order. */
                             pauseChanges: {
                                 toSlot: number | null;
