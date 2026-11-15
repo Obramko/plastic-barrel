@@ -343,4 +343,108 @@ describe('printer condition page', () => {
     expect(screen.getByRole('columnheader', { name: 'Стан: найгірші спершу' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Потребують уваги (2)' })).toBeInTheDocument();
   });
+
+  it('opens the first printer of the table beside it on a computer', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger', 'Luna']));
+    expect(await screen.findByRole('complementary', { name: 'Ginger' })).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: 'Ginger' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('opens the printer the address names instead of the first', async () => {
+    renderInApp(<ConditionPage printerId={luna.id} />, { clock, fetch: serve().fetch });
+    expect(await screen.findByRole('complementary', { name: 'Luna' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Ginger' })).toBeNull();
+  });
+
+  it('keeps a phone’s details closed until a card is tapped', async () => {
+    stubDevice('phone');
+    renderInApp(<ConditionPage printerId={luna.id} />, { clock, fetch: serve().fetch });
+    const list = await screen.findByRole('list', { name: 'Printer condition' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(3));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('moves the panel through the table with the arrow keys, round at both ends', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger', 'Luna']));
+    await screen.findByRole('complementary', { name: 'Ginger' });
+    const user = userEvent.setup();
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('complementary', { name: 'Tiger' })).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: 'Tiger' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('complementary', { name: 'Luna' })).toBeInTheDocument();
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('complementary', { name: 'Ginger' })).toBeInTheDocument();
+    await user.keyboard('{ArrowUp}');
+    expect(await screen.findByRole('complementary', { name: 'Luna' })).toBeInTheDocument();
+  });
+
+  it('follows the table’s sort and filter with the arrow keys', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger', 'Luna']));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Need attention (2)' }));
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger']));
+    await user.click(within(table).getByRole('button', { name: 'Tiger' }));
+    await screen.findByRole('complementary', { name: 'Tiger' });
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('complementary', { name: 'Ginger' })).toBeInTheDocument();
+  });
+
+  it('moves focus with the panel when it is on a printer in the table', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger', 'Luna']));
+    const user = userEvent.setup();
+    await user.click(within(table).getByRole('button', { name: 'Tiger' }));
+    await user.keyboard('{ArrowDown}');
+    await screen.findByRole('complementary', { name: 'Luna' });
+    expect(within(table).getByRole('button', { name: 'Luna' })).toHaveFocus();
+  });
+
+  it('leaves the arrow keys to a text field and to the columns menu', async () => {
+    renderInApp(
+      <>
+        <input aria-label="Cat’s name" />
+        <ConditionPage />
+      </>,
+      { clock, fetch: serve().fetch },
+    );
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() => expect(rowNames(table)).toEqual(['Ginger', 'Tiger', 'Luna']));
+    await screen.findByRole('complementary', { name: 'Ginger' });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('textbox', { name: 'Cat’s name' }));
+    await user.keyboard('{ArrowDown}');
+    await user.click(screen.getByRole('button', { name: 'Columns (7)' }));
+    const menu = await screen.findByRole('dialog', { name: 'Table columns' });
+    within(menu)
+      .getByRole('checkbox', { name: /^Print hours/ })
+      .focus();
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('complementary', { name: 'Ginger' })).toBeInTheDocument();
+  });
+
+  it('leaves the arrow keys alone on a phone', async () => {
+    stubDevice('phone');
+    renderInApp(<ConditionPage />, { clock, fetch: serve().fetch });
+    const list = await screen.findByRole('list', { name: 'Printer condition' });
+    const user = userEvent.setup();
+    await user.click(within(list).getByRole('button', { name: /Tiger/ }));
+    await screen.findByRole('dialog', { name: 'Tiger' });
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('dialog', { name: 'Tiger' })).toBeInTheDocument();
+  });
 });

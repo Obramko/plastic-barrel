@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { accountSearch } from '../features/account/accountTabs.ts';
 import { calendarSearch } from '../features/calendar/search.ts';
+import { conditionSearch } from '../features/condition/conditionSearch.ts';
 import { walkSearch } from '../features/farm/farmOrder.ts';
 import { pairSearch } from '../features/kiosk/pairSearch.ts';
 import { printerSearch } from '../features/printer/printerTabs.ts';
@@ -103,7 +104,12 @@ const routeTree = rootRoute.addChildren([
     component: FarmPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/farm/edit', component: FarmEditPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/condition', component: ConditionPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/condition',
+    validateSearch: conditionSearch,
+    component: ConditionPage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/walk',

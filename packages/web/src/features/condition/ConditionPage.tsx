@@ -9,7 +9,7 @@ import {
 } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Button as AriaButton,
   Dialog,
@@ -268,19 +268,74 @@ function ConditionPanel({
   );
 }
 
+/** Elements that use the arrow keys themselves: fields, menus, lists, radio groups and dialogs. */
+const OWNS_ARROWS = [
+  'input',
+  'textarea',
+  'select',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[aria-haspopup]:not([aria-haspopup="false"])',
+  ...[
+    'combobox',
+    'dialog',
+    'grid',
+    'listbox',
+    'menu',
+    'menubar',
+    'radiogroup',
+    'slider',
+    'spinbutton',
+    'tablist',
+    'tree',
+  ].map((role) => `[role="${role}"]`),
+].join(',');
+
+/**
+ * Up and Down step through the printers while the panel is open on a computer, unless focus sits
+ * where those keys already mean something.
+ */
+function ArrowSteps({ onStep }: { onStep: (step: -1 | 1) => void }) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest(OWNS_ARROWS) !== null) return;
+      event.preventDefault();
+      onStep(event.key === 'ArrowUp' ? -1 : 1);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onStep]);
+  return null;
+}
+
 /**
  * Every printer's condition in one table (F75): the worst first, columns a person picks and sorts,
- * and the side panel with one printer's details beside the list. On a phone the rows are cards and
- * the panel rises from the bottom.
+ * and the side panel with one printer's details beside the list. On a computer the panel opens on the
+ * printer the address names, or on the table's first, and Up and Down move it along the table. On a
+ * phone the rows are cards and the panel rises from the bottom once a card is tapped.
  */
-export function ConditionPage() {
+export function ConditionPage({ printerId }: { printerId?: string | undefined } = {}) {
   const { t } = useLingui();
   const api = useApi();
   const now = useNow();
   const device = useDevice();
   const [period, setPeriod] = useState<StatsPeriod>(30);
   const [filter, setFilter] = useState<'all' | 'attention'>('all');
-  const [chosen, setChosen] = useState<string | null>(null);
+  // Undefined until a person picks or closes a printer: the panel then opens on its own on a computer.
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const tableRef = useRef<HTMLTableElement>(null);
+  // How an arrow key's step shows the new row: focus follows it when focus was in the table.
+  const stepped = useRef<'focus' | 'scroll' | null>(null);
+  useEffect(() => {
+    const how = stepped.current;
+    stepped.current = null;
+    if (how === null || typeof chosen !== 'string') return;
+    const button = tableRef.current?.querySelector<HTMLElement>(`[data-printer="${chosen}"]`);
+    if (how === 'focus') button?.focus();
+    button?.closest('tr')?.scrollIntoView?.({ block: 'nearest' });
+  }, [chosen]);
   const printers = useQuery(printersQuery(api));
   const stats = useQuery(printerStatsQuery(api, period));
   const profiles = useQuery(profilesQuery(api)).data ?? [];
@@ -323,7 +378,24 @@ export function ConditionPage() {
     sortColumn === 'state' && direction === 'asc'
       ? listed.toSorted(worstFirst)
       : sortRows(listed, sortBy?.sortKey ?? (() => 0), direction);
-  const selected = rows.find((row) => row.printer.id === chosen) ?? null;
+  const selected =
+    chosen !== undefined
+      ? (rows.find((row) => row.printer.id === chosen) ?? null)
+      : device === 'computer'
+        ? (rows.find((row) => row.printer.id === printerId) ?? sorted[0] ?? null)
+        : null;
+  const selectedId = selected?.printer.id ?? null;
+  function step(by: -1 | 1) {
+    const count = sorted.length;
+    if (count === 0) return;
+    const at = sorted.findIndex((row) => row.printer.id === selectedId);
+    const index = at === -1 ? (by === 1 ? 0 : count - 1) : (at + by + count) % count;
+    const next = sorted[index];
+    if (next === undefined) return;
+    const inTable = document.activeElement?.closest('table') === tableRef.current;
+    stepped.current = inTable ? 'focus' : 'scroll';
+    setChosen(next.printer.id);
+  }
   const total = rows.length;
   const waiting = attention.length;
 
@@ -376,7 +448,11 @@ export function ConditionPage() {
   const table = (
     <div className="max-w-full overflow-x-auto">
       {/* Columns size to what they hold, so a person's choice of many still fits; long words wrap. */}
-      <table aria-label={t`Printer condition`} className="w-full border-collapse text-left">
+      <table
+        ref={tableRef}
+        aria-label={t`Printer condition`}
+        className="w-full border-collapse text-left"
+      >
         <thead>
           <tr className="border-rule border-b">
             <th scope="col" className="p-0 pr-4 text-left font-medium text-meta text-muted">
@@ -396,14 +472,15 @@ export function ConditionPage() {
           {sorted.map((row) => (
             <tr
               key={row.printer.id}
-              className={`relative h-12 border-rule border-b hover:bg-surface-hover ${row.printer.id === chosen ? 'bg-brass-tint' : ''}`}
+              className={`relative h-12 border-rule border-b hover:bg-surface-hover ${row.printer.id === selectedId ? 'bg-brass-tint' : ''}`}
             >
               <td className="whitespace-nowrap py-1.5 pr-4">
                 <span className="flex min-w-max items-center gap-2">
                   <Photo printer={row.printer} size="size-8" />
                   <AriaButton
                     onPress={() => setChosen(row.printer.id)}
-                    aria-pressed={row.printer.id === chosen}
+                    aria-pressed={row.printer.id === selectedId}
+                    data-printer={row.printer.id}
                     className="shrink-0 cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 text-left font-semibold text-text outline-brass-hi after:absolute after:inset-0 after:content-[''] data-[focus-visible]:outline-2"
                   >
                     {row.printer.name}
@@ -495,7 +572,10 @@ export function ConditionPage() {
                 className="surface sticky top-6 flex w-[26rem] shrink-0 flex-col gap-4 p-6 shadow-surface"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <h2 className="m-0 font-semibold text-heading">{selected.printer.name}</h2>
+                  {/* Said aloud when the arrow keys move the panel to another printer. */}
+                  <h2 aria-live="polite" className="m-0 font-semibold text-heading">
+                    {selected.printer.name}
+                  </h2>
                   <Button
                     variant="quiet"
                     size="icon"
@@ -512,6 +592,7 @@ export function ConditionPage() {
         ) : (
           cards
         ))}
+      {device === 'computer' && empty === null && selected !== null && <ArrowSteps onStep={step} />}
       {device !== 'computer' && selected !== null && (
         <Modal
           title={selected.printer.name}
