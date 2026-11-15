@@ -103,6 +103,16 @@ describe('tar', () => {
     );
   });
 
+  it('stops when the reader of the archive goes away while it waits to write', async () => {
+    // A reader that takes nothing, as a browser that stopped the download.
+    const out = new PassThrough({ highWaterMark: 1024 });
+    const tar = new TarWriter(out, MTIME);
+    const body = Buffer.alloc(64 * 1024, 1);
+    const adding = tar.add('files/blobs/feather', body.length, Readable.from([body]));
+    setTimeout(() => out.destroy(), 20);
+    await expect(adding).rejects.toThrow(/reader went away/);
+  });
+
   it('refuses an archive that ends early', async () => {
     const bytes = await archive([['manifest.json', Buffer.alloc(2000, 'z')]]);
     await expect(readAll(bytes.subarray(0, 1024))).rejects.toThrow(/ends early/);

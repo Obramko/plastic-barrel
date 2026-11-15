@@ -65,6 +65,8 @@ import {
 } from '@plastic-barrel/db';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
+import { FarmBackups } from './backup/farm-backups.ts';
+import { runPendingRestore } from './backup/pending-restore.ts';
 import { loadConfig, replacedVariableWarnings } from './config.ts';
 import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
@@ -76,6 +78,14 @@ import { TrustedProxies } from './trusted-proxies.ts';
 import { VERSION } from './version.ts';
 
 const config = loadConfig(process.env);
+const farmLocation = {
+  databaseUrl: config.databaseUrl,
+  secretKey: config.secretKey,
+  filesDir: config.filesDir,
+};
+// A restore the web app asked for runs now, before anything else opens the database (backup and
+// restore design, 6.4). The server's log does not exist yet; the outcome is logged once it does.
+const restoreOutcome = await runPendingRestore(farmLocation, { clock: systemClock });
 // The recent log (F74): the server's log lines and the debug entries of the categories that are on.
 const logBook = new LogBook({ clock: systemClock });
 // The server's log does not exist yet when the database first answers; stderr until it does.
@@ -203,6 +213,14 @@ const app = await buildApp({
   models: new PrinterModelRepository(db, files),
   files,
   uploadSessionsDir: join(disk.tempDir, 'sessions'),
+  backups: new FarmBackups({
+    farm: farmLocation,
+    db,
+    clock: systemClock,
+    outcome: restoreOutcome,
+    // The restart policy of the compose file starts the server again, and the restore runs then.
+    restart: () => void shutdown('restore'),
+  }),
   locations,
   powerSources: new PowerSourceRepository(db),
   customers: new CustomerRepository(db),
@@ -256,6 +274,17 @@ const app = await buildApp({
 warnLostConnection = (error) =>
   app.log.warn({ err: error }, 'Lost a database connection, connecting again');
 if (!webBuilt) app.log.warn({ webDist }, 'web app is not built, serving the API only');
+if (restoreOutcome?.state === 'restored') {
+  app.log.info(
+    { archiveCreatedAt: restoreOutcome.archiveCreatedAt },
+    'Restored the farm from an archive',
+  );
+} else if (restoreOutcome?.state === 'failed') {
+  app.log.error(
+    { code: restoreOutcome.code, reason: restoreOutcome.message },
+    'The restore of an archive failed; the farm is as it was before',
+  );
+}
 if (config.allowPublicLightAddresses) {
   app.log.warn(
     'PB_ALLOW_PUBLIC_LIGHT_ADDRESSES is on: lights may be driven at any address, not only in private networks',

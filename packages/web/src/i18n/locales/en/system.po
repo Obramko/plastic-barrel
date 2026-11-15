@@ -85,6 +85,10 @@ msgstr "{0} on disk"
 msgid "{0} open, {1} raised in the last hour"
 msgstr "{0} open, {1} raised in the last hour"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "{notArchive} is not a farm archive. Choose a .tar file downloaded here."
+msgstr "{notArchive} is not a farm archive. Choose a .tar file downloaded here."
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "{perMinute} a minute over 15 minutes"
 msgstr "{perMinute} a minute over 15 minutes"
@@ -93,13 +97,57 @@ msgstr "{perMinute} a minute over 15 minutes"
 msgid "{runs}, {failed} failed"
 msgstr "{runs}, {failed} failed"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
+msgstr "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "About the archive"
+msgstr "About the archive"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "An archive already waits for the server to restart and restore it."
+msgstr "An archive already waits for the server to restart and restore it."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "An archive is checked and waits for the server to restart and restore it."
+msgstr "An archive is checked and waits for the server to restart and restore it."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Another download of the farm is still running. Wait for it to end."
+msgstr "Another download of the farm is still running. Wait for it to end."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "API requests"
 msgstr "API requests"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm."
+msgstr "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm."
+
+#: src/features/settings/system/SystemTab.tsx
+msgid "Backup"
+msgstr "Backup"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Carries the encryption key of its farm"
+msgstr "Carries the encryption key of its farm"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Categories"
 msgstr "Categories"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Checking the archive…"
+msgstr "Checking the archive…"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Choose an archive"
+msgstr "Choose an archive"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Choose another archive"
+msgstr "Choose another archive"
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
@@ -108,6 +156,10 @@ msgstr "Connecting to Moonraker, dropped sockets and the wait before the next tr
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Could not load the debug logs."
 msgstr "Could not load the debug logs."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Could not load whether the farm can take an archive."
+msgstr "Could not load whether the farm can take an archive."
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Could not read the health of the manager."
@@ -129,6 +181,10 @@ msgstr "Debug logs"
 msgid "Detailed entries for the parts you tick, from now on and without a restart. Warnings and errors are always kept. Turn a category off once the bug is caught."
 msgstr "Detailed entries for the parts you tick, from now on and without a restart. Warnings and errors are always kept. Turn a category off once the bug is caught."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Download the farm"
+msgstr "Download the farm"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
@@ -136,6 +192,14 @@ msgstr "Each change of a printer's connection, Klipper state, job, technical sta
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
 msgstr "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Encryption key"
+msgstr "Encryption key"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Encryption key of the archive’s farm"
+msgstr "Encryption key of the archive’s farm"
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Event loop delay"
@@ -156,6 +220,10 @@ msgstr "Export the log"
 #: src/features/settings/system/HealthSection.tsx
 msgid "failed"
 msgstr "failed"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "File"
+msgstr "File"
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Files volume"
@@ -196,9 +264,24 @@ msgstr "Lights"
 msgid "Live connections"
 msgstr "Live connections"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Load an archive downloaded from a farm into this empty one. The server restarts to restore it; then you sign in with an account of the restored farm."
+msgstr "Load an archive downloaded from a farm into this empty one. The server restarts to restore it; then you sign in with an account of the restored farm."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Loading the debug logs…"
 msgstr "Loading the debug logs…"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Loading whether the farm can take an archive…"
+msgstr "Loading whether the farm can take an archive…"
+
+#. placeholder {0}: dates.format(new Date(chosen.manifest.createdAt), { dateStyle: 'long', timeStyle: 'short', })
+#. placeholder {1}: chosen.manifest.appVersion
+#. placeholder {2}: bytes(chosen.file.size)
+#: src/features/settings/system/BackupSection.tsx
+msgid "Made {0} by version {1} · {2}"
+msgstr "Made {0} by version {1} · {2}"
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Median, 99th percentile and longest over the last minute: how late the server got to its work. Steady values above 100 ms mean it does not keep up."
@@ -264,6 +347,10 @@ msgstr "on"
 msgid "On disk"
 msgstr "On disk"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
+msgstr "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
 msgstr "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
@@ -275,6 +362,10 @@ msgstr "Online"
 #: src/features/settings/system/SystemTab.tsx
 msgid "Parts of the system tab"
 msgstr "Parts of the system tab"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "PB_SECRET_KEY from the .env of the server the archive came from. Without it the printer keys and passwords in the archive cannot be read."
+msgstr "PB_SECRET_KEY from the .env of the server the archive came from. Without it the printer keys and passwords in the archive cannot be read."
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Printer connection"
@@ -302,6 +393,14 @@ msgstr "Queues and delays"
 msgid "Reading the health of the manager…"
 msgstr "Reading the health of the manager…"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Restore from an archive"
+msgstr "Restore from an archive"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Restore from the archive"
+msgstr "Restore from the archive"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Running since"
 msgstr "Running since"
@@ -315,6 +414,16 @@ msgstr "Scheduled starts"
 msgid "Scheduler"
 msgstr "Scheduler"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Sending the archive"
+msgstr "Sending the archive"
+
+#. placeholder {0}: bytes(sent)
+#. placeholder {1}: bytes(phase.file.size)
+#: src/features/settings/system/BackupSection.tsx
+msgid "Sending the archive: {percent}% · {0} of {1}"
+msgstr "Sending the archive: {percent}% · {0} of {1}"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Server"
 msgstr "Server"
@@ -322,6 +431,10 @@ msgstr "Server"
 #: src/features/settings/system/HealthSection.tsx
 msgid "shadow"
 msgstr "shadow"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Something else was connected to the database, so the restore did not run."
+msgstr "Something else was connected to the database, so the restore did not run."
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Storage"
@@ -331,9 +444,65 @@ msgstr "Storage"
 msgid "Stored files"
 msgstr "Stored files"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
+msgstr "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive is damaged or incomplete. Download it again."
+msgstr "The archive is damaged or incomplete. Download it again."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive’s secrets need the encryption key of the farm it came from."
+msgstr "The archive’s secrets need the encryption key of the farm it came from."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "The change was not saved."
 msgstr "The change was not saved."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The file sent is not the archive that was chosen. Choose it again."
+msgstr "The file sent is not the archive that was chosen. Choose it again."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The restore at the last start failed, and the farm is as it was before. {reason}"
+msgstr "The restore at the last start failed, and the farm is as it was before. {reason}"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server could not be reached."
+msgstr "The server could not be reached."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server has not come back for 3 minutes. If it runs without an automatic restart, such as from source, start it again: the restore runs at that start."
+msgstr "The server has not come back for 3 minutes. If it runs without an automatic restart, such as from source, start it again: the restore runs at that start."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server restarts to restore the farm. This page waits for it."
+msgstr "The server restarts to restore the farm. This page waits for it."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This archive comes from a newer version of the manager. Update this one first."
+msgstr "This archive comes from a newer version of the manager. Update this one first."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This archive is in a format this version does not know. Update the manager."
+msgstr "This archive is in a format this version does not know. Update the manager."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm holds data, and an archive goes into an empty farm only."
+msgstr "This farm holds data, and an archive goes into an empty farm only."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm holds data, and an archive goes into an empty farm only. To move this farm to another server, download it here and restore it there before anything else is added."
+msgstr "This farm holds data, and an archive goes into an empty farm only. To move this farm to another server, download it here and restore it there before anything else is added."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This file is not a farm archive."
+msgstr "This file is not a farm archive."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This is not the encryption key of the archive’s farm."
+msgstr "This is not the encryption key of the archive’s farm."
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Uploads"
@@ -360,3 +529,15 @@ msgstr "waits: 95% within {0}, longest {1}"
 #: src/features/settings/system/HealthSection.tsx
 msgid "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
 msgstr "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "With the key"
+msgstr "With the key"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Without the encryption key of its farm"
+msgstr "Without the encryption key of its farm"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Without the key"
+msgstr "Without the key"

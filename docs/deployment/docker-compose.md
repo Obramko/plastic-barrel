@@ -161,7 +161,9 @@ Compose reads the override file by itself.
 
 ## Backups
 
-The backup command writes the database and the stored files into one archive. The server keeps running:
+The web app downloads the whole farm from Farm settings > System > Backup, with the `farm.backup` permission.
+The same archive comes from the backup command, which writes the database and the stored files into one
+archive. The server keeps running:
 
 ```sh
 docker compose run --rm -T app node packages/api/src/backup.ts backup - > plastic-barrel.tar
@@ -174,16 +176,26 @@ docker compose run --rm -v "$PWD":/backup app node packages/api/src/backup.ts ba
 ```
 
 The image runs as the `node` user (uid 1000), so the mounted folder must be writable by uid 1000; the form with
-`-` works in any folder. The command refuses a path that exists. Keep `.env` with the archive. The archive does not hold `PB_SECRET_KEY`,
-and printer keys and other secrets in it stay encrypted with that key. What is in the archive is described in
-`docs/superpowers/specs/2026-11-08-backup-restore-design.md`.
+`-` works in any folder. The command refuses a path that exists. Printer keys and other secrets in the archive
+stay encrypted with `PB_SECRET_KEY`, which the archive does not hold, so keep `.env` with it. `backup --with-key`
+puts the key into the archive: the archive alone then restores the farm on any server, and whoever has it can
+read those secrets, so keep it like a password. The web app asks the same question before a download. What is in
+the archive is described in `docs/superpowers/specs/2026-11-08-backup-restore-design.md`.
 
 ## Restoring, or moving to another machine
 
 `restore` loads an archive into an empty farm. Empty means either `app` has never started, or the farm has only
 been through a first start: no printers, no stored files, no catalog and at most the bootstrap admin. It refuses
 a farm that holds data, an archive made by a newer build, and a `PB_SECRET_KEY` other than the one the archive
-was made with. It also refuses while the server is connected to the database.
+was made with, unless the archive carries its key: then the secrets move to this server's key. It also refuses
+while the server is connected to the database.
+
+On a new server the web app does the same without a terminal. Start the stack, sign in as the bootstrap admin
+and open Farm settings > System > Backup (permission `farm.restore`). The page sends the archive in parts, so
+a tunnel that limits the size of a request does not stop it, and asks for the old server's `PB_SECRET_KEY`
+when the archive does not carry it. The server checks the whole archive, restarts, and restores it at that
+start; the `restart: unless-stopped` policy of the compose file starts it again. Then sign in with an account
+of the restored farm. The disk needs free space for the archive twice while it restores.
 
 Get the code and put the archive and your `.env` in its folder. A new `.env` works too, as long as
 `PB_SECRET_KEY` is copied from the old one. Then:

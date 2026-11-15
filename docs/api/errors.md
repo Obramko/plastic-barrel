@@ -242,3 +242,14 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `wrong_offset` | 409 | A part of an upload session does not start where the file has come to. Read the session for its `offsetBytes` and send from there. |
 | `past_declared_size` | 413 | The parts of an upload session went past the size it was opened for. The session ends and its bytes are deleted. |
 | `part_interrupted` | 409 | A newer part for the same upload session stopped this one. What it wrote stays. |
+| `backup_running` | 409 | Another download of the farm is still running. One runs at a time. |
+| `restore_running` | 409 | An archive is already checked and waits for the server to restart and restore it. |
+| `not_a_backup` | 422 | The file is not a plastic-barrel backup: it does not start with its manifest. |
+| `backup_format_unknown` | 422 | The archive is in a format this build does not know. |
+| `backup_from_newer_build` | 422 | The archive was made by a newer build, at a migration this build does not have. Restore it with a build at least as new. |
+| `backup_damaged` | 422 | The archive is damaged: it ends early, has a path outside the files folder, has no database, or its manifest does not add up. `error` says which. |
+| `backup_changed` | 422 | The file sent is not the archive whose manifest the restore was started with. |
+| `secret_key_needed` | 422 | The archive's secrets are encrypted with another server's `PB_SECRET_KEY` and the archive does not carry it. Send that key with the restore. |
+| `secret_key_mismatch` | 422 | The key sent is not the key the archive's secrets are encrypted with. |
+| `farm_not_empty` | 409 | A restore goes into an empty farm only, and this one holds data. `error` says what. |
+| `farm_in_use` | 409 | Something else is connected to the database, so the restore did not start. It appears as the reason of a restore that failed at a start. |

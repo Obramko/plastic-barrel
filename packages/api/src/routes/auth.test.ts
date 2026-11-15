@@ -135,6 +135,7 @@ describe('access control', () => {
       models: t.models,
       files: t.files,
       uploadSessionsDir: `${t.disk.tempDir}/sessions`,
+      backups: {} as never,
       secrets: t.secrets,
       notifications: t.notifications,
       printerLog: t.printerLog,

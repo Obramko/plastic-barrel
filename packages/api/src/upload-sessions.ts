@@ -49,6 +49,11 @@ export interface OpenInput {
   name: string;
   /** The file's size in bytes, which the consumer has already checked against its own limit. */
   sizeBytes: number;
+  /**
+   * The free space the disk must have for this file, `sizeBytes` by default; more when the consumer
+   * writes a copy of it, as a farm restore unpacks its archive.
+   */
+  roomBytes?: number;
   /** A check of the file's first `bytes` bytes, run once they have arrived; null lets it pass. */
   head?: {
     bytes: number;
@@ -56,9 +61,10 @@ export interface OpenInput {
   };
   /**
    * Takes the whole file once every byte is in and answers what the client reads in `result`; an
-   * `UploadSessionError` becomes the session's error.
+   * `UploadSessionError` becomes the session's error. `path` is the file itself, which the consumer
+   * may move away instead of copying it; whatever is left there is deleted afterwards.
    */
-  finish: (source: Readable) => Promise<unknown>;
+  finish: (source: Readable, path: string) => Promise<unknown>;
 }
 
 export type SessionState = 'receiving' | 'processing' | 'done' | 'failed';
@@ -137,7 +143,7 @@ export class UploadSessions {
     const expected = [...this.#sessions.values()]
       .filter((session) => session.state === 'receiving')
       .reduce((sum, session) => sum + session.input.sizeBytes - session.offset, 0);
-    await this.#room(input.sizeBytes + expected);
+    await this.#room((input.roomBytes ?? input.sizeBytes) + expected);
     await mkdir(this.#dir, { recursive: true });
     const id = randomUUID();
     await (await open(this.#path(id), 'wx')).close();
@@ -327,7 +333,8 @@ export class UploadSessions {
 
   async #process(session: Session): Promise<void> {
     try {
-      session.result = await session.input.finish(createReadStream(this.#path(session.id)));
+      const path = this.#path(session.id);
+      session.result = await session.input.finish(createReadStream(path), path);
       session.state = 'done';
     } catch (error) {
       session.state = 'failed';

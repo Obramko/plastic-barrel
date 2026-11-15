@@ -2,6 +2,16 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const VERSION = 'v1';
 
+/**
+ * Every column that holds a secret encrypted with `PB_SECRET_KEY`, with the column that names its
+ * row. A restore with another key re-encrypts each of them (backup and restore design, 6.3), so a
+ * new encrypted column must be added here; a test fails until it is.
+ */
+export const ENCRYPTED_COLUMNS = [
+  { table: 'farm_secrets', column: 'value_encrypted', id: 'key' },
+  { table: 'printers', column: 'api_key_encrypted', id: 'id' },
+] as const;
+
 /** Encrypts a printer secret at rest with AES-256-GCM (spec 5.2.5). */
 export function encryptSecret(plain: string, key: Buffer): string {
   const iv = randomBytes(12);

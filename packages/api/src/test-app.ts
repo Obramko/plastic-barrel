@@ -74,6 +74,8 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.ts';
 import { hashPassword } from './auth/passwords.ts';
+import { FarmBackups } from './backup/farm-backups.ts';
+import type { RestoreOutcome } from './backup/pending-restore.ts';
 import type { PlateClearing } from './clearing.ts';
 import type { DispatchJobs } from './dispatch-jobs.ts';
 import { filePolicy } from './file-policy.ts';
@@ -171,6 +173,10 @@ export interface TestApp {
   files: FileStore;
   /** Its disk backend, for a test that takes a file's bytes away. */
   disk: DiskBackend;
+  /** The folder of the disk backend, as `PB_FILES_DIR`. */
+  filesDir: string;
+  /** The farm's `PB_SECRET_KEY`. */
+  secretKey: Buffer;
   secrets: FarmSecretRepository;
   notifications: NotificationRepository;
   printerLog: PrinterLogRepository;
@@ -214,6 +220,16 @@ export interface TestAppOptions {
    * server compile them all at start.
    */
   schemaCompilation?: 'at-start' | 'on-first-use';
+  /**
+   * Backup and restore: the environment of `pg_dump` (`process.env` by default), what a restart
+   * does (nothing by default) and how long the server waits before it (no wait by default).
+   */
+  backup?: {
+    env?: NodeJS.ProcessEnv;
+    restart?: () => void;
+    restartDelayMs?: number;
+    outcome?: RestoreOutcome | null;
+  };
 }
 
 /** A full app over a throwaway database. Printers connect through the real Moonraker adapter. */
@@ -391,6 +407,15 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     models,
     files: storage.files,
     uploadSessionsDir: join(storage.disk.tempDir, 'sessions'),
+    backups: new FarmBackups({
+      farm: { databaseUrl: database.url, secretKey, filesDir: storage.dir },
+      db: database.db,
+      clock,
+      ...(options.backup?.env === undefined ? {} : { env: options.backup.env }),
+      outcome: options.backup?.outcome ?? null,
+      restart: options.backup?.restart ?? (() => {}),
+      restartDelayMs: options.backup?.restartDelayMs ?? 0,
+    }),
     secrets,
     catalogs: options.catalogs?.({ secrets, clock }) ?? [],
     notifications,
@@ -496,6 +521,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     models,
     files: storage.files,
     disk: storage.disk,
+    filesDir: storage.dir,
+    secretKey,
     secrets,
     notifications,
     printerLog,

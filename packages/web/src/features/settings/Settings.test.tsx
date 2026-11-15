@@ -169,7 +169,7 @@ describe('settings', () => {
     expect(await screen.findByRole('heading', { name: 'Farm settings' })).toBeInTheDocument();
     expect(
       await screen.findByText(
-        'Farm settings need the settings.manage, kiosks.manage, system.view or logs.manage permission.',
+        'Farm settings need the settings.manage, kiosks.manage, system.view, logs.manage, farm.backup or farm.restore permission.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save farm settings' })).toBeNull();

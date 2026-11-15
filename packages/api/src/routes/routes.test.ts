@@ -21,6 +21,9 @@ const PUBLIC = new Set([
   'POST /api/kiosk/pairings',
   'POST /api/kiosk/pairings/claim',
   'POST /api/kiosk/redeem',
+  // A restore replaces the farm's users and sign-ins, so the page that sent the archive reads how it
+  // went without one; it answers only the state and its time (backup and restore design, 6.4).
+  'GET /api/backup/restore/outcome',
 ]);
 
 /**

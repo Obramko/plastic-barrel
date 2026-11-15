@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
@@ -224,6 +224,33 @@ describe('UploadSessions', () => {
     await expect(sessions.open(keep({ sizeBytes: 500 }))).rejects.toMatchObject({
       code: 'storage_full',
     });
+  });
+
+  it('asks for the room a consumer needs beyond the file itself', async () => {
+    await sessions.open(keep({ sizeBytes: 400, roomBytes: 800 }));
+    expect(room).toEqual([800]);
+  });
+
+  it('lets the consumer move the finished file away once it has read it', async () => {
+    const kept = await mkdtemp(join(tmpdir(), 'pb-kept-'));
+    try {
+      const { id } = await sessions.open(
+        keep({
+          finish: async (source, path) => {
+            for await (const _chunk of source);
+            await rename(path, join(kept, 'archive'));
+            return { moved: true };
+          },
+        }),
+      );
+      await sessions.append(id, whiskers, 0, bytes('G28 G1 X10 Y'));
+      sessions.finish(id, whiskers);
+      expect((await settled(id)).state).toBe('done');
+      expect(await readFile(join(kept, 'archive'), 'utf8')).toBe('G28 G1 X10 Y');
+      expect(await readdir(dir)).toEqual([]);
+    } finally {
+      await rm(kept, { recursive: true, force: true });
+    }
   });
 
   it('keeps the bytes of a broken part, so the client goes on from there', async () => {

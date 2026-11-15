@@ -48,8 +48,28 @@ export type ErrorCode = NonNullable<
   paths['/api/users']['post']['responses'][400]['content']['application/json']['code']
 >;
 
-/** What each error code means to the person who caused it, in the app language. */
-const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
+/**
+ * The codes of farm backup and restore, which only the System tab of the farm settings meets. Its
+ * own message catalog says them (`backupErrorText`), so every page does not load their texts.
+ */
+export type BackupErrorCode =
+  | 'backup_running'
+  | 'restore_running'
+  | 'not_a_backup'
+  | 'backup_format_unknown'
+  | 'backup_from_newer_build'
+  | 'backup_damaged'
+  | 'backup_changed'
+  | 'secret_key_needed'
+  | 'secret_key_mismatch'
+  | 'farm_not_empty'
+  | 'farm_in_use';
+
+/**
+ * What each error code means to the person who caused it, in the app language. The backup codes
+ * fall back to the server's English here.
+ */
+const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor> = {
   invalid_request: msg`The server did not accept the request. Check the fields.`,
   authentication_required: msg`Your session has ended. Sign in again.`,
   invalid_credentials: msg`Wrong username or password.`,
@@ -292,7 +312,7 @@ const ERROR_TEXTS: Record<ErrorCode, MessageDescriptor> = {
   spoolman_address_refused: msg`Use an http or https address without a login. Enter the login and password in their own fields.`,
 };
 
-function isErrorCode(code: unknown): code is ErrorCode {
+function isErrorCode(code: unknown): code is Exclude<ErrorCode, BackupErrorCode> {
   return typeof code === 'string' && Object.hasOwn(ERROR_TEXTS, code);
 }
 

@@ -47,8 +47,23 @@ export class TarWriter {
     await this.#write(Buffer.alloc(2 * BLOCK));
   }
 
+  /** Writes and waits while the reader is behind; stops when the reader has gone away. */
   async #write(bytes: Buffer): Promise<void> {
-    if (bytes.length > 0 && !this.#out.write(bytes)) await once(this.#out, 'drain');
+    const gone = () => new Error("The archive's reader went away");
+    if (this.#out.destroyed) throw gone();
+    if (bytes.length === 0 || this.#out.write(bytes)) return;
+    const waiting = new AbortController();
+    const { signal } = waiting;
+    try {
+      await Promise.race([
+        once(this.#out, 'drain', { signal }),
+        once(this.#out, 'close', { signal }).then(() => {
+          throw gone();
+        }),
+      ]);
+    } finally {
+      waiting.abort();
+    }
   }
 }
 

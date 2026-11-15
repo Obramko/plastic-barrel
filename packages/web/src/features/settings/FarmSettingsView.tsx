@@ -29,6 +29,7 @@ import {
   type ExternalServiceSection,
   FARM_SETTINGS_TABS,
   type FarmSettingsTab,
+  type SystemSection,
 } from './settingsTabs.ts';
 import { SystemTab } from './system/SystemTab.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
@@ -274,6 +275,10 @@ export interface FarmSettingsViewProps {
   onTabChange?: (tab: FarmSettingsTab) => void;
   /** The section the External services tab opens on, when the address names one. */
   externalSection?: ExternalServiceSection | undefined;
+  /** The section the System tab shows, when the address names one. */
+  systemSection?: SystemSection | undefined;
+  /** Hears a change of the System tab's section, so the page keeps it in its address. */
+  onSystemSectionChange?: (section: SystemSection) => void;
 }
 
 /**
@@ -283,12 +288,23 @@ export interface FarmSettingsViewProps {
  * some on their account page. Maintenance sits between the other two: it changes what the farm
  * does, so it comes before the look of the app.
  */
-export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSettingsViewProps) {
+export function FarmSettingsView({
+  tab,
+  onTabChange,
+  externalSection,
+  systemSection,
+  onSystemSectionChange,
+}: FarmSettingsViewProps) {
   const { t } = useLingui();
   const me = useMe().data;
   const farmWide = me != null && can(me, 'settings.manage');
   const kiosks = me != null && can(me, 'kiosks.manage');
-  const system = me != null && (can(me, 'system.view') || can(me, 'logs.manage'));
+  const system =
+    me != null &&
+    (can(me, 'system.view') ||
+      can(me, 'logs.manage') ||
+      can(me, 'farm.backup') ||
+      can(me, 'farm.restore'));
   const allowed = farmWide || kiosks || system;
   const lights = me != null && can(me, 'lights.manage');
   const settings = useSettings();
@@ -316,8 +332,8 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
       {!allowed ? (
         <p className="m-0 text-muted">
           <Trans>
-            Farm settings need the settings.manage, kiosks.manage, system.view or logs.manage
-            permission.
+            Farm settings need the settings.manage, kiosks.manage, system.view, logs.manage,
+            farm.backup or farm.restore permission.
           </Trans>
         </p>
       ) : settings.data === undefined ? (
@@ -432,6 +448,10 @@ export function FarmSettingsView({ tab, onTabChange, externalSection }: FarmSett
           {system && (
             <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>
               <SystemTab
+                section={systemSection}
+                {...(onSystemSectionChange === undefined
+                  ? {}
+                  : { onSectionChange: onSystemSectionChange })}
                 loading={
                   <p role="status" className="m-0 text-muted">
                     <Trans>Loading the system tab…</Trans>

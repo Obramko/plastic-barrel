@@ -4,6 +4,7 @@
 import { type Kysely, sql } from 'kysely';
 import type { Database } from './database.ts';
 import { MIGRATIONS } from './migrations.ts';
+import { decryptSecret, ENCRYPTED_COLUMNS, encryptSecret } from './secrets.ts';
 
 /** What `inspectFarm` found: whether an archive may be restored into this database. */
 export type FarmContents =
@@ -71,6 +72,35 @@ export async function otherConnections(db: Kysely<Database>): Promise<number> {
     where datname = current_database() and pid <> pg_backend_pid()
       and backend_type = 'client backend'`.execute(db);
   return rows[0]?.n ?? 0;
+}
+
+/**
+ * Decrypts every stored secret with `from`, the key of the farm an archive came from, and encrypts it
+ * with `to`, this server's key, in one transaction (backup and restore design, 6.3). A secret that
+ * does not open with `from` stops it with nothing changed. Answers how many secrets it moved.
+ */
+export async function reencryptSecrets(
+  db: Kysely<Database>,
+  from: Buffer,
+  to: Buffer,
+): Promise<number> {
+  return db.transaction().execute(async (trx) => {
+    let moved = 0;
+    for (const { table, column, id } of ENCRYPTED_COLUMNS) {
+      // An archive made before the table existed has nothing in it.
+      if (!(await tableExists(trx, table))) continue;
+      const { rows } = await sql<{ id: string; value: string }>`
+        select ${sql.ref(id)}::text as id, ${sql.ref(column)} as value from ${sql.table(table)}
+        where ${sql.ref(column)} is not null`.execute(trx);
+      for (const row of rows) {
+        const value = encryptSecret(decryptSecret(row.value, from), to);
+        await sql`update ${sql.table(table)} set ${sql.ref(column)} = ${value}
+          where ${sql.ref(id)}::text = ${row.id}`.execute(trx);
+        moved += 1;
+      }
+    }
+    return moved;
+  });
 }
 
 async function tableExists(db: Kysely<Database>, table: string): Promise<boolean> {

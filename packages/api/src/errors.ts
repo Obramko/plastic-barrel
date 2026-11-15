@@ -275,6 +275,18 @@ export const ERROR_CODES = [
   'wrong_offset',
   'past_declared_size',
   'part_interrupted',
+  // Farm backup and restore
+  'backup_running',
+  'restore_running',
+  'not_a_backup',
+  'backup_format_unknown',
+  'backup_from_newer_build',
+  'backup_damaged',
+  'backup_changed',
+  'secret_key_needed',
+  'secret_key_mismatch',
+  'farm_not_empty',
+  'farm_in_use',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -85,6 +85,10 @@ msgstr "{0} на диску"
 msgid "{0} open, {1} raised in the last hour"
 msgstr "{0} відкритих, {1} за останню годину"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "{notArchive} is not a farm archive. Choose a .tar file downloaded here."
+msgstr "{notArchive} не архів ферми. Виберіть файл .tar, завантажений тут."
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "{perMinute} a minute over 15 minutes"
 msgstr "{perMinute} за хвилину в середньому за 15 хвилин"
@@ -93,13 +97,57 @@ msgstr "{perMinute} за хвилину в середньому за 15 хвил
 msgid "{runs}, {failed} failed"
 msgstr "{runs}, невдалих: {failed}"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "A copy that gets out shows no printer keys or passwords. Keep PB_SECRET_KEY from the server’s .env apart: a restore asks for it."
+msgstr "Копія, що потрапить у чужі руки, не відкриє ключів принтерів і паролів. Зберігайте PB_SECRET_KEY з файлу .env сервера окремо: відновлення попросить його."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "About the archive"
+msgstr "Про архів"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "An archive already waits for the server to restart and restore it."
+msgstr "Архів уже чекає, поки сервер перезапуститься й відновить його."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "An archive is checked and waits for the server to restart and restore it."
+msgstr "Архів перевірено, він чекає, поки сервер перезапуститься й відновить його."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Another download of the farm is still running. Wait for it to end."
+msgstr "Ферму вже завантажують. Дочекайтеся кінця."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "API requests"
 msgstr "Запити до API"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "At the last start the farm was restored from the archive of {made}. You are signed in with an account of the restored farm."
+msgstr "Під час останнього запуску ферму відновлено з архіву від {made}. Ви ввійшли обліковим записом відновленої ферми."
+
+#: src/features/settings/system/SystemTab.tsx
+msgid "Backup"
+msgstr "Резервна копія"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Carries the encryption key of its farm"
+msgstr "Містить ключ шифрування своєї ферми"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Categories"
 msgstr "Категорії"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Checking the archive…"
+msgstr "Перевіряємо архів…"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Choose an archive"
+msgstr "Вибрати архів"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Choose another archive"
+msgstr "Вибрати інший архів"
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Connecting to Moonraker, dropped sockets and the wait before the next try, failed requests, Klipper not ready."
@@ -108,6 +156,10 @@ msgstr "Підключення до Moonraker, обірвані з’єднан�
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Could not load the debug logs."
 msgstr "Не вдалося завантажити журнали налагодження."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Could not load whether the farm can take an archive."
+msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Could not read the health of the manager."
@@ -129,6 +181,10 @@ msgstr "Журнали налагодження"
 msgid "Detailed entries for the parts you tick, from now on and without a restart. Warnings and errors are always kept. Turn a category off once the bug is caught."
 msgstr "Докладні записи для позначених частин, відразу й без перезапуску. Попередження й помилки записуються завжди. Вимкніть категорію, коли помилку впіймано."
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Download the farm"
+msgstr "Завантажити ферму"
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each change of a printer's connection, Klipper state, job, technical state, check and mode, with the value before and after."
 msgstr "Кожна зміна з’єднання принтера, стану Klipper, завдання, технічного стану, перевірки й режиму — зі значенням до і після."
@@ -136,6 +192,14 @@ msgstr "Кожна зміна з’єднання принтера, стану K
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Each decision run (why it ran, how long it took, what each printer got) and scheduled starts."
 msgstr "Кожен перерахунок рішень (чому він стався, скільки тривав, що отримав кожен принтер) і заплановані запуски."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Encryption key"
+msgstr "Ключ шифрування"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Encryption key of the archive’s farm"
+msgstr "Ключ шифрування ферми, з якої архів"
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Event loop delay"
@@ -156,6 +220,10 @@ msgstr "Експортувати журнал"
 #: src/features/settings/system/HealthSection.tsx
 msgid "failed"
 msgstr "невдалий"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "File"
+msgstr "Файл"
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Files volume"
@@ -196,9 +264,24 @@ msgstr "Світло"
 msgid "Live connections"
 msgstr "Живі з’єднання"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Load an archive downloaded from a farm into this empty one. The server restarts to restore it; then you sign in with an account of the restored farm."
+msgstr "Відновіть у цю порожню ферму архів, завантажений з іншої. Для відновлення сервер перезапуститься; після цього увійдіть обліковим записом відновленої ферми."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Loading the debug logs…"
 msgstr "Завантаження журналів налагодження…"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Loading whether the farm can take an archive…"
+msgstr "З’ясовуємо, чи можна відновити архів у цю ферму…"
+
+#. placeholder {0}: dates.format(new Date(chosen.manifest.createdAt), { dateStyle: 'long', timeStyle: 'short', })
+#. placeholder {1}: chosen.manifest.appVersion
+#. placeholder {2}: bytes(chosen.file.size)
+#: src/features/settings/system/BackupSection.tsx
+msgid "Made {0} by version {1} · {2}"
+msgstr "Зроблено {0} версією {1} · {2}"
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Median, 99th percentile and longest over the last minute: how late the server got to its work. Steady values above 100 ms mean it does not keep up."
@@ -264,6 +347,10 @@ msgstr "увімкнено"
 msgid "On disk"
 msgstr "На диску"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "One archive of the whole farm: the database and every stored file, G-code included, so it can take gigabytes. The browser saves it as it arrives. Keep it somewhere other than this server."
+msgstr "Один архів усієї ферми: база даних і всі збережені файли разом з G-code, тож він може займати гігабайти. Браузер зберігає його в міру надходження. Тримайте його деінде, не на цьому сервері."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "One JSON Lines file to attach to a bug report: a header with the version, time zones, categories and farm settings, then one entry per line. Passwords, keys and tokens never reach the log."
 msgstr "Один файл JSON Lines, щоб додати до опису помилки: заголовок із версією, часовими поясами, категоріями й налаштуваннями ферми, далі по одному запису в рядку. Паролі, ключі й токени в журнал не потрапляють ніколи."
@@ -275,6 +362,10 @@ msgstr "Онлайн"
 #: src/features/settings/system/SystemTab.tsx
 msgid "Parts of the system tab"
 msgstr "Частини вкладки «Система»"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "PB_SECRET_KEY from the .env of the server the archive came from. Without it the printer keys and passwords in the archive cannot be read."
+msgstr "PB_SECRET_KEY з файлу .env сервера, з якого архів. Без нього ключі принтерів і паролі в архіві не прочитати."
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Printer connection"
@@ -302,6 +393,14 @@ msgstr "Черги й затримки"
 msgid "Reading the health of the manager…"
 msgstr "Читаємо стан менеджера…"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Restore from an archive"
+msgstr "Відновлення з архіву"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Restore from the archive"
+msgstr "Відновити з архіву"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Running since"
 msgstr "Працює з"
@@ -315,6 +414,16 @@ msgstr "Заплановані запуски"
 msgid "Scheduler"
 msgstr "Планувальник"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "Sending the archive"
+msgstr "Надсилання архіву"
+
+#. placeholder {0}: bytes(sent)
+#. placeholder {1}: bytes(phase.file.size)
+#: src/features/settings/system/BackupSection.tsx
+msgid "Sending the archive: {percent}% · {0} of {1}"
+msgstr "Надсилаємо архів: {percent}% · {0} з {1}"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "Server"
 msgstr "Сервер"
@@ -322,6 +431,10 @@ msgstr "Сервер"
 #: src/features/settings/system/HealthSection.tsx
 msgid "shadow"
 msgstr "тіньовий"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Something else was connected to the database, so the restore did not run."
+msgstr "До бази даних було під’єднано ще щось, тому відновлення не почалося."
 
 #: src/features/settings/system/HealthSection.tsx
 msgid "Storage"
@@ -331,9 +444,65 @@ msgstr "Сховище"
 msgid "Stored files"
 msgstr "Збережені файли"
 
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
+msgstr "Самого архіву досить, щоб відновити ферму. Хто має архів, той може прочитати ключі принтерів і паролі зовнішніх сервісів, тож бережіть його як пароль."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive is damaged or incomplete. Download it again."
+msgstr "Архів пошкоджений або неповний. Завантажте його ще раз."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The archive’s secrets need the encryption key of the farm it came from."
+msgstr "Для секретів з архіву потрібен ключ шифрування ферми, з якої він."
+
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "The change was not saved."
 msgstr "Зміну не збережено."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The file sent is not the archive that was chosen. Choose it again."
+msgstr "Надісланий файл не той архів, який було вибрано. Виберіть його ще раз."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The restore at the last start failed, and the farm is as it was before. {reason}"
+msgstr "Відновлення під час останнього запуску не вдалося, ферма така ж, як була. {reason}"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server could not be reached."
+msgstr "Не вдалося зв’язатися із сервером."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server has not come back for 3 minutes. If it runs without an automatic restart, such as from source, start it again: the restore runs at that start."
+msgstr "Сервер не відповідає вже 3 хвилини. Якщо він працює без автоматичного перезапуску, наприклад запущений з вихідного коду, запустіть його знову: відновлення відбудеться під час цього запуску."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "The server restarts to restore the farm. This page waits for it."
+msgstr "Сервер перезапускається, щоб відновити ферму. Ця сторінка чекає на нього."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This archive comes from a newer version of the manager. Update this one first."
+msgstr "Архів зроблено новішою версією менеджера. Спершу оновіть цей."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This archive is in a format this version does not know. Update the manager."
+msgstr "Ця версія не знає формату архіву. Оновіть менеджер."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm holds data, and an archive goes into an empty farm only."
+msgstr "На цій фермі вже є дані, а архів відновлюється лише в порожню ферму."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This farm holds data, and an archive goes into an empty farm only. To move this farm to another server, download it here and restore it there before anything else is added."
+msgstr "На цій фермі вже є дані, а архів відновлюється лише в порожню ферму. Щоб перенести цю ферму на інший сервер, завантажте її тут і відновіть там, поки туди нічого не додано."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This file is not a farm archive."
+msgstr "Цей файл не архів ферми."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "This is not the encryption key of the archive’s farm."
+msgstr "Це не ключ шифрування ферми, з якої архів."
 
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Uploads"
@@ -360,3 +529,15 @@ msgstr "очікування: 95% у межах {0}, найдовше {1}"
 #: src/features/settings/system/HealthSection.tsx
 msgid "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
 msgstr "Що надіслав кожен принтер і скільки його події чекали, поки менеджер їх обробить, за останні 5 хвилин. Довге очікування означає, що менеджер не встигає."
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "With the key"
+msgstr "З ключем"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Without the encryption key of its farm"
+msgstr "Без ключа шифрування своєї ферми"
+
+#: src/features/settings/system/BackupSection.tsx
+msgid "Without the key"
+msgstr "Без ключа"

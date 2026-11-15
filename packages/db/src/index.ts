@@ -75,6 +75,7 @@ export {
   isKnownMigration,
   lastAppliedMigration,
   otherConnections,
+  reencryptSecrets,
 } from './farm-backup.ts';
 export { type FarmSecretKey, FarmSecretRepository } from './farm-secrets.ts';
 export { FilamentCurveRepository, type StoredRunoutCheck } from './filament-curves.ts';
@@ -266,7 +267,12 @@ export {
   type SetBy,
   type WeekSchedule,
 } from './schedules.ts';
-export { decryptSecret, encryptSecret, secretKeyFromEnv } from './secrets.ts';
+export {
+  decryptSecret,
+  ENCRYPTED_COLUMNS,
+  encryptSecret,
+  secretKeyFromEnv,
+} from './secrets.ts';
 export {
   fillOverrides,
   type OverrideLevel,

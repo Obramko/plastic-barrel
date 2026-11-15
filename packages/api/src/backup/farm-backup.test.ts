@@ -1,6 +1,5 @@
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { Readable, Writable } from 'node:stream';
@@ -16,7 +15,16 @@ import {
 } from '@plastic-barrel/db/testing';
 import { type Kysely, sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { backupFarm, type FarmLocation, keyFingerprint, restoreFarm } from './farm-backup.ts';
+import {
+  BackupRefused,
+  backupFarm,
+  checkArchive,
+  type FarmLocation,
+  keyFingerprint,
+  type Manifest,
+  restoreFarm,
+} from './farm-backup.ts';
+import { type PgTools, pgTools } from './pg-tools-support.ts';
 import { TarReader, TarWriter } from './tar.ts';
 
 const KEY = Buffer.alloc(32, 7);
@@ -24,32 +32,8 @@ const OTHER_KEY = Buffer.alloc(32, 9);
 const CREATED = new Date('2026-11-08T14:30:00Z');
 const clock: Clock = { now: () => CREATED };
 
-let tools: { env: NodeJS.ProcessEnv; remove: () => Promise<void> };
+let tools: PgTools;
 const cleanups: Array<() => Promise<void>> = [];
-
-/**
- * `pg_dump` and `pg_restore` of PostgreSQL 18: the machine's own when they are new enough, else
- * the ones of the `postgres:18` image the development database runs, behind scripts on `PATH`.
- */
-async function pgTools(): Promise<typeof tools> {
-  const version = spawnSync('pg_dump', ['--version'], { encoding: 'utf8' });
-  const major = Number(/(\d+)\./.exec(version.stdout ?? '')?.[1] ?? 0);
-  if (major >= 18) return { env: process.env, remove: async () => {} };
-  const bin = await mkdtemp(join(tmpdir(), 'pb-pg-tools-'));
-  const user = `${process.getuid?.()}:${process.getgid?.()}`;
-  for (const tool of ['pg_dump', 'pg_restore']) {
-    const script = join(bin, tool);
-    await writeFile(
-      script,
-      `#!/bin/sh\nexec docker run --rm -i --network host --user ${user} -e PGPASSWORD -v ${tmpdir()}:${tmpdir()} postgres:18 ${tool} "$@"\n`,
-    );
-    await chmod(script, 0o755);
-  }
-  return {
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-    remove: () => rm(bin, { recursive: true, force: true }),
-  };
-}
 
 beforeAll(async () => {
   tools = await pgTools();
@@ -126,20 +110,46 @@ async function emptyFarm(): Promise<{ test: TestDatabase; farm: FarmLocation }> 
   return { test, farm: { databaseUrl: test.url, secretKey: KEY, filesDir: await folder() } };
 }
 
-async function backup(farm: FarmLocation): Promise<Buffer> {
-  const chunks: Buffer[] = [];
+async function backup(
+  farm: FarmLocation,
+  options: { withKey?: boolean; env?: NodeJS.ProcessEnv; chunks?: Buffer[] } = {},
+): Promise<Buffer> {
+  const chunks = options.chunks ?? [];
   const out = new Writable({
     write(chunk, _encoding, done) {
       chunks.push(chunk);
       done();
     },
   });
-  await backupFarm(farm, out, { clock, env: tools.env });
+  await backupFarm(farm, out, {
+    clock,
+    env: options.env ?? tools.env,
+    withKey: options.withKey ?? false,
+  });
   return Buffer.concat(chunks);
 }
 
-function restore(farm: FarmLocation, archive: Buffer): Promise<void> {
-  return restoreFarm(farm, Readable.from([archive]), { env: tools.env });
+function restore(
+  farm: FarmLocation,
+  archive: Buffer,
+  options: { archiveKey?: Buffer } = {},
+): Promise<Manifest> {
+  return restoreFarm(farm, Readable.from([archive]), { env: tools.env, ...options });
+}
+
+async function manifestOf(archive: Buffer): Promise<Record<string, unknown>> {
+  const reader = new TarReader(Readable.from([archive]));
+  await reader.next();
+  return JSON.parse((await reader.readBody()).toString());
+}
+
+/** The printer key of the farm's one printer, read with `key`. */
+async function printerKey(test: TestDatabase, key: Buffer): Promise<string | null> {
+  const stored = await createTestFiles(test.db);
+  cleanups.push(stored.remove);
+  const printers = new PrinterRepository(test.db, key, stored.files);
+  const [luna] = await printers.list();
+  return printers.getSecret(luna?.id as string);
 }
 
 /** A digest of every table's rows, to compare two databases. */
@@ -314,10 +324,11 @@ describe('restore refuses', SLOW, () => {
     target: { test: TestDatabase; farm: FarmLocation },
     bytes: Buffer,
     message: RegExp,
+    options: { archiveKey?: Buffer } = {},
   ): Promise<void> {
     const before = await tableDigests(target.test);
     const files = await fileDigests(target.farm.filesDir);
-    await expect(restore(target.farm, bytes)).rejects.toThrow(message);
+    await expect(restore(target.farm, bytes, options)).rejects.toThrow(message);
     expect(await tableDigests(target.test)).toEqual(before);
     expect(await fileDigests(target.farm.filesDir)).toEqual(files);
   }
@@ -347,6 +358,24 @@ describe('restore refuses', SLOW, () => {
     const target = await emptyFarm();
     target.farm.secretKey = OTHER_KEY;
     await refusedWithNothingChanged(target, archive, /PB_SECRET_KEY.*does not match/);
+  });
+
+  it('a key given that is not the key of the archive', async () => {
+    const target = await emptyFarm();
+    target.farm.secretKey = OTHER_KEY;
+    await refusedWithNothingChanged(target, archive, /not the key of the archive/, {
+      archiveKey: Buffer.alloc(32, 3),
+    });
+  });
+
+  it('a key in the manifest that does not match its fingerprint', async () => {
+    const target = await emptyFarm();
+    target.farm.secretKey = OTHER_KEY;
+    const damaged = await withManifest(archive, (m) => ({
+      ...m,
+      secretKey: Buffer.alloc(32, 3).toString('base64'),
+    }));
+    await refusedWithNothingChanged(target, damaged, /key.*does not match its fingerprint/);
   });
 
   it('a farm that holds data', async () => {
@@ -394,5 +423,93 @@ describe('restore refuses', SLOW, () => {
     const target = await emptyFarm();
     const crafted = await withEntry(archive, 'files/tmp/half-uploaded', 'G28');
     await refusedWithNothingChanged(target, crafted, /unsafe path files\/tmp\/half-uploaded/);
+  });
+});
+
+describe('the encryption key', SLOW, () => {
+  it('goes into the manifest only when asked for', async () => {
+    const source = await seededFarm();
+    expect(await manifestOf(await backup(source.farm))).not.toHaveProperty('secretKey');
+    const manifest = await manifestOf(await backup(source.farm, { withKey: true }));
+    expect(manifest.secretKey).toBe(KEY.toString('base64'));
+    expect(manifest.secretKeyFingerprint).toBe(keyFingerprint(KEY));
+  });
+
+  it('in the archive lets a farm with another key restore it, its secrets re-encrypted', async () => {
+    const source = await seededFarm();
+    const archive = await backup(source.farm, { withKey: true });
+    const target = await emptyFarm();
+    target.farm.secretKey = OTHER_KEY;
+    await restore(target.farm, archive);
+    expect(await printerKey(target.test, OTHER_KEY)).toBe('luna-api-key');
+  });
+
+  it('given for an archive without one does the same', async () => {
+    const source = await seededFarm();
+    const archive = await backup(source.farm);
+    const target = await emptyFarm();
+    target.farm.secretKey = OTHER_KEY;
+    await restore(target.farm, archive, { archiveKey: KEY });
+    expect(await printerKey(target.test, OTHER_KEY)).toBe('luna-api-key');
+  });
+});
+
+describe('the backup', SLOW, () => {
+  it('sends the manifest before the database dump starts', async () => {
+    const source = await seededFarm();
+    const chunks: Buffer[] = [];
+    // No pg_dump on PATH: the dump fails, after the manifest has gone out.
+    const env = { ...tools.env, PATH: '/nonexistent' };
+    await expect(backup(source.farm, { env, chunks })).rejects.toThrow(/pg_dump is not installed/);
+    const sent = Buffer.concat(chunks);
+    const reader = new TarReader(Readable.from([sent]));
+    expect((await reader.next())?.name).toBe('manifest.json');
+    expect(JSON.parse((await reader.readBody()).toString()).format).toBe('plastic-barrel-backup');
+  });
+});
+
+describe('checkArchive', SLOW, () => {
+  let archive: Buffer;
+  let manifest: Manifest;
+
+  beforeAll(async () => {
+    tools ??= await pgTools();
+    const source = await seededFarm();
+    archive = await backup(source.farm);
+    manifest = (await manifestOf(archive)) as unknown as Manifest;
+    for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  }, 60_000);
+
+  async function refusal(bytes: Buffer, expected?: Manifest): Promise<BackupRefused> {
+    const error = await checkArchive(Readable.from([bytes]), expected).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BackupRefused);
+    return error as BackupRefused;
+  }
+
+  it('reads a whole archive and answers its manifest', async () => {
+    expect(await checkArchive(Readable.from([archive]), manifest)).toEqual(manifest);
+  });
+
+  it('refuses an archive that ends early', async () => {
+    const error = await refusal(archive.subarray(0, archive.length - 2048));
+    expect(error.code).toBe('backup_damaged');
+    expect(error.message).toMatch(/ends early/);
+  });
+
+  it('refuses an unsafe path', async () => {
+    const error = await refusal(await withEntry(archive, 'files/../escaped', 'meow'));
+    expect(error.code).toBe('backup_damaged');
+  });
+
+  it('refuses an archive whose manifest is not the one expected', async () => {
+    const other = await withManifest(archive, (m) => ({
+      ...m,
+      createdAt: '2026-11-09T00:00:00.000Z',
+    }));
+    expect((await refusal(other, manifest)).code).toBe('backup_changed');
+  });
+
+  it('refuses something that is not an archive', async () => {
+    expect((await refusal(Buffer.from('meow'.repeat(400)))).code).toBe('not_a_backup');
   });
 });

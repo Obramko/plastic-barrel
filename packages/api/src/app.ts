@@ -70,6 +70,7 @@ import Type from 'typebox';
 import { AccountChanges } from './account-changes.ts';
 import { registerAuth } from './auth/plugin.ts';
 import { SignInThrottle } from './auth/sign-in-throttle.ts';
+import type { FarmBackups } from './backup/farm-backups.ts';
 import { CameraProxy } from './camera-proxy.ts';
 import { CatalogService } from './catalog.ts';
 import { CatalogInputSource, catalogInputRoutes } from './catalog-input.ts';
@@ -107,6 +108,7 @@ import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
 import { archiveRoutes } from './routes/archive.ts';
 import { authRoutes } from './routes/auth.ts';
+import { backupRoutes } from './routes/backup.ts';
 import { bedMeasurementRoutes } from './routes/bed-measurements.ts';
 import { cameraLeaseRoutes } from './routes/camera-leases.ts';
 import { cameraRoutes } from './routes/cameras.ts';
@@ -256,6 +258,8 @@ export interface AppDeps {
   files: FileStore;
   /** Where uploads in parts keep their bytes: a folder in the disk backend's `tmp/`. */
   uploadSessionsDir: string;
+  /** Downloading the farm and restoring an archive into an empty one (backup and restore design, 6). */
+  backups: FarmBackups;
   secrets: FarmSecretRepository;
   /** Printer databases models can be imported from (ADR 0012); none by default. */
   catalogs?: CatalogSource[];
@@ -755,6 +759,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await uploadSessions.stop();
   });
   uploadSessionRoutes(app, { uploadSessions });
+  backupRoutes(app, { backups: deps.backups, uploadSessions });
   uploadRoutes(app, { ...deps, uploadService, uploadSessions });
   plateFileRoutes(app, deps);
   plateVersionSettingsRoutes(app, deps);

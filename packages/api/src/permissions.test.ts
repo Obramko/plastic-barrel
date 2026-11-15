@@ -77,6 +77,13 @@ describe('permission registry', () => {
     expect(PERMISSION_KIOSK['logs.manage']).toBe(false);
   });
 
+  it('knows farm.backup and farm.restore, which no kiosk may hold', () => {
+    expect(isPermission('farm.backup')).toBe(true);
+    expect(isPermission('farm.restore')).toBe(true);
+    expect(PERMISSION_KIOSK['farm.backup']).toBe(false);
+    expect(PERMISSION_KIOSK['farm.restore']).toBe(false);
+  });
+
   it('knows kiosks.manage, which no kiosk may hold', () => {
     expect(isPermission('kiosks.manage')).toBe(true);
     expect(PERMISSION_KIOSK['kiosks.manage']).toBe(false);

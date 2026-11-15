@@ -197,7 +197,9 @@ export function useNavItems(me: Me): {
     can(me, 'settings.manage') ||
     can(me, 'kiosks.manage') ||
     can(me, 'system.view') ||
-    can(me, 'logs.manage')
+    can(me, 'logs.manage') ||
+    can(me, 'farm.backup') ||
+    can(me, 'farm.restore')
   ) {
     setup.push({ to: '/settings', label: t`Farm settings`, icon: Settings });
   }

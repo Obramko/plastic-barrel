@@ -2672,6 +2672,14 @@ msgstr "An administrator can give you a role with it."
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "An administrator can give you a role with the printers.view permission."
 
+#: src/features/access/permissions.ts
+msgid "an archive into an empty farm"
+msgstr "an archive into an empty farm"
+
+#: src/features/access/permissions.ts
+msgid "an archive of the whole farm"
+msgstr "an archive of the whole farm"
+
 #: src/features/production/PlateDetail.tsx
 msgid "An archived plate does not print."
 msgstr "An archived plate does not print."
@@ -5156,6 +5164,10 @@ msgctxt "order state"
 msgid "Done"
 msgstr "Done"
 
+#: src/features/access/permissions.ts
+msgid "Download the farm"
+msgstr "Download the farm"
+
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
 msgid "Drag {0}"
@@ -5663,8 +5675,8 @@ msgid "Farm settings"
 msgstr "Farm settings"
 
 #: src/features/settings/FarmSettingsView.tsx
-msgid "Farm settings need the settings.manage, kiosks.manage, system.view or logs.manage permission."
-msgstr "Farm settings need the settings.manage, kiosks.manage, system.view or logs.manage permission."
+msgid "Farm settings need the settings.manage, kiosks.manage, system.view, logs.manage, farm.backup or farm.restore permission."
+msgstr "Farm settings need the settings.manage, kiosks.manage, system.view, logs.manage, farm.backup or farm.restore permission."
 
 #: src/features/settings/LightFields.tsx
 msgid "Farm value"
@@ -12129,6 +12141,10 @@ msgstr "Restore defaults"
 #: src/features/access/RolesPanel.tsx
 msgid "Restore defaults for {label}?"
 msgstr "Restore defaults for {label}?"
+
+#: src/features/access/permissions.ts
+msgid "Restore the farm"
+msgstr "Restore the farm"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Restore to the farm"

@@ -8,11 +8,14 @@ import {
   isKnownMigration,
   lastAppliedMigration,
   otherConnections,
+  reencryptSecrets,
 } from './farm-backup.ts';
+import { FarmSecretRepository } from './farm-secrets.ts';
 import type { FileKind } from './files/kind.ts';
 import { MIGRATIONS } from './migrations.ts';
 import { PartRepository } from './parts.ts';
 import { PrinterRepository } from './printers.ts';
+import { ENCRYPTED_COLUMNS } from './secrets.ts';
 import {
   createTestDatabase,
   createTestFiles,
@@ -137,5 +140,56 @@ describe('otherConnections', () => {
     } finally {
       await other.end();
     }
+  });
+});
+
+describe('reencryptSecrets', () => {
+  const NEW_KEY = Buffer.alloc(32, 9);
+
+  it('moves a printer key and a farm secret from the archive key to the server key', async () => {
+    test = await createTestDatabase();
+    const stored = await createTestFiles(test.db);
+    cleanups.push(stored.remove);
+    const old = new PrinterRepository(test.db, KEY, stored.files);
+    const luna = await old.create({
+      name: 'Luna',
+      adapter: 'moonraker',
+      baseUrl: 'http://127.0.0.1:17101',
+      apiKey: 'luna-api-key',
+    });
+    await old.create({
+      name: 'Tom',
+      adapter: 'moonraker',
+      baseUrl: 'http://127.0.0.1:17102',
+      apiKey: null,
+    });
+    await new FarmSecretRepository(test.db, KEY).set('github_token', 'ghp_catnip', new Date(0));
+
+    expect(await reencryptSecrets(test.db, KEY, NEW_KEY)).toBe(2);
+
+    const now = new PrinterRepository(test.db, NEW_KEY, stored.files);
+    expect(await now.getSecret(luna.id)).toBe('luna-api-key');
+    expect(await new FarmSecretRepository(test.db, NEW_KEY).get('github_token')).toBe('ghp_catnip');
+  });
+
+  it('changes nothing when a secret does not open with the archive key', async () => {
+    test = await createTestDatabase();
+    const secrets = new FarmSecretRepository(test.db, KEY);
+    await secrets.set('github_token', 'ghp_catnip', new Date(0));
+    await secrets.set('spoolman_password', 'whiskers', new Date(0));
+    const before = await test.db.selectFrom('farm_secrets').selectAll().execute();
+    await expect(reencryptSecrets(test.db, NEW_KEY, KEY)).rejects.toThrow();
+    expect(await test.db.selectFrom('farm_secrets').selectAll().execute()).toEqual(before);
+  });
+
+  it('knows every encrypted column of the latest schema', async () => {
+    test = await createTestDatabase();
+    const { rows } = await sql<{ table_name: string; column_name: string }>`
+      select table_name, column_name from information_schema.columns
+      where table_schema = 'public' and column_name like '%\\_encrypted'
+      order by table_name, column_name`.execute(test.db);
+    expect(rows.map((row) => `${row.table_name}.${row.column_name}`)).toEqual(
+      ENCRYPTED_COLUMNS.map((column) => `${column.table}.${column.column}`).sort(),
+    );
   });
 });

@@ -2672,6 +2672,14 @@ msgstr "Адміністратор може надати вам роль із ц
 msgid "An administrator can give you a role with the printers.view permission."
 msgstr "Адміністратор може надати вам роль із дозволом printers.view."
 
+#: src/features/access/permissions.ts
+msgid "an archive into an empty farm"
+msgstr "архів у порожню ферму"
+
+#: src/features/access/permissions.ts
+msgid "an archive of the whole farm"
+msgstr "архів усієї ферми"
+
 #: src/features/production/PlateDetail.tsx
 msgid "An archived plate does not print."
 msgstr "Архівована плита не друкується."
@@ -5156,6 +5164,10 @@ msgctxt "order state"
 msgid "Done"
 msgstr "Виконане"
 
+#: src/features/access/permissions.ts
+msgid "Download the farm"
+msgstr "Завантажувати ферму"
+
 #. placeholder {0}: look.label
 #: src/features/settings/GroupOrderField.tsx
 msgid "Drag {0}"
@@ -5663,8 +5675,8 @@ msgid "Farm settings"
 msgstr "Налаштування ферми"
 
 #: src/features/settings/FarmSettingsView.tsx
-msgid "Farm settings need the settings.manage, kiosks.manage, system.view or logs.manage permission."
-msgstr "Для налаштувань ферми потрібен дозвіл settings.manage, kiosks.manage, system.view або logs.manage."
+msgid "Farm settings need the settings.manage, kiosks.manage, system.view, logs.manage, farm.backup or farm.restore permission."
+msgstr "Для налаштувань ферми потрібен дозвіл settings.manage, kiosks.manage, system.view, logs.manage, farm.backup або farm.restore."
 
 #: src/features/settings/LightFields.tsx
 msgid "Farm value"
@@ -12129,6 +12141,10 @@ msgstr "Відновити типові"
 #: src/features/access/RolesPanel.tsx
 msgid "Restore defaults for {label}?"
 msgstr "Відновити типові налаштування для {label}?"
+
+#: src/features/access/permissions.ts
+msgid "Restore the farm"
+msgstr "Відновлювати ферму"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Restore to the farm"
