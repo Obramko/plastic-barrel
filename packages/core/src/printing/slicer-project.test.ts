@@ -290,6 +290,16 @@ describe('projectSettingsDifferences', () => {
     ]);
   });
 
+  it('takes a list whose items hold semicolons and are not quoted in the file as the same', () => {
+    // OrcaSlicer before 2.5 writes the groups of this key into the gcode without quotes.
+    expect(
+      projectSettingsDifferences(
+        { different_settings_to_system: ['brim_type;sparse_infill_density', '', 'print_host'] },
+        settings({ different_settings_to_system: 'brim_type;sparse_infill_density;;print_host' }),
+      ),
+    ).toEqual([]);
+  });
+
   it('has nothing to compare without settings on either side', () => {
     expect(projectSettingsDifferences(null, settings({ a: '1' }))).toEqual([]);
     expect(projectSettingsDifferences({ a: '1' }, null)).toEqual([]);

@@ -55,7 +55,85 @@ describe('describeSlicerSettings', () => {
       print: ['brim_type', 'sparse_infill_density'],
       filaments: [[], ['nozzle_temperature', 'filament_retraction_length']],
       printer: ['print_host'],
+      ungrouped: [],
     });
+  });
+
+  it('reads groups quoted as a list of one filament', () => {
+    const described = describeSlicerSettings(
+      settings({
+        filament_settings_id: '"Cat PLA Black @Cat Tower"',
+        inherits_group: '"0.20mm Standard @Cat Tower";"Generic PLA @System";"Cat Tower 0.4 nozzle"',
+        different_settings_to_system:
+          '"brim_type;filename_format;sparse_infill_density";"filament_retraction_length;nozzle_temperature";"print_host;z_hop_types"',
+      }),
+    );
+    expect(described.profiles.filaments).toEqual([
+      { name: 'Cat PLA Black @Cat Tower', base: 'Generic PLA @System' },
+    ]);
+    expect(described.changedFromBase).toEqual({
+      print: ['brim_type', 'filename_format', 'sparse_infill_density'],
+      filaments: [['filament_retraction_length', 'nozzle_temperature']],
+      printer: ['print_host', 'z_hop_types'],
+      ungrouped: [],
+    });
+  });
+
+  it('keeps one filament and lists the keys without groups when the groups are not quoted', () => {
+    // OrcaSlicer before 2.5 does not quote a group that holds `;` in the gcode, so the boundaries
+    // between the groups are lost: every key looks like a group of its own.
+    const described = describeSlicerSettings(
+      settings({
+        filament_settings_id: '"Cat PLA Black @Cat Tower"',
+        inherits_group: '"0.20mm Standard @Cat Tower";"Generic PLA @System";"Cat Tower 0.4 nozzle"',
+        different_settings_to_system:
+          'brim_type;counterbore_hole_bridging;sparse_infill_density;filament_retraction_length;nozzle_temperature;print_host;printhost_apikey',
+      }),
+    );
+    expect(described.profiles.filaments).toEqual([
+      { name: 'Cat PLA Black @Cat Tower', base: 'Generic PLA @System' },
+    ]);
+    expect(described.changedFromBase).toEqual({
+      print: [],
+      filaments: [[]],
+      printer: [],
+      ungrouped: [
+        'brim_type',
+        'counterbore_hole_bridging',
+        'sparse_infill_density',
+        'filament_retraction_length',
+        'nozzle_temperature',
+        'print_host',
+        'printhost_apikey',
+      ],
+    });
+  });
+
+  it('lists a key changed in two unquoted groups once', () => {
+    const described = describeSlicerSettings(
+      settings({
+        filament_settings_id: '"Cat PLA Black";"Cat PLA Pink"',
+        different_settings_to_system:
+          'brim_type;sparse_infill_density;nozzle_temperature;nozzle_temperature;print_host',
+      }),
+    );
+    expect(described.profiles.filaments).toHaveLength(2);
+    expect(described.changedFromBase.ungrouped).toEqual([
+      'brim_type',
+      'sparse_infill_density',
+      'nozzle_temperature',
+      'print_host',
+    ]);
+  });
+
+  it('counts the filaments by the profiles the file names, not by a longer base list', () => {
+    const described = describeSlicerSettings(
+      settings({
+        filament_settings_id: '"Cat PLA Black"',
+        inherits_group: 'Cat Base;Cat PLA;Cat PETG;Cat Tower',
+      }),
+    );
+    expect(described.profiles.filaments).toEqual([{ name: 'Cat PLA Black', base: 'Cat PLA' }]);
   });
 
   it('leaves the base empty for a profile that is a base profile itself', () => {
@@ -75,6 +153,7 @@ describe('describeSlicerSettings', () => {
       print: ['seam_position'],
       filaments: [[]],
       printer: ['print_host'],
+      ungrouped: [],
     });
   });
 
@@ -94,7 +173,12 @@ describe('describeSlicerSettings', () => {
       ],
       printer: { name: 'Cat Tower 0.4', base: null },
     });
-    expect(described.changedFromBase).toEqual({ print: [], filaments: [[], []], printer: [] });
+    expect(described.changedFromBase).toEqual({
+      print: [],
+      filaments: [[], []],
+      printer: [],
+      ungrouped: [],
+    });
   });
 
   it('keeps groups for slots the file lists in its groups only', () => {

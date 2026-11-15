@@ -10410,6 +10410,8 @@ export interface paths {
                                 print: string[];
                                 filaments: string[][];
                                 printer: string[];
+                                /** @description The changed keys when the file does not say which profile each belongs to, as OrcaSlicer before 2.5 writes them into the gcode; print, filaments and printer are empty then. */
+                                ungrouped: string[];
                             } | null;
                             settings: {
                                 key: string;

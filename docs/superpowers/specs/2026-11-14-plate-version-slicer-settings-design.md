@@ -36,7 +36,8 @@ Whiskers re-sliced it with sparse infill at 20 % instead of 15 % and turned the 
    with both values: `sparse_infill_density` 15% → 20%, `brim_type` auto_brim → no_brim. A select picks
    another version of the same plate to compare with. Version 1 compares with nothing and says so.
 4. **Changed from the base profiles** lists the keys of `different_settings_to_system` with their values,
-   grouped as print, each filament slot, and printer.
+   grouped as print, each filament slot, and printer. When the file does not say which profile a key
+   belongs to (see "Reading"), the keys stand in one list with a note that the slicer did not write it.
 5. **All settings** is a searchable list of every key and value, folded by default.
 6. A version whose file carries no settings block (another slicer, or OrcaSlicer's "Skip G-code config
    block") says "The slicer did not write its settings into this file." A version whose files were
@@ -55,6 +56,14 @@ as start gcode, fold to their first line.
 - `inherits_group` and `different_settings_to_system` are split into their groups: the first group is the
   print, the last is the printer and the ones between are the filament slots in order. The values are
   `;`-separated lists, quoted when they hold spaces, as `filament_settings_id` is today.
+- The filament slots are the profiles of `filament_settings_id`; a file that names none takes them from
+  the middle groups of `inherits_group`.
+- `different_settings_to_system` is split into groups only when it has one group per profile (the slots
+  plus two). OrcaSlicer before 2.5 writes this key into the gcode without quoting a group of several keys,
+  for example `brim_type;sparse_infill_density;nozzle_temperature;print_host`, so the boundaries between
+  the groups are lost and every key would look like a group of its own. Such a value gives its keys as
+  one list without groups (`ungrouped`). When every group holds at most one key, both ways of writing
+  give the same text and the groups are right.
 - The limits of the reader stay: at most 5000 keys. A value longer than 64 KiB is cut to that length and
   marked as cut.
 - A file from a slicer outside the family, or without the markers, gives no settings. Its upload is
@@ -75,8 +84,8 @@ as start gcode, fold to their first line.
 ## API
 
 - `GET /api/plate-versions/{id}/settings` returns the version's settings: `slicer` (name and version),
-  `profiles` (print, filaments, printer, each with its base profile), `changedFromBase` (keys per group)
-  and `settings` (every key and value). 404 when the version does not exist; 200 with `settings: null`
+  `profiles` (print, filaments, printer, each with its base profile), `changedFromBase` (keys per group,
+  or `ungrouped` when the file does not group them) and `settings` (every key and value). 404 when the version does not exist; 200 with `settings: null`
   when they are not known. It needs `catalog.view`, the permission that shows the plate page.
 - The comparison is made in the browser from two such answers. Comparing many versions at once is not
   needed.
@@ -92,6 +101,11 @@ as start gcode, fold to their first line.
 - **The previous version is the default comparison.** It answers "what did this re-slice change", which
   is the common question; any other version of the plate is one select away.
 - **No comparison across plates.** Two plates are different jobs; comparing them is not asked for.
+- **Keys without groups rather than guessed groups.** When the groups of `different_settings_to_system`
+  are lost, the keys could be sorted into print, filament and printer by OrcaSlicer's lists of options,
+  but those lists change between releases, and the keys of several filament slots cannot be told apart
+  at all. One honest list is better than a wrong grouping. A file from a later OrcaSlicer, which quotes
+  the groups, shows them grouped.
 
 ## Out of scope
 
@@ -105,7 +119,8 @@ as start gcode, fold to their first line.
 
 - Reader: the fixtures in `packages/core/src/printing/fixtures/` (OrcaSlicer, Bambu Studio, PrusaSlicer)
   give their block and nothing from outside it; `inherits_group` and `different_settings_to_system` split
-  into print, slots and printer; a file without markers gives null; a long value is cut and marked.
+  into print, slots and printer; an unquoted `different_settings_to_system` keeps the slots of
+  `filament_settings_id` and gives its keys without groups; a file without markers gives null; a long value is cut and marked.
 - Database: confirming an upload writes the row; deleting a version's files keeps it; the background pass
   fills versions with files and skips those without.
 - Web: the dialog for a version with a previous one, for version 1, and for a version without settings.

@@ -19,8 +19,16 @@ export interface SettingsProfile {
 /** What `describeSlicerSettings` reads from a settings map. */
 export interface SettingsDescription {
   profiles: { print: SettingsProfile; filaments: SettingsProfile[]; printer: SettingsProfile };
-  /** The keys the person changed against the base profiles, in the same groups. */
-  changedFromBase: { print: string[]; filaments: string[][]; printer: string[] };
+  /**
+   * The keys the person changed against the base profiles, in the same groups. `ungrouped` holds them
+   * instead when the file does not say which profile each key belongs to; the groups are empty then.
+   */
+  changedFromBase: {
+    print: string[];
+    filaments: string[][];
+    printer: string[];
+    ungrouped: string[];
+  };
 }
 
 /** The longest value kept, in characters; a longer one is cut to it. */
@@ -52,12 +60,11 @@ export function splitSettingsList(value: string): string[] {
 }
 
 /** One item per group: the first is the print, the last the printer, the ones between the slots. */
-function groups(value: string | undefined): {
+function groups(items: string[]): {
   print: string;
   filaments: string[];
   printer: string;
 } {
-  const items = splitSettingsList(value ?? '');
   if (items.length === 0) return { print: '', filaments: [], printer: '' };
   if (items.length === 1) return { print: items[0] ?? '', filaments: [], printer: '' };
   return { print: items[0] ?? '', filaments: items.slice(1, -1), printer: items.at(-1) ?? '' };
@@ -73,13 +80,22 @@ function keysOf(group: string): string[] {
 /**
  * The profiles a file was sliced with, each with its base profile (`inherits_group`), and the keys
  * changed against those (`different_settings_to_system`), as the slicer wrote them.
+ *
+ * The filament slots are the profiles of `filament_settings_id`, or the middle groups of
+ * `inherits_group` in a file that names no filament profiles. `different_settings_to_system` is read
+ * as groups only when it has one group per profile. OrcaSlicer before 2.5 writes it into the gcode
+ * without quoting a group of several keys, so the boundaries between the groups are lost; its keys
+ * are then kept as one list without groups. With at most one key in every group, both ways of
+ * writing give the same text, and the groups are right.
  */
 export function describeSlicerSettings(settings: SlicerSettings): SettingsDescription {
   const { values } = settings;
-  const inherits = groups(values.inherits_group);
-  const changed = groups(values.different_settings_to_system);
   const filamentNames = splitSettingsList(values.filament_settings_id ?? '');
-  const slots = Math.max(filamentNames.length, inherits.filaments.length, changed.filaments.length);
+  const inherits = groups(splitSettingsList(values.inherits_group ?? ''));
+  const slots = filamentNames.length > 0 ? filamentNames.length : inherits.filaments.length;
+  const changedItems = splitSettingsList(values.different_settings_to_system ?? '');
+  const grouped = changedItems.length === 0 || changedItems.length === slots + 2;
+  const changed = groups(grouped ? changedItems : []);
   const named = (value: string | undefined) => (value === undefined || value === '' ? null : value);
   return {
     profiles: {
@@ -94,6 +110,7 @@ export function describeSlicerSettings(settings: SlicerSettings): SettingsDescri
       print: keysOf(changed.print),
       filaments: Array.from({ length: slots }, (_, slot) => keysOf(changed.filaments[slot] ?? '')),
       printer: keysOf(changed.printer),
+      ungrouped: grouped ? [] : [...new Set(changedItems.flatMap(keysOf))],
     },
   };
 }

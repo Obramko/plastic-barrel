@@ -403,6 +403,8 @@ function sameValue(project: string | string[], file: string): boolean {
   if (typeof project === 'string') return project === file || project === readEscapes(file);
   if (project.length === 0) return file.trim() === '';
   return (
+    // OrcaSlicer before 2.5 does not quote an item that holds `;`, such as a group of keys.
+    project.join(';') === file ||
     sameItems(project, file.split(',')) ||
     sameItems(project, file.split(';')) ||
     sameItems(project, splitSettingsList(file))

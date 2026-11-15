@@ -45,6 +45,10 @@ const SettingsAnswer = Type.Object({
         print: Type.Array(Type.String()),
         filaments: Type.Array(Type.Array(Type.String())),
         printer: Type.Array(Type.String()),
+        ungrouped: Type.Array(Type.String(), {
+          description:
+            'The changed keys when the file does not say which profile each belongs to, as OrcaSlicer before 2.5 writes them into the gcode; print, filaments and printer are empty then.',
+        }),
       },
       { description: 'The keys the person changed against the base profiles, per profile.' },
     ),

@@ -16645,6 +16645,10 @@ msgstr "Найкоротший час зміни котушки не може б
 msgid "The slicer did not write its settings into this file."
 msgstr "Слайсер не записав свої налаштування в цей файл."
 
+#: src/features/production/VersionSettings.tsx
+msgid "The slicer did not write which profile each of these keys belongs to."
+msgstr "Слайсер не записав, до якого профілю належить кожен із цих ключів."
+
 #: src/app/api.ts
 msgid "The slicer endpoint’s address or key is wrong."
 msgstr "Адреса або ключ ендпоінта слайсера неправильні."

@@ -105,6 +105,34 @@ describe('GET /api/plate-versions/{id}/settings', () => {
     expect(body.settings[0]).toEqual({ key: 'brim_type', value: 'no_brim', cut: false });
   });
 
+  it('answers one filament and the changed keys without groups when the slicer did not quote them', async () => {
+    const v = await version('Laser mouse shells x2');
+    await t.versionSettings.put(
+      v.id,
+      {
+        slicer: { name: 'OrcaSlicer', version: '2.3.1' },
+        values: {
+          filament_settings_id: '"Cat PLA Black @Cat Tower"',
+          inherits_group:
+            '"0.20mm Standard @Cat Tower";"Generic PLA @System";"Cat Tower 0.4 nozzle"',
+          different_settings_to_system: 'brim_type;sparse_infill_density;nozzle_temperature;z_hop',
+        },
+        cut: [],
+      },
+      AT,
+    );
+    const body = (await get(`/api/plate-versions/${v.id}/settings`)).json();
+    expect(body.profiles.filaments).toEqual([
+      { name: 'Cat PLA Black @Cat Tower', base: 'Generic PLA @System' },
+    ]);
+    expect(body.changedFromBase).toEqual({
+      print: [],
+      filaments: [[]],
+      printer: [],
+      ungrouped: ['brim_type', 'sparse_infill_density', 'nozzle_temperature', 'z_hop'],
+    });
+  });
+
   it('says when the file carried no settings and when they are not known', async () => {
     const bare = await version('Post base');
     await t.versionSettings.put(bare.id, null, AT);

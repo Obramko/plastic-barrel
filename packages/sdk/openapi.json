@@ -72544,7 +72544,8 @@
                           "required": [
                             "print",
                             "filaments",
-                            "printer"
+                            "printer",
+                            "ungrouped"
                           ],
                           "properties": {
                             "print": {
@@ -72567,6 +72568,13 @@
                               "items": {
                                 "type": "string"
                               }
+                            },
+                            "ungrouped": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "The changed keys when the file does not say which profile each belongs to, as OrcaSlicer before 2.5 writes them into the gcode; print, filaments and printer are empty then."
                             }
                           },
                           "description": "The keys the person changed against the base profiles, per profile."

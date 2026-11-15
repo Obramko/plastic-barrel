@@ -395,9 +395,17 @@ function ChangedFromBase({ settings }: { settings: Read }) {
     })),
     { label: t`Printer`, name: profiles.printer.name, keys: changedFromBase.printer },
   ].filter((group) => group.keys.length > 0);
+  const entries = (keys: string[]) => keys.map((key) => ({ key, value: values.get(key) ?? null }));
   return (
     <Part title={t`Changed from the base profiles`}>
-      {groups.length === 0 ? (
+      {changedFromBase.ungrouped.length > 0 ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="m-0 max-w-prose text-muted">
+            {t`The slicer did not write which profile each of these keys belongs to.`}
+          </p>
+          <KeyList entries={entries(changedFromBase.ungrouped)} />
+        </div>
+      ) : groups.length === 0 ? (
         <p className="m-0 text-muted">{t`The file names no key changed from the base profiles.`}</p>
       ) : (
         groups.map((group) => (
@@ -406,7 +414,7 @@ function ChangedFromBase({ settings }: { settings: Read }) {
               {group.label}
               {group.name !== null && <span className="text-muted">{` · ${group.name}`}</span>}
             </p>
-            <KeyList entries={group.keys.map((key) => ({ key, value: values.get(key) ?? null }))} />
+            <KeyList entries={entries(group.keys)} />
           </div>
         ))
       )}

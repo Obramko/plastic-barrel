@@ -12,6 +12,7 @@ const V1 = '00000000-0000-4000-8000-0000000000e1';
 const V2 = '00000000-0000-4000-8000-0000000000e2';
 const V3 = '00000000-0000-4000-8000-0000000000e3';
 const V4 = '00000000-0000-4000-8000-0000000000e4';
+const V5 = '00000000-0000-4000-8000-0000000000e5';
 
 const version = (id: string, number: number) => ({
   id,
@@ -41,6 +42,7 @@ function read(values: Record<string, string>, cut: string[] = []) {
       print: ['brim_type', 'sparse_infill_density'],
       filaments: [[]],
       printer: [],
+      ungrouped: [],
     },
     settings: Object.keys(values)
       .sort()
@@ -63,6 +65,15 @@ const SETTINGS: Record<string, unknown> = {
   ),
   [V3]: { state: 'not_written', ...NONE },
   [V4]: { state: 'unknown', ...NONE },
+  [V5]: {
+    ...read({ brim_type: 'no_brim', nozzle_temperature: '225', z_hop: '0.4' }),
+    changedFromBase: {
+      print: [],
+      filaments: [[]],
+      printer: [],
+      ungrouped: ['brim_type', 'nozzle_temperature', 'z_hop'],
+    },
+  },
 };
 
 function serve() {
@@ -78,7 +89,13 @@ function serve() {
             printerProfileId: '00000000-0000-4000-8000-00000000ffff',
             requiredTags: [],
             archived: false,
-            versions: [version(V1, 1), version(V2, 2), version(V3, 3), version(V4, 4)],
+            versions: [
+              version(V1, 1),
+              version(V2, 2),
+              version(V3, 3),
+              version(V4, 4),
+              version(V5, 5),
+            ],
           },
         ],
       };
@@ -183,6 +200,22 @@ describe('the slicer settings of a version', () => {
     expect(
       await within(dialog).findByText('The slicer did not write its settings into this file.'),
     ).toBeInTheDocument();
+  });
+
+  it('lists the changed keys in one list when the file does not group them by profile', async () => {
+    const { dialog } = await open(5);
+    const body = within(dialog);
+    expect(await body.findAllByText('Filament, slot 0')).toHaveLength(1);
+    const base = body.getByRole('region', { name: 'Changed from the base profiles' });
+    expect(
+      within(base).getByText(
+        'The slicer did not write which profile each of these keys belongs to.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(base).queryByText('Filament, slot 0')).toBeNull();
+    expect(within(base).getByText('nozzle_temperature')).toBeInTheDocument();
+    expect(within(base).getByText('225')).toBeInTheDocument();
+    expect(within(base).getByText('z_hop')).toBeInTheDocument();
   });
 
   it('says when the settings are not known', async () => {

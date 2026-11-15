@@ -16645,6 +16645,10 @@ msgstr "The shortest spool change time cannot be longer than the longest."
 msgid "The slicer did not write its settings into this file."
 msgstr "The slicer did not write its settings into this file."
 
+#: src/features/production/VersionSettings.tsx
+msgid "The slicer did not write which profile each of these keys belongs to."
+msgstr "The slicer did not write which profile each of these keys belongs to."
+
 #: src/app/api.ts
 msgid "The slicer endpoint’s address or key is wrong."
 msgstr "The slicer endpoint’s address or key is wrong."
