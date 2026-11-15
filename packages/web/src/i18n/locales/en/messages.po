@@ -1944,7 +1944,7 @@ msgid "A one-off print: no plate and no parts. It shows in {printerName}’s his
 msgstr "A one-off print: no plate and no parts. It shows in {printerName}’s history and nothing is copied into the manager."
 
 #: src/features/printing/Recount.tsx
-#: src/features/printing/RejectsDialog.tsx
+#: src/features/printing/runParts.ts
 msgid "A part"
 msgstr "A part"
 
@@ -8188,6 +8188,7 @@ msgstr "Loading your schedule…"
 #: src/app/RouteStatus.tsx
 #: src/features/printer/BedMeshPicture.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/ui/LoadingModal.tsx
 msgid "Loading…"
 msgstr "Loading…"
 

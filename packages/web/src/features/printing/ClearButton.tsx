@@ -14,9 +14,14 @@ import { HoldClearDialog } from '../../app/HoldClearDialog.tsx';
 import { useHold } from '../../app/hold.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
-import { useClearingHost, useClearProblem, usePlateClearing } from './clearing.tsx';
+import {
+  preloadClearingDialogs,
+  useClearingHost,
+  useClearProblem,
+  usePlateClearing,
+} from './clearing.tsx';
 import { type ClearWay, plateRequest } from './queries.ts';
-import { landedParts } from './RejectsDialog.tsx';
+import { landedParts } from './runParts.ts';
 import { useWaitingRunList } from './useOpenRuns.ts';
 
 /** What the menu next to "Cleared" offers; the plain press is `good`. */
@@ -164,7 +169,8 @@ export function ClearButton({
         {t`Cleared`}
       </Button>
       {split && (
-        <MenuTrigger>
+        // The menu leads to dialogs that load on first use: opening it starts loading them.
+        <MenuTrigger onOpenChange={(open) => open && preloadClearingDialogs()}>
           <Button
             variant={variant}
             size="icon"

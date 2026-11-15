@@ -1944,7 +1944,7 @@ msgid "A one-off print: no plate and no parts. It shows in {printerName}’s his
 msgstr "Разовий друк: без плити й без деталей. Він зʼявиться в історії {printerName}, і в менеджер нічого не копіюється."
 
 #: src/features/printing/Recount.tsx
-#: src/features/printing/RejectsDialog.tsx
+#: src/features/printing/runParts.ts
 msgid "A part"
 msgstr "Деталь"
 
@@ -8188,6 +8188,7 @@ msgstr "Завантажуємо ваш розклад…"
 #: src/app/RouteStatus.tsx
 #: src/features/printer/BedMeshPicture.tsx
 #: src/features/printer/PrinterDetail.tsx
+#: src/ui/LoadingModal.tsx
 msgid "Loading…"
 msgstr "Завантаження…"
 

@@ -20,7 +20,7 @@ import { ClearButton } from '../printing/ClearButton.tsx';
 import { useClearProblem, usePlateClearing } from '../printing/clearing.tsx';
 import type { PrintRun } from '../printing/queries.ts';
 import { plateRequest } from '../printing/queries.ts';
-import { usePartNames } from '../printing/RejectsDialog.tsx';
+import { usePartNames } from '../printing/runParts.ts';
 import { useLoadText } from '../printing/runText.ts';
 import { useOpenRuns, useWaitingRunList } from '../printing/useOpenRuns.ts';
 import { ConfirmStartRow, useAwaitingStarts } from '../scheduler/ConfirmStartGroup.tsx';

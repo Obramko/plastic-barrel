@@ -4,8 +4,8 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { type Api, ApiError, type PrinterView, useApi } from '../../app/api.ts';
 import { useDates } from '../../app/dates.ts';
-import { PRINTERS_KEY } from '../../app/printers.ts';
 import { type PrinterLogEntry, useWarningDetail, useWarningText } from './ActiveWarnings.tsx';
+import { logKey } from './logKey.ts';
 import { Panel } from './panels.tsx';
 
 export type { PrinterLogEntry } from './ActiveWarnings.tsx';
@@ -46,10 +46,6 @@ const MOMENTS: ReadonlySet<string> = new Set([
 const LOG_SHOWN = 20;
 /** A fallback for a log that changed in a way no printer update shows, such as a cleared entry. */
 const LOG_REFRESH_MS = 60_000;
-
-export function logKey(id: string) {
-  return [...PRINTERS_KEY, id, 'log'] as const;
-}
 
 export function logQuery(api: Api, id: string) {
   return queryOptions({

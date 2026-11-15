@@ -9,7 +9,8 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { ORDERS_KEY, STOCK_KEY } from '../production/queries.ts';
 import { changeRunRejects, PRINT_RUNS_KEY, type PrintRun, Refused, runAllGood } from './queries.ts';
-import { landedParts, RejectSteppers, skippedOf, usePartNames } from './RejectsDialog.tsx';
+import { RejectSteppers } from './RejectsDialog.tsx';
+import { landedParts, skippedOf, usePartNames } from './runParts.ts';
 
 /**
  * What a settled run delivered, as numbers of rejects per part: the ones it has now, and never

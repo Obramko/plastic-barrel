@@ -12,7 +12,8 @@ import { Cameras } from '../printer/Cameras.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { AllocationLines } from './AllocationLines.tsx';
-import { PlatePicture, usePlateTime } from './PlatePicker.tsx';
+import { usePlateTime } from './PlatePicker.tsx';
+import { PlatePicture } from './PlatePicture.tsx';
 import {
   type AllocationLine,
   type PlateChoice,

@@ -12,15 +12,14 @@ import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
+import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
 import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
-import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
-import { PrintFlow, type PrintFlowProps } from '../printing/PrintFlow.tsx';
-import { RunHistory } from '../printing/RunHistory.tsx';
+import type { PrintFlowProps } from '../printing/PrintFlow.tsx';
 import { runTarget, TargetLink } from '../printing/RunLink.tsx';
 import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
@@ -62,6 +61,27 @@ const SystemTab = lazy(() => loadSystemTab().then((module) => ({ default: module
 /** Starts loading the System tab before it opens; on a failure the tab asks again when it opens. */
 function preloadSystemTab() {
   loadSystemTab().catch(() => {});
+}
+
+/** The History and Files tabs and the start by hand load when first needed, off the overview. */
+const PrinterFileBrowser = lazy(() =>
+  import('../files/PrinterFileBrowser.tsx').then((module) => ({
+    default: module.PrinterFileBrowser,
+  })),
+);
+const RunHistory = lazy(() =>
+  import('../printing/RunHistory.tsx').then((module) => ({ default: module.RunHistory })),
+);
+const PrintFlow = lazy(() =>
+  import('../printing/PrintFlow.tsx').then((module) => ({ default: module.PrintFlow })),
+);
+
+function TabLoading() {
+  return (
+    <p role="status" className="m-0 text-muted">
+      <Trans>Loading…</Trans>
+    </p>
+  );
 }
 
 function StateLine({ printer, places }: { printer: PrinterView; places: Place[] }) {
@@ -250,7 +270,11 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
       </div>
       <KlipperRestart printer={printer} />
       {canPrint && printing !== null && (
-        <PrintFlow printerId={printer.id} onClose={() => setPrinting(null)} {...printing} />
+        <Suspense
+          fallback={<LoadingModal title={printer.name} onClose={() => setPrinting(null)} />}
+        >
+          <PrintFlow printerId={printer.id} onClose={() => setPrinting(null)} {...printing} />
+        </Suspense>
       )}
       <Tabs
         selectedKey={currentTab}
@@ -310,13 +334,7 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           </TabPanel>
           {/* What the scheduler would print next and why, then the choice by hand. */}
           <TabPanel id="print" className={PAGE_TAB_PANEL_CLASS}>
-            <Suspense
-              fallback={
-                <p role="status" className="m-0 text-muted">
-                  <Trans>Loading…</Trans>
-                </p>
-              }
-            >
+            <Suspense fallback={<TabLoading />}>
               <PrintTab
                 printer={printer}
                 canPrint={canPrint}
@@ -332,27 +350,25 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           */}
           <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>
             <ShadowComparison printerId={printer.id} />
-            <RunHistory printerId={printer.id} />
+            <Suspense fallback={<TabLoading />}>
+              <RunHistory printerId={printer.id} />
+            </Suspense>
           </TabPanel>
           <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
-            <PrinterFileBrowser
-              printerId={printer.id}
-              printerName={printer.name}
-              mode="manage"
-              {...(canPrint
-                ? { onPrintOnce: (file: OnceFile) => setPrinting({ startWithFile: file }) }
-                : {})}
-            />
+            <Suspense fallback={<TabLoading />}>
+              <PrinterFileBrowser
+                printerId={printer.id}
+                printerName={printer.name}
+                mode="manage"
+                {...(canPrint
+                  ? { onPrintOnce: (file: OnceFile) => setPrinting({ startWithFile: file }) }
+                  : {})}
+              />
+            </Suspense>
           </TabPanel>
           {/* What the printer's software and host say about themselves, seldom needed. */}
           <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>
-            <Suspense
-              fallback={
-                <p role="status" className="m-0 text-muted">
-                  <Trans>Loading…</Trans>
-                </p>
-              }
-            >
+            <Suspense fallback={<TabLoading />}>
               <SystemTab printer={printer} canManage={canManage} />
             </Suspense>
           </TabPanel>

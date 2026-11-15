@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage, useApi } from '../../app/api.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { PlatePicture } from '../printing/PlatePicker.tsx';
+import { PlatePicture } from '../printing/PlatePicture.tsx';
 import { hexOf, Swatch } from '../production/bits.tsx';
 import { namedColoursQuery } from '../production/queries.ts';
 import { Forecast, useConfirmationLines, usePlateName, useServedText } from './decisionText.tsx';

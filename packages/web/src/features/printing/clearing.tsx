@@ -1,17 +1,40 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, type ReactNode, useContext, useState } from 'react';
+import { createContext, lazy, type ReactNode, Suspense, useContext, useState } from 'react';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { mergePrinter } from '../../app/events.ts';
 import { PRINTERS_KEY, printersQuery, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { useRepeatReasons } from '../notifications/kinds.tsx';
 import { clearPlates, type PlateClearRequest, PRINT_RUNS_KEY, type PrintRun } from './queries.ts';
-import { type RejectsAnswer, RejectsDialog } from './RejectsDialog.tsx';
-import { type PlateTarget, StartDialog } from './StartDialog.tsx';
+import type { RejectsAnswer } from './RejectsDialog.tsx';
+import type { PlateTarget } from './StartDialog.tsx';
 import { useWaitingRunList } from './useOpenRuns.ts';
+
+/**
+ * The dialogs a clear leads to load when one first opens: every signed-in page holds the host, few
+ * clears open a dialog, and the start dialog brings the plate picker, the file browser and more.
+ */
+const loadRejectsDialog = () => import('./RejectsDialog.tsx');
+const RejectsDialog = lazy(() =>
+  loadRejectsDialog().then((module) => ({ default: module.RejectsDialog })),
+);
+const loadStartDialog = () => import('./StartDialog.tsx');
+const StartDialog = lazy(() =>
+  loadStartDialog().then((module) => ({ default: module.StartDialog })),
+);
+
+/**
+ * Starts loading the dialogs a clear may open, for a menu that offers them; on a failure the
+ * dialog asks again when it opens.
+ */
+export function preloadClearingDialogs() {
+  loadRejectsDialog().catch(() => {});
+  loadStartDialog().catch(() => {});
+}
 
 /** A repeat that did not start: why, and the plate version that just printed when it is known. */
 interface RepeatNotice {
@@ -154,7 +177,11 @@ function RejectsAsking({ ask, onClose }: { ask: RejectsAsk; onClose: () => void 
     const refused = await clearing.clear([request]);
     return refused === null ? null : problem(refused.code, printerName);
   }
-  return <RejectsDialog printerName={printerName} run={run} onClose={onClose} onSubmit={submit} />;
+  return (
+    <Suspense fallback={<LoadingModal title={printerName} onClose={onClose} />}>
+      <RejectsDialog printerName={printerName} run={run} onClose={onClose} onSubmit={submit} />
+    </Suspense>
+  );
 }
 
 /** The dialog of a repeat that did not start: the start dialog with the plate chosen, or the reason. */
@@ -172,12 +199,14 @@ function RepeatStart({ notice, onClose }: { notice: RepeatNotice; onClose: () =>
       : t`${printerName} is cleared, but the print did not start again: ${why}.`;
   if (notice.target !== null) {
     return (
-      <StartDialog
-        printer={printer}
-        target={{ kind: 'plate', choice: notice.target }}
-        notice={text}
-        onClose={onClose}
-      />
+      <Suspense fallback={<LoadingModal title={printerName} onClose={onClose} />}>
+        <StartDialog
+          printer={printer}
+          target={{ kind: 'plate', choice: notice.target }}
+          notice={text}
+          onClose={onClose}
+        />
+      </Suspense>
     );
   }
   return (

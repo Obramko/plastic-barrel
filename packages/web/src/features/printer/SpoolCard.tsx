@@ -1,7 +1,7 @@
 import { Add, Close, Edit, Renew } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, lazy, Suspense, useState } from 'react';
 import { Meter } from 'react-aria-components';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -17,7 +17,6 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { useTimeText } from '../farm/time.ts';
 import { Chip, hexOf } from '../production/bits.tsx';
-import { FarmColourChooser } from '../production/FarmColourChooser.tsx';
 import {
   type NamedColour,
   namedColoursQuery,
@@ -27,6 +26,16 @@ import {
 import { externalServicesQuery } from '../settings/ExternalServices.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
 import { Panel } from './panels.tsx';
+
+/** The colour chooser loads with the form that enters a filament by hand, the one place it shows. */
+const FarmColourChooser = lazy(() =>
+  import('../production/FarmColourChooser.tsx').then((module) => ({
+    default: module.FarmColourChooser,
+  })),
+);
+
+/** Holds the chooser's place while it loads, so the colour row keeps its shape. */
+const CHOOSER_LOADING = <span aria-hidden="true" className="field inline-flex size-11 shrink-0" />;
 
 type Spool = NonNullable<PrinterView['spool']>;
 type ColourKind = SpoolmanFilament['multiColourKind'];
@@ -567,18 +576,20 @@ export function ManualFilamentForm({
                 }
               />
             </div>
-            <FarmColourChooser
-              label={several ? t`Choose colour ${index + 1}` : t`Choose the colour`}
-              labelHidden
-              value={hexesOf(colour, named)[0] ?? null}
-              onChange={(hex, name) =>
-                setColours((list) =>
-                  list.map((entry, i) =>
-                    i === index ? (hex === null ? '' : (name ?? nameOfHex(hex, named))) : entry,
-                  ),
-                )
-              }
-            />
+            <Suspense fallback={CHOOSER_LOADING}>
+              <FarmColourChooser
+                label={several ? t`Choose colour ${index + 1}` : t`Choose the colour`}
+                labelHidden
+                value={hexesOf(colour, named)[0] ?? null}
+                onChange={(hex, name) =>
+                  setColours((list) =>
+                    list.map((entry, i) =>
+                      i === index ? (hex === null ? '' : (name ?? nameOfHex(hex, named))) : entry,
+                    ),
+                  )
+                }
+              />
+            </Suspense>
             {several && (
               <Button
                 variant="quiet"

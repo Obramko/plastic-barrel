@@ -309,7 +309,7 @@ describe('spool card', () => {
     const user = userEvent.setup();
     await user.click(await within(card()).findByRole('button', { name: 'Enter the filament' }));
     const dialog = await screen.findByRole('dialog', { name: 'Filament on Luna' });
-    await user.click(within(dialog).getByRole('button', { name: 'Choose the colour' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Choose the colour' }));
     const chooser = await screen.findByRole('dialog', { name: 'Choose the colour' });
     const basic = within(chooser).getByRole('listbox', { name: 'Basic colours' });
     await user.click(within(basic).getByRole('option', { name: 'red' }));
@@ -324,13 +324,13 @@ describe('spool card', () => {
     await user.type(within(dialog).getByRole('combobox', { name: 'Material' }), 'PLA');
     await user.tab();
     await user.keyboard('{Escape}');
-    await user.click(within(dialog).getByRole('button', { name: 'Choose the colour' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Choose the colour' }));
     let chooser = await screen.findByRole('dialog', { name: 'Choose the colour' });
     const farm = within(chooser).getByRole('listbox', { name: 'This farm’s colours' });
     await user.click(within(farm).getByRole('option', { name: 'blue' }));
     expect(within(dialog).getByRole('combobox', { name: 'Colour' })).toHaveValue('blue');
     await user.click(within(dialog).getByRole('button', { name: 'Add a colour' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Choose colour 2' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Choose colour 2' }));
     chooser = await screen.findByRole('dialog', { name: 'Choose colour 2' });
     await user.type(
       within(chooser).getByRole('textbox', { name: 'Colour code' }),

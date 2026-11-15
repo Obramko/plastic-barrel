@@ -3,7 +3,8 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { type Api, ApiError, type Notification, useApi } from '../../app/api.ts';
 import { ARCHIVE_PRINTERS_KEY, NOTIFICATIONS_KEY } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
-import { logKey, type PrinterLogEntry } from '../printer/HealthPanel.tsx';
+import type { PrinterLogEntry } from '../printer/HealthPanel.tsx';
+import { logKey } from '../printer/logKey.ts';
 
 /** One entry of the archive list (`GET /api/archive/printers`). */
 export type ArchivedPrinter =

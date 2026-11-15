@@ -22,7 +22,8 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { Pager, Table, type TableColumn } from '../../ui/Table.tsx';
 import { FolderDrawing } from '../files/FolderDrawing.tsx';
-import { PlatePicture, usePlateTime } from '../printing/PlatePicker.tsx';
+import { usePlateTime } from '../printing/PlatePicker.tsx';
+import { PlatePicture } from '../printing/PlatePicture.tsx';
 import { Chip, LoadState, SearchBox, useHassleOptions } from './bits.tsx';
 import {
   type ListedPlate,

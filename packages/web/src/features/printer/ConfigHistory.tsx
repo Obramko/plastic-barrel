@@ -9,7 +9,7 @@ import { PRINTERS_KEY } from '../../app/printers.ts';
 import { useBytes } from '../../app/units.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Select } from '../../ui/Select.tsx';
-import { logKey } from './HealthPanel.tsx';
+import { logKey } from './logKey.ts';
 
 type Backups =
   paths['/api/printers/{id}/config-backups']['get']['responses'][200]['content']['application/json'];

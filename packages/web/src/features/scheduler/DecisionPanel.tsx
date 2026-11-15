@@ -20,7 +20,7 @@ import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
-import { PlatePicture } from '../printing/PlatePicker.tsx';
+import { PlatePicture } from '../printing/PlatePicture.tsx';
 import {
   Forecast,
   useAt,

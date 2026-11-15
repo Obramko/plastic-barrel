@@ -24,7 +24,7 @@ import {
   Refused,
   recountRuns,
 } from './queries.ts';
-import { landedParts } from './RejectsDialog.tsx';
+import { landedParts } from './runParts.ts';
 
 /** How long typing rests before the preview asks the server what each print would get. */
 const PREVIEW_DELAY_MS = 350;

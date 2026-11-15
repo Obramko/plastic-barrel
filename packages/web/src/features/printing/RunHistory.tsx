@@ -11,10 +11,10 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { BindRunDialog, canBind } from './BindRun.tsx';
 import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx';
 import { DetailsMark } from './NeedsDetails.tsx';
-import { PlatePicture } from './PlatePicker.tsx';
+import { PlatePicture } from './PlatePicture.tsx';
 import { PrintFlow } from './PrintFlow.tsx';
 import { type PrintRun, printerRunsQuery, runsQuery } from './queries.ts';
-import { usePartNames } from './RejectsDialog.tsx';
+import { usePartNames } from './runParts.ts';
 import { runPlate } from './runPlate.ts';
 import { useLineText, useRunReason, useRunResult, useRunTime } from './runText.ts';
 

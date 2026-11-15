@@ -19,7 +19,7 @@ import { ChangeRejectsDialog, canChangeRejects } from './ChangeRejectsDialog.tsx
 import { useSlotFilaments } from './filamentSets.ts';
 import { detailsRunsQuery, PRINT_RUNS_KEY, type PrintRun, Refused, runAllGood } from './queries.ts';
 import { Recount } from './Recount.tsx';
-import { landedParts } from './RejectsDialog.tsx';
+import { landedParts } from './runParts.ts';
 
 /** What a run's mark says, in an icon and words. */
 export function DetailsMark({ run }: { run: Pick<PrintRun, 'details'> }) {
