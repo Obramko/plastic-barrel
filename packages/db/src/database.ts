@@ -655,6 +655,9 @@ export interface PrinterLogTable {
   value: number | null;
   raised_at: Date;
   cleared_at: Date | null;
+  user_id: string | null;
+  via: string | null;
+  failed: Generated<boolean>;
 }
 
 export interface BedMeasurementsTable {

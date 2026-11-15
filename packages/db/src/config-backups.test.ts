@@ -296,6 +296,8 @@ describe('PrinterLogRepository.addEvent', () => {
         value: null,
         raisedAt: at('10:00'),
         clearedAt: at('10:00'),
+        via: null,
+        failed: false,
       },
     ]);
     expect((await log.open()).map((entry) => entry.id)).not.toContain(id);

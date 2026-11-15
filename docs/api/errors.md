@@ -214,6 +214,19 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `override_needed` | 403 | The start asks for something that needs `prints.override` or `filaments.map`. |
 | `not_heating` | 409 | No heater of the printer has a target, so there is nothing to switch off. |
 | `heaters_off_failed` | 502 | The printer did not take the command; its heaters may still be on. |
+| `not_ready` | 409 | A control action on a printer whose Klipper is not ready: starting up, shut down or in error. |
+| `no_print` | 409 | A print action (pause, resume, cancel) or a babystep on a printer with no print. `printing` and `paused` answer an action the running or paused print refuses, such as a move while printing. |
+| `not_supported` | 409 | The printer's adapter does not offer the command. |
+| `unknown_heater` | 409 | A heater target for a heater the printer does not list. |
+| `not_a_step` | 409 | A move or a babystep by a distance off its step list (`GET /api/printers/{id}/control` names nothing; the steps are 0.1, 1, 10 and 50 mm for X and Y, 0.1, 1 and 10 mm for Z, 0.01, 0.025 and 0.05 mm for a babystep). |
+| `too_far` | 409 | A babystep that would take the print's Z offset beyond 1 mm either way. |
+| `no_binding` | 409 | A maintenance action with nothing bound to it and nothing of the printer's own to run. |
+| `macro_missing` | 409 | The bound or allowed macro is not on the printer (any more). |
+| `macro_not_allowed` | 409 | A macro that is not on the printer's allow-list, or one that is never offered. |
+| `temperature_needed` | 409 | Loading or unloading filament without a temperature where the farm knows none for the tool. |
+| `unknown_tool` | 409 | A tool number the printer does not have. |
+| `nothing_to_save` | 409 | Saving to the config when Klipper holds no change and no Z offset waits. |
+| `command_failed` | 502 | The printer refused a control or maintenance command, or did not answer; `error` holds its answer, and the printer log has the entry. |
 | `too_late` | 409 | The start reached `starting`; the print is the printer's now. |
 | `not_unclear` | 409 | The run is not an unclear start. |
 | `printer_has_run` | 409 | The printer has a run that has not reached `ended` or `unclear`, so it cannot be archived. |

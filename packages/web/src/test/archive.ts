@@ -32,6 +32,8 @@ export const archivedLogEntry = (overrides: Partial<PrinterLogEntry> = {}): Prin
   value: null,
   raisedAt: '2026-10-28T14:02:00.000Z',
   clearedAt: '2026-10-28T14:02:00.000Z',
+  via: null,
+  failed: false,
   ...overrides,
 });
 

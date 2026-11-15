@@ -108,6 +108,30 @@ export class HeaterActionRepository {
     return row === undefined ? null : toAction(row);
   }
 
+  /**
+   * The nozzles a person switched off on the printer since `since`, each with the target it had
+   * before the first such command (printer control spec 4.6); a nozzle that had none is left out.
+   */
+  async nozzlesSwitchedOff(
+    printerId: string,
+    since: Date,
+  ): Promise<Array<{ heater: string; foundC: number }>> {
+    const rows = await this.#db
+      .selectFrom('heater_actions')
+      .select(['heater', 'found_c'])
+      .where('printer_id', '=', printerId)
+      .where('purpose', '=', 'person')
+      .where('heater_kind', '=', 'nozzle')
+      .where('set_c', '=', 0)
+      .where('found_c', '>', 0)
+      .where('set_at', '>=', since)
+      .orderBy('set_at')
+      .execute();
+    const found = new Map<string, number>();
+    for (const row of rows) if (!found.has(row.heater)) found.set(row.heater, Number(row.found_c));
+    return [...found].map(([heater, foundC]) => ({ heater, foundC }));
+  }
+
   /** The commands the farm still follows, oldest first. */
   async open(): Promise<HeaterAction[]> {
     const rows = await this.#db

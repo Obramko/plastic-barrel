@@ -613,6 +613,9 @@ erDiagram
     double_precision value
     timestamptz raised_at
     timestamptz cleared_at
+    uuid user_id FK
+    text via
+    boolean failed
   }
   printer_models {
     uuid id PK
@@ -999,6 +1002,7 @@ erDiagram
   printers ||--o{ printer_files : "printer_id"
   plate_versions |o--o{ printer_files : "version_id"
   printers ||--o{ printer_log : "printer_id"
+  users |o--o{ printer_log : "user_id"
   stored_files |o--o{ printer_models : "image_id"
   printer_models ||--o{ printer_profiles : "model_id"
   printers ||--o{ printer_spool_history : "printer_id"
@@ -2307,9 +2311,13 @@ The log of each printer: one row per warning, from when it was raised until it c
 | `value` | `double precision` | yes |  | The measured value, such as a temperature in °C, when there is one. |
 | `raised_at` | `timestamp with time zone` | no |  | When the manager first saw it. |
 | `cleared_at` | `timestamp with time zone` | yes |  | When it had stayed away long enough to count as cleared; null while it is still open. An `info` entry is cleared when it is written; for `paused` that is when the pause ended, and `raised_at` is when it began. |
+| `user_id` | `uuid` | yes |  | The account of the person who acted, for the entries of printer control; null for other entries, or once that account is deleted. |
+| `via` | `text` | yes |  | Where the person acted from: `web`, `kiosk`, `bot` or `api`; null for entries that are not a person’s action. |
+| `failed` | `boolean` | no | `false` | Whether the printer refused the command the entry records; `message` then holds its answer. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK ((severity = ANY (ARRAY['warning'::text, 'critical'::text, 'info'::text])))`
 
 ## printer_models
@@ -2865,4 +2873,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printers`](#printers)`.manual_by_user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

@@ -105,6 +105,8 @@ describe('printer warnings and the error log', () => {
       value: null,
       raisedAt: '2026-10-26T03:00:00.000Z',
       clearedAt: null,
+      via: null,
+      failed: false,
     });
     const view = await t.app.inject({
       method: 'GET',

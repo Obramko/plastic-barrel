@@ -288,6 +288,20 @@ export const ERROR_CODES = [
   'secret_key_mismatch',
   'farm_not_empty',
   'farm_in_use',
+  // Printer control and maintenance (printer control spec)
+  'not_ready',
+  'no_print',
+  'not_supported',
+  'unknown_heater',
+  'not_a_step',
+  'too_far',
+  'no_binding',
+  'macro_missing',
+  'macro_not_allowed',
+  'temperature_needed',
+  'unknown_tool',
+  'nothing_to_save',
+  'command_failed',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

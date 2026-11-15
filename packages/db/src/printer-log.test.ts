@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { PrinterWarning } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AccountRepository } from './accounts.ts';
 import { PrinterLogRepository } from './printer-log.ts';
 import { PrinterRepository } from './printers.ts';
 import {
@@ -74,6 +75,8 @@ describe('PrinterLogRepository', () => {
       printerId: mittens,
       raisedAt: at('10:00'),
       clearedAt: null,
+      via: null,
+      failed: false,
     });
     expect((await log.list(mittens, { limit: 1, before: second })).map((e) => e.id)).toEqual([
       first,
@@ -210,5 +213,35 @@ describe('PrinterLogRepository', () => {
       .where('id', '=', tabby)
       .execute();
     expect((await log.open()).map((entry) => entry.id)).not.toContain(id);
+  });
+  it("keeps a person's action with where it came from, and extends repeated presses", async () => {
+    const bob = (await new AccountRepository(test.db, () => []).createUser('bob', 'hash', [])).id;
+    const by = { userId: bob, via: 'kiosk' as const };
+    const first = await log.addEvent(
+      mittens,
+      { condition: 'moved', subject: 'bob', message: 'X +10', by },
+      at('15:00'),
+    );
+    await log.addEvent(
+      mittens,
+      { condition: 'macro', subject: 'bob', message: 'Unknown command', by, failed: true },
+      at('15:00'),
+    );
+    expect(await log.recentByPerson(mittens, 'moved', bob, at('14:59'))).toEqual({
+      id: first,
+      message: 'X +10',
+      value: null,
+    });
+    expect(await log.recentByPerson(mittens, 'moved', bob, at('15:01'))).toBeNull();
+    expect(await log.recentByPerson(mittens, 'macro', bob, at('14:59'))).toBeNull();
+    await log.extendEvent(first, { message: 'X +20', value: null }, at('15:01'));
+    const entries = await log.list(mittens, { limit: 10 });
+    expect(entries.find((entry) => entry.id === first)).toMatchObject({
+      message: 'X +20',
+      via: 'kiosk',
+      failed: false,
+      clearedAt: at('15:01'),
+    });
+    expect(entries.find((entry) => entry.condition === 'macro')).toMatchObject({ failed: true });
   });
 });

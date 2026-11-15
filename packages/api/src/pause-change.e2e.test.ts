@@ -294,7 +294,13 @@ describe('a filament change at a pause', () => {
     expect(again.json().code).toBe('not_paused');
   });
 
-  it('only a pause at a change resumes from the manager', async () => {
+  it('a person who may only start prints resumes only a pause at a change', async () => {
+    await farm.t.accounts.createRole('starter', {
+      labels: { en: 'Starter' },
+      permissions: ['prints.start', 'printers.view'],
+    });
+    await farm.t.createUser('socks', 'mew-mew-mew', ['starter']);
+    const starter = await farm.t.login('socks', 'mew-mew-mew');
     const started = await send('POST', `/api/printers/${luna.id}/print`, {
       versionId,
       allocation: [],
@@ -307,7 +313,11 @@ describe('a filament change at a pause', () => {
     luna.sim.tick(230);
     luna.sim.setFilament(false);
     await until('the pause', async () => (await openRun())?.state === 'paused');
-    const refused = await send('POST', `/api/printers/${luna.id}/resume`);
+    const refused = await farm.t.app.inject({
+      method: 'POST',
+      url: `/api/printers/${luna.id}/resume`,
+      cookies: { pb_session: starter },
+    });
     expect(refused.statusCode).toBe(409);
     expect(refused.json().code).toBe('not_at_change');
     expect(farm.t.farm.view(luna.id)?.snapshot.job.state).toBe('paused');

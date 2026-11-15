@@ -1,4 +1,5 @@
 import type {
+  ControlVia,
   OpenWarning,
   PrinterLogCondition,
   PrinterLogEvent,
@@ -16,6 +17,10 @@ export interface PrinterLogEntry extends Omit<OpenWarning, 'condition' | 'severi
   printerId: string;
   /** Null while the warning is still open; an event is cleared when it is written. */
   clearedAt: Date | null;
+  /** Where a person acted from, for the entries of printer control; null for other entries. */
+  via: ControlVia | null;
+  /** Whether the printer refused the command the entry records; `message` holds its answer. */
+  failed: boolean;
 }
 
 /** A warning still open, of any printer. */
@@ -30,6 +35,10 @@ export interface PrinterLogEventEntry {
   message?: string | null;
   /** A number that goes with it, such as the free bytes before a file was deleted; null for none. */
   value?: number | null;
+  /** The person who acted from the farm and where from (printer control spec 9.2). */
+  by?: { userId: string | null; via: ControlVia } | null;
+  /** The printer refused the command; `message` holds its answer (spec 9.4). */
+  failed?: boolean;
 }
 
 export interface PrinterLogListOptions {
@@ -48,6 +57,8 @@ type Row = {
   value: number | null;
   raised_at: Date;
   cleared_at: Date | null;
+  via: string | null;
+  failed: boolean;
 };
 
 function toEntry(row: Row): PrinterLogEntry {
@@ -61,6 +72,8 @@ function toEntry(row: Row): PrinterLogEntry {
     value: row.value,
     raisedAt: row.raised_at,
     clearedAt: row.cleared_at,
+    via: row.via as ControlVia | null,
+    failed: row.failed,
   };
 }
 
@@ -110,10 +123,51 @@ export class PrinterLogRepository {
         value: event.value ?? null,
         raised_at: at,
         cleared_at: clearedAt,
+        user_id: event.by?.userId ?? null,
+        via: event.by?.via ?? null,
+        failed: event.failed ?? false,
       })
       .returning('id')
       .executeTakeFirstOrThrow();
     return row.id;
+  }
+
+  /**
+   * The newest event of `condition` on the printer that the person wrote at or after `since` and
+   * the printer did not refuse; null without one. Repeated presses extend it (printer control spec
+   * 9.3).
+   */
+  async recentByPerson(
+    printerId: string,
+    condition: PrinterLogEvent,
+    userId: string,
+    since: Date,
+  ): Promise<{ id: string; message: string | null; value: number | null } | null> {
+    const row = await this.#db
+      .selectFrom('printer_log')
+      .select(['id', 'message', 'value'])
+      .where('printer_id', '=', printerId)
+      .where('condition', '=', condition)
+      .where('user_id', '=', userId)
+      .where('failed', '=', false)
+      .where('cleared_at', '>=', since)
+      .orderBy('cleared_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row ?? null;
+  }
+
+  /** Extends an event to `clearedAt` with a new message and value, as a repeated press does. */
+  async extendEvent(
+    id: string,
+    changes: { message: string | null; value: number | null },
+    clearedAt: Date,
+  ): Promise<void> {
+    await this.#db
+      .updateTable('printer_log')
+      .set({ message: changes.message, value: changes.value, cleared_at: clearedAt })
+      .where('id', '=', id)
+      .execute();
   }
 
   /**

@@ -227,6 +227,29 @@ export class PrintRunRepository {
     return (await this.#withLines(rows))[0] ?? null;
   }
 
+  /**
+   * The nozzle temperature each filament slot of the printer's latest run with a plate version
+   * prints at, by slot number, which is its tool (printer control spec 4.2); empty without one.
+   */
+  async lastNozzleTemps(printerId: string): Promise<Record<number, number>> {
+    const run = await this.#db
+      .selectFrom('print_runs')
+      .select('version_id')
+      .where('printer_id', '=', printerId)
+      .where('version_id', 'is not', null)
+      .orderBy('created_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    if (run?.version_id == null) return {};
+    const slots = await this.#db
+      .selectFrom('plate_version_slots')
+      .select(['slot', 'nozzle_c'])
+      .where('version_id', '=', run.version_id)
+      .where('nozzle_c', 'is not', null)
+      .execute();
+    return Object.fromEntries(slots.map((slot) => [slot.slot, Number(slot.nozzle_c)]));
+  }
+
   /** When a run on each path last started on any of these printers (M2b spec 3.4). */
   async lastStarts(printerIds: readonly string[]): Promise<Map<string, Date>> {
     if (printerIds.length === 0) return new Map();

@@ -139,6 +139,19 @@ describe('route table', () => {
         'POST /api/printers/:id/spool-kept',
         'POST /api/printers/:id/heaters-off',
         'POST /api/printers/:id/emergency-stop',
+        // Printer control and maintenance (printer control spec 10.4): never the macros.
+        'GET /api/printers/:id/control',
+        'POST /api/printers/:id/pause',
+        'POST /api/printers/:id/resume',
+        'POST /api/printers/:id/cancel-print',
+        'PUT /api/printers/:id/heaters/:heater',
+        'POST /api/printers/:id/cool-down',
+        'POST /api/printers/:id/home',
+        'POST /api/printers/:id/move',
+        'POST /api/printers/:id/motors-off',
+        'POST /api/printers/:id/babystep',
+        'POST /api/printers/:id/maintenance/:action',
+        'POST /api/printers/:id/save-config',
       ].sort(),
     );
   });

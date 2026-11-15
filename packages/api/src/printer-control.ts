@@ -1,0 +1,719 @@
+import {
+  babystepRefusal,
+  type Clock,
+  type ControlAction,
+  type ControlActor,
+  type ControlRefusal,
+  controlRefusal,
+  controlState,
+  type FarmRuntime,
+  isBuiltInCommand,
+  isPrintAction,
+  type LevelCommand,
+  type MacroBinding,
+  type MaintenanceAction,
+  type MaintenanceObjects,
+  type MoveAxis,
+  macroCandidates,
+  offeredMacros,
+  type PrinterAdapter,
+  type PrinterLogEvent,
+  type PrinterView,
+  type ResolvedBinding,
+  resolveBinding,
+  type Scheduler,
+} from '@plastic-barrel/core';
+import type { HeaterVia } from '@plastic-barrel/db';
+import type { HeaterActor, HeaterWrites } from './heat-watch.ts';
+import { StartConflict } from './print-start.ts';
+
+/** Why a control action did not go: the codes of `ControlRefusal` and a few of the API's own. */
+export type ControlRefusalCode =
+  | ControlRefusal
+  | 'printer_not_found'
+  | 'print_writes_off'
+  | 'not_supported'
+  | 'unknown_heater'
+  | 'not_a_step'
+  | 'too_far'
+  | 'no_binding'
+  | 'macro_missing'
+  | 'macro_not_allowed'
+  | 'temperature_needed'
+  | 'unknown_tool'
+  | 'nothing_to_save';
+
+/** The action is refused now; nothing reached the printer. */
+export class ControlRefused extends Error {
+  readonly code: ControlRefusalCode;
+  constructor(code: ControlRefusalCode, message: string = code) {
+    super(message);
+    this.name = 'ControlRefused';
+    this.code = code;
+  }
+}
+
+/** The printer refused the command, or did not answer; the message is its answer. */
+export class ControlFailed extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ControlFailed';
+  }
+}
+
+/** The log entries the actions write (spec 9.2), by action. */
+const LOGGED: Partial<Record<ControlAction, PrinterLogEvent>> = {
+  pause: 'print_paused',
+  resume: 'print_resumed',
+  cancel: 'print_cancelled',
+  home: 'homed',
+  move: 'moved',
+  motors_off: 'motors_off',
+  babystep: 'babystep',
+  load_filament: 'filament_loaded',
+  unload_filament: 'filament_unloaded',
+  level: 'levelled',
+  bed_mesh: 'bed_mesh',
+  cold_pull: 'cold_pull',
+  save_config: 'config_saved',
+  macro: 'macro',
+};
+
+/** Repeated moves and babysteps by one person within this time extend one entry (spec 9.3). */
+const MERGE_MS = 60_000;
+/** A nozzle counts as heated once it is this close to its target. */
+const HEAT_TOLERANCE_C = 3;
+/** How long the farm waits for a nozzle to heat before it gives up. */
+const HEAT_LIMIT_MS = 10 * 60_000;
+/** How far back a resume looks for a nozzle switched off when the pause's start is unknown. */
+const PAUSE_LOOKBACK_MS = 24 * 60 * 60_000;
+/** How often a wait for heat looks at the printer. */
+const HEAT_POLL_MS = 1000;
+
+/** The temperature a maintenance action works at, with the tool it works on. */
+export interface MaintenanceInput {
+  /** The tool, from 0; the active tool when left out. */
+  tool?: number;
+  /** The nozzle temperature, in °C; the spool's temperature when left out (spec 4.2). */
+  tempC?: number;
+}
+
+/** What `GET …/control` answers: what the printer takes now and what it offers. */
+export interface ControlOverview {
+  actions: Record<ControlAction, ControlRefusalCode | null>;
+  bindings: Record<MaintenanceAction, ResolvedBinding | null>;
+  /** The nozzle temperature of the last print on each tool, by tool number; empty when unknown. */
+  spoolTempsC: Record<number, number>;
+  /** The Z offset the printer runs with that is not saved to its config, in mm; 0 when none. */
+  unsavedZOffsetMm: number;
+  /** Whether Klipper holds a configuration change that saving would write. */
+  savePending: boolean;
+  /** How many tools the printer has. */
+  tools: number;
+  /** The temperatures of a guided cold pull (spec 6.5). */
+  coldPull: { hotC: number; coldC: number };
+}
+
+/** What a printer's settings say about control, resolved on its catalogue scale. */
+export interface ControlSettings {
+  bindings: Record<MaintenanceAction, MacroBinding | null>;
+  allowedMacros: readonly string[];
+  coldPullHotC: number;
+  coldPullColdC: number;
+}
+
+export interface PrinterControlDeps {
+  farm: FarmRuntime;
+  /** The printer's lock, shared with print starts. */
+  printStarts: {
+    withLock<T>(printerId: string, work: () => Promise<T>): Promise<T>;
+    holds(printerId: string): boolean;
+  };
+  printerLog: {
+    addEvent(
+      printerId: string,
+      event: {
+        condition: PrinterLogEvent;
+        subject: string | null;
+        message?: string | null;
+        value?: number | null;
+        by?: { userId: string | null; via: ControlActor['via'] } | null;
+        failed?: boolean;
+      },
+      at: Date,
+    ): Promise<string>;
+    recentByPerson(
+      printerId: string,
+      condition: PrinterLogEvent,
+      userId: string,
+      since: Date,
+    ): Promise<{ id: string; message: string | null; value: number | null } | null>;
+    extendEvent(
+      id: string,
+      changes: { message: string | null; value: number | null },
+      clearedAt: Date,
+    ): Promise<void>;
+  };
+  /** Records a person's heater targets in `heater_actions` (spec 4.4). */
+  heat: HeaterWrites | null;
+  /**
+   * The targets a person set to 0 on the printer's nozzles since `since`, each with the target
+   * the nozzle had before (spec 4.6).
+   */
+  nozzlesSwitchedOff(
+    printerId: string,
+    since: Date,
+  ): Promise<Array<{ heater: string; foundC: number }>>;
+  /** The nozzle temperature of the last print on each tool of the printer, by tool number. */
+  spoolTemps(printerId: string): Promise<Record<number, number>>;
+  settings(printerId: string): ControlSettings | null;
+  writesAllowed(printerId: string): Promise<boolean>;
+  clock: Clock;
+  schedule: Scheduler;
+  onHookError: (error: unknown, tap: string) => void;
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** A signed number as a log line shows it: `+10`, `-0.05`. */
+function signed(value: number): string {
+  const rounded = Math.round(value * 1000) / 1000;
+  return `${rounded >= 0 ? '+' : ''}${rounded}`;
+}
+
+/** The moves a log entry holds, by axis: `X +10 Z -1` is X 10 and Z -1. */
+function movesOf(message: string | null): Map<string, number> {
+  const moves = new Map<string, number>();
+  for (const [, axis = '', value = ''] of (message ?? '').matchAll(/([XYZ]) ([+-][\d.]+)/g)) {
+    moves.set(axis, (moves.get(axis) ?? 0) + Number(value));
+  }
+  return moves;
+}
+
+function movesText(moves: Map<string, number>): string {
+  return ['X', 'Y', 'Z']
+    .filter((axis) => moves.has(axis))
+    .map((axis) => `${axis} ${signed(moves.get(axis) ?? 0)}`)
+    .join(' ');
+}
+
+function heaterVia(actor: ControlActor): HeaterVia {
+  return actor.via === 'bot' ? 'bot' : 'web';
+}
+
+/** The Klipper heater of a tool: `extruder` for tool 0, `extruder<n>` for the others. */
+function toolHeater(tool: number): string {
+  return tool === 0 ? 'extruder' : `extruder${tool}`;
+}
+
+/**
+ * Printer control and maintenance from the farm (printer control spec): every action takes the
+ * printer's lock, is refused by the rules of `controlRefusal`, takes an auto printer with no job from
+ * the scheduler before the command goes, and writes the printer log with the person and the channel,
+ * failures included.
+ */
+export class PrinterControl {
+  readonly #deps: PrinterControlDeps;
+
+  constructor(deps: PrinterControlDeps) {
+    this.#deps = deps;
+  }
+
+  /** What the printer takes now and what it offers for maintenance. */
+  async overview(printerId: string): Promise<ControlOverview> {
+    const view = this.#view(printerId);
+    const adapter = this.#deps.farm.adapter(printerId);
+    const settings = this.#deps.settings(printerId);
+    const startInProgress = this.#deps.printStarts.holds(printerId);
+    const writesOff = !(await this.#deps.writesAllowed(printerId));
+    const state = controlState({ ...this.#controlView(view), startInProgress });
+    const actions = Object.fromEntries(
+      Object.entries(state).map(([action, refusal]) => [
+        action,
+        writesOff ? 'print_writes_off' : refusal,
+      ]),
+    ) as Record<ControlAction, ControlRefusalCode | null>;
+    const objects = await this.#objects(view, adapter);
+    const bindings = Object.fromEntries(
+      (['load_filament', 'unload_filament', 'level', 'bed_mesh', 'cold_pull'] as const).map(
+        (action) => [action, resolveBinding(action, settings?.bindings[action] ?? null, objects)],
+      ),
+    ) as Record<MaintenanceAction, ResolvedBinding | null>;
+    const online = view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
+    const [unsavedZOffsetMm, savePending, spoolTempsC] = await Promise.all([
+      online ? adapter?.zOffset?.().catch(() => 0) : 0,
+      online ? adapter?.savePending?.().catch(() => false) : false,
+      this.#deps.spoolTemps(printerId).catch((): Record<number, number> => ({})),
+    ]);
+    if (actions.save_config === null && !savePending && (unsavedZOffsetMm ?? 0) === 0) {
+      actions.save_config = 'nothing_to_save';
+    }
+    return {
+      actions,
+      bindings,
+      spoolTempsC,
+      unsavedZOffsetMm: unsavedZOffsetMm ?? 0,
+      savePending: savePending ?? false,
+      tools: adapter?.controlObjects?.().tools ?? 0,
+      coldPull: { hotC: settings?.coldPullHotC ?? 250, coldC: settings?.coldPullColdC ?? 90 },
+    };
+  }
+
+  /** The allowed macros the printer offers (spec 7), each marked when the printer lacks it. */
+  async macros(printerId: string): Promise<ReturnType<typeof offeredMacros>> {
+    this.#view(printerId);
+    // A printer that cannot be asked shows every allowed macro as missing.
+    const listed =
+      (await this.#deps.farm
+        .adapter(printerId)
+        ?.macros?.()
+        .catch(() => [])) ?? [];
+    return offeredMacros(this.#deps.settings(printerId)?.allowedMacros ?? [], listed);
+  }
+
+  /** Every macro a person may put on the allow-list, with its description. */
+  async macroCandidates(printerId: string): Promise<ReturnType<typeof macroCandidates>> {
+    this.#view(printerId);
+    return macroCandidates((await this.#deps.farm.adapter(printerId)?.macros?.()) ?? []);
+  }
+
+  pause(printerId: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'pause', actor, (adapter) =>
+      this.#send(printerId, 'pause', actor, null, () =>
+        this.#need(adapter.pausePrint?.bind(adapter))(),
+      ),
+    );
+  }
+
+  /**
+   * Resumes a paused print, whatever paused it. A nozzle a person switched off during the pause
+   * heats back to the target it had first, and the resume waits for it (spec 4.6).
+   */
+  resume(printerId: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'resume', actor, async (adapter, view) => {
+      const since =
+        view.waitingSince ?? new Date(this.#deps.clock.now().getTime() - PAUSE_LOOKBACK_MS);
+      const off = await this.#deps.nozzlesSwitchedOff(printerId, since);
+      await this.#send(printerId, 'resume', actor, null, async () => {
+        for (const { heater, foundC } of off) {
+          const now = this.#view(printerId).snapshot.heaters.find(
+            (reading) => reading.id === heater,
+          );
+          // A nozzle someone heated again since keeps the target they gave it.
+          if (foundC <= 0 || (now?.target ?? 0) > 0) continue;
+          await this.#setTarget(printerId, adapter, heater, foundC, actor);
+          await this.#waitForHeat(printerId, heater, foundC);
+        }
+        await this.#need(adapter.resumePrint?.bind(adapter))();
+      });
+    });
+  }
+
+  cancelPrint(printerId: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'cancel', actor, (adapter) =>
+      this.#send(printerId, 'cancel', actor, null, () =>
+        this.#need(adapter.cancelPrint?.bind(adapter))(),
+      ),
+    );
+  }
+
+  /** Sets one heater's target, recorded in `heater_actions` (spec 4.4). */
+  setHeater(
+    printerId: string,
+    heater: string,
+    targetC: number,
+    actor: ControlActor,
+  ): Promise<void> {
+    return this.#act(printerId, 'set_heater', actor, async (adapter, view) => {
+      if (!view.snapshot.heaters.some((reading) => reading.id === heater)) {
+        throw new ControlRefused('unknown_heater', `The printer has no heater ${heater}`);
+      }
+      try {
+        await this.#setTarget(printerId, adapter, heater, targetC, actor);
+      } catch (error) {
+        throw new ControlFailed(messageOf(error));
+      }
+    });
+  }
+
+  /** Switches every heater off, a paused print's too (spec 4.3). */
+  coolDown(printerId: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'cool_down', actor, async (adapter, view) => {
+      try {
+        await this.#need(adapter.heatersOff?.bind(adapter))();
+      } catch (error) {
+        throw new ControlFailed(messageOf(error));
+      }
+      const writes = view.snapshot.heaters.map(({ id }) => ({ heater: id, targetC: 0 }));
+      await this.#recordHeat(view, writes, actor);
+    });
+  }
+
+  home(printerId: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'home', actor, (adapter) =>
+      this.#send(printerId, 'home', actor, null, () => this.#need(adapter.home?.bind(adapter))()),
+    );
+  }
+
+  move(printerId: string, axis: MoveAxis, distanceMm: number, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'move', actor, async (adapter) => {
+      const text = `${axis} ${signed(distanceMm)}`;
+      try {
+        await this.#need(adapter.move?.bind(adapter))(axis, distanceMm);
+      } catch (error) {
+        await this.#log(printerId, 'move', actor, messageOf(error), null, true);
+        throw new ControlFailed(messageOf(error));
+      }
+      await this.#merge(printerId, 'move', actor, (previous) => {
+        const moves = movesOf(previous?.message ?? null);
+        moves.set(axis, (moves.get(axis) ?? 0) + distanceMm);
+        return { message: previous === null ? text : movesText(moves), value: null };
+      });
+    });
+  }
+
+  /**
+   * Motors off. A printer with no job also takes it from a person who may only switch stray heat
+   * and motors off (`printers.operate`, spec 10.3): `takeFromScheduler` false leaves its mode.
+   */
+  motorsOff(printerId: string, actor: ControlActor, takeFromScheduler = true): Promise<void> {
+    return this.#act(
+      printerId,
+      'motors_off',
+      actor,
+      (adapter) =>
+        this.#send(printerId, 'motors_off', actor, null, () =>
+          this.#need(adapter.motorsOff?.bind(adapter))(),
+        ),
+      takeFromScheduler,
+    );
+  }
+
+  babystep(printerId: string, adjustMm: number, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'babystep', actor, async (adapter) => {
+      const before = (await adapter.zOffset?.()) ?? 0;
+      const refusal = babystepRefusal(before, adjustMm);
+      if (refusal !== null) throw new ControlRefused(refusal);
+      try {
+        await this.#need(adapter.babystep?.bind(adapter))(adjustMm);
+      } catch (error) {
+        await this.#log(printerId, 'babystep', actor, messageOf(error), null, true);
+        throw new ControlFailed(messageOf(error));
+      }
+      const after = Math.round((before + adjustMm) * 1000) / 1000;
+      await this.#merge(printerId, 'babystep', actor, () => ({
+        message: `${signed(after)} mm`,
+        value: after,
+      }));
+    });
+  }
+
+  /**
+   * Runs a maintenance action by its binding (spec 6): loading and unloading at the spool's
+   * temperature, heating first when the binding takes no temperature (6.3); levelling and the bed
+   * mesh home first (6.4); a cold pull runs its bound macro, and without one has nothing to run here
+   * (its guided steps set heater targets).
+   */
+  maintain(
+    printerId: string,
+    action: MaintenanceAction,
+    input: MaintenanceInput,
+    actor: ControlActor,
+  ): Promise<void> {
+    return this.#act(printerId, action, actor, async (adapter, view) => {
+      const settings = this.#deps.settings(printerId);
+      const binding = resolveBinding(
+        action,
+        settings?.bindings[action] ?? null,
+        await this.#objects(view, adapter),
+      );
+      if (binding === null) throw new ControlRefused('no_binding', `Nothing is bound to ${action}`);
+      if (!binding.present) {
+        throw new ControlRefused('macro_missing', `The printer has no ${binding.command}`);
+      }
+      const tools = adapter.controlObjects?.().tools ?? 1;
+      const tool = input.tool ?? view.snapshot.activeTool ?? 0;
+      if (!(Number.isInteger(tool) && tool >= 0 && tool < Math.max(tools, 1))) {
+        throw new ControlRefused('unknown_tool', `The printer has no tool ${tool}`);
+      }
+      const heats = action === 'load_filament' || action === 'unload_filament';
+      let tempC: number | undefined;
+      if (heats) {
+        const temps: Record<number, number> = await this.#deps
+          .spoolTemps(printerId)
+          .catch(() => ({}));
+        tempC = input.tempC ?? temps[tool];
+        if (tempC === undefined) {
+          throw new ControlRefused('temperature_needed', 'Say the nozzle temperature');
+        }
+      }
+      const message = [binding.command, tempC === undefined ? null : `${tempC} °C`]
+        .filter((part) => part !== null)
+        .join(' ');
+      await this.#send(printerId, action, actor, message, async () => {
+        if (action === 'level' || action === 'bed_mesh')
+          await this.#need(adapter.home?.bind(adapter))();
+        if (heats && tempC !== undefined && binding.tempParam === null) {
+          const heater = toolHeater(
+            binding.toolParam === null ? (view.snapshot.activeTool ?? 0) : tool,
+          );
+          await this.#setTarget(printerId, adapter, heater, tempC, actor);
+          await this.#waitForHeat(printerId, heater, tempC);
+        }
+        await this.#runBinding(adapter, binding, action, tempC, tool);
+      });
+    });
+  }
+
+  /**
+   * Applies a babystep offset and saves the config, which restarts Klipper (spec 6.6). Refused when
+   * there is nothing to save.
+   */
+  saveConfig(printerId: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'save_config', actor, async (adapter) => {
+      const offset = (await adapter.zOffset?.()) ?? 0;
+      const pending = (await adapter.savePending?.()) ?? false;
+      if (offset === 0 && !pending) throw new ControlRefused('nothing_to_save');
+      const probe = this.#deps.farm.view(printerId)?.capabilities.includes('bed_probe') ?? false;
+      const message = offset === 0 ? null : `Z ${signed(offset)} mm`;
+      await this.#send(printerId, 'save_config', actor, message, async () => {
+        if (offset !== 0)
+          await this.#need(adapter.applyZOffset?.bind(adapter))(probe ? 'probe' : 'endstop');
+        await this.#need(adapter.saveConfig?.bind(adapter))();
+      });
+    });
+  }
+
+  /** Runs a macro of the allow-list by its bare name (spec 7.3). */
+  runMacro(printerId: string, name: string, actor: ControlActor): Promise<void> {
+    return this.#act(printerId, 'macro', actor, async (adapter) => {
+      const offered = offeredMacros(
+        this.#deps.settings(printerId)?.allowedMacros ?? [],
+        (await adapter.macros?.()) ?? [],
+      );
+      const macro = offered.find((entry) => entry.name.toUpperCase() === name.toUpperCase());
+      if (macro === undefined) throw new ControlRefused('macro_not_allowed');
+      if (!macro.present) throw new ControlRefused('macro_missing');
+      await this.#send(printerId, 'macro', actor, macro.name, () =>
+        this.#need(adapter.runMacro?.bind(adapter))(macro.name),
+      );
+    });
+  }
+
+  async #runBinding(
+    adapter: PrinterAdapter,
+    binding: ResolvedBinding,
+    action: MaintenanceAction,
+    tempC: number | undefined,
+    tool: number,
+  ): Promise<void> {
+    if (isBuiltInCommand(binding)) {
+      if (action === 'bed_mesh' && binding.command.toUpperCase() === 'BED_MESH_CALIBRATE') {
+        return this.#need(adapter.bedMeshCalibrate?.bind(adapter))();
+      }
+      return this.#need(adapter.level?.bind(adapter))(
+        binding.command.toUpperCase() as LevelCommand,
+      );
+    }
+    await this.#need(adapter.runBoundMacro?.bind(adapter))({
+      macro: binding.command,
+      tempParam: binding.tempParam,
+      ...(tempC === undefined ? {} : { tempC }),
+      toolParam: binding.toolParam,
+      tool,
+    });
+  }
+
+  /**
+   * The frame of every action: the printer exists and may be written to, its lock is free, the rules
+   * allow the action, and an auto printer with no job is taken from the scheduler first.
+   */
+  async #act<T>(
+    printerId: string,
+    action: ControlAction,
+    actor: ControlActor,
+    work: (adapter: PrinterAdapter, view: PrinterView) => Promise<T>,
+    takeFromScheduler = true,
+  ): Promise<T> {
+    this.#view(printerId);
+    if (!(await this.#deps.writesAllowed(printerId))) {
+      throw new ControlRefused('print_writes_off', 'This server may not write to this printer');
+    }
+    try {
+      return await this.#deps.printStarts.withLock(printerId, async () => {
+        const view = this.#view(printerId);
+        const refusal = controlRefusal(
+          { ...this.#controlView(view), startInProgress: false },
+          action,
+        );
+        if (refusal !== null) throw new ControlRefused(refusal);
+        const adapter = this.#deps.farm.adapter(printerId);
+        if (adapter === null) throw new ControlRefused('printer_not_found');
+        if (takeFromScheduler && !isPrintAction(action)) {
+          await this.#deps.farm.takeForControl(printerId, actor, action, this.#deps.clock.now());
+        }
+        return work(adapter, view);
+      });
+    } catch (error) {
+      if (error instanceof StartConflict) {
+        throw new ControlRefused(
+          'start_in_progress',
+          'A start or another action holds the printer',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /** Sends a command and logs it; a failure is logged with the printer's answer and rethrown. */
+  async #send(
+    printerId: string,
+    action: ControlAction,
+    actor: ControlActor,
+    message: string | null,
+    command: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await command();
+    } catch (error) {
+      if (error instanceof ControlRefused) throw error;
+      await this.#log(printerId, action, actor, messageOf(error), null, true);
+      throw new ControlFailed(messageOf(error));
+    }
+    await this.#log(printerId, action, actor, message, null, false);
+  }
+
+  async #log(
+    printerId: string,
+    action: ControlAction,
+    actor: ControlActor,
+    message: string | null,
+    value: number | null,
+    failed: boolean,
+  ): Promise<void> {
+    const condition = LOGGED[action];
+    if (condition === undefined) return;
+    try {
+      await this.#deps.printerLog.addEvent(
+        printerId,
+        {
+          condition,
+          subject: actor.name,
+          message,
+          value,
+          by: { userId: actor.userId, via: actor.via },
+          failed,
+        },
+        this.#deps.clock.now(),
+      );
+    } catch (error) {
+      this.#deps.onHookError(error, 'printer-control');
+    }
+  }
+
+  /** Extends the person's entry of the last minute, or writes a new one (spec 9.3). */
+  async #merge(
+    printerId: string,
+    action: 'move' | 'babystep',
+    actor: ControlActor,
+    next: (previous: { message: string | null; value: number | null } | null) => {
+      message: string | null;
+      value: number | null;
+    },
+  ): Promise<void> {
+    const condition = LOGGED[action] as PrinterLogEvent;
+    const now = this.#deps.clock.now();
+    try {
+      const previous =
+        actor.userId === null
+          ? null
+          : await this.#deps.printerLog.recentByPerson(
+              printerId,
+              condition,
+              actor.userId,
+              new Date(now.getTime() - MERGE_MS),
+            );
+      const { message, value } = next(previous);
+      if (previous !== null) {
+        await this.#deps.printerLog.extendEvent(previous.id, { message, value }, now);
+        return;
+      }
+      await this.#log(printerId, action, actor, message, value, false);
+    } catch (error) {
+      this.#deps.onHookError(error, 'printer-control');
+    }
+  }
+
+  async #setTarget(
+    printerId: string,
+    adapter: PrinterAdapter,
+    heater: string,
+    targetC: number,
+    actor: ControlActor,
+  ): Promise<void> {
+    const before = this.#view(printerId);
+    await this.#need(adapter.setHeaterTarget?.bind(adapter))(heater, targetC);
+    await this.#recordHeat(before, [{ heater, targetC }], actor);
+  }
+
+  async #recordHeat(
+    before: PrinterView,
+    writes: Array<{ heater: string; targetC: number }>,
+    actor: ControlActor,
+  ): Promise<void> {
+    const by: HeaterActor = { userId: actor.userId, via: heaterVia(actor) };
+    try {
+      await this.#deps.heat?.wrote(before, writes, 'person', by);
+    } catch (error) {
+      this.#deps.onHookError(error, 'printer-control');
+    }
+  }
+
+  /** Waits until the heater is within a few degrees of its target; gives up after ten minutes. */
+  async #waitForHeat(printerId: string, heater: string, targetC: number): Promise<void> {
+    const { schedule } = this.#deps;
+    let waitedMs = 0;
+    for (;;) {
+      const view = this.#view(printerId);
+      if (view.snapshot.klippy !== 'ready') throw new ControlFailed('Klipper is not ready');
+      const reading = view.snapshot.heaters.find((candidate) => candidate.id === heater);
+      if (reading !== undefined && reading.temperature >= targetC - HEAT_TOLERANCE_C) return;
+      if (waitedMs >= HEAT_LIMIT_MS) {
+        throw new ControlFailed(`${heater} did not reach ${targetC} °C in ten minutes`);
+      }
+      await new Promise<void>((resolve) => schedule.after(HEAT_POLL_MS, resolve));
+      waitedMs += HEAT_POLL_MS;
+    }
+  }
+
+  /** What the printer offers for maintenance, as its adapter read it. */
+  async #objects(view: PrinterView, adapter: PrinterAdapter | null): Promise<MaintenanceObjects> {
+    const macros =
+      view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready'
+        ? ((await adapter?.macros?.().catch(() => [])) ?? [])
+        : [];
+    return {
+      macros: macros.map((macro) => macro.name),
+      levelling: adapter?.controlObjects?.().levelling ?? null,
+      bedMesh: view.capabilities.includes('bed_mesh'),
+    };
+  }
+
+  #controlView(view: PrinterView) {
+    return { snapshot: view.snapshot, needsCheck: view.needsCheck };
+  }
+
+  #view(printerId: string): PrinterView {
+    const view = this.#deps.farm.view(printerId);
+    if (view === null) throw new ControlRefused('printer_not_found', 'No such printer');
+    return view;
+  }
+
+  /** The adapter method, or a refusal when the printer's adapter does not offer it. */
+  #need<A extends unknown[]>(method: ((...args: A) => Promise<void>) | undefined) {
+    if (method === undefined) throw new ControlRefused('not_supported');
+    return method;
+  }
+}

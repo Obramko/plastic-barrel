@@ -99,6 +99,7 @@ import { announcePresence } from './presence.ts';
 import { PrintBlocks } from './print-blocks.ts';
 import { PrinterStarts } from './print-start.ts';
 import { PrintTimeBackfill } from './print-time-backfill.ts';
+import { PrinterControl } from './printer-control.ts';
 import { PrinterDistributions } from './printer-distributions.ts';
 import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
@@ -145,6 +146,7 @@ import { presenceRoutes } from './routes/presence.ts';
 import { printBlockRoutes } from './routes/print-blocks.ts';
 import { printRunRoutes } from './routes/print-runs.ts';
 import { printStartRoutes } from './routes/print-start.ts';
+import { printerControlRoutes } from './routes/printer-control.ts';
 import { printerGcodeFileRoutes } from './routes/printer-gcode-files.ts';
 import { printerModelRoutes } from './routes/printer-models.ts';
 import { printerPathRoutes } from './routes/printer-path.ts';
@@ -326,6 +328,8 @@ export interface AppDeps {
   lightSchedule?: Scheduler;
   /** Called with the print starts once they run, for tests that start prints directly. */
   onPrintStarts?: (starts: PrinterStarts) => void;
+  /** Hears the service of printer control once it exists, for tests and extensions. */
+  onPrinterControl?: (control: PrinterControl) => void;
   /** Called with the plate clearing once it runs, for tests that clear as a printer or a bot does. */
   onClearing?: (clearing: PlateClearing) => void;
   /** Called with the service files once they run, for tests that bring a printer up to date directly. */
@@ -1010,6 +1014,35 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         start,
       ),
   });
+  const printerControl = new PrinterControl({
+    ...deps,
+    printStarts,
+    heat,
+    writesAllowed,
+    schedule: printSchedule,
+    nozzlesSwitchedOff: (printerId, since) =>
+      deps.heaterActions.nozzlesSwitchedOff(printerId, since),
+    spoolTemps: (printerId) => deps.runs.lastNozzleTemps(printerId),
+    settings: (printerId) => {
+      const resolved = deps.farm.printerSettings(printerId);
+      if (resolved === null) return null;
+      return {
+        bindings: {
+          load_filament: resolved.loadFilamentMacro.value,
+          unload_filament: resolved.unloadFilamentMacro.value,
+          level: resolved.levelMacro.value,
+          bed_mesh: resolved.bedMeshMacro.value,
+          cold_pull: resolved.coldPullMacro.value,
+        },
+        allowedMacros: resolved.allowedMacros.value,
+        coldPullHotC: resolved.coldPullHotC.value,
+        coldPullColdC: resolved.coldPullColdC.value,
+      };
+    },
+    onHookError,
+  });
+  deps.onPrinterControl?.(printerControl);
+  printerControlRoutes(app, { ...deps, printerControl });
   const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
   printRunRoutes(app, printRunDeps);
   runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });

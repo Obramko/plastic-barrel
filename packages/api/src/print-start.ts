@@ -173,6 +173,11 @@ export class PrinterStarts {
     this.#deps = deps;
   }
 
+  /** Whether a start, or another holder of the lock, holds the printer now. */
+  holds(printerId: string): boolean {
+    return this.#open.has(printerId);
+  }
+
   /** Holds the printer's lock while `work` runs; a second holder is refused, not queued. */
   async withLock<T>(printerId: string, work: () => Promise<T>): Promise<T> {
     if (this.#open.has(printerId)) {
@@ -372,17 +377,6 @@ export class PrinterStarts {
         .addEvent(printerId, { condition: 'heaters_off', subject: by }, clock.now())
         .catch((failure: unknown) => onHookError(failure, 'print-start'));
     });
-  }
-
-  /** A paused print goes on, on a person's word; the printer log names them (spec 6.1). */
-  async resume(printerId: string, by: string | null): Promise<void> {
-    const { farm, printerLog, clock, onHookError } = this.#deps;
-    const adapter = farm.adapter(printerId);
-    if (adapter?.resumePrint === undefined) throw new Error('This printer cannot resume a print');
-    await adapter.resumePrint();
-    await printerLog
-      .addEvent(printerId, { condition: 'print_resumed', subject: by }, clock.now())
-      .catch((failure: unknown) => onHookError(failure, 'print-start'));
   }
 
   /** A person's answer to an unclear start (M2b plan R11). */

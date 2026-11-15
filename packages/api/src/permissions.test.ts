@@ -55,18 +55,27 @@ describe('permission registry', () => {
     }
   });
 
-  it('every permission says whether a kiosk may hold it, and only three may (kiosk design, section 1)', () => {
+  it('every permission says whether a kiosk may hold it, and only seven may (kiosk design, section 1; printer control spec 10.4)', () => {
     expect(Object.keys(PERMISSION_KIOSK).sort()).toEqual([...PERMISSIONS].sort());
     expect(PERMISSIONS.filter((permission) => PERMISSION_KIOSK[permission]).sort()).toEqual([
       'notifications.view',
+      'printers.control',
+      'printers.maintain',
       'printers.operate',
       'printers.view',
+      'prints.cancel',
+      'prints.pause',
     ]);
     expect([...KIOSK_PERMISSIONS].sort()).toEqual([
       'notifications.view',
+      'printers.control',
+      'printers.maintain',
       'printers.operate',
       'printers.view',
+      'prints.cancel',
+      'prints.pause',
     ]);
+    expect(PERMISSION_KIOSK['printers.macros']).toBe(false);
     expect([...BOARD_PERMISSIONS]).toEqual(['printers.view']);
   });
 
@@ -89,13 +98,21 @@ describe('permission registry', () => {
     expect(PERMISSION_KIOSK['kiosks.manage']).toBe(false);
   });
 
-  it('installs the built-in kiosk role with the three permissions a kiosk may hold', () => {
+  it('installs the built-in kiosk role with the permissions a kiosk may hold', () => {
     const kiosk = BUILTIN_ROLES.find((role) => role.name === 'kiosk');
     expect(kiosk).toEqual({
       name: 'kiosk',
       isAdmin: false,
       labels: { en: 'Kiosk', uk: 'Кіоск' },
-      permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+      permissions: [
+        'notifications.view',
+        'printers.control',
+        'printers.maintain',
+        'printers.operate',
+        'printers.view',
+        'prints.cancel',
+        'prints.pause',
+      ],
     });
   });
 });

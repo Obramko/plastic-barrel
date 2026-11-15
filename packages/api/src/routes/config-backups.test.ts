@@ -134,6 +134,8 @@ describe('configuration backups', () => {
         value: null,
         raisedAt: '2026-10-26T03:01:00.000Z',
         clearedAt: '2026-10-26T03:01:00.000Z',
+        via: null,
+        failed: false,
       },
     ]);
   });

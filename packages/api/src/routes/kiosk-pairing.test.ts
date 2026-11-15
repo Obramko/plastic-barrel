@@ -70,7 +70,15 @@ describe('connecting a screen by QR code', () => {
     expect(claimed.statusCode).toBe(200);
     expect(claimed.json()).toMatchObject({
       id: kioskId,
-      permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+      permissions: [
+        'notifications.view',
+        'printers.control',
+        'printers.maintain',
+        'printers.operate',
+        'printers.view',
+        'prints.cancel',
+        'prints.pause',
+      ],
       kiosk: { id: kioskId, name: 'Farm screen', kind: 'touch', screenName: 'By the rack' },
     });
     const cookie = sessionOf(claimed);

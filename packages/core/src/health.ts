@@ -75,6 +75,24 @@ export type PrinterLogEvent =
   /** A person resumed a paused print from the manager (M2b spec 6.1); the subject names them. */
   | 'print_resumed'
   /**
+   * What a person did to a printer from the farm (printer control spec 9.2); the subject names
+   * them, the message says what was sent (an axis and distance, a macro, a temperature) or, for a
+   * command the printer refused, its answer. A babystep's value is the Z offset after it.
+   */
+  | 'print_paused'
+  | 'print_cancelled'
+  | 'homed'
+  | 'moved'
+  | 'motors_off'
+  | 'babystep'
+  | 'filament_loaded'
+  | 'filament_unloaded'
+  | 'levelled'
+  | 'bed_mesh'
+  | 'cold_pull'
+  | 'config_saved'
+  | 'macro'
+  /**
    * The farm archived in Spoolman a spool that left the printer empty (spec 4.5.15); the subject is
    * Spoolman's id of the spool.
    */

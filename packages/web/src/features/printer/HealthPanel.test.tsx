@@ -31,6 +31,8 @@ const shutdown: PrinterLogEntry = {
   value: null,
   raisedAt: '2026-10-26T20:00:00.000Z',
   clearedAt: '2026-10-26T20:10:00.000Z',
+  via: null,
+  failed: false,
 };
 
 const mittens = printer({ warnings: [hotDriver] });
@@ -190,7 +192,7 @@ describe('printer health', () => {
   it('shows the printer log with open and cleared entries', async () => {
     renderInApp(<HealthPanel printer={mittens} />, {
       clock,
-      fetch: serve([{ ...hotDriver, clearedAt: null }, shutdown]),
+      fetch: serve([{ ...hotDriver, clearedAt: null, via: null, failed: false }, shutdown]),
     });
     const region = await screen.findByRole('region', { name: 'Printer log' });
     const items = await within(region).findAllByRole('listitem');

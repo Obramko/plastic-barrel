@@ -1,0 +1,270 @@
+import type { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { type PrintFarm, printFarm, until } from './print-test-support.ts';
+
+let farm: PrintFarm;
+let operator: string;
+let admin: string;
+let tiger: { id: string; sim: MoonrakerSim };
+
+const FILE = 'laser-mouse.gcode';
+
+function send(
+  cookie: string,
+  method: 'GET' | 'POST' | 'PUT',
+  url: string,
+  payload?: Record<string, unknown>,
+) {
+  return farm.t.app.inject({
+    method,
+    url,
+    cookies: { pb_session: cookie },
+    ...(payload === undefined ? {} : { payload }),
+  });
+}
+
+const view = () => farm.t.farm.view(tiger.id);
+const log = async () =>
+  (
+    await farm.t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${tiger.id}/log`,
+      cookies: { pb_session: admin },
+    })
+  ).json() as Array<{
+    condition: string;
+    subject: string | null;
+    message: string | null;
+    value: number | null;
+    via: string | null;
+    failed: boolean;
+  }>;
+
+async function startPrint(): Promise<void> {
+  tiger.sim.files.put(FILE, new Uint8Array(1));
+  tiger.sim.startPrint(FILE);
+  await until('printing', () => view()?.snapshot.job.state === 'printing');
+}
+
+/** Ends whatever runs, clears the plate and the check, and puts Tiger back in auto. */
+async function settle(): Promise<void> {
+  const state = view()?.snapshot.job.state;
+  if (state === 'printing' || state === 'paused') tiger.sim.finishPrint('complete');
+  if (view()?.snapshot.klippy !== 'ready') {
+    tiger.sim.tick(60);
+    await until('Klipper back', () => view()?.snapshot.klippy === 'ready');
+  }
+  await until('no print', () => {
+    const job = view()?.snapshot.job.state;
+    return job !== 'printing' && job !== 'paused';
+  });
+  const by = { userId: null, via: 'web' as const };
+  await farm.t.farm.clearPlates([tiger.id], by);
+  await farm.t.farm.clearNeedsCheck([tiger.id], by);
+  await farm.t.farm.setMode(tiger.id, 'auto');
+}
+
+beforeAll(async () => {
+  farm = await printFarm();
+  await farm.t.createUser('bob', 'purr-purr-purr', ['operator']);
+  await farm.t.createUser('alice', 'hiss-hiss-hiss', ['admin']);
+  operator = await farm.t.login('bob', 'purr-purr-purr');
+  admin = await farm.t.login('alice', 'hiss-hiss-hiss');
+  tiger = await farm.addPrinter('Tiger', {}, undefined, (sim) => {
+    sim.addMacros({
+      FILAMENT_IN: { description: 'Loads filament at a temperature' },
+      PURR_CLEAN_NOZZLE: { description: 'Wipes the nozzle on the brush' },
+      _HELPER: {},
+    });
+    sim.addLevelling('z_tilt');
+  });
+}, 60_000);
+
+afterAll(async () => {
+  await farm?.close();
+});
+
+beforeEach(async () => {
+  await settle();
+});
+
+describe('printer control from the API', () => {
+  it('homing an idle auto printer switches it to manual and logs the person', async () => {
+    const homed = await send(operator, 'POST', `/api/printers/${tiger.id}/home`);
+    expect(homed.statusCode).toBe(204);
+    expect(tiger.sim.toolhead.homedAxes).toBe('xyz');
+    expect(view()?.mode).toBe('manual');
+    expect((await log()).find((entry) => entry.condition === 'homed')).toMatchObject({
+      subject: 'bob',
+      via: 'web',
+      failed: false,
+    });
+  });
+
+  it('pauses, resumes and cancels a print, and leaves the mode alone', async () => {
+    await startPrint();
+    expect((await send(operator, 'POST', `/api/printers/${tiger.id}/pause`)).statusCode).toBe(204);
+    await until('paused', () => view()?.snapshot.job.state === 'paused');
+    // Any pause, not only a filament change: the operator holds prints.pause.
+    expect((await send(operator, 'POST', `/api/printers/${tiger.id}/resume`)).statusCode).toBe(204);
+    await until('printing again', () => view()?.snapshot.job.state === 'printing');
+    const cancelled = await send(operator, 'POST', `/api/printers/${tiger.id}/cancel-print`);
+    expect(cancelled.statusCode).toBe(204);
+    await until('cancelled', () => view()?.snapshot.job.state === 'cancelled');
+    expect(view()?.mode).toBe('auto');
+    const conditions = (await log()).map((entry) => entry.condition);
+    expect(conditions).toEqual(
+      expect.arrayContaining(['print_paused', 'print_resumed', 'print_cancelled']),
+    );
+  });
+
+  it('refuses a move while printing, and a resume of a print that is not paused', async () => {
+    await startPrint();
+    const moved = await send(operator, 'POST', `/api/printers/${tiger.id}/move`, {
+      axis: 'X',
+      distanceMm: 10,
+    });
+    expect(moved.statusCode).toBe(409);
+    expect(moved.json().code).toBe('printing');
+    const resumed = await send(operator, 'POST', `/api/printers/${tiger.id}/resume`);
+    expect(resumed.json().code).toBe('not_paused');
+  });
+
+  it('logs a move Klipper refuses with its answer, and merges repeated moves', async () => {
+    await send(operator, 'POST', `/api/printers/${tiger.id}/motors-off`);
+    const refused = await send(operator, 'POST', `/api/printers/${tiger.id}/move`, {
+      axis: 'X',
+      distanceMm: 10,
+    });
+    expect(refused.statusCode).toBe(502);
+    expect(refused.json().code).toBe('command_failed');
+    expect(
+      (await log()).find((entry) => entry.condition === 'moved' && entry.failed),
+    ).toMatchObject({
+      message: expect.stringContaining('Must home axis first'),
+    });
+    await send(operator, 'POST', `/api/printers/${tiger.id}/home`);
+    for (const distanceMm of [-10, -10, -1]) {
+      const moved = await send(operator, 'POST', `/api/printers/${tiger.id}/move`, {
+        axis: 'Y',
+        distanceMm,
+      });
+      expect(moved.statusCode).toBe(204);
+    }
+    const moves = (await log()).filter((entry) => entry.condition === 'moved' && !entry.failed);
+    expect(moves.map((entry) => entry.message)).toEqual(['Y -21']);
+  });
+
+  it('loads filament through a binding that takes the temperature and the tool', async () => {
+    const bound = await send(admin, 'PUT', `/api/printers/${tiger.id}/settings`, {
+      loadFilamentMacro: { command: 'FILAMENT_IN', tempParam: 'EXTRUDER_TEMP', toolParam: 'TOOL' },
+    });
+    expect(bound.statusCode).toBe(200);
+    const control = (await send(operator, 'GET', `/api/printers/${tiger.id}/control`)).json();
+    expect(control.bindings.load_filament).toMatchObject({ command: 'FILAMENT_IN', present: true });
+    expect(control.bindings.level).toMatchObject({ command: 'Z_TILT_ADJUST', from: 'printer' });
+    const without = await send(
+      operator,
+      'POST',
+      `/api/printers/${tiger.id}/maintenance/load_filament`,
+      {},
+    );
+    expect(without.json().code).toBe('temperature_needed');
+    const loaded = await send(
+      operator,
+      'POST',
+      `/api/printers/${tiger.id}/maintenance/load_filament`,
+      { tempC: 215 },
+    );
+    expect(loaded.statusCode).toBe(204);
+    expect(tiger.sim.macroRuns.at(-1)).toBe('FILAMENT_IN EXTRUDER_TEMP=215 TOOL=0');
+    expect((await log()).find((entry) => entry.condition === 'filament_loaded')).toMatchObject({
+      message: 'FILAMENT_IN 215 °C',
+    });
+  });
+
+  it('babysteps a print, then saves the offset and Klipper restarts without a check', async () => {
+    await startPrint();
+    for (const adjustMm of [-0.025, -0.025]) {
+      const step = await send(operator, 'POST', `/api/printers/${tiger.id}/babystep`, { adjustMm });
+      expect(step.statusCode).toBe(204);
+    }
+    const babysteps = (await log()).filter((entry) => entry.condition === 'babystep');
+    expect(babysteps).toHaveLength(1);
+    expect(babysteps[0]?.value).toBeCloseTo(-0.05);
+    expect(view()?.mode).toBe('auto');
+    tiger.sim.finishPrint('complete');
+    await until('done', () => view()?.snapshot.job.state === 'complete');
+    const control = (await send(operator, 'GET', `/api/printers/${tiger.id}/control`)).json();
+    expect(control.unsavedZOffsetMm).toBeCloseTo(-0.05);
+    expect(control.actions.save_config).toBeNull();
+    const saved = await send(operator, 'POST', `/api/printers/${tiger.id}/save-config`);
+    expect(saved.statusCode).toBe(204);
+    expect(tiger.sim.sentScripts.slice(-2)).toEqual(['Z_OFFSET_APPLY_PROBE', 'SAVE_CONFIG']);
+    await until('Klipper away', () => view()?.snapshot.klippy !== 'ready');
+    tiger.sim.tick(60);
+    await until('Klipper back', () => view()?.snapshot.klippy === 'ready');
+    expect(view()?.needsCheck).toBeNull();
+    const again = await send(operator, 'POST', `/api/printers/${tiger.id}/save-config`);
+    expect(again.json().code).toBe('nothing_to_save');
+  });
+
+  it('runs an allowed macro for an admin only, and refuses one off the list', async () => {
+    await send(admin, 'PUT', `/api/printers/${tiger.id}/settings`, {
+      allowedMacros: ['PURR_CLEAN_NOZZLE', 'HISS'],
+    });
+    const listed = (await send(admin, 'GET', `/api/printers/${tiger.id}/macros`)).json();
+    expect(listed).toEqual([
+      { name: 'PURR_CLEAN_NOZZLE', description: 'Wipes the nozzle on the brush', present: true },
+      { name: 'HISS', description: null, present: false },
+    ]);
+    const candidates = (
+      await send(admin, 'GET', `/api/printers/${tiger.id}/macro-candidates`)
+    ).json();
+    expect(candidates.map((macro: { name: string }) => macro.name)).not.toContain('_HELPER');
+    expect(
+      (await send(operator, 'POST', `/api/printers/${tiger.id}/macros/PURR_CLEAN_NOZZLE`))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await send(admin, 'POST', `/api/printers/${tiger.id}/macros/PURR_CLEAN_NOZZLE`)).statusCode,
+    ).toBe(204);
+    expect(tiger.sim.macroRuns.at(-1)).toBe('PURR_CLEAN_NOZZLE');
+    const off = await send(admin, 'POST', `/api/printers/${tiger.id}/macros/FILAMENT_IN`);
+    expect(off.json().code).toBe('macro_not_allowed');
+  });
+
+  it('heats a nozzle a person switched off during a pause before the resume', async () => {
+    await startPrint();
+    await send(operator, 'PUT', `/api/printers/${tiger.id}/heaters/extruder`, { targetC: 210 });
+    await until(
+      'the target',
+      () =>
+        view()?.snapshot.heaters.some(
+          (heater) => heater.id === 'extruder' && heater.target === 210,
+        ) === true,
+    );
+    await send(operator, 'POST', `/api/printers/${tiger.id}/pause`);
+    await until('paused', () => view()?.snapshot.job.state === 'paused');
+    await send(operator, 'PUT', `/api/printers/${tiger.id}/heaters/extruder`, { targetC: 0 });
+    await until(
+      'off',
+      () =>
+        view()?.snapshot.heaters.some(
+          (heater) => heater.id === 'extruder' && heater.target === 0,
+        ) === true,
+    );
+    const resumed = send(operator, 'POST', `/api/printers/${tiger.id}/resume`);
+    await until(
+      'heating back',
+      () =>
+        view()?.snapshot.heaters.some(
+          (heater) => heater.id === 'extruder' && heater.target === 210,
+        ) === true,
+    );
+    expect(view()?.snapshot.job.state).toBe('paused');
+    tiger.sim.tick(600);
+    expect((await resumed).statusCode).toBe(204);
+    await until('printing again', () => view()?.snapshot.job.state === 'printing');
+  });
+});

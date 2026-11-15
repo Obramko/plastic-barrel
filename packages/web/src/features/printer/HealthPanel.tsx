@@ -27,6 +27,19 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'print_resumed',
   'spool_archived',
   'file_deleted',
+  'print_paused',
+  'print_cancelled',
+  'homed',
+  'moved',
+  'motors_off',
+  'babystep',
+  'filament_loaded',
+  'filament_unloaded',
+  'levelled',
+  'bed_mesh',
+  'cold_pull',
+  'config_saved',
+  'macro',
 ]);
 
 /** How many log entries the printer page shows. */

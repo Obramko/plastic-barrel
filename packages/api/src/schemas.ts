@@ -298,6 +298,19 @@ export const PrinterLogEntry = Type.Object({
       'paused',
       'spool_archived',
       'file_deleted',
+      'print_paused',
+      'print_cancelled',
+      'homed',
+      'moved',
+      'motors_off',
+      'babystep',
+      'filament_loaded',
+      'filament_unloaded',
+      'levelled',
+      'bed_mesh',
+      'cold_pull',
+      'config_saved',
+      'macro',
     ],
     description:
       'What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a ' +
@@ -320,7 +333,14 @@ export const PrinterLogEntry = Type.Object({
       '`spool_archived` is the moment the manager archived in Spoolman a spool that left the ' +
       'printer with nothing left on it (setting `spoolAutoArchive`). `file_deleted` is no ' +
       'trouble either: the manager deleted the file named in `subject` to keep space free on the ' +
-      'printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`).',
+      'printer (settings `printerKeepFreeMiB` and `printerKeepFreePct`). ' +
+      '`print_paused`, `print_cancelled`, `homed`, `moved`, `motors_off`, `babystep`, ' +
+      '`filament_loaded`, `filament_unloaded`, `levelled`, `bed_mesh`, `cold_pull`, ' +
+      '`config_saved` and `macro` are what a person did to the printer from the farm, named in ' +
+      '`subject`; `message` says what was sent (such as `X +10` for a move, the macro for ' +
+      '`macro`), and a babystep’s `value` is the Z offset after it. Moves and babysteps by one ' +
+      'person within a minute extend one entry. A command the printer refused has `failed` and ' +
+      'its answer in `message`.',
   }),
   subject: Nullable(
     Type.String({
@@ -345,6 +365,17 @@ export const PrinterLogEntry = Type.Object({
   ),
   severity: Type.Union([Type.Literal('warning'), Type.Literal('critical'), Type.Literal('info')], {
     description: '`info` for an entry that is no trouble, such as `config_changed`.',
+  }),
+  via: Nullable(
+    Type.Union(
+      [Type.Literal('web'), Type.Literal('kiosk'), Type.Literal('bot'), Type.Literal('api')],
+      {
+        description: 'Where the person acted from, for an action from the farm; null otherwise.',
+      },
+    ),
+  ),
+  failed: Type.Boolean({
+    description: 'Whether the printer refused the command the entry records.',
   }),
   clearedAt: Nullable(
     Type.Unsafe<Date>({

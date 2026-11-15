@@ -48,8 +48,12 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'notifications.view',
       'orders.view',
       'presence.view',
+      'printers.control',
+      'printers.maintain',
       'printers.operate',
       'printers.view',
+      'prints.cancel',
+      'prints.pause',
       'prints.reject',
       'prints.start',
       'queues.view',
@@ -75,12 +79,20 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
     ],
   },
   {
-    // A kiosk's role (kiosk design, section 1): a new kiosk gets it. No kiosk holds more than these
-    // three, whatever its roles say.
+    // A kiosk's role (kiosk design, section 1): a new kiosk gets it. No kiosk holds more than these,
+    // whatever its roles say (printer control spec 10.4 added the four control permissions).
     name: 'kiosk',
     isAdmin: false,
     labels: { en: 'Kiosk', uk: 'Кіоск' },
-    permissions: ['notifications.view', 'printers.operate', 'printers.view'],
+    permissions: [
+      'notifications.view',
+      'printers.control',
+      'printers.maintain',
+      'printers.operate',
+      'printers.view',
+      'prints.cancel',
+      'prints.pause',
+    ],
   },
 ];
 

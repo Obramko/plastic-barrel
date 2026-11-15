@@ -1068,48 +1068,6 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
   );
 
   api.post(
-    '/api/printers/:id/resume',
-    {
-      config: { permission: 'prints.start' },
-      schema: {
-        tags,
-        description:
-          'Takes on a print paused at a filament change, as Resume on the printer’s screen does (M2b spec 6.1). A pause for a runout, a jam or a person’s look stays for the printer: filament may be missing. Answers 204 once the printer took it, and the printer log names the person. 409 `not_paused` when the job is not paused, `not_at_change` when it waits for no change, `offline` when Klipper cannot be reached, `print_writes_off` on a server that may not write to this printer; 502 `resume_failed` when the printer did not take it.',
-        params: IdParams,
-        response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody, 502: ErrorBody },
-      },
-    },
-    async (request, reply) => {
-      const { id } = request.params;
-      const view = deps.farm.view(id);
-      if (view === null) {
-        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
-      }
-      if (!(await deps.writesAllowed(id))) {
-        return reply
-          .code(409)
-          .send(fail('print_writes_off', 'This server may not write to this printer'));
-      }
-      const refusal = resumeRefusal(view.snapshot);
-      if (refusal !== null) {
-        return reply.code(409).send(fail(refusal, `Refused: ${refusal}`));
-      }
-      if ((await deps.runs.open(id))?.atChange !== true) {
-        return reply
-          .code(409)
-          .send(fail('not_at_change', 'The print waits for no filament change'));
-      }
-      try {
-        await deps.printStarts.resume(id, request.principal?.username ?? null);
-      } catch (error) {
-        request.log.error({ err: error, printerId: id }, 'The resume failed');
-        return reply.code(502).send(fail('resume_failed', 'The printer did not take the resume'));
-      }
-      return reply.code(204).send(null);
-    },
-  );
-
-  api.post(
     '/api/printers/:id/repeat',
     {
       config: { permission: 'prints.start' },

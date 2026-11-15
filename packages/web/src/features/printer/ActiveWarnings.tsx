@@ -10,12 +10,57 @@ export type PrinterLogEntry =
   paths['/api/printers/{id}/log']['get']['responses'][200]['content']['application/json'][number];
 type Warning = PrinterView['warnings'][number];
 type LogItem = Omit<Warning, 'id' | 'raisedAt' | 'condition' | 'severity'> &
-  Pick<PrinterLogEntry, 'condition' | 'severity'>;
+  Pick<PrinterLogEntry, 'condition' | 'severity'> &
+  Partial<Pick<PrinterLogEntry, 'failed'>>;
+
+/**
+ * What a person did to the printer from the farm (printer control spec 9.2), naming them; null for
+ * any other entry. The entry's message, shown under it, says what was sent or the printer's answer.
+ */
+function useControlText(): (entry: LogItem) => string | null {
+  const { t } = useLingui();
+  return (entry) => {
+    const subject = entry.subject ?? '';
+    switch (entry.condition) {
+      case 'print_paused':
+        return t`Print paused by ${subject}`;
+      case 'print_cancelled':
+        return t`Print cancelled by ${subject}`;
+      case 'homed':
+        return t`Axes homed by ${subject}`;
+      case 'moved':
+        return t`Head moved by ${subject}`;
+      case 'motors_off':
+        return t`Motors switched off by ${subject}`;
+      case 'babystep':
+        return t`Z offset changed by ${subject}`;
+      case 'filament_loaded':
+        return t`Filament loaded by ${subject}`;
+      case 'filament_unloaded':
+        return t`Filament unloaded by ${subject}`;
+      case 'levelled':
+        return t`Gantry levelled by ${subject}`;
+      case 'bed_mesh':
+        return t`Bed mesh probed by ${subject}`;
+      case 'cold_pull':
+        return t`Cold pull run by ${subject}`;
+      case 'config_saved':
+        return t`Saved to the printer's config by ${subject}`;
+      case 'macro':
+        return t`Macro run by ${subject}`;
+      default:
+        return null;
+    }
+  };
+}
 
 /** A warning in plain words, naming the stepper or the measured temperature where there is one. */
 export function useWarningText(): (warning: LogItem) => string {
   const { i18n, t } = useLingui();
+  const action = useControlText();
   return (warning) => {
+    const done = action(warning);
+    if (done !== null) return warning.failed === true ? t`The printer refused: ${done}` : done;
     const subject = warning.subject ?? '';
     const temperature =
       warning.value === null

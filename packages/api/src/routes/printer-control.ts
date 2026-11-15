@@ -1,0 +1,521 @@
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import {
+  BABYSTEP_STEPS_MM,
+  CONTROL_ACTIONS,
+  type ControlActor,
+  type FarmRuntime,
+  MOVE_STEPS_MM,
+} from '@plastic-barrel/core';
+import type { PrintRunRepository } from '@plastic-barrel/db';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import Type from 'typebox';
+import { ErrorBody, type ErrorCode, fail } from '../errors.ts';
+import { ControlFailed, ControlRefused, type PrinterControl } from '../printer-control.ts';
+
+const IdParams = Type.Object({ id: Type.String({ format: 'uuid' }) });
+const MACRO_NAME = Type.String({ pattern: '^[A-Za-z0-9_]{1,64}$' });
+const MAINTENANCE = ['load_filament', 'unload_filament', 'level', 'bed_mesh', 'cold_pull'] as const;
+const NoContent = {
+  204: Type.Null(),
+  403: ErrorBody,
+  404: ErrorBody,
+  409: ErrorBody,
+  502: ErrorBody,
+};
+
+const RefusalText =
+  '409 with the refusal when the printer does not take the action now: `offline`, `not_ready`, ' +
+  '`start_in_progress` (a start or another action holds the printer), `needs_check`, `printing`, ' +
+  '`paused` or `no_print` (`GET /api/printers/{id}/control` tells them in advance), and ' +
+  '`print_writes_off` on a server that may not write to this printer. 502 `command_failed` when ' +
+  'the printer refused the command or did not answer; `error` holds its answer and the printer log ' +
+  'records it. The first control or maintenance action on an idle printer in auto switches it to ' +
+  'manual (spec 3.1).';
+
+const Binding = Type.Union([
+  Type.Null(),
+  Type.Object({
+    command: Type.String(),
+    tempParam: Type.Union([Type.String(), Type.Null()]),
+    toolParam: Type.Union([Type.String(), Type.Null()]),
+    from: Type.Union([Type.Literal('setting'), Type.Literal('printer')], {
+      description:
+        '`setting` when the catalogue binds it, `printer` for the printer’s own command.',
+    }),
+    present: Type.Boolean({ description: 'Whether the printer has the command.' }),
+  }),
+]);
+
+const ControlBody = Type.Object({
+  actions: Type.Record(Type.String(), Type.Union([Type.String(), Type.Null()]), {
+    description: `For every action (${CONTROL_ACTIONS.map((a) => `\`${a}\``).join(', ')}) null when the printer takes it now, else the refusal code it would answer. \`save_config\` answers \`nothing_to_save\` while Klipper holds no change and no Z offset waits.`,
+  }),
+  bindings: Type.Object(
+    Object.fromEntries(MAINTENANCE.map((action) => [action, Binding])) as Record<
+      (typeof MAINTENANCE)[number],
+      typeof Binding
+    >,
+    {
+      description:
+        'What each maintenance action runs: the catalogue’s binding, else the printer’s own command, else null (no button). A null `cold_pull` leads a person through the farm’s steps (heat to `coldPull.hotC`, push, cool to `coldPull.coldC`, pull), made of heater targets.',
+    },
+  ),
+  spoolTempsC: Type.Record(Type.String(), Type.Number(), {
+    description:
+      'The nozzle temperature of the last print on each tool, by tool number: what loading and unloading use when no temperature is given. A tool without one needs the temperature typed.',
+  }),
+  unsavedZOffsetMm: Type.Number({
+    description:
+      'The Z offset the printer runs with that its config does not hold, such as babysteps; 0 when none.',
+  }),
+  savePending: Type.Boolean({
+    description: 'Whether Klipper holds a configuration change that saving would write.',
+  }),
+  tools: Type.Integer({ minimum: 0 }),
+  coldPull: Type.Object({ hotC: Type.Integer(), coldC: Type.Integer() }),
+  steps: Type.Object({
+    moveMm: Type.Object({
+      X: Type.Array(Type.Number()),
+      Y: Type.Array(Type.Number()),
+      Z: Type.Array(Type.Number()),
+    }),
+    babystepMm: Type.Array(Type.Number()),
+  }),
+});
+
+const MacroEntry = Type.Object({
+  name: Type.String(),
+  description: Type.Union([Type.String(), Type.Null()]),
+});
+
+export interface PrinterControlRouteDeps {
+  farm: FarmRuntime;
+  runs: Pick<PrintRunRepository, 'open'>;
+  printerControl: PrinterControl;
+}
+
+/** Who acts, from the request: a kiosk under its own name, a token, or a person in the web app. */
+function actorOf(request: FastifyRequest): ControlActor {
+  const principal = request.principal;
+  return {
+    userId: principal?.userId ?? null,
+    name: principal?.kiosk?.screenName ?? principal?.username ?? null,
+    via: principal?.kiosk != null ? 'kiosk' : principal?.via === 'token' ? 'api' : 'web',
+  };
+}
+
+/** Sends the answer of a control action that failed; rethrows what is no control error. */
+function answerFailure(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  error: unknown,
+  rename: Partial<Record<string, ErrorCode>> = {},
+) {
+  if (error instanceof ControlRefused) {
+    const code = (rename[error.code] ?? error.code) as ErrorCode;
+    return reply.code(code === 'printer_not_found' ? 404 : 409).send(fail(code, error.message));
+  }
+  if (error instanceof ControlFailed) {
+    request.log.warn(
+      { err: error, printerId: (request.params as { id?: string }).id },
+      'A printer refused a control command',
+    );
+    return reply.code(502).send(fail(rename.command_failed ?? 'command_failed', error.message));
+  }
+  throw error;
+}
+
+/**
+ * Printer control and maintenance (printer control spec, sections 1, 6, 7 and 14). The routes are
+ * named by what they do to a printer; the web app and a kiosk draw their controls from
+ * `GET /api/printers/{id}/control`.
+ */
+export function printerControlRoutes(app: FastifyInstance, deps: PrinterControlRouteDeps): void {
+  const api = app.withTypeProvider<TypeBoxTypeProvider>();
+  const tags = ['printer control'];
+  const { printerControl: control } = deps;
+
+  api.get(
+    '/api/printers/:id/control',
+    {
+      config: { permission: 'printers.view', kiosk: true },
+      schema: {
+        tags,
+        description:
+          'What the printer takes now, for every control and maintenance action, and what it offers: the maintenance bindings, the spool temperatures, an unsaved Z offset and the step lists. Whether the caller may act is their permissions’ business; this says what the printer allows.',
+        params: IdParams,
+        response: { 200: ControlBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const overview = await control.overview(request.params.id);
+        return {
+          ...overview,
+          spoolTempsC: Object.fromEntries(
+            Object.entries(overview.spoolTempsC).map(([tool, temp]) => [String(tool), temp]),
+          ),
+          steps: {
+            moveMm: { X: [...MOVE_STEPS_MM.X], Y: [...MOVE_STEPS_MM.Y], Z: [...MOVE_STEPS_MM.Z] },
+            babystepMm: [...BABYSTEP_STEPS_MM],
+          },
+        };
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/pause',
+    {
+      config: { permission: 'prints.pause', kiosk: true },
+      schema: {
+        tags,
+        description: `Pauses the running print by the printer’s own pause (its \`PAUSE\` macro). Answers 204 once the printer took it. ${RefusalText}`,
+        params: IdParams,
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.pause(request.params.id, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/resume',
+    {
+      config: { permission: ['prints.pause', 'prints.start'], kiosk: true },
+      schema: {
+        tags,
+        description:
+          'Takes on a paused print, as Resume on the printer’s screen does. With `prints.pause` any pause; with `prints.start` alone only a pause at a filament change (M2b spec 6.1), else 409 `not_at_change`. A nozzle a person switched off during the pause is heated back to its target first, and the resume waits for it (printer control spec 4.6). Answers 204 once the printer took it, and the printer log names the person. 409 `not_paused` when the job is not paused, `offline` when Klipper cannot be reached, `print_writes_off` on a server that may not write to this printer; 502 `resume_failed` when the printer did not take it.',
+        params: IdParams,
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      if (deps.farm.view(id) === null) {
+        return reply.code(404).send(fail('printer_not_found', 'No such printer'));
+      }
+      const anyPause = request.principal?.permissions.has('prints.pause') === true;
+      if (!anyPause && (await deps.runs.open(id))?.atChange !== true) {
+        return reply
+          .code(409)
+          .send(fail('not_at_change', 'The print waits for no filament change'));
+      }
+      try {
+        await control.resume(id, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error, {
+          printing: 'not_paused',
+          no_print: 'not_paused',
+          not_ready: 'offline',
+          command_failed: 'resume_failed',
+        });
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/cancel-print',
+    {
+      config: { permission: 'prints.cancel', kiosk: true },
+      schema: {
+        tags,
+        description: `Cancels the running or paused print. The plate is lost: a client asks first (spec 8). The run ends \`cancelled\` and the printer waits for a check, as for any cancel. Answers 204 once the printer took it. ${RefusalText}`,
+        params: IdParams,
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.cancelPrint(request.params.id, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.put(
+    '/api/printers/:id/heaters/:heater',
+    {
+      config: { permission: 'printers.control', kiosk: true },
+      schema: {
+        tags,
+        description: `Sets one heater’s target, without waiting for it; 0 switches it off. The heater is the id of its reading (\`extruder\`, \`heater_bed\`, \`heater_generic chamber\`); the printer refuses a target above its \`max_temp\` (502). Recorded in the heater commands as a person’s. 409 \`unknown_heater\` for a heater the printer does not list. ${RefusalText}`,
+        params: Type.Object({
+          id: Type.String({ format: 'uuid' }),
+          heater: Type.String({ maxLength: 100 }),
+        }),
+        body: Type.Object({ targetC: Type.Number({ minimum: 0, maximum: 500 }) }),
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.setHeater(
+          request.params.id,
+          request.params.heater,
+          request.body.targetC,
+          actorOf(request),
+        );
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/cool-down',
+    {
+      config: { permission: 'printers.control', kiosk: true },
+      schema: {
+        tags,
+        description: `Switches every heater off, a paused print’s too (spec 4.3); refused while a print runs. With no job \`POST …/heaters-off\` does the same with \`printers.operate\`. ${RefusalText}`,
+        params: IdParams,
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.coolDown(request.params.id, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/home',
+    {
+      config: { permission: 'printers.control', kiosk: true },
+      schema: {
+        tags,
+        description: `Homes every axis, unless the printer reports them all homed; answers once it is homed. Only with no job. ${RefusalText}`,
+        params: IdParams,
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.home(request.params.id, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/move',
+    {
+      config: { permission: 'printers.control', kiosk: true },
+      schema: {
+        tags,
+        description: `Moves the toolhead along one axis by a step, either way, relative to where it is: 0.1, 1, 10 or 50 mm on X and Y, 0.1, 1 or 10 mm on Z (409 \`not_a_step\` otherwise). Klipper refuses an axis that is not homed or a move out of range (502). Not while a print runs. Moves by one person within a minute make one log entry. ${RefusalText}`,
+        params: IdParams,
+        body: Type.Object({
+          axis: Type.Union([Type.Literal('X'), Type.Literal('Y'), Type.Literal('Z')]),
+          distanceMm: Type.Number(),
+        }),
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      const { axis, distanceMm } = request.body;
+      if (!MOVE_STEPS_MM[axis].includes(Math.abs(distanceMm))) {
+        return reply
+          .code(409)
+          .send(fail('not_a_step', `${distanceMm} mm is not a step on ${axis}`));
+      }
+      try {
+        await control.move(request.params.id, axis, distanceMm, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/motors-off',
+    {
+      config: { permission: ['printers.control', 'printers.operate'], kiosk: true },
+      schema: {
+        tags,
+        description: `Switches the stepper motors off. Only with no job: the head would lose its place. With \`printers.operate\` alone it leaves the printer’s mode as it is, as under a \`left_on\` warning (spec 10.3). ${RefusalText}`,
+        params: IdParams,
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      const controls = request.principal?.permissions.has('printers.control') === true;
+      try {
+        await control.motorsOff(request.params.id, actorOf(request), controls);
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/babystep',
+    {
+      config: { permission: 'printers.control', kiosk: true },
+      schema: {
+        tags,
+        description: `Shifts the Z offset by 0.01, 0.025 or 0.05 mm, either way, and moves the nozzle with it; during a print or a pause. The offset lasts until the print ends, and \`POST …/save-config\` keeps it; the print’s total stays within 1 mm (409 \`too_far\`). Babysteps by one person within a minute make one log entry with the offset after them. ${RefusalText}`,
+        params: IdParams,
+        body: Type.Object({ adjustMm: Type.Number() }),
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.babystep(request.params.id, request.body.adjustMm, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/maintenance/:action',
+    {
+      config: { permission: 'printers.maintain', kiosk: true },
+      schema: {
+        tags,
+        description: `Runs a maintenance action by its binding (\`GET …/control\`, \`bindings\`): \`load_filament\` and \`unload_filament\` at \`tempC\` (the last print’s temperature on the tool when left out, else 409 \`temperature_needed\`), heating the nozzle first and waiting when the binding takes no temperature; \`level\` and \`bed_mesh\` home first; \`cold_pull\` runs its bound macro. \`tool\` picks the tool on a printer with several (the active one by default; 409 \`unknown_tool\`). 409 \`no_binding\` when nothing is bound and the printer has nothing of its own, \`macro_missing\` when the bound macro is not on the printer. Answers 204 once the printer finished. ${RefusalText}`,
+        params: Type.Object({
+          id: Type.String({ format: 'uuid' }),
+          action: Type.Union(MAINTENANCE.map((action) => Type.Literal(action))),
+        }),
+        body: Type.Optional(
+          Type.Object({
+            tool: Type.Optional(Type.Integer({ minimum: 0, maximum: 15 })),
+            tempC: Type.Optional(Type.Integer({ minimum: 0, maximum: 500 })),
+          }),
+        ),
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body ?? {};
+      try {
+        await control.maintain(
+          request.params.id,
+          request.params.action,
+          {
+            ...(body.tool === undefined ? {} : { tool: body.tool }),
+            ...(body.tempC === undefined ? {} : { tempC: body.tempC }),
+          },
+          actorOf(request),
+        );
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/save-config',
+    {
+      config: { permission: 'printers.maintain', kiosk: true },
+      schema: {
+        tags,
+        description: `Saves to the printer’s config: first the Z offset babysteps left (\`Z_OFFSET_APPLY_PROBE\` on a printer with a probe, \`Z_OFFSET_APPLY_ENDSTOP\` otherwise), then \`SAVE_CONFIG\`, which restarts Klipper (a client asks first, spec 8). Only with no job; 409 \`nothing_to_save\` when Klipper holds no change and no offset waits. A routine restart over a live connection sets no check. ${RefusalText}`,
+        params: IdParams,
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.saveConfig(request.params.id, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/macros',
+    {
+      config: { permission: 'printers.macros' },
+      schema: {
+        tags,
+        description:
+          'The macros of the printer’s allow-list (setting `allowedMacros`), in its order, each with the description Klipper gives it; `present` false for one the printer no longer has, and for every one while the printer cannot be asked.',
+        params: IdParams,
+        response: {
+          200: Type.Array(Type.Object({ ...MacroEntry.properties, present: Type.Boolean() })),
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        return await control.macros(request.params.id);
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+    },
+  );
+
+  api.post(
+    '/api/printers/:id/macros/:name',
+    {
+      config: { permission: 'printers.macros' },
+      schema: {
+        tags,
+        description: `Runs a macro of the allow-list by its bare name, without parameters, and answers once the printer finished it. Only with no job. 409 \`macro_not_allowed\` for a macro not on the list, \`macro_missing\` for one the printer no longer has. ${RefusalText}`,
+        params: Type.Object({ id: Type.String({ format: 'uuid' }), name: MACRO_NAME }),
+        response: NoContent,
+      },
+    },
+    async (request, reply) => {
+      try {
+        await control.runMacro(request.params.id, request.params.name, actorOf(request));
+      } catch (error) {
+        return answerFailure(request, reply, error);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/macro-candidates',
+    {
+      config: { permission: 'printers.manage' },
+      schema: {
+        tags,
+        description:
+          'Every macro the printer lists that may go on its allow-list, with its description: names starting with `_` and the macros with their own buttons (`PRINT_START`, `PRINT_END`, `START_PRINT`, `END_PRINT`, `PAUSE`, `RESUME`, `CANCEL_PRINT`, `SAVE_CONFIG`) are left out. Empty while the printer cannot be asked.',
+        params: IdParams,
+        response: { 200: Type.Array(MacroEntry), 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        return await control.macroCandidates(request.params.id);
+      } catch (error) {
+        if (error instanceof ControlRefused) return answerFailure(request, reply, error);
+        return [];
+      }
+    },
+  );
+}
