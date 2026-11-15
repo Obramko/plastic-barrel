@@ -131,11 +131,6 @@ msgstr "{0, plural, one {Показати ще #} few {Показати ще #} 
 msgid "{0} {1} is recorded for this colour."
 msgstr "{0} {1} записано для цього кольору."
 
-#. placeholder {0}: spool.material
-#: src/features/condition/columns.tsx
-msgid "{0} {left} g"
-msgstr "{0} {left} г"
-
 #. placeholder {0}: profile.name
 #. placeholder {1}: selected.filament.name
 #: src/features/spools/SpoolPicker.tsx
@@ -200,8 +195,8 @@ msgid "{0} saved"
 msgstr "заощаджено {0}"
 
 #. placeholder {0}: spool.material
-#: src/features/printer/SpoolCard.tsx
 #: src/features/scheduler/StartConfirmation.tsx
+#: src/features/spools/spoolTitle.ts
 msgid "{0}, {colourName}"
 msgstr "{0}, {colourName}"
 
@@ -1420,6 +1415,10 @@ msgstr "{title} · {printersText}"
 #: src/features/farm/Places.tsx
 msgid "{title} · {printersText}, {needsText}"
 msgstr "{title} · {printersText}, {needsText}"
+
+#: src/features/condition/columns.tsx
+msgid "{title} {left} g"
+msgstr "{title} {left} г"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{total, plural, one {{have} of # printer} other {{have} of # printers}}"

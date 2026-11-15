@@ -7,6 +7,8 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useCheckReason } from '../farm/states.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { useWarningSummary } from '../farm/WarningMark.tsx';
+import type { SpoolmanFilament } from '../production/queries.ts';
+import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
 import {
   bedOverLimit,
   type ConditionRow,
@@ -47,9 +49,16 @@ function None() {
   return <span className="text-faint">—</span>;
 }
 
-/** Every column the table can show, in its order, with the words and the cells of each. */
-export function useConditionColumns(now: Date): ConditionColumnText[] {
+/**
+ * Every column the table can show, in its order, with the words and the cells of each. The farm's
+ * Spoolman filaments name the colours of Spoolman spools; until they load a spool shows its material.
+ */
+export function useConditionColumns(
+  now: Date,
+  filaments?: readonly SpoolmanFilament[],
+): ConditionColumnText[] {
   const { t, i18n } = useLingui();
+  const spoolTitle = useSpoolTitle();
   const dates = useDates();
   const status = usePrinterStatus();
   const reason = useCheckReason();
@@ -198,7 +207,7 @@ export function useConditionColumns(now: Date): ConditionColumnText[] {
       cell: ({ printer }) => {
         const spool = printer.spool;
         if (spool === null) return <None />;
-        const name = spool.colour === null ? spool.material : `${spool.material}, ${spool.colour}`;
+        const name = spoolTitle(spool, filamentOf(spool, filaments));
         const left = spool.remainingG === null ? null : Math.round(spool.remainingG);
         return (
           <span className="flex min-w-0 items-baseline gap-2">
@@ -210,9 +219,10 @@ export function useConditionColumns(now: Date): ConditionColumnText[] {
       short: ({ printer }) => {
         const spool = printer.spool;
         if (spool === null) return null;
-        if (spool.remainingG === null) return spool.material;
+        const title = spoolTitle(spool, filamentOf(spool, filaments));
+        if (spool.remainingG === null) return title;
         const left = Math.round(spool.remainingG);
-        return t`${spool.material} ${left} g`;
+        return t`${title} ${left} g`;
       },
       sortKey: ({ printer }) => printer.spool?.remainingG ?? -1,
     },

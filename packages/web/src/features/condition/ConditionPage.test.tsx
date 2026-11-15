@@ -37,6 +37,58 @@ const tiger = printer({
 });
 const printers = [luna, ginger, tiger];
 
+type Spool = NonNullable<PrinterView['spool']>;
+
+/** A Spoolman spool, whose colour the API carries as the raw hex. */
+const gingerOrange: Spool = {
+  id: '42',
+  filamentId: 'ginger',
+  material: 'PETG',
+  colour: 'E07020',
+  remainingG: 640,
+  initialG: 1000,
+  source: 'spoolman',
+};
+/** A Spoolman spool whose filament has no named colour on the farm. */
+const unnamed: Spool = {
+  id: '43',
+  filamentId: 'plain',
+  material: 'PLA',
+  colour: '000000',
+  remainingG: 210,
+  initialG: 1000,
+  source: 'spoolman',
+};
+/** A spool typed in by hand on a farm without Spoolman. */
+const cream: Spool = {
+  id: null,
+  filamentId: null,
+  material: 'ASA',
+  colour: 'Cream',
+  remainingG: 880,
+  initialG: 1000,
+  source: 'manual',
+};
+const withSpools = [
+  { ...luna, spool: gingerOrange },
+  { ...ginger, spool: cream },
+  { ...tiger, spool: unnamed },
+];
+
+function spoolmanFilament(id: string, hex: string, named: string | null) {
+  return {
+    id,
+    name: `Whisker PETG ${id}`,
+    vendor: 'Whisker',
+    material: 'PETG',
+    colourHex: `#${hex}`,
+    multiColourHexes: null,
+    multiColourKind: null,
+    namedColour:
+      named === null ? null : { id: '00000000-0000-4000-8000-000000000101', name: named },
+  };
+}
+
 function stats(printerId: string, fields = {}) {
   return {
     printerId,
@@ -101,6 +153,19 @@ function serve(list: PrinterView[] = printers) {
                 ? { ended: 5, failed: 0, parts: 40, rejected: 0 }
                 : { ended: 41, failed: 4, parts: 333, rejected: 23 },
             ),
+          ],
+        },
+      };
+    }
+    if (path === '/api/spoolman/filaments') {
+      return {
+        status: 200,
+        body: {
+          spoolman: 'available',
+          total: 2,
+          filaments: [
+            spoolmanFilament('ginger', 'e07020', 'Ginger orange'),
+            spoolmanFilament('plain', '000000', null),
           ],
         },
       };
@@ -234,6 +299,34 @@ describe('printer condition page', () => {
     );
     await userEvent.setup().click(within(list).getByRole('button', { name: /Tiger/ }));
     expect(await screen.findByRole('dialog', { name: 'Tiger' })).toBeInTheDocument();
+  });
+
+  it('names a spool’s colour as the farm does, never by its code', async () => {
+    renderInApp(<ConditionPage />, { clock, fetch: serve(withSpools).fetch });
+    const table = await screen.findByRole('table', { name: 'Printer condition' });
+    await waitFor(() =>
+      expect(within(table).getByRole('row', { name: /Luna/ })).toHaveTextContent(
+        'PETG, Ginger orange640 g',
+      ),
+    );
+    expect(within(table).getByRole('row', { name: /^Ginger/ })).toHaveTextContent(
+      'ASA, Cream880 g',
+    );
+    expect(within(table).getByRole('row', { name: /Tiger/ })).toHaveTextContent('PLA210 g');
+    expect(table).not.toHaveTextContent(/E07020|000000/);
+    await userEvent.setup().click(within(table).getByRole('button', { name: 'Luna' }));
+    const panel = await screen.findByRole('complementary', { name: 'Luna' });
+    expect(panel).toHaveTextContent('PETG, Ginger orange');
+  });
+
+  it('names a spool’s colour on a phone’s card', async () => {
+    stubDevice('phone');
+    renderInApp(<ConditionPage />, { clock, fetch: serve(withSpools).fetch });
+    const list = await screen.findByRole('list', { name: 'Printer condition' });
+    await waitFor(() => expect(list).toHaveTextContent('PETG, Ginger orange 640 g'));
+    expect(list).toHaveTextContent('ASA, Cream 880 g');
+    expect(list).toHaveTextContent('PLA 210 g');
+    expect(list).not.toHaveTextContent(/E07020|000000/);
   });
 
   it('says when no printer needs attention', async () => {

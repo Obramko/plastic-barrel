@@ -25,6 +25,7 @@ import {
 } from '../production/queries.ts';
 import { externalServicesQuery } from '../settings/ExternalServices.tsx';
 import { SpoolPicker } from '../spools/SpoolPicker.tsx';
+import { filamentOf, useSpoolTitle } from '../spools/spoolTitle.ts';
 import { Panel } from './panels.tsx';
 
 /** The colour chooser loads with the form that enters a filament by hand, the one place it shows. */
@@ -87,10 +88,7 @@ export function SpoolCard({ printer, canOperate }: SpoolCardProps) {
   // "Spool replaced?" takes the place of "Spool replaced" while the farm asks (spec 4.5.16).
   const asked = printer.spoolQuestion != null;
 
-  const filament =
-    spool?.filamentId == null
-      ? undefined
-      : filaments.data?.filaments.find((entry) => entry.id === spool.filamentId);
+  const filament = filamentOf(spool, filaments.data?.filaments);
 
   function change() {
     setResult(null);
@@ -272,19 +270,14 @@ function SpoolLine({
   named: NamedColour[];
 }) {
   const { t } = useLingui();
+  const spoolTitle = useSpoolTitle();
   const several = filament?.multiColourHexes != null && filament.multiColourHexes.length > 1;
   const hexes = several
     ? (filament?.multiColourHexes ?? []).flatMap((hex) => hexOf(hex) ?? [])
     : filament !== undefined
       ? [hexOf(filament.colourHex)].flatMap((hex) => hex ?? [])
       : hexesOf(spool.colour, named);
-  const colourName =
-    filament !== undefined
-      ? (filament.namedColour?.name ?? null)
-      : spool.source === 'manual'
-        ? spool.colour
-        : null;
-  const title = colourName === null ? spool.material : t`${spool.material}, ${colourName}`;
+  const title = spoolTitle(spool, filament);
   let detail: string | null = null;
   if (several) {
     const words = hexes.map((hex) => nameOfHex(hex, named)).join(COLOUR_JOIN);

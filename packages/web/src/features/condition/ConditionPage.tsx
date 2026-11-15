@@ -33,6 +33,7 @@ import { StatusMark } from '../../ui/StatusMark.tsx';
 import { usePrinterStatus } from '../farm/status.ts';
 import { BedMeshPicture } from '../printer/BedMeshPicture.tsx';
 import { latestMeshesQuery } from '../printer/bedChart.ts';
+import { spoolmanFilamentsQuery } from '../production/queries.ts';
 import { type ConditionColumnText, useConditionColumns } from './columns.tsx';
 import {
   type ConditionRow,
@@ -283,8 +284,13 @@ export function ConditionPage() {
   const printers = useQuery(printersQuery(api));
   const stats = useQuery(printerStatsQuery(api, period));
   const profiles = useQuery(profilesQuery(api)).data ?? [];
+  // Only a Spoolman spool needs the filaments, for its colour's name.
+  const filaments = useQuery({
+    ...spoolmanFilamentsQuery(api),
+    enabled: printers.data?.some((printer) => printer.spool?.filamentId != null) ?? false,
+  });
   const settings = useConditionSettings();
-  const all = useConditionColumns(now);
+  const all = useConditionColumns(now, filaments.data?.filaments);
   const shown = all.filter((column) => settings.columns.includes(column.id));
   const { column: sortColumn, direction } = parseSort(settings.sort);
   const sortBy = all.find((column) => column.id === sortColumn) ?? all[0];
