@@ -190,6 +190,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   wrong_offset: msg`A part of the file arrived out of order.`,
   past_declared_size: msg`The file grew while it was being sent. Send it again.`,
   part_interrupted: msg`A newer part replaced this one.`,
+  not_gzip: msg`The file does not unpack. Send it again.`,
   exception_not_found: msg`That schedule exception no longer exists.`,
   break_ends_before_start: msg`A break must end after it starts, on the same day.`,
   latest_end_out_of_order: msg`“Maybe until” must come after the end of the hours, within a day of their start.`,

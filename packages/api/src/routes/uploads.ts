@@ -130,11 +130,22 @@ export function sendGcodeError(
 }
 
 /** A refused gcode of a session, as `sendGcodeError` would answer it. */
-function gcodeSessionError(refused: { refused: string; message: string }): UploadSessionError {
+export function gcodeSessionError(refused: {
+  refused: string;
+  message: string;
+}): UploadSessionError {
   const { refused: code, message } = refused;
   if (code in REFUSALS) return new UploadSessionError(415, code as GcodeRefusal, message);
   const storage = code as FileStorageError['code'];
   return new UploadSessionError(FILE_ERROR_STATUS[storage], storage, message);
+}
+
+/** The check of a gcode session's first bytes: 415 with why they are not plain gcode. */
+export function gcodeHeadRefusal(
+  head: Uint8Array,
+): { status: number; code: GcodeRefusal; message: string } | null {
+  const code = gcodeRefusal(head);
+  return code === null ? null : { status: 415, code, message: REFUSALS[code] };
 }
 
 const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
@@ -604,13 +615,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
           permission: 'files.upload',
           name,
           sizeBytes,
-          head: {
-            bytes: GCODE_KIND.headBytes,
-            check: (head) => {
-              const code = gcodeRefusal(head);
-              return code === null ? null : { status: 415, code, message: REFUSALS[code] };
-            },
-          },
+          head: { bytes: GCODE_KIND.headBytes, check: gcodeHeadRefusal },
           finish: async (bytes) => {
             const stored = await storeGcode(deps, bytes);
             if ('refused' in stored) throw gcodeSessionError(stored);

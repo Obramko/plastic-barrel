@@ -164,6 +164,7 @@ import { settingsRoutes } from './routes/settings.ts';
 import { shiftEndQuestionRoutes } from './routes/shift-end-questions.ts';
 import { slicerRoutes } from './routes/slicer.ts';
 import { slicerEndpointRoutes } from './routes/slicer-endpoints.ts';
+import { slicerFarmRoutes } from './routes/slicer-farm.ts';
 import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history.ts';
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
@@ -186,6 +187,7 @@ import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
 import { ShiftEndQuestions } from './shift-end-questions.ts';
+import { loadSlicerPlugin, type SlicerPlugin } from './slicer-plugin.ts';
 import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
@@ -305,6 +307,11 @@ export interface AppDeps {
   eventsRecheckMs?: number;
   /** A built web app to serve at `/`, or null to serve only the API. */
   webDist?: string | null;
+  /**
+   * The OrcaSlicer plugin the farm serves; read from `packages/orca-plugin` by default, null to serve
+   * none.
+   */
+  slicerPlugin?: SlicerPlugin | null;
   /** How many holders of each role are kiosk accounts; counted from `kiosks` by default. */
   kioskCounts?: () => Promise<ReadonlyMap<string, number>>;
   /** Kiosks and their screens (kiosk design). */
@@ -770,6 +777,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   plateProjectRoutes(app, { ...deps, projects, uploadSessions });
   slicerEndpointRoutes(app, deps);
   slicerRoutes(app, { ...deps, uploadService });
+  slicerFarmRoutes(app, {
+    ...deps,
+    uploadService,
+    uploadSessions,
+    slicerPlugin: deps.slicerPlugin === undefined ? loadSlicerPlugin() : deps.slicerPlugin,
+  });
   externalServiceRoutes(app, {
     externalServices: deps.externalServices,
     spoolman,

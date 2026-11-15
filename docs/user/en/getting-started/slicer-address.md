@@ -96,7 +96,7 @@ A slicer sends the whole file in one request and cannot split it. Behind a proxy
 body, such as a Cloudflare tunnel (100 MB on its Free and Pro plans), a larger file fails at the proxy
 with 413 before it reaches the farm. For such files, point the slicer at the farm's address on the local
 network, which does not pass the proxy, or upload the file in the web app, which sends a large file in
-parts.
+parts. In OrcaSlicer 2.5, [the plastic-barrel plugin](orcaslicer-plugin.md) sends files in parts too.
 
 ## Next
 

@@ -275,6 +275,7 @@ export const ERROR_CODES = [
   'wrong_offset',
   'past_declared_size',
   'part_interrupted',
+  'not_gzip',
   // Farm backup and restore
   'backup_running',
   'restore_running',

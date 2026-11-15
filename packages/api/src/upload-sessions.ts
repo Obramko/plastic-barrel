@@ -37,6 +37,8 @@ export interface SessionFailure {
 export interface SessionCaller {
   userId: string;
   permissions: ReadonlySet<string>;
+  /** The scope the request comes through; a session of another scope answers as unknown. */
+  scope?: string;
 }
 
 /** What the consumer that opens a session says about it. */
@@ -45,6 +47,11 @@ export interface OpenInput {
   owner: string;
   /** The permission the owner must still have at each part and at the finish. */
   permission: string;
+  /**
+   * Where the session may be reached, such as one credential of the owner's; a request from another
+   * scope, or from none, finds no such session. Without it, only requests without a scope find it.
+   */
+  scope?: string;
   /** The file's name, for the client to show. */
   name: string;
   /** The file's size in bytes, which the consumer has already checked against its own limit. */
@@ -169,7 +176,7 @@ export class UploadSessions {
     return this.#view(session);
   }
 
-  get(id: string, caller: Pick<SessionCaller, 'userId'>): SessionView {
+  get(id: string, caller: Pick<SessionCaller, 'userId' | 'scope'>): SessionView {
     const session = this.#mine(id, caller);
     session.touchedAt = this.#now();
     return this.#view(session);
@@ -389,9 +396,13 @@ export class UploadSessions {
     }
   }
 
-  #mine(id: string, caller: Pick<SessionCaller, 'userId'>): Session {
+  #mine(id: string, caller: Pick<SessionCaller, 'userId' | 'scope'>): Session {
     const session = this.#sessions.get(id);
-    if (session === undefined || session.input.owner !== caller.userId) {
+    if (
+      session === undefined ||
+      session.input.owner !== caller.userId ||
+      (session.input.scope ?? null) !== (caller.scope ?? null)
+    ) {
       throw new UploadSessionError(404, 'upload_session_not_found', 'No such upload session');
     }
     return session;

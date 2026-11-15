@@ -78,39 +78,58 @@ export async function initialLocale(
   return pickLocale(stored, farm, typeof navigator === 'undefined' ? [] : navigator.languages);
 }
 
-/** The messages of the System tab of the farm settings, a catalog of its own (see lingui.config.ts). */
-const SYSTEM_CATALOGS: Record<Locale, () => Promise<{ messages: Messages }>> = {
+/** A catalog of its own that loads with the part of the app that uses it (see lingui.config.ts). */
+function lazyCatalog(catalogs: Record<Locale, () => Promise<{ messages: Messages }>>) {
+  const pending = new Map<Locale, Promise<void>>();
+  const done = new Set<Locale>();
+  return {
+    /** Whether the catalog's messages of a language are loaded. */
+    loaded: (locale: string): boolean => isLocale(locale) && done.has(locale),
+    /** Loads the catalog's messages of a language once, next to the app's own. */
+    load: (locale: string): Promise<void> => {
+      if (!isLocale(locale)) return Promise.resolve();
+      let loading = pending.get(locale);
+      if (loading === undefined) {
+        loading = catalogs[locale]().then(
+          ({ messages }) => {
+            i18n.load(locale, messages);
+            done.add(locale);
+          },
+          (error: unknown) => {
+            pending.delete(locale);
+            throw error;
+          },
+        );
+        pending.set(locale, loading);
+      }
+      return loading;
+    },
+  };
+}
+
+/** The messages of the System tab of the farm settings. */
+const system = lazyCatalog({
   en: () => import('./locales/en/system.po'),
   uk: () => import('./locales/uk/system.po'),
-};
-
-const systemLoading = new Map<Locale, Promise<void>>();
-const systemLoaded = new Set<Locale>();
+});
 
 /** Whether the System tab's messages of a language are loaded. */
-export function systemMessagesLoaded(locale: string): boolean {
-  return isLocale(locale) && systemLoaded.has(locale);
-}
+export const systemMessagesLoaded = system.loaded;
 
 /** Loads the System tab's messages of a language once, next to the app's own. */
-export function loadSystemMessages(locale: string): Promise<void> {
-  if (!isLocale(locale)) return Promise.resolve();
-  let pending = systemLoading.get(locale);
-  if (pending === undefined) {
-    pending = SYSTEM_CATALOGS[locale]().then(
-      ({ messages }) => {
-        i18n.load(locale, messages);
-        systemLoaded.add(locale);
-      },
-      (error: unknown) => {
-        systemLoading.delete(locale);
-        throw error;
-      },
-    );
-    systemLoading.set(locale, pending);
-  }
-  return pending;
-}
+export const loadSystemMessages = system.load;
+
+/** The messages of the OrcaSlicer plugin's setup steps in the slicer address dialog. */
+const orcaPlugin = lazyCatalog({
+  en: () => import('./locales/en/orca-plugin.po'),
+  uk: () => import('./locales/uk/orca-plugin.po'),
+});
+
+/** Whether the OrcaSlicer plugin block's messages of a language are loaded. */
+export const orcaPluginMessagesLoaded = orcaPlugin.loaded;
+
+/** Loads the OrcaSlicer plugin block's messages of a language once. */
+export const loadOrcaPluginMessages = orcaPlugin.load;
 
 /** Loads a language's messages once; the app shows a language only after this. */
 export function loadLocale(locale: Locale): Promise<void> {

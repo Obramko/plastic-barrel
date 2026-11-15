@@ -28,6 +28,7 @@ repository.
 |---|---|
 | `pnpm check` | lint, raw colours, typecheck, tests and the catalog, schema and API checks; run it once before you hand a branch over |
 | `pnpm check:changed` | the same checks for what changed against `origin/main`: typecheck of changed packages and their dependents, tests related to changed files; use it while you work |
+| `pnpm test:orca-plugin` | the OrcaSlicer plugin's Python tests (`unittest`, needs Python 3.12); part of `pnpm check` |
 | `pnpm lint` | Biome lint and format check |
 | `pnpm format` | Biome with fixes applied |
 | `pnpm typecheck` | `tsc --noEmit` in every workspace package |

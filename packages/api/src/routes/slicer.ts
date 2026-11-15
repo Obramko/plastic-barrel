@@ -4,7 +4,9 @@ import type {
   AccountRepository,
   FileStore,
   SettingsRepository,
+  SlicerEndpoint,
   SlicerEndpointRepository,
+  UserRecord,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
@@ -39,6 +41,33 @@ const MOONRAKER_INFO = {
 /** The one storage root a Moonraker client is offered: the farm keeps files in one place. */
 const ROOTS = [{ name: 'gcodes', path: '/gcodes', permissions: 'rw' }];
 
+/**
+ * The address of the request's segment and `X-Api-Key`, and its owner, while the owner may upload
+ * files; else null. Every route under a slicer address asks this before it reads a body.
+ */
+export async function slicerAddressOf(
+  request: FastifyRequest<{ Params: { segment: string } }>,
+  deps: { slicerEndpoints: SlicerEndpointRepository; accounts: Pick<AccountRepository, 'getUser'> },
+): Promise<{ endpoint: SlicerEndpoint; owner: UserRecord } | null> {
+  const header = request.headers['x-api-key'];
+  const key = Array.isArray(header) ? header[0] : header;
+  if (key === undefined || key === '') return null;
+  const endpoint = await deps.slicerEndpoints.verify(request.params.segment, key);
+  if (endpoint === null) return null;
+  const owner = await deps.accounts.getUser(endpoint.userId);
+  if (owner === null || !owner.permissions.includes('files.upload')) {
+    return null;
+  }
+  return { endpoint, owner };
+}
+
+/** The answer to a wrong address or key, the same on every route under a slicer address. */
+export function refuseSlicerKey(reply: FastifyReply): FastifyReply {
+  return reply
+    .code(403)
+    .send(fail('invalid_slicer_key', 'Wrong address or key for a slicer endpoint'));
+}
+
 /** A form field OctoPrint reads as true. */
 const truthy = (value: string | undefined) => value === 'true' || value === '1';
 
@@ -64,22 +93,9 @@ export function slicerRoutes(
   // The key is the address's own credential: no session or token is asked for.
   const config = { permission: null };
 
-  /** The address of this segment and key, while its owner may upload files; else null. */
-  async function endpointOf(request: FastifyRequest<{ Params: { segment: string } }>) {
-    const header = request.headers['x-api-key'];
-    const key = Array.isArray(header) ? header[0] : header;
-    if (key === undefined || key === '') return null;
-    const endpoint = await deps.slicerEndpoints.verify(request.params.segment, key);
-    if (endpoint === null) return null;
-    const owner = await deps.accounts.getUser(endpoint.userId);
-    return owner?.permissions.includes('files.upload') === true ? endpoint : null;
-  }
-
-  function refuse(reply: FastifyReply): FastifyReply {
-    return reply
-      .code(403)
-      .send(fail('invalid_slicer_key', 'Wrong address or key for a slicer endpoint'));
-  }
+  const endpointOf = async (request: FastifyRequest<{ Params: { segment: string } }>) =>
+    (await slicerAddressOf(request, deps))?.endpoint ?? null;
+  const refuse = refuseSlicerKey;
 
   /**
    * Stores the file a slicer's form carries as an upload of the address, both APIs alike. Answers what

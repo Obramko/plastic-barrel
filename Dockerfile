@@ -21,7 +21,7 @@ COPY . .
 RUN --mount=type=cache,id=plastic-barrel-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --ignore-scripts --prod --store-dir /pnpm-store \
       --filter-prod "@plastic-barrel/api..." --filter-prod "@plastic-barrel/ext-telegram..."
-RUN rm -rf tools packages/web packages/moonraker-sim
+RUN rm -rf tools packages/web packages/moonraker-sim packages/orca-plugin/tests
 
 FROM node:24-bookworm-slim AS runtime
 LABEL org.opencontainers.image.title="plastic-barrel" \

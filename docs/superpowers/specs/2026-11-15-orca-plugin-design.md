@@ -122,25 +122,44 @@ Bambu Studio and OrcaSlicer before 2.5 keep working as they do.
 The plugin registers one capability, a printer agent with the ID `plastic-barrel` and the display name
 "plastic-barrel" **[default]**.
 
-- **Connection.** When the profile selects the agent, OrcaSlicer passes the physical printer's address and
-  key (`PrinterConnectionParams`: `host`, `port`, `use_ssl`, `password` = the key). The agent calls
-  `GET <address>/farm/info` and reports the connection as up or failed. It reports one device, named after
-  the profile ("Cat Tower 0.4 on the farm"), so OrcaSlicer has something to send to. The Device tab shows
-  no printer state.
+- **Connection.** When the profile selects the agent, OrcaSlicer passes the physical printer's host, port
+  and key (`PrinterConnectionParams`), but without the path of the host: it reduces the address to
+  `host:port` before it calls the agent (`MachineObject::connect` in OrcaSlicer 2.5.1). So the agent reads
+  `print_host`, `printhost_port` and `printhost_apikey` of the printer profile being edited through
+  `orca.host.preset_bundle()`, and uses the connection parameters only where those are empty. It calls
+  `GET <address>/farm/info` on its own thread and reports the connection as up or failed. It reports one
+  device, named after the profile ("Cat Tower 0.4 on the farm"), so OrcaSlicer has something to send to.
+- **The device's state.** OrcaSlicer's send dialog refuses to send to a device without storage, and drops a
+  device that has said nothing for 30 seconds. The agent pushes a minimal idle state with storage
+  (`push_status` with `sdcard` and `home_flag`, as OrcaSlicer's Moonraker agent does) on connecting and
+  every 5 seconds. The Device tab shows no temperatures or progress.
+- **Threads.** OrcaSlicer audits a plugin's file and network access and asks the person; on a job thread
+  the question is asked in the background and the first attempt is refused. The agent therefore asks for
+  thread permission when it loads (`orca.request_permissions(threading=True)`), starts its threads on the UI
+  thread when it connects, and does the sending on its own thread while OrcaSlicer's job thread relays the
+  progress and the cancel, as the published orca-bambuddy plugin does. Without a thread it sends on the job
+  thread.
 - **The connection check.** OrcaSlicer calls the send method with `project_name = "verify_job"` to test a
   connection. The agent answers from `farm/info` and sends nothing.
 - **Send and Print.** `start_send_gcode_to_sdcard` and `start_local_print` get the plate's `.gcode.3mf`
   (`PrintParams.filename`). The agent takes `Metadata/plate_<n>.gcode` out of it, where `n` is the plate
   being sent, and sends that gcode. The `.gcode.3mf` itself is not sent: the farm refuses it (M2b spec 2.1),
   and what it adds is read from the project in release 3. **Print** sends with `print=true`, which the farm
-  records as "Upload and print" and starts nothing (M2b decision 14).
+  records as "Upload and print" and starts nothing (M2b decision 14). `PrintParams.plate_index` counts
+  from 1; a `.gcode.3mf` with a single plate under another number sends that plate, as OrcaSlicer's
+  Moonraker agent does.
+- **Progress and failures.** OrcaSlicer shows the send stage `Upload` with a percent and a text in brackets
+  after its own words, so the agent reports every step at that stage. A failure is reported as the stage
+  `Error` with the farm's message, which OrcaSlicer shows in its error details, and the send returns
+  `-5010` (upload failed); a cancel returns `-18`.
 - **The file name** is the one OrcaSlicer gives the job (`project_name` without `.3mf`), ending in
   `.gcode`, as a plain Send would name it.
 
 ### Compressing and sending
 
 1. The agent gzips the gcode into a temporary file (Python's `gzip`, level 6 **[default]**) and so knows the
-   size it will send.
+   size it will send. The file sits in the plugin's own folder under OrcaSlicer's data folder, where
+   OrcaSlicer lets a plugin write without asking.
 2. It opens a session at `POST <address>/farm/sessions` with the name, the compressed size, the plain size,
    `encoding: "gzip"` and `print`.
 3. It sends the parts in order with `PATCH`, in parts of the size the farm suggests (8 MiB), reporting the
@@ -350,12 +369,19 @@ Decided in this design without the owner:
 
 Read in OrcaSlicer's source and plugin documentation (main at `3bfabc98`, wiki at `3ddc378d`), not run:
 
-- that a Python agent's send gets the `.gcode.3mf` of the plate and which plate number it names;
-- how `PrinterConnectionParams.host` carries an address with a path (`farm.example/slicer/<segment>`);
-- what OrcaSlicer's progress callback expects for stages and percent in a Python agent;
-- which dialog **Print** opens for a non-Bambu printer with agents on;
+- that a Python agent's send gets the `.gcode.3mf` of the plate and which plate number it names. Read in
+  the source of 2.5.1 (`SendJob.cpp`, `PrintJob.cpp`): `filename` is the plate's `.gcode.3mf` in OrcaSlicer's
+  temporary folder, `plate_index` the plate counted from 1;
+- how `PrinterConnectionParams.host` carries an address with a path. Read in the source of 2.5.1: it does
+  not; OrcaSlicer strips the path, and the agent reads the printer profile instead (see "The agent");
+- what OrcaSlicer's progress callback expects for stages and percent in a Python agent. Read in the source
+  of 2.5.1: see "Progress and failures" under "The agent";
+- which dialog **Print** opens for a non-Bambu printer with agents on. Read in the source of 2.5.1:
+  OrcaSlicer's print dialog (`SelectMachineDialog`), which then calls `start_local_print`; **Send** opens
+  `SendToPrinterDialog`, which calls `start_send_gcode_to_sdcard`. Whether either dialog lets a send
+  through to a device with only the pushed idle state is the main thing to see by hand;
 - that `export_3mf_copy` works when queued from an agent's job thread (release 3);
-- what the Device tab shows for an agent that reports no state.
+- what the Device tab shows for an agent that reports no temperatures.
 
 Release 1's last task checks each of these by hand against OrcaSlicer 2.5.1 and writes down what it found.
 OrcaSlicer calls its plugin API not final (OrcaSlicer discussion #14878), so a later OrcaSlicer may break the

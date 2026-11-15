@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { CopyButton } from '../../ui/CopyButton.tsx';
 import { Modal } from '../../ui/Modal.tsx';
+import { OrcaPlugin } from './orca-plugin/OrcaPlugin.tsx';
 
 type Endpoint =
   paths['/api/slicer-endpoints']['get']['responses'][200]['content']['application/json'][number];
@@ -79,6 +80,7 @@ function AddressDialog({
           {t`The key was shown when the address was made. If no slicer has it any more, replace it.`}
         </p>
       )}
+      <OrcaPlugin profileName={profileName} />
       <div className="flex justify-end">
         <Button variant="brass" onPress={onClose}>
           <Trans>Done</Trans>

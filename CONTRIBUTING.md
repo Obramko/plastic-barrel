@@ -7,7 +7,9 @@ Design documents live in `docs/superpowers/specs/`, decisions in `docs/adr/`, re
 
 1. Install Node.js 24 (`nvm install` reads `.nvmrc`) and enable pnpm with `corepack enable pnpm`.
 2. Run `pnpm install`. It also installs the git hooks.
-3. Optionally install [gitleaks](https://github.com/gitleaks/gitleaks). The pre-commit hook uses it when it
+3. For the OrcaSlicer plugin in `packages/orca-plugin`, install Python 3.12, the version OrcaSlicer embeds.
+   `pnpm check` runs its tests with `python3`; set `PYTHON` to use another interpreter.
+4. Optionally install [gitleaks](https://github.com/gitleaks/gitleaks). The pre-commit hook uses it when it
    is on your `PATH`; CI runs it on every pull request either way.
 
 Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the other commands.

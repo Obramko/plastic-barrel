@@ -16,6 +16,7 @@ export default defineConfig({
         '**/*.test.*',
         '<rootDir>/src/test/**',
         '<rootDir>/src/features/settings/system/**',
+        '<rootDir>/src/features/files/orca-plugin/**',
       ],
     },
     // The System tab of the farm settings is for admins only: its messages load with the tab, so
@@ -23,6 +24,13 @@ export default defineConfig({
     {
       path: '<rootDir>/src/i18n/locales/{locale}/system',
       include: ['<rootDir>/src/features/settings/system'],
+      exclude: ['**/*.test.*'],
+    },
+    // The OrcaSlicer plugin's setup steps show only in the slicer address dialog, so they load with it
+    // and every first screen stays as light as before.
+    {
+      path: '<rootDir>/src/i18n/locales/{locale}/orca-plugin',
+      include: ['<rootDir>/src/features/files/orca-plugin'],
       exclude: ['**/*.test.*'],
     },
   ],

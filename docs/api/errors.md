@@ -236,12 +236,13 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `file_type_not_allowed` | 415 | The first bytes of an uploaded file are not a type its kind accepts, whatever the content type says. Nothing is stored. |
 | `storage_full` | 507 | The disk for stored files would drop below the free space the farm keeps (or filled up during the write). Nothing is stored and no existing file is removed; `error` gives the free and the needed size. |
 | `file_missing` | 410 | The server knows the file but its bytes are gone from the storage. Uploading the same file again restores it. |
-| `upload_session_not_found` | 404 | No upload session with that id for this account: it never existed, belongs to another account, ended after an hour without a request, or the server restarted. Send the file again in a new session. |
+| `upload_session_not_found` | 404 | No upload session with that id for this account, or for this slicer address: it never existed, belongs to another account or was opened through another way in, ended after an hour without a request, or the server restarted. Send the file again in a new session. |
 | `upload_session_closed` | 409 | The upload session takes no more parts: it was finished or it failed. |
 | `upload_incomplete` | 409 | An upload session cannot be finished before every declared byte has arrived, or while a part is still arriving. `error` says how many bytes are in. |
 | `wrong_offset` | 409 | A part of an upload session does not start where the file has come to. Read the session for its `offsetBytes` and send from there. |
-| `past_declared_size` | 413 | The parts of an upload session went past the size it was opened for. The session ends and its bytes are deleted. |
+| `past_declared_size` | 413 | The parts of an upload session went past the size it was opened for, or a gzip session unpacked past its `plainSizeBytes`. The session ends and its bytes are deleted. |
 | `part_interrupted` | 409 | A newer part for the same upload session stopped this one. What it wrote stays. |
+| `not_gzip` | 400 | An upload session opened with `encoding: "gzip"` holds bytes that do not unpack as gzip. The session fails at the finish and its bytes are deleted. |
 | `backup_running` | 409 | Another download of the farm is still running. One runs at a time. |
 | `restore_running` | 409 | An archive is already checked and waits for the server to restart and restore it. |
 | `not_a_backup` | 422 | The file is not a plastic-barrel backup: it does not start with its manifest. |

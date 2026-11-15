@@ -14414,6 +14414,10 @@ msgid "The file does not say which slicer made it. The manager found {found}; fi
 msgstr "The file does not say which slicer made it. The manager found {found}; fill in the rest."
 
 #: src/app/api.ts
+msgid "The file does not unpack. Send it again."
+msgstr "The file does not unpack. Send it again."
+
+#: src/app/api.ts
 msgid "The file grew while it was being sent. Send it again."
 msgstr "The file grew while it was being sent. Send it again."
 

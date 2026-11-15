@@ -28,7 +28,8 @@ const PUBLIC = new Set([
 
 /**
  * Routes a slicer calls with its endpoint's key instead of a session or a token: the OctoPrint ones
- * (M2b spec 2.6) and the Moonraker ones (slicer Moonraker API design).
+ * (M2b spec 2.6), the Moonraker ones (slicer Moonraker API design) and the farm's own ones that the
+ * OrcaSlicer plugin uses (OrcaSlicer plugin design, "The routes under the address").
  */
 const SLICER_KEY = new Set([
   'GET /slicer/:segment/api/version',
@@ -37,6 +38,11 @@ const SLICER_KEY = new Set([
   'GET /slicer/:segment/server/files/roots',
   'POST /slicer/:segment/server/files/upload',
   'POST /slicer/:segment/printer/print/start',
+  'GET /slicer/:segment/farm/info',
+  'POST /slicer/:segment/farm/sessions',
+  'GET /slicer/:segment/farm/sessions/:id',
+  'PATCH /slicer/:segment/farm/sessions/:id',
+  'POST /slicer/:segment/farm/sessions/:id/finish',
 ]);
 
 describe('route table', () => {
@@ -51,7 +57,9 @@ describe('route table', () => {
       }
       if (SLICER_KEY.has(key)) {
         expect(route.permission, key).toBeNull();
-        const url = route.url.replace(':segment', 'no-such-endpoint');
+        const url = route.url
+          .replace(':segment', 'no-such-endpoint')
+          .replace(':id', '00000000-0000-4000-8000-000000000000');
         const response = await t.app.inject({ method: route.method as 'GET', url, payload: {} });
         expect(response.statusCode, key).toBe(403);
         continue;
