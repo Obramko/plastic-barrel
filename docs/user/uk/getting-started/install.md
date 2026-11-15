@@ -1,7 +1,7 @@
 ---
 title: Встановлення менеджера
 description: Як запустити менеджер у Docker Compose на одній машині і зайти першим адміністратором.
-translates: ef1b2a9a7cb53d792ce25dc002f4a6e9891e52c5
+translates: c335d717e4eacf32509557ea4331443dc153a247
 ---
 
 # Встановлення менеджера
@@ -12,7 +12,7 @@ translates: ef1b2a9a7cb53d792ce25dc002f4a6e9891e52c5
 
 - Машина, яка не вимикається, з Docker і Docker Compose v2. Вистачить невеликого сервера або Raspberry Pi
   з 64-бітною системою; поради для нього є на сторінці
-  [Running a farm on a Raspberry Pi](../../../deployment/raspberry-pi.md) (поки англійською).
+  [Ферма на Raspberry Pi](../running-the-server/raspberry-pi.md).
 - Принтери з Klipper і Moonraker, до яких ця машина дістає мережею: за IP-адресою або за ім'ям, яке знає
   ваш DNS-сервер. Імена, що працюють лише через mDNS, як-от `scratching-post.local`, усередині Docker не
   працюють.
@@ -70,9 +70,13 @@ docker compose up -d --wait
 
 Менеджер віддає звичайний HTTP на порту 8080. Не відкривайте цей порт в інтернет. Щоб заходити ззовні,
 поставте перед ним HTTPS, наприклад тунель Cloudflare, якому не потрібен відкритий порт: кроки є в розділі
-[HTTPS](../../../deployment/docker-compose.md#https) (поки англійською).
+[HTTPS](../running-the-server/docker-compose.md#https).
 
 ## Більше про сервер
 
-[Running a farm with Docker Compose](../../../deployment/docker-compose.md) (поки англійською) описує
+Сторінка [Ферма в Docker Compose](../running-the-server/docker-compose.md) описує
 резервні копії, оновлення, журнали, службу бота Telegram і все інше про сам сервер.
+
+## Далі
+
+[Налаштування ферми](first-sign-in.md).

@@ -22,6 +22,7 @@ files followed from main. "None" if there are none, or if there is no plan. -->
 - [ ] Generated files (`docs/schema.md`, `packages/sdk/openapi.json`, the message catalogs) are
       regenerated, not edited by hand.
 - [ ] No real products, customers, names, handles or private infrastructure details (see `AGENTS.md`).
+- [ ] User documentation: the pages in docs/user/ this changes (both languages, shots retaken), or "no user-visible change".
 
 ## AI disclosure
 

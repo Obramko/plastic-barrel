@@ -13,9 +13,8 @@ Early development. Nothing here is usable yet.
 
 ## Documents
 
+- Using plastic-barrel: [docs/user/README.md](docs/user/README.md)
 - Design: [docs/superpowers/specs/2026-10-25-farm-manager-design.md](docs/superpowers/specs/2026-10-25-farm-manager-design.md)
-- Running a farm with Docker Compose: [docs/deployment/docker-compose.md](docs/deployment/docker-compose.md)
-- Deploying file storage: [docs/deployment/file-storage.md](docs/deployment/file-storage.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Instructions for coding agents: [AGENTS.md](AGENTS.md)
 

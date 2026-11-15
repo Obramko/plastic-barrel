@@ -111,7 +111,7 @@ export class DiskBackend implements StorageBackend {
     const onDisk = Number(n);
     if (onDisk > 0) {
       throw new Error(
-        `PB_FILES_DIR (${this.#dir}) has no volume marker, but the database lists ${onDisk} ${onDisk === 1 ? 'file' : 'files'} on the disk. The volume is probably not mounted: mount the folder that holds this farm's files. docs/deployment/file-storage.md says what to do if they are lost.`,
+        `PB_FILES_DIR (${this.#dir}) has no volume marker, but the database lists ${onDisk} ${onDisk === 1 ? 'file' : 'files'} on the disk. The volume is probably not mounted: mount the folder that holds this farm's files. docs/user/en/running-the-server/file-storage.md says what to do if they are lost.`,
       );
     }
     await mkdir(this.#dir, { recursive: true });

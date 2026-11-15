@@ -1,3 +1,8 @@
+---
+title: Sending files from a slicer
+description: How to give your slicer its own address for a printer profile, so the files it sends land in the manager.
+---
+
 # Sending files from a slicer
 
 Each person has their own slicer address for each printer profile. A slicer sends its files there the way
@@ -92,3 +97,7 @@ body, such as a Cloudflare tunnel (100 MB on its Free and Pro plans), a larger f
 with 413 before it reaches the farm. For such files, point the slicer at the farm's address on the local
 network, which does not pass the proxy, or upload the file in the web app, which sends a large file in
 parts.
+
+## Next
+
+[Print from the manager](first-print.md).

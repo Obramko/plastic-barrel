@@ -1,3 +1,8 @@
+---
+title: Running a farm with Docker Compose
+description: What the Compose stack runs, and how to set up HTTPS, back up, restore, upgrade and stop it.
+---
+
 # Running a farm with Docker Compose
 
 `docker-compose.yml` in the repository root runs the whole farm on one machine. You need Docker with
@@ -34,33 +39,9 @@ The optional services wait for their profiles. Turn them on in `.env` with a com
 
 ## First start
 
-Get the code, then create `.env` with its two secrets:
-
-```sh
-cp .env.example .env
-sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
-sed -i "s|^PB_SECRET_KEY=.*|PB_SECRET_KEY=$(openssl rand -base64 32)|" .env
-```
-
-Keep `PB_SECRET_KEY`. Printer API keys and other secrets in the database are encrypted with it, so a
-database backup is useless without it.
-
-Set `PB_BOOTSTRAP_ADMIN` and `PB_BOOTSTRAP_PASSWORD` in `.env` (the password needs at least 8 characters),
-then start:
-
-```sh
-docker compose up -d --build --wait
-```
-
-Open `http://farm.example:8080`, with your machine's name or address in place of `farm.example`, and log in
-with the bootstrap account. The server reads those two variables only while the database has no users, so
-clear them in `.env` afterwards and apply the change:
-
-```sh
-docker compose up -d --wait
-```
-
-Every later change to `.env` is applied the same way. `.env.example` explains each variable.
+The first start (the secrets in `.env`, the first admin and the first `docker compose up`) is on
+[Install the manager](../getting-started/install.md). Every later change to `.env` is applied with
+`docker compose up -d --wait`; `.env.example` explains each variable.
 
 ## Printers
 
@@ -139,7 +120,8 @@ visitor's, not the tunnel container's.
    docker compose up -d
    ```
 
-`CONTRIBUTING.md` describes what the bot does and how a chat is linked. `docker compose logs telegram` names
+[Set up the Telegram bot](../getting-started/telegram-bot.md) describes what the bot does and how a
+chat is linked. `docker compose logs telegram` names
 a missing or wrong variable.
 
 ## Orca profiles folder
@@ -273,7 +255,7 @@ docker compose stop
 
 The server stops cleanly on `SIGTERM`, which `docker compose stop` sends. A clean stop needs the
 database until the end: the server records it there, and a start that finds no record asks for a check
-of every printer that is not still printing the same file (spec 4.7.4). An update that recreates the
+of every printer that is not still printing the same file. An update that recreates the
 containers, such as `docker compose up -d --force-recreate` or a Portainer redeploy, would stop the old
 database first. `restart: true` on the `db` dependency of `app` makes Compose stop `app` before it
 recreates `db`; keep it when you change the file.

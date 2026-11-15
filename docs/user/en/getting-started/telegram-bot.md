@@ -1,0 +1,101 @@
+---
+title: Set up the Telegram bot
+description: How to create the farm's Telegram bot, start its service, link people's chats and a group chat, and what the bot sends.
+---
+
+# Set up the Telegram bot
+
+The bot brings the farm to Telegram: it tells people when a print finishes or a printer needs them, when
+to go to the farm, and lets them clear a plate with one button. At the end of this page the bot runs
+next to the manager and your own chat is linked to it.
+
+A farm can skip this page. Everything the bot does is also in the web app.
+
+## 1. Create the bot in Telegram
+
+1. In Telegram, open a chat with @BotFather and send `/newbot`.
+2. Give the bot a name people will see, such as "Cat farm", and a username that ends in `bot`.
+3. @BotFather answers with the bot's token. Keep it for step 3.
+
+## 2. Give the bot a token for the manager
+
+The bot talks to the manager the way any other program does, with an API token.
+
+1. Sign in as an admin, open **Your account**, then the **Tokens** tab.
+2. Press **Create token**. Fill in **Name**, such as "telegram", and under **Permissions** tick
+   **Link chats**, **View notifications** and **View printers**.
+3. Press **Create token** and copy the token now. The manager shows it once.
+
+## 3. Start the bot's service
+
+The bot runs as the `telegram` service of the Compose stack from [Install the manager](install.md).
+
+1. In `.env`, set `TELEGRAM_BOT_TOKEN` to the token from @BotFather and `PB_API_TOKEN` to the token from
+   step 2, and add `telegram` to `COMPOSE_PROFILES`.
+2. Start it:
+
+   ```sh
+   docker compose up -d
+   ```
+
+3. Open **Farm settings**, then **External services**, then **Telegram**. Once the bot has connected,
+   it names the farm's bot, for example "The farm's bot is @catfarm_example_bot". If it does not,
+   `docker compose logs telegram` names a missing or wrong variable.
+
+## 4. Link your chat
+
+Each person links their own chats, and a chat gets what that person may see.
+
+1. Open **Your account**, then the **Notifications** tab.
+2. Under **Telegram**, press **Get a link code**.
+3. Scan the QR code with your phone, or open the link, then press **Start** in Telegram. You can also
+   send `/link` and the code to the bot. The code works once, for 10 minutes.
+
+![The Telegram section of the Notifications tab, with the farm's bot and the Get a link code button](../../screenshots/en/telegram-link.png)
+
+The chat appears under **Linked chats**. A private chat gets messages in your language and time zone.
+To stop them, send `/unlink` to the bot or press **Unlink** on the same tab.
+
+## 5. Link a group chat
+
+A group chat lets the people of the farm see the same messages, for example the reminders to go to the
+farm.
+
+1. Add the bot to the group in Telegram.
+2. Get a link code on your account page, as above, and send `/link` and the code in the group.
+
+A group chat gets messages in the farm's language and time zone. Visits of the location's staffed hours,
+which name nobody, are announced in group chats only.
+
+## What the bot sends
+
+- **Notifications**, such as a print finished, a printer that needs a check, or a print paused because
+  the filament ran out. Notifications that arrive close together go out as one message; **Grouping window
+  (seconds)** on the same tab sets how close.
+- **Time to go to the farm**, when the next visit is due, with an **I'm going** button. Pressing it tells
+  everyone else who is on the way, and the others get no reminder for that visit. A group chat and the
+  private chats of the people on shift get it.
+- **The next visit**: when and which printers, updated as it changes.
+
+Under "print finished" the bot shows **Cleared**, **Cleared, repeat** and **Rejects…**, and under a print
+paused for a runout **Spool replaced**. A press acts as the person who pressed it, with their
+permissions: clearing needs `printers.operate`, a repeat also `prints.start`. In a group chat, a press
+works only for someone who has linked their own private chat with the bot.
+
+In a private chat you can also tell the manager when you are at the farm. The command words are
+English; the bot also takes the Ukrainian words for today, tomorrow, morning, afternoon and now:
+
+| Command | Says |
+|---|---|
+| `/leaving now` or `/leaving 18:00` | you leave now, or at that time |
+| `/staying 23:00` | you stay until that time |
+| `/skip tomorrow` | you do not come tomorrow |
+| `/coming tomorrow 10:00-20:00` | you come at those hours |
+| `/dropby 20:00 22:00` | you drop by within those hours |
+
+A command sent without its time asks for it with buttons. `/status` shows the printers, and `/help`
+lists the commands.
+
+## Next
+
+[Send files from a slicer](slicer-address.md).

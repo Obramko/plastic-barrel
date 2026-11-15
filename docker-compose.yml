@@ -1,5 +1,5 @@
 # A farm: the server, PostgreSQL and nginx in front. The Telegram bot and a Cloudflare tunnel are
-# optional and run only with their profiles. See docs/deployment/docker-compose.md.
+# optional and run only with their profiles. See docs/user/en/running-the-server/docker-compose.md.
 
 # Not the folder's name: docker-compose.dev.yml runs in the same folder, and a shared project name
 # would make this file replace the development database's container.

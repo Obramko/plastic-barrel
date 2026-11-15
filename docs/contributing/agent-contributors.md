@@ -152,6 +152,8 @@ Fill in the template in `.github/pull_request_template.md`. The pull request:
 - lists every decision it wrote into the spec or plan, each with its link;
 - lists every departure from the plan, with the reason;
 - says which checks ran, which passed and which could not run;
+- names the pages in `docs/user/` it updated, in both languages, or says it has no user-visible change
+  (see "User documentation" in `AGENTS.md`);
 - names your tool and model;
 - ends with this line, unchanged, as its last line. Your person has not reviewed the change, so the line
   stays; the owner's approving review on GitHub is the record of a human review:

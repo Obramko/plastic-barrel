@@ -1,3 +1,8 @@
+---
+title: Running a farm on a Raspberry Pi
+description: The settings worth changing when the manager runs on a Raspberry Pi.
+---
+
 # Running a farm on a Raspberry Pi
 
 The reference farm is 50 printers on a Raspberry Pi, and nothing in the server holds a whole file in memory.

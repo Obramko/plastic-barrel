@@ -1,10 +1,15 @@
+---
+title: Deploying file storage
+description: Where the manager keeps pictures, photos and configuration copies, how nginx sends them, and how to back them up.
+---
+
 # Deploying file storage
 
 plastic-barrel stores pictures, printer photos and copies of printer configuration files as files, each
 addressed by the SHA-256 of its bytes. This page covers what to configure, how to let nginx send the
 files, and how to back them up. The design is in
-[ADR 0014](../adr/0014-file-storage-layer.md) and the
-[file storage spec](../superpowers/specs/2026-10-30-file-storage-design.md).
+[ADR 0014](../../../adr/0014-file-storage-layer.md) and the
+[file storage spec](../../../superpowers/specs/2026-10-30-file-storage-design.md).
 
 ## Environment variables
 
@@ -67,7 +72,7 @@ still missing answers `file_missing` (410) until someone uploads it again.
 ## nginx
 
 The repository ships the configuration for nginx in front of the server:
-[`deploy/nginx/plastic-barrel.conf`](../../deploy/nginx/plastic-barrel.conf). The nginx image of
+[`deploy/nginx/plastic-barrel.conf`](../../../../deploy/nginx/plastic-barrel.conf). The nginx image of
 `docker-compose.yml` has it built in, and the compose file sets `PB_FILES_ACCEL_PREFIX=/_files/`. The prefix is the `location` path, and the `alias` points that
 path at `blobs/`. The server answers a request with a header such as
 `X-Accel-Redirect: /_files/ab/cd/<sha256>`, which nginx maps to `/data/files/blobs/ab/cd/<sha256>`.

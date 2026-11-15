@@ -18,7 +18,9 @@ once a printer is cleared, so printers do not stand idle for hours.
 Say the farm has four printers named after cats: Luna, Tom, Ginger and Smudge. All four are printing parts
 of a cat wand toy.
 
-1. The **Overview** shows every printer: what it prints, how far along it is and when it finishes.
+![The Farm page: Smudge needs a check now, and the visit after that clears Luna and Tom at 10:22](../../screenshots/en/farm-overview.png)
+
+1. The **Farm** page shows every printer: what it prints, how far along it is and when it finishes.
 2. Luna and Tom finish within half an hour of each other. The manager puts them into one visit, and the
    **Next visit** card shows two times: when you can go, and when you should go at the latest. If you
    set up the Telegram bot, it tells you too.

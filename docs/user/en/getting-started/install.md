@@ -11,7 +11,7 @@ first admin.
 ## What you need
 
 - A machine that stays on, with Docker and Docker Compose v2. A small server or a Raspberry Pi with a
-  64-bit system is enough; [Running a farm on a Raspberry Pi](../../../deployment/raspberry-pi.md) has
+  64-bit system is enough; [Running a farm on a Raspberry Pi](../running-the-server/raspberry-pi.md) has
   advice for one.
 - Printers running Klipper and Moonraker that this machine can reach over the network, by IP address or by
   a name your DNS server knows. Names that only work through mDNS, such as `scratching-post.local`, do not
@@ -71,9 +71,13 @@ Every later change to `.env` is applied the same way.
 
 The manager serves plain HTTP on port 8080. Do not open that port to the internet. To reach the farm
 from outside, put HTTPS in front of it, for example with a Cloudflare tunnel, which needs no open port:
-[HTTPS](../../../deployment/docker-compose.md#https) has the steps.
+[HTTPS](../running-the-server/docker-compose.md#https) has the steps.
 
 ## More about the server
 
-[Running a farm with Docker Compose](../../../deployment/docker-compose.md) covers backups, upgrades,
+[Running a farm with Docker Compose](../running-the-server/docker-compose.md) covers backups, upgrades,
 logs, the Telegram bot's service and everything else about the server itself.
+
+## Next
+
+[Set up the farm](first-sign-in.md).

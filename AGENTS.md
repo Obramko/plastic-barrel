@@ -36,6 +36,8 @@ repository.
 | `pnpm db:up` / `pnpm db:down` | start or stop the development PostgreSQL (docker, port 54329); database tests need it |
 | `pnpm db:clean-tests` | drop the test databases and templates that test runs left on the development PostgreSQL: only those older than three hours that nobody uses, never the templates of your migrations; `pnpm test` does the same before it starts |
 | `pnpm docs:schema` | regenerate `docs/schema.md` (entities, fields, relations) from the migrations; `--check` fails when it is stale |
+| `pnpm docs:user --check` | fail when a page in `docs/user/` has no twin in the other language, a Ukrainian page translates an older English text, a link is broken or a screenshot is missing; `--stamp <uk page>` records the English text a translation follows |
+| `pnpm docs:screenshots` | retake the screenshots in `docs/user/screenshots/` from the simulator; `--only <shot>` for some of them; needs Docker and `pnpm db:up` |
 | `pnpm api:generate` | regenerate `packages/sdk/openapi.json` and the typed client types; `--check` fails when they are stale |
 | `pnpm docker:check` | build the image, start the compose stack under its own name and port and check it end to end; needs Docker, takes minutes, not part of `pnpm check` |
 | `pnpm dev:sim` | four simulated Moonraker printers on ports 17101-17104 (API key `dev-key`); the fourth runs into hardware trouble |
@@ -58,6 +60,7 @@ repository.
 | `docs/adr/` | architecture decision records; do not reopen an accepted decision without a new ADR |
 | `docs/research/` | protocol and competitor research |
 | `docs/design/` | the original design interview log |
+| `docs/user/` | documentation for farm owners and workers, in English (`en/`) and Ukrainian (`uk/`) |
 
 ## Checks while you work
 
@@ -86,6 +89,24 @@ repository.
 - Every new table and column gets a description through `describeTable` in the migration that creates
   it. Run `pnpm docs:schema` after any migration change and commit `docs/schema.md` with it; `pnpm check`
   and CI fail on a stale file.
+
+## User documentation
+
+`docs/user/` is the documentation for the people who run a farm, in English and Ukrainian. Its design is
+in `docs/superpowers/specs/2026-11-15-user-docs-design.md`.
+
+- A change a farm owner or operator can see (a screen, a button, a setting, a message, a bot reply, a
+  behaviour) updates the `docs/user/` page that describes it, in English and Ukrainian, in the same pull
+  request, and retakes the shots that show it with `pnpm docs:screenshots --only <shot>`.
+- A new feature whose page belongs to a batch not written yet says so in the pull request instead.
+- A change to shared layout (the navigation, tokens, the page frame) retakes every shot with
+  `pnpm docs:screenshots`.
+
+English is the source; the Ukrainian page changes in the same pull request. After you update a Ukrainian
+page, record which English text it now follows with `pnpm docs:user --stamp docs/user/uk/<page>.md`.
+`pnpm docs:user --check` names a Ukrainian page that fell behind and the `git diff` command that shows
+what changed in English since. Ukrainian pages take button and field names from the Ukrainian message
+catalog and address the reader with «ви».
 
 ## Hard rules
 

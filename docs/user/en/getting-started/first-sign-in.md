@@ -1,0 +1,90 @@
+---
+title: Set up the farm
+description: The first sign-in, the farm's language and time zone, locations, places and the people who work with the farm.
+---
+
+# Set up the farm
+
+At the end of this page the farm has its language and its clock, a place for each rack or table, and an
+account for each person who works with it. You need the first admin from
+[Install the manager](install.md).
+
+## 1. Sign in
+
+Open the manager in a browser and sign in with the first admin's username and password. The
+**Language** switch under the form changes the language of the screens in this browser.
+
+**Kiosk mode** on the same page is for a shared screen by the printers, such as a tablet on the wall. Skip
+it for now.
+
+## 2. Set the farm's language and time zone
+
+Open **Farm settings**. The **General** tab holds the values every person gets unless they choose their
+own:
+
+- **Language**: English or Українська. Group chats in the Telegram bot use it too.
+- **Time zone**: the zone times are shown in. Until you set it, the farm runs on UTC, and the manager
+  reminds you on the **Locations** tab.
+
+Press **Save farm settings**. Each person can choose their own language and time zone later under **Your
+account**. Changing farm settings needs the `settings.manage` permission; admins have it.
+
+## 3. Check the location
+
+A location is a site with its own clock, places, printers and people on shift. The farm starts with one,
+named "Farm", and every printer belongs to it until you add more. Open **Farm settings**, then
+**Locations**.
+
+- Press **Edit** to rename it, for example to "Cat house", or to give it its own time zone instead of the
+  farm's.
+- Press **Staffed hours** to say when someone is at this location, for example on weekdays from 9 to 18.
+  The manager plans visits around these hours and around the schedules people set for themselves. A
+  location with neither has no visits.
+- Press **Add location** only if the farm has a second site with its own printers and people.
+
+Adding and changing locations needs `locations.manage`; admins have it.
+
+## 4. Add places
+
+A place is a spot inside a location where printers stand: a rack, a table, the floor by the window. Places
+are optional, but they let the farm page group printers the way they stand.
+
+1. Open **Printers and places**.
+2. Press **Add place**.
+3. Fill in **Name**, as people call it on the farm, such as "Window sill". Pick its **Location**, its
+   **Kind** (**Rack**, **Table** or **Floor**) and how many **Rows** and **Columns** of printers it holds.
+4. Press **Add place**.
+
+You put printers into places on [the next page](printers.md). Adding places needs `printers.manage`.
+
+## 5. Add people
+
+Each person who works with the farm gets their own account, so the manager knows who cleared a plate or
+started a print.
+
+1. Open **Access** and press **Add user**.
+2. Enter a **Username** and a **Password** of at least 8 characters. Tell the person both; they can
+   change the password under **Your account**.
+3. Tick one or more **Roles**, then press **Add user**.
+
+![The Add user dialog with the username, the password and the four built-in roles](../../screenshots/en/access-add-user.png)
+
+The manager comes with four roles:
+
+| Role | Who it is for | What it may do |
+|---|---|---|
+| **Admin** | the owner, and anyone who runs the setup | everything, including people, roles and farm settings |
+| **Operator** | the people who clear printers and start prints | see the farm; start prints; clear plates; confirm checks; change a printer's mode; upload and link files; adjust stock |
+| **Viewer** | someone who only watches | see printers, orders, queues and stock; change nothing |
+| **Kiosk** | a shared screen by the printers, not a person | see printers, confirm checks and clear plates |
+
+The **Roles and permissions** table on the same page shows every permission of every role. You can change
+what a role may do there, or press **Add role** to make your own. Kiosks are not people: you connect
+them in **Farm settings**, on the **Kiosks** tab.
+
+Adding people needs `users.manage`. It is as strong as being an admin, because whoever has it can give
+themselves any role, so keep it to admins.
+
+## Next
+
+[Add your printers](printers.md).

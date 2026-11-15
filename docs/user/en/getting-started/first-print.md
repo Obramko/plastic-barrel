@@ -1,3 +1,8 @@
+---
+title: Printing from the manager
+description: How to take a sliced file to a print on a printer, and the parts to their batch when you clear the plate.
+---
+
 # Printing from the manager
 
 This page takes a sliced file from your slicer to a print on a printer, and to the parts that land in
@@ -5,7 +10,7 @@ their batch when you clear the plate.
 
 ## Get a file in
 
-[Set up a slicer address](slicer-upload.md) for the printer profile, then send the file from your slicer.
+[Set up a slicer address](slicer-address.md) for the printer profile, then send the file from your slicer.
 You can also upload a file on the **Plates** screen, or import one from a printer.
 
 The file waits in **Files that need attention** until a person links it to a plate. Press **Link…**,
@@ -21,10 +26,10 @@ You need the `prints.start` permission (operators and admins have it).
 2. Pick a plate. If the printer needs a check or its plate is not cleared, the check window opens first:
    look at the camera, press **Checked** and **Cleared**, then **Go on to print**.
 3. In the start dialog, check **Where the parts go**. Each part goes to the batch the manager proposes;
-   you can give it to another open batch, or to free stock with **No order**.
+   you can give it to another open batch, or to free stock with **No order: to free stock**.
 4. Press **Start printing**.
 
-The Overview shows four steps while the start runs: **Send the file**, **Power**, **Heat the bed** and
+The printer's **Overview** tab shows four steps while the start runs: **File**, **Power**, **Bed** and
 **Start**. You can cancel with **Cancel the start** until the start command is sent. After that the print
 belongs to the printer, and you stop it on the printer.
 
@@ -53,7 +58,7 @@ No spool warning stops a start.
 - **Not linked to the file's profile.** The spool's filament is not linked to the slot's filament profile.
   Choose **This time only**, or **Save the link** if you have `filaments.map`.
 - **Will not count for this batch.** The batch's colour rule does not take this filament. The parts land
-  in stock instead of the batch, unless you pick another batch or **No order**.
+  in stock instead of the batch, unless you pick another batch or **No order: to free stock**.
 - **A spool change during the print.** Spoolman says less is left than the plate needs. Spoolman tends to
   count high, and the filament sensor pauses the printer if the filament runs out.
 
@@ -127,7 +132,7 @@ Each printer's page lists its last runs under **Prints from the manager**.
 
 ## Confirm a start the scheduler waits for
 
-When **Settings → Scheduler → What the scheduler does** (`schedulerMode`) is not **Off**, the
+When **Farm settings → Scheduler → Mode** (`schedulerMode`) is not **Off**, the
 scheduler picks each printer's next plate. Some starts wait for a person: after a print block that
 does not start by itself, for a plate with a filament change at a pause, when the spool should be
 changed first, or when the plate's filament profile is linked to no filament yet. One confirmation
@@ -146,7 +151,7 @@ You can confirm in three places:
 
 The macro only writes a line to the console, which the manager reads; it holds no secret and changes
 nothing on the printer. Copy it into `printer.cfg`, or take it with the other macros from
-**Settings → Files → Service files**, under **Macros**:
+**Farm settings → Files → Service files**, under **Macros**:
 
 ```ini
 [gcode_macro PB_START_CONFIRM]
@@ -156,3 +161,7 @@ gcode:
 ```
 
 Running the macro on a printer where nothing waits does nothing.
+
+## Next
+
+That is the whole of getting started. [The table of contents](../../README.md) lists the other pages.

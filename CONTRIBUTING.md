@@ -47,7 +47,7 @@ Run `pnpm check` (lint, typecheck, tests) before you push. `AGENTS.md` lists the
    `PB_ALLOW_PUBLIC_LIGHT_ADDRESSES` set to `true` lets WLED lights be driven at any address, not only in
    private networks. Leave it unset unless the farm needs it: whoever holds `lights.manage` can then make
    the server call any address it can reach.
-   Deployment details are in [docs/deployment/file-storage.md](docs/deployment/file-storage.md).
+   Deployment details are in [docs/user/en/running-the-server/file-storage.md](docs/user/en/running-the-server/file-storage.md).
    Everything that is not infrastructure, such as the next-visit tolerance, is a setting in the
    database (`GET /api/settings`), with a default that works on a fresh database.
 5. For the web app, run `pnpm dev:web` and open `http://localhost:5173`, or run `pnpm build:web` once

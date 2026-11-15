@@ -1,0 +1,68 @@
+---
+title: Connect Spoolman
+description: What the manager reads from Spoolman, how to connect it, how to give filaments colour names, and how a farm works without it.
+---
+
+# Connect Spoolman
+
+[Spoolman](https://github.com/Donkie/Spoolman) keeps a list of your spools and how much filament is left
+on each. At the end of this page the manager reads that list, knows which spool sits on which printer,
+and counts each filament under a colour name that orders can ask for.
+
+A farm can skip this page. Without Spoolman the manager still prints and plans; you tell it what is
+loaded on each printer by hand, with **Enter the filament** on the printer's page, and it cannot tell how
+much is left on a spool.
+
+## What the manager gets from it
+
+- The spools and filaments of the farm, read straight from Spoolman.
+- The spool loaded on each printer, which the printer reports through Moonraker's Spoolman support.
+- How much is left on a spool, so the manager can warn before a print runs out of filament. Spoolman
+  tends to count a little more than was used, so the manager treats what it says as an estimate.
+- **Spool replaced**: when you load a new spool of the same filament, the manager picks a full spool of
+  that filament from Spoolman and never offers one it has already given to another printer.
+- If you want it, Spoolman's list stays clean: the manager can archive a spool at 0 g when it leaves a
+  printer.
+
+## 1. Point the printers at Spoolman
+
+Each printer's Moonraker needs Spoolman in its `[spoolman]` section, so the printer reports which spool
+it has loaded. Use the same Spoolman for every printer. Moonraker's documentation describes the section.
+
+## 2. Add Spoolman to the farm
+
+You need the `settings.manage` permission; admins have it.
+
+1. Open **Farm settings**, then **External services**, then **Spoolman**.
+2. Fill in **Name**, and **Address** with Spoolman's http or https address, such as
+   `http://192.168.1.30:7912`. Fill in **Login** and **Password** only if Spoolman sits behind a login.
+3. Press **Add Spoolman**. The Spoolman card then says when the manager last read it and how many
+   filaments and spools it found. **Test connection** asks Spoolman again and shows its version.
+
+The same tab lists **Printers and this Spoolman**. A printer marked **Same** reports this Spoolman, and its
+spools are known by filament. **Uses another Spoolman** means its Moonraker points elsewhere: fix the
+printer's `[spoolman]` section. **No Spoolman** means the printer reports none and uses a filament entered
+by hand.
+
+Under **Empty spools**, tick **Archive an empty spool when it is replaced** if the manager should archive
+spools at 0 g in Spoolman when they leave a printer.
+
+## 3. Give filaments colour names
+
+Orders ask for colours by a word the whole farm uses, such as "black" or "pink". A named colour counts
+every filament linked to it, whatever brand it is.
+
+1. Open **Catalog**, then **Filaments**.
+2. On the **Named colours** tab, the filaments Spoolman has that no colour claims yet are under
+   **Filaments without a colour name**. Press **Name it** next to one and pick its **Named colour**. For
+   a colour the farm does not have yet, press **Add a colour** first.
+3. To add a filament to a colour from the colour's side, press **Link a filament** under it.
+
+![The Filaments page with the named colours and two Spoolman filaments without a colour name](../../screenshots/en/filaments-colour-names.png)
+
+A filament belongs to one colour. Linking filaments needs `filaments.map`; operators and admins have it.
+
+## Next
+
+[Set up the Telegram bot](telegram-bot.md), or skip it and
+[send files from a slicer](slicer-address.md).
