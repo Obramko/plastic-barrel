@@ -361,6 +361,7 @@ function OnMyWay({ locationId, plan, now }: { locationId: string; plan: VisitPla
   const since = way === null ? '' : time.clock(new Date(way.since), now);
   const until = way === null ? '' : time.clock(new Date(way.until), now);
   const name = way?.username ?? '';
+  const setter = way?.setBy?.username ?? '';
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -376,6 +377,7 @@ function OnMyWay({ locationId, plan, now }: { locationId: string; plan: VisitPla
             ) : (
               <span className="font-semibold">{t`${name} is on the way since ${since}`}</span>
             )}
+            {setter !== '' && <span className="text-meta text-muted">{t`Said by ${setter}`}</span>}
           </p>
         )}
         {canAnswer && (

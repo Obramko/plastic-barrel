@@ -2256,7 +2256,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        permissions: ("batches.close" | "blocks.manage" | "catalog.manage" | "catalog.view" | "channels.link" | "clearing.hold" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "kiosks.manage" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "logs.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "power.manage" | "presence.manage" | "presence.view" | "printers.archive" | "printers.delete" | "printers.manage" | "printers.operate" | "printers.view" | "prints.override" | "prints.reject" | "prints.start" | "queues.manage" | "queues.view" | "rejects.view" | "roles.manage" | "settings.manage" | "stock.adjust" | "stock.view" | "system.view" | "tokens.own" | "users.manage")[];
+                        permissions: ("batches.close" | "blocks.manage" | "catalog.manage" | "catalog.view" | "channels.link" | "clearing.hold" | "filaments.density" | "filaments.map" | "files.confirm" | "files.distribute" | "files.upload" | "kiosks.manage" | "lights.control" | "lights.manage" | "lights.use" | "locations.manage" | "logs.manage" | "notifications.manage" | "notifications.view" | "orders.manage" | "orders.view" | "power.manage" | "presence.manage" | "presence.report" | "presence.view" | "printers.archive" | "printers.delete" | "printers.manage" | "printers.operate" | "printers.view" | "prints.override" | "prints.reject" | "prints.start" | "queues.manage" | "queues.view" | "rejects.view" | "roles.manage" | "settings.manage" | "stock.adjust" | "stock.view" | "system.view" | "tokens.own" | "users.manage")[];
                     };
                 };
             };
@@ -18740,6 +18740,12 @@ export interface paths {
                                 /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
                                 to: string;
                             }[];
+                            /** @description Who last changed the week: the person or someone who manages presence; null when not known. */
+                            changedBy: {
+                                userId: string | null;
+                                username: string;
+                            } | null;
+                            changedAt: string | null;
                         };
                     };
                 };
@@ -18826,6 +18832,12 @@ export interface paths {
                                 /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
                                 to: string;
                             }[];
+                            /** @description Who last changed the week: the person or someone who manages presence; null when not known. */
+                            changedBy: {
+                                userId: string | null;
+                                username: string;
+                            } | null;
+                            changedAt: string | null;
                         };
                     };
                 };
@@ -18919,6 +18931,12 @@ export interface paths {
                                 /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
                                 to: string;
                             }[];
+                            /** @description Who last changed the week: the person or someone who manages presence; null when not known. */
+                            changedBy: {
+                                userId: string | null;
+                                username: string;
+                            } | null;
+                            changedAt: string | null;
                         };
                     };
                 };
@@ -18941,7 +18959,7 @@ export interface paths {
                 };
             };
         };
-        /** @description Sets another person’s weekly schedule at a location, replacing the old one; without `breaks` the stored breaks stay. */
+        /** @description Sets another person’s weekly schedule at a location, replacing the old one; without `breaks` the stored breaks stay. The week records who changed it (`changedBy`), and the person sees it on their own week. */
         put: {
             parameters: {
                 query?: never;
@@ -19006,6 +19024,12 @@ export interface paths {
                                 /** @description A local time, "HH:MM", later than `from`: a break ends the day it starts. */
                                 to: string;
                             }[];
+                            /** @description Who last changed the week: the person or someone who manages presence; null when not known. */
+                            changedBy: {
+                                userId: string | null;
+                                username: string;
+                            } | null;
+                            changedAt: string | null;
                         };
                     };
                 };
@@ -19268,6 +19292,11 @@ export interface paths {
                             to: string | null;
                             /** @description On a row of the staffed hours: whether prints avoid running out that day. */
                             avoidRunouts: boolean;
+                            /** @description Who set it; null for exceptions set before it was kept. */
+                            setBy: {
+                                userId: string | null;
+                                username: string;
+                            } | null;
                         }[];
                     };
                 };
@@ -19372,6 +19401,11 @@ export interface paths {
                             to: string | null;
                             /** @description On a row of the staffed hours: whether prints avoid running out that day. */
                             avoidRunouts: boolean;
+                            /** @description Who set it; null for exceptions set before it was kept. */
+                            setBy: {
+                                userId: string | null;
+                                username: string;
+                            } | null;
                         };
                     };
                 };
@@ -19584,6 +19618,18 @@ export interface paths {
                                 }[];
                                 /** @description How many of their exceptions fall on today or later. */
                                 upcomingExceptions: number;
+                                /** @description Who last changed their week; null when not known. */
+                                changedBy: {
+                                    userId: string | null;
+                                    username: string;
+                                } | null;
+                                changedAt: string | null;
+                            }[];
+                            /** @description Everyone who can operate printers, by username: the people whose presence counts, to pick from when changing someone’s week or presence. */
+                            operators: {
+                                /** Format: uuid */
+                                userId: string;
+                                username: string;
                             }[];
                             /** @description Every exception on the week’s dates. */
                             exceptions: {
@@ -19601,6 +19647,11 @@ export interface paths {
                                 to: string | null;
                                 /** @description On a row of the staffed hours: whether prints avoid running out that day. */
                                 avoidRunouts: boolean;
+                                /** @description Who set it; null for exceptions set before it was kept. */
+                                setBy: {
+                                    userId: string | null;
+                                    username: string;
+                                } | null;
                             }[];
                             /** @description Who is there during the week, as `GET /api/presence` gives it: schedules, exceptions and the changes said so far. */
                             presence: {
@@ -19842,9 +19893,92 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** @description The changes said about one person at a location in the last 24 hours, oldest first, each with who said it (`saidBy`): the person or someone who said it for them. Without `userId` they are yours; another person’s need `presence.view`. */
+        get: {
+            parameters: {
+                query: {
+                    locationId: string;
+                    userId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            locationId: string;
+                            /** Format: uuid */
+                            userId: string;
+                            /** @description What is said; the fields it takes are listed with the route. */
+                            kind: "stay_until" | "leave_at" | "not_coming" | "coming" | "free" | "busy";
+                            /** Format: date-time */
+                            until?: string;
+                            /** Format: date-time */
+                            at?: string;
+                            /** Format: date-time */
+                            from?: string;
+                            /** Format: date-time */
+                            to?: string;
+                            /** Format: date-time */
+                            saidAt: string;
+                            /** @description Who said it: the person themselves or someone who said it for them. */
+                            saidBy: {
+                                /** @description Null once that account is deleted. */
+                                userId: string | null;
+                                username: string;
+                            };
+                            via: "web" | "bot" | "printer" | null;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted";
+                        };
+                    };
+                };
+            };
+        };
         put?: never;
-        /** @description Announces a change of presence and records who said it. `stay_until` takes `until`, `leave_at` takes `at`, `not_coming` and `coming` take `from` and `to` (ISO 8601). A `coming` whose `to` equals `from` is a drop-in of the `dropInMin` setting. `free` ("I have time until 14:00", `from` and `to`) and `busy` (from `at` on) do not change presence: they tell the scheduler whether the person has time for hassle plates (scheduler spec 17.4); without them a person is busy. Without `userId` the change is yours (`printers.operate`); another person’s needs `presence.manage`, and so does `userId: null` (the staffed hours, `not_coming` only). `not_coming` with `nobody: true` writes one change for every person who works at the location and one for its staffed hours, and needs `presence.manage` too. Answers the ids of the changes written. */
+        /** @description Announces a change of presence and records who said it. `stay_until` takes `until`, `leave_at` takes `at`, `not_coming` and `coming` take `from` and `to` (ISO 8601). A `coming` whose `to` equals `from` is a drop-in of the `dropInMin` setting. `free` ("I have time until 14:00", `from` and `to`) and `busy` (from `at` on) do not change presence: they tell the scheduler whether the person has time for hassle plates (scheduler spec 17.4); without them a person is busy. Without `userId` the change is yours (`printers.operate`); another person’s needs `presence.report` and counts exactly as if they had said it. `userId: null` (the staffed hours, `not_coming` only) needs `presence.manage`. `not_coming` with `nobody: true` writes one change for every person who works at the location and one for its staffed hours, and needs `presence.manage` too. Answers the ids of the changes written. */
         post: {
             parameters: {
                 query?: never;
@@ -31008,6 +31142,11 @@ export interface paths {
                                  * @description When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then.
                                  */
                                 until: string;
+                                /** @description Who answered for the person on the way (`presence.report`); null when they answered themselves. */
+                                setBy: {
+                                    userId: string | null;
+                                    username: string;
+                                } | null;
                             } | null;
                             /** @description Someone else is on the way: the chat was told and gets no new message for this visit. Edit what was sent instead. False for the private chats of the person on the way. */
                             quiet: boolean;
@@ -31173,6 +31312,11 @@ export interface paths {
                                          * @description When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then.
                                          */
                                         until: string;
+                                        /** @description Who answered for the person on the way (`presence.report`); null when they answered themselves. */
+                                        setBy: {
+                                            userId: string | null;
+                                            username: string;
+                                        } | null;
                                     } | null;
                                 };
                             }[];
@@ -31198,12 +31342,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says the caller is on the way to a location, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). `locationId` names the location; it may be left out while the farm has one (400 `location_required` otherwise, 404 `location_not_found` for an unknown one). It ends when anyone confirms a check or clears a plate on a printer in service at that location; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way there replaces them; an answer for another location stays. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned at the location (its `next` in `GET /api/visit` is null), so an old button cannot silence the next reminders. */
+        /** @description Says the caller, or with `userId` another person (`presence.report`; it records who said it in `setBy`), is on the way to a location, for the farm’s `onMyWayTimeoutMin` (spec 4.8.6a). `locationId` names the location; it may be left out while the farm has one (400 `location_required` otherwise, 404 `location_not_found` for an unknown one). It ends when anyone confirms a check or clears a plate on a printer in service at that location; if nobody does by `until`, everyone is reminded again. Answering while someone else is on the way there replaces them; an answer for another location stays. Every screen hears it on the event stream (`on_my_way`). 409 `no_visit_planned` when no visit is due or planned at the location (its `next` in `GET /api/visit` is null), so an old button cannot silence the next reminders. */
         post: {
             parameters: {
                 query?: {
                     /** @description The location; may be left out while the farm has one. */
                     locationId?: string;
+                    /** @description Another person, who must be able to operate printers; needs `presence.report`. */
+                    userId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -31231,12 +31377,34 @@ export interface paths {
                                  * @description When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then.
                                  */
                                 until: string;
+                                /** @description Who answered for the person on the way (`presence.report`); null when they answered themselves. */
+                                setBy: {
+                                    userId: string | null;
+                                    username: string;
+                                } | null;
                             } | null;
                         };
                     };
                 };
                 /** @description Default Response */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -31288,12 +31456,14 @@ export interface paths {
                 };
             };
         };
-        /** @description Takes back the caller’s “I’m going” for `locationId`, or for every location when it is left out; it needs no permission, so it works even after the caller lost `printers.operate`. Everyone is reminded again. 404 when the caller is not the one on the way there. */
+        /** @description Takes back the caller’s “I’m going” for `locationId`, or for every location when it is left out; it needs no permission, so it works even after the caller lost `printers.operate`. With `userId`, another person’s, which needs `presence.report`. Everyone is reminded again. 404 when that person is not the one on the way there. */
         delete: {
             parameters: {
                 query?: {
                     /** @description Only the answer for this location; every one when left out. */
                     locationId?: string;
+                    /** @description Another person, who must be able to operate printers; needs `presence.report`. */
+                    userId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -31307,6 +31477,23 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted";
+                        };
+                    };
                 };
                 /** @description Default Response */
                 404: {
@@ -31377,6 +31564,11 @@ export interface paths {
                                  * @description When everyone is reminded again if nobody has confirmed a check or cleared a plate on a printer in service by then.
                                  */
                                 until: string;
+                                /** @description Who answered for the person on the way (`presence.report`); null when they answered themselves. */
+                                setBy: {
+                                    userId: string | null;
+                                    username: string;
+                                } | null;
                             } | null;
                         };
                     };

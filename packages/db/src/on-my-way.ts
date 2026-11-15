@@ -43,6 +43,8 @@ export class OnMyWayRepository {
         since: way.since,
         until: way.until,
         via: way.via,
+        set_by_id: way.setBy?.userId ?? null,
+        set_by_name: way.setBy?.username ?? null,
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -76,5 +78,6 @@ function toOnMyWay(row: Selectable<OnMyWayTable>): OnMyWay {
     since: row.since,
     until: row.until,
     via: row.via,
+    setBy: row.set_by_name === null ? null : { userId: row.set_by_id, username: row.set_by_name },
   };
 }

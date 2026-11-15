@@ -1,4 +1,4 @@
-import { List, Location as LocationIcon, Roadmap, Time } from '@carbon/icons-react';
+import { List, Location as LocationIcon, Roadmap, Time, UserFollow } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -42,8 +42,35 @@ export function myScheduleKey(locationId: string) {
   return ['schedules', 'me', locationId] as const;
 }
 
-function WeekForm({ locationId, stored }: { locationId: string; stored: WeekSchedule }) {
-  const { t } = useLingui();
+function WeekForm({
+  locationId,
+  stored,
+  meId,
+  zone,
+}: {
+  locationId: string;
+  stored: WeekSchedule & {
+    changedBy?: { userId: string | null; username: string } | null;
+    changedAt?: string | null;
+  };
+  meId: string;
+  zone: string;
+}) {
+  const { i18n, t } = useLingui();
+  // Someone else changed the week last: the person sees who, until they save it themselves.
+  const changer =
+    stored.changedBy != null && stored.changedBy.userId !== meId ? stored.changedBy : null;
+  const changerName = changer?.username ?? '';
+  const changedAt =
+    stored.changedAt == null
+      ? ''
+      : i18n.date(new Date(stored.changedAt), {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: zone,
+        });
   const api = useApi();
   const queryClient = useQueryClient();
   const device = useDevice();
@@ -171,6 +198,14 @@ function WeekForm({ locationId, stored }: { locationId: string; stored: WeekSche
         }}
         weekly={draft}
       />
+      {changer !== null && (
+        <p className="m-0 inline-flex items-center gap-1.5 text-meta text-muted">
+          <UserFollow size={14} aria-hidden="true" />
+          <Trans>
+            {changerName} last changed your week, {changedAt}
+          </Trans>
+        </p>
+      )}
       {state === 'saved' && !dirty && (
         <p role="status" className="m-0 text-done">
           <Trans>Your week is saved.</Trans>
@@ -279,7 +314,13 @@ export function MySchedulePanel() {
           )}
         </p>
       ) : (
-        <WeekForm key={location.id} locationId={location.id} stored={week.data} />
+        <WeekForm
+          key={location.id}
+          locationId={location.id}
+          stored={week.data}
+          meId={me.id}
+          zone={zone}
+        />
       )}
       <ExceptionsList locationId={location.id} zone={zone} owner={{ kind: 'me', userId: me.id }} />
     </div>

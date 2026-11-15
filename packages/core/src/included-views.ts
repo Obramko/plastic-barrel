@@ -9,6 +9,7 @@ export const INCLUDED_VIEWS: Readonly<Record<string, string>> = {
   'stock.adjust': 'stock.view',
   'prints.reject': 'rejects.view',
   'presence.manage': 'presence.view',
+  'presence.report': 'presence.view',
 };
 
 /** The permissions held plus the views they include, each once, sorted by name. */
@@ -21,7 +22,14 @@ export function withIncludedViews(permissions: Iterable<string>): string[] {
   return [...held].sort();
 }
 
-/** The permission that includes this view, or null when none does. */
+/** Every permission that includes this view, in the order above; empty when none does. */
+export function includersOf(view: string): string[] {
+  return Object.entries(INCLUDED_VIEWS)
+    .filter(([, included]) => included === view)
+    .map(([permission]) => permission);
+}
+
+/** The first permission that includes this view, or null when none does. */
 export function includedBy(view: string): string | null {
   return Object.entries(INCLUDED_VIEWS).find(([, included]) => included === view)?.[0] ?? null;
 }

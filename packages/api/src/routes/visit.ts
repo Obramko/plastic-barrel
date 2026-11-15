@@ -91,6 +91,20 @@ export const OnMyWaySchema = Type.Object(
         'When everyone is reminded again if nobody has confirmed a check or cleared a plate on a ' +
         'printer in service by then.',
     }),
+    setBy: Type.Union(
+      [
+        Type.Object({
+          userId: Type.Union([Type.String(), Type.Null()]),
+          username: Type.String(),
+        }),
+        Type.Null(),
+      ],
+      {
+        description:
+          'Who answered for the person on the way (`presence.report`); null when they answered ' +
+          'themselves.',
+      },
+    ),
   },
   { description: 'Someone answered “I’m going” to the visit (spec 4.8.6a).' },
 );
@@ -101,6 +115,7 @@ export interface OnMyWayOut {
   username: string;
   since: Date;
   until: Date;
+  setBy: { userId: string | null; username: string } | null;
 }
 
 export function onMyWayOut(way: OnMyWay | null): OnMyWayOut | null {
@@ -112,6 +127,7 @@ export function onMyWayOut(way: OnMyWay | null): OnMyWayOut | null {
         username: way.username,
         since: way.since,
         until: way.until,
+        setBy: way.setBy ?? null,
       };
 }
 
@@ -676,12 +692,19 @@ export function visitRoutes(
     user: { userId: string; username: string },
     locationId: string,
     via: ActionVia,
+    setBy?: { userId: string; username: string },
   ) => {
     const settings = await deps.settings.effective(user.userId);
     const plan = planFor(deps.farm, deps.clock.now(), settings, locationId, deps.blocks.inForce());
     if (plan.next === null) return null;
     const farm = effectiveSettings(await deps.settings.farm(), {});
-    return deps.farm.goOnMyWay({ by: user, forS: farm.onMyWayTimeoutMin * 60, locationId, via });
+    return deps.farm.goOnMyWay({
+      by: user,
+      ...(setBy === undefined ? {} : { setBy }),
+      forS: farm.onMyWayTimeoutMin * 60,
+      locationId,
+      via,
+    });
   };
   const notOnMyWay = fail('not_on_my_way', 'Not the one on the way');
   const noVisit = fail('no_visit_planned', 'No visit is due or planned');
@@ -699,31 +722,89 @@ export function visitRoutes(
       Type.String({ description: 'The location; may be left out while the farm has one.' }),
     ),
   });
+  const ForUser = Type.Optional(
+    Type.String({
+      format: 'uuid',
+      description: 'Another person, who must be able to operate printers; needs `presence.report`.',
+    }),
+  );
+  const WebGoingQuery = Type.Object({ ...GoingQuery.properties, userId: ForUser });
   const CancelQuery = Type.Object({
     locationId: Type.Optional(
       Type.String({ description: 'Only the answer for this location; every one when left out.' }),
     ),
   });
+  const WebCancelQuery = Type.Object({ ...CancelQuery.properties, userId: ForUser });
+
+  /**
+   * The person a web "I'm going" is about: the caller, or the one `userId` names when the caller
+   * holds `presence.report`. Sends the refusal and answers null otherwise.
+   */
+  async function subjectOf(
+    principal: { userId: string; username: string; permissions: ReadonlySet<string> } | null,
+    userId: string | undefined,
+    reply: FastifyReply,
+    operate: boolean,
+  ): Promise<{ userId: string; username: string } | null> {
+    if (principal === null) {
+      await reply.code(403).send(fail('missing_permission', 'Missing permission'));
+      return null;
+    }
+    if (userId === undefined || userId === principal.userId) {
+      if (operate && !principal.permissions.has('printers.operate')) {
+        await reply
+          .code(403)
+          .send(fail('missing_permission', 'Missing permission printers.operate'));
+        return null;
+      }
+      return { userId: principal.userId, username: principal.username };
+    }
+    if (!principal.permissions.has('presence.report')) {
+      await reply.code(403).send(fail('missing_permission', 'Missing permission presence.report'));
+      return null;
+    }
+    const user = await deps.accounts.getUser(userId);
+    if (user === null) {
+      await reply.code(404).send(fail('user_not_found', 'No such user'));
+      return null;
+    }
+    if (operate && !user.permissions.includes('printers.operate')) {
+      await reply.code(400).send(fail('invalid_request', 'That person cannot operate printers'));
+      return null;
+    }
+    return { userId: user.id, username: user.username };
+  }
 
   app.withTypeProvider<TypeBoxTypeProvider>().post(
     '/api/visit/on-my-way',
     {
-      config: { permission: 'printers.operate' },
+      config: { permission: ['printers.operate', 'presence.report'] },
       schema: {
         tags: ['printers'],
-        description: `Says the caller is on the way to a location, ${goingDescription}`,
-        querystring: GoingQuery,
-        response: { 200: OnMyWayBody, 400: ErrorBody, 404: ErrorBody, 409: ErrorBody },
+        description:
+          'Says the caller, or with `userId` another person (`presence.report`; it records who ' +
+          `said it in \`setBy\`), is on the way to a location, ${goingDescription}`,
+        querystring: WebGoingQuery,
+        response: {
+          200: OnMyWayBody,
+          400: ErrorBody,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+        },
       },
     },
     async (request, reply) => {
       const principal = request.principal;
+      const subject = await subjectOf(principal, request.query.userId, reply, true);
+      if (subject === null) return reply;
       const locationId = await goingTo(request.query.locationId, reply);
       if (locationId === null) return reply;
       const way = await onMyWayFor(
-        { userId: principal?.userId ?? '', username: principal?.username ?? '' },
+        subject,
         locationId,
         'web',
+        principal === null ? undefined : { userId: principal.userId, username: principal.username },
       );
       if (way === null) return reply.code(409).send(noVisit);
       return { onMyWay: onMyWayOut(way) };
@@ -740,17 +821,16 @@ export function visitRoutes(
         description:
           'Takes back the caller’s “I’m going” for `locationId`, or for every location when it is ' +
           'left out; it needs no permission, so it works even after the caller lost ' +
-          '`printers.operate`. Everyone is reminded again. 404 when the caller is not the one on ' +
-          'the way there.',
-        querystring: CancelQuery,
-        response: { 204: Type.Null(), 404: ErrorBody },
+          '`printers.operate`. With `userId`, another person’s, which needs `presence.report`. ' +
+          'Everyone is reminded again. 404 when that person is not the one on the way there.',
+        querystring: WebCancelQuery,
+        response: { 204: Type.Null(), 403: ErrorBody, 404: ErrorBody },
       },
     },
     async (request, reply) => {
-      const ended = await deps.farm.cancelOnMyWay(
-        request.principal?.userId ?? '',
-        request.query.locationId,
-      );
+      const subject = await subjectOf(request.principal, request.query.userId, reply, false);
+      if (subject === null) return reply;
+      const ended = await deps.farm.cancelOnMyWay(subject.userId, request.query.locationId);
       if (ended.length === 0) return reply.code(404).send(notOnMyWay);
       return reply.code(204).send(null);
     },

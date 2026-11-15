@@ -345,6 +345,8 @@ erDiagram
     boolean reminds_again
     uuid location_id FK
     text via
+    uuid set_by_id FK
+    text set_by_name
   }
   order_colour_rules {
     uuid order_id PK,FK
@@ -396,6 +398,8 @@ erDiagram
     jsonb weekly
     timestamptz updated_at
     jsonb breaks
+    uuid changed_by_id FK
+    text changed_by_name
   }
   places {
     uuid id PK
@@ -721,6 +725,8 @@ erDiagram
     text to_hhmm
     boolean avoid_runouts
     timestamptz created_at
+    uuid set_by_id FK
+    text set_by_name
   }
   scheduler_decision_log {
     uuid id PK
@@ -928,6 +934,7 @@ erDiagram
   users ||--o{ notification_reads : "user_id"
   printers |o--o{ notifications : "printer_id"
   locations ||--o{ on_my_way : "location_id"
+  users |o--o{ on_my_way : "set_by_id"
   users |o--o{ on_my_way : "user_id"
   orders ||--o{ order_colour_rules : "order_id"
   parts ||--o{ order_colour_rules : "part_id"
@@ -941,6 +948,7 @@ erDiagram
   queues ||--o{ orders : "queue_id"
   parts ||--o{ part_roles : "part_id"
   stored_files |o--o{ parts : "image_id"
+  users |o--o{ person_schedules : "changed_by_id"
   locations ||--o{ person_schedules : "location_id"
   users ||--o{ person_schedules : "user_id"
   locations ||--o{ places : "location_id"
@@ -995,6 +1003,7 @@ erDiagram
   queues ||--o{ queue_printers : "queue_id"
   customers |o--o{ queues : "customer_id"
   locations ||--o{ schedule_exceptions : "location_id"
+  users |o--o{ schedule_exceptions : "set_by_id"
   users |o--o{ schedule_exceptions : "user_id"
   printers ||--o{ scheduler_decision_log : "printer_id"
   printers ||--o{ scheduler_person_picks : "printer_id"
@@ -1723,9 +1732,12 @@ Answers of "I'm going" to visit reminders (spec 4.8.6a): who is on the way to a 
 | `reminds_again` | `boolean` | no | `false` | Whether its end reminded everyone again: a cancel or a timeout, but not a cancel within two minutes of answering, and at most once in five minutes. |
 | `location_id` | `uuid` | no |  | The location they are on the way to. Deleting the location deletes its rows. |
 | `via` | `text` | yes |  | Where the answer came from: `web` for the app, `bot` for a channel extension; null for answers from before it was kept. |
+| `set_by_id` | `uuid` | yes |  | Who said it, when it is not the person on the way: someone with `presence.report` answered for them. Null when they said it themselves, or once that account is deleted. |
+| `set_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null when the person on the way said it themselves. |
 
 - Primary key: `id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `set_by_id` → [`users`](#users)`.id` (on delete set null)
 - `user_id` → [`users`](#users)`.id` (on delete set null)
 - Check: `CHECK (((ended_at IS NULL) = (end_reason IS NULL)))`
 - Check: `CHECK ((end_reason = ANY (ARRAY['visit'::text, 'cancelled'::text, 'timed_out'::text, 'replaced'::text])))`
@@ -1848,8 +1860,11 @@ A person's weekly schedule at one location (scheduler spec 4.1): the stretches t
 | `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches, each with day (ISO weekday, 1 is Monday), from and to (local "HH:MM"; a to at or before from ends the next day), and an optional latest (local "HH:MM"): the flexible end until which the person may stay (shift-end spec 2). |
 | `updated_at` | `timestamp with time zone` | no |  | When the schedule was last set. |
 | `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
+| `changed_by_id` | `uuid` | yes |  | Who last changed the week; null once that account is deleted, or for weeks changed before it was kept. |
+| `changed_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null for weeks changed before it was kept. |
 
 - Primary key: `user_id`, `location_id`
+- `changed_by_id` → [`users`](#users)`.id` (on delete set null)
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 
@@ -2498,10 +2513,13 @@ A day that differs from the weekly schedule (scheduler spec 4.1): a person's day
 | `to_hhmm` | `text` | yes |  | Local end "HH:MM" of a present stretch; null for off. |
 | `avoid_runouts` | `boolean` | no | `false` | On a location row: whether prints are planned to avoid running out of staffed time that day. Not read on a person row. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the exception was added. |
+| `set_by_id` | `uuid` | yes |  | Who set the exception; null once that account is deleted, or for exceptions set before it was kept. |
+| `set_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null for exceptions set before it was kept. |
 
 - Primary key: `id`
 - Unique: `location_id`, `user_id`, `date`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
+- `set_by_id` → [`users`](#users)`.id` (on delete set null)
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Check: `CHECK ((kind = ANY (ARRAY['off'::text, 'present'::text])))`
 
@@ -2826,4 +2844,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

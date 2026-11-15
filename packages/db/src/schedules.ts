@@ -8,6 +8,18 @@ export interface WeekSchedule {
   breaks: WeeklyBreak[];
 }
 
+/** Who did something; `userId` is null once that account is deleted. */
+export interface SetBy {
+  userId: string | null;
+  username: string;
+}
+
+/** A person's week with who changed it last and when; both null when not known. */
+export interface PersonWeekSchedule extends WeekSchedule {
+  changedBy: SetBy | null;
+  changedAt: Date | null;
+}
+
 /** A date exception of one person or, with `userId` null, of the location's staffed hours. */
 export interface ScheduleException {
   id: string;
@@ -20,12 +32,14 @@ export interface ScheduleException {
   to: string | null;
   /** Read on the location's rows only. */
   avoidRunouts: boolean;
+  /** Who set it; null for exceptions set before it was kept. */
+  setBy: SetBy | null;
 }
 
 /** An exception with the location it is at. */
 export type LocatedScheduleException = ScheduleException & { locationId: string };
 
-export type ScheduleExceptionInput = Omit<ScheduleException, 'id'>;
+export type ScheduleExceptionInput = Omit<ScheduleException, 'id' | 'setBy'>;
 
 /** An announced change with who said it and when. */
 export type ScheduleChange = PresenceChange & {
@@ -34,6 +48,8 @@ export type ScheduleChange = PresenceChange & {
   /** Null once that account is deleted. */
   saidById: string | null;
   saidByName: string;
+  /** Where it was said; null when not known. */
+  via: ActionVia | null;
 };
 
 /** Weekly schedules, staffed hours, date exceptions and announced changes (scheduler spec 4.1, 4.2). */
@@ -44,29 +60,39 @@ export class ScheduleRepository {
     this.#db = db;
   }
 
-  /** A person's week at a location; empty when they have none. */
-  async personWeek(userId: string, locationId: string): Promise<WeekSchedule> {
+  /** A person's week at a location with who changed it last; empty when they have none. */
+  async personWeek(userId: string, locationId: string): Promise<PersonWeekSchedule> {
     const row = await this.#db
       .selectFrom('person_schedules')
-      .select(['weekly', 'breaks'])
+      .select(['weekly', 'breaks', 'updated_at', 'changed_by_id', 'changed_by_name'])
       .where('user_id', '=', userId)
       .where('location_id', '=', locationId)
       .executeTakeFirst();
-    return weekOf(row);
+    return {
+      ...weekOf(row),
+      changedBy: setByOf(row?.changed_by_id ?? null, row?.changed_by_name ?? null),
+      changedAt: row?.changed_by_name == null ? null : row.updated_at,
+    };
   }
 
-  /** Sets a person's week; without `breaks` the stored ones stay. */
+  /**
+   * Sets a person's week; without `breaks` the stored ones stay. `by` is who changed it, the person
+   * themselves or someone who manages presence.
+   */
   async setPersonSchedule(
     userId: string,
     locationId: string,
     weekly: WeeklyStretch[],
     now: Date,
     breaks?: WeeklyBreak[],
+    by?: { id: string | null; name: string },
   ): Promise<void> {
     const values = {
       weekly: JSON.stringify(weekly),
       ...(breaks === undefined ? {} : { breaks: JSON.stringify(breaks) }),
       updated_at: now,
+      changed_by_id: by?.id ?? null,
+      changed_by_name: by?.name ?? null,
     };
     await this.#db
       .insertInto('person_schedules')
@@ -120,6 +146,8 @@ export class ScheduleRepository {
         'from_hhmm',
         'to_hhmm',
         'avoid_runouts',
+        'set_by_id',
+        'set_by_name',
       ])
       .where('location_id', '=', locationId)
       .where(sql<boolean>`date >= ${fromDate}::date`)
@@ -136,6 +164,7 @@ export class ScheduleRepository {
       from: row.from_hhmm,
       to: row.to_hhmm,
       avoidRunouts: row.avoid_runouts,
+      setBy: setByOf(row.set_by_id, row.set_by_name),
     }));
   }
 
@@ -152,6 +181,8 @@ export class ScheduleRepository {
         'from_hhmm',
         'to_hhmm',
         'avoid_runouts',
+        'set_by_id',
+        'set_by_name',
       ])
       .where('id', '=', id)
       .executeTakeFirst();
@@ -165,16 +196,26 @@ export class ScheduleRepository {
       from: row.from_hhmm,
       to: row.to_hhmm,
       avoidRunouts: row.avoid_runouts,
+      setBy: setByOf(row.set_by_id, row.set_by_name),
     };
   }
 
-  /** Sets the exception of that person (or the location) on that date, replacing the old one. */
-  async setException(locationId: string, exception: ScheduleExceptionInput): Promise<string> {
+  /**
+   * Sets the exception of that person (or the location) on that date, replacing the old one; `by`
+   * is who set it.
+   */
+  async setException(
+    locationId: string,
+    exception: ScheduleExceptionInput,
+    by?: { id: string | null; name: string },
+  ): Promise<string> {
     const values = {
       kind: exception.kind,
       from_hhmm: exception.from,
       to_hhmm: exception.to,
       avoid_runouts: exception.avoidRunouts,
+      set_by_id: by?.id ?? null,
+      set_by_name: by?.name ?? null,
     };
     const row = await this.#db
       .insertInto('schedule_exceptions')
@@ -192,6 +233,20 @@ export class ScheduleRepository {
 
   async removeException(id: string): Promise<void> {
     await this.#db.deleteFrom('schedule_exceptions').where('id', '=', id).execute();
+  }
+
+  /** One person's changes said at or after `since`, oldest first. */
+  async changesOf(locationId: string, since: Date, userId: string): Promise<ScheduleChange[]> {
+    const rows = await this.#db
+      .selectFrom('presence_changes')
+      .selectAll()
+      .where('location_id', '=', locationId)
+      .where('user_id', '=', userId)
+      .where('said_at', '>=', since)
+      .orderBy('said_at')
+      .orderBy('id')
+      .execute();
+    return rows.map(toChange);
   }
 
   /** Changes said at or after `since`, oldest first. */
@@ -274,6 +329,10 @@ export class ScheduleRepository {
   }
 }
 
+function setByOf(id: string | null, name: string | null): SetBy | null {
+  return name === null ? null : { userId: id, username: name };
+}
+
 function weekOf(row: { weekly: unknown; breaks: unknown } | undefined): WeekSchedule {
   return row === undefined
     ? { weekly: [], breaks: [] }
@@ -286,6 +345,7 @@ function toChange(row: Selectable<PresenceChangesTable>): ScheduleChange {
     saidAt: row.said_at,
     saidById: row.said_by_id,
     saidByName: row.said_by_name,
+    via: row.via,
   };
   const base = { userId: row.user_id as string, locationId: row.location_id };
   switch (row.kind) {

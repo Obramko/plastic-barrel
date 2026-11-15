@@ -54,14 +54,14 @@ const call = (
 describe('person schedules', () => {
   it('round-trips the own schedule of someone who can operate printers', async () => {
     const url = `/api/schedules/me/${farmId}`;
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
+    expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly: [], breaks: [] });
     const put = await call('PUT', tiger, url, { weekly });
     expect(put.statusCode).toBe(200);
-    expect(put.json()).toEqual({ weekly, breaks: [] });
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly, breaks: [] });
+    expect(put.json()).toMatchObject({ weekly, breaks: [] });
+    expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly, breaks: [] });
     expect((await t.schedules.personWeek(tigerId, farmId)).weekly).toEqual(weekly);
     await call('PUT', tiger, url, { weekly: [] });
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
+    expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly: [], breaks: [] });
   });
 
   it('refuses the own schedule without printers.operate', async () => {
@@ -109,12 +109,12 @@ describe('person schedules', () => {
     const breaks = [{ days: [1, 3], from: '12:40', to: '13:40' }];
     const put = await call('PUT', tiger, url, { weekly, breaks });
     expect(put.statusCode).toBe(200);
-    expect(put.json()).toEqual({ weekly, breaks });
+    expect(put.json()).toMatchObject({ weekly, breaks });
     const without = await call('PUT', tiger, url, { weekly });
-    expect(without.json()).toEqual({ weekly, breaks });
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly, breaks });
+    expect(without.json()).toMatchObject({ weekly, breaks });
+    expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly, breaks });
     await call('PUT', tiger, url, { weekly: [], breaks: [] });
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
+    expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly: [], breaks: [] });
   });
 
   it('refuses a break that does not end after it starts, or names no day', async () => {
@@ -141,7 +141,7 @@ describe('person schedules', () => {
         })
       ).statusCode,
     ).toBe(400);
-    expect((await call('GET', tiger, url)).json()).toEqual({ weekly: [], breaks: [] });
+    expect((await call('GET', tiger, url)).json()).toMatchObject({ weekly: [], breaks: [] });
   });
 
   it("another person's schedule needs presence.manage", async () => {
@@ -149,8 +149,8 @@ describe('person schedules', () => {
     expect((await call('PUT', tiger, url, { weekly })).statusCode).toBe(403);
     expect((await call('GET', tiger, url)).statusCode).toBe(403);
     expect((await call('PUT', admin, url, { weekly })).statusCode).toBe(200);
-    expect((await call('GET', admin, url)).json()).toEqual({ weekly, breaks: [] });
-    expect((await call('GET', tiger, `/api/schedules/me/${farmId}`)).json()).toEqual({
+    expect((await call('GET', admin, url)).json()).toMatchObject({ weekly, breaks: [] });
+    expect((await call('GET', tiger, `/api/schedules/me/${farmId}`)).json()).toMatchObject({
       weekly,
       breaks: [],
     });
@@ -170,13 +170,16 @@ describe('staffed hours', () => {
     expect((await call('GET', stray, url)).statusCode).toBe(403);
     const put = await call('PUT', admin, url, { weekly });
     expect(put.statusCode).toBe(200);
-    expect(put.json()).toEqual({ weekly, breaks: [] });
-    expect((await call('GET', admin, url)).json()).toEqual({ weekly, breaks: [] });
+    expect(put.json()).toMatchObject({ weekly, breaks: [] });
+    expect((await call('GET', admin, url)).json()).toMatchObject({ weekly, breaks: [] });
     expect(
       (await call('PUT', admin, `/api/locations/${unknown}/hours`, { weekly })).json().code,
     ).toBe('location_not_found');
     const breaks = [{ days: [1], from: '12:00', to: '13:00' }];
-    expect((await call('PUT', admin, url, { weekly, breaks })).json()).toEqual({ weekly, breaks });
+    expect((await call('PUT', admin, url, { weekly, breaks })).json()).toMatchObject({
+      weekly,
+      breaks,
+    });
     expect((await call('PUT', tiger, url, { weekly, breaks })).statusCode).toBe(403);
     await call('PUT', admin, url, { weekly: [], breaks: [] });
   });
@@ -202,6 +205,7 @@ describe('schedule exceptions', () => {
       from: null,
       to: null,
       avoidRunouts: false,
+      setBy: { userId: tigerId, username: 'tiger' },
     });
     const listed = await call(
       'GET',
@@ -369,6 +373,8 @@ describe('the week of a location', () => {
       weekly,
       breaks: [],
       upcomingExceptions: 2,
+      changedBy: { userId: expect.any(String), username: expect.any(String) },
+      changedAt: expect.any(String),
     });
     expect(body.exceptions.map((e: { date: string }) => e.date)).toEqual(['2026-10-28']);
     const tigers = body.presence.filter((p: { userId: string | null }) => p.userId === tigerId);

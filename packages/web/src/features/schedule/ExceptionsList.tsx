@@ -1,4 +1,4 @@
-import { Add, Edit, Hourglass, TrashCan } from '@carbon/icons-react';
+import { Add, Edit, Hourglass, TrashCan, UserFollow } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -18,7 +18,7 @@ import { TextField } from '../../ui/TextField.tsx';
 /** Whose exceptions: yours, another person's, or a location’s staffed hours. */
 export type ExceptionOwner =
   | { kind: 'me'; userId: string }
-  | { kind: 'user'; userId: string }
+  | { kind: 'user'; userId: string; username: string }
   | { kind: 'hours' };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -69,6 +69,7 @@ function ExceptionForm({
   const api = useApi();
   const queryClient = useQueryClient();
   const hours = owner.kind === 'hours';
+  const ownerName = owner.kind === 'user' ? owner.username : '';
   const [date, setDate] = useState(editing?.date ?? today);
   const [kind, setKind] = useState<'off' | 'present'>(editing?.kind ?? 'off');
   const [from, setFrom] = useState(editing?.from ?? '09:00');
@@ -136,10 +137,12 @@ function ExceptionForm({
         options={[
           {
             id: 'off',
-            label: hours ? t`Nobody here` : t`I am not here`,
+            label: hours ? t`Nobody here` : owner.kind === 'user' ? t`Not here` : t`I am not here`,
             description: hours
               ? t`The staffed hours do not count that day.`
-              : t`Your week does not count that day.`,
+              : owner.kind === 'user'
+                ? t`${ownerName}’s week does not count that day.`
+                : t`Your week does not count that day.`,
           },
           { id: 'present', label: t`Extra hours` },
         ]}
@@ -192,6 +195,7 @@ export function ExceptionsList({ locationId, zone, owner }: ExceptionsListProps)
   const rows = useQuery(exceptionsQuery(api, locationId, today, addDays(today, 365)));
   const [dialog, setDialog] = useState<{ editing: ScheduleException | null } | null>(null);
   const hours = owner.kind === 'hours';
+  const ownerName = owner.kind === 'user' ? owner.username : '';
   const own = (rows.data ?? []).filter((row) =>
     owner.kind === 'hours' ? row.userId === null : row.userId === owner.userId,
   );
@@ -212,9 +216,16 @@ export function ExceptionsList({ locationId, zone, owner }: ExceptionsListProps)
           <Trans>Add exception</Trans>
         </Button>
       </div>
-      {!hours && (
+      {owner.kind === 'me' && (
         <p className="m-0 text-muted">
           <Trans>One-off days that differ from your week: a day off, or extra hours.</Trans>
+        </p>
+      )}
+      {owner.kind === 'user' && (
+        <p className="m-0 text-muted">
+          <Trans>
+            One-off days that differ from {ownerName}’s week: a day off, or extra hours.
+          </Trans>
         </p>
       )}
       {own.length === 0 ? (
@@ -227,6 +238,7 @@ export function ExceptionsList({ locationId, zone, owner }: ExceptionsListProps)
             const day = shortDate(row.date);
             const from = row.from ?? '';
             const to = row.to ?? '';
+            const setter = row.setBy?.username ?? '';
             return (
               <li
                 key={row.id}
@@ -238,6 +250,8 @@ export function ExceptionsList({ locationId, zone, owner }: ExceptionsListProps)
                     {row.kind === 'off' ? (
                       hours ? (
                         <Trans>Nobody here</Trans>
+                      ) : owner.kind === 'user' ? (
+                        <Trans>Not here</Trans>
                       ) : (
                         <Trans>I am not here</Trans>
                       )
@@ -247,6 +261,12 @@ export function ExceptionsList({ locationId, zone, owner }: ExceptionsListProps)
                       </Trans>
                     )}
                   </span>
+                  {row.setBy != null && row.setBy.userId !== row.userId && (
+                    <span className="inline-flex items-center gap-1 text-meta text-muted">
+                      <UserFollow size={14} aria-hidden="true" />
+                      <Trans>set by {setter}</Trans>
+                    </span>
+                  )}
                   {hours && row.avoidRunouts && (
                     <span className="inline-flex items-center gap-1 text-meta text-brass">
                       <Hourglass size={12} aria-hidden="true" />

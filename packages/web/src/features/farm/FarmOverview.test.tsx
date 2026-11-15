@@ -1770,6 +1770,7 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
     username: 'socks',
     since: ago(3),
     until: at(27),
+    setBy: null,
   };
   const mine = { ...socksOnTheWay, userId: operator.id, username: operator.username };
   const yard = { id: '00000000-0000-4000-8000-0000000000a2', name: 'Yard' };
@@ -1807,6 +1808,13 @@ describe('farm page: on my way (spec 4.8.6a)', () => {
     const header = await visitHeader();
     await waitFor(() => expect(header).toHaveTextContent('socks is on the way since 23:40'));
     expect(within(header).queryByRole('button', { name: 'I’m going' })).toBeNull();
+  });
+
+  it('says who said it when someone answered for the person on the way', async () => {
+    const said = { ...socksOnTheWay, setBy: { userId: operator.id, username: 'whiskers' } };
+    openFarm(serveGoing(viewer, said));
+    const header = await visitHeader();
+    await waitFor(() => expect(header).toHaveTextContent('Said by whiskers'));
   });
 
   it('lets someone who can clear plates say they are going', async () => {

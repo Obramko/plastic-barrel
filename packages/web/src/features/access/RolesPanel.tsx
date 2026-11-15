@@ -1,7 +1,7 @@
 import { Add, Checkmark, Locked, Reset, Subtract, TrashCan, WarningAlt } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { includedBy } from '@plastic-barrel/core';
+import { includersOf } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useApi } from '../../app/api.ts';
@@ -261,8 +261,7 @@ export function RolesPanel() {
                 const restricted = RESTRICTED.includes(permission);
                 const stale = isStale(permission);
                 const { label: name, hint } = permissionLabel(permission);
-                const includer = includedBy(permission);
-                const includerLabel = includer === null ? '' : permissionLabel(includer).label;
+                const includers = includersOf(permission);
                 return (
                   <tr
                     key={permission}
@@ -310,7 +309,10 @@ export function RolesPanel() {
                         ) : null;
                       }
                       // A view that a held permission includes is ticked and locked (spec 6.2c).
-                      const included = includer !== null && role.permissions.includes(includer);
+                      const includer = includers.find((one) => role.permissions.includes(one));
+                      const included = includer !== undefined;
+                      const includerLabel =
+                        includer === undefined ? '' : permissionLabel(includer).label;
                       return (
                         <td key={role.name} className="px-1 text-center">
                           <Checkbox

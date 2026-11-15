@@ -258,10 +258,12 @@ export {
 } from './scheduler-decision-log.ts';
 export {
   type LocatedScheduleException,
+  type PersonWeekSchedule,
   type ScheduleChange,
   type ScheduleException,
   type ScheduleExceptionInput,
   ScheduleRepository,
+  type SetBy,
   type WeekSchedule,
 } from './schedules.ts';
 export { decryptSecret, encryptSecret, secretKeyFromEnv } from './secrets.ts';

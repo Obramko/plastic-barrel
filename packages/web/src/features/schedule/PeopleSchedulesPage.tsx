@@ -18,9 +18,11 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { PermissionRefusal } from '../access/RequireView.tsx';
 import { BreaksEditor } from './BreaksEditor.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
+import { PersonPresence } from './PersonPresence.tsx';
 import { ISO_DAYS, useWeekSummary, WeeklyEditor } from './WeeklyEditor.tsx';
 import { HourScale, Lane, TrackDay, type TrackPiece } from './WeekTracks.tsx';
 
@@ -230,6 +232,8 @@ export function PeopleSchedulesPage() {
   const me = useMe().data;
   const allowed = me != null && can(me, 'presence.view');
   const manage = me != null && can(me, 'presence.manage');
+  const report = me != null && can(me, 'presence.report');
+  const [picked, setPicked] = useState('');
   const now = useNow(60_000);
   const farmZone = useSettings().data?.farm.timeZone ?? 'UTC';
   const locations = useQuery({ ...locationsQuery(api), enabled: allowed }).data ?? [];
@@ -277,6 +281,19 @@ export function PeopleSchedulesPage() {
     });
   const range = `${i18n.date(new Date(`${monday}T12:00:00Z`), { day: 'numeric', timeZone: 'UTC' })} – ${i18n.date(new Date(`${addDays(monday, 6)}T12:00:00Z`), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
   const people = week.data?.people ?? [];
+  const operators = week.data?.operators ?? [];
+  const subject = operators.find((one) => one.userId === picked);
+  const subjectWeek = people.find((person) => person.userId === picked);
+  /** The chosen person as the week dialog takes them, with an empty week when they have none. */
+  const asPerson = (one: { userId: string; username: string }): Person =>
+    people.find((person) => person.userId === one.userId) ?? {
+      ...one,
+      weekly: [],
+      breaks: [],
+      upcomingExceptions: 0,
+      changedBy: null,
+      changedAt: null,
+    };
   const colourOf = (userId: string) =>
     COLOURS[people.findIndex((person) => person.userId === userId) % COLOURS.length];
   const exceptionNote = (day: string) =>
@@ -305,16 +322,54 @@ export function PeopleSchedulesPage() {
         }
       />
       <div className="flex max-w-[62rem] flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          {locations.length > 1 && location !== undefined && (
-            <SegmentedControl
-              label={t`Location`}
+        {locations.length > 1 && location !== undefined && (
+          <SegmentedControl
+            label={t`Location`}
+            layout="stacked"
+            value={location.id}
+            onChange={setChosen}
+            options={locations.map((entry) => ({ id: entry.id, label: entry.name }))}
+          />
+        )}
+        {(manage || report) && location !== undefined && (
+          <Section title={<Trans>Someone’s presence</Trans>} divider={false}>
+            <Select
+              label={t`Person`}
+              labelSize="small"
               layout="stacked"
-              value={location.id}
-              onChange={setChosen}
-              options={locations.map((entry) => ({ id: entry.id, label: entry.name }))}
+              className="max-w-80"
+              value={picked}
+              onChange={setPicked}
+              options={[
+                { id: '', label: t`Choose a person` },
+                ...operators.map(({ userId, username }) => ({
+                  id: userId,
+                  label: userId === me.id ? t`${username} (you)` : username,
+                })),
+              ]}
+              description={
+                report
+                  ? t`Say for them what they would say themselves. It counts as theirs and shows who said it.`
+                  : t`Change their week and their exceptions.`
+              }
             />
-          )}
+            {subject !== undefined && (
+              <PersonPresence
+                key={`${location.id}-${subject.userId}`}
+                locationId={location.id}
+                zone={zone}
+                person={subject}
+                week={subjectWeek ?? null}
+                report={report}
+                manage={manage}
+                onChangeWeek={() => setEditing(asPerson(subject))}
+              />
+            )}
+          </Section>
+        )}
+        <div
+          className={`flex flex-wrap items-end justify-between gap-4 ${manage || report ? 'border-rule border-t pt-6' : ''}`}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="quiet"

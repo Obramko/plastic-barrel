@@ -274,6 +274,10 @@ msgstr "{by, plural, one {{name}: у брак {now} замість {was}, тож
 msgid "{by, plural, one {{name}: {now} rejected instead of {was}, so # more counts as good.} other {{name}: {now} rejected instead of {was}, so # more count as good.}}"
 msgstr "{by, plural, one {{name}: у брак {now} замість {was}, тож придатних на # більше.} few {{name}: у брак {now} замість {was}, тож придатних на # більше.} many {{name}: у брак {now} замість {was}, тож придатних на # більше.} other {{name}: у брак {now} замість {was}, тож придатних на # більше.}}"
 
+#: src/features/schedule/MySchedulePanel.tsx
+msgid "{changerName} last changed your week, {changedAt}"
+msgstr "Ваш тиждень востаннє змінено ({changerName}, {changedAt})"
+
 #: src/features/production/OrdersView.tsx
 msgid "{closed} of {total}"
 msgstr "{closed} із {total}"
@@ -772,6 +776,38 @@ msgstr "На {name} увімкнені нагрівачі, але друку н�
 msgid "{name} has no known filament"
 msgstr "Для {name} невідомий філамент"
 
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} has time until {time}."
+msgstr "{name}: є час до {time}."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is at the farm from now until then: visits and reminders count on them."
+msgstr "{name} на місці від цієї хвилини до вказаного часу: обходи й нагадування це враховують."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is at the farm until {time}."
+msgstr "{name} на місці до {time}."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is away until then: no visit reminders, and prints are planned to finish before or after the break."
+msgstr "До цього часу {name} немає на місці: нагадувань про обходи не буде, а друк плануватиметься так, щоб закінчитися до або після перерви."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is busy."
+msgstr "{name}: немає часу."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is dropping by at {time}."
+msgstr "{name} заскочить о {time}."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is going."
+msgstr "{name} уже в дорозі."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is here until {until}"
+msgstr "{name} на місці до {until}"
+
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{name} is no longer on {printerName}."
 msgstr "{name} більше немає на {printerName}."
@@ -780,9 +816,38 @@ msgstr "{name} більше немає на {printerName}."
 msgid "{name} is not a gcode file the manager can read."
 msgstr "{name} не є файлом gcode, який менеджер може прочитати."
 
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is not coming today."
+msgstr "{name} сьогодні не буде."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is not coming tomorrow."
+msgstr "{name} завтра не буде."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is not going."
+msgstr "{name} не йде на обхід."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is not here now"
+msgstr "{name} зараз немає на місці"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is on a break until {back}"
+msgstr "{name} на перерві до {back}"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is on a break until {time}."
+msgstr "{name} на перерві до {time}."
+
 #: src/features/farm/NextVisit.tsx
+#: src/features/schedule/PersonPresence.tsx
 msgid "{name} is on the way since {since}"
 msgstr "{name} уже в дорозі з {since}"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is on the way since {since}, said by {setter}"
+msgstr "{name} уже в дорозі з {since} (запис: {setter})"
 
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{name} is printing. Wait for the print to finish, then archive it."
@@ -796,13 +861,29 @@ msgstr "Принтер {name} буде готовий о <0>{readyClock}</0>, ч
 msgid "{name} is ready at <0>{readyClock}</0>, {gap} after the farm empties. Staying until <1>{stayClock}</1> saves {saved} of idling."
 msgstr "Принтер {name} буде готовий о <0>{readyClock}</0>, через {gap} після того, як ферма спорожніє. Якщо лишитись до <1>{stayClock}</1>, він простоїть на {saved} менше."
 
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} is staying until {time}."
+msgstr "{name} лишається до {time}."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} leaves at {time}."
+msgstr "{name} іде о {time}."
+
 #: src/features/archive/ArchiveDialog.tsx
 msgid "{name} leaves the farm. Its history stays, and you can restore it from the archive."
 msgstr "{name} зникне з ферми. Його історія залишиться, а з архіву принтер можна відновити."
 
+#: src/features/schedule/PersonPresence.tsx
+msgid "{name} left."
+msgstr "{name} уже не на місці."
+
 #: src/features/printer/lights.ts
 msgid "{name} not found on this printer"
 msgstr "{name} не знайдено на цьому принтері"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "{name} said for you: {text}"
+msgstr "{name} за вас: {text}"
 
 #: src/features/printer/PrinterSays.tsx
 msgid "{name} says:"
@@ -917,6 +998,10 @@ msgstr "{orderName}, партія {batchNumber}"
 #: src/features/printing/BindRun.tsx
 msgid "{others, plural, one {Also bind the other run of {name} on {printerName}} other {Also bind the # other runs of {name} on {printerName}}}"
 msgstr "{others, plural, one {Прив’язати також інший друк {name} на {printerName}} few {Прив’язати також # інші друки {name} на {printerName}} many {Прив’язати також # інших друків {name} на {printerName}} other {Прив’язати також # іншого друку {name} на {printerName}}}"
+
+#: src/features/schedule/ExceptionsList.tsx
+msgid "{ownerName}’s week does not count that day."
+msgstr "Тиждень {ownerName} у цей день не враховується."
 
 #: src/features/printing/RunHistory.tsx
 msgid "{part}: {count} rejected"
@@ -1323,6 +1408,10 @@ msgstr "{userCount, plural, one {# користувач має цю роль.} f
 #: src/features/access/RolesPanel.tsx
 msgid "{userCount, plural, one {# user} other {# users}}"
 msgstr "{userCount, plural, one {# користувач} few {# користувачі} many {# користувачів} other {# користувача}}"
+
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "{username} (you)"
+msgstr "{username} (ви)"
 
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "{value} %"
@@ -2859,6 +2948,16 @@ msgstr "Щонайменше, хв"
 msgid "At most {MAX_TEXT} characters."
 msgstr "Не більше {MAX_TEXT} символів."
 
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "At the farm until"
+msgstr "На місці до"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "At the farm until…"
+msgstr "На місці до…"
+
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "At the printer"
 msgstr "Біля принтера"
@@ -2889,6 +2988,10 @@ msgstr "Автоматичне контрольне вимірювання"
 msgid "Avoid runouts this day"
 msgstr "Уникати закінчення філаменту в цей день"
 
+#: src/features/schedule/saidChanges.ts
+msgid "Away until {to}"
+msgstr "Немає на місці до {to}"
+
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "Back"
 msgstr "Назад"
@@ -2905,6 +3008,11 @@ msgstr "Повернувся після втрати зв’язку"
 #: src/features/schedule/QuickChange.tsx
 msgid "Back at"
 msgstr "Повернуся о"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Back at"
+msgstr "Повернеться о"
 
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
@@ -3170,7 +3278,17 @@ msgstr "Перерва {number}, до"
 msgid "Break until"
 msgstr "Перерва до"
 
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Break until"
+msgstr "Перерва до"
+
 #: src/features/schedule/QuickChange.tsx
+msgid "Break until…"
+msgstr "Перерва до…"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
 msgid "Break until…"
 msgstr "Перерва до…"
 
@@ -3198,6 +3316,15 @@ msgstr "коричневий"
 #: src/features/schedule/QuickChange.tsx
 msgid "Busy"
 msgstr "Немає часу"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Busy"
+msgstr "Немає часу"
+
+#: src/features/schedule/saidChanges.ts
+msgid "Busy from {at}"
+msgstr "Немає часу з {at}"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "by {day}"
@@ -3389,6 +3516,7 @@ msgid "Change {name}"
 msgstr "Змінити {name}"
 
 #: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/schedule/PersonPresence.tsx
 msgid "Change {name}’s week"
 msgstr "Змінити тиждень: {name}"
 
@@ -3417,8 +3545,8 @@ msgid "Change address"
 msgstr "Змінити адресу"
 
 #: src/features/access/permissions.ts
-msgid "change anyone's presence"
-msgstr "зміна присутності будь-кого"
+msgid "change anyone's weekly schedule and date exceptions, and say nobody comes tomorrow"
+msgstr "змінювати будь-чий тижневий розклад і винятки за датами та оголошувати, що завтра нікого не буде"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "change at a pause"
@@ -3444,6 +3572,10 @@ msgstr "Змінити пароль"
 msgctxt "form name"
 msgid "Change password"
 msgstr "Зміна пароля"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Change presence"
+msgstr "Змінити присутність"
 
 #: src/features/production/ChangePrinterProfileDialog.tsx
 msgid "Change printer profile"
@@ -3493,6 +3625,14 @@ msgstr "спершу замінити котушку"
 #: src/features/printing/SpoolWarnings.tsx
 msgid "Change the spool now."
 msgstr "Змініть котушку зараз."
+
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "Change their week and their exceptions."
+msgstr "Змінюйте тиждень і винятки цієї людини."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Change week"
+msgstr "Змінити тиждень"
 
 #: src/features/production/LotCorrection.tsx
 msgid "Change: {change}"
@@ -3605,6 +3745,10 @@ msgstr "Оберіть профіль філаменту {profileName} для к
 #: src/app/api.ts
 msgid "Choose a location: the farm has more than one."
 msgstr "Виберіть локацію: на фермі їх більше однієї."
+
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "Choose a person"
+msgstr "Виберіть людину"
 
 #: src/features/printing/PlatePicker.tsx
 msgid "Choose a plate yourself"
@@ -3926,6 +4070,10 @@ msgstr "Кольори деталі"
 #: src/features/farm/PlaceDialog.tsx
 msgid "Columns"
 msgstr "Стовпці"
+
+#: src/features/schedule/saidChanges.ts
+msgid "Coming {from} – {to}"
+msgstr "Буде {from} – {to}"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Coming up"
@@ -4389,6 +4537,10 @@ msgstr "Не вдалося завантажити тиждень."
 msgid "Could not load this. Reload the page."
 msgstr "Не вдалося завантажити. Перезавантажте сторінку."
 
+#: src/features/schedule/PersonPresence.tsx
+msgid "Could not load what was said."
+msgstr "Не вдалося завантажити записи."
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Could not load whether a token is set."
 msgstr "Не вдалося з’ясувати, чи задано токен."
@@ -4478,6 +4630,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/MySchedulePanel.tsx
 #: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 #: src/features/schedule/ShiftEndQuestion.tsx
 #: src/features/scheduler/DecisionPanel.tsx
@@ -5024,9 +5177,19 @@ msgstr "Перетягніть сюди gcode-файли"
 msgid "Dropping by"
 msgstr "Заскочу"
 
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Dropping by"
+msgstr "Заскочить"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Dropping by…"
 msgstr "Заскочу…"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Dropping by…"
+msgstr "Заскочить…"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
@@ -5411,8 +5574,8 @@ msgid "Everyone who works here is marked not coming, and so are the staffed hour
 msgstr "Усі, хто тут працює, позначаються як «не буде», так само й години з людьми. Планувальник тоді розраховує на ферму, яку в цей день ніхто не відвідує."
 
 #: src/features/access/permissions.ts
-msgid "everyone's week on the Schedules page; Manage presence includes it"
-msgstr "тиждень усіх людей на сторінці «Розклади»; входить у «Керувати присутністю»"
+msgid "everyone's week on the Schedules page; Manage presence and Report others’ presence include it"
+msgstr "тиждень усіх на сторінці «Розклади»; входить у «Керувати присутністю» і «Вказувати присутність інших»"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Exact filaments"
@@ -6352,6 +6515,20 @@ msgstr "Загартована сталь"
 msgid "Has parts of this file"
 msgstr "Має деталі цього файлу"
 
+#: src/features/schedule/saidChanges.ts
+msgid "Has time {from} – {to}"
+msgstr "Має час {from} – {to}"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Has time until"
+msgstr "Має час до"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Has time until…"
+msgstr "Має час до…"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Has version {older}"
 msgstr "Має версію {older}"
@@ -6882,6 +7059,11 @@ msgctxt "bed measurement run"
 msgid "Interrupted"
 msgstr "Перервано"
 
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Is going"
+msgstr "Іде на обхід"
+
 #: src/features/files/VersionFiles.tsx
 msgid "Is on"
 msgstr "Є на"
@@ -7126,6 +7308,10 @@ msgstr "Лазерні мишки"
 msgid "Last backup {time}"
 msgstr "Остання резервна копія {time}"
 
+#: src/features/schedule/PersonPresence.tsx
+msgid "Last changed by {changer}, {changedAt}"
+msgstr "Востаннє змінено ({changer}, {changedAt})"
+
 #: src/app/ConnectionBanner.tsx
 msgid "Last data at {time}"
 msgstr "Останні дані о {time}"
@@ -7195,9 +7381,33 @@ msgstr "Залиште друк на столі до кінця заборони
 msgid "Leave the spool on."
 msgstr "Не міняйте котушку."
 
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Leaves at"
+msgstr "Іде о"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Leaving at"
+msgstr "Іде з ферми о"
+
+#: src/features/schedule/saidChanges.ts
+msgid "Leaving at {at}"
+msgstr "Іде о {at}"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Leaving at…"
+msgstr "Іде з ферми о…"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Leaving now"
 msgstr "Іду зараз"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Leaving now"
+msgstr "Іде з ферми зараз"
 
 #: src/features/settings/LightFields.tsx
 msgid "LED"
@@ -7743,6 +7953,10 @@ msgstr "Завантаження користувачів…"
 #: src/features/schedule/PeopleSchedulesPage.tsx
 msgid "Loading the week…"
 msgstr "Завантажуємо тиждень…"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Loading what was said…"
+msgstr "Завантажуємо записи…"
 
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Loading your schedule…"
@@ -9173,6 +9387,7 @@ msgid "No visit is planned after it."
 msgstr "Обходу після цього не заплановано."
 
 #: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/schedule/PersonPresence.tsx
 msgid "No weekly hours"
 msgstr "Без тижневих годин"
 
@@ -9266,9 +9481,23 @@ msgstr "Не деталь"
 msgid "Not checked: this slicer’s project layout is not read yet."
 msgstr "Не перевірено: проєкти цього слайсера ферма ще не читає."
 
+#: src/features/schedule/saidChanges.ts
+msgid "Not coming {from} – {to}"
+msgstr "Не буде {from} – {to}"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Not coming today"
+msgstr "Сьогодні не буде"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Not coming tomorrow"
 msgstr "Завтра не буду"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Not coming tomorrow"
+msgstr "Завтра не буде"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "not connected"
@@ -9294,11 +9523,17 @@ msgstr "Не знайдено на цьому принтері"
 msgid "Not going"
 msgstr "Не йду"
 
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Not going"
+msgstr "Не йде на обхід"
+
 #: src/features/schedule/PeopleSchedulesPage.tsx
 #: src/features/schedule/WeekTracks.tsx
 msgid "not here"
 msgstr "не на місці"
 
+#: src/features/schedule/ExceptionsList.tsx
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Not here"
 msgstr "Не на місці"
@@ -9417,6 +9652,10 @@ msgstr "На {printerName} нічого не змінюється. Потім к
 #: src/app/api.ts
 msgid "Nothing on this printer waits for a start confirmation."
 msgstr "На цьому принтері ніщо не чекає підтвердження старту."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Nothing said for {name} in the last day."
+msgstr "За останню добу для {name} нічого не вказано."
 
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Nothing started"
@@ -9750,6 +9989,10 @@ msgstr "На фермі зараз"
 msgid "on the printer"
 msgstr "на принтері"
 
+#: src/features/access/permissions.ts
+msgid "on the Schedules page, say for someone else that they are going, leaving, staying, on a break or not coming"
+msgstr "на сторінці «Розклади» вказувати за іншу людину, що вона йде на обхід, іде з ферми, лишається, на перерві або не прийде"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Once"
 msgstr "Один раз"
@@ -9892,6 +10135,10 @@ msgstr "На одну версію менше"
 #: src/features/settings/FilesSettings.tsx
 msgid "One version more"
 msgstr "На одну версію більше"
+
+#: src/features/schedule/ExceptionsList.tsx
+msgid "One-off days that differ from {ownerName}’s week: a day off, or extra hours."
+msgstr "Окремі дні, що відрізняються від тижня {ownerName}: вихідний або додаткові години."
 
 #: src/features/schedule/ExceptionsList.tsx
 msgid "One-off days that differ from your week: a day off, or extra hours."
@@ -10436,6 +10683,10 @@ msgstr "Дозвіл"
 msgid "Permissions"
 msgstr "Дозволи"
 
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "Person"
+msgstr "Людина"
+
 #: src/features/account/AccountView.tsx
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/Personalisation.tsx
@@ -10739,6 +10990,10 @@ msgstr "Присутність"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Presence and spools"
 msgstr "Присутність і котушки"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Presence of {name}"
+msgstr "Присутність: {name}"
 
 #: src/features/printer/TemperatureChart.tsx
 msgid "Press a sensor below to hide or show its line."
@@ -11786,6 +12041,10 @@ msgstr "Сповіщати про втрату зв'язку через (хви�
 msgid "Report a printer left on after (minutes)"
 msgstr "Сповіщати про ввімкнений без друку принтер через (хвилини)"
 
+#: src/features/access/permissions.ts
+msgid "Report others’ presence"
+msgstr "Вказувати присутність інших"
+
 #: src/features/settings/LightFields.tsx
 msgid "Reported by printers of this model"
 msgstr "Те, що повідомляють принтери цієї моделі"
@@ -11963,6 +12222,26 @@ msgstr "Порада про закінчення філаменту для пр�
 msgid "Runs that did not finish"
 msgstr "Запуски, що не завершилися"
 
+#: src/features/schedule/PersonPresence.tsx
+msgid "said by {by} at {when}"
+msgstr "запис: {by}, {when}"
+
+#: src/features/farm/NextVisit.tsx
+msgid "Said by {setter}"
+msgstr "Запис: {setter}"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "said by them at {when}"
+msgstr "особисто, {when}"
+
+#: src/features/schedule/QuickChange.tsx
+msgid "Said for you"
+msgstr "Вказано за вас"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Said in the last day"
+msgstr "Вказано за останню добу"
+
 #: src/features/settings/ExternalServices.tsx
 msgid "Same"
 msgstr "Той самий"
@@ -12067,9 +12346,17 @@ msgstr "Зберегти токен"
 msgid "Saved."
 msgstr "Збережено."
 
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "Say for them what they would say themselves. It counts as theirs and shows who said it."
+msgstr "Вказуйте за людину те, що вона сказала б сама. Це зараховується як її слова, і видно, хто вказав."
+
 #: src/features/access/permissions.ts
 msgid "say that parts of a print were rejected when clearing a plate"
 msgstr "казати, що частину деталей друку відбраковано, коли знімаєте плиту"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Say until when {name} stays; the visits and reminders follow it."
+msgstr "Скажіть, до котрої {name} лишається; обходи й нагадування підлаштуються."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Say until when you stay today; the farm plans the last prints of the day for it."
@@ -12078,6 +12365,14 @@ msgstr "Скажіть, до котрої ви сьогодні залишаєт
 #: src/features/schedule/QuickChange.tsx
 msgid "Say until when you stay; the visits and reminders follow it."
 msgstr "Скажіть, до котрої лишаєтесь; обходи й нагадування підлаштуються."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Say when {name} leaves; the visits and reminders follow it."
+msgstr "Скажіть, коли {name} іде з ферми; обходи й нагадування підлаштуються."
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Say when {name} will be there. A visit is planned for that time."
+msgstr "Скажіть, коли {name} буде на місці. На цей час заплануємо обхід."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Say when you will be there. A visit is planned for that time."
@@ -12381,6 +12676,10 @@ msgstr "встановлення і зняття блокувань друку"
 #: src/features/blocks/BlocksPage.tsx
 msgid "Set by {by}"
 msgstr "Автор: {by}"
+
+#: src/features/schedule/ExceptionsList.tsx
+msgid "set by {setter}"
+msgstr "запис: {setter}"
 
 #: src/features/settings/SettingLevels.tsx
 msgid "Set for the whole farm only."
@@ -12793,6 +13092,10 @@ msgstr "наступну плиту пропустила людина"
 msgid "Someone who answers “I’m going” to a visit reminder has this long to clear a plate or confirm a check. After that, everyone is reminded again."
 msgstr "Хто відповів «Я йду» на нагадування про обхід, має стільки часу, щоб зняти друк або підтвердити перевірку. Після цього нагадування отримають усі знову."
 
+#: src/features/schedule/PeopleSchedulesPage.tsx
+msgid "Someone’s presence"
+msgstr "Присутність іншої людини"
+
 #: src/features/production/PartDetail.tsx
 msgid "Something still uses this part."
 msgstr "Цю деталь ще щось використовує."
@@ -13148,9 +13451,23 @@ msgstr "Не виходити, днів"
 msgid "Staying until"
 msgstr "Лишаюсь до"
 
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Staying until"
+msgstr "Лишається до"
+
+#: src/features/schedule/saidChanges.ts
+msgid "Staying until {until}"
+msgstr "Лишається до {until}"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "Staying until…"
 msgstr "Лишаюсь до…"
+
+#: src/features/schedule/PersonPresence.tsx
+msgctxt "another person"
+msgid "Staying until…"
+msgstr "Лишається до…"
 
 #: src/features/printer/LightControl.tsx
 msgid "Stays off until you change it"
@@ -14982,6 +15299,7 @@ msgid "The server did not take the block. Check the fields."
 msgstr "Сервер не прийняв блокування. Перевірте поля."
 
 #: src/features/schedule/PeopleSchedulesPage.tsx
+#: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 msgid "The server did not take the change."
 msgstr "Сервер не прийняв зміну."
@@ -16002,6 +16320,7 @@ msgstr "Зніміть позначку з друків, деталей яких
 msgid "Untick the prints whose parts are not in the pile you are counting. A print to check already gave its parts; “All good” only removes the mark."
 msgstr "Зніміть позначку з друків, деталей яких немає в купі, яку ви рахуєте. Друк, який треба перевірити, уже віддав деталі; «Усе придатне» лише знімає позначку."
 
+#: src/features/schedule/PersonPresence.tsx
 #: src/features/schedule/QuickChange.tsx
 msgid "Until"
 msgstr "До"
@@ -16021,6 +16340,10 @@ msgstr "до {until}"
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "until the next day"
 msgstr "до наступного дня"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Until then the farm gives {name} plates that take attention, such as many small parts to pick off and sort."
+msgstr "До цього часу ферма дає {name} плити, що потребують уваги, наприклад багато дрібних деталей, які треба зняти й розсортувати."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "Until then the farm gives you plates that take attention, such as many small parts to pick off and sort. Without it, you count as busy."
@@ -16544,6 +16867,10 @@ msgstr "Ми не знаємо, чи почався друк на {printerName}"
 #: src/features/printer/PrinterSettings.tsx
 msgid "Webcam"
 msgstr "Вебкамера"
+
+#: src/features/schedule/PersonPresence.tsx
+msgid "Week"
+msgstr "Тиждень"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Weekly"

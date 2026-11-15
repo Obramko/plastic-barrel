@@ -278,7 +278,10 @@ export interface LatestBedMeasurements {
 
 /** What a person says when they answer "I'm going" (spec 4.8.6a). */
 export interface OnMyWayRequest {
+  /** The person on the way. */
   by: HoldActor;
+  /** Who answered for them, when that is someone else. */
+  setBy?: HoldActor;
   /** The location they are on the way to; the default location when left out. */
   locationId?: string;
   /** How long they have to record a visit before everyone is reminded again, in seconds. */
@@ -1747,6 +1750,10 @@ export class FarmRuntime {
         since: now,
         until: new Date(now.getTime() + request.forS * 1000),
         via: request.via,
+        setBy:
+          request.setBy === undefined || request.setBy.userId === request.by.userId
+            ? null
+            : request.setBy,
       });
       this.#onMyWay.set(locationId, way);
       await this.#publishOnMyWay(locationId);

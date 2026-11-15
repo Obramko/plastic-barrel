@@ -139,6 +139,7 @@ describe('POST and DELETE /api/visit/on-my-way', () => {
       username: 'socks',
       since: at('03:00:00'),
       until: at('03:45:00'),
+      setBy: null,
     };
     expect(response.json()).toEqual({ onMyWay });
     expect((await visit()).onMyWay).toEqual(onMyWay);
@@ -244,6 +245,49 @@ describe('taking it back after losing printers.operate', () => {
     // Answering still needs the permission.
     expect((await forChat('5001', 'POST')).statusCode).toBe(403);
     await t.accounts.setUserRoles(socks, ['operator']);
+  });
+});
+
+describe('for someone else', () => {
+  const forUser = (username: string, method: 'POST' | 'DELETE', who: string) =>
+    asUser(username, method, `/api/visit/on-my-way?userId=${userIds[who]}`);
+
+  it('needs presence.report, and records who said it', async () => {
+    expect((await forUser('socks', 'POST', 'mittens')).statusCode).toBe(403);
+    const response = await forUser('whiskers', 'POST', 'mittens');
+    expect(response.statusCode).toBe(200);
+    expect(response.json().onMyWay).toMatchObject({
+      userId: userIds.mittens,
+      username: 'mittens',
+      setBy: { userId: userIds.whiskers, username: 'whiskers' },
+    });
+    expect((await visit()).onMyWay).toMatchObject({
+      username: 'mittens',
+      setBy: { username: 'whiskers' },
+    });
+    // The visit logic takes it as Mittens's own answer: the others go quiet, Mittens does not.
+    expect((await reminders()).map((r) => [r.address, r.quiet])).toEqual([
+      ['-5003', true],
+      ['5001', true],
+      ['5002', false],
+    ]);
+  });
+
+  it('refuses a person who cannot operate printers, and an unknown one', async () => {
+    const pumpkin = await forUser('whiskers', 'POST', 'pumpkin');
+    expect(pumpkin.statusCode).toBe(400);
+    const unknown = await asUser(
+      'whiskers',
+      'POST',
+      '/api/visit/on-my-way?userId=00000000-0000-4000-8000-000000000000',
+    );
+    expect(unknown.json().code).toBe('user_not_found');
+  });
+
+  it('takes it back for them with presence.report only', async () => {
+    expect((await forUser('socks', 'DELETE', 'mittens')).statusCode).toBe(403);
+    expect((await forUser('whiskers', 'DELETE', 'mittens')).statusCode).toBe(204);
+    expect((await visit()).onMyWay).toBeNull();
   });
 });
 

@@ -20,6 +20,7 @@ import {
   isRealDate,
   LocalDate,
   PersonStretch,
+  SetBySchema,
   Stretch,
 } from './schedules.ts';
 
@@ -54,11 +55,23 @@ const WeekSchema = Type.Object({
         minimum: 0,
         description: 'How many of their exceptions fall on today or later.',
       }),
+      changedBy: Type.Union([SetBySchema, Type.Null()], {
+        description: 'Who last changed their week; null when not known.',
+      }),
+      changedAt: Type.Union([DateTime, Type.Null()]),
     }),
     {
       description:
         'Everyone who works at the location: a weekly schedule there, or an exception or an ' +
         'announced change in the last eight weeks. By username.',
+    },
+  ),
+  operators: Type.Array(
+    Type.Object({ userId: Type.String({ format: 'uuid' }), username: Type.String() }),
+    {
+      description:
+        'Everyone who can operate printers, by username: the people whose presence counts, to ' +
+        'pick from when changing someone’s week or presence.',
     },
   ),
   exceptions: Type.Array(ExceptionSchema, { description: 'Every exception on the week’s dates.' }),
@@ -135,6 +148,10 @@ export function scheduleWeekRoutes(
         })),
       );
       people.sort((a, b) => a.username.localeCompare(b.username));
+      const operators = (await deps.accounts.listUsers())
+        .filter((user) => user.permissions.includes('printers.operate'))
+        .map((user) => ({ userId: user.id, username: user.username }))
+        .sort((a, b) => a.username.localeCompare(b.username));
       const start = localToInstant(from, '00:00', zone);
       const end = localToInstant(addDays(from, 7), '00:00', zone);
       const { stretches, breaks } = await presenceAndFreeAt(deps, location, start, end);
@@ -146,6 +163,7 @@ export function scheduleWeekRoutes(
         hours: hours.weekly,
         hoursBreaks: hours.breaks,
         people,
+        operators,
         exceptions: exceptions.map((row) => ({ ...row, locationId })),
         presence: stretches,
         breaks,

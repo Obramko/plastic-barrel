@@ -18,6 +18,11 @@ export interface OnMyWay {
   until: Date;
   /** Where the answer came from; null for answers from before it was kept. */
   via: ActionVia | null;
+  /**
+   * Who said it when that was someone else, answering for the person on the way; null or left out
+   * when they said it themselves. `userId` is null once that account is deleted.
+   */
+  setBy?: { userId: string | null; username: string } | null;
 }
 
 /**

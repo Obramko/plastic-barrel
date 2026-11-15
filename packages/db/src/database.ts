@@ -776,6 +776,8 @@ export interface OnMyWayTable {
   end_reason: 'visit' | 'cancelled' | 'timed_out' | 'replaced' | null;
   reminds_again: Generated<boolean>;
   via: 'web' | 'bot' | 'printer' | null;
+  set_by_id: string | null;
+  set_by_name: string | null;
 }
 
 export interface ChannelMessagesTable {
@@ -860,6 +862,8 @@ export interface PersonSchedulesTable {
   weekly: Json;
   breaks: JsonWithDefault;
   updated_at: Date;
+  changed_by_id: string | null;
+  changed_by_name: string | null;
 }
 
 export interface LocationHoursTable {
@@ -879,6 +883,8 @@ export interface ScheduleExceptionsTable {
   to_hhmm: string | null;
   avoid_runouts: Generated<boolean>;
   created_at: Generated<Date>;
+  set_by_id: string | null;
+  set_by_name: string | null;
 }
 
 export interface PresenceChangesTable {

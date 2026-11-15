@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INCLUDED_VIEWS, includedBy, withIncludedViews } from './included-views.ts';
+import { INCLUDED_VIEWS, includedBy, includersOf, withIncludedViews } from './included-views.ts';
 
 describe('included views', () => {
   it('each permission that changes a production page also shows it', () => {
@@ -10,6 +10,7 @@ describe('included views', () => {
       'stock.adjust': 'stock.view',
       'prints.reject': 'rejects.view',
       'presence.manage': 'presence.view',
+      'presence.report': 'presence.view',
     });
   });
 
@@ -29,5 +30,10 @@ describe('included views', () => {
   it('names the permission that includes a view, or null', () => {
     expect(includedBy('catalog.view')).toBe('catalog.manage');
     expect(includedBy('printers.view')).toBeNull();
+  });
+
+  it('lists every permission that includes a view', () => {
+    expect(includersOf('presence.view')).toEqual(['presence.manage', 'presence.report']);
+    expect(includersOf('printers.view')).toEqual([]);
   });
 });

@@ -29,7 +29,10 @@ describe('ScheduleRepository', () => {
     const whiskers = await accounts.createUser('whiskers', 'hash', []);
     const farm = await locations.default();
     const home = await locations.create({ name: 'Home', timeZone: null });
-    expect(await schedules.personWeek(whiskers.id, farm.id)).toEqual({ weekly: [], breaks: [] });
+    expect(await schedules.personWeek(whiskers.id, farm.id)).toMatchObject({
+      weekly: [],
+      breaks: [],
+    });
     await schedules.setPersonSchedule(
       whiskers.id,
       farm.id,
@@ -49,7 +52,10 @@ describe('ScheduleRepository', () => {
       { day: 2, from: '10:00', to: '18:00' },
       { day: 6, from: '22:00', to: '02:00' },
     ]);
-    expect(await schedules.personWeek(whiskers.id, home.id)).toEqual({ weekly: [], breaks: [] });
+    expect(await schedules.personWeek(whiskers.id, home.id)).toMatchObject({
+      weekly: [],
+      breaks: [],
+    });
   });
 
   it('keeps the staffed hours of a location', async () => {
@@ -75,10 +81,13 @@ describe('ScheduleRepository', () => {
     const home = await locations.create({ name: 'Scratching post', timeZone: null });
     const week = [{ day: 1 as const, from: '09:00', to: '18:00' }];
     const lunch = { days: [1 as const, 2 as const], from: '12:40', to: '13:40' };
-    expect(await schedules.personWeek(mittens.id, home.id)).toEqual({ weekly: [], breaks: [] });
+    expect(await schedules.personWeek(mittens.id, home.id)).toMatchObject({
+      weekly: [],
+      breaks: [],
+    });
     await schedules.setPersonSchedule(mittens.id, home.id, week, at('08:00'), [lunch]);
     await schedules.setPersonSchedule(mittens.id, home.id, week, at('09:00'));
-    expect(await schedules.personWeek(mittens.id, home.id)).toEqual({
+    expect(await schedules.personWeek(mittens.id, home.id)).toMatchObject({
       weekly: week,
       breaks: [lunch],
     });
@@ -127,6 +136,7 @@ describe('ScheduleRepository', () => {
         from: null,
         to: null,
         avoidRunouts: false,
+        setBy: null,
       },
       expect.objectContaining({ userId: null, date: '2026-10-28', avoidRunouts: true }),
     ]);
@@ -155,6 +165,7 @@ describe('ScheduleRepository', () => {
       from: '12:00',
       to: '15:00',
       avoidRunouts: false,
+      setBy: null,
     });
 
     await schedules.removeException(off);
@@ -227,6 +238,7 @@ describe('ScheduleRepository', () => {
       saidAt: at('12:00'),
       saidById: socks.id,
       saidByName: 'socks',
+      via: null,
     });
     expect(stored[2]).toEqual(
       expect.objectContaining({ kind: 'not_coming', userId: null, from: at('00:00', '27') }),
@@ -282,7 +294,10 @@ describe('ScheduleRepository', () => {
       at('12:00'),
     );
     await accounts.deleteUser(tiger.id);
-    expect(await schedules.personWeek(tiger.id, place.id)).toEqual({ weekly: [], breaks: [] });
+    expect(await schedules.personWeek(tiger.id, place.id)).toMatchObject({
+      weekly: [],
+      breaks: [],
+    });
     expect(await schedules.exceptions(place.id, '2026-10-01', '2026-10-31')).toEqual([]);
     expect(await schedules.changes(place.id, at('00:00'))).toEqual([]);
   });
@@ -305,6 +320,39 @@ describe('ScheduleRepository', () => {
     expect(await schedules.changes(place.id, at('00:00'))).toEqual([
       expect.objectContaining({ saidById: null, saidByName: 'ginger' }),
     ]);
+  });
+
+  it('keeps who changed a week and set an exception, also after that account is gone', async () => {
+    const marble = await accounts.createUser('marble', 'hash', []);
+    const boss = await accounts.createUser('boss-cat', 'hash', []);
+    const place = await locations.create({ name: 'Cat flap', timeZone: null });
+    const week = [{ day: 2 as const, from: '09:00', to: '12:00' }];
+    await schedules.setPersonSchedule(marble.id, place.id, week, at('08:00'), [], {
+      id: boss.id,
+      name: 'boss-cat',
+    });
+    const id = await schedules.setException(
+      place.id,
+      {
+        userId: marble.id,
+        date: '2026-10-27',
+        kind: 'off',
+        from: null,
+        to: null,
+        avoidRunouts: false,
+      },
+      { id: boss.id, name: 'boss-cat' },
+    );
+    expect(await schedules.personWeek(marble.id, place.id)).toMatchObject({
+      changedBy: { userId: boss.id, username: 'boss-cat' },
+      changedAt: at('08:00'),
+    });
+    await accounts.deleteUser(boss.id);
+    expect((await schedules.personWeek(marble.id, place.id)).changedBy).toEqual({
+      userId: null,
+      username: 'boss-cat',
+    });
+    expect((await schedules.exception(id))?.setBy).toEqual({ userId: null, username: 'boss-cat' });
   });
 
   it('deleting a location deletes its schedules, hours, exceptions and changes', async () => {

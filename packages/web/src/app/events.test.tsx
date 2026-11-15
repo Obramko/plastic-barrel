@@ -224,6 +224,7 @@ describe('useEvents', () => {
       username: 'socks',
       since: '2026-10-26T23:40:00.000Z',
       until: '2026-10-27T00:10:00.000Z',
+      setBy: null,
     };
     act(() => sockets[0]?.send({ type: 'on_my_way', locationId: FARM_LOCATION.id, onMyWay }));
     expect(queryClient.getQueryData<VisitResponse>(VISIT_KEY)).toEqual(

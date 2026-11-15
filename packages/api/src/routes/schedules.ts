@@ -6,7 +6,7 @@ import Type from 'typebox';
 import type { Principal } from '../auth/plugin.ts';
 import { fail } from '../errors.ts';
 import { announcePresence } from '../presence.ts';
-import { ErrorBody, IdParams } from '../schemas.ts';
+import { DateTime, ErrorBody, IdParams } from '../schemas.ts';
 
 const LocationNotFound = fail('location_not_found', 'No such location');
 const UserNotFound = fail('user_not_found', 'No such user');
@@ -93,6 +93,12 @@ const Weekly = Type.Object({
   breaks: Breaks,
 });
 
+/** Who did something; `userId` is null once that account is deleted. */
+export const SetBySchema = Type.Object({
+  userId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]),
+  username: Type.String(),
+});
+
 /** A person's week as the API sends it, with flexible ends (shift-end spec 2). */
 const PersonWeekly = Type.Object({
   weekly: Type.Array(PersonStretch, {
@@ -100,6 +106,11 @@ const PersonWeekly = Type.Object({
     description: 'The stretches of a week; an empty list means none.',
   }),
   breaks: Breaks,
+  changedBy: Type.Union([SetBySchema, Type.Null()], {
+    description:
+      'Who last changed the week: the person or someone who manages presence; null when not known.',
+  }),
+  changedAt: Type.Union([DateTime, Type.Null()]),
 });
 
 /** A week as the API takes it: without `breaks`, the stored breaks stay. */
@@ -151,6 +162,9 @@ export const ExceptionSchema = Type.Object({
   avoidRunouts: Type.Boolean({
     description: 'On a row of the staffed hours: whether prints avoid running out that day.',
   }),
+  setBy: Type.Union([SetBySchema, Type.Null()], {
+    description: 'Who set it; null for exceptions set before it was kept.',
+  }),
 });
 
 /** Whether `date` is a real calendar date written "YYYY-MM-DD". */
@@ -161,6 +175,12 @@ export function isRealDate(date: string): boolean {
 }
 
 const holds = (principal: Principal, permission: string) => principal.permissions.has(permission);
+
+/** Who makes a change, as the repository records it. */
+const byOf = (principal: Principal | null) => ({
+  id: principal?.userId ?? null,
+  name: principal?.username ?? '',
+});
 
 /**
  * Weekly schedules with their breaks, staffed hours and date exceptions (scheduler spec 4.1, 4.1a,
@@ -233,6 +253,7 @@ export function scheduleRoutes(
         request.body.weekly,
         deps.clock.now(),
         request.body.breaks,
+        byOf(request.principal),
       );
       await announce(locationId);
       return await deps.schedules.personWeek(userId, locationId);
@@ -268,7 +289,8 @@ export function scheduleRoutes(
         tags,
         description:
           'Sets another person’s weekly schedule at a location, replacing the old one; without ' +
-          '`breaks` the stored breaks stay.',
+          '`breaks` the stored breaks stay. The week records who changed it (`changedBy`), and ' +
+          'the person sees it on their own week.',
         params: UserLocationParams,
         body: PersonWeeklyBody,
         response: { 200: PersonWeekly, 400: ErrorBody, 404: ErrorBody },
@@ -288,6 +310,7 @@ export function scheduleRoutes(
         request.body.weekly,
         deps.clock.now(),
         request.body.breaks,
+        byOf(request.principal),
       );
       await announce(locationId);
       return await deps.schedules.personWeek(userId, locationId);
@@ -460,9 +483,15 @@ export function scheduleRoutes(
         to: body.to ?? null,
         avoidRunouts: userId === null && body.avoidRunouts === true,
       };
-      const id = await deps.schedules.setException(body.locationId, exception);
+      const by = byOf(principal);
+      const id = await deps.schedules.setException(body.locationId, exception, by);
       await announce(body.locationId);
-      return reply.code(201).send({ id, locationId: body.locationId, ...exception });
+      return reply.code(201).send({
+        id,
+        locationId: body.locationId,
+        ...exception,
+        setBy: { userId: by.id, username: by.name },
+      });
     },
   );
 

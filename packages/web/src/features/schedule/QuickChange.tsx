@@ -10,6 +10,7 @@ import {
   Roadmap,
   Task,
   Time,
+  UserFollow,
 } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -32,6 +33,7 @@ import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { addDays, localDay } from './ExceptionsList.tsx';
 import { ShiftEndQuestion } from './ShiftEndQuestion.tsx';
+import { clockIn, useChangeText, useSaidChanges } from './saidChanges.ts';
 
 type Dialog = 'stay' | 'break' | 'free' | 'dropin' | null;
 type Change =
@@ -39,15 +41,7 @@ type Change =
   | { kind: 'leave_at' | 'busy'; at: string }
   | { kind: 'not_coming' | 'coming' | 'free'; from: string; to: string };
 
-/** "21:30" in the location's zone. */
-function clock(at: Date, zone: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: zone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(at);
-}
+const clock = clockIn;
 
 export interface QuickChangeProps {
   locationId: string;
@@ -73,7 +67,7 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
   const dropInMin = useSettings().data?.effective.dropInMin ?? 20;
   const [dialog, setDialog] = useState<Dialog>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [done, setSaid] = useState<string | null>(null);
   /** The answer "Other time…" of the question until when gives, while its dialog is open. */
   const [otherTime, setOtherTime] = useState<((time: string) => Promise<boolean>) | null>(null);
   const today = localDay(now, zone);
@@ -96,7 +90,10 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
       return data ?? [];
     },
   });
+  const said = useSaidChanges(locationId, undefined, me != null);
+  const describe = useChangeText(zone, now);
   if (me == null || !can(me, 'printers.operate')) return null;
+  const saidForMe = (said.data ?? []).filter((change) => change.saidBy.userId !== me.id);
   const mineNow = (span: { userId: string | null; from: string; to: string }) =>
     span.userId === me.id &&
     Date.parse(span.from) <= now.getTime() &&
@@ -167,6 +164,20 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
           <Trans>You are on a break until {back}</Trans>
         </span>
       )}
+      {saidForMe.length > 0 && (
+        <ul aria-label={t`Said for you`} className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {saidForMe.map((change) => {
+            const name = change.saidBy.username;
+            const text = describe(change);
+            return (
+              <li key={change.id} className="inline-flex items-center gap-1.5 text-meta text-muted">
+                <UserFollow size={12} aria-hidden="true" />
+                <span>{t`${name} said for you: ${text}`}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <ShiftEndQuestion locationId={locationId} onOtherTime={(say) => setOtherTime(() => say)} />
       {device === 'computer' ? (
         <div className="flex flex-wrap items-center gap-1">
@@ -221,9 +232,9 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
           </Popover>
         </MenuTrigger>
       )}
-      {said !== null && problem === null && (
+      {done !== null && problem === null && (
         <p role="status" className="m-0 text-meta text-done">
-          {said}
+          {done}
         </p>
       )}
       {problem !== null && <Alert tone="error">{problem}</Alert>}
@@ -307,7 +318,7 @@ export function QuickChange({ locationId, zone }: QuickChangeProps) {
 }
 
 /** A dialog that asks for one time of day, such as when a stay or a break ends. */
-function TimeDialog({
+export function TimeDialog({
   title,
   explanation,
   field,
@@ -360,14 +371,20 @@ function TimeDialog({
   );
 }
 
-function DropInDialog({
+export function DropInDialog({
   isOpen,
   defaultMin,
+  title,
+  explanation,
   onClose,
   onSay,
 }: {
   isOpen: boolean;
   defaultMin: number;
+  /** The dialog's title; "Dropping by" by default. */
+  title?: string;
+  /** What the dialog asks; yours by default. */
+  explanation?: string;
   onClose: () => void;
   onSay: (time: string, minutes: number) => Promise<boolean>;
 }) {
@@ -376,7 +393,11 @@ function DropInDialog({
   const [minutes, setMinutes] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   return (
-    <Modal title={t`Dropping by`} isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Modal
+      title={title ?? t`Dropping by`}
+      isOpen={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+    >
       <Form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -389,7 +410,9 @@ function DropInDialog({
         }}
       >
         <p className="m-0 text-muted">
-          <Trans>Say when you will be there. A visit is planned for that time.</Trans>
+          {explanation ?? (
+            <Trans>Say when you will be there. A visit is planned for that time.</Trans>
+          )}
         </p>
         <div className="grid gap-4 desk:grid-cols-2">
           <ClockTimeField

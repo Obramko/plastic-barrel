@@ -80,6 +80,28 @@ const ChatChangeBody = Type.Object(
   { additionalProperties: false },
 );
 
+const SaidChangeSchema = Type.Object({
+  id: Type.String({ format: 'uuid' }),
+  locationId: Type.String({ format: 'uuid' }),
+  userId: Type.String({ format: 'uuid' }),
+  kind: Kind,
+  until: Type.Optional(DateTime),
+  at: Type.Optional(DateTime),
+  from: Type.Optional(DateTime),
+  to: Type.Optional(DateTime),
+  saidAt: DateTime,
+  saidBy: Type.Object(
+    {
+      userId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()], {
+        description: 'Null once that account is deleted.',
+      }),
+      username: Type.String(),
+    },
+    { description: 'Who said it: the person themselves or someone who said it for them.' },
+  ),
+  via: Type.Union([Type.Literal('web'), Type.Literal('bot'), Type.Literal('printer'), Type.Null()]),
+});
+
 const ChatParams = Type.Object({
   channel: Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' }),
   address: Type.String({ minLength: 1, maxLength: 200 }),
@@ -163,7 +185,7 @@ function changeOf(body: ChangeInput, userId: string | null): PresenceChange {
 /**
  * Who is at a location when, and what people say about it (scheduler spec 4.1, 4.2). Everyone who
  * sees printers reads presence, kiosks included; people change their own with `printers.operate`,
- * `presence.manage` changes anyone's.
+ * `presence.report` says another person's, and `presence.manage` the staffed hours' and "nobody".
  */
 export function presenceRoutes(
   app: FastifyInstance,
@@ -289,10 +311,49 @@ export function presenceRoutes(
     },
   );
 
+  api.get(
+    '/api/presence/changes',
+    {
+      config: { permission: ['printers.operate', 'presence.view'] },
+      schema: {
+        tags,
+        description:
+          'The changes said about one person at a location in the last 24 hours, oldest first, ' +
+          'each with who said it (`saidBy`): the person or someone who said it for them. Without ' +
+          '`userId` they are yours; another person’s need `presence.view`.',
+        querystring: Type.Object({
+          locationId: Type.String({ format: 'uuid' }),
+          userId: Type.Optional(Type.String({ format: 'uuid' })),
+        }),
+        response: { 200: Type.Array(SaidChangeSchema), 403: ErrorBody, 404: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      const principal = request.principal;
+      if (principal === null) {
+        return reply.code(403).send(fail('missing_permission', 'Missing permission'));
+      }
+      const userId = request.query.userId ?? principal.userId;
+      if (userId !== principal.userId && !principal.permissions.has('presence.view')) {
+        return reply.code(403).send(fail('missing_permission', 'Missing permission presence.view'));
+      }
+      if ((await deps.locations.get(request.query.locationId)) === null) {
+        return reply.code(404).send(LocationNotFound);
+      }
+      const since = new Date(deps.clock.now().getTime() - 24 * HOUR_MS);
+      const changes = await deps.schedules.changesOf(request.query.locationId, since, userId);
+      return changes.map(({ saidById, saidByName, ...change }) => ({
+        ...change,
+        userId,
+        saidBy: { userId: saidById, username: saidByName },
+      }));
+    },
+  );
+
   api.post(
     '/api/presence/changes',
     {
-      config: { permission: ['printers.operate', 'presence.manage'] },
+      config: { permission: ['printers.operate', 'presence.report', 'presence.manage'] },
       schema: {
         tags,
         description:
@@ -303,7 +364,8 @@ export function presenceRoutes(
           'presence: they tell the scheduler whether the person has time for hassle plates ' +
           '(scheduler spec 17.4); without them a person is busy. Without ' +
           '`userId` the change is yours (`printers.operate`); another person’s needs ' +
-          '`presence.manage`, and so does `userId: null` (the staffed hours, `not_coming` only). ' +
+          '`presence.report` and counts exactly as if they had said it. `userId: null` (the ' +
+          'staffed hours, `not_coming` only) needs `presence.manage`. ' +
           '`not_coming` with `nobody: true` writes one change for every person who works at the ' +
           'location and one for its staffed hours, and needs `presence.manage` too. Answers the ' +
           'ids of the changes written.',
@@ -331,8 +393,10 @@ export function presenceRoutes(
 
       const everyone = body.nobody === true;
       const target = body.userId === undefined ? principal.userId : body.userId;
-      if (everyone || target !== principal.userId) {
+      if (everyone || target === null) {
         if (!manage) return refuse('presence.manage');
+      } else if (target !== principal.userId) {
+        if (!principal.permissions.has('presence.report')) return refuse('presence.report');
       } else if (!operate) {
         return refuse('printers.operate');
       }

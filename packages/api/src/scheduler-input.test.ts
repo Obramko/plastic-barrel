@@ -549,6 +549,30 @@ describe('the scheduler input', () => {
     });
   });
 
+  it('takes a change someone said for another person as that person’s own', async () => {
+    const oreo = await t.createUser('oreo', 'purr-purr-purr', ['operator']);
+    await t.createUser('boss-cat', 'purr-purr-purr', ['admin']);
+    const boss = await t.login('boss-cat', 'purr-purr-purr');
+    const locationId = (await t.locations.list())[0]?.id ?? '';
+    await t.schedules.setPersonSchedule(
+      oreo.id,
+      locationId,
+      [{ day: 1, from: '01:00', to: '09:00' }],
+      t.clock.now(),
+    );
+    const said = await t.app.inject({
+      method: 'POST',
+      url: '/api/presence/changes',
+      cookies: { pb_session: boss },
+      payload: { kind: 'leave_at', locationId, userId: oreo.id, at: '2026-10-26T05:00:00Z' },
+    });
+    expect(said.statusCode).toBe(201);
+    const built = await inputs.visitInput();
+    expect(
+      built.presence.filter((stretch) => stretch.userId === oreo.id).map(({ to }) => to),
+    ).toEqual([new Date('2026-10-26T05:00:00Z')]);
+  });
+
   it('remaining demand counts a running plate and not a reservation (I17)', async () => {
     const seeded = await seedCatalog(t.database.db, t.files);
     const { order } = await t.orders.create(
