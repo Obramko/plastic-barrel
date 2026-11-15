@@ -66,7 +66,7 @@ print runs again. See [Spools and runouts](spools.md).
 
 **Still in manual. Return it to auto?**: someone worked on an idle printer and it switched to manual.
 **Back to auto** returns it. The bot sends this to the person who did it, after half an hour with no
-print.
+print; after a switch on a kiosk, to everyone the printer's notifications reach and to the group chats.
 
 **No print, but a heater or the motors are on**, with **Switch off**.
 

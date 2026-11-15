@@ -239,6 +239,27 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    name: 'cold-pull-dialog',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'phone',
+    as: 'operator',
+    crop: '[role="dialog"]',
+    prepare: async (farm, page) => {
+      await page.getByRole('heading', { name: /Maintenance|Обслуговування/ }).waitFor();
+      await press(/^(Start…|Почати…)$/)(farm, page);
+    },
+  },
+  {
+    name: 'kiosk-control',
+    route: '/printers/{Ginger}',
+    viewport: 'tablet',
+    as: 'kiosk',
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Control|Керування)$/ }).click();
+      await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+    },
+  },
+  {
     name: 'printer-maintenance-settings',
     route: '/printers/{Ginger}/settings',
     viewport: 'desktop',

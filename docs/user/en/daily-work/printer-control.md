@@ -17,16 +17,14 @@ Under the printer's name sit its actions as icons; hover or long-press one to se
 - **Pause the print** and **Resume the print** (brass) act at once. Resume works for any pause, and a
   nozzle you switched off during the pause is heated back first.
 - **Cancel the print** asks first: "Cancel the print on Ginger? The plate is lost." **Keep printing**
-  goes back.
+  goes back. A cancelled print delivers no parts, and the printer then needs a check before anything
+  starts on it (see [Check a printer](checks.md)).
 - **Filament** (a spool) opens **Load filament…** and **Unload filament…**. While the printer prints, both
   are greyed with the reason.
 - **Emergency stop** (a red octagon) stands apart at the right. It asks once, as before.
 
 On a phone the icons sit on one row with the stop at the right edge, and the mode switch takes the width
 under them.
-
-Pausing and resuming need `prints.pause`, cancelling `prints.cancel`; operators, admins and kiosks have
-both.
 
 ## The Control tab
 
@@ -41,13 +39,21 @@ An action the printer does not take now stays in place, greyed, with the reason 
 "Printing: moves are not available". When the printer is offline or a start holds it, one line at the top
 says so instead.
 
+A printer that waits for a check takes heat, fans, moves, loading and the cold pull, so you can look it
+over with them. The macros, **Level**, **Measure** and **Save…** wait until someone presses **Checked**,
+with "Waits for a check: mark the printer as checked first". A printer out of service takes every action:
+that is where repairs happen.
+
 ### The printer leaves the scheduler
 
 While a printer in **Auto** has no print, a line at the top of the tab says that the first action here
 switches it to manual. After that action the mode switch shows **Manual** with the time and what you did,
 such as "Manual since 18:52: Bob homed the printer", and the scheduler gives it no print. Return it to
-**Auto** when you are done. If you forget, the manager reminds you after 30 minutes
-(`manualReminderMin`). Pausing, resuming and cancelling a print never change the mode.
+**Auto** when you are done. If you forget, the manager reminds you after 30 minutes (`manualReminderMin`; 0
+turns the reminder off). In the Telegram bot it reads "Ginger is still in manual. Return it to auto?", with
+**Back to auto**. When the switch came from a kiosk, there is nobody to remind, so the reminder goes to
+everyone Ginger's notifications reach and to the group chats. Pausing, resuming and cancelling a print never
+change the mode.
 
 ### Heat and fans
 
@@ -67,30 +73,33 @@ homing and motors off wait during a pause, since the nozzle would come down on t
 lose its place.
 
 **Z offset during a print** shifts the nozzle by 0.01, 0.025 or 0.05 mm with **Closer to the bed** and
-**Further from the bed**, during a print or a pause. The offset lasts until the print ends; save it
-afterwards with **Save to config**.
+**Further from the bed**, during a print or a pause. One print's offset stays within 1 mm either way. The
+offset lasts until the print ends; save it afterwards with **Save to config**.
 
 ### Maintenance
 
 Each row says what it runs and has its button.
 
-- **Load filament** and **Unload filament** open a dialog with the nozzle temperature from the last print
-  on this printer, which you can change. Press **Load**: the nozzle heats, then the printer runs its
-  macro. The nozzle stays hot afterwards; switch it off under heat.
-- **Cold pull** without a macro of its own leads you through four steps: **Heat** to 250 °C, push the
-  filament through and press **Next**, wait while it cools to 90 °C, pull. **Stop**, **Done** or closing
-  the dialog switches the nozzle off. Change the two temperatures before **Heat**.
-- **Level the gantry** and **Bed mesh** home the printer first. A bed mesh lands in the bed level
-  history.
-- **Save to config** is active when Klipper holds a change or a Z offset waits. It asks first and lists
-  what is saved, then Klipper restarts, which takes up to a minute.
+- **Load filament** and **Unload filament** (**Load…**, **Unload…**) open a dialog with the nozzle
+  temperature from the last print on this printer, which you can change. On a printer with several tools,
+  pick the **Tool** first. Press **Load**: the nozzle heats, then the printer runs its macro. The nozzle
+  stays hot afterwards; switch it off under heat. Both work during a pause too, for a filament change.
+- **Cold pull** without a macro of its own has **Start…**, which leads you through four steps: **Heat** to
+  250 °C, push the filament through and press **Next**, wait while it cools to 90 °C, pull. **Stop**,
+  **Done** or closing the dialog switches the nozzle off. Change the two temperatures before **Heat**.
+  With a macro bound to the cold pull, the row has **Run** instead.
 
-These need `printers.maintain`; heat, fans and movement need `printers.control`. Operators, admins and
-kiosks have both.
+  ![The cold pull dialog on Ginger at step 1 of 4, with the hot and cold temperatures and Heat](../../screenshots/en/cold-pull-dialog.png)
+
+- **Level the gantry** (**Level**) and **Bed mesh** (**Measure**) home the printer first. A bed mesh lands
+  in the bed level history.
+- **Save to config** (**Save…**) is active when Klipper holds a change or a Z offset waits; the row says
+  which. It asks first and lists what is saved, then Klipper restarts, which takes up to a minute.
 
 ### Macros
 
-The macros an admin allowed for this printer, each with Klipper's description and **Run**. A macro the
+The macros an admin allowed for this printer, each with Klipper's description and **Run**. **Run** starts
+the macro at once, without parameters and without asking: someone allowed it on purpose. A macro the
 printer no longer has stays greyed with "Not on the printer". Macros run only on an idle printer, need
 `printers.macros` (admins), and never show on a kiosk.
 
@@ -98,7 +107,30 @@ printer no longer has stays greyed with "Not on the printer". Macros run only on
 
 The kiosk's printer screen has a **Control** button beside the mode switch. It opens the same panel in
 place of the printer screen, without the macros, with **To the printer** to go back and the print icons
-on top.
+on top. The manager records what was done there under the kiosk's name.
+
+![Control for Ginger on the kiosk: To the printer, the filament button and the emergency stop on top, heat and fans on the left, movement on the right](../../screenshots/en/kiosk-control.png)
+
+## Who may do what
+
+| What | Permission | Who has it by default |
+|---|---|---|
+| Pause and resume a print | `prints.pause` | operators, admins, kiosks |
+| Cancel a print | `prints.cancel` | operators, admins, kiosks |
+| Heat, fans, home, move, motors off, Z offset | `printers.control` | operators, admins, kiosks |
+| Load and unload filament, cold pull, level, bed mesh, save to config | `printers.maintain` | operators, admins, kiosks |
+| Run the allowed macros | `printers.macros` | admins; a kiosk never |
+| Switch the heaters or the motors off on a printer with no print, emergency stop | `printers.operate` | operators, admins, kiosks |
+| Set up the macros (next section) | `printers.manage` | admins |
+
+The Telegram bot does none of this, apart from **Switch off** under the warning about heaters or motors left
+on and **Back to auto** under the reminder about manual (see [Work from the Telegram bot](chat-bot.md)).
+
+## What the manager records
+
+Every action except a heater's target lands in the **Printer log** on the printer's **System** tab, with who
+did it: "Axes homed by Bob", "Macro run by Bob". Moves, Z offset steps and fan speeds by one person within a
+minute make one entry. A command the printer refused is logged too, with the printer's answer.
 
 ## Set up the macros
 
@@ -111,8 +143,10 @@ on top.
   pull. **Macro parameters** names the macro's temperature and tool parameters for loading, unloading and
   the cold pull; with a temperature parameter the macro gets the temperature, without one the manager
   heats the nozzle first.
-- **Allowed macros**: the printer's macros with their descriptions. Tick the ones people may run. A list
-  set on the printer replaces its model's; **Use the model's list again** goes back.
+- **Allowed macros**: the printer's macros with their descriptions. Tick the ones people may run. Macros
+  whose names start with `_`, and `PRINT_START`, `PRINT_END`, `START_PRINT`, `END_PRINT`, `PAUSE`, `RESUME`,
+  `CANCEL_PRINT` and `SAVE_CONFIG`, are not in the list: they have their own buttons or must not run alone.
+  A list set on the printer replaces its model's; **Use the model's list again** goes back.
 
 A printer model and a profile have the same section, for all their printers. Changing it needs
 `printers.manage`.
