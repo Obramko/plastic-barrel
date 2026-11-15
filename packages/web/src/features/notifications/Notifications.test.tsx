@@ -206,6 +206,7 @@ const CLOSED_REASONS = [
   ['online', 'Oreo', 'back online', 'знову на зв’язку'],
   ['warning_cleared', 'Luna', 'the warning cleared', 'попередження зникло'],
   ['hold_ended', 'Ginger', 'the clearing hold ended', 'заборона зняття закінчилася'],
+  ['block_ended', 'Pumpkin', 'the print block ended', 'блокування друку закінчилося'],
   ['resumed', 'Pumpkin', 'the print resumed', 'друк продовжено'],
   ['print_ended', 'Biscuit', 'the print ended', 'друк закінчився'],
   ['printer_removed', 'Tiger', 'the printer was removed', 'принтер вилучено'],

@@ -340,7 +340,10 @@ export function printBlockRoutes(
       kind,
       block.note,
       { recipientIds, toGroupChats: announcement.groupChats, toPrivateChats: true },
-      { hold: { by: block.liftedBy ?? block.setBy, note: block.note, endsAt: null } },
+      {
+        hold: { by: block.liftedBy ?? block.setBy, note: block.note, endsAt: null },
+        blockId: block.id,
+      },
     );
   }
 

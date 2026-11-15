@@ -50,10 +50,11 @@ async function setup(open: PrintBlock[]) {
       { printerId: 'luna', placeId: null, locationId: 'farm' },
     ]),
     locations: () => [{ id: 'farm', name: 'Farm', timeZone: null }],
+    setOpenBlocks: vi.fn(async () => {}),
   };
   const blocks = new PrintBlocks({
     repository: { listOpen: async () => open } as unknown as PrintBlockRepository,
-    farm: farm as unknown as Pick<FarmRuntime, 'views' | 'chains' | 'locations'>,
+    farm: farm as unknown as Pick<FarmRuntime, 'views' | 'chains' | 'locations' | 'setOpenBlocks'>,
     settings: { farm: async () => ({}) } as unknown as SettingsService,
     clock: new FakeClock(now),
     hooks: createFarmHooks(),
@@ -84,5 +85,19 @@ describe('PrintBlocks', () => {
     const { farm, blocks } = await setup([nap]);
     expect(blocks.warnings()).toMatchObject([{ printerId: 'tiger', blockId: 'nap' }]);
     expect(farm.views).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands the farm every open block on each read, with the end of a one-off one', async () => {
+    const weekly: PrintBlock = {
+      ...nap,
+      id: 'night',
+      note: 'neighbours sleep',
+      timing: { kind: 'weekly', stretches: [{ day: 1, from: '22:00', to: '07:00' }] },
+    };
+    const { farm } = await setup([nap, weekly]);
+    expect(farm.setOpenBlocks).toHaveBeenCalledWith([
+      { id: 'nap', note: 'the cats sleep', until: new Date('2026-11-06T23:00:00Z') },
+      { id: 'night', note: 'neighbours sleep', until: null },
+    ]);
   });
 });

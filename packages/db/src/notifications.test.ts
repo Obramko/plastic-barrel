@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AccountRepository } from './accounts.ts';
 import { migrateToLatest } from './migrations.ts';
 import { NotificationRepository } from './notifications.ts';
+import { PrintBlockRepository } from './print-blocks.ts';
 import { SystemStateRepository } from './system.ts';
 import { createTestDatabase, insertOldUser, type TestDatabase } from './test-db.ts';
 
@@ -50,6 +51,47 @@ describe('NotificationRepository', () => {
     await add('Tiger', '04:00');
     await notifications.close([later.id], 'resolved', at('04:30'));
     expect(await notifications.counts(at('02:00'))).toEqual({ open: 2, raisedSince: 2 });
+  });
+
+  it('keeps the print block a notification is about', async () => {
+    const block = await new PrintBlockRepository(test.db).create(
+      {
+        scope: { kind: 'farm' },
+        note: 'neighbours sleep',
+        timing: { kind: 'once', from: null, until: null },
+        policy: {
+          overrunMin: 0,
+          preheatBeforeEndMin: 10,
+          autoStartAfter: true,
+          measurementsAllowed: false,
+        },
+        announce: { recipients: 'nobody', groupChats: false },
+        setById: null,
+        setBy: 'whiskers',
+      },
+      at('00:30'),
+    );
+    const set = await notifications.add({
+      kind: 'print_block_set',
+      printerId: null,
+      printerName: '',
+      reason: 'neighbours sleep',
+      blockId: block.id,
+      createdAt: at('01:00'),
+    });
+    const finished = await add('Mittens', '02:00');
+    expect(set.blockId).toBe(block.id);
+    expect(finished.blockId).toBeNull();
+    const listed = await notifications.list({ userId: mittens, limit: 10, unreadOnly: false });
+    expect(listed.map(({ id, blockId }) => ({ id, blockId }))).toEqual([
+      { id: finished.id, blockId: null },
+      { id: set.id, blockId: block.id },
+    ]);
+    const open = await notifications.open(['print_block_set', 'print_finished']);
+    expect(open.map(({ id, blockId }) => ({ id, blockId }))).toEqual([
+      { id: set.id, blockId: block.id },
+      { id: finished.id, blockId: null },
+    ]);
   });
 
   it('old notifications have null recipients and reach everyone', async () => {

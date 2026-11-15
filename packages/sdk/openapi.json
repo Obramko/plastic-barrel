@@ -155777,6 +155777,7 @@
                       "hold",
                       "bed",
                       "upload",
+                      "blockId",
                       "recipientIds",
                       "toGroupChats",
                       "toPrivateChats",
@@ -156018,6 +156019,18 @@
                           }
                         ]
                       },
+                      "blockId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The print block, for the print_block_* kinds; null for other kinds and for block notifications stored before it was recorded. The set and changed ones close once that block is lifted or runs out."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "recipientIds": {
                         "anyOf": [
                           {
@@ -156093,6 +156106,7 @@
                               "online",
                               "warning_cleared",
                               "hold_ended",
+                              "block_ended",
                               "resumed",
                               "print_ended",
                               "printer_removed",

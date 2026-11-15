@@ -44,12 +44,13 @@ happened never closes.
 | `printer_warning` | the warning is gone | `warning_cleared` |
 | `print_paused` (main design 4.8.7) | the print resumes, or the job ends | `resumed`, `print_ended` |
 | `clearing_hold_set`, `clearing_hold_changed` | the hold ends | `hold_ended` |
+| `print_block_set`, `print_block_changed` | the block is lifted or runs out | `block_ended` |
 | `print_start_failed` (M2b design 9) | a print starts on that printer | `print_started` |
 | `repeat_not_started` (M2c design 6) | a print starts on that printer | `print_started` |
 | `upload_waiting` (M2b design 9) | the upload is confirmed or discarded | `upload_decided` |
 | `plate_version_added` (M2b design 9) | someone with `files.confirm` opens the plate's page | `version_seen` |
 | `distribution_failed` (M2b design 9) | a retry leaves no printer of the distribution failed | `retried` |
-| `printer_online`, `clearing_hold_ended`, `catalog_rate_limited` | never | |
+| `printer_online`, `clearing_hold_ended`, `print_block_lifted`, `catalog_rate_limited` | never | |
 
 The `print_start_failed` and `upload_waiting` rows were added on 2026-11-10: both stayed open after
 they were settled, and a channel then sent them as news.
@@ -131,7 +132,7 @@ from this).
 
 | What | Value |
 |---|---|
-| Name of the closing reasons | `plate_cleared`, `print_started`, `checked`, `online`, `warning_cleared`, `hold_ended` |
+| Name of the closing reasons | `plate_cleared`, `print_started`, `checked`, `online`, `warning_cleared`, `hold_ended`, `block_ended` |
 | Closed notification shape | `closedAt` and `closedReason` on the notification; the API and the event stream carry them |
 | How channels learn of a closing | a `notification_closed` event with the notification id on the event stream |
 | A restart | on start the manager closes every open notification whose state no longer holds, so a state that ended while it was off does not leave a stale one |

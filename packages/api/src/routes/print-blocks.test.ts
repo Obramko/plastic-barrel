@@ -502,6 +502,69 @@ describe('print block routes', () => {
     ).toBe(400);
   });
 
+  /**
+   * How the print block notifications about a block closed, by kind; the fake clock gives them one
+   * time, so their order is not theirs to keep.
+   */
+  async function blockNotices(blockId: string) {
+    const listed: Array<{ kind: string; blockId: string | null; closedReason: string | null }> = (
+      await send('GET', '/api/notifications?limit=100', admin)
+    ).json();
+    return Object.fromEntries(
+      listed.filter((n) => n.blockId === blockId).map((n) => [n.kind, n.closedReason]),
+    );
+  }
+
+  it("closes the set and changed notifications of a lifted block, and keeps another block's open", async () => {
+    const toAdmins = { recipients: 'admins', groupChats: false };
+    const night = (
+      await create(admin, {
+        scope: { kind: 'farm' },
+        note: 'neighbours sleep',
+        timing: nightly,
+        policy,
+        announce: toAdmins,
+      })
+    ).json().block.id;
+    const cut = (
+      await create(admin, {
+        scope: { kind: 'farm' },
+        note: 'planned power cut',
+        timing: { kind: 'once', until: null },
+        policy,
+        announce: toAdmins,
+      })
+    ).json().block.id;
+    await change(admin, night, { note: 'neighbours sleep', announce: toAdmins });
+    await lift(admin, night, { announce: toAdmins });
+    expect(await blockNotices(night)).toEqual({
+      print_block_set: 'block_ended',
+      print_block_changed: 'block_ended',
+      print_block_lifted: null,
+    });
+    expect(await blockNotices(cut)).toEqual({ print_block_set: null });
+    await liftAll();
+  });
+
+  it('closes the notifications of a one-off block once it runs out', async () => {
+    const before = t.clock.now();
+    const cut = (
+      await create(admin, {
+        scope: { kind: 'farm' },
+        note: 'planned power cut',
+        timing: { kind: 'once', until: new Date(before.getTime() + 3_600_000).toISOString() },
+        policy,
+        announce: { recipients: 'admins', groupChats: false },
+      })
+    ).json().block.id;
+    expect(await blockNotices(cut)).toEqual({ print_block_set: null });
+    t.clock.advance(2 * 3_600_000);
+    await t.farm.settleBlocks();
+    expect(await blockNotices(cut)).toEqual({ print_block_set: 'block_ended' });
+    t.clock.set(before);
+    await liftAll();
+  });
+
   it('answers 404 for a block that is gone, lifted blocks included', async () => {
     const unknown = '00000000-0000-4000-8000-000000000000';
     expect((await change(admin, unknown, { note: 'x' })).json().code).toBe('block_not_found');

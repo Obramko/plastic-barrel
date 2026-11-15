@@ -4866,6 +4866,7 @@ describe('closing notifications', () => {
       reason: null,
       hold: null,
       bed: null,
+      blockId: null,
       recipientIds: null,
       toGroupChats: true,
       toPrivateChats: true,
@@ -4875,6 +4876,68 @@ describe('closing notifications', () => {
       ...overrides,
     } satisfies Omit<FarmNotification, 'id'>;
   }
+
+  it('closes the notifications of a print block when it is lifted or runs out', async () => {
+    const { store, farm, clock } = await setup([]);
+    const night = { id: 'b-night', note: 'neighbours sleep', until: null };
+    const cut = { id: 'b-cut', note: 'planned power cut', until: new Date('2026-10-26T02:00:00Z') };
+    const told = { recipientIds: null, toGroupChats: true };
+    await farm.announce('print_block_set', night.note, told, { blockId: night.id });
+    await farm.announce('print_block_set', cut.note, told, { blockId: cut.id });
+    await farm.announce('print_block_changed', night.note, told, { blockId: night.id });
+    const state = () => store.notifications.map((n) => [n.kind, n.blockId, n.closedReason]);
+    await farm.setOpenBlocks([night, cut]);
+    expect(state()).toEqual([
+      ['print_block_set', 'b-night', null],
+      ['print_block_set', 'b-cut', null],
+      ['print_block_changed', 'b-night', null],
+    ]);
+    await farm.setOpenBlocks([cut]);
+    await farm.announce('print_block_lifted', night.note, told, { blockId: night.id });
+    expect(state()).toEqual([
+      ['print_block_set', 'b-night', 'block_ended'],
+      ['print_block_set', 'b-cut', null],
+      ['print_block_changed', 'b-night', 'block_ended'],
+      ['print_block_lifted', 'b-night', null],
+    ]);
+    clock.advance(2 * 3_600_000);
+    await farm.settleBlocks();
+    expect(state()).toEqual([
+      ['print_block_set', 'b-night', 'block_ended'],
+      ['print_block_set', 'b-cut', 'block_ended'],
+      ['print_block_changed', 'b-night', 'block_ended'],
+      ['print_block_lifted', 'b-night', null],
+    ]);
+  });
+
+  it('leaves print block notifications open on start until the blocks are known', async () => {
+    const farmWide = { printerId: null, printerName: '' };
+    const { store, farm } = await setup([], (s) => {
+      s.notifications = [
+        {
+          ...stored('print_block_set', {
+            ...farmWide,
+            reason: 'neighbours sleep',
+            blockId: 'b-night',
+          }),
+          id: 'n1',
+        },
+        {
+          ...stored('print_block_set', { ...farmWide, reason: 'moving Tiger', blockId: 'b-gone' }),
+          id: 'n2',
+        },
+        { ...stored('print_block_set', { ...farmWide, reason: 'planned power cut' }), id: 'n3' },
+      ];
+    });
+    await farm.settleBlocks();
+    expect(store.notifications.map((n) => n.closedReason)).toEqual([null, null, null]);
+    await farm.setOpenBlocks([{ id: 'b-night', note: 'neighbours sleep', until: null }]);
+    expect(store.notifications.map((n) => [n.id, n.closedReason])).toEqual([
+      ['n1', null],
+      ['n2', 'block_ended'],
+      ['n3', 'block_ended'],
+    ]);
+  });
 
   it('closes the finished print that was cleared, and only that one', async () => {
     const { store, adapters, hooks, farm, clock } = await setup([
@@ -5710,6 +5773,7 @@ describe('a spool replaced at a runout (spec 4.5.16)', () => {
         reason: '57',
         hold: null,
         bed: null,
+        blockId: null,
         recipientIds: null,
         toGroupChats: true,
         toPrivateChats: true,

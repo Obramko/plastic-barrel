@@ -68,7 +68,9 @@ import {
   CLOSING_KINDS,
   type CloseReason,
   type Closing,
+  type OpenBlock,
   type PrinterState,
+  settleBlocks,
   settleFarm,
   settlePrinter,
 } from './notification-closing.ts';
@@ -720,6 +722,8 @@ export class FarmRuntime {
    * null. They are settled against the state whenever a printer or the hold is published.
    */
   #openNotifications = new Map<string | null, FarmNotification[]>();
+  /** The print blocks not lifted and not over, as the api last read them; null until it has. */
+  #openBlocks: readonly OpenBlock[] | null = null;
   /** The farm's locations, in list order, as of the last start or refresh. */
   #locations: Location[] = [];
   /**
@@ -779,6 +783,7 @@ export class FarmRuntime {
     // Last, so a start that fails above leaves no timer behind.
     this.#holdTimer = setInterval(() => {
       this.settleRemoved().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
+      this.settleBlocks().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.expireHold().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.expireOnMyWay().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.notifyOffline().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
@@ -1946,6 +1951,7 @@ export class FarmRuntime {
       reason: null,
       hold: { by, note: hold.note, endsAt: hold.endsAt },
       bed: null,
+      blockId: null,
       recipientIds: recipientsOf(announce, context),
       toGroupChats: announce.groupChats,
       toPrivateChats: true,
@@ -2865,10 +2871,32 @@ export class FarmRuntime {
     await this.#closeOpen(printerId, settlePrinter(open, printerState(entry)));
   }
 
+  /**
+   * Keeps the print blocks not lifted and not over, which the api reads, and closes the
+   * notifications of blocks that ended. Until the first call the farm leaves block notifications
+   * alone, so a restart does not close them before the blocks are read.
+   */
+  async setOpenBlocks(blocks: readonly OpenBlock[]): Promise<void> {
+    this.#openBlocks = blocks;
+    await this.#settleFarmNotifications();
+  }
+
+  /**
+   * Closes the notifications of print blocks that ran out by now, against the blocks last kept: a
+   * one-off block ends at its end time without anyone writing it. The runtime calls this every
+   * `holdCheckMs`.
+   */
+  async settleBlocks(): Promise<void> {
+    await this.#settleFarmNotifications();
+  }
+
   async #settleFarmNotifications(): Promise<void> {
     const open = this.#openNotifications.get(null);
     if (open === undefined || open.length === 0) return;
-    await this.#closeOpen(null, settleFarm(open, this.hold() !== null));
+    await this.#closeOpen(null, [
+      ...settleFarm(open, this.hold() !== null),
+      ...settleBlocks(open, this.#openBlocks, this.#deps.clock.now()),
+    ]);
   }
 
   /**
@@ -2935,6 +2963,7 @@ export class FarmRuntime {
       reason: this.#notificationReason(entry, kind, condition),
       hold: null,
       bed,
+      blockId: null,
       recipientIds: null,
       toGroupChats: true,
       toPrivateChats: audience.toPrivateChats,
@@ -3001,6 +3030,8 @@ export class FarmRuntime {
       upload?: UploadNotice;
       printer?: { id: string; name: string };
       hold?: HoldNotice;
+      /** The print block, for the `print_block_*` kinds; its set and changed ones close when it ends. */
+      blockId?: string;
     } = {},
   ): Promise<FarmNotification> {
     const toPrivateChats = audience.toPrivateChats ?? true;
@@ -3016,6 +3047,7 @@ export class FarmRuntime {
       hold: about.hold ?? null,
       bed: null,
       upload: about.upload ?? null,
+      blockId: about.blockId ?? null,
       recipientIds: audience.recipientIds,
       toGroupChats: audience.toGroupChats,
       toPrivateChats,

@@ -289,6 +289,7 @@ export function notification(overrides: Partial<Notification> = {}): Notificatio
     hold: null,
     bed: null,
     upload: null,
+    blockId: null,
     recipientIds: null,
     toGroupChats: true,
     toPrivateChats: true,

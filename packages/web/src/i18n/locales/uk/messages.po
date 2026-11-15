@@ -14956,6 +14956,10 @@ msgstr "Попередній перегляд не може сказати, як
 msgid "The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers."
 msgstr "Попередній перегляд не може сказати, які філаменти підходять під це правило. Правило можна зберегти; планувальник не користуватиметься ним, доки Spoolman не відповість."
 
+#: src/features/notifications/kinds.tsx
+msgid "the print block ended"
+msgstr "блокування друку закінчилося"
+
 #: src/features/printing/PauseChange.tsx
 msgid "The print did not resume."
 msgstr "Друк не продовжився."

@@ -22354,6 +22354,7 @@ export interface paths {
                                 /** @description Whether the slicer asked to print it; the notification links to the start. */
                                 printRequested: boolean;
                             } | null;
+                            blockId: string | null;
                             recipientIds: string[] | null;
                             /** @description Whether the bots post it in the group chats too. */
                             toGroupChats: boolean;
@@ -22364,7 +22365,7 @@ export interface paths {
                             createdAt: string;
                             readAt: string | null;
                             closedAt: string | null;
-                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept") | null;
+                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept") | null;
                         }[];
                     };
                 };

@@ -43,7 +43,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `run_changed` | every principal | `runId` and `printerId`: a print run moved to another state, its spools changed, its rejects or details mark changed, or it was bound to a plate version; the client reads the run again with `GET /api/print-runs/:id`. While its file goes to the printer, `upload` carries `sentBytes` and `totalBytes`, at most once a second and once at the end |
 | `external_print_adopted` | every principal | `runId` and `printerId`: the manager found a print nobody started from it and made a run of it, as it saw the print start or when it read the printer's job history after the printer came back; the run is `printer` when its file is recorded on the printer, else `external`. A client reads the run with `GET /api/print-runs/:id`; `run_changed` comes for the same run too |
 | `file_repack_changed` | every principal | `status`: the same shape as `GET /api/files/repack`. Progress comes at most twice a second; a start of cancelling and the end of a run come at once. |
-| `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, upload, recipientIds, toGroupChats, createdAt, closedAt, closedReason }` |
+| `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, upload, blockId, recipientIds, toGroupChats, createdAt, closedAt, closedReason }` |
 | `scheduler` | principals with `printers.view` | `printerId`, and `decision`: the printer's decision of the scheduler's last run, the same shape as an entry of `decisions` in `GET /api/scheduler/decisions`, or `null` when the printer has none any more |
 | `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
 | `notification_closed` | the same streams as its `notification`: principals with `notifications.view` that it was for, and an extension's token | `id`, `closedAt` and `closedReason`: a notification closed because its state ended |
@@ -164,6 +164,11 @@ printer database that the source's rate limit stopped, and for the clearing hold
 `null` and `printerName` is empty. A hold notification has `hold` set to `{ by, note, endsAt }`, where
 `by` is who set, changed or ended the hold, or `null` when it ran out at its end time. Every other
 kind has `hold: null`.
+
+The three `print_block_*` kinds carry the block in `blockId`; every other kind has `blockId: null`,
+and so has a block notification stored before the block was recorded. A `print_block_set` or
+`print_block_changed` notification closes with `block_ended` once its block is lifted or a one-off
+block passes its end; `print_block_lifted` never closes.
 
 A `printer_warning` about a bed that deviates too much from level has `bed` set to
 `{ kind, deviationMm, limitMm }`: `kind` is `quick` or `controlled`, the kind of measurement that found
@@ -292,6 +297,10 @@ channels:
                         kind: { enum: [quick, controlled] }
                         deviationMm: { type: number }
                         limitMm: { type: number }
+                blockId:
+                  type: [string, 'null']
+                  format: uuid
+                  description: The print block, for the print_block_* kinds; null for other kinds and for block notifications stored before it was recorded.
                 createdAt: { type: string, format: date-time }
                 closedAt: { type: [string, 'null'], format: date-time }
                 closedReason: { type: [string, 'null'] }
@@ -304,7 +313,7 @@ channels:
             id: { type: string, format: uuid }
             closedAt: { type: string, format: date-time }
             closedReason:
-              enum: [plate_cleared, print_started, checked, online, warning_cleared, hold_ended, printer_removed, printer_archived]
+              enum: [plate_cleared, print_started, checked, online, warning_cleared, hold_ended, block_ended, printer_removed, printer_archived]
       notificationsChanged:
         payload:
           type: object

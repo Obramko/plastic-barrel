@@ -67,6 +67,7 @@ const notification: FarmNotification = {
   reason: null,
   hold: null,
   bed: null,
+  blockId: null,
   recipientIds: null,
   toGroupChats: true,
   toPrivateChats: true,

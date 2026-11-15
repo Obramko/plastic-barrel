@@ -571,6 +571,7 @@ export interface NotificationsTable {
   hold_ends_at: Date | null;
   bed: unknown;
   upload: NullableJson;
+  block_id: string | null;
   recipient_ids: string[] | null;
   to_group_chats: Generated<boolean>;
   to_private_chats: Generated<boolean>;

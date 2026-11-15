@@ -42,6 +42,11 @@ export interface NotificationRecord {
   bed: NotificationBed | null;
   /** The file, for `upload_waiting` and `plate_version_added`; null for every other kind. */
   upload: NotificationUpload | null;
+  /**
+   * The print block, for the `print_block_*` kinds; null for every other kind and for a block
+   * notification stored before it was kept.
+   */
+  blockId: string | null;
   /** The people it is for; null means everyone (H10). */
   recipientIds: string[] | null;
   /** Whether the group chats get it too. */
@@ -93,6 +98,7 @@ export class NotificationRepository {
       | 'hold'
       | 'bed'
       | 'upload'
+      | 'blockId'
       | 'recipientIds'
       | 'toGroupChats'
       | 'toPrivateChats'
@@ -101,6 +107,8 @@ export class NotificationRepository {
       hold?: NotificationHold | null;
       bed?: NotificationBed | null;
       upload?: NotificationUpload | null;
+      /** None when left out. */
+      blockId?: string | null;
       /** Everyone when left out. */
       recipientIds?: string[] | null;
       /** True when left out. */
@@ -125,6 +133,7 @@ export class NotificationRepository {
         hold_ends_at: hold?.endsAt ?? null,
         bed: bed === null ? null : JSON.stringify(bed),
         upload: input.upload == null ? null : JSON.stringify(input.upload),
+        block_id: input.blockId ?? null,
         recipient_ids: input.recipientIds ?? null,
         to_group_chats: input.toGroupChats ?? true,
         to_private_chats: input.toPrivateChats ?? true,
@@ -271,6 +280,7 @@ function toRecord(row: {
   hold_ends_at: Date | null;
   bed: unknown;
   upload: unknown;
+  block_id: string | null;
   recipient_ids: string[] | null;
   to_group_chats: boolean;
   to_private_chats: boolean;
@@ -292,6 +302,7 @@ function toRecord(row: {
         : { by: row.hold_by, note: row.hold_note, endsAt: row.hold_ends_at },
     bed: row.bed as NotificationBed | null,
     upload: (row.upload ?? null) as NotificationUpload | null,
+    blockId: row.block_id,
     recipientIds: row.recipient_ids,
     toGroupChats: row.to_group_chats,
     toPrivateChats: row.to_private_chats,

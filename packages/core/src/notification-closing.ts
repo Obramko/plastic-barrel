@@ -8,6 +8,7 @@ export const CLOSE_REASONS = [
   'online',
   'warning_cleared',
   'hold_ended',
+  'block_ended',
   'resumed',
   'print_ended',
   'printer_removed',
@@ -30,10 +31,15 @@ const HOLD_KINDS: ReadonlySet<NotificationKind> = new Set([
   'clearing_hold_set',
   'clearing_hold_changed',
 ]);
+const BLOCK_KINDS: ReadonlySet<NotificationKind> = new Set([
+  'print_block_set',
+  'print_block_changed',
+]);
 
 /**
  * The kinds that describe a state and close when it ends. The others tell of something that
- * happened, and a print block's notification names no block, so they never close. A run that
+ * happened, such as a print block that was lifted, so they never close. A print block that was set
+ * or changed closes once that block is lifted or runs out (`block_ended`). A run that
  * needs details closes when the code that raised it says so (`details_entered`); printer state
  * never closes it, only the printer going away does. A waiting upload closes the same way once
  * the upload is confirmed or discarded (`upload_decided`), a version made by itself once someone
@@ -49,6 +55,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'printer_offline',
   'printer_warning',
   ...HOLD_KINDS,
+  ...BLOCK_KINDS,
   'run_needs_details',
   'print_start_failed',
   'repeat_not_started',
@@ -122,6 +129,38 @@ export function settleFarm(open: readonly FarmNotification[], holdInForce: boole
   return open
     .filter((notification) => HOLD_KINDS.has(notification.kind))
     .map((notification) => ({ id: notification.id, reason: 'hold_ended' }));
+}
+
+/** A print block not lifted and not over, as the closing of its notifications needs it. */
+export interface OpenBlock {
+  id: string;
+  note: string;
+  /** When a one-off block runs out by itself; null for a weekly block or one only a person lifts. */
+  until: Date | null;
+}
+
+/**
+ * The open `print_block_set` and `print_block_changed` notifications whose block has ended: lifted,
+ * or past its `until`. One stored without a block id closes when no open block has its note. With
+ * `blocks` null (not known yet) nothing closes.
+ */
+export function settleBlocks(
+  open: readonly FarmNotification[],
+  blocks: readonly OpenBlock[] | null,
+  now: Date,
+): Closing[] {
+  if (blocks === null) return [];
+  const inForce = blocks.filter((block) => block.until === null || block.until > now);
+  const ids = new Set(inForce.map((block) => block.id));
+  const notes = new Set(inForce.map((block) => block.note));
+  return open
+    .filter((notification) => BLOCK_KINDS.has(notification.kind))
+    .filter((notification) =>
+      notification.blockId === null
+        ? !notes.has(notification.reason ?? '')
+        : !ids.has(notification.blockId),
+    )
+    .map((notification) => ({ id: notification.id, reason: 'block_ended' }));
 }
 
 function ended(

@@ -886,6 +886,15 @@ export const Notification = Type.Object({
       },
     ),
   ),
+  blockId: Nullable(
+    Type.String({
+      format: 'uuid',
+      description:
+        'The print block, for the print_block_* kinds; null for other kinds and for block ' +
+        'notifications stored before it was recorded. The set and changed ones close once that ' +
+        'block is lifted or runs out.',
+    }),
+  ),
   recipientIds: Nullable(
     Type.Array(Type.String(), {
       description:

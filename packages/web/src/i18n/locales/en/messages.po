@@ -14956,6 +14956,10 @@ msgstr "The preview cannot say which filaments this rule accepts. Check the logi
 msgid "The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers."
 msgstr "The preview cannot say which filaments this rule accepts. You can still save the rule; the scheduler will not use it until Spoolman answers."
 
+#: src/features/notifications/kinds.tsx
+msgid "the print block ended"
+msgstr "the print block ended"
+
 #: src/features/printing/PauseChange.tsx
 msgid "The print did not resume."
 msgstr "The print did not resume."

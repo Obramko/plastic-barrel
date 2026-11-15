@@ -39,6 +39,7 @@ const app = await buildApp({
     setFarmSettings: async () => {},
     views: () => [],
     locations: () => [],
+    setOpenBlocks: async () => {},
     setAudienceResolver: () => {},
     setShiftResolver: () => {},
     setServicePaths: () => {},

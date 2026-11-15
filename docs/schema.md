@@ -333,6 +333,7 @@ erDiagram
     jsonb upload
     boolean to_private_chats
     uuid__ private_chat_ids
+    uuid block_id FK
   }
   on_my_way {
     uuid id PK
@@ -932,6 +933,7 @@ erDiagram
   power_sources |o--o{ locations : "power_source_id"
   notifications ||--o{ notification_reads : "notification_id"
   users ||--o{ notification_reads : "user_id"
+  print_blocks |o--o{ notifications : "block_id"
   printers |o--o{ notifications : "printer_id"
   locations ||--o{ on_my_way : "location_id"
   users |o--o{ on_my_way : "set_by_id"
@@ -1706,12 +1708,14 @@ Events shown in the notification centre and sent to channels.
 | `recipient_ids` | `uuid[]` | yes |  | The people the notification is for (H10); the centre, the event stream and the bots show it only to them. Null means everyone, as for every notification before recipients existed. |
 | `to_group_chats` | `boolean` | no | `true` | Whether the group chats get it too: every group chat whose binding covers its subject. |
 | `closed_at` | `timestamp with time zone` | yes |  | When the state the notification describes ended and it closed by itself (notification cleanup spec 1.2); null while it is open and for kinds that never close. A closed notification stays in the history and is unread for nobody. |
-| `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, resumed, print_ended, printer_removed, printer_archived, details_entered or upload_decided; null while open. |
+| `closed_reason` | `text` | yes |  | Why it closed: plate_cleared, print_started, checked, online, warning_cleared, hold_ended, block_ended, resumed, print_ended, printer_removed, printer_archived, details_entered, upload_decided, version_seen, retried, spool_replaced or spool_kept; null while open. |
 | `upload` | `jsonb` | yes |  | The file, for `upload_waiting` and `plate_version_added`, as JSON: the upload, the file name, the plate, the version it became, the slicer, the reasons it waits and whether the slicer asked to print it; null for every other kind. |
 | `to_private_chats` | `boolean` | no | `true` | Whether the bots send it to private chats too: each recipient's own linked chat. False keeps it to the app and the group chats (spec 4.8.8). True for every notification stored before it was recorded. |
 | `private_chat_ids` | `uuid[]` | yes |  | The people whose private chats get it, out of those it is for: the people on shift at the printer's location when it was created (spec 4.8.9). Null means all of them, as for every notification stored before it was recorded. |
+| `block_id` | `uuid` | yes |  | For the print_block_* kinds: the block the notification is about, so the set and changed ones close when that block is lifted or runs out; null for other kinds and for block notifications stored before it was recorded. |
 
 - Primary key: `id`
+- `block_id` → [`print_blocks`](#print_blocks)`.id` (on delete set null)
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - Check: `CHECK (((closed_at IS NULL) = (closed_reason IS NULL)))`
 - Referenced by: [`notification_reads`](#notification_reads)`.notification_id`
@@ -2158,6 +2162,7 @@ A window in which no new print starts, set on the farm, a location, a place or o
 - Check: `CHECK (((scope_kind = 'farm'::text) = (scope_id IS NULL)))`
 - Check: `CHECK ((timing_kind = ANY (ARRAY['once'::text, 'weekly'::text])))`
 - Check: `CHECK ((((timing_kind = 'weekly'::text) = (weekly IS NOT NULL)) AND ((timing_kind = 'once'::text) OR ((once_from IS NULL) AND (once_until IS NULL)))))`
+- Referenced by: [`notifications`](#notifications)`.block_id`
 
 ## print_run_allocations
 

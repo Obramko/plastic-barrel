@@ -1944,7 +1944,7 @@ or dropping files nobody printed for 90 days.
 {12.4bb} Planning filament changes at a pause around when people are at the farm, so the scheduler can
 start such plates without a person confirming each one.
 
-{12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do.
+{12.4bc} Print block notifications that close. A notification that a print block was set or changed stays open after the block is lifted, because it does not record which block it is about while several can be in force. Storing the block on the notification lets it close when that block is lifted or runs out, as clearing hold notifications already do. Designed in `docs/superpowers/plans/2026-11-01-print-block-notifications-close.md`; built.
 
 {12.4bd} Farm walk-through (see 4.9.5): actions on a slide. The check and the cleared plate are in; start,
 stop, pause and "Print" wait for printer control and the start dialog. Designed in `2026-11-01-farm-walkthrough-design.md`, which has the rest of

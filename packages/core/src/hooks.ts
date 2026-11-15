@@ -353,6 +353,11 @@ export interface FarmNotification {
    */
   upload?: UploadNotice | null;
   /**
+   * The print block, for the `print_block_*` kinds, so the set and changed ones close once it ends;
+   * null for every other kind and for a block notification stored before it was kept.
+   */
+  blockId: string | null;
+  /**
    * The people it is for (H10): the centre, its badge, the event stream and the bots show it only to
    * them. Null means everyone, as for every notification before recipients existed.
    */

@@ -344,6 +344,7 @@ describe('closedSuffix', () => {
       ['✓ back online', "✓ знову на зв'язку"],
       ['✓ warning cleared', '✓ попередження зникло'],
       ['✓ hold ended', '✓ заборона зняття закінчилася'],
+      ['✓ print block ended', '✓ блокування друку закінчилося'],
       ['✓ print resumed', '✓ друк продовжено'],
       ['✓ print ended', '✓ друк закінчився'],
       ['✓ printer removed', '✓ принтер вилучено'],

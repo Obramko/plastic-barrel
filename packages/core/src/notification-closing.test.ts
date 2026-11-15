@@ -3,7 +3,9 @@ import type { FarmNotification, NotificationKind } from './hooks.ts';
 import {
   archivePrinter,
   CLOSING_KINDS,
+  type OpenBlock,
   type PrinterState,
+  settleBlocks,
   settleFarm,
   settlePrinter,
 } from './notification-closing.ts';
@@ -23,6 +25,7 @@ function notification(
     reason: null,
     hold: null,
     bed: null,
+    blockId: null,
     recipientIds: null,
     toGroupChats: true,
     toPrivateChats: true,
@@ -247,6 +250,61 @@ describe('settleFarm', () => {
       { id: set.id, reason: 'hold_ended' },
       { id: changed.id, reason: 'hold_ended' },
     ]);
+  });
+});
+
+describe('settleBlocks', () => {
+  const night: OpenBlock = { id: 'b-night', note: 'neighbours sleep', until: null };
+  const cut: OpenBlock = {
+    id: 'b-cut',
+    note: 'planned power cut',
+    until: new Date(Date.UTC(2026, 9, 31, 11, 0)),
+  };
+  const now = new Date(Date.UTC(2026, 9, 31, 10, 30));
+  const about = (kind: NotificationKind, block: OpenBlock | null, reason = block?.note ?? null) =>
+    notification(kind, { printerId: null, printerName: '', reason, blockId: block?.id ?? null });
+
+  it('keeps the set and changed notifications open while their block is open', () => {
+    const open = [about('print_block_set', night), about('print_block_changed', night)];
+    expect(settleBlocks(open, [night, cut], now)).toEqual([]);
+  });
+
+  it("closes the set and changed notifications of a block once it is lifted, and keeps another block's open", () => {
+    const set = about('print_block_set', night);
+    const changed = about('print_block_changed', night);
+    const other = about('print_block_set', cut);
+    expect(settleBlocks([set, changed, other], [cut], now)).toEqual([
+      { id: set.id, reason: 'block_ended' },
+      { id: changed.id, reason: 'block_ended' },
+    ]);
+  });
+
+  it('closes them once a one-off block is past its end', () => {
+    const set = about('print_block_set', cut);
+    const atEnd = new Date(Date.UTC(2026, 9, 31, 11, 0));
+    expect(settleBlocks([set], [night, cut], atEnd)).toEqual([
+      { id: set.id, reason: 'block_ended' },
+    ]);
+  });
+
+  it('closes one stored without a block once no open block has its note', () => {
+    const night_ = about('print_block_set', null, 'neighbours sleep');
+    const gone = about('print_block_changed', null, 'moving Tiger');
+    expect(settleBlocks([night_, gone], [night], now)).toEqual([
+      { id: gone.id, reason: 'block_ended' },
+    ]);
+  });
+
+  it('closes nothing while the blocks are not known', () => {
+    const set = about('print_block_set', night);
+    expect(settleBlocks([set], null, now)).toEqual([]);
+  });
+
+  it('never closes print_block_lifted', () => {
+    const lifted = about('print_block_lifted', night);
+    // A hold notification is not this function's to close either.
+    const hold = notification('clearing_hold_set', { printerId: null, printerName: '' });
+    expect(settleBlocks([lifted, hold], [], now)).toEqual([]);
   });
 });
 
