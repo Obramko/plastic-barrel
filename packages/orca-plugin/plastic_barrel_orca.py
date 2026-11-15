@@ -5,7 +5,7 @@
 # name = "plastic-barrel"
 # description = "Sends sliced plates to a plastic-barrel farm through your slicer address, compressed and in parts."
 # author = "plastic-barrel"
-# version = "1.0.0"
+# version = "1.1.0"
 # type = "printer-connection"
 #
 # [tool.plastic-barrel]
@@ -41,12 +41,13 @@ import urllib.request
 import uuid
 import webbrowser
 import zipfile
+import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from typing import Callable
 
 import orca
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 AGENT_ID = "plastic-barrel"
 AGENT_NAME = "plastic-barrel"
 
@@ -79,6 +80,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "reading": "Reading the file on the farm",
         "waiting": "Waiting on the farm: {name}",
         "version_added": "{plate}: version {number}",
+        "version_added_copied": "{plate}: version {number}, maps copied",
         "already": "This is version {number} of {plate} already",
         "open_farm": "Open the farm",
         "newer_plugin": (
@@ -95,6 +97,23 @@ STRINGS: dict[str, dict[str, str]] = {
         ),
         "no_plate_gcode": "The sliced file has no gcode for plate {plate}.",
         "too_many_failures": "The farm stopped answering while the file was on its way: {reason}",
+        "window_title": "Where does {plate} of “{project}” go?",
+        "plate_number": "plate {number}",
+        "plate_named": "“{name}”",
+        "linked": "linked",
+        "proposed": "proposed by the farm",
+        "another_plate": "Another plate…",
+        "which_plate": "Plate",
+        "new_plate": "New plate",
+        "new_plate_name": "Name of the new plate",
+        "decide_on_farm": "Decide on the farm",
+        "decide_on_farm_hint": "The file waits under Files that need attention.",
+        "new_version": "New version right away",
+        "new_version_hint": "When the objects and filaments are those of the newest version.",
+        "remember": "Remember for this slicer plate",
+        "send": "Send",
+        "cancel": "Cancel",
+        "version": "version {number}",
     },
     "uk": {
         "compressing": "Стискання",
@@ -102,6 +121,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "reading": "Ферма читає файл",
         "waiting": "Чекає на фермі: {name}",
         "version_added": "{plate}: версія {number}",
+        "version_added_copied": "{plate}: версія {number}, мапи скопійовано",
         "already": "Це вже версія {number} плити «{plate}»",
         "open_farm": "Відкрити ферму",
         "newer_plugin": (
@@ -118,6 +138,23 @@ STRINGS: dict[str, dict[str, str]] = {
         ),
         "no_plate_gcode": "У нарізаному файлі немає G-коду для плити {plate}.",
         "too_many_failures": "Ферма перестала відповідати, поки йшов файл: {reason}",
+        "window_title": "Куди йде {plate} проєкту «{project}»?",
+        "plate_number": "плита {number}",
+        "plate_named": "плита «{name}»",
+        "linked": "пов’язана",
+        "proposed": "пропонує ферма",
+        "another_plate": "Інша плита…",
+        "which_plate": "Плита",
+        "new_plate": "Нова плита",
+        "new_plate_name": "Назва нової плити",
+        "decide_on_farm": "Вирішити на фермі",
+        "decide_on_farm_hint": "Файл чекатиме у «Файлах, що чекають».",
+        "new_version": "Одразу нова версія",
+        "new_version_hint": "Якщо об’єкти й філаменти ті самі, що в найновішій версії.",
+        "remember": "Запам’ятати для цієї плити слайсера",
+        "send": "Надіслати",
+        "cancel": "Скасувати",
+        "version": "версія {number}",
     },
 }
 
@@ -244,6 +281,9 @@ class Farm:
     def session(self, session_id: str) -> dict:
         return self._request("GET", f"farm/sessions/{session_id}")
 
+    def lookup(self, payload: dict) -> dict:
+        return self._json("POST", "farm/plate-links/lookup", payload)
+
     def upload_plain(self, name: str, body_path: str, boundary: str, print_: bool) -> dict:
         """The OctoPrint upload of a slicer without the plugin: one multipart request."""
         size = os.path.getsize(body_path)
@@ -278,6 +318,50 @@ def plate_member(archive: zipfile.ZipFile, plate: int) -> str | None:
         return wanted
     plates = [n for n in names if n.startswith("Metadata/plate_") and n.endswith(".gcode")]
     return plates[0] if len(plates) == 1 else None
+
+
+def _metadata(node: ElementTree.Element) -> dict[str, str]:
+    return {m.get("key", ""): m.get("value", "") for m in node.findall("metadata")}
+
+
+def _config(archive: zipfile.ZipFile, member: str) -> ElementTree.Element | None:
+    try:
+        return ElementTree.fromstring(archive.read(member))
+    except (KeyError, ElementTree.ParseError):
+        return None
+
+
+def slicer_plate(archive: zipfile.ZipFile, plate: int) -> tuple[str, list[str]]:
+    """The plate's key and its object names in a ``.gcode.3mf``: the key is the plate's name when
+    the person named it in OrcaSlicer, otherwise ``#<number>``; the objects come from
+    ``slice_info.config``, without the ones the slice skipped."""
+    key = f"#{plate}"
+    settings = _config(archive, "Metadata/model_settings.config")
+    for node in [] if settings is None else settings.iter("plate"):
+        meta = _metadata(node)
+        if meta.get("plater_id") == str(plate):
+            name = meta.get("plater_name", "").strip()
+            if name != "":
+                key = name
+            break
+    objects: list[str] = []
+    info = _config(archive, "Metadata/slice_info.config")
+    plates = [] if info is None else info.findall("plate")
+    for node in plates:
+        if _metadata(node).get("index") == str(plate) or len(plates) == 1:
+            objects = [
+                o.get("name", "")
+                for o in node.findall("object")
+                if o.get("skipped") != "true" and o.get("name", "") != ""
+            ]
+            break
+    return key, objects
+
+
+def project_name(job_name: str, source_path: str) -> str:
+    """The project's name as the farm keys its plates: the job's name, which is the project's
+    file name, without its suffix."""
+    return file_name(job_name, source_path)[: -len(".gcode")]
 
 
 def file_name(project_name: str, source_path: str) -> str:
@@ -320,9 +404,11 @@ class Sender:
         info: dict | None,
         progress: Progress,
         cancelled: Callable[[], bool],
+        fields: dict | None = None,
     ) -> dict:
         """Sends the plate's gcode and answers what the farm made of it: the session's ``result``,
-        or ``{"kind": "plain"}`` for a farm without sessions (``info`` None)."""
+        or ``{"kind": "plain"}`` for a farm without sessions (``info`` None). ``fields`` go into the
+        session's opening body: the slicer plate and where it goes."""
         language = (info or {}).get("language", "en")
         os.makedirs(self.work_dir, exist_ok=True)
         temp = os.path.join(self.work_dir, f"outgoing-{uuid.uuid4().hex}.tmp")
@@ -336,7 +422,7 @@ class Sender:
                 progress(text(language, "compressing"), 0)
                 plain_size = self._compress(archive, member, temp, cancelled)
             return self._send_session(
-                temp, plain_size, name, print_, info, language, progress, cancelled
+                temp, plain_size, name, print_, info, language, progress, cancelled, fields or {}
             )
         finally:
             try:
@@ -367,6 +453,7 @@ class Sender:
         language: str,
         progress: Progress,
         cancelled: Callable[[], bool],
+        fields: dict,
     ) -> dict:
         size = os.path.getsize(temp)
         opened = self.farm.open_session(
@@ -376,6 +463,7 @@ class Sender:
                 "plainSizeBytes": plain_size,
                 "encoding": "gzip",
                 "print": print_,
+                **fields,
             }
         )
         session_id = opened["id"]
@@ -499,9 +587,10 @@ def outcome_message(language: str, result: dict, name: str) -> str | None:
     if kind == "waiting":
         return text(language, "waiting", name=name)
     if kind == "version_added":
-        return text(
-            language, "version_added", plate=result.get("plateName", ""), number=result.get("versionNumber", "")
-        )
+        number = result.get("versionNumber", "")
+        # A version after the first copies the object and slot maps of the one before.
+        key = "version_added_copied" if isinstance(number, int) and number > 1 else "version_added"
+        return text(language, key, plate=result.get("plateName", ""), number=number)
     if kind == "already":
         return text(
             language, "already", plate=result.get("plateName", ""), number=result.get("versionNumber", "")
@@ -519,6 +608,169 @@ def newer(farm_version: object, own: str = VERSION) -> bool:
             return ()
 
     return isinstance(farm_version, str) and parts(farm_version) > parts(own)
+
+
+WINDOW_HTML = """<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>
+body{margin:0;padding:18px 20px;}
+h1{font-size:15px;margin:0 0 14px;}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+label{display:flex;align-items:flex-start;gap:8px;padding:5px 0;cursor:pointer;}
+label input[type=radio],label input[type=checkbox]{margin:2px 0 0;accent-color:var(--orca-accent);}
+.note{color:var(--orca-muted);font-size:12px;}
+.sub{margin:0 0 4px 24px;display:flex;flex-direction:column;gap:4px;}
+.sub select,.sub input{width:100%;box-sizing:border-box;padding:5px 6px;}
+.boxes{border-top:1px solid var(--orca-border);margin-top:12px;padding-top:8px;}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+button.quiet{background:transparent;color:var(--orca-fg);border-color:var(--orca-border);}
+[hidden]{display:none!important;}
+</style></head><body>
+<script id="pb-data" type="application/json">__DATA__</script>
+<form id="where"><h1 id="title"></h1><fieldset id="choices"></fieldset>
+<div class="boxes" id="boxes">
+<label id="auto-row"><input type="checkbox" id="auto" checked><span><span id="auto-text"></span><br><span class="note" id="auto-hint"></span></span></label>
+<label id="remember-row"><input type="checkbox" id="remember" checked><span id="remember-text"></span></label>
+</div>
+<div class="actions"><button type="button" class="quiet" id="cancel"></button><button type="submit" id="send"></button></div>
+</form>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('pb-data').textContent);
+  var s = data.strings;
+  function el(tag, props, kids) {
+    var node = document.createElement(tag);
+    for (var k in props) { if (k === 'text') node.textContent = props[k]; else node.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (kid) { node.appendChild(kid); });
+    return node;
+  }
+  document.getElementById('title').textContent = data.title;
+  document.getElementById('auto-text').textContent = s.new_version;
+  document.getElementById('auto-hint').textContent = s.new_version_hint;
+  document.getElementById('remember-text').textContent = s.remember;
+  document.getElementById('send').textContent = s.send;
+  document.getElementById('cancel').textContent = s.cancel;
+  var choices = document.getElementById('choices');
+  function radio(value, title, note) {
+    var input = el('input', { type: 'radio', name: 'choice', value: value });
+    if (value === data.chosen) input.checked = true;
+    var words = el('span', {}, [el('span', { text: title })]);
+    if (note) { words.appendChild(el('br')); words.appendChild(el('span', { 'class': 'note', text: note })); }
+    choices.appendChild(el('label', {}, [input, words]));
+    return input;
+  }
+  data.offered.forEach(function (plate) { radio('plate:' + plate.plateId, plate.plateName, plate.note); });
+  radio('other', s.another_plate);
+  var select = el('select', { id: 'other-plate', 'aria-label': s.which_plate });
+  data.plates.forEach(function (plate) { select.appendChild(el('option', { value: plate.id, text: plate.label })); });
+  var other = el('div', { 'class': 'sub', id: 'other-sub' }, [select]);
+  choices.appendChild(other);
+  radio('new', s.new_plate);
+  var name = el('input', { type: 'text', id: 'new-name', 'aria-label': s.new_plate_name, placeholder: s.new_plate_name, value: data.newPlateName });
+  var fresh = el('div', { 'class': 'sub', id: 'new-sub' }, [name]);
+  choices.appendChild(fresh);
+  radio('farm', s.decide_on_farm, s.decide_on_farm_hint);
+  function current() { var c = document.querySelector('input[name=choice]:checked'); return c ? c.value : 'farm'; }
+  function target() {
+    var c = current();
+    if (c.indexOf('plate:') === 0) return c.slice(6);
+    if (c === 'other') return select.value;
+    return null;
+  }
+  function update() {
+    var c = current();
+    other.hidden = c !== 'other';
+    fresh.hidden = c !== 'new';
+    document.getElementById('boxes').hidden = c === 'farm';
+    var linked = data.linked && target() === data.linked.plateId;
+    document.getElementById('remember-row').hidden = !!linked;
+    document.getElementById('send').disabled = c === 'new' && name.value.trim() === '';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=choice]'), function (input) {
+    input.addEventListener('change', update);
+  });
+  select.addEventListener('change', update);
+  name.addEventListener('input', update);
+  update();
+  document.getElementById('cancel').addEventListener('click', function () { window.orca.close(); });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') window.orca.close(); });
+  document.getElementById('where').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var c = current();
+    var answer = { choice: c === 'new' ? 'new' : c === 'farm' ? 'farm' : 'plate',
+      autoVersion: document.getElementById('auto').checked,
+      remember: document.getElementById('remember').checked };
+    if (answer.choice === 'plate') answer.plateId = target();
+    if (answer.choice === 'new') answer.newPlateName = name.value;
+    window.orca.submit(answer);
+  });
+  var first = document.querySelector('input[name=choice]:checked');
+  if (first) first.focus();
+})();
+</script></body></html>
+"""
+
+
+def plate_label(language: str, key: str) -> str:
+    """A slicer plate as the window names it: "plate 1", or the name the person gave it."""
+    number = key[1:] if key.startswith("#") and key[1:].isdigit() else None
+    if number is not None:
+        return text(language, "plate_number", number=number)
+    return text(language, "plate_named", name=key)
+
+
+def window_html(language: str, project: str, key: str, lookup: dict) -> str:
+    """The window that asks where a slicer plate goes, in OrcaSlicer's theme: the linked plate
+    chosen, else the farm's proposal, else **Decide on the farm**."""
+    linked = lookup.get("linked")
+    proposed = lookup.get("proposed")
+    offered = []
+    if linked:
+        offered.append({**linked, "note": text(language, "linked")})
+    if proposed and (not linked or proposed.get("plateId") != linked.get("plateId")):
+        offered.append({**proposed, "note": text(language, "proposed")})
+    chosen = f"plate:{offered[0]['plateId']}" if offered else "farm"
+    plates = [
+        {
+            "id": plate.get("id"),
+            "label": plate.get("name", "")
+            + (
+                ""
+                if plate.get("newestVersion") is None
+                else f" ({text(language, 'version', number=plate['newestVersion'])})"
+            ),
+        }
+        for plate in lookup.get("plates") or []
+    ]
+    strings = STRINGS.get(language, STRINGS["en"])
+    data = {
+        "title": text(language, "window_title", plate=plate_label(language, key), project=project),
+        "linked": linked,
+        "offered": offered,
+        "chosen": chosen,
+        "showRemember": not linked or chosen != f"plate:{linked.get('plateId')}",
+        "plates": plates,
+        "newPlateName": project if key.startswith("#") else f"{project} {key}",
+        "strings": {k: strings.get(k, STRINGS["en"][k]) for k in STRINGS["en"]},
+    }
+    # Inside a script element "</" would end it early.
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return WINDOW_HTML.replace("__DATA__", blob)
+
+
+def session_fields(answer: dict) -> dict:
+    """The window's answer as the session's opening fields."""
+    choice = answer.get("choice")
+    if choice == "plate" and isinstance(answer.get("plateId"), str) and answer["plateId"] != "":
+        target = {"plateId": answer["plateId"]}
+    elif choice == "new" and str(answer.get("newPlateName", "")).strip() != "":
+        target = {"newPlateName": str(answer["newPlateName"]).strip()[:200]}
+    else:
+        return {}
+    return {
+        "target": target,
+        "autoVersion": bool(answer.get("autoVersion")),
+        "remember": bool(answer.get("remember")),
+    }
 
 
 def preset_print_host() -> tuple[str, str, str]:
@@ -845,11 +1097,14 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         events: queue.Queue = queue.Queue()
         stop = threading.Event()
         name = file_name(params.project_name, params.filename)
+        project = project_name(params.project_name, params.filename)
         plate = int(getattr(params, "plate_index", 0) or 0) or 1
 
         def work() -> None:
             try:
-                events.put(("done", self._send(params.filename, plate, name, print_, events, stop)))
+                events.put(
+                    ("done", self._send(params.filename, plate, name, project, print_, events, stop))
+                )
             except Cancelled:
                 events.put(("cancelled", None))
             except FarmError as error:
@@ -882,7 +1137,16 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
                     update_fn(STAGE_ERROR, ERR_UPLOAD_FAILED, value.message)
                 return ERR_UPLOAD_FAILED
 
-    def _send(self, source: str, plate: int, name: str, print_: bool, events: queue.Queue, stop: threading.Event) -> dict:
+    def _send(
+        self,
+        source: str,
+        plate: int,
+        name: str,
+        project: str,
+        print_: bool,
+        events: queue.Queue,
+        stop: threading.Event,
+    ) -> dict:
         if self.address is None:
             raise FarmError(-1, None, text(self.language(), "not_a_farm_address"))
         if self.info is None and not self.old_farm:
@@ -892,7 +1156,9 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
         if self.old_farm and not self.told_old_farm:
             self.told_old_farm = True
             self._notify("WarningNotificationLevel", text(self.language(), "old_farm"))
-        sender = Sender(self.make_farm(self.address), self.work_dir, sleep=self.sleep)
+        farm = self.make_farm(self.address)
+        fields = {} if self.old_farm else self._where(farm, source, plate, name, project, stop)
+        sender = Sender(farm, self.work_dir, sleep=self.sleep)
         result = sender.send(
             source,
             plate,
@@ -901,11 +1167,73 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
             None if self.old_farm else self.info,
             lambda message, percent: events.put(("progress", (message, percent))),
             stop.is_set,
+            fields,
         )
         message = outcome_message(self.language(), result, name)
         if message is not None:
             self._notify("RegularNotificationLevel", message, link=result.get("kind") == "waiting")
         return result
+
+    def _where(
+        self, farm: Farm, source: str, plate: int, name: str, project: str, stop: threading.Event
+    ) -> dict:
+        """The slicer plate the file comes from and, for someone who may confirm files, where the
+        window says it goes. Raises `Cancelled` when the person closes the window."""
+        try:
+            with zipfile.ZipFile(source) as archive:
+                key, objects = slicer_plate(archive, plate)
+        except (OSError, zipfile.BadZipFile):
+            return {}
+        fields: dict = {"slicerPlate": {"projectName": project, "plateKey": key}}
+        if not (self.info or {}).get("canConfirm"):
+            return fields
+        try:
+            lookup = farm.lookup(
+                {"projectName": project, "plateKey": key, "fileName": name, "objects": objects}
+            )
+        except FarmError as error:
+            if error.status == 404:
+                # A farm without plate links: it keeps deciding as before.
+                return fields
+            raise
+        answer = self._ask(window_html(self.language(), project, key, lookup), stop)
+        return {**fields, **session_fields(answer)}
+
+    def _ask(self, page: str, stop: threading.Event) -> dict:
+        """Shows the window as a modal OrcaSlicer dialog and waits for its answer; closing it, or
+        cancelling the send in OrcaSlicer, raises `Cancelled`."""
+        done = threading.Event()
+        answer: dict = {}
+        windows: list = []
+        ui = orca.host.ui
+
+        def submitted(data) -> None:
+            if isinstance(data, dict):
+                answer.update(data)
+            done.set()
+
+        def show() -> None:
+            windows.append(
+                ui.create_window(
+                    page,
+                    title=AGENT_NAME,
+                    width=520,
+                    height=560,
+                    on_close=done.set,
+                    style=ui.WINDOW_MODAL,
+                    on_submit=submitted,
+                )
+            )
+
+        self._on_main(show)
+        while not done.wait(0.2):
+            if stop.is_set():
+                for window in windows:
+                    window.close()
+                raise Cancelled()
+        if not answer:
+            raise Cancelled()
+        return answer
 
     # ---- what a farm has not: commands, binding, certificates ----------------------------------
 

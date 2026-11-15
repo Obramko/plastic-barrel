@@ -227,8 +227,10 @@ come from the farm as they are.
 A link joins a key of a slicer plate to a farm plate: the address's printer profile, the project name and
 the plate key. The project name is the name OrcaSlicer gives the job, which is the project's file name. The
 plate key is the plate's name when the person named it in OrcaSlicer, otherwise its number (`#1`) **[default]**.
-The plugin reads both from the `.gcode.3mf` it is given (`Metadata/model_settings.config` and
-`slice_info.config`) and sends them with the object names of the plate.
+The plugin reads both from the `.gcode.3mf` it is given (`plater_name` of the plate in
+`Metadata/model_settings.config`, and the plate's `object` entries in `Metadata/slice_info.config`, without
+skipped ones) and sends them with the object names of the plate. The farm compares object names by their
+base names, since the project calls an object `handle.stl` where the gcode says `handle_1`.
 
 The plugin cannot write into the project (OrcaSlicer's plugin API is read-only), so the link lives on the
 farm. Two people who slice the same project file share its links. A renamed project or plate has no link;
@@ -241,9 +243,16 @@ name and the object names. The answer: the linked plate or none, the proposed pl
 plus the object names), and the plates of the profile by name. With `canConfirm` false the plugin shows no
 window and sends the slicer plate's key along, so the farm can propose the linked plate.
 
-The window is an HTML dialog of OrcaSlicer (`orca.host.ui.show_dialog`), styled with OrcaSlicer's theme
-variables. Its choices go into the session's opening body: `slicerPlate` (project name and plate key),
-`target` (a plate id, a new plate's name, or none), `autoVersion` and `remember`. Escape cancels the send.
+The window is a modal HTML dialog of OrcaSlicer, styled with OrcaSlicer's theme variables (`--orca-bg`,
+`--orca-fg`, `--orca-muted`, `--orca-border`, `--orca-accent`, `--orca-font`). OrcaSlicer 2.5.1 has no
+`orca.host.ui.show_dialog`; the plugin calls `orca.host.ui.create_window(html, style=WINDOW_MODAL,
+on_submit=…, on_close=…)`, which returns at once, and waits for the page's `window.orca.submit(answer)`
+or `window.orca.close()` (`PluginHostUi.cpp`, `WebDialog.cpp`, `WebHosting.cpp` in OrcaSlicer 2.5.1). A
+cancel in OrcaSlicer's send dialog while the window is open closes it. The choices go into the session's
+opening body: `slicerPlate` (project name and plate key, sent with every session), `target` (a plate id,
+a new plate's name, or none), `autoVersion` and `remember`. Escape cancels the send before anything is
+sent. A farm without the lookup route (404) gets no window, and a farm without plate links ignores the
+extra fields.
 
 ### When a send becomes a version
 
@@ -355,6 +364,12 @@ Decided in this design without the owner:
   right sends as today.
 - **A link per printer profile.** Farm plates belong to a profile, so the same slicer plate sliced for
   another profile is another link.
+- **Release 2, decided while building it.** `remember` with a target plate makes the link even when the
+  file turns out to be a version already. A new plate from the slicer is not made at once when an active
+  plate of the profile has its name, nor when a slot's filament profile name fits none or several of the
+  profile's; the file waits with the name filled in. The proposal by object names takes the one active
+  plate whose newest version has the same object base names, none when several do. A version after the
+  first says "maps copied" in the plugin's notification, whatever made it. The plugin is version 1.1.0.
 
 ## Out of scope
 
@@ -381,6 +396,9 @@ Read in OrcaSlicer's source and plugin documentation (main at `3bfabc98`, wiki a
   `SendToPrinterDialog`, which calls `start_send_gcode_to_sdcard`. Whether either dialog lets a send
   through to a device with only the pushed idle state is the main thing to see by hand;
 - that `export_3mf_copy` works when queued from an agent's job thread (release 3);
+- the release 2 window in OrcaSlicer itself: its look in the light and dark themes, Enter and Escape, and
+  that a modal window opened from the plugin's thread shows over the send dialog. Checked only in a
+  browser with OrcaSlicer's theme variables and a stand-in for `window.orca`;
 - what the Device tab shows for an agent that reports no temperatures.
 
 Release 1's last task checks each of these by hand against OrcaSlicer 2.5.1 and writes down what it found.

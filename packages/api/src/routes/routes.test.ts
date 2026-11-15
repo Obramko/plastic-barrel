@@ -43,6 +43,7 @@ const SLICER_KEY = new Set([
   'GET /slicer/:segment/farm/sessions/:id',
   'PATCH /slicer/:segment/farm/sessions/:id',
   'POST /slicer/:segment/farm/sessions/:id/finish',
+  'POST /slicer/:segment/farm/plate-links/lookup',
 ]);
 
 describe('route table', () => {

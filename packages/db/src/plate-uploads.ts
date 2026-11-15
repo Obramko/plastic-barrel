@@ -10,6 +10,16 @@ import type { FileStore } from './files/store.ts';
 
 export type UploadState = 'waiting' | 'confirmed' | 'discarded';
 
+/** The slicer plate a file was sent from by a farm plugin (OrcaSlicer plugin design, release 2). */
+export interface UploadSlicerPlate {
+  projectName: string;
+  plateKey: string;
+  /** The send asked to link the slicer plate to the plate the file goes to. */
+  remember: boolean;
+  /** The new plate the send asked for; null when it named none. */
+  newPlateName: string | null;
+}
+
 /** An upload of M2b spec 2.1, as stored. */
 export interface PlateUpload {
   id: string;
@@ -24,6 +34,8 @@ export interface PlateUpload {
   /** The slicer project added to the upload, used with role `project`; null when none was. */
   projectSha256: string | null;
   printRequested: boolean;
+  /** The slicer plate the file was sent from; null for a file sent otherwise. */
+  slicerPlate: UploadSlicerPlate | null;
   analysis: UploadAnalysis;
   proposal: UploadProposal;
   reasons: UploadReason[];
@@ -44,6 +56,7 @@ export interface NewUpload {
   sha256: string;
   thumbnailSha256: string | null;
   printRequested: boolean;
+  slicerPlate?: UploadSlicerPlate | null;
   analysis: UploadAnalysis;
   proposal: UploadProposal;
   reasons: UploadReason[];
@@ -74,6 +87,7 @@ function toUpload(row: Selectable<PlateUploadsTable>): PlateUpload {
     thumbnailSha256: row.thumbnail_sha256,
     projectSha256: row.project_sha256,
     printRequested: row.print_requested,
+    slicerPlate: (row.slicer_plate as UploadSlicerPlate | null) ?? null,
     analysis: row.analysis as UploadAnalysis,
     proposal: row.proposal as UploadProposal,
     reasons: row.reasons as UploadReason[],
@@ -118,6 +132,10 @@ export class PlateUploadRepository {
           sha256: input.sha256,
           thumbnail_sha256: input.thumbnailSha256,
           print_requested: input.printRequested,
+          slicer_plate:
+            input.slicerPlate === undefined || input.slicerPlate === null
+              ? null
+              : JSON.stringify(input.slicerPlate),
           analysis: JSON.stringify(input.analysis),
           proposal: JSON.stringify(input.proposal),
           reasons: input.reasons,

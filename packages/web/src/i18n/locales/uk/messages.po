@@ -11,6 +11,10 @@ msgstr ""
 msgid "— set by {by}"
 msgstr "— встановлено користувачем {by}"
 
+#: src/features/files/SlicerLinks.tsx
+msgid "“{plateKey}” of {projectName}"
+msgstr "«{plateKey}» з проєкту {projectName}"
+
 #: src/features/kiosk/PairView.tsx
 msgid "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
 msgstr "«{screen}» тепер працює як «{kiosk}». Відключити його можна на сторінці {kiosksLink}."
@@ -4139,6 +4143,11 @@ msgstr "Вибір плити"
 msgid "Chosen"
 msgstr "Обрано"
 
+#. placeholder {0}: nextNumber - 1
+#: src/features/files/LinkFileDialog.tsx
+msgid "Chosen in the slicer or linked to its plate. New prints use version {nextNumber}; queued and running ones keep version {0}."
+msgstr "Вибрано в слайсері або пов’язано з його плитою. Нові друки беруть версію {nextNumber}; черга й поточні друки лишаються на версії {0}."
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Chosen ones"
 msgstr "Вибрані"
@@ -4991,6 +5000,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/farm/farmChanges.ts
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/SlicerLinks.tsx
 #: src/features/kiosk/ConnectScreen.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
@@ -5067,6 +5077,11 @@ msgstr "Не вдалося з’ясувати, що зробить імпор�
 #: src/features/printing/StartDialog.tsx
 msgid "Could not read what this start needs."
 msgstr "Не вдалося прочитати, що потрібно для цього запуску."
+
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/files/SlicerLinks.tsx
+msgid "Could not remove the link."
+msgstr "Не вдалося прибрати зв’язок."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not replace the key."
@@ -6709,6 +6724,10 @@ msgctxt "printer tile"
 msgid "from {from}"
 msgstr "з {from}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "From {from}"
+msgstr "Звідки: {from}"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "From {name} {label}"
 msgstr "З {name} {label}"
@@ -8276,6 +8295,10 @@ msgstr "Прив’язані чати"
 msgid "Linked on {date}"
 msgstr "Прив’язано {date}"
 
+#: src/features/files/SlicerLinks.tsx
+msgid "Linked slicer plates:"
+msgstr "Пов’язані плити слайсера:"
+
 #. placeholder {0}: profile?.name ?? ''
 #: src/features/spools/SpoolPicker.tsx
 msgid "Linked to {0}"
@@ -8286,6 +8309,10 @@ msgstr "Привʼязані до {0}"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Linked to {0}: {1}"
 msgstr "Привʼязані до {0}: {1}"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Linked to {linked}. The next send of this slicer plate goes to the plate you link the file to when the box is ticked."
+msgstr "Пов’язано з «{linked}». Коли позначку поставлено, наступне надсилання цієї плити слайсера піде на плиту, до якої ви прив’яжете файл."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked: {linkedName}"
@@ -9493,6 +9520,10 @@ msgstr "Новий пароль"
 #: src/features/files/describe.tsx
 msgid "new plate"
 msgstr "нова плита"
+
+#: src/features/files/describe.tsx
+msgid "new plate: {name}"
+msgstr "нова плита: {name}"
 
 #. placeholder {0}: nextNumber - 1
 #: src/features/files/LinkFileDialog.tsx
@@ -11757,6 +11788,10 @@ msgstr "Плита {matched} проєкту відповідає цьому фа
 msgid "Plate {matched} of the project matches version {version}."
 msgstr "Плита {matched} проєкту відповідає версії {version}."
 
+#: src/features/files/SlicerLinks.tsx
+msgid "plate {number} of {projectName}"
+msgstr "плита {number} проєкту {projectName}"
+
 #: src/features/notifications/kinds.tsx
 msgid "plate cleared"
 msgstr "друк знято"
@@ -12825,6 +12860,10 @@ msgstr "Перезавантажити"
 msgid "Remaining"
 msgstr "Лишилось"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Remember for this slicer plate"
+msgstr "Запам’ятати для цієї плити слайсера"
+
 #: src/features/production/PartDetail.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Remove"
@@ -12898,6 +12937,14 @@ msgstr "Прибрати виняток на {day}"
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Remove the flexible end of {dayName} stretch {number}"
 msgstr "Прибрати гнучкий кінець проміжку {number}: {dayName}"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Remove the link"
+msgstr "Прибрати зв’язок"
+
+#: src/features/files/SlicerLinks.tsx
+msgid "Remove the link of {name}"
+msgstr "Прибрати зв’язок: {name}"
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
@@ -15616,6 +15663,10 @@ msgstr "Найновіша версія зберігає свій файл."
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The next print ends at <0>{clock}</0>."
 msgstr "Наступний друк закінчиться о <0>{clock}</0>."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "The next send of this slicer plate goes to the plate you link the file to."
+msgstr "Наступне надсилання цієї плити слайсера піде на плиту, до якої ви прив’яжете файл."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"

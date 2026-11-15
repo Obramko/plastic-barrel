@@ -1,6 +1,7 @@
 """A stand-in for OrcaSlicer's embedded `orca` module: enough of it to import the plugin and drive
 its printer agent outside OrcaSlicer. Names and signatures follow OrcaSlicer 2.5's plugin API."""
 
+import threading
 from types import SimpleNamespace
 
 from . import printer_agent
@@ -35,11 +36,65 @@ class _NotificationLevel:
     ErrorNotificationLevel = "error"
 
 
+class _Window:
+    """What `create_window` answers: a handle the plugin may close."""
+
+    def __init__(self, ui, on_close):
+        self._ui = ui
+        self._on_close = on_close
+        self.open = True
+
+    def close(self):
+        if self.open:
+            self.open = False
+            self._ui.closed_windows += 1
+            if self._on_close is not None:
+                self._on_close()
+
+    def is_open(self):
+        return self.open
+
+
 class _Ui:
     NotificationLevel = _NotificationLevel
+    WINDOW_MODELESS = 0
+    WINDOW_MODAL = 1
 
     def __init__(self):
         self.notifications: list[dict] = []
+        self.windows: list[dict] = []
+        self.closed_windows = 0
+        # What the person does in the next window: a dict submits it, None closes it (Escape), and
+        # "wait" leaves it open until the plugin closes it.
+        self.answer: object = None
+
+    def create_window(
+        self,
+        html,
+        title="OrcaSlicer",
+        width=820,
+        height=600,
+        on_message=None,
+        on_close=None,
+        style=0,
+        on_submit=None,
+    ):
+        """Returns at once, as OrcaSlicer's does; the person answers on another thread."""
+        window = _Window(self, on_close)
+        self.windows.append({"html": html, "title": title, "style": style})
+        answer = self.answer
+
+        def answer_it():
+            if answer == "wait":
+                return
+            if answer is None:
+                window.close()
+            elif window.open:
+                window.open = False
+                on_submit(answer)
+
+        threading.Timer(0.05, answer_it).start()
+        return window
 
     def push_notification(self, level, text, hyper_text="", on_click=None):
         self.notifications.append(
@@ -64,6 +119,9 @@ host = _Host()
 def reset():
     """Forgets what a test left: notifications and the preset bundle."""
     host.ui.notifications.clear()
+    host.ui.windows.clear()
+    host.ui.closed_windows = 0
+    host.ui.answer = None
     host.bundle = None
 
 

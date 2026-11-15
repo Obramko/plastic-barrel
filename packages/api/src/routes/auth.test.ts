@@ -110,6 +110,7 @@ describe('access control', () => {
       plateFiles: t.plateFiles,
       versionSettings: t.versionSettings,
       versionProjects: t.versionProjects,
+      slicerLinks: t.slicerLinks,
       printerFiles: t.printerFiles,
       distributions: t.distributions,
       runs: t.runs,

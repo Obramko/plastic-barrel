@@ -142,7 +142,12 @@ export function ReasonChips({ upload }: { upload: Upload }) {
       case 'new_plate':
         return (
           <ReasonChip key={reason} tone="brass" icon={icon(Add)}>
-            {t`new plate`}
+            {upload.slicerPlate?.newPlateName == null
+              ? t`new plate`
+              : (() => {
+                  const name = upload.slicerPlate.newPlateName;
+                  return t`new plate: ${name}`;
+                })()}
           </ReasonChip>
         );
       case 'changed_objects':

@@ -8,6 +8,7 @@ import {
   type ProfileCandidate,
   plateBaseName,
   proposeObjectMap,
+  sameObjectBases,
   type UploadProposal,
   uploadReasons,
 } from './upload-match.ts';
@@ -372,5 +373,18 @@ describe('a plate found by the file of its newest version', () => {
   it('leaves an archived plate out', () => {
     const archived = plates.map((plate) => ({ ...plate, archived: true }));
     expect(matchPlate('wand-handles-x4', archived, 'p', files)).toBeNull();
+  });
+});
+
+describe('objects compared by their base names', () => {
+  it('a slicer project’s names fit the gcode’s, in any order', () => {
+    expect(
+      sameObjectBases(['handle.stl', 'Handle.stl', 'bell.stl'], ['handle_1', 'bell_1', 'handle_2']),
+    ).toBe(true);
+  });
+
+  it('another count or another object does not fit', () => {
+    expect(sameObjectBases(['handle.stl'], ['handle_1', 'handle_2'])).toBe(false);
+    expect(sameObjectBases(['handle.stl', 'tail.stl'], ['handle_1', 'bell_1'])).toBe(false);
   });
 });

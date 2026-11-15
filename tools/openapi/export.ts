@@ -63,6 +63,7 @@ const app = await buildApp({
   plateFiles: unused,
   versionSettings: unused,
   versionProjects: unused,
+  slicerLinks: unused,
   printerFiles: unused,
   distributions: {
     interrupted: async () => {},

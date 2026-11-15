@@ -197,6 +197,18 @@ export function objectBaseName(object: string): string {
     .trim();
 }
 
+/**
+ * Whether two lists name the same objects by their base names, in any order and in any case: a
+ * slicer's project calls an object `handle.stl` where its gcode says `handle_1`.
+ */
+export function sameObjectBases(a: readonly string[], b: readonly string[]): boolean {
+  const bases = (names: readonly string[]) =>
+    names.map((name) => objectBaseName(name).toLowerCase()).sort();
+  const mine = bases(a);
+  const theirs = bases(b);
+  return mine.length === theirs.length && mine.every((name, i) => name === theirs[i]);
+}
+
 /** Objects that print no part: a purge or wipe tower, a prime line. */
 const NOT_A_PART = /\b(purge|wipe|prime)\b/i;
 

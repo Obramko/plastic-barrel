@@ -11,6 +11,10 @@ msgstr ""
 msgid "— set by {by}"
 msgstr "— set by {by}"
 
+#: src/features/files/SlicerLinks.tsx
+msgid "“{plateKey}” of {projectName}"
+msgstr "“{plateKey}” of {projectName}"
+
 #: src/features/kiosk/PairView.tsx
 msgid "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
 msgstr "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
@@ -4139,6 +4143,11 @@ msgstr "Choosing the plate"
 msgid "Chosen"
 msgstr "Chosen"
 
+#. placeholder {0}: nextNumber - 1
+#: src/features/files/LinkFileDialog.tsx
+msgid "Chosen in the slicer or linked to its plate. New prints use version {nextNumber}; queued and running ones keep version {0}."
+msgstr "Chosen in the slicer or linked to its plate. New prints use version {nextNumber}; queued and running ones keep version {0}."
+
 #: src/features/kiosk/KioskDialog.tsx
 msgid "Chosen ones"
 msgstr "Chosen ones"
@@ -4991,6 +5000,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/farm/farmChanges.ts
 #: src/features/farm/PlaceDialog.tsx
 #: src/features/files/LinkFileDialog.tsx
+#: src/features/files/SlicerLinks.tsx
 #: src/features/kiosk/ConnectScreen.tsx
 #: src/features/kiosk/KioskDialog.tsx
 #: src/features/kiosk/KiosksTab.tsx
@@ -5067,6 +5077,11 @@ msgstr "Could not read what the import would do."
 #: src/features/printing/StartDialog.tsx
 msgid "Could not read what this start needs."
 msgstr "Could not read what this start needs."
+
+#: src/features/files/LinkFileDialog.tsx
+#: src/features/files/SlicerLinks.tsx
+msgid "Could not remove the link."
+msgstr "Could not remove the link."
 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "Could not replace the key."
@@ -6709,6 +6724,10 @@ msgctxt "printer tile"
 msgid "from {from}"
 msgstr "from {from}"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "From {from}"
+msgstr "From {from}"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "From {name} {label}"
 msgstr "From {name} {label}"
@@ -8276,6 +8295,10 @@ msgstr "Linked chats"
 msgid "Linked on {date}"
 msgstr "Linked on {date}"
 
+#: src/features/files/SlicerLinks.tsx
+msgid "Linked slicer plates:"
+msgstr "Linked slicer plates:"
+
 #. placeholder {0}: profile?.name ?? ''
 #: src/features/spools/SpoolPicker.tsx
 msgid "Linked to {0}"
@@ -8286,6 +8309,10 @@ msgstr "Linked to {0}"
 #: src/features/spools/SpoolPicker.tsx
 msgid "Linked to {0}: {1}"
 msgstr "Linked to {0}: {1}"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Linked to {linked}. The next send of this slicer plate goes to the plate you link the file to when the box is ticked."
+msgstr "Linked to {linked}. The next send of this slicer plate goes to the plate you link the file to when the box is ticked."
 
 #: src/features/account/TelegramPanel.tsx
 msgid "Linked: {linkedName}"
@@ -9493,6 +9520,10 @@ msgstr "New password"
 #: src/features/files/describe.tsx
 msgid "new plate"
 msgstr "new plate"
+
+#: src/features/files/describe.tsx
+msgid "new plate: {name}"
+msgstr "new plate: {name}"
 
 #. placeholder {0}: nextNumber - 1
 #: src/features/files/LinkFileDialog.tsx
@@ -11757,6 +11788,10 @@ msgstr "Plate {matched} of the project matches this file."
 msgid "Plate {matched} of the project matches version {version}."
 msgstr "Plate {matched} of the project matches version {version}."
 
+#: src/features/files/SlicerLinks.tsx
+msgid "plate {number} of {projectName}"
+msgstr "plate {number} of {projectName}"
+
 #: src/features/notifications/kinds.tsx
 msgid "plate cleared"
 msgstr "plate cleared"
@@ -12825,6 +12860,10 @@ msgstr "Reload"
 msgid "Remaining"
 msgstr "Remaining"
 
+#: src/features/files/LinkFileDialog.tsx
+msgid "Remember for this slicer plate"
+msgstr "Remember for this slicer plate"
+
 #: src/features/production/PartDetail.tsx
 #: src/features/settings/ExternalServices.tsx
 msgid "Remove"
@@ -12898,6 +12937,14 @@ msgstr "Remove the exception on {day}"
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Remove the flexible end of {dayName} stretch {number}"
 msgstr "Remove the flexible end of {dayName} stretch {number}"
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "Remove the link"
+msgstr "Remove the link"
+
+#: src/features/files/SlicerLinks.tsx
+msgid "Remove the link of {name}"
+msgstr "Remove the link of {name}"
 
 #: src/features/printer/PrinterPhotoSection.tsx
 msgid "Remove the photo"
@@ -15616,6 +15663,10 @@ msgstr "The newest version keeps its file."
 #: src/features/kiosk/KioskOverview.tsx
 msgid "The next print ends at <0>{clock}</0>."
 msgstr "The next print ends at <0>{clock}</0>."
+
+#: src/features/files/LinkFileDialog.tsx
+msgid "The next send of this slicer plate goes to the plate you link the file to."
+msgstr "The next send of this slicer plate goes to the plate you link the file to."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"

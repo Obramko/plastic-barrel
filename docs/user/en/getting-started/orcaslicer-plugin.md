@@ -43,7 +43,8 @@ view says which way it went:
 
 - "Waiting on the farm: Cat wand.gcode", with **Open the farm**, when it waits under **Files that need
   attention**;
-- "Wand handles x4: version 4" when the farm setting `plateAutoVersion` made it the next version;
+- "Wand handles x4: version 4, maps copied" when it became the next version with the object and slot maps
+  of version 3;
 - "This is version 3 of Wand handles x4 already" when the manager has these exact bytes.
 
 **Print** does the same and marks the upload "Upload and print". Nothing starts on a printer.
@@ -54,6 +55,53 @@ stopped, for up to ten tries in a row. **Cancel** stops between parts; the manag
 file an hour later.
 
 The plugin's notifications follow the language you set in the manager, English or Ukrainian.
+
+## Where a plate goes
+
+When your account may confirm files (the `files.confirm` permission), **Send** first asks where the plate
+goes. Say you slice plate 1 of the project "Cat wand" for the first time. OrcaSlicer shows the window
+**Where does plate 1 of “Cat wand” go?** with these choices:
+
+- the plate the manager proposes, such as "Wand handles x4": one with the file's name, one whose newest
+  version came from a file of that name, or the one plate whose newest version has the same objects;
+- **Another plate…**, with a list of the plates of "Cat Tower 0.4";
+- **New plate**, with a name field;
+- **Decide on the farm**: the file waits under **Files that need attention**, as without the plugin.
+
+Below them are two boxes, both ticked:
+
+- **New version right away**: when the objects, the filament slots and their profiles are those of the
+  plate's newest version, the file becomes the next version at once, with the object and slot maps copied.
+  When they changed, the file waits with the plate picked and the reason ("objects changed"). For a new
+  plate, the manager makes the plate and its version 1 at once when every object is named like exactly one
+  part and every slot like exactly one filament profile of "Cat Tower 0.4"; otherwise the file waits with
+  the plate's name filled in.
+- **Remember for this slicer plate**: the manager links plate 1 of "Cat wand" to the plate you picked.
+
+Press **Send** or Enter to send; **Cancel** or Escape stops the send before anything leaves OrcaSlicer.
+
+The next time you send plate 1 of "Cat wand", the window has the linked plate chosen and hides **Remember**
+until you pick another plate. Enter sends it. To try a variant without touching the linked plate, pick
+**New plate**, name it "Wand handles x4 hollow" and untick **Remember**: the next send goes to "Wand
+handles x4" again.
+
+A plate you named in OrcaSlicer is known by its name, so "Feather clips" keeps its link when you move it to
+another place in the project. A renamed project or plate has no link yet, and the window asks again.
+
+When your account may only upload files, there is no window: the file waits as before, with the linked
+plate proposed. The link lives in the manager, so everyone who slices the same project file for the same
+printer profile shares it.
+
+## Linked plates in the manager
+
+The plate page lists its links under the plate's name: "Linked slicer plates: plate 1 of Cat wand". A
+person who may confirm files removes one with the cross next to it; the next send of that slicer plate asks
+again.
+
+A file that waits after a send from the plugin says where it came from in **Link the file**: "From plate 1
+of Cat wand". The box **Remember for this slicer plate** links that slicer plate to the plate you confirm
+the file into. It is ticked when the send asked for it or a link exists; **Remove the link** removes an
+existing one.
 
 ## Updating
 

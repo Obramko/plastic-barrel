@@ -63,6 +63,7 @@ import {
   SettingsRepository,
   ShiftEndQuestionRepository,
   SlicerEndpointRepository,
+  SlicerPlateLinkRepository,
   SpoolHistoryRepository,
   StockRepository,
   SystemStateRepository,
@@ -133,6 +134,7 @@ export interface TestApp {
   plateFiles: PlateFileRepository;
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
+  slicerLinks: SlicerPlateLinkRepository;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   runs: PrintRunRepository;
@@ -267,6 +269,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const plateFiles = new PlateFileRepository(database.db, storage.files);
   const versionSettings = new PlateVersionSettingsRepository(database.db);
   const versionProjects = new PlateVersionProjectRepository(database.db, plateFiles, storage.files);
+  const slicerLinks = new SlicerPlateLinkRepository(database.db);
   const printerFiles = new PrinterFileRepository(database.db);
   const distributions = new DistributionRepository(database.db);
   const runs = new PrintRunRepository(database.db);
@@ -359,6 +362,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     plateFiles,
     versionSettings,
     versionProjects,
+    slicerLinks,
     printerFiles,
     distributions,
     runs,
@@ -466,6 +470,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     plateFiles,
     versionSettings,
     versionProjects,
+    slicerLinks,
     printerFiles,
     distributions,
     runs,

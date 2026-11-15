@@ -3140,6 +3140,15 @@ export interface paths {
                                         printRequested: boolean;
                                         /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
                                         hasProject: boolean;
+                                        /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                                        slicerPlate: {
+                                            projectName: string;
+                                            /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                            plateKey: string;
+                                            /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                            remember: boolean;
+                                            newPlateName: string | null;
+                                        } | null;
                                         state: "waiting" | "confirmed" | "discarded";
                                         reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
                                         /** @description What reading the file found (M2b spec 2.2). */
@@ -3378,6 +3387,15 @@ export interface paths {
                                     printRequested: boolean;
                                     /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
                                     hasProject: boolean;
+                                    /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                                    slicerPlate: {
+                                        projectName: string;
+                                        /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                        plateKey: string;
+                                        /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                        remember: boolean;
+                                        newPlateName: string | null;
+                                    } | null;
                                     state: "waiting" | "confirmed" | "discarded";
                                     reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
                                     /** @description What reading the file found (M2b spec 2.2). */
@@ -9104,6 +9122,15 @@ export interface paths {
                             printRequested: boolean;
                             /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
                             hasProject: boolean;
+                            /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                            slicerPlate: {
+                                projectName: string;
+                                /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                plateKey: string;
+                                /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                remember: boolean;
+                                newPlateName: string | null;
+                            } | null;
                             state: "waiting" | "confirmed" | "discarded";
                             reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
                             /** @description What reading the file found (M2b spec 2.2). */
@@ -9222,6 +9249,15 @@ export interface paths {
                                     printRequested: boolean;
                                     /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
                                     hasProject: boolean;
+                                    /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                                    slicerPlate: {
+                                        projectName: string;
+                                        /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                        plateKey: string;
+                                        /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                        remember: boolean;
+                                        newPlateName: string | null;
+                                    } | null;
                                     state: "waiting" | "confirmed" | "discarded";
                                     reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
                                     /** @description What reading the file found (M2b spec 2.2). */
@@ -9580,6 +9616,15 @@ export interface paths {
                             printRequested: boolean;
                             /** @description Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version. */
                             hasProject: boolean;
+                            /** @description The slicer plate a farm plugin sent the file from; null for a file sent otherwise. */
+                            slicerPlate: {
+                                projectName: string;
+                                /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                                plateKey: string;
+                                /** @description Whether the send asked to link the slicer plate to the plate it goes to. */
+                                remember: boolean;
+                                newPlateName: string | null;
+                            } | null;
                             state: "waiting" | "confirmed" | "discarded";
                             reasons: ("new_plate" | "profile_mismatch" | "changed_objects" | "changed_slots" | "unknown_slicer")[];
                             /** @description What reading the file found (M2b spec 2.2). */
@@ -9689,6 +9734,14 @@ export interface paths {
                                     material: string;
                                 }[];
                             };
+                            /** @description The link of the slicer plate the file came from, for the profile it was sent through; null when it has none. */
+                            slicerLink: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                plateId: string;
+                                plateName: string;
+                            } | null;
                         };
                     };
                 };
@@ -9806,6 +9859,8 @@ export interface paths {
                     "application/json": {
                         /** Format: uuid */
                         profileId: string;
+                        /** @description For an upload sent from a slicer plate: link that slicer plate to the plate the file goes to, or move its link there. */
+                        rememberSlicerPlate?: boolean;
                         plate: {
                             /** Format: uuid */
                             id: string;
@@ -12296,6 +12351,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/slicer/{segment}/farm/plate-links/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), and the active plates of the profile. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    segment: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        projectName: string;
+                        plateKey: string;
+                        fileName: string;
+                        objects: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The plate the slicer plate is linked to for this profile; null without a link. */
+                            linked: ({
+                                /** Format: uuid */
+                                id: string;
+                            } & {
+                                /** Format: uuid */
+                                plateId: string;
+                                plateName: string;
+                            }) | null;
+                            /** @description The plate the farm would propose for the file: by its name or the file its newest version came from, else the one plate whose newest version has these objects; null when none or several fit. */
+                            proposed: {
+                                /** Format: uuid */
+                                plateId: string;
+                                plateName: string;
+                            } | null;
+                            /** @description The active plates of the address’s profile, by name. */
+                            plates: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                newestVersion: number | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/slicer/{segment}/farm/sessions": {
         parameters: {
             query?: never;
@@ -12305,7 +12447,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
+        /** @description Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion` and `remember` decide where it goes, and they are ignored otherwise. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read. */
         post: {
             parameters: {
                 query?: never;
@@ -12323,6 +12465,22 @@ export interface paths {
                         plainSizeBytes: number;
                         encoding: "identity" | "gzip";
                         print: boolean;
+                        /** @description The plate of the slicer project the file was sliced from. */
+                        slicerPlate?: {
+                            projectName: string;
+                            plateKey: string;
+                        };
+                        /** @description Where the file goes: a plate of the address’s profile or a new plate. Left out, the farm decides as for any slicer upload. */
+                        target?: {
+                            /** Format: uuid */
+                            plateId: string;
+                        } | {
+                            newPlateName: string;
+                        };
+                        /** @description With a target: make the version at once when the file fits the plate’s newest version, or make the new plate when every object finds its part. */
+                        autoVersion?: boolean;
+                        /** @description With a target: link the slicer plate to it, or move its link there. */
+                        remember?: boolean;
                     };
                 };
             };
@@ -12845,6 +13003,125 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plates/{id}/slicer-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The slicer plates linked to the plate: a send of one of them through a slicer address of the plate’s profile goes to this plate. Oldest first. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @description The slicer project’s name. */
+                            projectName: string;
+                            /** @description The plate within the project: its name in the slicer, or its number as `#1`. */
+                            plateKey: string;
+                            /** @description Who made or last moved the link; null when that account is gone. */
+                            madeByName: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/slicer-plate-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Removes a link of a slicer plate: its next send asks again where it goes. 404 when there is no such link. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "invalid_quiet_week" | "invalid_quiet_until" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed" | "unknown_fan";
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;

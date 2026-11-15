@@ -193,8 +193,25 @@ function serve(user: Me = manager, options: { kitten?: boolean; orders?: unknown
     mine: {},
     effective: { language: 'en', timeZone: 'UTC', stockFeature: 'on' },
   };
+  let links = [
+    {
+      id: '00000000-0000-4000-8000-00000000b001',
+      projectName: 'Laser mouse',
+      plateKey: '#1',
+      madeByName: 'tabby',
+      updatedAt: '2026-11-15T09:00:00.000Z',
+    },
+  ];
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
+    if (path === `/api/plates/${MICE}/slicer-links`) return { status: 200, body: links };
+    if (path.startsWith('/api/plates/') && path.endsWith('/slicer-links')) {
+      return { status: 200, body: [] };
+    }
+    if (path.startsWith('/api/slicer-plate-links/') && method === 'DELETE') {
+      links = links.filter((link) => !path.endsWith(link.id));
+      return { status: 204 };
+    }
     if (path === '/api/settings') return { status: 200, body: settings };
     if (path === '/api/orders') return { status: 200, body: options.orders ?? [] };
     if (['/api/notifications', '/api/printers', '/api/places'].includes(path)) {
@@ -431,6 +448,33 @@ describe('plate screens', () => {
         'The part Laser mouse got a new colour, “ears”, after version 1. Version 1 does not say which slot prints it, so the scheduler ignores it. Versions 2 and 3 say it.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('a plate names its linked slicer plates; someone who confirms files removes one', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(
+      me({ username: 'mittens', permissions: [...manager.permissions, 'files.confirm'] }),
+    );
+    renderAt(`/plates/${MICE}`, fetch);
+    expect(await screen.findByText('Linked slicer plates:')).toBeInTheDocument();
+    expect(screen.getByText('plate 1 of Laser mouse')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the link of plate 1 of Laser mouse' }),
+    );
+    await waitFor(() => expect(screen.queryByText('Linked slicer plates:')).toBeNull());
+    expect(writes(fetch).filter((call) => call.method === 'DELETE')).toEqual([
+      {
+        method: 'DELETE',
+        path: '/api/slicer-plate-links/00000000-0000-4000-8000-00000000b001',
+        body: undefined,
+      },
+    ]);
+  });
+
+  it('a person who may not confirm files sees the links without a way to remove them', async () => {
+    renderAt(`/plates/${MICE}`, serve());
+    expect(await screen.findByText('plate 1 of Laser mouse')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remove the link/ })).toBeNull();
   });
 
   it('tags change', async () => {

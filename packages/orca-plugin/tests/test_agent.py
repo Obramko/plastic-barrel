@@ -155,7 +155,7 @@ class AgentTest(unittest.TestCase):
         self.send()
         self.assertEqual(
             self.notifications(),
-            ["Wand handles x4: version 4", "This is version 3 of Wand handles x4 already"],
+            ["Wand handles x4: version 4, maps copied", "This is version 3 of Wand handles x4 already"],
         )
         self.assertTrue(all(n["hyper_text"] == "" for n in orca.host.ui.notifications))
 

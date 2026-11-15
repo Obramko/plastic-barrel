@@ -1,15 +1,25 @@
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { type Clock, effectiveSettings } from '@plastic-barrel/core';
+import {
+  type Clock,
+  effectiveSettings,
+  matchPlate,
+  plateBaseName,
+  sameObjectBases,
+} from '@plastic-barrel/core';
 import {
   type AccountRepository,
   FileStorageError,
   type FileStore,
   GCODE_KIND,
+  type PlateFileRepository,
+  type PlateRepository,
+  type PlateUploadRepository,
   type PrinterModelRepository,
   type SettingsRepository,
   type SlicerEndpointRepository,
+  type SlicerPlateLinkRepository,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Type from 'typebox';
@@ -52,6 +62,32 @@ const FarmInfoSchema = Type.Object({
   maxPlainBytes: Type.Integer({
     description: 'The largest plain gcode the farm takes: its `gcodeMaxMiB` in bytes.',
   }),
+});
+
+const PlateRef = Type.Object({
+  plateId: Type.String({ format: 'uuid' }),
+  plateName: Type.String(),
+});
+
+const LookupSchema = Type.Object({
+  linked: Type.Union(
+    [Type.Intersect([Type.Object({ id: Type.String({ format: 'uuid' }) }), PlateRef]), Type.Null()],
+    {
+      description: 'The plate the slicer plate is linked to for this profile; null without a link.',
+    },
+  ),
+  proposed: Type.Union([PlateRef, Type.Null()], {
+    description:
+      'The plate the farm would propose for the file: by its name or the file its newest version came from, else the one plate whose newest version has these objects; null when none or several fit.',
+  }),
+  plates: Type.Array(
+    Type.Object({
+      id: Type.String({ format: 'uuid' }),
+      name: Type.String(),
+      newestVersion: Type.Union([Type.Integer(), Type.Null()]),
+    }),
+    { description: 'The active plates of the address’s profile, by name.' },
+  ),
 });
 
 const SessionResultSchema = Type.Object(
@@ -138,6 +174,10 @@ export function slicerFarmRoutes(
     accounts: Pick<AccountRepository, 'getUser'>;
     models: Pick<PrinterModelRepository, 'getProfile'>;
     settings: SettingsRepository;
+    plates: Pick<PlateRepository, 'list'>;
+    plateFiles: Pick<PlateFileRepository, 'objects'>;
+    uploads: Pick<PlateUploadRepository, 'lastFileNames'>;
+    slicerLinks: Pick<SlicerPlateLinkRepository, 'find'>;
     files: FileStore;
     uploadService: UploadService;
     uploadSessions: UploadSessions;
@@ -216,6 +256,74 @@ export function slicerFarmRoutes(
   );
 
   api.post(
+    '/slicer/:segment/farm/plate-links/lookup',
+    {
+      config,
+      onRequest,
+      schema: {
+        tags,
+        description:
+          'What a farm plugin shows before it sends a slicer plate: the farm plate it is linked to for the address’s profile, the plate the farm would propose for the file (by `fileName`, or by `objects`, the plate’s object names in the slicer), and the active plates of the profile. Reads nothing else. 403 `invalid_slicer_key` without the address’s key, before the body is read.',
+        params: Params,
+        body: Type.Object({
+          projectName: Type.String({ minLength: 1, maxLength: 255 }),
+          plateKey: Type.String({ minLength: 1, maxLength: 255 }),
+          fileName: Type.String({ maxLength: 255 }),
+          objects: Type.Array(Type.String({ maxLength: 255 }), { maxItems: 1000 }),
+        }),
+        response: { 200: LookupSchema, 403: ErrorBody },
+      },
+    },
+    async (request) => {
+      const { endpoint } = addressOf(request);
+      const { projectName, plateKey, fileName, objects } = request.body;
+      const profileId = endpoint.printerProfileId;
+      const plates = (await deps.plates.list())
+        .filter((plate) => !plate.archived && plate.printerProfileId === profileId)
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const nameOf = (id: string) => plates.find((plate) => plate.id === id)?.name;
+      const link = await deps.slicerLinks.find({
+        printerProfileId: profileId,
+        projectName,
+        plateKey,
+      });
+      const linkedName = link === null ? undefined : nameOf(link.plateId);
+      let proposedId = matchPlate(
+        plateBaseName(fileName),
+        plates,
+        profileId,
+        await deps.uploads.lastFileNames(),
+      );
+      if (proposedId === null && objects.length > 0) {
+        const fitting: string[] = [];
+        for (const plate of plates) {
+          const newest = plate.versions.at(-1);
+          if (newest === undefined) continue;
+          const names = (await deps.plateFiles.objects(newest.id)).map((object) => object.name);
+          if (sameObjectBases(objects, names)) fitting.push(plate.id);
+        }
+        proposedId = fitting.length === 1 ? (fitting[0] ?? null) : null;
+      }
+      const proposedName = proposedId === null ? undefined : nameOf(proposedId);
+      return {
+        linked:
+          link === null || linkedName === undefined
+            ? null
+            : { id: link.id, plateId: link.plateId, plateName: linkedName },
+        proposed:
+          proposedId === null || proposedName === undefined
+            ? null
+            : { plateId: proposedId, plateName: proposedName },
+        plates: plates.map((plate) => ({
+          id: plate.id,
+          name: plate.name,
+          newestVersion: plate.versions.at(-1)?.number ?? null,
+        })),
+      };
+    },
+  );
+
+  api.post(
     '/slicer/:segment/farm/sessions',
     {
       config,
@@ -223,7 +331,7 @@ export function slicerFarmRoutes(
       schema: {
         tags,
         description:
-          'Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
+          'Opens an upload session for a gcode through the address. `sizeBytes` is what will be sent, `plainSizeBytes` the gcode itself: equal for `identity`, the unpacked size for `gzip`. Send the parts to `PATCH /slicer/{segment}/farm/sessions/{id}`, then finish it; the file is then handled as by `POST /slicer/{segment}/api/files/local`, and `print` marks it "Upload and print" without starting anything. A file sent from a slicer plate names it in `slicerPlate`; for an owner with `files.confirm`, `target`, `autoVersion` and `remember` decide where it goes, and they are ignored otherwise. 413 `file_too_large` for a plain size over the farm’s `gcodeMaxMiB`, 507 `storage_full` when the disk has no room for it, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
         params: Params,
         body: Type.Object({
           name: Type.String({ minLength: 1, maxLength: 255 }),
@@ -231,6 +339,38 @@ export function slicerFarmRoutes(
           plainSizeBytes: Type.Integer({ minimum: 1 }),
           encoding: Type.Union([Type.Literal('identity'), Type.Literal('gzip')]),
           print: Type.Boolean(),
+          slicerPlate: Type.Optional(
+            Type.Object(
+              {
+                projectName: Type.String({ minLength: 1, maxLength: 255 }),
+                plateKey: Type.String({ minLength: 1, maxLength: 255 }),
+              },
+              { description: 'The plate of the slicer project the file was sliced from.' },
+            ),
+          ),
+          target: Type.Optional(
+            Type.Union(
+              [
+                Type.Object({ plateId: Type.String({ format: 'uuid' }) }),
+                Type.Object({ newPlateName: Type.String({ minLength: 1, maxLength: 200 }) }),
+              ],
+              {
+                description:
+                  'Where the file goes: a plate of the address’s profile or a new plate. Left out, the farm decides as for any slicer upload.',
+              },
+            ),
+          ),
+          autoVersion: Type.Optional(
+            Type.Boolean({
+              description:
+                'With a target: make the version at once when the file fits the plate’s newest version, or make the new plate when every object finds its part.',
+            }),
+          ),
+          remember: Type.Optional(
+            Type.Boolean({
+              description: 'With a target: link the slicer plate to it, or move its link there.',
+            }),
+          ),
         }),
         response: {
           201: UploadSessionSchema,
@@ -243,7 +383,21 @@ export function slicerFarmRoutes(
     },
     async (request, reply) => {
       const { endpoint, owner } = addressOf(request);
-      const { name, sizeBytes, plainSizeBytes, encoding, print } = request.body;
+      const { name, sizeBytes, plainSizeBytes, encoding, print, slicerPlate } = request.body;
+      // Picking the plate, the version and the link confirms a file: without that right the
+      // choice is ignored and the linked plate is only proposed.
+      const decides = owner.permissions.includes('files.confirm');
+      const sentFrom =
+        slicerPlate === undefined
+          ? {}
+          : {
+              slicerPlate: {
+                ...slicerPlate,
+                target: decides ? (request.body.target ?? null) : null,
+                autoVersion: decides && request.body.autoVersion === true,
+                remember: decides && request.body.remember === true,
+              },
+            };
       if (encoding === 'identity' && plainSizeBytes !== sizeBytes) {
         return reply
           .code(400)
@@ -279,6 +433,7 @@ export function slicerFarmRoutes(
               by: owner.id,
               endpoint: { id: endpoint.id, profileId: endpoint.printerProfileId },
               printRequested: print,
+              ...sentFrom,
             });
             return farmResult(result);
           },

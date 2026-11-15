@@ -62,6 +62,7 @@ function upload(id: string, count: number, overrides: Record<string, unknown> = 
     sourcePrinterId: null,
     sourcePath: null,
     printRequested: false,
+    slicerPlate: null,
     state: 'waiting',
     reasons: count === 4 ? [] : ['changed_objects'],
     analysis: {
@@ -244,7 +245,7 @@ function serve({
       const found = details.get(one[1] ?? '');
       return found === undefined
         ? { status: 404 }
-        : { status: 200, body: { ...found, candidates } };
+        : { status: 200, body: { slicerLink: null, ...found, candidates } };
     }
     if (one?.[2] === '/confirm') {
       details.delete(one[1] ?? '');
@@ -335,6 +336,33 @@ describe('files that need attention and linking a file', () => {
       durationS: 8045,
       bedTempC: 60,
     });
+  });
+
+  it('a file from a slicer plate names it and remembers the link unless unticked', async () => {
+    const user = userEvent.setup();
+    const fromSlicer = upload(UPLOAD, 4, {
+      source: 'slicer',
+      slicerPlate: { projectName: 'Cat wand', plateKey: '#1', remember: false, newPlateName: null },
+      slicerLink: {
+        id: '00000000-0000-4000-8000-00000000b001',
+        plateId: WANDS,
+        plateName: 'Wand handles x4',
+      },
+    });
+    const fetch = serve({ result: { kind: 'waiting', upload: fromSlicer } });
+    renderAt('/plates', fetch);
+    await screen.findByRole('button', { name: 'Upload a file' });
+    await chooseFile(user);
+    const dialog = await screen.findByRole('dialog', { name: 'Link the file' });
+    expect(within(dialog).getByText('From plate 1 of Cat wand')).toBeInTheDocument();
+    const box = within(dialog).getByRole('checkbox', { name: 'Remember for this slicer plate' });
+    expect(box).toBeChecked();
+    expect(within(dialog).getByRole('button', { name: 'Remove the link' })).toBeInTheDocument();
+    await user.click(box);
+    await user.click(within(dialog).getByRole('button', { name: 'Create version 4' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const confirm = fetch.calls.find((call) => call.path === `/api/uploads/${UPLOAD}/confirm`);
+    expect(confirm?.body).toMatchObject({ rememberSlicerPlate: false });
   });
 
   /** A file of new parts for no plate yet. */

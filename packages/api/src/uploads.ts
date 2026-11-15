@@ -15,6 +15,7 @@ import {
   matchPlate,
   matchProfile,
   type NewestVersion,
+  objectBaseName,
   type ProfileCandidate,
   plateBaseName,
   proposeObjectMap,
@@ -45,6 +46,8 @@ import {
   type ProductRepository,
   type ProjectInfo,
   type SettingsRepository,
+  type SlicerPlateKey,
+  type SlicerPlateLinkRepository,
   type StoredFile,
   type StoredPlateVersion,
   UploadNotFoundError,
@@ -80,6 +83,11 @@ export interface ConfirmInput {
     product: { id: string } | { name: string };
     lines: Array<{ part: { id: string } | { newPart: string }; quantity: number }>;
   }>;
+  /**
+   * For an upload sent from a slicer plate: link that slicer plate to the plate the file goes to,
+   * or move its link there (OrcaSlicer plugin design, "Remember").
+   */
+  rememberSlicerPlate?: boolean;
 }
 
 export type ReceiveResult =
@@ -97,7 +105,27 @@ export interface ReceiveMeta {
   printRequested?: boolean;
   /** The printer and path of a file imported from a printer, whose profile is the `endpoint`'s (R16). */
   printer?: { id: string; name: string; path: string };
+  /**
+   * The slicer plate a farm plugin sent the file from, with what the sender chose in the plugin's
+   * window (OrcaSlicer plugin design, release 2). The caller clears `target`, `autoVersion` and
+   * `remember` for a sender who may not confirm files.
+   */
+  slicerPlate?: {
+    projectName: string;
+    plateKey: string;
+    /** A plate of the endpoint's profile, a new plate's name, or null to leave it to the farm. */
+    target: { plateId: string } | { newPlateName: string } | null;
+    /** Make the version at once when the file fits, without the farm's `plateAutoVersion`. */
+    autoVersion: boolean;
+    /** Link the slicer plate to the target plate. */
+    remember: boolean;
+  };
 }
+
+/** A send's target as the farm takes it: an active plate of the endpoint's profile, or a new plate. */
+type Target = { plate: { id: string; name: string } } | { newPlateName: string } | null;
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** A confirmation that does not fit its upload, such as an object map for other objects. */
 export class UploadInputError extends Error {
@@ -129,6 +157,8 @@ export interface UploadDeps {
   accounts: AccountRepository;
   farm: Pick<FarmRuntime, 'announce' | 'closeAbout'>;
   hooks: FarmHooks;
+  /** Slicer plates linked to farm plates (OrcaSlicer plugin design, release 2). */
+  slicerLinks: Pick<SlicerPlateLinkRepository, 'find' | 'put'>;
   /** Records a confirmed file on the printer it was imported from (R16). */
   adoptFile?: (input: {
     printerId: string;
@@ -210,7 +240,21 @@ export class UploadService {
 
   /** Reads a stored file and answers what became of it. */
   async receive(file: StoredFile, meta: ReceiveMeta): Promise<ReceiveResult> {
-    const { uploads, plateFiles, plates, parts } = this.#deps;
+    const { uploads, plateFiles, plates, parts, slicerLinks } = this.#deps;
+    const slicer = meta.slicerPlate;
+    const linkKey: SlicerPlateKey | null =
+      slicer === undefined || meta.endpoint === null
+        ? null
+        : {
+            printerProfileId: meta.endpoint.profileId,
+            projectName: slicer.projectName,
+            plateKey: slicer.plateKey,
+          };
+    const target = linkKey === null ? null : await this.#target(slicer?.target ?? null, linkKey);
+    // The send asked for the link, whatever becomes of the file.
+    if (linkKey !== null && slicer?.remember === true && target !== null && 'plate' in target) {
+      await slicerLinks.put(linkKey, target.plate.id, meta.by, this.#deps.clock.now());
+    }
     // The same bytes as a version's file are that version, whatever the file is called now.
     const known = await plateFiles.versionOfOriginal(file.sha256);
     if (known !== null) {
@@ -234,8 +278,18 @@ export class UploadService {
 
     const all = await plates.list();
     const baseName = plateBaseName(meta.name);
-    const plateId = matchPlate(baseName, all, profileId, await uploads.lastFileNames());
+    const linked = target === null && linkKey !== null ? await slicerLinks.find(linkKey) : null;
+    const linkedPlate = all.find(
+      (p) => p.id === linked?.plateId && !p.archived && p.printerProfileId === profileId,
+    );
+    const plateId =
+      target !== null
+        ? 'plate' in target
+          ? target.plate.id
+          : null
+        : (linkedPlate?.id ?? matchPlate(baseName, all, profileId, await uploads.lastFileNames()));
     const plate = plateId === null ? null : (all.find((p) => p.id === plateId) ?? null);
+    const newPlateName = target !== null && 'newPlateName' in target ? target.newPlateName : null;
     const waiting = await uploads.findWaitingBySha(file.sha256);
     if (waiting !== null) return { kind: 'waiting', upload: waiting };
 
@@ -244,7 +298,7 @@ export class UploadService {
     const proposal = {
       profileId,
       plateId,
-      newPlateName: baseName,
+      newPlateName: newPlateName ?? baseName,
       objectMap: proposeObjectMap(
         analysis.objects.map((object) => object.name),
         await parts.list({ archived: false }),
@@ -270,15 +324,44 @@ export class UploadService {
       sha256: file.sha256,
       thumbnailSha256: await this.#storeThumbnail(analysis),
       printRequested: meta.printRequested ?? false,
+      slicerPlate:
+        slicer === undefined
+          ? null
+          : {
+              projectName: slicer.projectName,
+              plateKey: slicer.plateKey,
+              remember: slicer.remember,
+              newPlateName,
+            },
       analysis: uploadAnalysis(analysis),
       proposal,
       reasons,
     });
 
+    // A person who picked the target decided in the plugin's window; the farm's switch is for the rest.
     const settings = effectiveSettings(await this.#deps.settings.farm(), {});
+    const autoVersion =
+      target === null
+        ? meta.source === 'slicer' && settings.plateAutoVersion === 'on'
+        : slicer?.autoVersion === true;
+    if (newPlateName !== null && autoVersion && profileId !== null && mismatch === null) {
+      const made = await this.#newPlate(upload, analysis, profileId, newPlateName, all);
+      if (made !== null) {
+        if (linkKey !== null && slicer?.remember === true) {
+          await slicerLinks.put(linkKey, made.plateId, meta.by, this.#deps.clock.now());
+        }
+        await this.#tell('plate_version_added', meta.by, {
+          ...this.#notice(upload, newPlateName),
+          plateId: made.plateId,
+          uploadId: null,
+          versionNumber: made.version.number,
+          reasons: [],
+        });
+        return { kind: 'version_added', version: made.version, plateName: newPlateName };
+      }
+    }
     if (
-      meta.source === 'slicer' &&
-      settings.plateAutoVersion === 'on' &&
+      autoVersion &&
       plate !== null &&
       newestVersion !== null &&
       mismatch === null &&
@@ -473,6 +556,19 @@ export class UploadService {
         else
           await products.create({ name: product.name.trim(), customerId: null, lines: bom }, trx);
       }
+      if (input.rememberSlicerPlate === true && upload.slicerPlate !== null) {
+        await this.#deps.slicerLinks.put(
+          {
+            printerProfileId: input.profileId,
+            projectName: upload.slicerPlate.projectName,
+            plateKey: upload.slicerPlate.plateKey,
+          },
+          plateId,
+          by,
+          this.#deps.clock.now(),
+          trx,
+        );
+      }
       await uploads.markConfirmed(trx, upload.id, versionId, by);
       return { ...stored, hasFile: true };
     });
@@ -532,6 +628,98 @@ export class UploadService {
         },
         null,
       );
+    } catch (error) {
+      if (error instanceof CatalogRuleError || error instanceof UploadInputError) return null;
+      throw error;
+    }
+  }
+
+  /**
+   * The target a send named, as the farm takes it: a plate that is not an active plate of the
+   * endpoint's profile is no target, and nor is a blank name.
+   */
+  async #target(
+    target: NonNullable<ReceiveMeta['slicerPlate']>['target'],
+    key: SlicerPlateKey,
+  ): Promise<Target> {
+    if (target === null) return null;
+    if ('newPlateName' in target) {
+      const name = target.newPlateName.trim();
+      return name === '' ? null : { newPlateName: name };
+    }
+    const plate = await this.#deps.plates.get(target.plateId);
+    if (plate === null || plate.archived || plate.printerProfileId !== key.printerProfileId) {
+      return null;
+    }
+    return { plate: { id: plate.id, name: plate.name } };
+  }
+
+  /**
+   * Makes a new plate and its version 1 from a send that named it (OrcaSlicer plugin design, "A new
+   * plate from the slicer"): only when every object finds exactly one part by the rules of **Link
+   * the file**, every slot finds exactly one filament profile of the profile by name, and no active
+   * plate of the profile has the name. The plate gets no tags and no product is made. Null otherwise,
+   * and the upload waits.
+   */
+  async #newPlate(
+    upload: PlateUpload,
+    analysis: GcodeAnalysis,
+    profileId: string,
+    name: string,
+    plates: Array<{ name: string; printerProfileId: string; archived: boolean }>,
+  ): Promise<{ plateId: string; version: StoredPlateVersion } | null> {
+    if (plates.some((p) => !p.archived && p.printerProfileId === profileId && same(p.name, name))) {
+      return null;
+    }
+    if (analysis.objects.length === 0 || analysis.slots.length === 0) return null;
+    const parts = await this.#deps.parts.list({ archived: false });
+    const objectMap = proposeObjectMap(
+      analysis.objects.map((object) => object.name),
+      parts,
+      null,
+    );
+    const nameOf = new Map(parts.map((part) => [part.id, part.name]));
+    const resolves = objectMap.every((entry) => {
+      if (entry.partId === null) return entry.newPartName === null;
+      const partName = nameOf.get(entry.partId) ?? '';
+      return parts.filter((part) => same(part.name, partName)).length === 1;
+    });
+    if (!resolves || objectMap.every((entry) => entry.partId === null)) return null;
+    // The base name of an object named by a number is the number; it copies the part above it.
+    if (objectMap.some((entry) => entry.partId === null && objectBaseName(entry.object) === '')) {
+      return null;
+    }
+    const filaments = await this.#deps.colours.listProfiles({ printerProfileId: profileId });
+    const slots: ConfirmInput['slots'] = [];
+    for (const slot of analysis.slots) {
+      const named = filaments.filter(
+        (profile) => slot.profileName !== null && same(profile.name, slot.profileName),
+      );
+      const only = named.length === 1 ? named[0] : undefined;
+      if (only === undefined) return null;
+      slots.push({
+        slot: slot.slot,
+        filamentProfileId: only.id,
+        grams: slot.grams ?? 0,
+        feed: slot.feed,
+      });
+    }
+    try {
+      const version = await this.confirm(
+        upload.id,
+        {
+          profileId,
+          plate: { name, requiredTags: [] },
+          objects: objectMap.map((entry) => ({ object: entry.object, partId: entry.partId })),
+          slots,
+          durationS: analysis.printTimeS,
+          bedTempC: analysis.slots[0]?.firstLayerBedC ?? null,
+        },
+        null,
+      );
+      const plateId = (await this.#deps.plates.version(version.id))?.plateId;
+      if (plateId === undefined) throw new Error('A version made from a send has no plate');
+      return { plateId, version };
     } catch (error) {
       if (error instanceof CatalogRuleError || error instanceof UploadInputError) return null;
       throw error;

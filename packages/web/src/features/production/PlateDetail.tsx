@@ -15,6 +15,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { printersWithFilesQuery } from '../files/distribution.ts';
 import { PlateOnPrinters } from '../files/PrintersWithFiles.tsx';
+import { SlicerLinks } from '../files/SlicerLinksLazy.tsx';
 import { VersionFilesCell } from '../files/VersionFiles.tsx';
 import { VersionProjectCell } from '../files/VersionProjectLazy.tsx';
 import { PrinterChooser, versionToPrint } from '../printing/PrinterChooser.tsx';
@@ -118,7 +119,12 @@ export function PlateDetail({ plateId }: { plateId: string }) {
       </BackLink>
       <PageHeader
         title={plate.name}
-        summary={plate.archived && <Chip>{t`Archived`}</Chip>}
+        summary={
+          <>
+            {plate.archived && <Chip>{t`Archived`}</Chip>}
+            <SlicerLinks plateId={plate.id} canRemove={confirmer} />
+          </>
+        }
         actions={
           (starter || manage) && (
             <div className="flex flex-wrap items-start gap-2">

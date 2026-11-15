@@ -433,6 +433,7 @@ erDiagram
     timestamptz decided_at
     uuid decided_by FK
     text project_sha256
+    jsonb slicer_plate
   }
   plate_version_files {
     uuid version_id PK,FK
@@ -862,6 +863,16 @@ erDiagram
     timestamptz last_file_at
     uuid user_id FK
   }
+  slicer_plate_links {
+    uuid id PK
+    uuid printer_profile_id FK
+    text project_name
+    text plate_key
+    uuid plate_id FK
+    uuid made_by FK
+    timestamptz made_at
+    timestamptz updated_at
+  }
   stock_lots {
     uuid id PK
     uuid part_id FK
@@ -1058,6 +1069,9 @@ erDiagram
   users ||--o{ shift_end_questions : "user_id"
   printer_profiles ||--o{ slicer_endpoints : "printer_profile_id"
   users ||--o{ slicer_endpoints : "user_id"
+  users |o--o{ slicer_plate_links : "made_by"
+  plates ||--o{ slicer_plate_links : "plate_id"
+  printer_profiles ||--o{ slicer_plate_links : "printer_profile_id"
   batches |o--o{ stock_lots : "batch_id"
   parts ||--o{ stock_lots : "part_id"
   batches |o--o{ stock_movements : "batch_id"
@@ -1957,6 +1971,7 @@ A gcode file that came in and is not a plate version yet (M2b spec 2.1). It wait
 | `decided_at` | `timestamp with time zone` | yes |  | When it was confirmed or discarded; null while it waits. |
 | `decided_by` | `uuid` | yes |  | Who confirmed or discarded it; null while it waits, or for a version made by itself. |
 | `project_sha256` | `text` | yes |  | The slicer project 3MF added to the waiting upload, used with consumer plate_upload and role project; confirming moves it to the version, discarding releases it. Null when none was added. |
+| `slicer_plate` | `jsonb` | yes |  | The slicer plate a file was sent from by the OrcaSlicer plugin: `projectName`, `plateKey`, `remember` (the send asked to link it to the plate it is confirmed into) and `newPlateName` (the new plate the send asked for, or null). Null for a file sent otherwise. |
 
 - Primary key: `id`
 - `decided_by` → [`users`](#users)`.id` (on delete set null)
@@ -2120,7 +2135,7 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 - Primary key: `id`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
 - Check: `CHECK ((hassle = ANY (ARRAY['calm'::text, 'normal'::text, 'hassle'::text])))`
-- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_id`
+- Referenced by: [`distributions`](#distributions)`.plate_id`, [`plate_versions`](#plate_versions)`.plate_id`, [`scheduler_reservations`](#scheduler_reservations)`.plate_id`, [`slicer_plate_links`](#slicer_plate_links)`.plate_id`
 
 ## power_sources
 
@@ -2420,7 +2435,7 @@ One way a model is set up on the farm, usually one nozzle; printers have a profi
 - Check: `CHECK ((((bed_polygon IS NULL) = (max_height IS NULL)) AND ((bed_polygon IS NOT NULL) OR (bed_exclude IS NULL))))`
 - Check: `CHECK ((max_height > (0)::double precision))`
 - Check: `CHECK (((source IS NULL) = (source_key IS NULL)))`
-- Referenced by: [`filament_profiles`](#filament_profiles)`.printer_profile_id`, [`light_descriptors`](#light_descriptors)`.profile_id`, [`plates`](#plates)`.printer_profile_id`, [`printers`](#printers)`.profile_id`, [`slicer_endpoints`](#slicer_endpoints)`.printer_profile_id`
+- Referenced by: [`filament_profiles`](#filament_profiles)`.printer_profile_id`, [`light_descriptors`](#light_descriptors)`.profile_id`, [`plates`](#plates)`.printer_profile_id`, [`printers`](#printers)`.profile_id`, [`slicer_endpoints`](#slicer_endpoints)`.printer_profile_id`, [`slicer_plate_links`](#slicer_plate_links)`.printer_profile_id`
 
 ## printer_spool_history
 
@@ -2810,6 +2825,27 @@ A slicer address of one person for one printer profile (personal slicer addresse
 - `user_id` → [`users`](#users)`.id` (on delete cascade)
 - Referenced by: [`plate_uploads`](#plate_uploads)`.slicer_endpoint_id`
 
+## slicer_plate_links
+
+A plate of a slicer project linked to a plate of the farm (OrcaSlicer plugin design, release 2): a send of that slicer plate through a slicer address of the profile goes to the linked plate. One link per profile, project and plate key.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | The link. |
+| `printer_profile_id` | `uuid` | no |  | The printer profile of the slicer address the plate was sent through; deleting the profile deletes the link. |
+| `project_name` | `text` | no |  | The slicer project’s name, as the slicer names the job (the project’s file name). |
+| `plate_key` | `text` | no |  | The plate within the project: its name when the person named it in the slicer, otherwise its number as `#1`. |
+| `plate_id` | `uuid` | no |  | The farm plate the slicer plate goes to; deleting the plate deletes the link. |
+| `made_by` | `uuid` | yes |  | Who made or last moved the link; null when that account is gone. |
+| `made_at` | `timestamp with time zone` | no |  | When the link was made. |
+| `updated_at` | `timestamp with time zone` | no |  | When the link was made or last moved to another plate. |
+
+- Primary key: `id`
+- Unique: `printer_profile_id`, `project_name`, `plate_key`
+- `made_by` → [`users`](#users)`.id` (on delete set null)
+- `plate_id` → [`plates`](#plates)`.id` (on delete cascade)
+- `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete cascade)
+
 ## stock_lots
 
 The parts of one part in one set of filaments, free or held by one batch (M2a spec 2.8): one row per part, filaments and holder, which prints, corrections and kits add to. Its count is the sum of its movements; a lot at 0 stays for the history.
@@ -2935,4 +2971,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

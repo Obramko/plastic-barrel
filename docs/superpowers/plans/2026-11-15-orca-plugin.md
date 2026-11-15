@@ -168,8 +168,8 @@ confirmation for the new plate. `pnpm api:generate`.
 **Files:** `packages/orca-plugin/plastic_barrel_orca.py`, its tests
 
 - Reading the project name, the plate key and the object names from the `.gcode.3mf`.
-- The window's HTML (inline, OrcaSlicer theme variables), shown through `orca.host.ui.show_dialog` only
-  when `canConfirm`; its answer becomes `slicerPlate`, `target`, `autoVersion`, `remember` in the session
+- The window's HTML (inline, OrcaSlicer theme variables), shown through `orca.host.ui.create_window`
+  with `WINDOW_MODAL` (OrcaSlicer 2.5.1 has no `show_dialog`) only when `canConfirm`; its answer becomes `slicerPlate`, `target`, `autoVersion`, `remember` in the session
   body; Escape cancels the send.
 - Tests with the fake `show_dialog`: first send without a link, a linked send, a changed target without
   and with **Remember**, a new plate, **Decide on the farm**, `canConfirm` false.

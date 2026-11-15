@@ -157,6 +157,19 @@ describe('PlateUploadRepository', () => {
     expect((await usesOf(created.id)).map((use) => use.role)).toEqual(['original', 'thumbnail']);
   });
 
+  it('an upload keeps the slicer plate it was sent from', async () => {
+    const slicerPlate = {
+      projectName: 'Cat wand',
+      plateKey: '#1',
+      remember: true,
+      newPlateName: 'Wand handles x4 hollow',
+    };
+    const created = await upload('; wand handles from plate 1\n', { slicerPlate });
+    expect(created.slicerPlate).toEqual(slicerPlate);
+    expect((await uploads.get(created.id))?.slicerPlate).toEqual(slicerPlate);
+    expect((await upload('; wand handles from the browser\n')).slicerPlate).toBeNull();
+  });
+
   it('waiting uploads are counted and found by their hash', async () => {
     const before = await uploads.waitingCount();
     const created = await upload('; laser mouse shells\n');

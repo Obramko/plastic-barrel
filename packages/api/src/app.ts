@@ -65,6 +65,7 @@ import {
   type SettingsRepository,
   type ShiftEndQuestionRepository,
   type SlicerEndpointRepository,
+  type SlicerPlateLinkRepository,
   type StockRepository,
   type SystemStateRepository,
 } from '@plastic-barrel/db';
@@ -174,6 +175,7 @@ import { shiftEndQuestionRoutes } from './routes/shift-end-questions.ts';
 import { slicerRoutes } from './routes/slicer.ts';
 import { slicerEndpointRoutes } from './routes/slicer-endpoints.ts';
 import { slicerFarmRoutes } from './routes/slicer-farm.ts';
+import { slicerPlateLinkRoutes } from './routes/slicer-plate-links.ts';
 import { type SpoolHistoryLog, spoolHistoryRoutes } from './routes/spool-history.ts';
 import { spoolListRoutes } from './routes/spool-list.ts';
 import { spoolRoutes } from './routes/spools.ts';
@@ -240,6 +242,8 @@ export interface AppDeps {
   /** The slicer settings of plate versions (plate version slicer settings design). */
   versionSettings: PlateVersionSettingsRepository;
   versionProjects: PlateVersionProjectRepository;
+  /** Slicer plates linked to farm plates (OrcaSlicer plugin design, release 2). */
+  slicerLinks: SlicerPlateLinkRepository;
   printerFiles: PrinterFileRepository;
   distributions: DistributionRepository;
   /** Print runs with their allocations and filaments (M2b spec 4). */
@@ -798,6 +802,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     uploadSessions,
     slicerPlugin: deps.slicerPlugin === undefined ? loadSlicerPlugin() : deps.slicerPlugin,
   });
+  slicerPlateLinkRoutes(app, deps);
   externalServiceRoutes(app, {
     externalServices: deps.externalServices,
     spoolman,

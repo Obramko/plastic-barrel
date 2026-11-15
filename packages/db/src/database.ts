@@ -264,6 +264,18 @@ export interface PlateUploadsTable {
   decided_at: Date | null;
   decided_by: string | null;
   project_sha256: Generated<string | null>;
+  slicer_plate: NullableJson;
+}
+
+export interface SlicerPlateLinksTable {
+  id: Generated<string>;
+  printer_profile_id: string;
+  project_name: string;
+  plate_key: string;
+  plate_id: string;
+  made_by: string | null;
+  made_at: Date;
+  updated_at: Date;
 }
 
 export interface SlicerEndpointsTable {
@@ -1029,6 +1041,7 @@ export interface Database {
   plate_version_projects: PlateVersionProjectsTable;
   plate_version_objects: PlateVersionObjectsTable;
   slicer_endpoints: SlicerEndpointsTable;
+  slicer_plate_links: SlicerPlateLinksTable;
   printer_files: PrinterFilesTable;
   distributions: DistributionsTable;
   distribution_targets: DistributionTargetsTable;

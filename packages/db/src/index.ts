@@ -172,6 +172,7 @@ export {
   type PlateUpload,
   PlateUploadRepository,
   UploadNotFoundError,
+  type UploadSlicerPlate,
   type UploadState,
   UploadStateError,
 } from './plate-uploads.ts';
@@ -295,6 +296,11 @@ export {
   SlicerEndpointExistsError,
   SlicerEndpointRepository,
 } from './slicer-endpoints.ts';
+export {
+  type SlicerPlateKey,
+  type SlicerPlateLink,
+  SlicerPlateLinkRepository,
+} from './slicer-plate-links.ts';
 export { SpoolHistoryRepository } from './spool-history.ts';
 export { type StockLot, type StockMovement, StockRepository, type StockSummary } from './stock.ts';
 export { type DatabaseSize, SystemStateRepository } from './system.ts';

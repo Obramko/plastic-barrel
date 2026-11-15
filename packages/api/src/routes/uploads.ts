@@ -18,6 +18,7 @@ import {
   type PlateUploadRepository,
   type PrinterModelRepository,
   type SettingsRepository,
+  type SlicerPlateLinkRepository,
   type StoredFile,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -276,6 +277,26 @@ export const UploadSchema = Type.Object({
     description:
       'Whether a slicer project was added to it (`PUT /api/uploads/{id}/project`); confirming moves it to the version.',
   }),
+  slicerPlate: Type.Union(
+    [
+      Type.Object({
+        projectName: Type.String(),
+        plateKey: Type.String({
+          description:
+            'The plate within the project: its name in the slicer, or its number as `#1`.',
+        }),
+        remember: Type.Boolean({
+          description: 'Whether the send asked to link the slicer plate to the plate it goes to.',
+        }),
+        newPlateName: Nullable(Type.String({ description: 'The new plate the send asked for.' })),
+      }),
+      Type.Null(),
+    ],
+    {
+      description:
+        'The slicer plate a farm plugin sent the file from; null for a file sent otherwise.',
+    },
+  ),
   state: Type.Union([
     Type.Literal('waiting'),
     Type.Literal('confirmed'),
@@ -333,7 +354,19 @@ const CandidatesSchema = Type.Object(
   { description: 'What the dialog offers: printer profiles, plates, parts and filament profiles.' },
 );
 
-const UploadDetail = Type.Intersect([UploadSchema, Type.Object({ candidates: CandidatesSchema })]);
+const UploadDetail = Type.Intersect([
+  UploadSchema,
+  Type.Object({
+    candidates: CandidatesSchema,
+    slicerLink: Type.Union(
+      [Type.Object({ id: Uuid, plateId: Uuid, plateName: Type.String() }), Type.Null()],
+      {
+        description:
+          'The link of the slicer plate the file came from, for the profile it was sent through; null when it has none.',
+      },
+    ),
+  }),
+]);
 
 const VersionWithPlate = Type.Intersect([
   VersionSchema,
@@ -370,6 +403,12 @@ const ProductLine = Type.Object({
 
 const ConfirmBody = Type.Object({
   profileId: Uuid,
+  rememberSlicerPlate: Type.Optional(
+    Type.Boolean({
+      description:
+        'For an upload sent from a slicer plate: link that slicer plate to the plate the file goes to, or move its link there.',
+    }),
+  ),
   plate: Type.Union([
     Type.Object({ id: Uuid }),
     Type.Object({
@@ -449,6 +488,7 @@ interface UploadRouteDeps {
   accounts: AccountRepository;
   files: FileStore;
   settings: SettingsRepository;
+  slicerLinks: Pick<SlicerPlateLinkRepository, 'find'>;
 }
 
 /** An upload as the API shows it. */
@@ -464,6 +504,7 @@ export function uploadOut(upload: PlateUpload, names: ReadonlyMap<string, string
     sourcePath: upload.sourcePath,
     printRequested: upload.printRequested,
     hasProject: upload.projectSha256 !== null,
+    slicerPlate: upload.slicerPlate,
     state: upload.state,
     reasons: upload.reasons,
     analysis: upload.analysis,
@@ -724,7 +765,20 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
           material: profile.material,
         })),
       };
-      return { ...uploadOut(upload, await usernames(deps.accounts)), candidates };
+      const link =
+        upload.slicerPlate === null || upload.proposal.profileId === null
+          ? null
+          : await deps.slicerLinks.find({
+              printerProfileId: upload.proposal.profileId,
+              projectName: upload.slicerPlate.projectName,
+              plateKey: upload.slicerPlate.plateKey,
+            });
+      return {
+        ...uploadOut(upload, await usernames(deps.accounts)),
+        candidates,
+        slicerLink:
+          link === null ? null : { id: link.id, plateId: link.plateId, plateName: link.plateName },
+      };
     },
   );
 

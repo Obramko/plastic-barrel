@@ -36,11 +36,38 @@ HANDLE_GCODE = _moves(1, 4000, "wand handle")
 CLIPS_GCODE = _moves(2, 500, "feather clip")
 
 
-def gcode_3mf(path: str, plates: dict[int, bytes]) -> str:
-    """A `.gcode.3mf` with the gcode of each plate, as OrcaSlicer writes one for Send."""
+def gcode_3mf(
+    path: str,
+    plates: dict[int, bytes],
+    names: dict[int, str] | None = None,
+    objects: dict[int, list[str]] | None = None,
+) -> str:
+    """A `.gcode.3mf` with the gcode of each plate, as OrcaSlicer writes one for Send: the plate
+    names in `model_settings.config` and the objects of each plate in `slice_info.config`."""
+    names = names or {}
+    objects = objects or {}
+
+    def escape(value: str) -> str:
+        return value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+
+    settings = "".join(
+        f'  <plate>\n    <metadata key="plater_id" value="{n}"/>\n'
+        f'    <metadata key="plater_name" value="{escape(names.get(n, ""))}"/>\n  </plate>\n'
+        for n in plates
+    )
+    info = "".join(
+        f'  <plate>\n    <metadata key="index" value="{n}"/>\n'
+        + "".join(
+            f'    <object identify_id="{i}" name="{escape(name)}" skipped="false"/>\n'
+            for i, name in enumerate(objects.get(n, []))
+        )
+        + "  </plate>\n"
+        for n in plates
+    )
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("[Content_Types].xml", "<Types/>")
-        archive.writestr("Metadata/slice_info.config", "<config/>")
+        archive.writestr("Metadata/model_settings.config", f"<config>\n{settings}</config>\n")
+        archive.writestr("Metadata/slice_info.config", f"<config>\n{info}</config>\n")
         for number, gcode in plates.items():
             archive.writestr(f"Metadata/plate_{number}.gcode", gcode)
     return path
@@ -62,6 +89,10 @@ class FakeFarm:
         self.requests: list[tuple[str, str]] = []
         self.sessions: dict[str, dict] = {}
         self.plain_uploads: list[dict] = []
+        self.can_confirm = False
+        # What `farm/plate-links/lookup` answers; None makes it a farm without the route (404).
+        self.lookup: dict | None = {"linked": None, "proposed": None, "plates": []}
+        self.lookups: list[dict] = []
         self.lock = threading.Lock()
         self.parts_seen = 0
         self.on_part = None
@@ -145,11 +176,18 @@ class FakeFarm:
                     "pluginVersion": self.plugin_version,
                     "language": self.language,
                     "profile": {"id": "cat-tower", "name": "Cat Tower 0.4"},
-                    "canConfirm": False,
+                    "canConfirm": self.can_confirm,
                     "partSizeBytes": self.part_bytes,
                     "maxPlainBytes": 400 * 1024 * 1024,
                 },
             )
+            return
+        if method == "POST" and path == "farm/plate-links/lookup":
+            self.lookups.append(json.loads(request._body()))
+            if self.lookup is None:
+                request._answer(404, {"error": "Not found", "code": "not_found"})
+            else:
+                request._answer(200, self.lookup)
             return
         if method == "POST" and path == "api/files/local":
             body = request._body()

@@ -8,6 +8,7 @@ import { can, useMe } from '../../app/session.ts';
 import { useSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
@@ -44,6 +45,7 @@ import {
   type UploadDetail,
   uploadQuery,
 } from './queries.ts';
+import { SLICER_LINKS_KEY, useSlicerPlateLabel } from './SlicerLinks.tsx';
 import { UploadProjectField } from './VersionProjectLazy.tsx';
 
 const NEW = 'new';
@@ -251,6 +253,11 @@ function LinkForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
+  // Ticked when the send asked for the link or one exists (OrcaSlicer plugin design, "Remember").
+  const [remember, setRemember] = useState(
+    detail.slicerPlate !== null && (detail.slicerPlate.remember || detail.slicerLink !== null),
+  );
+  const slicerPlateLabel = useSlicerPlateLabel();
   // biome-ignore lint/correctness/useExhaustiveDependencies: any change of the draft clears the last refusal.
   useEffect(() => setError(null), [draft]);
 
@@ -407,6 +414,27 @@ function LinkForm({
     missingProfile ||
     (draft.plateId === NEW && pick.name.trim() === '');
 
+  async function removeLink(id: string) {
+    setError(null);
+    try {
+      const { error: refused, response } = await api.DELETE('/api/slicer-plate-links/{id}', {
+        params: { path: { id } },
+      });
+      if (!response.ok) {
+        setError(errorMessage(refused) ?? t`Could not remove the link.`);
+        return;
+      }
+      setRemember(false);
+      await Promise.all(
+        [[...UPLOADS_KEY, 'one', detail.id], SLICER_LINKS_KEY].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+    } catch {
+      setError(t`Could not reach the server. Try again in a moment.`);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (blocked) return;
@@ -438,6 +466,7 @@ function LinkForm({
             ),
           }),
       ...(canManage && toConfirm.length > 0 ? { products: toConfirm } : {}),
+      ...(detail.slicerPlate === null ? {} : { rememberSlicerPlate: remember }),
       slots: draft.slots,
       durationS:
         analysis.printTimeS ?? (draft.minutes === null ? null : Math.round(draft.minutes * 60)),
@@ -520,7 +549,20 @@ function LinkForm({
     // Inside the dialog every field label takes the size of a group's, below the dialog's title.
     <InGroupContext.Provider value>
       <form onSubmit={submit} className="flex flex-col gap-5">
-        <span className="mono -mt-3 break-all text-muted">{detail.originalName}</span>
+        <div className="-mt-3 flex flex-col gap-0.5">
+          <span className="mono break-all text-muted">{detail.originalName}</span>
+          {detail.slicerPlate !== null && (
+            <span className="text-muted">
+              {(() => {
+                const from = slicerPlateLabel(
+                  detail.slicerPlate.projectName,
+                  detail.slicerPlate.plateKey,
+                );
+                return t`From ${from}`;
+              })()}
+            </span>
+          )}
+        </div>
         {proposal.mismatch !== null && (
           <Alert tone="error">
             <strong>
@@ -587,7 +629,9 @@ function LinkForm({
             description={
               plate !== null
                 ? plate.id === proposal.plateId
-                  ? t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+                  ? detail.slicerPlate !== null
+                    ? t`Chosen in the slicer or linked to its plate. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
+                    : t`Matched by the file name. New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
                   : t`New prints use version ${nextNumber}; queued and running ones keep version ${nextNumber - 1}.`
                 : profileName === ''
                   ? undefined
@@ -595,6 +639,33 @@ function LinkForm({
             }
           />
         </div>
+        {detail.slicerPlate !== null && (
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Checkbox isSelected={remember} onChange={setRemember}>
+                <Trans>Remember for this slicer plate</Trans>
+              </Checkbox>
+              {detail.slicerLink !== null && (
+                <Button
+                  variant="quiet"
+                  onPress={() => {
+                    if (detail.slicerLink !== null) void removeLink(detail.slicerLink.id);
+                  }}
+                >
+                  <Trans>Remove the link</Trans>
+                </Button>
+              )}
+            </div>
+            <p className="m-0 text-meta text-muted">
+              {detail.slicerLink !== null
+                ? (() => {
+                    const linked = detail.slicerLink.plateName;
+                    return t`Linked to ${linked}. The next send of this slicer plate goes to the plate you link the file to when the box is ticked.`;
+                  })()
+                : t`The next send of this slicer plate goes to the plate you link the file to.`}
+            </p>
+          </div>
+        )}
         {(analysis.printTimeS === null || bed === null) && (
           <div className="grid gap-4 desk:grid-cols-2">
             {analysis.printTimeS === null && (
