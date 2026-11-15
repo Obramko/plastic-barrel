@@ -221,8 +221,9 @@ Icons come from `@carbon/icons-react`, one set, nothing mixed in.
   the time the farm counts with is shown, never both. `PrintTimeSource` explains the mark on hover and
   on a tap; inside a link or a button it is a plain mark with a title.
 - Carbon has no nozzle and no heated bed. `ui/heaterIcons.tsx` draws the two on Carbon's 32-unit grid with
-  its stroke weight (owner, 2026-11-10); they are the only icons from outside Carbon. Add another only on
-  the owner's word.
+  its stroke weight (owner, 2026-11-10). The owner added a third on 2026-11-15, a spool for the filament
+  button of the printer page (printer control design, 12.2). These are the only icons from outside
+  Carbon. Add another only on the owner's word.
 - A heater is its icon in a ring: the icon in `busy` while the heater has a target and in `faint` without
   one, the ring's arc its power, roughly. The temperature and the target stand beside it in words; there
   is no bar.
@@ -242,6 +243,7 @@ Terms in Ukrainian:
 | clearing hold | заборона зняття | пауза очищення |
 | print block | блокування | |
 | clearing duration per printer | тривалість зняття одного принтера | |
+| cold pull | cold pull | холодна протяжка |
 
 Sizes in Ukrainian take a decimal comma and «МБ». Plurals go through ICU in the catalog, never by hand. The UI
 never says "role" for the colours of a part: a part has named colours ("body", "ears").

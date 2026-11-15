@@ -1,6 +1,7 @@
 # Printer control and maintenance: design
 
-Status: designed with the owner on 2026-11-15 (backlog F171, with F34, F35 and F78). Not built.
+Status: designed with the owner on 2026-11-15 (backlog F171, with F34, F35 and F78); the screens and
+fan control agreed the same day (section 12). Not built.
 
 The app starts prints, stops a printer in an emergency, restarts Klipper, switches stray heat off and
 resumes a print paused at a filament change. Everything else a person does at a printer (pause, cancel,
@@ -30,6 +31,7 @@ scheduler design (`2026-10-28-scheduler-design.md`), the kiosk design
 |---|---|
 | Set a heater's target | `SET_HEATER_TEMPERATURE` for one heater the printer lists, within its `max_temp` |
 | Cool everything | `TURN_OFF_HEATERS` (today's "Switch heaters off") |
+| Set a fan's speed | `M106 S<0-255>` for the part cooling fan `[fan]`, `SET_FAN_SPEED FAN=<name> SPEED=<0-1>` for a `[fan_generic]` (4.7) |
 | Home | `G28`, all axes |
 | Move an axis | a relative move of X, Y or Z by a fixed step, wrapped in `SAVE_GCODE_STATE` / `RESTORE_GCODE_STATE` |
 | Motors off | `M84` |
@@ -62,6 +64,7 @@ scheduler design (`2026-10-28-scheduler-design.md`), the kiosk design
 | Resume | — | yes | — |
 | Cancel | yes | yes | — |
 | Set a heater's target | yes | yes | yes |
+| Set a fan's speed | yes | yes | yes |
 | Babystep | yes | yes | no |
 | Move an axis | no | yes | yes |
 | Home | no | no | yes |
@@ -112,10 +115,11 @@ The value sits on the catalogue scale (farm, model, profile, printer); 0 turns t
 from a kiosk has no person to remind; the reminder goes to the people on site and to the dispatcher, by
 the routes of the notifications design. **[default]**
 
-## 4. Heat
+## 4. Heat and fans
 
 {4.1} The control tab shows every heater the printer lists with its temperature and target, a field
-for the target and two quick values: "the spool's temperature" and "off". **[default]**
+for the target and two quick values: "the spool's temperature" and "off". The field stays visible under
+each heater, and a quick value acts at once, without "Set". **[owner]**
 
 {4.2} The spool's temperature comes, in this order, from the spool's filament in Spoolman (its
 extruder and bed temperatures), from the last print file on that tool, and otherwise the person types
@@ -133,6 +137,15 @@ warning and the reminder of 3.4 deal with that. **[default]**
 {4.6} A nozzle a person turned off during a pause is heated back before the resume: the app sets the
 target the nozzle had before (the `found_c` of that command), waits until it is reached, then resumes.
 Some `RESUME` macros do not heat, and an extrusion from a cold nozzle grinds the filament. **[default]**
+
+{4.7} Fans. The app sets the speed of the part cooling fan (`[fan]`) and of every `[fan_generic]`, in
+whole percent from 0 to 100. Fans that Klipper runs by itself (`heater_fan`, `controller_fan`,
+`temperature_fan`) are only named, with "they run by themselves". A fan is named by its Klipper object
+name (`fan`, `fan_generic chamber`), as a heater is by its reading. Setting a speed is allowed in every
+job state, like a heater's target, and needs `printers.control`. During a print the file sets the part
+cooling fan again at the next layer, and the row says so. "Cool everything" stays heaters only. A fan the
+printer does not offer is refused with `unknown_fan`. **[owner]** The owner added fans on 2026-11-15
+while the screens were drawn; the first version of this design left them out.
 
 ## 5. Movement
 
@@ -172,15 +185,18 @@ records the measurement in the bed level history, as a check by a person (trigge
 4. "Pull the filament out sharply now." The nozzle goes off when the person presses Done or leaves.
 
 The two temperatures are settings on the catalogue scale (`coldPullHotC` 250, `coldPullColdC` 90) and
-can be changed before the start. **[owner]** The steps live in the browser; the farm only sends heat
+can be changed before the start. **[owner]** The term stays "cold pull" in Ukrainian as well; it is not
+translated. **[owner]** The steps live in the browser; the farm only sends heat
 targets. A person who closes the page leaves the nozzle at its last target, and the `left_on` warning
 covers that. **[default]**
 
 {6.6} Save to the config. A button "Save to config" is active only on an idle printer when Klipper says
 a save is pending (`configfile.save_config_pending`) or a babystep offset is waiting. It first applies
 the offset (`Z_OFFSET_APPLY_PROBE` on a printer with a probe, `Z_OFFSET_APPLY_ENDSTOP` otherwise), then
-sends `SAVE_CONFIG`. It asks first: "Klipper on Tiger will restart." **[owner]** Saving is a routine
-restart over a live connection and sets no check (main design 4.1.4).
+sends `SAVE_CONFIG`. It asks first and says what is saved: the Z offset with the command that applies
+it, the sections Klipper holds (`configfile.save_config_pending_items`, such as `bed_mesh default`),
+and that Klipper on Tiger restarts, which takes up to a minute. **[owner]** Saving is a routine restart
+over a live connection and sets no check (main design 4.1.4).
 
 ## 7. Macros
 
@@ -202,8 +218,10 @@ printer". **[default]**
 
 Only where no fact can tell whether the person meant it:
 
-- Cancel asks: "Cancel the print on Tiger? The plate is lost." **[owner]**
-- Save to the config asks, because Klipper restarts (6.6). **[owner]**
+- Cancel asks: "Cancel the print on Tiger? The plate is lost." **[owner]** The button that keeps the
+  print reads "Keep printing", since "Cancel" next to "Cancel the print" would read as the same thing.
+  **[default]**
+- Save to the config asks, because Klipper restarts, and lists what is saved (6.6). **[owner]**
 - The emergency stop keeps its confirmation.
 - Nothing else asks. Pause can be undone by resume, heat by another target, a move by another move.
   **[default]**
@@ -215,10 +233,10 @@ Only where no fact can tell whether the person meant it:
 {9.2} Every other action is an `info` entry in the printer log, with the person and the channel, as the
 emergency stop is today: `paused`, `resumed`, `print_cancelled`, `homed`, `moved`, `motors_off`,
 `babystep`, `filament_loaded`, `filament_unloaded`, `levelled`, `bed_mesh`, `cold_pull`,
-`config_saved`, `macro`. **[default]**
+`config_saved`, `macro`, `fan_set`. **[default]**
 
-{9.3} Repeated presses are one entry: moves and babysteps by the same person within a minute extend the
-entry instead of adding one, and a babystep entry carries the total offset. **[default]**
+{9.3} Repeated presses are one entry: moves, babysteps and fan speeds by the same person within a minute
+extend the entry instead of adding one, and a babystep entry carries the total offset. **[default]**
 
 {9.4} A failed command is logged with the printer's answer, so the log shows "Bob ran PURR_CLEAN_NOZZLE:
 Unknown command" as well as the successes. **[default]**
@@ -237,7 +255,7 @@ as any cancel does today (main design 4.1.4). **[default]**
 |---|---|---|
 | `prints.pause` | Pause a print and resume it from any pause | `operator`, `admin`, `kiosk` |
 | `prints.cancel` | Cancel a print | `operator`, `admin`, `kiosk` |
-| `printers.control` | Heater targets, home, move, motors off, babystep | `operator`, `admin`, `kiosk` |
+| `printers.control` | Heater targets, fan speeds, home, move, motors off, babystep | `operator`, `admin`, `kiosk` |
 | `printers.maintain` | Load and unload filament, cold pull, levelling, bed mesh, save to the config | `operator`, `admin`, `kiosk` |
 | `printers.macros` | Run the macros on the allow-list | `admin` |
 
@@ -273,27 +291,72 @@ buttons. **[default]**
 
 ## 12. The interface
 
-{12.1} The overview of a printer shows the print actions as small icon buttons next to the print's
-progress: start, pause, resume, cancel. The emergency stop sits a little apart from them. Today's start
-and emergency stop buttons become icons too. Every icon has a text label for screen readers and a
-tooltip. **[owner]**
+The screens were drawn as mockups in the running app and agreed with the owner one at a time on
+2026-11-15. The mockups and their screenshots stay outside the repository.
 
-{12.2} A new tab "Control" between "Print" and "History" holds four blocks in this order: heat;
-movement with home, the axis pad, motors off and babystep; maintenance; macros. **[owner]**
+{12.1} The page header. Under the printer's name it holds two columns on a computer: the actions as
+small icon buttons on the left, the mode switch with "Printer settings" under it on the right. The
+actions follow the job's state: start a print (a printer icon, brass), pause, resume (a play icon,
+brass), cancel (a square), then the filament button (12.2), then the emergency stop behind a hairline (a
+red octagon, Carbon's `StopSignFilled`, since the square now means cancel). Every icon has a label for
+screen readers and a tooltip. Today's text buttons "Print" and "Emergency stop" go. On a phone the
+header stacks: the print actions and the filament button together on the left, the emergency stop at the
+right edge with no hairline, then the mode switch at full width. **[owner]**
 
-{12.3} An action that is refused now stays visible, greyed out, with its reason: "Printing: moves are
-not available". **[default]**
+{12.2} The filament button shows a spool, drawn on Carbon's grid like the nozzle and the bed, since
+Carbon has none. It opens a menu with "Load filament…" and "Unload filament…", each with its icon, and
+both open the loading dialog of 12.7. While the printer prints, the two items are greyed with the
+reason. **[owner]**
 
-{12.4} On a phone the blocks stack, and the axis pad takes the full width. **[owner]**
+{12.3} A tab "Control" between "Print" and "History" holds, in this order: heat and fans; movement
+with home, motors off, the axis pad and babystep; maintenance; macros. On a computer they stand in two
+columns, heat and fans over maintenance on the left, movement over macros on the right. **[owner]**
 
-{12.5} The kiosk's printer screen gets a "Control" button that opens the same panel without the macros.
-**[owner]**
+{12.4} An action refused now stays where it is, greyed, with its reason under it: "Printing: moves
+are not available". **[owner]**
 
-{12.6} The printer settings page gets a section "Maintenance" with the bindings and the macro
-allow-list, on the left-hand section list. **[default]**
+{12.5} Heat and fans is one block. Each heater shows its gauge, the target field, "Set", the spool's
+temperature and "Off" (4.1). The fans follow under a hairline (4.7), each drawn like a heater with the
+ring as its speed, a percent field in steps of 10, "Set", "Full" and "Off". The block's own button reads
+"Switch heaters off". **[owner]**
 
-{12.7} The screens are drawn as mockups, one at a time, following the style guide, before they are
-built. **[default]**
+{12.6} Movement holds "Home all axes", "Motors off" and the head's position, the step (0.1, 1, 10 and
+50 mm) and the axis pad. The pad's buttons are square, with a large arrow and the axis name small under
+it (Y+, X−), and Z has its own column; Z refuses the 50 mm step with "Z moves 10 mm at most". Under a
+hairline follow the Z offset during a print with its current value, its step (0.01, 0.025 and 0.05 mm)
+and "Closer to the bed" and "Further from the bed". **[owner]**
+
+{12.7} Maintenance has one row per action, with what it runs ("LOAD_FILAMENT after heating to
+215 °C") and its button. Loading and unloading open a dialog: the nozzle temperature from the spool,
+which can be changed, a line on what happens and "Load"; then the heating with its progress; then the
+printer's answer and a reminder that the nozzle stays hot (4.5). The cold pull without a bound macro is a
+dialog with the four steps of 6.5 as a numbered strip (Heat, Push, Cool, Pull; "Step 2 of 4" and a scale
+on a phone). The two temperatures can be changed before "Heat", "Next" is greyed while the nozzle heats
+or cools, and "Stop" or "Done" switches the nozzle off. The cold pull sits only in this block, not in
+the header's filament menu. "Save to config" asks as 6.6 says. **[owner]**
+
+{12.8} While a printer in auto has no job, a line at the top of the tab says that the first action here
+switches it to manual and that the scheduler gives it no print until someone returns it to Auto. After
+the switch the mode switch shows Manual, with "Manual since 18:52: Bob homed the printer" under it
+(3.2). **[owner]**
+
+{12.9} On a phone the blocks stack in the order of 12.3, the axis pad takes the full width with square
+buttons, and a row of links at the top of the tab jumps to the blocks: Heat, Movement, Maintenance,
+Macros. **[owner]**
+
+{12.10} The kiosk's printer screen gets a "Control" button beside the mode switch. It opens the panel
+in place of the printer screen, without macros, with "To the printer", the printer's name, the print
+icons and the emergency stop on top. **[owner]** The kiosk's printer header carries the same icons as
+the web page instead of its text emergency stop. **[default]**
+
+{12.11} The printer settings page gets two parts in its "Maintenance" section, under the bed level.
+"Macros for actions" has a macro field for each action of 1.3; an empty field says where its value comes
+from ("From the model: UNLOAD_FILAMENT", "What the printer has: Z_TILT_ADJUST", and for the cold pull
+"None: the app guides step by step"). The temperature and tool parameters exist only for loading,
+unloading and the cold pull, and stay folded behind "Macro parameters" while they are empty. "Allowed
+macros" lists the printer's macros as checkboxes with Klipper's descriptions, leaves out the names of
+7.2, keeps a macro that left the printer faint until someone unticks it, and offers "Use the model's
+list again". Models and profiles get the same parts. **[owner]**
 
 ## 13. The write guard
 
@@ -301,7 +364,8 @@ built. **[default]**
 step list, feed rate), `babystep` (an adjustment from the step list), `save_config`, `apply_z_offset`
 (probe or endstop), `level` and `bed_mesh` (fixed names), and `bound_macro`: a macro name with at most a
 temperature and a tool parameter, both numbers, the temperature within the tool's `max_temp`, the tool
-within the printer's tools. **[default]**
+within the printer's tools. `set_fan` (a fan of 4.7 and a speed from 0 to 100 %, sent as `M106` or
+`SET_FAN_SPEED`). **[default]**
 
 {13.2} `run_macro` (a bare name the printer lists) stays as it is.
 
@@ -312,13 +376,14 @@ within the printer's tools. **[default]**
 The routes sketch the capability; the plan names them exactly.
 
 - `POST /api/printers/{id}/pause`, `…/resume` (any pause), `…/cancel-print`.
-- `PUT /api/printers/{id}/heaters/{heater}` with a target, `POST …/home`, `…/move`, `…/motors-off`,
-  `…/babystep`.
+- `PUT /api/printers/{id}/heaters/{heater}` with a target, `PUT …/fans/{fan}` with `speedPct`,
+  `POST …/home`, `…/move`, `…/motors-off`, `…/babystep`.
 - `POST /api/printers/{id}/maintenance/{action}` with an optional tool and temperature; `…/save-config`.
 - `GET /api/printers/{id}/macros` (the allow-list as it stands on the printer) and
   `POST /api/printers/{id}/macros/{name}`.
-- `GET /api/printers/{id}/control`: for every action whether it is allowed now and, when not, why.
-  The web app and the kiosk draw the tab from it.
+- `GET /api/printers/{id}/control`: for every action whether it is allowed now and, when not, why,
+  the fans with their speeds and the sections a save would write. The web app and the kiosk draw the
+  tab from it.
 - `GET /api/printers/{id}/macro-candidates`: every macro the printer lists with its description, for the
   allow-list editor (`printers.manage`).
 
@@ -332,8 +397,8 @@ Values marked **[default]** above, gathered:
 - Babystep and move step sizes, and the ±1 mm limit (2.6).
 - Out of service and manual keep their mode; a kiosk's reminder goes to the people on site (3.3, 3.4).
 - `manualReminderMin` on the catalogue scale, once per switch (3.4).
-- Heat: the quick values, the source of the spool's temperature, cool everything on a pause, no
-  automatic lowering, reheat before a resume (4.1 to 4.6).
+- Heat: the source of the spool's temperature, cool everything on a pause, no automatic lowering,
+  reheat before a resume (4.2 to 4.6).
 - Loading heats first when the macro takes no temperature; tool choice (6.3).
 - Levelling homes first; a bed mesh is recorded in the bed level history (6.4).
 - Cold pull steps live in the browser (6.5).
@@ -342,7 +407,8 @@ Values marked **[default]** above, gathered:
 - Motors off with `printers.operate` on a printer with no job; no new permissions for API tokens (10.3,
   10.5).
 - Bot buttons need the permission; `manual_left` notification (11.2, 11.3).
-- Greyed-out actions, settings section, mockups first (12.3, 12.6, 12.7).
+- "Keep printing" on the cancel question (8).
+- The kiosk header's print icons (12.10).
 - The new write guard steps (13.1).
 
 ## 16. Not in this design
@@ -350,6 +416,7 @@ Values marked **[default]** above, gathered:
 - A G-code console.
 - Macro parameters other than a binding's temperature and tool.
 - Extruding or retracting by the farm itself.
-- Fans, lights other than today's, and the power devices of a printer.
+- Lights other than today's, and the power devices of a printer.
+- Fans that Klipper runs by itself (`heater_fan`, `controller_fan`, `temperature_fan`).
 - Control from the chat bot beyond the two buttons of 11.1.
 - A maintenance log built from these records (main design 4.1.5 leaves it to a plugin).

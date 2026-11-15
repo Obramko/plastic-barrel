@@ -59,8 +59,8 @@ numbers below are its own).
   after route changes. Migration numbers are provisional: take the next free one.
 - Every new permission declares its kiosk flag and gets a row in `docs/api/permissions.md`.
 - A server you run sets `PB_PRINT_WRITE_HOSTS=127.0.0.1` and talks only to `pnpm dev:sim`.
-- UI follows `docs/design/style-guide.md`; the screens are drawn as mockups and agreed with the owner one
-  at a time before Phase 5 builds them (spec 12.7).
+- UI follows `docs/design/style-guide.md`; the screens were agreed with the owner on 2026-11-15 and
+  spec section 12 describes them. Phase 5 builds them as written there.
 
 ## Phases
 
@@ -77,18 +77,22 @@ Each phase lands as its own pull request. Phases 1 to 3 have no UI; Phase 4 can 
   `apply_z_offset` passes as `Z_OFFSET_APPLY_PROBE` or `Z_OFFSET_APPLY_ENDSTOP`; `save_config` passes
   only while the guarded printer's job is idle; `level` and `bed_mesh` pass with their fixed names;
   `bound_macro` passes with a listed macro, a temperature within the tool's `max_temp` and a tool
-  within the printer's tools, and fails with any other parameter or a non-number.
+  within the printer's tools, and fails with any other parameter or a non-number; `set_fan` passes for
+  the part cooling fan as `M106 S<0-255>` and for a `fan_generic` as `SET_FAN_SPEED FAN=<name>
+  SPEED=<0-1>`, and fails for a fan Klipper runs by itself (spec 4.7).
 - [ ] `GcodeStep` gains the steps, `stepLine` their lines, `GuardedPrinter` the job state and the tool
   count. `M112` and `SAVE_CONFIG` in a free line stay refused.
 
 #### Task 1.2: adapter and port
 
 - [ ] Failing tests in `adapter.test.ts` against the fake RPC: `pausePrint`, `cancelPrint`,
-  `setHeaterTarget`, `move`, `babystep`, `motorsOff`, `level`, `bedMeshCalibrate`, `applyZOffset`,
-  `saveConfig`, `runBoundMacro` send the lines of 1.1; a refused line never reaches the RPC.
+  `setHeaterTarget`, `setFanSpeed`, `move`, `babystep`, `motorsOff`, `level`, `bedMeshCalibrate`,
+  `applyZOffset`, `saveConfig`, `runBoundMacro` send the lines of 1.1; a refused line never reaches the
+  RPC.
 - [ ] `PrinterAdapter` gains them as optional methods; `macros()` returns the printer's `gcode_macro`
-  names with their `description` (from `configfile.settings`), and `savePending()` reads
-  `configfile.save_config_pending`.
+  names with their `description` (from `configfile.settings`), `fans()` the settable fans with their
+  speeds, and `savePending()` reads `configfile.save_config_pending` and
+  `configfile.save_config_pending_items`.
 - [ ] `moonraker-sim` learns `printer.print.pause`, the new lines (`G91`/`G1` moves the toolhead,
   `SET_GCODE_OFFSET` keeps the offset, `SAVE_CONFIG` restarts Klipper) and macros with descriptions.
 
@@ -149,14 +153,16 @@ Each phase lands as its own pull request. Phases 1 to 3 have no UI; Phase 4 can 
 #### Task 3.2: control and maintenance routes
 
 - [ ] Failing route tests: `PUT /api/printers/:id/heaters/:heater` (`printers.control`; a row of
-  `heater_actions` with purpose `person`), `POST …/home`, `…/move`, `…/motors-off` (`printers.control`,
+  `heater_actions` with purpose `person`), `PUT …/fans/:fan` (`printers.control`, any job state, 409
+  `unknown_fan`, a `fan_set` log entry merged within a minute), `POST …/home`, `…/move`, `…/motors-off` (`printers.control`,
   or `printers.operate` with no job, 10.3), `…/babystep`; `POST …/maintenance/:action` for
   `load`, `unload`, `level`, `bed_mesh`, `cold_pull_macro` (`printers.maintain`), heating first when the
   binding takes no temperature (6.3) and homing first for levelling and the bed mesh (6.4); a bed mesh
   records a bed measurement with the trigger `manual`; `POST …/save-config` (`printers.maintain`,
   409 `nothing_to_save`).
 - [ ] `GET /api/printers/:id/control` (`printers.view`): `controlState`, the resolved bindings, the
-  spool's temperature per tool (4.2) and the unsaved offset (5.2). `GET …/macros` and
+  spool's temperature per tool (4.2), the unsaved offset (5.2), the fans with their speeds (4.7) and the
+  sections a save would write (6.6). `GET …/macros` and
   `POST …/macros/:name` (`printers.macros`); `GET …/macro-candidates` (`printers.manage`).
 - [ ] Kiosk: the routes of the four kiosk permissions get `kiosk: true`; `routes.test.ts` updated.
 - [ ] `pnpm api:generate`.
@@ -179,19 +185,42 @@ Each phase lands as its own pull request. Phases 1 to 3 have no UI; Phase 4 can 
 
 ### Phase 5: the web app and the kiosk
 
-Starts after the mockups of the overview's icon row, the Control tab (computer and phone), the kiosk
-panel and the settings section are agreed with the owner.
+The screens were agreed with the owner on 2026-11-15; spec section 12 describes each one. Every UI string
+goes through the catalog, and every `uk` message uses the formal address. "Cold pull" stays untranslated.
 
-- [ ] Overview: start, pause, resume and cancel as small icon buttons by the print's progress, the
-  emergency stop a little apart; cancel asks (8). Every icon has a label and a tooltip.
-- [ ] Tab "Control" between "Print" and "History" (`printerTabs.ts`): heat, movement with babystep,
-  maintenance with the cold pull steps of 6.5 and "Save to config", macros. Refused actions greyed with
-  their reason from `GET …/control`. Blocks stack on a phone.
-- [ ] Kiosk: a "Control" button on the printer screen opens the panel without macros.
-- [ ] Printer settings: a "Maintenance" section in the left list with the bindings and the allow-list
-  editor from `GET …/macro-candidates`; the same on models and profiles.
+- [ ] Page header (spec 12.1, 12.2): two columns under the name on a computer, the action icons on the
+  left and the mode switch with "Printer settings" on the right; stacked on a phone, the stop at the right
+  edge. Icons: `Printer` (start, brass), `Pause`, `Play` (resume, brass), `Stop` (cancel), the spool
+  button with its menu (load, unload; greyed while printing), a hairline on a computer, `StopSignFilled`
+  (emergency stop, `alarm`). Each icon has an `aria-label` and a tooltip. The drawn spool goes into
+  `ui/heaterIcons.tsx` beside the nozzle and the bed, and the style guide's Icons list names it. Cancel asks
+  with "Keep printing" as the dismiss button; `ConfirmDialog` gains a label for that button.
+- [ ] Tab "Control" between "Print" and "History" (`printerTabs.ts`): two columns on a computer (heat and
+  fans over maintenance, movement over macros), stacked on a phone in the spec's order with a row of jump
+  links at the top (12.3, 12.9). Refused actions stay greyed with their reason from `GET …/control`
+  (12.4). The auto-to-manual line at the top while the printer is in auto with no job, and "Manual since
+  …" under the mode switch after the switch (12.8).
+- [ ] Heat and fans block (12.5): heater rows with the visible target field, "Set", the spool's
+  temperature and "Off"; fan rows drawn like heaters, a percent field in steps of 10, "Set", "Full",
+  "Off", the note on the part cooling fan during a print and a line naming the fans Klipper runs itself.
+- [ ] Movement block (12.6): square pad buttons (`aspect-square` on a phone, 4rem from the desk
+  breakpoint) with a 32 px arrow and the axis name in `text-meta` under it, Z in its own column, the step
+  control, then babystep under a hairline.
+- [ ] Maintenance block (12.7): action rows; the load and unload dialog (temperature, heating progress,
+  the printer's answer, the hot-nozzle reminder); the cold pull dialog with the numbered strip, built as
+  the "Steps in a dialog" element in `packages/web/src/ui`; "Save to config" with the list of what is
+  saved (6.6).
+- [ ] Macros block: the allow-list with descriptions, missing macros greyed with "Not on the printer".
+- [ ] Kiosk (12.10): "Control" (`Button` size `lg`, `SettingsAdjust`) beside the mode switch opens the
+  panel in place of the printer screen, without macros, with "To the printer" and the print icons on top;
+  the kiosk's printer header gets the same icons as the web.
+- [ ] Printer settings, "Maintenance" section, under the bed level (12.11): "Macros for actions" with a
+  `ComboBox` per action, the inherited value as its placeholder, the temperature and tool parameters for
+  loading, unloading and the cold pull folded behind "Macro parameters" while empty; "Allowed macros" as
+  checkboxes from `GET …/macro-candidates`, a missing macro faint until unticked, "Use the model's list
+  again". The same on models and profiles.
 - [ ] `pnpm i18n:extract` with every `uk` message on the formal address; render at 1728, 1440, 390 and
-  375 and run the style guide's Review section.
+  375 in both languages and run the style guide's Review section.
 
 ### Hand-over, per phase
 
