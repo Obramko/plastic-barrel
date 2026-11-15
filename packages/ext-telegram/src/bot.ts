@@ -1,4 +1,4 @@
-import { type Clock, systemClock } from '@plastic-barrel/core';
+import { type Clock, strayHeat, systemClock } from '@plastic-barrel/core';
 import type { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot, type Context } from 'grammy';
 import { addClearButtons, type ControlHost } from './clear-buttons.ts';
@@ -141,10 +141,19 @@ export function createBot(deps: BotDeps): Bot {
     if (link === null) return help(ctx);
     const language = link.language;
     if (!link.permissions.includes('printers.view')) return ctx.reply(text(language).noPrinters);
-    const { data } = await deps.client.GET('/api/printers');
+    const [{ data }, runs] = await Promise.all([
+      deps.client.GET('/api/printers'),
+      deps.client.GET('/api/print-runs', { params: { query: { open: true } } }),
+    ]);
     if (data === undefined) return ctx.reply(text(language).apiDown);
     const now = (deps.clock ?? systemClock).now().toISOString();
-    return ctx.reply(statusText(language, link.timeZone, data, now));
+    // Without the runs, no heat can be told apart from a start's: all of it counts as heating.
+    const open = runs.data === undefined ? null : new Set(runs.data.map((run) => run.printerId));
+    const printers = data.map((printer) => ({
+      ...printer,
+      strayHeat: open !== null && strayHeat(printer, open.has(printer.id)),
+    }));
+    return ctx.reply(statusText(language, link.timeZone, printers, now));
   });
 
   bot.callbackQuery(BUTTON_DATA, async (ctx) => {

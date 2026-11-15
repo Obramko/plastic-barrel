@@ -144,8 +144,11 @@ function printerRefusals(input: PrinterRefusalInput): StartRefusal[] {
   if (view.state === 'offline' || view.state === 'error') refusals.push('offline');
   if (view.state === 'printing') refusals.push('printing');
   if (view.state === 'paused') refusals.push('paused');
-  if (view.state === 'heating' && !(ignoreStrayHeat && strayHeat(view, openRun))) {
-    refusals.push('heating');
+  if (view.state === 'heating') {
+    // Heat with a job or a run behind it is that print's own: say what it is, not "something else".
+    const job = view.snapshot.job.state;
+    if (job === 'printing' || job === 'paused') refusals.push('printing');
+    else if (!openRun && !(ignoreStrayHeat && strayHeat(view, openRun))) refusals.push('heating');
   }
   if (openRun) refusals.push('start_in_progress');
   if (!writesAllowed) refusals.push('print_writes_off');

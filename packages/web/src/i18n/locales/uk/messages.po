@@ -331,6 +331,10 @@ msgstr "{count, plural, one {# модель} few {# моделі} many {# мод
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# нове} few {# нові} many {# нових} other {# нового}}"
 
+#: src/features/printing/CannotPrintHere.tsx
+msgid "{count, plural, one {# plate cannot print on {printerName}} other {# plates cannot print on {printerName}}}"
+msgstr "{count, plural, one {# плита не друкується на {printerName}} few {# плити не друкуються на {printerName}} many {# плит не друкуються на {printerName}} other {# плити не друкуються на {printerName}}}"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateBrowser.tsx
 msgid "{count, plural, one {# plate} other {# plates}}"
@@ -5864,15 +5868,15 @@ msgstr "Для всіх, хто не вибрав власну, і для гру
 
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "For example, wand handles print first even when laser mice would leave the printer idle 2 h less."
-msgstr "Наприклад, ручки для махалок друкуються першими, навіть коли з лазерними мишками принтер простояв би на 2 год менше."
+msgstr "Наприклад, ручки для дражнилок друкуються першими, навіть коли з лазерними мишками принтер простояв би на 2 год менше."
 
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "For example, with a 2 h threshold: a scratching post base saves 3 h of idle time against wand handles and goes first."
-msgstr "Наприклад, з порогом 2 год: основа для когтеточки заощаджує 3 год простою проти ручок для махалок і йде першою."
+msgstr "Наприклад, з порогом 2 год: основа для дряпки заощаджує 3 год простою проти ручок для дражнилок і йде першою."
 
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "For example, with a 2 h threshold: laser mice save 2 h of idle time against wand handles and go first; a scratching post base saves only 1 h more and waits."
-msgstr "Наприклад, з порогом 2 год: лазерні мишки заощаджують 2 год простою проти ручок для махалок і йдуть першими; основа для когтеточки заощаджує ще лише 1 год і чекає."
+msgstr "Наприклад, з порогом 2 год: лазерні мишки заощаджують 2 год простою проти ручок для дражнилок і йдуть першими; основа для дряпки заощаджує ще лише 1 год і чекає."
 
 #: src/features/schedule/QuickChange.tsx
 msgid "For how long, min"
@@ -6336,6 +6340,8 @@ msgid "Heaters"
 msgstr "Нагрівачі"
 
 #: src/features/farm/states.tsx
+#: src/features/farm/status.ts
+#: src/features/kiosk/KioskOverview.tsx
 #: src/features/printing/StrayHeat.tsx
 msgid "Heaters on, no print"
 msgstr "Нагрівачі ввімкнені, друку немає"
@@ -8849,7 +8855,7 @@ msgstr "Деталей ще нема."
 
 #: src/features/production/PartsView.tsx
 msgid "No parts yet. Add the first one: a part is one printed piece, like a wand handle."
-msgstr "Деталей ще нема. Додайте першу: деталь — це один надрукований елемент, наприклад ручка махалки."
+msgstr "Деталей ще нема. Додайте першу: деталь — це один надрукований елемент, наприклад ручка дражнилки."
 
 #: src/features/settings/FilesSettings.tsx
 msgid "No path: the template cannot be saved."
@@ -8997,7 +9003,7 @@ msgstr "Цю деталь ще не використовує жоден вирі
 
 #: src/features/production/ProductsView.tsx
 msgid "No products yet. A product is what an order asks for, such as a cat wand made of a handle and two feather clips."
-msgstr "Виробів ще нема. Виріб — це те, що просить замовлення, наприклад котяча махалка з ручки й двох затискачів пера."
+msgstr "Виробів ще нема. Виріб — це те, що просить замовлення, наприклад котяча дражнилка з ручки й двох затискачів пера."
 
 #: src/features/production/AddKitsDialog.tsx
 msgid "No products yet. A product says which parts make one kit."
@@ -9874,7 +9880,7 @@ msgstr "Разом можна прив’язати лише друки того
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Only the Spoolman filaments you tick."
-msgstr "Лише відмічені філаменти Spoolman."
+msgstr "Лише позначені філаменти Spoolman."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Only when Spoolman sits behind a login. Leave empty otherwise."
@@ -10294,7 +10300,7 @@ msgstr "На паузі: закінчився філамент"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Pauses that repeat every week, such as lunch. A break counts as away: no visit reminders then, and prints are planned to finish before or after it."
-msgstr "Паузи, що повторюються щотижня, як-от обід. Перерва рахується як відсутність: нагадувань про обходи тоді немає, а друк плануватиметься так, щоб закінчитися до або після неї."
+msgstr "Паузи, що повторюються щотижня, як-от обід. Перерва вважається відсутністю: нагадувань про обходи тоді немає, а друк плануватиметься так, щоб закінчитися до або після неї."
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "pellets"
@@ -12085,7 +12091,7 @@ msgstr "Розклади"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "Scratching post base"
-msgstr "Основа для когтеточки"
+msgstr "Основа для дряпки"
 
 #: src/features/kiosk/PairView.tsx
 msgid "Screen connected"
@@ -16411,7 +16417,7 @@ msgstr "Обхід"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "Wand handles"
-msgstr "Ручки для махалок"
+msgstr "Ручки для дражнилок"
 
 #: src/features/printer/lightColours.ts
 msgid "Warm white"

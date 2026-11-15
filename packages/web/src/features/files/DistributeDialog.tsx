@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { useTimeText } from '../farm/time.ts';
+import { usePlaceLine } from '../farm/usePlaceLine.ts';
 import {
   byFolder,
   DISTRIBUTION_KEY,
@@ -24,6 +25,8 @@ interface Row {
   /** The printer that owns the folder; the file goes there once for the whole group. */
   id: string;
   label: string;
+  /** Where a lone printer stands; null for a shared folder or a printer without a place. */
+  place: PrinterView['place'];
   shared: boolean;
   what: string;
   when: string;
@@ -63,7 +66,12 @@ function useRows(overview: PrintersWithFiles, sizeBytes: number, now: Date): Row
       const freeSpace = first.freeBytes === null ? '' : size(first.freeBytes);
       const held = older === null ? t`No file of this plate` : t`Has version ${older}`;
       const end = printing?.endsAt == null ? null : time.clock(new Date(printing.endsAt), now);
-      const row = { id: first.id, label: folder.map(({ name }) => name).join(', ') };
+      const row = {
+        id: first.id,
+        label: folder.map(({ name }) => name).join(', '),
+        // Printers of one folder may stand apart; one place says where only for a lone printer.
+        place: folder.length === 1 ? (viewOf(first.id)?.place ?? null) : null,
+      };
       const shared = folder.length > 1;
       if (short) {
         return {
@@ -181,6 +189,7 @@ export function DistributeDialog({
   const newest = overview.newest;
   const sizeBytes = newest?.sizeBytes ?? 0;
   const rows = useRows(overview, sizeBytes, now);
+  const placeOf = usePlaceLine();
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
@@ -247,7 +256,12 @@ export function DistributeDialog({
                 onChange={(on) => toggle(row, on)}
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-medium">{row.label}</span>
+                  <span className="flex flex-wrap gap-x-2">
+                    <span className="font-medium">{row.label}</span>
+                    {placeOf(row.place) !== null && (
+                      <span className="text-muted">{placeOf(row.place)}</span>
+                    )}
+                  </span>
                   <span className="text-meta text-muted">
                     {row.shared ? t`One folder: the file goes once` : row.what}
                   </span>

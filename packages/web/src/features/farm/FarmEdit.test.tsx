@@ -81,6 +81,7 @@ function serve(
   return fakeFetch((method, path, body) => {
     if (path === '/api/auth/me') return { status: 200, body: user };
     if (path === '/api/visit') return { status: 200, body: visitResponse() };
+    if (path === '/api/print-runs') return { status: 200, body: [] };
     if (path === '/api/places' && method === 'GET') return { status: 200, body: sorted() };
     if (path === '/api/places' && method === 'POST') {
       const created = {
@@ -349,6 +350,23 @@ describe('edit farm: places', () => {
       });
     });
     expect(screen.getByRole('button', { name: 'Move Sunny table up' })).toBeDisabled();
+  });
+
+  it('names heat with no print behind it as the farm does, not as heating', async () => {
+    const heater = { id: 'heater_bed', kind: 'bed', temperature: 60, target: 60 };
+    const hot = {
+      ...luna,
+      state: 'heating',
+      snapshot: {
+        ...luna.snapshot,
+        heaters: [heater],
+        job: { ...luna.snapshot.job, state: 'error' },
+      },
+    } as PrinterView;
+    const fetch = serve(manager, { printers: [hot, oreo, ginger] });
+    renderEdit(fetch);
+    const rack = await placeRegion('Cat tower');
+    expect(await within(rack).findByText('Heaters on, no print')).toBeInTheDocument();
   });
 
   it('is closed to whoever cannot manage printers', async () => {

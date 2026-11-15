@@ -31,7 +31,7 @@ function view(change: Partial<PrinterView> = {}): PrinterView {
     mode: 'manual',
     needsCheck: null,
     state: 'idle',
-    snapshot: { axisLimits: null },
+    snapshot: { axisLimits: null, job: { state: 'standby' } },
     ...change,
   } as PrinterView;
 }
@@ -253,12 +253,14 @@ describe('stray heat', () => {
     expect(refusals({}, { view: hot('error'), ignoreStrayHeat: true, openRun: false })).toEqual([]);
   });
 
-  it('a print heating for its start stays refused', () => {
-    expect(refused(hot('printing'))).toEqual(['heating']);
+  it('a print heating for its start is refused as printing, not as heat for something else', () => {
+    expect(refused(hot('printing'))).toEqual(['printing']);
+    expect(refused(hot('printing'), false, false)).toEqual(['printing']);
   });
 
-  it('a heating that belongs to a run stays refused', () => {
-    expect(refused(hot('standby'), true)).toEqual(['heating', 'start_in_progress']);
+  it('a heating that belongs to a run is refused as the start in progress alone', () => {
+    expect(refused(hot('standby'), true)).toEqual(['start_in_progress']);
+    expect(refused(hot('standby'), true, false)).toEqual(['start_in_progress']);
   });
 });
 

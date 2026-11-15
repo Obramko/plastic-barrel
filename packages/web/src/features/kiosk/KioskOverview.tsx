@@ -11,7 +11,7 @@ import { attentionList } from '../farm/attention.ts';
 import { NeedsYou } from '../farm/NeedsYou.tsx';
 import { type LegendKey, legendKey, useLegendEntries } from '../farm/status.ts';
 import { NOW_WITHIN_S, secondsUntil, useTimeText } from '../farm/time.ts';
-import { useOpenRuns } from '../printing/useOpenRuns.ts';
+import { useOpenRuns, useStrayHeat } from '../printing/useOpenRuns.ts';
 
 /** The printers and what needs someone, as the kiosk's pages and its screen saver read them. */
 export function useKioskFarm() {
@@ -143,7 +143,14 @@ function KioskNextVisit() {
   );
 }
 
-type CountKey = 'printing' | 'heating' | 'needYou' | 'idle' | 'offline' | 'out_of_service';
+type CountKey =
+  | 'printing'
+  | 'heating'
+  | 'stray_heat'
+  | 'needYou'
+  | 'idle'
+  | 'offline'
+  | 'out_of_service';
 
 /** Which count each printer state goes to; what needs someone is counted from the list instead. */
 const COUNT_OF: Partial<Record<LegendKey, CountKey>> = {
@@ -151,6 +158,7 @@ const COUNT_OF: Partial<Record<LegendKey, CountKey>> = {
   paused: 'printing',
   overrun: 'printing',
   heating: 'heating',
+  stray_heat: 'stray_heat',
   cooling: 'heating',
   idle: 'idle',
   finished: 'idle',
@@ -174,16 +182,18 @@ export function FarmCounts({
   const { t } = useLingui();
   const legend = useLegendEntries();
   const look = (key: LegendKey) => legend.find((entry) => entry.key === key);
+  const stray = useStrayHeat();
   const counts: Record<CountKey, number> = {
     printing: 0,
     heating: 0,
+    stray_heat: 0,
     needYou,
     idle: 0,
     offline: 0,
     out_of_service: 0,
   };
   for (const printer of printers) {
-    const key = COUNT_OF[legendKey(printer, now)];
+    const key = COUNT_OF[legendKey(printer, now, stray(printer))];
     if (key !== undefined) counts[key] += 1;
   }
   const rows: {
@@ -194,6 +204,7 @@ export function FarmCounts({
   }[] = [
     { key: 'printing', label: t`Printing`, ...iconOf(look('printing')) },
     { key: 'heating', label: t`Heating`, ...iconOf(look('heating')) },
+    { key: 'stray_heat', label: t`Heaters on, no print`, ...iconOf(look('stray_heat')) },
     { key: 'needYou', label: t`Need you`, icon: WarningAlt, tone: 'text-check' },
     { key: 'idle', label: t`Idle`, ...iconOf(look('idle')) },
     { key: 'offline', label: t`Offline`, ...iconOf(look('offline')) },
@@ -205,18 +216,21 @@ export function FarmCounts({
         <Trans>On the farm now</Trans>
       </h2>
       <ul className="m-0 list-none border-rule border-t p-0">
-        {rows.map(({ key, label, icon: Icon, tone }) => (
-          <li
-            key={key}
-            className="flex min-h-11 items-center gap-3 border-rule border-b text-label"
-          >
-            <Icon size={20} aria-hidden className={tone} />
-            <span className="flex-1">{label}</span>
-            <span className={`mono font-semibold ${counts[key] === 0 ? 'text-faint' : ''}`}>
-              {counts[key]}
-            </span>
-          </li>
-        ))}
+        {/* Heat nobody started a print for is rare: its row shows only while some printer has it. */}
+        {rows
+          .filter(({ key }) => key !== 'stray_heat' || counts.stray_heat > 0)
+          .map(({ key, label, icon: Icon, tone }) => (
+            <li
+              key={key}
+              className="flex min-h-11 items-center gap-3 border-rule border-b text-label"
+            >
+              <Icon size={20} aria-hidden className={tone} />
+              <span className="flex-1">{label}</span>
+              <span className={`mono font-semibold ${counts[key] === 0 ? 'text-faint' : ''}`}>
+                {counts[key]}
+              </span>
+            </li>
+          ))}
       </ul>
     </section>
   );

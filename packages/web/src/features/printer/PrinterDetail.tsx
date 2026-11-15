@@ -21,6 +21,7 @@ import { useOfflineReason, useOutOfServiceLook, usePrinterLook } from '../farm/s
 import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
 import { PrintFlow, type PrintFlowProps } from '../printing/PrintFlow.tsx';
 import { RunHistory } from '../printing/RunHistory.tsx';
+import { runTarget, TargetLink } from '../printing/RunLink.tsx';
 import { RunStatus } from '../printing/RunStatus.tsx';
 import type { OnceFile } from '../printing/StartDialog.tsx';
 import { StrayHeatPanel } from '../printing/StrayHeat.tsx';
@@ -100,7 +101,14 @@ function StateLine({ printer, places }: { printer: PrinterView; places: Place[] 
         <StatusMark icon={look.icon} tone={look.tone} label={look.label} truncate={false} />
         {detail !== null && <span className="text-muted">({detail})</span>}
       </span>
-      {printTitle !== null && <span className="text-text">{printTitle}</span>}
+      {printTitle !== null && run !== undefined && (
+        <TargetLink
+          target={runTarget(run)}
+          className="relative before:absolute before:-inset-y-3 before:inset-x-0 before:content-['']"
+        >
+          <span className="text-text">{printTitle}</span>
+        </TargetLink>
+      )}
       {printer.place !== null && (
         <span className="text-text">{placeLine(printer.place, places)}</span>
       )}

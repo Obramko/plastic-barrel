@@ -15,6 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { type DropItem, isTextDropItem, useDrag, useDrop } from 'react-aria-components';
 import { type Place, type PrinterView, useApi } from '../../app/api.ts';
+import { useNow } from '../../app/clock.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
@@ -28,7 +29,7 @@ import { type Placement, useFarmChanges } from './farmChanges.ts';
 import { MoveDialog } from './MoveDialog.tsx';
 import { PlaceDialog, type PlaceDialogTarget, usePlaceKindNames } from './PlaceDialog.tsx';
 import { type CellSlot, PlaceCells } from './Places.tsx';
-import { OUT_OF_SERVICE_TILE, useOutOfServiceLook, useStateLook } from './states.tsx';
+import { OUT_OF_SERVICE_TILE, useOutOfServiceLook, usePrinterLook } from './states.tsx';
 
 /** What a dragged printer carries: its id, under a type only this page accepts. */
 const PRINTER_DRAG_TYPE = 'application/x-plastic-barrel-printer';
@@ -46,7 +47,9 @@ async function draggedPrinter(items: DropItem[]): Promise<string | null> {
  */
 function EditTile({ printer, onMove }: { printer: PrinterView; onMove: () => void }) {
   const { t } = useLingui();
-  const stateLook = useStateLook()(printer.state);
+  // The look the farm's tiles give, so heat with no print behind it is not called heating.
+  const now = useNow();
+  const stateLook = usePrinterLook()(printer, now);
   const broken = useOutOfServiceLook();
   const outOfService = printer.mode === 'out_of_service';
   const look = outOfService ? broken : stateLook;

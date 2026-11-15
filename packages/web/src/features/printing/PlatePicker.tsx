@@ -31,6 +31,7 @@ import { PrinterFileBrowser } from '../files/PrinterFileBrowser.tsx';
 import { printerFolderQuery } from '../files/queries.ts';
 import { ThumbnailZoom, ZoomButton } from '../files/ThumbnailZoom.tsx';
 import { PrinterSays } from '../printer/PrinterSays.tsx';
+import { CannotPrintHere, cannotPrintHere } from './CannotPrintHere.tsx';
 import { PrintTimeSource } from './PrintTimeSource.tsx';
 import {
   applyFilters,
@@ -534,6 +535,10 @@ export function PlatePicker({
         plate.plateName.toLocaleLowerCase().includes(needle),
       )
     : [];
+  const notHere = cannotPrintHere(data?.refused ?? [], printable, refusals);
+  const notHereFound = searching
+    ? notHere.filter((plate) => plate.plateName.toLocaleLowerCase().includes(needle))
+    : notHere;
   const whyText = (hit: PlateHit) => {
     if (hit.why === null) return undefined;
     const { kind, text } = hit.why;
@@ -605,6 +610,7 @@ export function PlatePicker({
           </Button>
         </div>
       )}
+      <CannotPrintHere printerName={printerName} plates={notHereFound} defaultExpanded />
     </>
   );
 
@@ -620,6 +626,7 @@ export function PlatePicker({
       <Link to="/plates" className="underline">
         {t`Go to plates`}
       </Link>
+      <CannotPrintHere printerName={printerName} plates={notHere} defaultExpanded />
     </div>
   ) : searching ? (
     results
@@ -654,6 +661,7 @@ export function PlatePicker({
           })()}
         </p>
       )}
+      <CannotPrintHere printerName={printerName} plates={notHere} />
     </>
   );
 

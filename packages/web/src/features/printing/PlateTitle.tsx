@@ -2,6 +2,7 @@ import { Information } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import { Button } from '../../ui/Button.tsx';
+import { type RunTarget, TargetLink } from './RunLink.tsx';
 
 export interface PlateTitleProps {
   /** The plate's name, or the file's name for a print without a plate. */
@@ -10,6 +11,8 @@ export interface PlateTitleProps {
   file: string | null;
   /** The plate's version; null for a print without a plate. */
   version: number | null;
+  /** The page the name leads to; a plain name without one. */
+  target?: RunTarget | null;
   className?: string;
 }
 
@@ -17,12 +20,24 @@ export interface PlateTitleProps {
  * What a printer prints, by the name a person knows it by. The file and the plate's version are
  * technical, so they wait behind a button beside the name.
  */
-export function PlateTitle({ name, file, version, className = '' }: PlateTitleProps) {
+export function PlateTitle({
+  name,
+  file,
+  version,
+  target = null,
+  className = '',
+}: PlateTitleProps) {
   const { t } = useLingui();
   const technical = file !== null && (version !== null || file.split('/').at(-1) !== name);
   return (
     <span className={`inline-flex min-w-0 items-center gap-1 ${className}`}>
-      <span className="min-w-0 break-words">{name}</span>
+      {/* The area above and below the name brings the link to 44 px without a taller line. */}
+      <TargetLink
+        target={target}
+        className="relative min-w-0 break-words before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-['']"
+      >
+        <span className="min-w-0 break-words">{name}</span>
+      </TargetLink>
       {technical && (
         <DialogTrigger>
           <Button

@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { usePlaceLine } from '../farm/usePlaceLine.ts';
 import type { Plate } from '../production/queries.ts';
 import { PrintFlow } from './PrintFlow.tsx';
 import {
@@ -80,6 +81,7 @@ function PrinterRow({
 }) {
   const { t } = useLingui();
   const refusalText = useRefusalText(entry.name);
+  const place = usePlaceLine()(view?.place);
   const filament = view?.spool?.material ?? null;
   const hurdles: Record<string, string> = {
     needs_check: t`Needs a check`,
@@ -105,7 +107,10 @@ function PrinterRow({
         className="min-w-0 py-1"
       >
         <span className="flex min-w-0 flex-col gap-0.5 break-words">
-          <span className="font-medium">{name}</span>
+          <span className="flex flex-wrap gap-x-2">
+            <span className="font-medium">{name}</span>
+            {place !== null && <span className="text-muted">{place}</span>}
+          </span>
           <span className="text-meta text-muted">{line}</span>
         </span>
       </Checkbox>

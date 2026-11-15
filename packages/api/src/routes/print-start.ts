@@ -607,6 +607,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
             refused: Type.Array(
               Type.Object({
                 plateId: Type.String({ format: 'uuid' }),
+                plateName: Type.String(),
                 versionId: Nullable(Type.String({ format: 'uuid' })),
                 refusals: Refusals,
                 bedOverrun: Overrun,
@@ -659,10 +660,15 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         for (const { id, number } of plate.versions) {
           if (number <= (version?.number ?? 0)) continue;
           const lacking = await plateRefusals(view, plate.printerProfileId, null);
-          refused.push({ plateId: plate.id, versionId: id, ...lacking });
+          refused.push({ plateId: plate.id, plateName: plate.name, versionId: id, ...lacking });
         }
         if (version === null || own.refusals.some((refusal) => !refusals.includes(refusal))) {
-          refused.push({ plateId: plate.id, versionId: version?.id ?? null, ...own });
+          refused.push({
+            plateId: plate.id,
+            plateName: plate.name,
+            versionId: version?.id ?? null,
+            ...own,
+          });
           continue;
         }
         const { thumbnail } = await deps.plateFiles.files(version.id);

@@ -109,6 +109,44 @@ describe('a run on the printer’s page', () => {
     expect(screen.getByText('4 × Wand handle: batch 2 of Cat wands')).toBeInTheDocument();
   });
 
+  it('the picture and what it makes lead to the part’s page', async () => {
+    renderInApp(<RunCard printer={heating} run={run()} reports={[]} />, {
+      fetch: serve([]),
+      clock: clock(),
+    });
+    await screen.findByRole('heading', { name: 'Starting a print' });
+    expect(screen.getByRole('link', { name: 'Wand handles x4' })).toHaveAttribute(
+      'href',
+      '/parts/h',
+    );
+    // The picture leads there too, out of the tab order beside the name's link.
+    expect(document.querySelector('img')?.closest('a')).toHaveAttribute('href', '/parts/h');
+    expect(
+      screen.getByRole('link', { name: '4 × Wand handle: batch 2 of Cat wands' }),
+    ).toHaveAttribute('href', '/parts/h');
+  });
+
+  it('the picture of a plate that makes several parts leads to the plate’s page', async () => {
+    const [handles] = run().allocation;
+    if (handles === undefined) throw new Error('the run has no line');
+    const two = run({
+      allocation: [handles, { ...handles, partId: 'f', partName: 'Feather clip', count: 8 }],
+    });
+    renderInApp(<RunCard printer={heating} run={two} reports={[]} />, {
+      fetch: serve([]),
+      clock: clock(),
+    });
+    await screen.findByRole('heading', { name: 'Starting a print' });
+    expect(screen.getByRole('link', { name: 'Wand handles x4' })).toHaveAttribute(
+      'href',
+      '/plates/p',
+    );
+    expect(document.querySelector('img')?.closest('a')).toHaveAttribute('href', '/plates/p');
+    expect(
+      screen.getByRole('link', { name: '8 × Feather clip: batch 2 of Cat wands' }),
+    ).toHaveAttribute('href', '/parts/f');
+  });
+
   it('the file and the version wait behind the button beside the plate', async () => {
     const user = userEvent.setup();
     renderInApp(<RunCard printer={heating} run={run()} reports={[]} />, {

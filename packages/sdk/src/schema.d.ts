@@ -36031,6 +36031,7 @@ export interface paths {
                             refused: {
                                 /** Format: uuid */
                                 plateId: string;
+                                plateName: string;
                                 versionId: string | null;
                                 /** @description Why a start is refused now (M2b spec 5.3): `other_profile`, `bed_too_small`, `too_many_tools`, `no_file`, `not_printable`, `waiting_upload`, `copy_mode`, `offline`, `printing`, `paused`, `heating`, `out_of_service`, `start_in_progress`, `print_writes_off`. */
                                 refusals: string[];

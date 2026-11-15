@@ -278,6 +278,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
     expect(entries.map((entry) => entry.textContent)).toEqual([
       'Printing',
       'Heating, none on this page',
+      'Heaters on, no print, none on this page',
       'Cooling, none on this page',
       'Finished, clear the plate, none on this page',
       'Paused',
@@ -290,7 +291,7 @@ describe('farm page: how printers are shown (spec 4.1.10)', () => {
       'Offline',
       'Idle',
     ]);
-    expect(entries[2]).toHaveAttribute('data-dimmed', 'true');
+    expect(entries[3]).toHaveAttribute('data-dimmed', 'true');
     expect(entries[0]).not.toHaveAttribute('data-dimmed');
   });
 

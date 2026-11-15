@@ -22,6 +22,11 @@ import {
 
 type Period = '30' | '60';
 
+/** A row of the table: a grid of four numbers under the sensor on a phone, a table row on a computer. */
+const ROW = 'grid grid-cols-4 gap-x-3 desk:table-row';
+/** A number cell, and its column's header: right-aligned, spaced from the next on a computer. */
+const NUMBER = 'block text-right desk:table-cell desk:pr-3';
+
 /** One colour per line, in order; the classes are spelled out so Tailwind finds them. */
 const STROKES = [
   'stroke-series-1',
@@ -240,7 +245,8 @@ function Chart({
           {onToggle !== null && <li>{t`Press a sensor below to hide or show its line.`}</li>}
         </ul>
       </div>
-      <table className="w-full border-collapse text-left">
+      {/* On a phone a row takes two lines, the sensor above its four numbers (style guide, Table). */}
+      <table className="block w-full border-collapse text-left desk:table">
         <caption className="sr-only">
           {t({
             message: plural(minutes, {
@@ -249,26 +255,26 @@ function Chart({
             }),
           })}
         </caption>
-        <thead>
-          <tr className="text-meta text-muted">
-            <th scope="col" className="py-1 pr-3 font-medium">
+        <thead className="block desk:table-header-group">
+          <tr className={`${ROW} text-meta text-muted`}>
+            <th scope="col" className="hidden py-1 pr-3 font-medium desk:table-cell">
               <Trans>Sensor</Trans>
             </th>
-            <th scope="col" className="py-1 pr-3 text-right font-medium">
+            <th scope="col" className={`${NUMBER} py-1 font-medium`}>
               <Trans>Now</Trans>
             </th>
-            <th scope="col" className="py-1 pr-3 text-right font-medium">
+            <th scope="col" className={`${NUMBER} py-1 font-medium`}>
               <Trans>Target</Trans>
             </th>
-            <th scope="col" className="py-1 pr-3 text-right font-medium">
+            <th scope="col" className={`${NUMBER} py-1 font-medium`}>
               <Trans>Lowest</Trans>
             </th>
-            <th scope="col" className="py-1 text-right font-medium">
+            <th scope="col" className={`${NUMBER} py-1 font-medium desk:pr-0`}>
               <Trans>Highest</Trans>
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block desk:table-row-group">
           {series.map((one, index) => {
             const summary = summarise(one);
             const off = hidden.has(one.id);
@@ -286,9 +292,12 @@ function Chart({
               <tr
                 key={one.id}
                 data-hidden={off || undefined}
-                className={`border-rule border-t ${off ? 'text-muted' : ''}`}
+                className={`${ROW} border-rule border-t ${off ? 'text-muted' : ''}`}
               >
-                <th scope="row" className="py-1.5 pr-3 font-normal">
+                <th
+                  scope="row"
+                  className="col-span-4 pt-1.5 pr-3 font-normal desk:table-cell desk:pb-1.5"
+                >
                   {onToggle === null ? (
                     <span className="inline-flex items-center gap-2">
                       {label}
@@ -306,8 +315,8 @@ function Chart({
                     </button>
                   )}
                 </th>
-                <td className="mono py-1.5 pr-3 text-right">{degrees(summary.now)}</td>
-                <td className="mono py-1.5 pr-3 text-right text-muted">
+                <td className={`${NUMBER} mono py-1.5`}>{degrees(summary.now)}</td>
+                <td className={`${NUMBER} mono py-1.5 text-muted`}>
                   {summary.target === null ? (
                     '—'
                   ) : summary.target === 0 ? (
@@ -316,10 +325,10 @@ function Chart({
                     degrees(summary.target)
                   )}
                 </td>
-                <td className="mono py-1.5 pr-3 text-right text-muted">
-                  {degrees(summary.lowest)}
+                <td className={`${NUMBER} mono py-1.5 text-muted`}>{degrees(summary.lowest)}</td>
+                <td className={`${NUMBER} mono py-1.5 text-muted desk:pr-0`}>
+                  {degrees(summary.highest)}
                 </td>
-                <td className="mono py-1.5 text-right text-muted">{degrees(summary.highest)}</td>
               </tr>
             );
           })}

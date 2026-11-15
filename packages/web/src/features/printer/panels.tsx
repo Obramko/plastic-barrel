@@ -37,6 +37,7 @@ import { ClearButton } from '../printing/ClearButton.tsx';
 import { PlateTitle } from '../printing/PlateTitle.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { printerRunsQuery } from '../printing/queries.ts';
+import { runTarget } from '../printing/RunLink.tsx';
 import { runTitle, startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
 import { useHeaterName } from './heaterName.ts';
 
@@ -331,6 +332,7 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
                   name={title}
                   file={job.filename}
                   version={run.plate?.versionNumber ?? null}
+                  target={runTarget(run)}
                 />
               </Fact>
             )}

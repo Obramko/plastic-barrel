@@ -302,6 +302,35 @@ describe('printer page', () => {
     );
   });
 
+  it('the current print’s name leads to the part it makes', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    const line = {
+      orderId: null,
+      orderName: null,
+      batchId: null,
+      batchNumber: null,
+      partId: 'mouse',
+      partName: 'Laser mouse',
+      count: 6,
+    };
+    renderPrinter(serve(operator, base, [], { openRuns: [printRun({ allocation: [line] })] }));
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    expect(await within(print).findByRole('link', { name: 'Laser mice' })).toHaveAttribute(
+      'href',
+      '/parts/mouse',
+    );
+  });
+
+  it('the current print of a plate without parts leads to the plate', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    renderPrinter(serve(operator, base, [], { openRuns: [printRun()] }));
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    expect(await within(print).findByRole('link', { name: 'Laser mice' })).toHaveAttribute(
+      'href',
+      '/plates/plate-1',
+    );
+  });
+
   it('while a start runs, the header says its step and the plate, and the last print steps aside', async () => {
     const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 0);
     const idle: PrinterView = {
@@ -320,7 +349,10 @@ describe('printer page', () => {
     const title = await screen.findByRole('heading', { level: 1, name: 'Luna' });
     const header = title.closest('header') as HTMLElement;
     expect(await within(header).findByText('Waiting for power')).toBeInTheDocument();
-    expect(within(header).getByText('Wand handles x4')).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Wand handles x4' })).toHaveAttribute(
+      'href',
+      '/plates/p',
+    );
     expect(await screen.findByRole('region', { name: 'Starting a print' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Last print' })).toBeNull();
   });

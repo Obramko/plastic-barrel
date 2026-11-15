@@ -20,6 +20,7 @@ import {
   printerRunsQuery,
   resolveRun,
 } from './queries.ts';
+import { runTarget, TargetLink } from './RunLink.tsx';
 import { useLineText, useRunReason } from './runText.ts';
 import { type UploadReport, uploadRate } from './uploadRate.ts';
 import {
@@ -135,6 +136,7 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
     run.versionId === null || pictureFailed
       ? null
       : `/api/plate-versions/${run.versionId}/files/thumbnail`;
+  const target = runTarget(run);
   const title =
     run.state === 'unclear'
       ? t`We do not know whether ${printerName} started`
@@ -211,24 +213,32 @@ export function RunCard({ printer, run, reports }: RunCardProps) {
         {/* What is being printed comes first: the picture, the plate, what it makes. */}
         <div className="flex min-w-0 items-start gap-3">
           {picture !== null && (
-            <img
-              src={picture}
-              alt=""
-              onError={() => setPictureFailed(true)}
-              className="size-20 shrink-0 rounded-control bg-field object-contain desk:size-24"
-            />
+            // The name beside it is the same link; the picture stays out of the tab order.
+            <TargetLink target={target} aria-hidden tabIndex={-1} className="shrink-0">
+              <img
+                src={picture}
+                alt=""
+                onError={() => setPictureFailed(true)}
+                className="block size-20 rounded-control bg-field object-contain desk:size-24"
+              />
+            </TargetLink>
           )}
           <div className="flex min-w-0 flex-col gap-0.5">
             <PlateTitle
               name={plateName}
               file={run.path}
               version={run.plate?.versionNumber ?? null}
+              target={target}
               className="font-semibold text-label"
             />
             {run.allocation.map((line) => (
-              <span key={`${line.partId}-${line.batchId}`} className="text-muted text-sm">
+              <TargetLink
+                key={`${line.partId}-${line.batchId}`}
+                target={{ kind: 'part', id: line.partId }}
+                className="flex min-h-11 items-center text-muted text-sm"
+              >
                 {lineText(line)}
-              </span>
+              </TargetLink>
             ))}
           </div>
         </div>

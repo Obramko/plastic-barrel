@@ -541,6 +541,49 @@ describe('printing from a printer’s page', () => {
     ).toBeInTheDocument();
   });
 
+  it('the picker names the plates of its profile that cannot print here, and why', async () => {
+    const user = userEvent.setup();
+    const bedOverrun = { axis: 'x', side: 'max', objectsMm: 229, printerMm: 220 };
+    open({
+      refused: [
+        {
+          plateId: 'too-long',
+          plateName: 'Too long wand',
+          versionId: TOO_LONG,
+          refusals: ['bed_too_small'],
+          bedOverrun,
+        },
+        // Another profile's plate and a newer version of a plate that prints are not news here.
+        {
+          plateId: 'kitten',
+          plateName: 'Kitten plate',
+          versionId: null,
+          refusals: ['other_profile'],
+          bedOverrun: null,
+        },
+        {
+          plateId: WANDS_PLATE,
+          plateName: 'Handle and base',
+          versionId: 'newer',
+          refusals: ['not_printable'],
+          bedOverrun: null,
+        },
+      ],
+    });
+    const toggle = await screen.findByText('1 plate cannot print on Luna');
+    expect(toggle.closest('details')).not.toHaveAttribute('open');
+    await user.click(toggle);
+    expect(toggle.closest('details')).toHaveAttribute('open');
+    expect(screen.getByText('Too long wand')).toBeInTheDocument();
+    expect(
+      screen.getByText('The objects reach 229 mm on X, and Luna reaches 220 mm.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Kitten plate')).toBeNull();
+
+    await user.type(screen.getByRole('searchbox'), 'too long');
+    expect(await screen.findByText('Too long wand')).toBeInTheDocument();
+  });
+
   it('a plate the list does not know keeps the general line', async () => {
     open({ props: { startWithVersion: TOO_LONG } });
     expect(await screen.findByText('This plate cannot print on Luna now.')).toBeInTheDocument();

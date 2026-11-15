@@ -14,7 +14,7 @@ import {
 } from '@carbon/icons-react';
 import { useLingui } from '@lingui/react/macro';
 import type { PrinterView } from '../../app/api.ts';
-import { runTitle, useCurrentRun, useRunStep } from '../printing/useOpenRuns.ts';
+import { runTitle, useCurrentRun, useRunStep, useStrayHeat } from '../printing/useOpenRuns.ts';
 import { coolingEnd, overrunS, pausedFilamentStuck, pausedWithoutFilament } from './attention.ts';
 import {
   type StateLook,
@@ -32,6 +32,7 @@ import { useTimeText } from './time.ts';
 export const LEGEND_KEYS = [
   'printing',
   'heating',
+  'stray_heat',
   'cooling',
   'finished',
   'paused',
@@ -46,13 +47,18 @@ export const LEGEND_KEYS = [
 ] as const;
 export type LegendKey = (typeof LEGEND_KEYS)[number];
 
-export function legendKey(printer: PrinterView, now: Date): LegendKey {
+/**
+ * `stray` says the printer's heat has no job and no run behind it (see `useStrayHeat`): such heat is
+ * no heating of the farm's and gets a key of its own.
+ */
+export function legendKey(printer: PrinterView, now: Date, stray = false): LegendKey {
   if (printer.mode === 'out_of_service') return 'out_of_service';
   if (printer.needsCheck !== null) return 'check';
   if (overrunS(printer, now) !== null) return 'overrun';
   if (pausedWithoutFilament(printer)) return 'no_filament';
   if (pausedFilamentStuck(printer)) return 'filament_stuck';
   if (coolingEnd(printer, now) !== null) return 'cooling';
+  if (printer.state === 'heating' && stray) return 'stray_heat';
   switch (printer.state) {
     case 'printing':
     case 'heating':
@@ -115,8 +121,9 @@ export function usePrinterStatus(): (printer: PrinterView, now: Date) => Printer
   const checkReason = useCheckReason();
   const runStep = useRunStep();
   const currentRun = useCurrentRun();
+  const stray = useStrayHeat();
   return (printer, now) => {
-    const key = legendKey(printer, now);
+    const key = legendKey(printer, now, stray(printer));
     // The plate a person knows the print by; the file only when the manager knows no run.
     const run = key === 'out_of_service' ? undefined : currentRun(printer);
     const { progress, filename } = printer.snapshot.job;
@@ -191,6 +198,7 @@ export function useLegendEntries(): LegendEntry[] {
   return [
     { key: 'printing', label: label('printing'), icons: one(InProgress, 'text-busy') },
     { key: 'heating', label: label('heating'), icons: one(TemperatureHot, 'text-busy') },
+    { key: 'stray_heat', label: t`Heaters on, no print`, icons: one(TemperatureHot, 'text-check') },
     { key: 'cooling', label: t`Cooling`, icons: one(TemperatureFrigid, 'text-busy') },
     { key: 'finished', label: label('awaiting_clear'), icons: one(CheckmarkOutline, 'text-done') },
     { key: 'paused', label: label('paused'), icons: one(PauseOutline, 'text-pause') },

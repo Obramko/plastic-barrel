@@ -4,18 +4,18 @@ Place	Місце
 Printer	Принтер
 Model	Модель
 Profile	Профіль
-Wand handles	Ручки махалок
-Cat wands	Котячі махалки
+Wand handles	Ручки дражнилок
+Cat wands	Котячі дражнилки
 Laser mice	Лазерні мишки
-Scratching post base	Основа когтеточки
-Scratching posts	Когтеточки
-Wand handle	Ручка махалки
+Scratching post base	Основа дряпки
+Scratching posts	Дряпки
+Wand handle	Ручка дражнилки
 Feather clip A	Затискач пера A
 Feather clip B	Затискач пера B
 Laser mouse	Лазерна мишка
-Post cap	Верхівка когтеточки
-Cat wand	Котяча махалка
-Scratching post	Когтеточка
+Post cap	Верхівка дряпки
+Cat wand	Котяча дражнилка
+Scratching post	Дряпка
 body	корпус
 ears	вушка
 Purr Pet Shop	Зоомагазин «Мур»
@@ -79,8 +79,8 @@ Name	Назва
 Colour	Колір
 The part is printed in one colour. Plates and orders treat it as a single colour.	Деталь друкується одним кольором. Плити й замовлення сприймають її як один колір.
 Print in several colours	Друк у кількох кольорах
-Batch 3 of “Cat wands”	Партія 3 замовлення «Котячі махалки»
-Wand handles ×4	Ручки махалок ×4
+Batch 3 of “Cat wands”	Партія 3 замовлення «Котячі дражнилки»
+Wand handles ×4	Ручки дражнилок ×4
 1 product, 1 plate version and 2 stock lots	1 виріб, 1 версія плити і 2 пачки на складі
 The part has one colour so far and it has no name. Name it, then name the new one.	Зараз деталь однокольорова, і її колір не має назви. Назвіть його, потім назвіть новий.
 Existing colour	Наявний колір
@@ -106,7 +106,7 @@ Remove line	Прибрати рядок
 Add a part	Додати деталь
 A part appears once in a product.	Деталь входить до виробу один раз.
 Orders for this product	Замовлення цього виробу
-Cat wands for Purr Pet Shop	Котячі махалки для «Мур»
+Cat wands for Purr Pet Shop	Котячі дражнилки для «Мур»
 Named colours	Названі кольори
 Filament profiles	Профілі філаменту
 A named colour is a word the whole farm uses: orders ask for “black”, and every filament linked to it counts. A filament belongs to one colour.	Названий колір — слово, яким користується вся ферма: замовлення просять «чорний», і підходить кожен привʼязаний до нього філамент. Філамент належить одному кольору.
@@ -276,7 +276,7 @@ Exact filaments	Конкретні філаменти
 Every filament is accepted.	Підходить будь-який філамент.
 The farm’s colour words. The default.	Колірні слова ферми. Типовий вибір.
 Filaments whose colour is within a tolerance of a hex value.	Філаменти, чий колір у межах допуску від hex-значення.
-Only the Spoolman filaments you tick.	Лише відмічені філаменти Spoolman.
+Only the Spoolman filaments you tick.	Лише позначені філаменти Spoolman.
 What to make	Що робити
 Target	Ціль
 Kits	Комплектів
@@ -328,7 +328,7 @@ Closed	Закрита
 Priority	Пріоритет
 of	із
 Nov	лис
-Scratching post bases	Основи когтеточок
+Scratching post bases	Основи дряпок
 Pause	Призупинити
 Edit	Змінити
 Cancel order	Скасувати замовлення
@@ -395,7 +395,7 @@ Colour of these parts	Колір цих деталей
 Not known	Невідомий
 Only orders that accept any colour will take them.	Їх братимуть лише замовлення, яким підходить будь-який колір.
 One colour for all of them	Один колір для всіх
-Spare cat wands from the shelf	Запасні махалки з полиці
+Spare cat wands from the shelf	Запасні дражнилки з полиці
 Required.	Обовʼязкова.
 Add 30 parts	Додати 30 деталей
 Every count on the stock page is the sum of these lines.	Кожне число на сторінці складу — сума цих рядків.
@@ -407,7 +407,7 @@ Corrected	Виправлено
 free stock	вільний склад
 Reserved	Закріплено
 Printed	Надруковано
-Plate: Wand handles	Плита: Ручки махалок
+Plate: Wand handles	Плита: Ручки дражнилок
 Boxed	У коробку
 Batch 1 closed.	Партію 1 закрито.
 Batch 1 of	Партія 1:

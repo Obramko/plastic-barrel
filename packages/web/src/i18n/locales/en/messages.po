@@ -331,6 +331,10 @@ msgstr "{count, plural, one {# model} other {# models}}"
 msgid "{count, plural, one {# new} other {# new}}"
 msgstr "{count, plural, one {# new} other {# new}}"
 
+#: src/features/printing/CannotPrintHere.tsx
+msgid "{count, plural, one {# plate cannot print on {printerName}} other {# plates cannot print on {printerName}}}"
+msgstr "{count, plural, one {# plate cannot print on {printerName}} other {# plates cannot print on {printerName}}}"
+
 #: src/features/printing/PlatePicker.tsx
 #: src/features/production/PlateBrowser.tsx
 msgid "{count, plural, one {# plate} other {# plates}}"
@@ -6336,6 +6340,8 @@ msgid "Heaters"
 msgstr "Heaters"
 
 #: src/features/farm/states.tsx
+#: src/features/farm/status.ts
+#: src/features/kiosk/KioskOverview.tsx
 #: src/features/printing/StrayHeat.tsx
 msgid "Heaters on, no print"
 msgstr "Heaters on, no print"

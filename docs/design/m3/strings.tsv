@@ -4,11 +4,11 @@ Place	Місце
 Printer	Принтер
 Model	Модель
 Profile	Профіль
-Wand handles	Ручки для махалок
-Cat wands	Котячі махалки
+Wand handles	Ручки для дражнилок
+Cat wands	Котячі дражнилки
 Laser mice	Лазерні мишки
-Scratching post base	Основа для когтеточки
-Scratching posts	Когтеточки
+Scratching post base	Основа для дряпки
+Scratching posts	Дряпки
 Farm settings	Налаштування ферми
 General	Загальне
 Maintenance	Обслуговування
@@ -127,8 +127,8 @@ idle time after the print	простій після друку
 idle time saved against the top plate	простій, заощаджений проти верхньої плити
 the plate that gets printed	плита, яка друкуватиметься
 Prints the лазерні мишки. They save 2 год 20 хв against the top plate; the next one saves only 30 хв more, which is below the threshold, so the walk stops.	Друкуватиметься «Лазерні мишки». Вони заощаджують 2 год 20 хв проти верхньої плити, а наступна заощаджує лише ще 30 хв, що менше за поріг, тож перебір зупиняється.
-Prints the основа для когтеточки. It is the cheapest plate that saves at least the threshold against the top one (it saves 2 год 50 хв).	Друкуватиметься «Основа для когтеточки». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 2 год 50 хв).
-Prints the ручки для махалок. The top-ranked plate always goes first, whatever it costs in idle time.	Друкуватимуться «Ручки для махалок». Плита з найвищим рангом завжди йде першою, хоч скільки простою це коштує.
+Prints the основа для дряпки. It is the cheapest plate that saves at least the threshold against the top one (it saves 2 год 50 хв).	Друкуватиметься «Основа для дряпки». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 2 год 50 хв).
+Prints the ручки для дражнилок. The top-ranked plate always goes first, whatever it costs in idle time.	Друкуватимуться «Ручки для дражнилок». Плита з найвищим рангом завжди йде першою, хоч скільки простою це коштує.
 Threshold	Поріг
 min	хв
 Idle time a lower-priority plate must save to go first. 120 min is 2 hours.	Скільки простою має заощадити плита нижчого пріоритету, щоб піти першою. 120 хв — це 2 години.
@@ -150,7 +150,7 @@ Fewer than two plates are queued, so this is an illustration, not your queue.	У
 3 год saved, but only 1 год more than the mice: below the threshold	заощаджено 3 год, але лише на 1 год більше за попередню: нижче порогу
 5 h	5 год
 Prints the лазерні мишки. They save 2 год against the top plate; the next one saves only 1 год more, which is below the threshold, so the walk stops.	Друкуватиметься «Лазерні мишки». Вони заощаджують 2 год проти верхньої плити, а наступна заощаджує лише ще 1 год, що менше за поріг, тож перебір зупиняється.
-Prints the основа для когтеточки. It is the cheapest plate that saves at least the threshold against the top one (it saves 3 год).	Друкуватиметься «Основа для когтеточки». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 3 год).
+Prints the основа для дряпки. It is the cheapest plate that saves at least the threshold against the top one (it saves 3 год).	Друкуватиметься «Основа для дряпки». Це найдешевша плита, що заощаджує щонайменше поріг проти верхньої (вона заощаджує 3 год).
 2 год 50 хв saved	заощаджено 2 год 50 хв
 not considered	не розглядається
 The other general settings are unchanged.	Решта загальних налаштувань не змінюється.

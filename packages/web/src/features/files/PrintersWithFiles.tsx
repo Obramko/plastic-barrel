@@ -25,6 +25,7 @@ import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { useOutOfServiceLook, usePrinterLook } from '../farm/states.tsx';
 import { useTimeText } from '../farm/time.ts';
+import { usePlaceLine } from '../farm/usePlaceLine.ts';
 import { uploadRate } from '../printing/uploadRate.ts';
 import { Chip, TH } from '../production/bits.tsx';
 import { DistributeDialog } from './DistributeDialog.tsx';
@@ -339,6 +340,7 @@ export function PlateOnPrinters({
   const canDistribute = me != null && can(me, 'files.distribute');
   const overview = useQuery(printersWithFilesQuery(api, plate.id)).data;
   const views = useQuery(printersQuery(api)).data ?? [];
+  const placeOf = usePlaceLine();
   const receiving = useReceiving();
   const [choosing, setChoosing] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
@@ -452,7 +454,12 @@ export function PlateOnPrinters({
                     className="relative block border-rule border-b py-2 desk:table-row desk:border-b-0 desk:py-0 [&:not(:last-child)>*]:desk:border-b"
                   >
                     <th scope="row" className={`${CELL} text-left font-semibold`}>
-                      {name}
+                      <span className="flex flex-wrap gap-x-2">
+                        <span>{name}</span>
+                        {placeOf(view?.place) !== null && (
+                          <span className="font-normal text-muted">{placeOf(view?.place)}</span>
+                        )}
+                      </span>
                     </th>
                     <td className={CELL}>
                       <NowCell view={view} now={now} />

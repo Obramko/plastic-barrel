@@ -221032,6 +221032,7 @@
                         "type": "object",
                         "required": [
                           "plateId",
+                          "plateName",
                           "versionId",
                           "refusals",
                           "bedOverrun"
@@ -221040,6 +221041,9 @@
                           "plateId": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "plateName": {
+                            "type": "string"
                           },
                           "versionId": {
                             "anyOf": [

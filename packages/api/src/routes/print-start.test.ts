@@ -278,6 +278,7 @@ describe('the bed a printer really has', () => {
     );
     expect(answer.refused).toContainEqual({
       plateId: reaching.id,
+      plateName: 'Too long wand',
       versionId: reaching.versionId,
       refusals: ['bed_too_small'],
       bedOverrun: { axis: 'x', side: 'max', objectsMm: 229, printerMm: 220 },
@@ -321,12 +322,14 @@ describe('the bed a printer really has', () => {
     const { refused } = (await send('GET', `/api/printers/${id}/plates`, operator)).json();
     expect(refused).toContainEqual({
       plateId: foreign.id,
+      plateName: 'Kitten plate',
       versionId: null,
       refusals: ['other_profile'],
       bedOverrun: null,
     });
     expect(refused).toContainEqual({
       plateId: empty.id,
+      plateName: 'Empty plate',
       versionId: null,
       refusals: ['not_printable'],
       bedOverrun: null,
@@ -348,6 +351,7 @@ describe('the bed a printer really has', () => {
     );
     expect(answer.refused).toContainEqual({
       plateId: printable.id,
+      plateName: 'Wand with a bare version',
       versionId: bare.id,
       refusals: ['not_printable'],
       bedOverrun: null,

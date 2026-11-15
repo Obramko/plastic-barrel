@@ -238,6 +238,9 @@ describe('printing from a part’s page', () => {
     const field = within(small).getByRole('button', { name: /Plate/ });
     expect(field).toHaveTextContent('4 per print · Wand handles x4');
     expect(await within(small).findByRole('checkbox', { name: /Luna/ })).toBeEnabled();
+    expect(within(small).getByRole('checkbox', { name: /Luna/ })).toHaveAccessibleName(
+      /Cat tower · A1/,
+    );
     expect(within(small).getByRole('checkbox', { name: /Felix/ })).not.toBeChecked();
     const tiger = within(small).getByRole('checkbox', { name: /Tiger/ });
     expect(tiger).toBeDisabled();

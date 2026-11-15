@@ -194,6 +194,20 @@ describe('distributing a plate from its page', () => {
     expect(await screen.findByText('1 of 6 printers')).toBeVisible();
   });
 
+  it('each printer says where it stands, in the list and in the dialog', async () => {
+    const user = userEvent.setup();
+    renderAt(`/plates/${PLATE}`, serve(operator));
+    const list = await screen.findByRole('region', { name: 'On printers' });
+    expect(await within(list).findByRole('rowheader', { name: /Luna/ })).toHaveTextContent(
+      'Cat tower · A1',
+    );
+    await user.click(await screen.findByRole('button', { name: /Distribute to printers/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Distribute version 3 to printers' });
+    expect(within(dialog).getByRole('checkbox', { name: /Ginger/ })).toHaveAccessibleName(
+      /Cat tower · A1/,
+    );
+  });
+
   it('no button without files.distribute', async () => {
     renderAt(`/plates/${PLATE}`, serve(viewer));
     await screen.findByRole('region', { name: 'On printers' });

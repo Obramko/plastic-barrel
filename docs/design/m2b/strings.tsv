@@ -4,29 +4,29 @@ Place	Місце
 Printer	Принтер
 Model	Модель
 Profile	Профіль
-Wand handles	Ручки для махалок
-Cat wands	Котячі махалки
+Wand handles	Ручки для дражнилок
+Cat wands	Котячі дражнилки
 Laser mice	Лазерні мишки
-Scratching post base	Основа когтеточки
-Scratching posts	Когтеточки
-Wand handle	Ручка махалки
+Scratching post base	Основа дряпки
+Scratching posts	Дряпки
+Wand handle	Ручка дражнилки
 Feather clip A	Затискач пера A
 Feather clip B	Затискач пера B
 Laser mouse	Лазерна мишка
-Post cap	Верхівка когтеточки
-Cat wand	Котяча махалка
-Scratching post	Когтеточка
+Post cap	Верхівка дряпки
+Cat wand	Котяча дражнилка
+Scratching post	Дряпка
 body	корпус
 ears	вушка
 Purr Pet Shop	Зоомагазин «Мур»
 Cat Café	Котяче кафе
-Wand handles x4	Ручки махалок x4
+Wand handles x4	Ручки дражнилок x4
 Laser mouse shells x8	Корпуси лазерних мишок x8
-Scratching post bases x2	Основи когтеточок x2
+Scratching post bases x2	Основи дряпок x2
 Feather clips x12	Затискачі пір’я x12
 Handle and base	Ручка й основа
 Two-colour mice x4	Двоколірні мишки x4
-Scratching post tower	Вежа когтеточки
+Scratching post tower	Вежа дряпки
 Auto	Авто
 Manual	Вручну
 Out of service	Не працює
@@ -46,7 +46,7 @@ unknown slicer	невідомий слайсер
 Files that need attention	Файли, що чекають
 A file waits here until someone links it to a plate. A waiting file cannot be printed.	Файл чекає тут, доки хтось не привʼяже його до плити. Файл, що чекає, друкувати не можна.
 From the slicer, through the Cat Tower 0.4 address, 10 min ago	Зі слайсера, через адресу Cat Tower 0.4, 10 хв тому
-Next version of “Ручки махалок x4”: a fifth handle appeared.	Наступна версія «Ручки махалок x4»: зʼявилася пʼята ручка.
+Next version of “Ручки дражнилок x4”: a fifth handle appeared.	Наступна версія «Ручки дражнилок x4»: зʼявилася пʼята ручка.
 sent with “Upload and print”	надіслано з «Завантажити й друкувати»
 Discard	Відкинути
 Link and print…	Привʼязати й друкувати…
@@ -216,7 +216,7 @@ where the manager puts its files	куди менеджер кладе свої �
 1 file	1 файл
 not linked, OrcaSlicer, 2 Nov	не привʼязаний, OrcaSlicer, 2 лис
 not linked, slicer unknown	не привʼязаний, слайсер невідомий
-Ручки махалок x4, version 3	«Ручки махалок x4», версія 3
+Ручки дражнилок x4, version 3	«Ручки дражнилок x4», версія 3
 Корпуси лазерних мишок x8, version 2	«Корпуси лазерних мишок x8», версія 2
 Print on Luna	Друкувати на Luna
 Files on Luna	Файли на Luna
@@ -244,7 +244,7 @@ the manager’s folder	тека менеджера
 Enlarge the picture of cat-bell-x6.gcode	Збільшити зображення cat-bell-x6.gcode
 Enlarge the picture of calibration-cube.gcode	Збільшити зображення calibration-cube.gcode
 Up a folder	На рівень вище
-Enlarge the picture of Ручки махалок x4 v3.gcode	Збільшити зображення Ручки махалок x4 v3.gcode
+Enlarge the picture of Ручки дражнилок x4 v3.gcode	Збільшити зображення Ручки дражнилок x4 v3.gcode
 Enlarge the picture of Корпуси лазерних мишок x8 v2.gcode	Збільшити зображення Корпуси лазерних мишок x8 v2.gcode
 Print on Mittens	Друкувати на Mittens
 Printing from the manager is off for Mittens on this server.	Друк із менеджера вимкнено для Mittens на цьому сервері.
@@ -253,16 +253,16 @@ The server’s PB_PRINT_WRITE_HOSTS does not list it. Uploads, heating and start
 Other spool	Інша котушка
 Power: the Cat room socket has a free slot (2 of 3 heating).	Живлення: у розетці Котячої кімнати є вільне місце (гріються 2 з 3).
 Where the parts go	Куди йдуть деталі
-batch 2 of Котячі махалки	партія 2 замовлення «Котячі махалки»
+batch 2 of Котячі дражнилки	партія 2 замовлення «Котячі дражнилки»
 Needs 6 more. The oldest order first.	Треба ще 6. Спершу найстаріше замовлення.
-batch 1 of Когтеточки	партія 1 замовлення «Когтеточки»
+batch 1 of Дряпки	партія 1 замовлення «Дряпки»
 Print Ручка й основа on Luna	Друкувати «Ручка й основа» на Luna
 Cleared at 14:28.	Знято о 14:28.
 version 1, 1 год 30 хв, 64 g, bed 60 °C	версія 1, 1 год 30 хв, 64 г, стіл 60 °C
 Start printing	Почати друк
-Open batches that need a wand handle	Відкриті партії, яким потрібна ручка махалки
+Open batches that need a wand handle	Відкриті партії, яким потрібна ручка дражнилки
 needs 6	треба 6
-batch 3 of Котячі махалки	партія 3 замовлення «Котячі махалки»
+batch 3 of Котячі дражнилки	партія 3 замовлення «Котячі дражнилки»
 needs 2	треба 2
 No order: to free stock	Без замовлення: на вільний склад
 pink	рожевий
@@ -282,7 +282,7 @@ version 2, 3 год 40 хв, 47 g, bed 60 °C	версія 2, 3 год 40 хв, 
 Print block “Neighbours sleep” is in force in the Cat room until 07:00.	У Котячій кімнаті діє блокування друку «Сусіди сплять» до 07:00.
 Nothing new starts there until then.	До того часу там нічого нового не стартує.
 version 3, 2 год 10 хв, 48 g, bed 60 °C	версія 3, 2 год 10 хв, 48 г, стіл 60 °C
-Print Ручки махалок x4 on Luna	Друкувати «Ручки махалок x4» на Luna
+Print Ручки дражнилок x4 on Luna	Друкувати «Ручки дражнилок x4» на Luna
 Start anyway, during the block	Все одно запустити під час блокування
 Recorded on the print and in Luna’s log.	Записується в друк і в журнал Luna.
 Start through the block	Запустити попри блокування
@@ -534,7 +534,7 @@ Taking it from Luna (Cat Tower 0.4), started by Tabby at 14:05	Беремо з L
 Taking the file from Luna	Файл береться з Luna
 165 / 412 MB, 1.4 MB/s, about 3 min left	165 / 412 МБ, 1,4 МБ/с, ще близько 3 хв
 Taken from Luna (Cat Tower 0.4), today 14:12	Узято з Luna (Cat Tower 0.4), сьогодні 14:12
-Next version of “Вежа когтеточки”.	Наступна версія «Вежа когтеточки».
+Next version of “Вежа дряпки”.	Наступна версія «Вежа дряпки».
 Link and distribute…	Привʼязати й розіслати…
 1 files need attention	1 файли чекають
 Luna keeps its own file. “Link and distribute” opens the choice of printers for the rest of Cat Tower 0.4.	Luna лишає свій файл. «Привʼязати й розіслати» відкриє вибір принтерів для решти Cat Tower 0.4.
@@ -565,7 +565,7 @@ Sending version 2 to 4 принтери	Надсилаємо версію 2 на
 7 printers, 6 online	7 принтерів, 6 на зв’язку
 in about an hour	приблизно за годину
 Getting a file	Отримує файл
-2 printers did not get version 3 of <a class="t-brass">Ручки махалок x4</a>.	2 принтери не отримали версію 3 плити <a class="t-brass">Ручки махалок x4</a>.
+2 printers did not get version 3 of <a class="t-brass">Ручки дражнилок x4</a>.	2 принтери не отримали версію 3 плити <a class="t-brass">Ручки дражнилок x4</a>.
 Socks, Tiger. Today 15:44	Socks, Tiger. Сьогодні 15:44
 Whiskers is back online.	Whiskers знову на зв’язку.
 Today 15:10	Сьогодні 15:10

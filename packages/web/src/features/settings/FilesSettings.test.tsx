@@ -196,7 +196,7 @@ describe('the path a printer gets', () => {
           body: [
             {
               id: 'p',
-              name: 'Ручки махалок x4',
+              name: 'Ручки дражнилок x4',
               printerProfileId: 'cat-tower',
               versions: [
                 { id: 'v1', number: 1 },

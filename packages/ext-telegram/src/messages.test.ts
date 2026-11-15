@@ -314,6 +314,16 @@ describe('statusText', () => {
     );
   });
 
+  it('counts heat with no print behind it apart from heating for a print', () => {
+    const printers = [printer('heating'), { ...printer('heating'), strayHeat: true }];
+    expect(statusText('en', 'UTC', printers, now)).toBe(
+      'Printers: heating 1, heating with no print 1',
+    );
+    expect(statusText('uk', 'UTC', printers, now)).toBe(
+      'Принтери: гріються 1, гріються без друку 1',
+    );
+  });
+
   it('adds the printers that need a check', () => {
     const printers = [
       { state: 'idle', needsCheck: { reason: 'print_failed' }, coolingUntil: null },
