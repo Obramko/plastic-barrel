@@ -2,6 +2,8 @@
  * Every screenshot in docs/user/screenshots, in both languages. `pnpm docs:screenshots` takes them;
  * `pnpm docs:user --check` fails on a shot without its files and on a file without its shot.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import { type Account, type DocsFarm, until } from './farm.ts';
 
@@ -10,7 +12,8 @@ export type Shot = {
   name: string;
   /**
    * The page to open. `{Luna}` stands for the id of the printer named Luna, and so on for the
-   * farm's other printers.
+   * farm's other printers. `{plate:handles}` stands for the id of the catalog's plate "Wand handles
+   * x4", and so on for `clips` and `mice`.
    */
   route: string;
   /**
@@ -22,6 +25,11 @@ export type Shot = {
   as?: Account;
   /** A Playwright selector of the element to crop to, when the whole screen would bury the point. */
   crop?: string;
+  /**
+   * The screen's height instead of the viewport's: taller for a dialog that would otherwise scroll,
+   * shorter for the top of a page.
+   */
+  height?: number;
   /** Opens the page without signing in, as a visitor sees it. */
   signedOut?: boolean;
   /**
@@ -104,6 +112,74 @@ async function handlesOnGinger(farm: DocsFarm): Promise<void> {
   await until('the run to end', async () => (await runState()) === 'ended');
   await until('Ginger to wait for a clear', () => {
     return t.farm.view(printerId)?.state === 'awaiting_clear';
+  });
+}
+
+/** The printer profile "Cat Tower 0.4", which the catalog's plates are for. */
+async function catTower(farm: DocsFarm): Promise<string> {
+  const plate = await farm.t.database.db
+    .selectFrom('plates')
+    .select('printer_profile_id')
+    .where('id', '=', farm.catalog.plates.handles)
+    .executeTakeFirstOrThrow();
+  return plate.printer_profile_id;
+}
+
+/** Links plate 1 of the slicer project "Cat wand" to "Wand handles x4", as the OrcaSlicer plugin does. */
+async function linkCatWand(farm: DocsFarm): Promise<void> {
+  const key = { printerProfileId: await catTower(farm), projectName: 'Cat wand', plateKey: '#1' };
+  await farm.t.slicerLinks.put(key, farm.catalog.plates.handles, null, farm.now());
+}
+
+/**
+ * Sends plate 1 of the slicer project "Cat wand" through the admin's slicer address, as the
+ * OrcaSlicer plugin does when its window picks "Wand handles x4" with **Remember for this slicer
+ * plate** ticked and **New version right away** not: the file waits with the plate picked.
+ */
+async function sendCatWandFromSlicer(farm: DocsFarm): Promise<void> {
+  const printerProfileId = await catTower(farm);
+  const { endpoint, key } = (await farm.send('admin', 'POST', '/api/slicer-endpoints', {
+    printerProfileId,
+  })) as { endpoint: { segment: string }; key: string };
+  const fixture = join(
+    import.meta.dirname,
+    '..',
+    '..',
+    'packages/core/src/printing/fixtures/orca-wand-handles-one-slot.gcode',
+  );
+  const gcode = new Uint8Array(
+    Buffer.concat([readFileSync(fixture), Buffer.from('; re-sliced for the docs\n')]),
+  );
+  const slicer = async (method: string, path: string, body?: Uint8Array | object) => {
+    const bytes = body instanceof Uint8Array;
+    const answer = await fetch(new URL(`/slicer/${endpoint.segment}/farm/${path}`, farm.baseUrl), {
+      method,
+      headers: {
+        'x-api-key': key,
+        ...(body === undefined
+          ? {}
+          : { 'content-type': bytes ? 'application/octet-stream' : 'application/json' }),
+      },
+      ...(body === undefined ? {} : { body: bytes ? body : JSON.stringify(body) }),
+    });
+    if (!answer.ok) throw new Error(`${method} ${path} answered ${answer.status}`);
+    return (await answer.json()) as { id: string; state: string };
+  };
+  const { id } = await slicer('POST', 'sessions', {
+    name: 'Cat wand.gcode',
+    sizeBytes: gcode.length,
+    plainSizeBytes: gcode.length,
+    encoding: 'identity',
+    print: false,
+    slicerPlate: { projectName: 'Cat wand', plateKey: '#1' },
+    target: { plateId: farm.catalog.plates.handles },
+    autoVersion: false,
+    remember: true,
+  });
+  await slicer('PATCH', `sessions/${id}?offset=0`, gcode);
+  await slicer('POST', `sessions/${id}/finish`);
+  await until('the farm to read the file', async () => {
+    return (await slicer('GET', `sessions/${id}`)).state !== 'processing';
   });
 }
 
@@ -291,6 +367,24 @@ export const shots: readonly Shot[] = [
     },
   },
   { name: 'printer-condition', route: '/condition', viewport: 'phone', as: 'operator' },
+
+  // Plates and files from the OrcaSlicer plugin.
+  {
+    name: 'plate-slicer-links',
+    route: '/plates/{plate:handles}',
+    viewport: 'desktop',
+    height: 320,
+    setUp: linkCatWand,
+  },
+  {
+    name: 'link-file-from-slicer',
+    route: '/plates',
+    viewport: 'desktop',
+    height: 1100,
+    crop: '[role="dialog"]',
+    setUp: sendCatWandFromSlicer,
+    prepare: press(/^(Link…|Прив’язати…)$/),
+  },
 
   // The kiosk on the wall.
   { name: 'kiosk-overview', route: '/', viewport: 'tablet', as: 'kiosk' },

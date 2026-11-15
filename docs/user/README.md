@@ -27,7 +27,7 @@ From nothing to a first print.
 7. [Send files from a slicer](en/getting-started/slicer-address.md): a slicer address for a printer
    profile.
 8. [The plugin for OrcaSlicer](en/getting-started/orcaslicer-plugin.md): files compressed and in parts
-   from OrcaSlicer 2.5; optional.
+   from OrcaSlicer 2.5, each slicer plate linked to a farm plate, the project sent along; optional.
 9. [Print from the manager](en/getting-started/first-print.md): from a sliced file to a print, and to the
    parts in their batch.
 

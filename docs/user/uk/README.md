@@ -1,7 +1,7 @@
 ---
 title: Як користуватися plastic-barrel
 description: Зміст документації для користувачів, від встановлення менеджера до роботи сервера.
-translates: 91c9032457e6a0e2b722f3f00d327246cab603d3
+translates: 3702c91edd3dcfb2f6ac4217c6d21018f8af0ede
 ---
 
 # Як користуватися plastic-barrel
@@ -29,7 +29,8 @@ translates: 91c9032457e6a0e2b722f3f00d327246cab603d3
 7. [Надсилання файлів зі слайсера](getting-started/slicer-address.md): адреса для слайсера під профіль
    принтера.
 8. [Плагін для OrcaSlicer](getting-started/orcaslicer-plugin.md): файли стиснутими й частинами з
-   OrcaSlicer 2.5; не обов'язково.
+   OrcaSlicer 2.5, кожна плита слайсера пов’язана з плитою ферми, проєкт іде разом із файлом; не
+   обов'язково.
 9. [Друк із менеджера](getting-started/first-print.md): від нарізаного файлу до друку і до деталей у
    їхній партії.
 

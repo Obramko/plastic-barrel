@@ -1,6 +1,6 @@
 ---
 title: The plugin for OrcaSlicer
-description: How to install the plastic-barrel plugin in OrcaSlicer 2.5, which sends files to your slicer address compressed and in parts.
+description: How to install the plastic-barrel plugin in OrcaSlicer 2.5, which sends files to your slicer address compressed and in parts, links each slicer plate to a farm plate and sends the project along.
 ---
 
 # The plugin for OrcaSlicer
@@ -9,6 +9,10 @@ OrcaSlicer 2.5 runs plugins, and the manager ships one. With it, **Send** and **
 compress the plate's gcode and send it to your slicer address in parts. A file of any size the farm takes
 then gets through a proxy that limits a request body, such as a Cloudflare tunnel, and it travels at about a
 quarter of its size. After each file, OrcaSlicer tells you what the manager made of it.
+
+The plugin also asks which plate of the farm a slicer plate goes to and remembers the answer, so the next
+re-slice becomes the next version of that plate without a stop under **Files that need attention**. And it
+sends the open project with each plate, so the version has the 3MF it was sliced from.
 
 You need a slicer address for the printer profile first: see [Send files from a slicer](slicer-address.md).
 The plugin uses the same address and key, so there is nothing new to sign in with. PrusaSlicer, Bambu Studio
@@ -58,9 +62,9 @@ The plugin's notifications follow the language you set in the manager, English o
 
 ## Where a plate goes
 
-When your account may confirm files (the `files.confirm` permission), **Send** first asks where the plate
-goes. Say you slice plate 1 of the project "Cat wand" for the first time. OrcaSlicer shows the window
-**Where does plate 1 of “Cat wand” go?** with these choices:
+When your account may confirm files (the `files.confirm` permission, which operators and admins have),
+**Send** first asks where the plate goes. Say you slice plate 1 of the project "Cat wand" for the first
+time. OrcaSlicer shows the window **Where does plate 1 of “Cat wand” go?** with these choices:
 
 - the plate the manager proposes, such as "Wand handles x4": one with the file's name, one whose newest
   version came from a file of that name, or the one plate whose newest version has the same objects;
@@ -88,9 +92,9 @@ handles x4" again.
 A plate you named in OrcaSlicer is known by its name, so "Feather clips" keeps its link when you move it to
 another place in the project. A renamed project or plate has no link yet, and the window asks again.
 
-When your account may only upload files, there is no window: the file waits as before, with the linked
-plate proposed. The link lives in the manager, so everyone who slices the same project file for the same
-printer profile shares it.
+When your account may upload files but not confirm them (a role with `files.upload` and without
+`files.confirm`), there is no window: the file waits as before, with the linked plate proposed. The link
+lives in the manager, so everyone who slices the same project file for the same printer profile shares it.
 
 ## Linked plates in the manager
 
@@ -98,10 +102,18 @@ The plate page lists its links under the plate's name: "Linked slicer plates: pl
 person who may confirm files removes one with the cross next to it; the next send of that slicer plate asks
 again.
 
+![The page of "Wand handles x4" with "Linked slicer plates: plate 1 of Cat wand" under its name and a cross to remove the link](../../screenshots/en/plate-slicer-links.png)
+
 A file that waits after a send from the plugin says where it came from in **Link the file**: "From plate 1
 of Cat wand". The box **Remember for this slicer plate** links that slicer plate to the plate you confirm
 the file into. It is ticked when the send asked for it or a link exists; **Remove the link** removes an
 existing one.
+
+![Link the file for "Cat wand.gcode", from plate 1 of Cat wand, with the plate "Wand handles x4" chosen in the slicer and Remember for this slicer plate ticked](../../screenshots/en/link-file-from-slicer.png)
+
+When the window in OrcaSlicer picked a plate and the file still waits, as here because **New version right
+away** was not ticked, **Plate** already shows that plate with "Chosen in the slicer or linked to its
+plate". Check the objects and slots and press **Create version 2**.
 
 ## The project goes along
 

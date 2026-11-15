@@ -18,6 +18,10 @@ check the proposed plate, parts and filament, and confirm. That makes a plate ve
 of the same plate with the same objects and slots becomes the next version by itself, unless the farm
 setting **Make a new version by itself** is off.
 
+With [the plugin for OrcaSlicer 2.5](orcaslicer-plugin.md), you link the file in OrcaSlicer as you send it:
+a plate you picked there gets the new version at once when the objects and slots match its newest version
+and **New version right away** is ticked, as it is by default.
+
 ## Start a print
 
 You need the `prints.start` permission (operators and admins have it).

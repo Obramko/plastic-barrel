@@ -67,6 +67,9 @@ printer, does not work with it: the address stands for a printer profile, not fo
   plate, sliced for another printer profile, changed objects, changed slots, or a slicer the manager does
   not read. Someone with `files.confirm` links it to a plate or discards it.
 
+With [the plugin for OrcaSlicer 2.5](orcaslicer-plugin.md#where-a-plate-goes), you pick the plate in
+OrcaSlicer before the file leaves it, and the manager remembers your choice for the next send.
+
 A file sliced for another printer, such as "Kitten Mini 0.6" sent through the "Cat Tower 0.4" address,
 always waits, with the reason "sliced for Kitten Mini 0.6, sent through Cat Tower 0.4".
 
@@ -75,12 +78,13 @@ to the start of a print; a file that waits is linked to a plate first. Through "
 tells the slicer the print is queued, so the slicer does not try to start it.
 
 The manager takes plain gcode only. Binary gcode (`.bgcode`) is refused, since Klipper does not read it;
-turn binary G-code off in the slicer's printer settings. A 3MF project is refused here too: slice it and send
-the gcode, then add the project to the version with **Add project** on its row on the plate page, or in
-**Link the file**. The sliced plate file (`.gcode.3mf`) that OrcaSlicer sends when its printer profile has
-**Use 3MF instead of G-code** on is refused as well: turn that option off for printers that send to the
-manager.
-Files larger than the farm setting `gcodeMaxMiB` (512 MiB unless changed) are refused before they are read.
+turn binary G-code off in the slicer's printer settings. A 3MF project is refused here too: slice it and
+send the gcode, then add the project to the version with **Add project** on its row on the plate page, or in
+**Link the file**. The OrcaSlicer plugin [sends the project](orcaslicer-plugin.md#the-project-goes-along)
+after the gcode by itself. The sliced plate file (`.gcode.3mf`) that OrcaSlicer sends when its printer
+profile has **Use 3MF instead of G-code** on is refused as well: turn that option off for printers that send
+to the manager. Files larger than the farm setting `gcodeMaxMiB` (512 MiB unless changed) are refused before
+they are read.
 
 ## Replacing the key
 

@@ -147,7 +147,7 @@ async function take(
     viewport:
       shot.viewport === 'phone' && shot.crop !== undefined
         ? { ...VIEWPORTS.phone, height: PHONE_CROP_HEIGHT }
-        : VIEWPORTS[shot.viewport],
+        : { ...VIEWPORTS[shot.viewport], height: shot.height ?? VIEWPORTS[shot.viewport].height },
     deviceScaleFactor: 1,
     // The app has one theme, dark (docs/design/style-guide.md).
     colorScheme: 'dark',
@@ -181,6 +181,9 @@ async function take(
 function routeOf(shot: Shot, farm: DocsFarm): string {
   let route = shot.route;
   for (const name of PRINTER_NAMES) route = route.replaceAll(`{${name}}`, farm.printerIds[name]);
+  for (const [name, id] of Object.entries(farm.catalog.plates)) {
+    route = route.replaceAll(`{plate:${name}}`, id);
+  }
   return route;
 }
 
