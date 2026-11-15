@@ -1,0 +1,386 @@
+# The OrcaSlicer plugin
+
+Status: designed with the owner on 2026-11-15. Not built. Covers backlog items {12.4bu} (an OrcaSlicer
+plugin that sends the project) and F172 (slicer uploads in parts and compressed). Builds on
+`2026-11-14-personal-slicer-addresses-design.md`, `2026-11-14-upload-sessions-design.md`,
+`2026-11-14-slicer-moonraker-api-design.md`, `2026-11-14-plate-version-project-design.md` and M2b spec 2.3
+and 2.4. Values nobody ruled on are marked **[default]**.
+
+## Why
+
+A slicer sends a file to a slicer address in one multipart request. Three things follow from that:
+
+- A file over 100 MB fails at the Cloudflare tunnel before it reaches the farm (upload sessions design,
+  section 6). The web app sends large files in parts; a slicer cannot.
+- The file travels as plain text. Gcode compresses to a fifth or less, and the farm stores it compressed
+  anyway (gcode compression design).
+- The farm learns nothing about where the file came from in the slicer: not the project, not the plate of
+  the project. So every re-slice waits under **Files that need attention** until someone links it to its
+  plate, and the project 3MF has to be dragged onto the version by hand.
+
+OrcaSlicer 2.5.0 runs plugins written in Python. A plugin of type `printer-connection` (a "printer agent")
+takes over the slicer's **Print** and **Send** buttons for the printer profiles that select it, and gets the
+sliced file. It can send that file any way it likes, show its own dialogs, and save a copy of the open
+project with its models (`orca.host.plater().export_3mf_copy`). The farm ships such a plugin.
+
+## Releases
+
+The plugin comes in three releases, each one built and merged when the owner asks for it:
+
+| Release | What it adds |
+|---|---|
+| 1. Sending | The printer agent. **Send** compresses the plate's gcode and sends it in parts. The farm serves the plugin and tells it when a newer one is out. Closes F172. |
+| 2. Plate links | A plate of a slicer project is linked to a plate of the farm. **Send** asks where the file goes; a linked plate's re-slice becomes the next version without a visit to the farm. |
+| 3. The project | **Send** also sends the project 3MF, which the farm attaches to the version or the waiting upload. Closes {12.4bu}. |
+
+Release 1 comes first because nobody has run a Python printer agent against a farm yet. The plumbing of
+the agent (threads, callbacks, which file it gets) is checked on the smallest change before dialogs are
+built on it.
+
+## What the person does
+
+The running example: printers Luna, Mittens and Tiger share the profile "Cat Tower 0.4". Whiskers has a
+slicer address for it (personal slicer addresses design) and slices in OrcaSlicer 2.5 from the project
+"Cat wand", whose plate 1 holds four wand handles. The farm has the plate "Wand handles x4" for "Cat Tower
+0.4", newest version 3.
+
+### Setting up (release 1)
+
+1. In the farm, **Printer models** → "Cat Tower 0.4" → **Show the address**. Next to the address and the
+   steps for a plain slicer, the dialog offers **Download the plugin for OrcaSlicer 2.5** and three steps.
+2. In OrcaSlicer, **Plugins** → **Install local plugin**, and pick the downloaded file.
+3. **Preferences** → **Developer** → turn on **Use printer agents instead of print hosts**.
+4. In the printer profile "Cat Tower 0.4", set **Printer agent** to "plastic-barrel".
+5. The physical printer keeps the address and key Whiskers already uses. The plugin reads them from there,
+   so there is no new sign-in and no new token.
+
+The switch in step 3 is OrcaSlicer's, and it applies to every printer that is not a Bambu Lab one. A printer
+profile that sends straight to its own Moonraker, such as Whiskers's printer at home, must pick OrcaSlicer's
+built-in agent "Moonraker" in its **Printer agent** field, or its Send stops working: OrcaSlicer's default
+agent for other printers does nothing. The dialog and the guide say so in one line.
+
+### Sending (release 1)
+
+1. Whiskers slices plate 1 and presses **Send** (or **Print**; both do the same, see Decisions).
+2. OrcaSlicer's own send progress shows "Compressing", then "Sending to the farm 34 %", then "Reading the
+   file on the farm".
+3. The file arrives as it does today through the slicer address: an upload sent by Whiskers through the
+   "Cat Tower 0.4" address. A notification in OrcaSlicer's 3D view says what became of it: "Waiting on the
+   farm: Wand handles x4" with a link **Open the farm**, or "Wand handles x4: version 4" when the farm's
+   `plateAutoVersion` made a version, or "This is version 3 already".
+4. When something fails, OrcaSlicer's send dialog shows the farm's message, for example "The file is
+   larger than this farm takes (400 MiB)".
+
+### Sending a linked plate (release 2)
+
+1. The first time Whiskers sends plate 1 of "Cat wand", OrcaSlicer shows the plugin's window **Where does
+   plate 1 of “Cat wand” go?**:
+   - "Wand handles x4", proposed the way the farm proposes a plate today (M2b spec 2.3: by the file name
+     or the file its newest version came from) and by the object names;
+   - **Another plate…**, a list of the plates of "Cat Tower 0.4";
+   - **New plate** with a name field;
+   - **Decide on the farm**: the file waits as today.
+
+   The window also has the box **New version right away**, ticked, and the box **Remember for this slicer
+   plate**, ticked. Enter sends.
+2. The farm keeps the link "plate 1 of Cat wand, for Cat Tower 0.4 → Wand handles x4".
+3. Every later Send of that plate shows the same window with "Wand handles x4" chosen, both boxes ticked
+   and **Remember** hidden until the choice changes. Enter sends.
+4. When the shape of the plate is unchanged (see "When a send becomes a version"), version 4 appears at
+   once with the object and slot maps of version 3, and the notification says "Wand handles x4: version 4,
+   maps copied". When it changed, the file waits under **Files that need attention** with "Wand handles x4"
+   picked and the reason ("objects changed").
+5. To try hollow handles without touching the plate, Whiskers picks **New plate** → "Wand handles x4
+   hollow" and unticks **Remember**. The farm makes the new plate (see "A new plate from the slicer"), and
+   the next Send of plate 1 goes to "Wand handles x4" again.
+
+Only people who may confirm files (`files.confirm`) see the window. Ginger, who has only `files.upload`,
+sends a linked plate as today: the file waits, with the linked plate proposed.
+
+The link shows on the farm in two places: in the **Link the file** dialog of a waiting upload that came
+from a slicer plate ("From plate 1 of Cat wand", a **Remember for this slicer plate** box, and **Remove the
+link** when one exists), and on the plate page, as a line under the plate's name: "Linked slicer plates:
+plate 1 of Cat wand" with a remove button for people with `files.confirm`.
+
+### Sending the project (release 3)
+
+Whiskers changes nothing. Each Send also saves a copy of the open project, unsaved changes included, and
+sends it after the gcode. It ends up on the version the gcode became, or on the waiting upload, which hands
+it to the version when someone confirms it (project design, "What changes for people", step 4). A plugin
+setting **Send the project with each plate**, on by default **[default]**, turns it off.
+
+## Without the plugin
+
+Nothing changes for a slicer without the plugin. The slicer address keeps answering the OctoPrint and
+Moonraker routes, in one request, plain gcode, files up to Cloudflare's limit through the tunnel. PrusaSlicer,
+Bambu Studio and OrcaSlicer before 2.5 keep working as they do.
+
+## Release 1: sending
+
+### The agent
+
+The plugin registers one capability, a printer agent with the ID `plastic-barrel` and the display name
+"plastic-barrel" **[default]**.
+
+- **Connection.** When the profile selects the agent, OrcaSlicer passes the physical printer's address and
+  key (`PrinterConnectionParams`: `host`, `port`, `use_ssl`, `password` = the key). The agent calls
+  `GET <address>/farm/info` and reports the connection as up or failed. It reports one device, named after
+  the profile ("Cat Tower 0.4 on the farm"), so OrcaSlicer has something to send to. The Device tab shows
+  no printer state.
+- **The connection check.** OrcaSlicer calls the send method with `project_name = "verify_job"` to test a
+  connection. The agent answers from `farm/info` and sends nothing.
+- **Send and Print.** `start_send_gcode_to_sdcard` and `start_local_print` get the plate's `.gcode.3mf`
+  (`PrintParams.filename`). The agent takes `Metadata/plate_<n>.gcode` out of it, where `n` is the plate
+  being sent, and sends that gcode. The `.gcode.3mf` itself is not sent: the farm refuses it (M2b spec 2.1),
+  and what it adds is read from the project in release 3. **Print** sends with `print=true`, which the farm
+  records as "Upload and print" and starts nothing (M2b decision 14).
+- **The file name** is the one OrcaSlicer gives the job (`project_name` without `.3mf`), ending in
+  `.gcode`, as a plain Send would name it.
+
+### Compressing and sending
+
+1. The agent gzips the gcode into a temporary file (Python's `gzip`, level 6 **[default]**) and so knows the
+   size it will send.
+2. It opens a session at `POST <address>/farm/sessions` with the name, the compressed size, the plain size,
+   `encoding: "gzip"` and `print`.
+3. It sends the parts in order with `PATCH`, in parts of the size the farm suggests (8 MiB), reporting the
+   share sent through OrcaSlicer's progress callback, and checking OrcaSlicer's cancel callback between
+   parts.
+4. When a part fails for the network or a 5xx, it waits and resumes from the offset the farm reports, as the
+   web app does (upload sessions design, section 5: 1, 2, 4, 8, then every 15 seconds, up to 10 tries in a
+   row).
+5. It finishes the session and asks for its state every second until `done` or `failed`, showing "Reading
+   the file on the farm".
+6. It deletes the temporary file, whatever happened.
+
+A cancelled send stops sending; the farm drops the session after an hour unused (upload sessions design,
+section 3).
+
+### The routes under the address
+
+The plugin speaks the farm's own protocol under the slicer address, next to the OctoPrint and Moonraker
+routes. Every route checks the key in `X-Api-Key` as the others do (403 `invalid_slicer_key` before a body
+is read), and acts as the address's owner.
+
+| Route | What it does |
+|---|---|
+| `GET /slicer/<segment>/farm/info` | `{ pluginVersion, language, profile: { id, name }, canConfirm, partSizeBytes, maxPlainBytes }`: the version of the plugin this farm serves, the owner's effective language, the address's profile, whether the owner holds `files.confirm`, the suggested part size and the farm's `gcodeMaxMiB` in bytes. Reads nothing else and does not touch `last_file_at`. |
+| `POST /slicer/<segment>/farm/sessions` | Opens an upload session (upload sessions design, section 2) for a gcode upload through this address. Body: `name`, `sizeBytes` (the bytes that will be sent), `plainSizeBytes`, `encoding` (`identity` or `gzip`), `print`. `plainSizeBytes` is checked against `gcodeMaxMiB` (413 `file_too_large`) and against the room on the disk (507 `storage_full`). |
+| `PATCH /slicer/<segment>/farm/sessions/<id>?offset=<n>` | A part, as `PATCH /api/upload-sessions/<id>`. |
+| `POST /slicer/<segment>/farm/sessions/<id>/finish` | The finish, as the session API's. |
+| `GET /slicer/<segment>/farm/sessions/<id>` | The state, as the session API's. When `done`, `result` is `{ kind, uploadId?, plateName?, versionNumber? }`: `waiting`, `version_added` or `already`. |
+
+A session opened through an address belongs to that address: another address, or the same id under the
+session API with a cookie, gets 404.
+
+The finish hands the bytes to the same handling as an upload through `POST /slicer/<segment>/api/files/local`:
+source `slicer`, sent by the owner, the address's profile, `last_file_at` set. A `gzip` session is
+decompressed as a stream on the way in; output past `plainSizeBytes` ends it with 413 `past_declared_size`,
+so a small compressed file cannot fill the disk. The check of the file's first bytes (a 3MF, binary gcode,
+not gcode) runs on the decompressed bytes at the finish for a `gzip` session, and on the first 4 KiB as
+today for an `identity` one.
+
+### Versions and updates
+
+- The plugin is one Python file with a PEP 723 header, `plastic_barrel_orca.py`, whose header carries its
+  version. OrcaSlicer installs it from **Install local plugin**.
+- The server image carries the file. `GET /api/slicer-plugins/orcaslicer` downloads it for a person with
+  `files.upload`; the address dialog links there. `farm/info` gives its version.
+- When the plugin connects and the farm serves a newer version than its own, it shows once per OrcaSlicer
+  run a notification: "The farm has a newer plastic-barrel plugin (1.2.0). Download it from the slicer
+  address dialog." with **Open the farm**.
+- When `farm/info` answers 404 (a farm older than the plugin), the plugin sends the plain gcode in one
+  request to the address's OctoPrint route, as a slicer without the plugin does, and says once per run
+  "This farm is older than the plugin: files go uncompressed and in one request."
+- The same file is attached to the project's GitHub release of the same server version, for people who
+  want it without a farm at hand.
+
+### Messages
+
+The plugin's own strings (progress stages, notifications, the release 2 window) come in English and
+Ukrainian inside the plugin, picked by `language` from `farm/info` **[default]**. The farm's error messages
+come from the farm as they are.
+
+## Release 2: plate links
+
+### What identifies a slicer plate
+
+A link joins a key of a slicer plate to a farm plate: the address's printer profile, the project name and
+the plate key. The project name is the name OrcaSlicer gives the job, which is the project's file name. The
+plate key is the plate's name when the person named it in OrcaSlicer, otherwise its number (`#1`) **[default]**.
+The plugin reads both from the `.gcode.3mf` it is given (`Metadata/model_settings.config` and
+`slice_info.config`) and sends them with the object names of the plate.
+
+The plugin cannot write into the project (OrcaSlicer's plugin API is read-only), so the link lives on the
+farm. Two people who slice the same project file share its links. A renamed project or plate has no link;
+the window then asks again, with the farm's proposal on top.
+
+### The window
+
+The plugin calls `POST <address>/farm/plate-links/lookup` with the project name, the plate key, the file
+name and the object names. The answer: the linked plate or none, the proposed plate or none (M2b spec 2.3
+plus the object names), and the plates of the profile by name. With `canConfirm` false the plugin shows no
+window and sends the slicer plate's key along, so the farm can propose the linked plate.
+
+The window is an HTML dialog of OrcaSlicer (`orca.host.ui.show_dialog`), styled with OrcaSlicer's theme
+variables. Its choices go into the session's opening body: `slicerPlate` (project name and plate key),
+`target` (a plate id, a new plate's name, or none), `autoVersion` and `remember`. Escape cancels the send.
+
+### When a send becomes a version
+
+At the finish, when the owner holds `files.confirm`:
+
+- **A target plate and `autoVersion`.** When the file fits the plate's newest version the way M2b spec 2.4
+  "Automatic versions" defines it (the same object names, the same number of slots, the same filament
+  profile and feed per slot), it becomes the next version with the maps and tags copied, as
+  `plateAutoVersion` does. Otherwise it waits with the plate picked and the reason. The farm setting
+  `plateAutoVersion` is not consulted for such a send: the person decided in the window.
+- **A target plate without `autoVersion`.** The file waits with the plate picked.
+- **No target.** The file waits as today, and `plateAutoVersion` applies as it does to any slicer upload.
+
+Without `files.confirm`, `target`, `autoVersion` and `remember` are ignored; the linked plate is only
+proposed.
+
+### A new plate from the slicer
+
+With a new plate's name and `autoVersion`, the farm makes the plate and its version 1 at once when every
+object finds exactly one part by the rules of **Link the file** (M2b spec 2.4: name matching, copies, an
+object named by a number takes the part above it), the slots fill themselves (M2a 2.5), and the file was
+sliced for the address's profile. The plate gets the products the dialog would find by its parts, or none;
+it never makes a product. It gets no tags. Otherwise, or without `autoVersion`, the file waits with the
+reason "new plate: Wand handles x4 hollow" and the name filled in.
+
+### Remember
+
+`remember` makes or moves the link of the slicer plate to the target plate at the finish. For a new plate
+the link is made when the plate is, at once or when someone confirms the waiting upload. Confirming a
+waiting upload that carries a slicer plate's key in **Link the file** makes or moves the link when its
+**Remember for this slicer plate** box is ticked (ticked by default when the send asked for it or a link
+exists).
+
+### Data and API
+
+- A new table `slicer_plate_links`: `id`, `printer_profile_id` (references `printer_profiles`, on delete
+  cascade), `project_name`, `plate_key`, `plate_id` (references `plates`, on delete cascade), `made_by`
+  (references `users`, on delete set null), `made_at`, `updated_at`; unique `(printer_profile_id,
+  project_name, plate_key)`.
+- `plate_uploads.slicer_plate` (jsonb, nullable): `{ projectName, plateKey, remember, newPlateName }` from
+  the send, read by **Link the file**.
+- `describeTable` for the new table and column; `pnpm docs:schema`.
+- `POST /slicer/<segment>/farm/plate-links/lookup` as above.
+- `GET /api/plates/{id}/slicer-links` (`catalog.view`, as the plate page) and `DELETE /api/slicer-plate-links/{id}`
+  (`files.confirm`) for the plate page; the upload in the API gains `slicerPlate`, and confirming it takes
+  `rememberSlicerPlate`.
+
+## Release 3: the project
+
+- Before it sends the gcode, the agent asks OrcaSlicer's UI thread to run
+  `orca.host.plater().export_3mf_copy(<temporary file>)` (through the `queue_on_main` callback the host
+  gives every agent) and waits for it, up to 60 seconds **[default]**. The export renders thumbnails, which
+  only the UI thread may do; the agent's send runs on a job thread.
+- When the gcode's session is `done`, the agent sends the project in parts to the version it became
+  (`/slicer/<segment>/farm/plate-versions/<id>/project/sessions`) or to the waiting upload
+  (`/slicer/<segment>/farm/uploads/<id>/project/sessions`). These routes do what the project design's
+  session routes do, through the address. The project is not compressed again: a 3MF is a zip.
+- The plugin attaches with `accept=mismatch`: the project and the gcode are copies of the same moment in
+  the slicer, and the farm keeps the differences it finds and shows them (project design, "Checking that it
+  belongs").
+- When the gcode was `already` a version, the project goes to that version only if it has none.
+- A project that fails to export or to send does not undo the gcode. The notification says "Sent the
+  file; the project was not sent: <reason>".
+
+## The package
+
+- `packages/orca-plugin/`: the plugin file, its tests and a `package.json` whose `test` script runs them with
+  Python's own `unittest` (no dependencies) against a fake `orca` module and a small HTTP server in the
+  test. `pnpm check` runs them. Developing it needs Python 3.12, the version OrcaSlicer embeds.
+- The plugin uses only Python's standard library: `gzip`, `zipfile`, `urllib.request`, `json`, `threading`.
+  OrcaSlicer audits file and network access and asks the person once.
+- Licence: AGPL-3.0, like the rest of the repository, under the same contributor licence agreement, so the
+  owner can offer it under other terms too (ADR 0008, ADR 0016). OrcaSlicer is AGPL-3.0 as well.
+
+## Decisions
+
+The owner's, on 2026-11-15:
+
+1. **Three releases.** Sending first (compression and parts), then plate links, then the project.
+2. **A printer agent**, with the three setup steps in OrcaSlicer; the address and key of the personal slicer
+   address are the sign-in.
+3. **The farm serves the plugin** from the slicer address dialog and tells the plugin when it has a newer
+   one; the GitHub release carries the same file.
+4. **AGPL-3.0** under the contributor licence agreement.
+5. **Links are made in the plugin's window** at Send and shown, changed and removed on the farm.
+6. **A linked send becomes a version only when the shape is unchanged**; otherwise it waits with its plate
+   picked.
+7. **The window shows at every Send**, with **New version right away** ticked; a different target is for
+   this send only unless **Remember** is ticked.
+8. **A new plate from the slicer** is made at once when every object finds its part, and waits with its
+   name filled in otherwise.
+
+Decided in this design without the owner:
+
+- **gzip, not zstd.** Python 3.12 has no zstd in its standard library (it arrives in 3.14), and a zstd
+  package brings native code for every platform OrcaSlicer runs on. gzip shrinks gcode to about a quarter,
+  zstd level 3 to about a fifth (gcode compression design); the difference is a few megabytes on a large
+  file. The farm stores the file with its own zstd as before.
+- **Always a session**, even for a small file, which then goes in one part. One way to send, one set of
+  tests.
+- **Print and Send do the same.** The farm never starts a print from a slicer; Print only marks the upload
+  "Upload and print".
+- **Plain gcode, not the `.gcode.3mf`.** The farm refuses `.gcode.3mf`, and the project of release 3
+  carries more than it.
+- **A plugin without dependencies, in one file**, so that it installs from the disk with no network and the
+  farm serves a single file.
+- **The farm's language** for the plugin's strings, because the plugin cannot read OrcaSlicer's.
+- **The window only for `files.confirm`.** Linking and auto versions confirm files; a person without that
+  right sends as today.
+- **A link per printer profile.** Farm plates belong to a profile, so the same slicer plate sliced for
+  another profile is another link.
+
+## Out of scope
+
+- The Device tab: printer state, cameras, filaments, controls.
+- Starting a print from the slicer, picking a printer, filament mapping.
+- Slicing on the server ({12.4bv}).
+- The OrcaSlicer Cloud plugin hub. Later, when OrcaSlicer's plugin API settles.
+- PrusaSlicer, Bambu Studio and OrcaSlicer before 2.5: they keep the plain slicer address.
+- Showing a plate's links anywhere but the plate page and **Link the file**.
+
+## Not verified
+
+Read in OrcaSlicer's source and plugin documentation (main at `3bfabc98`, wiki at `3ddc378d`), not run:
+
+- that a Python agent's send gets the `.gcode.3mf` of the plate and which plate number it names;
+- how `PrinterConnectionParams.host` carries an address with a path (`farm.example/slicer/<segment>`);
+- what OrcaSlicer's progress callback expects for stages and percent in a Python agent;
+- which dialog **Print** opens for a non-Bambu printer with agents on;
+- that `export_3mf_copy` works when queued from an agent's job thread (release 3);
+- what the Device tab shows for an agent that reports no state.
+
+Release 1's last task checks each of these by hand against OrcaSlicer 2.5.1 and writes down what it found.
+OrcaSlicer calls its plugin API not final (OrcaSlicer discussion #14878), so a later OrcaSlicer may break the
+plugin; the plugin names the OrcaSlicer version it was checked with in its header.
+
+## Testing
+
+- Server: `farm/info` with a right and a wrong key; a gzip session stored like a plain upload; a session
+  whose output passes `plainSizeBytes` stopped; a 3MF inside a gzip session refused at the finish; a session
+  of one address unseen by another; `last_file_at` set only by a finish.
+- Release 2: the lookup's linked and proposed plate; each finish rule above, with and without
+  `files.confirm`; a new plate made when every object resolves, and waiting otherwise; `remember` making and
+  moving a link; a link made when a waiting upload is confirmed; links gone with their plate or profile.
+- Release 3: a project on the version a send became, on a waiting upload, on an `already` version with and
+  without a project.
+- Plugin: taking the plate gcode from a `.gcode.3mf` built in the test; gzip and parts against a test server;
+  resuming after a dropped part; cancelling; the fallback to one request on 404; the newer-version notice;
+  every string has a Ukrainian text.
+- By hand: OrcaSlicer 2.5.1 with the plugin against `pnpm dev:server`, a file over 100 MB, and the points of
+  "Not verified".
+
+Fixtures are cat toys (a wand handle and feather clips), never files from a farm.
+
+## Left to the builder
+
+The window's layout within OrcaSlicer's theme; the exact strings and their Ukrainian; the gzip temporary
+file's place (`plugin.storage()` or the system's temporary folder); the shape of the address dialog's
+plugin block within the style guide.

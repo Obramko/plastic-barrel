@@ -2027,6 +2027,8 @@ Python, and a plugin can save the open project with its models and unsaved chang
 (`orca.host.plater().export_3mf_copy`). A plugin of ours would send the gcode to the person's slicer
 address and the project to the project routes of `2026-11-14-plate-version-project-design.md`, so nobody
 drags the project by hand. OrcaSlicer's plugin API is not final yet. Raised by the owner on 14 November 2026.
+Designed in `2026-11-15-orca-plugin-design.md`, in three releases: sending in parts and compressed, links
+between slicer plates and farm plates, then the project.
 
 {12.4bv} Slicing on the server. With the project of a version stored, the farm could slice it again with the
 OrcaSlicer command line, for example for another printer profile or another filament. The command line
