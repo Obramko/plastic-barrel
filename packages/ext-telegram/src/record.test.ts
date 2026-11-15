@@ -161,6 +161,17 @@ describe('the record of what the bot sends', () => {
     expect(rows.find((m) => m.notification_ids.includes(finished.id))?.shelf).toBe('visit');
   });
 
+  it('a message quiet hours silenced is recorded as not rung', async () => {
+    const record = new ChannelRecord({ client, silenced: () => true });
+    const n = notifier(record);
+    const finished = await notice('print_finished');
+    await n.push(finished);
+    await n.stop();
+    await record.whenIdle();
+    const rows = await messagesTo(String(ANN));
+    expect(rows.find((m) => m.notification_ids.includes(finished.id))?.rang).toBe(false);
+  });
+
   it('the record being down does not stop a message', async () => {
     const errors: unknown[] = [];
     const down = new ChannelRecord({

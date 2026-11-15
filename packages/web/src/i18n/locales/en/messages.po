@@ -15,6 +15,10 @@ msgstr "— set by {by}"
 msgid "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
 msgstr "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
 
+#: src/app/api.ts
+msgid "\"Do not disturb\" has to end after now and within a week."
+msgstr "\"Do not disturb\" has to end after now and within a week."
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "“Enter later” clears the plate now. The details wait on the <0>Needs details</0> page for the numbers."
 msgstr "“Enter later” clears the plate now. The details wait on the <0>Needs details</0> page for the numbers."
@@ -876,6 +880,10 @@ msgstr "{name} comes back without a place and needs a check before it prints on 
 msgid "{name} day off"
 msgstr "{name} day off"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "{name} from"
+msgstr "{name} from"
+
 #: src/features/printing/StrayHeat.tsx
 msgid "{name} has heaters on and no print: {heaters}."
 msgstr "{name} has heaters on and no print: {heaters}."
@@ -1008,6 +1016,10 @@ msgstr "{name} says:"
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "{name} settings"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "{name} to"
+msgstr "{name} to"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "{name} will not count for {label}: the parts land in stock, not in it. Pick another batch above, or no order."
@@ -1694,6 +1706,10 @@ msgstr "0: no pre-heat inside the block."
 msgid "0: prints must end before the block."
 msgstr "0: prints must end before the block."
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "1 hour"
+msgstr "1 hour"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "1 is barely visible, 10 is a clearly different shade. The farm’s value is {farm}."
 msgstr "1 is barely visible, 10 is a clearly different shade. The farm’s value is {farm}."
@@ -1718,6 +1734,10 @@ msgstr "2 × L ({twice})"
 #: src/features/settings/Personalisation.tsx
 msgid "2 on each side"
 msgstr "2 on each side"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "3 hours"
+msgstr "3 hours"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -4914,6 +4934,10 @@ msgstr "Could not load whether a token is set."
 msgid "Could not load whether the farm can take an archive."
 msgstr "Could not load whether the farm can take an archive."
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Could not load your quiet hours."
+msgstr "Could not load your quiet hours."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Could not load your schedule."
 msgstr "Could not load your schedule."
@@ -4956,6 +4980,7 @@ msgstr "Could not reach the server. The screen asks again in a moment."
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
@@ -5208,6 +5233,10 @@ msgstr "Customers"
 #: src/features/production/VersionSettings.tsx
 msgid "cut at 64 KiB"
 msgstr "cut at 64 KiB"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Danger to the hardware still rings"
+msgstr "Danger to the hardware still rings"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "dark ground"
@@ -5523,6 +5552,18 @@ msgstr "Distribute to printers…"
 msgid "Distribute version {number} to printers"
 msgstr "Distribute version {number} to printers"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Do not disturb"
+msgstr "Do not disturb"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Do not disturb until {until}."
+msgstr "Do not disturb until {until}."
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Do not disturb until a time"
+msgstr "Do not disturb until a time"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Do not print"
 msgstr "Do not print"
@@ -5608,6 +5649,10 @@ msgstr "Dropping by…"
 msgctxt "another person"
 msgid "Dropping by…"
 msgstr "Dropping by…"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
+msgstr "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
@@ -5991,6 +6036,7 @@ msgstr "Every printer with this profile has these lights, besides those of the m
 msgid "Every request to the server with its time and answer. Fills the log fast."
 msgstr "Every request to the server with its time and answer. Fills the log fast."
 
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 msgid "Every week"
 msgstr "Every week"
@@ -7088,6 +7134,10 @@ msgstr "heater targets, homing, moving the head, motors off, babystep"
 #: src/features/printer/panels.tsx
 msgid "Heaters"
 msgstr "Heaters"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Heaters left on without a print, overheating, a shorted stepper driver and under-voltage ring even during quiet hours."
+msgstr "Heaters left on without a print, overheating, a shorted stepper driver and under-voltage ring even during quiet hours."
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
@@ -8587,6 +8637,10 @@ msgstr "Loading what was said…"
 msgid "Loading whether the farm can take an archive…"
 msgstr "Loading whether the farm can take an archive…"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Loading your quiet hours…"
+msgstr "Loading your quiet hours…"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Loading your schedule…"
 msgstr "Loading your schedule…"
@@ -9509,6 +9563,10 @@ msgstr "Next print"
 msgid "Next printer: {name}"
 msgstr "Next printer: {name}"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Next quiet hours: {from} to {to}."
+msgstr "Next quiet hours: {from} to {to}."
+
 #: src/features/files/describe.tsx
 msgid "Next version of “{plateName}”: the filament slots changed."
 msgstr "Next version of “{plateName}”: the filament slots changed."
@@ -10322,6 +10380,10 @@ msgstr "Not on the chart"
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "Not on this screen"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Not quiet now."
+msgstr "Not quiet now."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
@@ -12578,6 +12640,22 @@ msgstr "quickest"
 msgid "Quickest (seconds)"
 msgstr "Quickest (seconds)"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet hours"
+msgstr "Quiet hours"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet hours every week"
+msgstr "Quiet hours every week"
+
+#: src/app/api.ts
+msgid "Quiet hours take at most one window a day."
+msgstr "Quiet hours take at most one window a day."
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet now, until {until}."
+msgstr "Quiet now, until {until}."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Rack"
@@ -13188,6 +13266,10 @@ msgstr "Said in the last day"
 msgid "Same"
 msgstr "Same"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Same as Monday on every day"
+msgstr "Same as Monday on every day"
+
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Same plate"
 msgstr "Same plate"
@@ -13274,6 +13356,10 @@ msgstr "Save own settings"
 msgid "Save product"
 msgstr "Save product"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Save quiet hours"
+msgstr "Save quiet hours"
+
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Save the link"
@@ -13287,6 +13373,7 @@ msgstr "Save the token"
 msgid "Saved to the printer's config by {subject}"
 msgstr "Saved to the printer's config by {subject}"
 
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/settings/SettingsForm.tsx
@@ -13626,6 +13713,10 @@ msgstr "Serves"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Service files"
 msgstr "Service files"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Set"
+msgstr "Set"
 
 #: src/features/production/OrderForm.tsx
 msgid "Set a margin for this order, or leave none."
@@ -16390,10 +16481,15 @@ msgstr "The server did not save the settings."
 msgid "The server did not save the token."
 msgstr "The server did not save the token."
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "The server did not save your quiet hours."
+msgstr "The server did not save your quiet hours."
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The server did not set the printers of the queue."
 msgstr "The server did not set the printers of the queue."
 
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/files/UploadButton.tsx
 msgid "The server did not take it."
 msgstr "The server did not take it."
@@ -17446,6 +17542,10 @@ msgstr "Turn off what this farm does not use. A switched-off feature leaves the 
 msgid "Turn the heaters off"
 msgstr "Turn the heaters off"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Turn the sound back on"
+msgstr "Turn the sound back on"
+
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Turn-on delay, s"
@@ -17525,6 +17625,15 @@ msgstr "Until {time}, clears {names}"
 msgid "until {until}"
 msgstr "until {until}"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Until a time"
+msgstr "Until a time"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Until morning"
+msgstr "Until morning"
+
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "until the next day"
 msgstr "until the next day"

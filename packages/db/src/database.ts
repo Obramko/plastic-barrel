@@ -892,6 +892,14 @@ export interface PersonSchedulesTable {
   changed_by_name: string | null;
 }
 
+export interface QuietHoursTable {
+  user_id: string;
+  weekly: JsonWithDefault;
+  until: Date | null;
+  danger_rings: ColumnType<boolean, boolean | undefined, boolean>;
+  updated_at: Date;
+}
+
 export interface LocationHoursTable {
   location_id: string;
   weekly: Json;
@@ -1068,6 +1076,7 @@ export interface Database {
   filament_density_corrections: FilamentDensityCorrectionsTable;
   printer_spool_history: PrinterSpoolHistoryTable;
   on_my_way: OnMyWayTable;
+  quiet_hours: QuietHoursTable;
   farm_actions: FarmActionsTable;
   channel_messages: ChannelMessagesTable;
   channel_presses: ChannelPressesTable;

@@ -15,6 +15,10 @@ msgstr "— встановлено користувачем {by}"
 msgid "“{screen}” now works as “{kiosk}”. You can disconnect it in {kiosksLink}."
 msgstr "«{screen}» тепер працює як «{kiosk}». Відключити його можна на сторінці {kiosksLink}."
 
+#: src/app/api.ts
+msgid "\"Do not disturb\" has to end after now and within a week."
+msgstr "«Не турбувати» має закінчитися пізніше, ніж зараз, і не далі ніж за тиждень."
+
 #: src/features/printing/RejectsDialog.tsx
 msgid "“Enter later” clears the plate now. The details wait on the <0>Needs details</0> page for the numbers."
 msgstr "«Вказати пізніше» знімає плиту зараз. Числа чекають на сторінці «<0>Потребує уточнення</0>»."
@@ -876,6 +880,10 @@ msgstr "{name} повернеться без місця, і перед само�
 msgid "{name} day off"
 msgstr "{name}: вихідний"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "{name} from"
+msgstr "{name}, з"
+
 #: src/features/printing/StrayHeat.tsx
 msgid "{name} has heaters on and no print: {heaters}."
 msgstr "На {name} увімкнені нагрівачі, але друку немає: {heaters}."
@@ -1008,6 +1016,10 @@ msgstr "{name} каже:"
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "Налаштування {name}"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "{name} to"
+msgstr "{name}, до"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "{name} will not count for {label}: the parts land in stock, not in it. Pick another batch above, or no order."
@@ -1694,6 +1706,10 @@ msgstr "0: без нагріву всередині блокування."
 msgid "0: prints must end before the block."
 msgstr "0: друк має закінчитися до блокування."
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "1 hour"
+msgstr "1 година"
+
 #: src/features/production/ColourRuleEditor.tsx
 msgid "1 is barely visible, 10 is a clearly different shade. The farm’s value is {farm}."
 msgstr "1 — ледь помітна різниця, 10 — явно інший відтінок. Значення ферми — {farm}."
@@ -1718,6 +1734,10 @@ msgstr "2 × L ({twice})"
 #: src/features/settings/Personalisation.tsx
 msgid "2 on each side"
 msgstr "По 2 з кожного боку"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "3 hours"
+msgstr "3 години"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/BedLevelPanel.tsx
@@ -4914,6 +4934,10 @@ msgstr "Не вдалося з’ясувати, чи задано токен."
 msgid "Could not load whether the farm can take an archive."
 msgstr "Не вдалося з’ясувати, чи можна відновити архів у цю ферму."
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Could not load your quiet hours."
+msgstr "Не вдалося завантажити ваші тихі години."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Could not load your schedule."
 msgstr "Не вдалося завантажити ваш розклад."
@@ -4956,6 +4980,7 @@ msgstr "Не вдалося зв’язатися із сервером. Екр�
 #: src/features/access/roleActions.ts
 #: src/features/access/UsersPanel.tsx
 #: src/features/account/PasswordPanel.tsx
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/account/TelegramPanel.tsx
 #: src/features/account/TokensPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
@@ -5208,6 +5233,10 @@ msgstr "Замовники"
 #: src/features/production/VersionSettings.tsx
 msgid "cut at 64 KiB"
 msgstr "обрізано до 64 КіБ"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Danger to the hardware still rings"
+msgstr "Небезпека для обладнання все одно дзвонить"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "dark ground"
@@ -5523,6 +5552,18 @@ msgstr "Розіслати на принтери…"
 msgid "Distribute version {number} to printers"
 msgstr "Розіслати версію {number} на принтери"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Do not disturb"
+msgstr "Не турбувати"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Do not disturb until {until}."
+msgstr "Не турбувати до {until}."
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Do not disturb until a time"
+msgstr "Не турбувати до певного часу"
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Do not print"
 msgstr "Не друкувати"
@@ -5608,6 +5649,10 @@ msgstr "Заскочу…"
 msgctxt "another person"
 msgid "Dropping by…"
 msgstr "Заскочить…"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
+msgstr "У тихі години бот пише у ваш особистий чат без звуку. Групових чатів і застосунку це не стосується."
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Each accepted colour is its own group: a black print may move to another black filament when a spool runs out, but not to grey."
@@ -5991,6 +6036,7 @@ msgstr "Кожен принтер із цим профілем має це св�
 msgid "Every request to the server with its time and answer. Fills the log fast."
 msgstr "Кожен запит до сервера з часом і відповіддю. Швидко заповнює журнал."
 
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/blocks/BlockDialog.tsx
 msgid "Every week"
 msgstr "Щотижня"
@@ -7088,6 +7134,10 @@ msgstr "цілі нагрівачів, паркування осей, рух г�
 #: src/features/printer/panels.tsx
 msgid "Heaters"
 msgstr "Нагрівачі"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Heaters left on without a print, overheating, a shorted stepper driver and under-voltage ring even during quiet hours."
+msgstr "Нагрівачі, ввімкнені без друку, перегрів, коротке замикання драйвера мотора і просідання живлення дзвонять навіть у тихі години."
 
 #: src/features/farm/states.tsx
 #: src/features/farm/status.ts
@@ -8587,6 +8637,10 @@ msgstr "Завантажуємо записи…"
 msgid "Loading whether the farm can take an archive…"
 msgstr "З’ясовуємо, чи можна відновити архів у цю ферму…"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Loading your quiet hours…"
+msgstr "Завантажуємо ваші тихі години…"
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Loading your schedule…"
 msgstr "Завантажуємо ваш розклад…"
@@ -9509,6 +9563,10 @@ msgstr "Наступний друк"
 msgid "Next printer: {name}"
 msgstr "Наступний принтер: {name}"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Next quiet hours: {from} to {to}."
+msgstr "Наступні тихі години: з {from} до {to}."
+
 #: src/features/files/describe.tsx
 msgid "Next version of “{plateName}”: the filament slots changed."
 msgstr "Наступна версія «{plateName}»: змінилися слоти філаменту."
@@ -10322,6 +10380,10 @@ msgstr "Не показано на графіку"
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "На цьому екрані цього немає"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Not quiet now."
+msgstr "Зараз не тихо."
 
 #: src/features/settings/ExternalServices.tsx
 msgid "Not set up"
@@ -12578,6 +12640,22 @@ msgstr "найшвидші"
 msgid "Quickest (seconds)"
 msgstr "Найшвидше (секунди)"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet hours"
+msgstr "Тихі години"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet hours every week"
+msgstr "Тихі години щотижня"
+
+#: src/app/api.ts
+msgid "Quiet hours take at most one window a day."
+msgstr "Тихі години мають не більше одного проміжку на день."
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Quiet now, until {until}."
+msgstr "Зараз тихо, до {until}."
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Rack"
 msgstr "Стелаж"
@@ -13188,6 +13266,10 @@ msgstr "Вказано за останню добу"
 msgid "Same"
 msgstr "Той самий"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Same as Monday on every day"
+msgstr "Як у понеділок на всі дні"
+
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "Same plate"
 msgstr "Та сама плита"
@@ -13274,6 +13356,10 @@ msgstr "Зберегти власні налаштування"
 msgid "Save product"
 msgstr "Зберегти виріб"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Save quiet hours"
+msgstr "Зберегти тихі години"
+
 #: src/features/printing/SpoolWarnings.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Save the link"
@@ -13287,6 +13373,7 @@ msgstr "Зберегти токен"
 msgid "Saved to the printer's config by {subject}"
 msgstr "{subject} зберігає в конфіг принтера"
 
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/printer/PrinterSettings.tsx
 #: src/features/production/ProductDetail.tsx
 #: src/features/settings/SettingsForm.tsx
@@ -13626,6 +13713,10 @@ msgstr "Обслуговує"
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Service files"
 msgstr "Службові файли"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Set"
+msgstr "Встановити"
 
 #: src/features/production/OrderForm.tsx
 msgid "Set a margin for this order, or leave none."
@@ -16390,10 +16481,15 @@ msgstr "Сервер не зберіг налаштування."
 msgid "The server did not save the token."
 msgstr "Сервер не зберіг токен."
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "The server did not save your quiet hours."
+msgstr "Сервер не зберіг ваші тихі години."
+
 #: src/features/queues/QueueDialog.tsx
 msgid "The server did not set the printers of the queue."
 msgstr "Сервер не задав принтери черги."
 
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/files/UploadButton.tsx
 msgid "The server did not take it."
 msgstr "Сервер його не прийняв."
@@ -17446,6 +17542,10 @@ msgstr "Вимкніть те, чим ферма не користується. 
 msgid "Turn the heaters off"
 msgstr "Вимкнути нагрівачі"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Turn the sound back on"
+msgstr "Увімкнути звук знову"
+
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Turn-on delay, s"
@@ -17525,6 +17625,15 @@ msgstr "До {time}, знімаєте: {names}"
 msgid "until {until}"
 msgstr "до {until}"
 
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Until a time"
+msgstr "До певного часу"
+
+#: src/features/account/QuietHoursPanel.tsx
+msgid "Until morning"
+msgstr "До ранку"
+
+#: src/features/account/QuietHoursPanel.tsx
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "until the next day"
 msgstr "до наступного дня"

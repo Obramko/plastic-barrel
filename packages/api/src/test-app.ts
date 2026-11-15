@@ -56,6 +56,7 @@ import {
   PrintRunRepository,
   ProductRepository,
   QueueRepository,
+  QuietHoursRepository,
   ReservationRepository,
   ScheduleRepository,
   SchedulerDecisionLogRepository,
@@ -119,6 +120,7 @@ export interface TestApp {
   accounts: AccountRepository;
   kiosks: KioskRepository;
   channels: ChannelRepository;
+  quietHours: QuietHoursRepository;
   printers: PrinterRepository;
   places: PlaceRepository;
   locations: LocationRepository;
@@ -241,6 +243,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const accounts = new AccountRepository(database.db, () => permissions.list().map((p) => p.name));
   await accounts.deliverBuiltinRoles(BUILTIN_ROLES);
   const channels = new ChannelRepository(database.db);
+  const quietHours = new QuietHoursRepository(database.db);
   const kiosks = new KioskRepository(database.db);
   const secretKey = randomBytes(32);
   const clock = new FakeClock(new Date('2026-10-26T03:00:00Z'));
@@ -343,6 +346,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     hooks,
     accounts,
     channels,
+    quietHours,
     printers,
     places,
     locations,
@@ -449,6 +453,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     accounts,
     kiosks,
     channels,
+    quietHours,
     printers,
     places,
     locations,

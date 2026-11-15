@@ -20,6 +20,11 @@ export type Change = Pick<About, 'state' | 'printerIds' | 'notificationIds'>;
 
 export interface ChannelRecordOptions {
   client: Client;
+  /**
+   * Whether a message went out without a sound because of quiet hours (spec 4.8.3a); such a message
+   * is recorded as not rung unless the sender said otherwise.
+   */
+  silenced?: (address: string, messageId: number) => boolean;
   onError?: (error: unknown) => void;
 }
 
@@ -40,9 +45,13 @@ export class ChannelRecord {
     this.#options = options;
   }
 
-  /** A message went out to the chat. It rang unless `about.rang` says otherwise. */
+  /**
+   * A message went out to the chat. It rang unless `about.rang` says otherwise or quiet hours
+   * silenced it.
+   */
   sent(address: string, messageId: number, about: About): void {
-    const { rang = true, ...rest } = about;
+    const silenced = this.#options.silenced?.(address, messageId) ?? false;
+    const { rang = !silenced, ...rest } = about;
     const id = this.#track(
       (async () => {
         const { data } = await this.#options.client.POST('/api/channel-links/{channel}/messages', {

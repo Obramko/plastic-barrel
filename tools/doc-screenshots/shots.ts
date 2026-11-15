@@ -60,6 +60,25 @@ export const shots: readonly Shot[] = [
     viewport: 'desktop',
     crop: 'role=region[name="Telegram"]',
   },
+  {
+    name: 'quiet-hours',
+    route: '/account?tab=notifications',
+    viewport: 'desktop',
+    crop: 'role=region[name=/^(Quiet hours|Тихі години)$/]',
+    prepare: async (_farm, page) => {
+      const nights = [1, 2, 3, 4, 5].map((day) => ({ day, from: '23:00', to: '07:00' }));
+      const weekend = [6, 7].map((day) => ({ day, from: '23:00', to: '10:00' }));
+      const saved = await page.request.put('/api/me/quiet-hours', {
+        data: { weekly: [...nights, ...weekend], dangerRings: true },
+      });
+      if (!saved.ok()) throw new Error(`Could not set quiet hours: ${saved.status()}`);
+      await page.reload();
+      await page
+        .getByRole('region', { name: /^(Quiet hours|Тихі години)$/ })
+        .getByRole('status')
+        .waitFor();
+    },
+  },
 ];
 
 export function shotNames(): string[] {

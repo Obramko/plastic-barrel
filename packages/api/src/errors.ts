@@ -144,6 +144,8 @@ export const ERROR_CODES = [
   // Linked chats
   'invalid_link_code',
   'link_not_found',
+  'invalid_quiet_week',
+  'invalid_quiet_until',
   'message_not_found',
   // Visits
   'not_on_my_way',

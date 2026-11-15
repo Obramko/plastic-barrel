@@ -2,6 +2,7 @@
  * Telegram extension entry point: `node packages/ext-telegram/src/main.ts`. Configuration comes from
  * the environment (see config.ts and CONTRIBUTING.md).
  */
+import { systemClock } from '@plastic-barrel/core';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { createBot } from './bot.ts';
 import { notifierOutbox, waitingRunsOf } from './clear-buttons.ts';
@@ -10,6 +11,7 @@ import { loadConfig, replacedVariableWarnings, type TelegramConfig } from './con
 import { EventsClient } from './events-client.ts';
 import { LinkCache } from './links.ts';
 import { Notifier } from './notifier.ts';
+import { QuietSends } from './quiet.ts';
 import { ChannelRecord } from './record.ts';
 import { botOutbox, VisitReminders } from './reminders.ts';
 import { announceBot } from './report.ts';
@@ -66,9 +68,12 @@ process.on('uncaughtException', (error) => {
 
 const client = createPlasticBarrelClient(config.apiUrl, { token: config.apiToken });
 const links = new LinkCache(client, LINKS_TTL_MS);
+// Messages to a private chat in its user's quiet hours go out without a sound (spec 4.8.3a).
+const quiet = new QuietSends(links, systemClock);
 // What the bot sends and what people press go to the record (notifications plan R2).
 const record = new ChannelRecord({
   client,
+  silenced: (address, messageId) => quiet.wasSilent(address, messageId),
   onError: (error) => log('could not write to the record of sent messages', error),
 });
 const bot = createBot({
@@ -85,6 +90,7 @@ const bot = createBot({
   },
   ...(config.webUrl === null ? {} : { webUrl: config.webUrl }),
   record,
+  quiet,
   onError: (error) => log('command failed', error),
 });
 const notifier = new Notifier({

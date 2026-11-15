@@ -12,6 +12,7 @@ import type { AccountRepository, BotReportOutcome, ChannelRepository } from '@pl
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
+import type { QuietHoursService } from '../quiet-hours.ts';
 import { DateTime, ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
@@ -77,6 +78,22 @@ const LinkLanguage = Type.Unsafe<Language>({
     'effective language, a group the farm language.',
 });
 
+/** How far ahead a link lists its quiet stretches; a channel re-reads its links far more often. */
+const QUIET_AHEAD_MS = 48 * 3_600_000;
+const LinkQuiet = Type.Object(
+  {
+    stretches: Type.Array(Type.Object({ from: DateTime, to: DateTime }), {
+      description:
+        'The quiet stretches of the chat’s user that reach into the next 48 hours (spec 4.8.3a): ' +
+        'while one lasts, a message to the chat goes out without a sound. Empty for a group chat.',
+    }),
+    dangerRings: Type.Boolean({
+      description: 'Whether danger to the hardware still rings during those stretches.',
+    }),
+  },
+  { description: 'Quiet hours of the chat’s user; a group chat has none.' },
+);
+
 function newCode(): string {
   return Array.from({ length: CODE_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 }
@@ -98,6 +115,7 @@ export function channelRoutes(
     accounts: AccountRepository;
     settings: SettingsService;
     clock: Clock;
+    quiet: QuietHoursService;
   },
 ): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
@@ -196,6 +214,7 @@ export function channelRoutes(
                 }),
                 groupS: LinkGroupS,
                 closedMessages: LinkClosedMessages,
+                quiet: LinkQuiet,
               }),
             ]),
           ),
@@ -205,6 +224,10 @@ export function channelRoutes(
     async (request) => {
       const links = await deps.channels.listLinks(request.query.channel);
       const farm = effectiveSettings(await deps.settings.farm(), {});
+      const quiet = await deps.quiet.ahead(
+        links.filter((link) => link.chatKind === 'private').map((link) => link.userId),
+        QUIET_AHEAD_MS,
+      );
       return Promise.all(
         links.map(async (link) => {
           const settings =
@@ -216,6 +239,10 @@ export function channelRoutes(
             timeZone: settings.timeZone,
             groupS: settings.notificationGroupS,
             closedMessages: settings.closedMessages,
+            quiet:
+              link.chatKind === 'group'
+                ? { stretches: [], dangerRings: true }
+                : (quiet.get(link.userId) ?? { stretches: [], dangerRings: true }),
           };
         }),
       );

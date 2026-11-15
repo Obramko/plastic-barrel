@@ -15,6 +15,7 @@ import {
 import { MyPersonalisation } from '../settings/Personalisation.tsx';
 import { ACCOUNT_TABS, type AccountTab } from './accountTabs.ts';
 import { PasswordPanel } from './PasswordPanel.tsx';
+import { QuietHoursPanel } from './QuietHoursPanel.tsx';
 import { TelegramPanel } from './TelegramPanel.tsx';
 import { TokensPanel } from './TokensPanel.tsx';
 
@@ -113,6 +114,7 @@ export function AccountView({ tab, onTabChange }: AccountViewProps) {
             in-app centre needs no setup. */}
         <TabPanel id="notifications" className={PAGE_TAB_PANEL_CLASS}>
           <MyNotificationSettings />
+          <QuietHoursPanel />
           <TelegramPanel />
         </TabPanel>
         <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>

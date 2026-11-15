@@ -19,6 +19,26 @@ export interface TelegramLink {
   groupS: number;
   /** What to do with a sent message once its notification closed, by the same rule. */
   closedMessages: 'leave' | 'mark';
+  /**
+   * The quiet hours of the chat's user (spec 4.8.3a): the stretches of the next two days, during
+   * which messages go out without a sound, and whether danger to the hardware still rings. A group
+   * chat has none.
+   */
+  quiet: { stretches: Array<{ from: Date; to: Date }>; dangerRings: boolean };
+}
+
+/** A link's quiet hours with dates; an older server sends none, which means never quiet. */
+function quietOf(link: {
+  quiet?: { stretches: Array<{ from: string; to: string }>; dangerRings: boolean };
+}): TelegramLink['quiet'] {
+  if (link.quiet === undefined) return { stretches: [], dangerRings: true };
+  return {
+    stretches: link.quiet.stretches.map((stretch) => ({
+      from: new Date(stretch.from),
+      to: new Date(stretch.to),
+    })),
+    dangerRings: link.quiet.dangerRings,
+  };
 }
 
 /**
@@ -73,6 +93,7 @@ export class LinkCache {
       timeZone: link.timeZone,
       groupS: link.groupS,
       closedMessages: link.closedMessages,
+      quiet: quietOf(link),
     }));
     this.#farmGroupS = settings.data.farm.notificationGroupS;
     this.#fetchedAt = performance.now();

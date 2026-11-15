@@ -218,7 +218,12 @@ export function notifierOutbox(api: Bot['api']): Pick<NotifierOptions, 'send' | 
           },
         };
   return {
-    send: (address, message, rows) => api.sendMessage(address, message, markup(rows)),
+    // A message that must ring through quiet hours says so; otherwise quiet hours decide.
+    send: (address, message, rows, ring) =>
+      api.sendMessage(address, message, {
+        ...markup(rows),
+        ...(ring === true ? { disable_notification: false } : {}),
+      }),
     // An edit without a keyboard takes the old one off, which is what an empty `rows` means.
     edit: (address, messageId, message, rows) =>
       api.editMessageText(address, messageId, message, markup(rows)),

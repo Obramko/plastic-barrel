@@ -38,6 +38,7 @@ export * from './printer.ts';
 export * from './printing/index.ts';
 export * from './production/index.ts';
 export * from './queues.ts';
+export * from './quiet-hours.ts';
 export * from './recipients.ts';
 export * from './scheduler/index.ts';
 export * from './settings.ts';

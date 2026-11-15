@@ -6,6 +6,7 @@ import { removeChatMenu, setChatMenu } from './commands.ts';
 import type { LinkCache } from './links.ts';
 import { languageOf, statusText, text } from './messages.ts';
 import { addPresenceCommands } from './presence-commands.ts';
+import { addQuietCommand, ownAnswersRing, type QuietSends } from './quiet.ts';
 import { type ChannelRecord, recording } from './record.ts';
 import { BUTTON_DATA } from './reminders.ts';
 import { addShiftEndAnswers } from './shift-end-question.ts';
@@ -34,6 +35,11 @@ export interface BotDeps {
   record?: ChannelRecord;
   /** Called after someone answered the question until when, so its message is edited. */
   onShiftEndAnswer?: () => Promise<void> | void;
+  /**
+   * Quiet hours (spec 4.8.3a): installed on the bot's API, so every message the bot sends to a
+   * private chat in quiet hours goes out without a sound; without it, every message rings.
+   */
+  quiet?: QuietSends;
   onError?: (error: unknown) => void;
 }
 
@@ -74,7 +80,9 @@ export function createBot(deps: BotDeps): Bot {
     deps.token,
     deps.apiRoot === undefined ? {} : { client: { apiRoot: deps.apiRoot } },
   );
+  if (deps.quiet !== undefined) bot.api.config.use(deps.quiet.transformer());
   if (deps.record !== undefined) bot.use(recording(deps.record));
+  bot.use(ownAnswersRing());
   const t = (ctx: Context) => text(languageOf(ctx.from?.language_code));
   const address = (ctx: Context) => String(ctx.chat?.id ?? '');
 
@@ -210,6 +218,12 @@ export function createBot(deps: BotDeps): Bot {
     client: deps.client,
     clock: deps.clock ?? systemClock,
     ...(deps.onShiftEndAnswer === undefined ? {} : { onAnswered: deps.onShiftEndAnswer }),
+  });
+
+  addQuietCommand(bot, {
+    client: deps.client,
+    links: deps.links,
+    clock: deps.clock ?? systemClock,
   });
 
   addPresenceCommands(bot, {

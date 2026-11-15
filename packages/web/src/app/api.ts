@@ -168,6 +168,8 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   permissions_not_held: msg`A token cannot have permissions you do not have.`,
   invalid_link_code: msg`The code is unknown, used or expired.`,
   link_not_found: msg`That chat is not linked.`,
+  invalid_quiet_week: msg`Quiet hours take at most one window a day.`,
+  invalid_quiet_until: msg`"Do not disturb" has to end after now and within a week.`,
   message_not_found: msg`That message is not in the record.`,
   not_on_my_way: msg`You are not on your way right now.`,
   no_filament_known: msg`The printer has no known filament yet.`,

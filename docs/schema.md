@@ -733,6 +733,13 @@ erDiagram
     text parts_order
     uuid customer_id FK
   }
+  quiet_hours {
+    uuid user_id PK,FK
+    jsonb weekly
+    timestamptz until
+    boolean danger_rings
+    timestamptz updated_at
+  }
   roles {
     text name PK
     text_array permissions
@@ -1032,6 +1039,7 @@ erDiagram
   printers ||--o{ queue_printers : "printer_id"
   queues ||--o{ queue_printers : "queue_id"
   customers |o--o{ queues : "customer_id"
+  users ||--o{ quiet_hours : "user_id"
   locations ||--o{ schedule_exceptions : "location_id"
   users |o--o{ schedule_exceptions : "set_by_id"
   users |o--o{ schedule_exceptions : "user_id"
@@ -2550,6 +2558,21 @@ A queue of orders and the printers that serve it (M2c spec 3.4). Priorities run 
 - Check: `CHECK ((parts_order = ANY (ARRAY['balanced_kits'::text, 'part_by_part'::text])))`
 - Referenced by: [`orders`](#orders)`.queue_id`, [`queue_printers`](#queue_printers)`.queue_id`
 
+## quiet_hours
+
+A person's quiet hours (spec 4.8.3a): while they last, the bot writes to the person's private chat without a sound. A person without a row has none.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no |  | The person. |
+| `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of windows, at most one per weekday, each with day (ISO weekday, 1 is Monday), from and to (local "HH:MM" in the person's time zone; a to at or before from ends the next day). |
+| `until` | `timestamp with time zone` | yes |  | The end of a "do not disturb" stretch the person set by hand, on top of the week; null for none. A past value means none. |
+| `danger_rings` | `boolean` | no | `true` | Whether warnings about danger to the hardware (heaters left on, overheating, a shorted driver, under-voltage) still ring during quiet hours. |
+| `updated_at` | `timestamp with time zone` | no |  | When the person last changed any of it. |
+
+- Primary key: `user_id`
+- `user_id` → [`users`](#users)`.id` (on delete cascade)
+
 ## roles
 
 A named set of permissions (Drupal-style RBAC). A role is built-in when the code lists its name; upgrades add to built-in roles but never take anything away.
@@ -2912,4 +2935,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

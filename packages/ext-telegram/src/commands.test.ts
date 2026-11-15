@@ -22,7 +22,7 @@ describe('setChatMenus', () => {
       { log: () => {} },
     );
     expect(calls).toEqual([
-      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 13 },
+      { chat: { type: 'chat', chat_id: 42 }, status: 'Стан принтерів', count: 14 },
       { chat: { type: 'chat', chat_id: -7 }, status: 'Printer states', count: 5 },
     ]);
   });
@@ -51,7 +51,7 @@ describe('setChatMenus', () => {
 });
 
 describe('commandMenu', () => {
-  it('a private chat gets the status, presence, confirmation and link commands', () => {
+  it('a private chat gets the status, presence, confirmation, quiet and link commands', () => {
     expect(commandMenu('en', 'private').map((entry) => entry.command)).toEqual([
       'status',
       'leaving',
@@ -63,6 +63,7 @@ describe('commandMenu', () => {
       'free',
       'busy',
       'confirm',
+      'quiet',
       'link',
       'unlink',
       'help',

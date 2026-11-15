@@ -20,6 +20,8 @@ interface SentMessage {
   buttons: SentButton[];
   /** The same buttons, row by row. */
   rows: SentButton[][];
+  /** Whether it went out without a sound (`disable_notification`). */
+  silent: boolean;
 }
 
 interface EditedMessage {
@@ -350,6 +352,7 @@ export class FakeTelegram {
           text: String(params.text),
           buttons: buttonsOf(params.reply_markup),
           rows: rowsOf(params.reply_markup),
+          silent: params.disable_notification === true,
         });
         return {
           ok: true,

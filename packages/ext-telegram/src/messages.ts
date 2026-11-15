@@ -446,6 +446,38 @@ const SHIFT_END = {
   },
 } as const;
 
+const QUIET = {
+  en: {
+    quietUntil: (until: string) => `Quiet until ${until}: messages come without a sound.`,
+    dangerRings: 'Warnings about danger to the hardware still ring.',
+    notQuiet: 'Not quiet now: messages come with a sound.',
+    next: (from: string, to: string) => `Next quiet hours: ${from} to ${to}.`,
+    hourButton: '1 hour',
+    threeHoursButton: '3 hours',
+    morningButton: 'Until morning',
+    soundButton: 'Turn the sound back on',
+    personal: 'Quiet hours are personal. Send /quiet in your own chat with me.',
+    failed: 'Could not change it. Try again later.',
+  },
+  uk: {
+    quietUntil: (until: string) => `Тиша до ${until}: повідомлення приходять без звуку.`,
+    dangerRings: 'Попередження про небезпеку для обладнання все одно приходять зі звуком.',
+    notQuiet: 'Зараз не тихо: повідомлення приходять зі звуком.',
+    next: (from: string, to: string) => `Наступні тихі години: з ${from} до ${to}.`,
+    hourButton: '1 година',
+    threeHoursButton: '3 години',
+    morningButton: 'До ранку',
+    soundButton: 'Увімкнути звук знову',
+    personal: 'Тихі години особисті. Надішліть /quiet у свій чат зі мною.',
+    failed: 'Не вдалося змінити. Спробуйте пізніше.',
+  },
+} as const;
+
+/** The texts of quiet hours (spec 4.8.3a), in the chat's language. */
+export function quietText(language: Language) {
+  return QUIET[language];
+}
+
 /** The texts of the question until when, in the chat's language. */
 export function shiftEndText(language: Language) {
   return SHIFT_END[language];

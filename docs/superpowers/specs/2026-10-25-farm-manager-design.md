@@ -893,6 +893,36 @@ follow.
 {4.8.3} One bot serves the whole farm and routes messages to chats or topics per printer group. It has
 quiet hours and inline actions: plate cleared, reject, repeat, schedule overrides, spool replaced.
 
+{4.8.3a} Quiet hours. Each person sets when their phone should stay quiet. Decided with the owner on
+15 November 2026; planned in `docs/superpowers/plans/2026-11-15-quiet-hours.md`.
+
+- A week of windows: each weekday has at most one, such as Monday 23:00 to 06:30 and Saturday 23:00 to
+  10:00. A window that ends at or before its start ends the next day and belongs to the day it starts
+  on, as in a weekly schedule (scheduler design 4.1): Friday 23:00 to 10:00 lasts until Saturday 10:00.
+  Times are read in the person's own time zone.
+- "Do not disturb until…": one quiet stretch on top of the week, set from the Notifications tab of the
+  account page or with `/quiet` in the bot, for one hour, three hours, until morning or until a time the
+  person picks. Until morning means the end of the quiet window in force or the next one to begin
+  within a day, else 08:00. It can be ended early ("Turn the sound back on"); the week stays.
+- During quiet hours the bot still writes to the person's private chat, but without a sound
+  (`disable_notification` in Telegram). Nothing is held back and nothing is summed up afterwards: the
+  messages are in the chat in the morning, and their buttons and edits work as usual.
+- Danger to the hardware still rings: heaters left on without a print, a long pause with a hot nozzle
+  (notifications design 7.4, once built), an overheating host, MCU or stepper driver, a driver that
+  overheated or shorted, and under-voltage. A personal switch, on by default, decides it: a person who
+  turns it off gets those silently too. A future "wake me on a failure" switch (notifications design
+  7.2) also rings through quiet hours, since the person asked for it.
+- Quiet hours outweigh shifts. A person on shift who is in quiet hours gets visit calls silently, and
+  the turn of the visit call (notifications design 5.4) passes over them to the next person at once.
+  When everyone on site is quiet, the call reaches everyone silently and rings nobody.
+- Group chats are not affected: quiet hours belong to a person. The app, its notification centre and
+  its badge are not affected either. Answers to the person's own commands and button presses keep
+  their sound.
+- The server works out the quiet stretches; a channel extension reads them with the linked chats and
+  only decides per message whether to ring. Example: Ann's window is 23:00 to 07:00. At 02:10 "Tiger:
+  print finished" arrives silently; at 02:30 "Mittens: stepper driver overheating" rings, unless Ann
+  turned the switch off.
+
 {4.8.4} A chat is linked to a user account with a one-time code from the UI. The bot ignores unknown
 chats, and bot actions run with the linked user's permissions. (C8)
 

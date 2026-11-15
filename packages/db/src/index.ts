@@ -254,6 +254,7 @@ export {
   ProductRepository,
 } from './products.ts';
 export { type NewQueue, type QueueChanges, QueueRepository } from './queues.ts';
+export { QuietHoursRepository } from './quiet-hours.ts';
 export { ReservationRepository } from './reservations.ts';
 export {
   type DecisionLogQuery,

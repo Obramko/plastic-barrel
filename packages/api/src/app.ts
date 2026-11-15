@@ -59,6 +59,7 @@ import {
   type PrintRunRepository,
   type ProductRepository,
   type QueueRepository,
+  type QuietHoursRepository,
   type ScheduleRepository,
   type SchedulerDecisionLogRepository,
   type SettingsRepository,
@@ -107,6 +108,7 @@ import { PrinterEventStats } from './printer-events.ts';
 import { PrinterFileService } from './printer-files.ts';
 import { PrinterStorage, sweepPrinterStorage } from './printer-storage.ts';
 import { ProjectService } from './projects.ts';
+import { QuietHoursService } from './quiet-hours.ts';
 import { holdAudience, shiftResolver } from './recipients.ts';
 import { Reconciler } from './reconciler.ts';
 import { Repeats } from './repeat.ts';
@@ -158,6 +160,7 @@ import { printerStatsRoutes } from './routes/printer-stats.ts';
 import { printerRoutes } from './routes/printers.ts';
 import { productRoutes } from './routes/products.ts';
 import { queueRoutes } from './routes/queues.ts';
+import { quietHoursRoutes } from './routes/quiet-hours.ts';
 import { roleRoutes } from './routes/roles.ts';
 import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
@@ -210,6 +213,8 @@ export interface AppDeps {
   hooks: FarmHooks;
   accounts: AccountRepository;
   channels: ChannelRepository;
+  /** People's quiet hours for chat notifications (spec 4.8.3a). */
+  quietHours: QuietHoursRepository;
   printers: PrinterRepository;
   places: PlaceRepository;
   locations: LocationRepository;
@@ -880,7 +885,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   catalogRoutes(app, { catalog, clock: deps.clock });
   githubTokenRoutes(app, deps);
   notificationRoutes(app, { ...deps, notificationChanges });
-  channelRoutes(app, { ...deps, settings });
+  const quiet = new QuietHoursService({ repository: deps.quietHours, settings, clock: deps.clock });
+  channelRoutes(app, { ...deps, settings, quiet });
+  quietHoursRoutes(app, { ...deps, quiet });
   settingsRoutes(app, { settings });
   const repack = new RepackService({
     files: deps.files,

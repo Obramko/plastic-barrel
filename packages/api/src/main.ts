@@ -54,6 +54,7 @@ import {
   PrintRunRepository,
   ProductRepository,
   QueueRepository,
+  QuietHoursRepository,
   ReservationRepository,
   refillFromOldPictures,
   ScheduleRepository,
@@ -130,6 +131,7 @@ const accounts = new AccountRepository(db, () => permissions.list().map((p) => p
 // Before the bootstrap admin below, which needs the admin role.
 await accounts.deliverBuiltinRoles(BUILTIN_ROLES, { warn: (message) => console.warn(message) });
 const channels = new ChannelRepository(db);
+const quietHours = new QuietHoursRepository(db);
 const kiosks = new KioskRepository(db);
 const printers = new PrinterRepository(db, config.secretKey, files);
 const notifications = new NotificationRepository(db);
@@ -210,6 +212,7 @@ const app = await buildApp({
   hooks,
   accounts,
   channels,
+  quietHours,
   printers,
   places: new PlaceRepository(db),
   models: new PrinterModelRepository(db, files),

@@ -1,3 +1,4 @@
+import { ringsInQuiet } from '@plastic-barrel/core';
 import {
   type ButtonRow,
   type Control,
@@ -22,9 +23,14 @@ export interface NotifierOptions {
   links: LinkCache;
   /**
    * Sends one message to a chat and returns it; throws a Bot API error on failure. `rows` are the
-   * buttons under it, none when empty or left out.
+   * buttons under it, none when empty or left out. `ring` true means it rings even in quiet hours.
    */
-  send: (address: string, text: string, rows?: ButtonRow[]) => Promise<{ message_id: number }>;
+  send: (
+    address: string,
+    text: string,
+    rows?: ButtonRow[],
+    ring?: boolean,
+  ) => Promise<{ message_id: number }>;
   /**
    * Replaces the text of a message the bot sent and its buttons, which are gone when `rows` is
    * empty or left out; throws a Bot API error on failure.
@@ -477,7 +483,12 @@ export class Notifier implements ControlHost {
       dirty: false,
     };
     message.rows = this.#rows(message);
-    const { message_id: messageId } = await this.#send(address, text, message.rows);
+    const { message_id: messageId } = await this.#send(
+      address,
+      text,
+      message.rows,
+      await this.#ringsInQuiet(address, events),
+    );
     const now = performance.now();
     for (const [id, sent] of this.#sent) {
       const fresh = sent.filter((candidate) => now - candidate.sentAt < EDITABLE_MS);
@@ -504,8 +515,23 @@ export class Notifier implements ControlHost {
   }
 
   /** Sends one message, waiting out a rate limit once. */
-  #send(address: string, message: string, rows: ButtonRow[]): Promise<{ message_id: number }> {
-    return this.#retrying(() => this.#options.send(address, message, rows));
+  #send(
+    address: string,
+    message: string,
+    rows: ButtonRow[],
+    ring: boolean,
+  ): Promise<{ message_id: number }> {
+    return this.#retrying(() => this.#options.send(address, message, rows, ring));
+  }
+
+  /**
+   * Whether a message about `events` rings through the quiet hours of the chat's user: it warns of
+   * danger to the hardware and the person lets that ring (spec 4.8.3a).
+   */
+  async #ringsInQuiet(address: string, events: FarmEvent[]): Promise<boolean> {
+    if (!events.some((event) => ringsInQuiet(event.kind, event.reason ?? null))) return false;
+    const link = await this.#options.links.get(address).catch(() => null);
+    return link?.chatKind === 'private' && link.quiet.dangerRings;
   }
 
   /** Makes one Bot API call, waiting out a rate limit once. */

@@ -103,6 +103,7 @@ describe('access control', () => {
       accounts: t.accounts,
       kiosks: t.kiosks,
       channels: t.channels,
+      quietHours: t.quietHours,
       printers: t.printers,
       places: t.places,
       uploads: t.uploads,

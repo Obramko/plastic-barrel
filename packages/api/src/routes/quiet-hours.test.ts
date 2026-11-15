@@ -1,0 +1,188 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, type TestApp } from '../test-app.ts';
+
+let t: TestApp;
+let ann: string;
+let bob: string;
+let extensionToken: string;
+
+// The test clock starts on Monday 26 October 2026 at 03:00 UTC; people read time in UTC.
+const at = (time: string) => new Date(`2026-10-26T${time}:00Z`).toISOString();
+
+const call = (
+  method: 'GET' | 'POST' | 'PUT',
+  url: string,
+  auth: { session?: string; token?: string },
+  body?: object,
+) =>
+  t.app.inject({
+    method,
+    url,
+    ...(auth.session === undefined ? {} : { cookies: { pb_session: auth.session } }),
+    ...(auth.token === undefined ? {} : { headers: { authorization: `Bearer ${auth.token}` } }),
+    ...(body === undefined ? {} : { payload: body }),
+  });
+
+async function link(session: string, address: string, chatKind: 'private' | 'group') {
+  const code = await call('POST', '/api/channel-links/codes', { session }, { channel: 'telegram' });
+  const redeemed = await call(
+    'POST',
+    '/api/channel-links/redeem',
+    { token: extensionToken },
+    { channel: 'telegram', address, code: code.json().code, chatKind },
+  );
+  expect(redeemed.statusCode).toBe(200);
+}
+
+beforeAll(async () => {
+  t = await createTestApp();
+  await t.createUser('whiskers', 'purr-purr', ['admin']);
+  await t.createUser('ann', 'purr-purr', ['operator']);
+  await t.createUser('bob', 'purr-purr', ['viewer']);
+  const admin = await t.login('whiskers', 'purr-purr');
+  ann = await t.login('ann', 'purr-purr');
+  bob = await t.login('bob', 'purr-purr');
+  extensionToken = (
+    await call(
+      'POST',
+      '/api/tokens',
+      { session: admin },
+      { name: 'telegram', permissions: ['channels.link'] },
+    )
+  ).json().token;
+  await link(ann, '5001', 'private');
+  await link(ann, '-5002', 'group');
+});
+
+afterAll(async () => {
+  await t?.close();
+});
+
+const NIGHT = [{ day: 1, from: '02:00', to: '07:00' }];
+
+describe('quiet hours (spec 4.8.3a)', () => {
+  it('reads no quiet hours before a person sets any', async () => {
+    const mine = await call('GET', '/api/me/quiet-hours', { session: bob });
+    expect(mine.statusCode).toBe(200);
+    expect(mine.json()).toEqual({
+      weekly: [],
+      until: null,
+      dangerRings: true,
+      timeZone: 'UTC',
+      quietUntil: null,
+      next: null,
+    });
+  });
+
+  it('sets the week and the switch and says the person is quiet now', async () => {
+    const set = await call(
+      'PUT',
+      '/api/me/quiet-hours',
+      { session: ann },
+      { weekly: NIGHT, dangerRings: false },
+    );
+    expect(set.statusCode).toBe(200);
+    expect(set.json()).toMatchObject({
+      weekly: NIGHT,
+      dangerRings: false,
+      quietUntil: at('07:00'),
+      next: { from: '2026-11-02T02:00:00.000Z', to: '2026-11-02T07:00:00.000Z' },
+    });
+    expect((await call('GET', '/api/me/quiet-hours', { session: bob })).json().weekly).toEqual([]);
+  });
+
+  it('refuses two windows on one weekday and a time that is no time', async () => {
+    const twice = await call(
+      'PUT',
+      '/api/me/quiet-hours',
+      { session: bob },
+      { weekly: [...NIGHT, { day: 1, from: '13:00', to: '14:00' }], dangerRings: true },
+    );
+    expect(twice.statusCode).toBe(400);
+    const late = await call(
+      'PUT',
+      '/api/me/quiet-hours',
+      { session: bob },
+      { weekly: [{ day: 2, from: '25:00', to: '07:00' }], dangerRings: true },
+    );
+    expect(late.statusCode).toBe(400);
+  });
+
+  it('sets "do not disturb" for a time, until morning, and ends it', async () => {
+    const hour = await call(
+      'PUT',
+      '/api/me/quiet-hours/until',
+      { session: bob },
+      { until: at('04:00') },
+    );
+    expect(hour.statusCode).toBe(200);
+    expect(hour.json()).toMatchObject({ until: at('04:00'), quietUntil: at('04:00') });
+
+    const morning = await call(
+      'PUT',
+      '/api/me/quiet-hours/until',
+      { session: bob },
+      { morning: true },
+    );
+    // Bob has no window, so morning is 08:00 in his time zone.
+    expect(morning.json()).toMatchObject({ until: at('08:00'), quietUntil: at('08:00') });
+
+    const off = await call('PUT', '/api/me/quiet-hours/until', { session: bob }, { until: null });
+    expect(off.json()).toMatchObject({ until: null, quietUntil: null });
+  });
+
+  it('refuses a "do not disturb" in the past or more than a week ahead', async () => {
+    const past = await call(
+      'PUT',
+      '/api/me/quiet-hours/until',
+      { session: bob },
+      { until: at('02:00') },
+    );
+    expect(past.statusCode).toBe(400);
+    const far = await call(
+      'PUT',
+      '/api/me/quiet-hours/until',
+      { session: bob },
+      { until: '2026-11-03T04:00:00.000Z' },
+    );
+    expect(far.statusCode).toBe(400);
+  });
+
+  it('gives each linked chat its quiet stretches, none for a group', async () => {
+    const links = await call('GET', '/api/channel-links?channel=telegram', {
+      token: extensionToken,
+    });
+    const own = links.json().find((link: { address: string }) => link.address === '5001');
+    const group = links.json().find((link: { address: string }) => link.address === '-5002');
+    expect(own.quiet).toEqual({
+      // The next 48 hours hold one window: Monday's, which is in force.
+      stretches: [{ from: at('02:00'), to: at('07:00') }],
+      dangerRings: false,
+    });
+    expect(group.quiet).toEqual({ stretches: [], dangerRings: true });
+  });
+
+  it('lets a channel read and set "do not disturb" for a linked private chat', async () => {
+    const url = '/api/channel-links/telegram/5001/quiet-until';
+    const read = await call('GET', url, { token: extensionToken });
+    expect(read.statusCode).toBe(200);
+    expect(read.json()).toMatchObject({ until: null, quietUntil: at('07:00') });
+
+    const set = await call('PUT', url, { token: extensionToken }, { until: at('09:00') });
+    expect(set.statusCode).toBe(200);
+    expect(set.json()).toMatchObject({ until: at('09:00'), quietUntil: at('09:00') });
+    expect((await call('GET', '/api/me/quiet-hours', { session: ann })).json().until).toBe(
+      at('09:00'),
+    );
+
+    const group = await call(
+      'PUT',
+      '/api/channel-links/telegram/-5002/quiet-until',
+      { token: extensionToken },
+      { morning: true },
+    );
+    expect(group.statusCode).toBe(404);
+    const signedIn = await call('GET', url, { session: ann });
+    expect(signedIn.statusCode).toBe(403);
+  });
+});

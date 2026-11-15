@@ -143,6 +143,8 @@ The call goes to people in turn. **[owner]**
 - When nobody has answered after `visitCallTurnMin` (10 minutes), everyone else on site is called.
   **[owner]**
 - An answer by anyone ends the turn.
+- A person in quiet hours (main design 4.8.3a) is passed over: the call reaches them silently and the
+  turn goes on to the others at once. When everyone on site is quiet, nobody's phone rings. **[owner]**
 
 Example. Ann has cleared plates twice this morning, Bob none. At 11:00 the call rings in Ann's chat only.
 She answers, and Bob's phone stays quiet. Had she not answered, Bob would be called at 11:10.
@@ -386,8 +388,9 @@ The preparation of the farm for a visit follows, by its own design.
 
 ## 15. Not in this design
 
-- Quiet hours per person and switches per kind (4.8.3, 4.8.4b). The two switches of section 11 are the
-  only personal choices added here.
+- Switches per kind (main design 4.8.3, 4.8.4b). The two switches of section 11 are the only personal
+  choices added here. Quiet hours per person were designed on 2026-11-15 in main design 4.8.3a: messages
+  in quiet hours go out silently, and the turn of 5.4 passes over a person who is quiet.
 - Binding group chats to locations or printers.
 - The scheduler's own idle cost. It still counts a group's first printer as idle until the planned
   visit's time (ADR 0017), though people are now called earlier. Whether the engine should plan with the

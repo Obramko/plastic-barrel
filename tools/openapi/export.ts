@@ -50,6 +50,7 @@ const app = await buildApp({
   accounts: unused,
   kiosks: unused,
   channels: unused,
+  quietHours: unused,
   printers: unused,
   places: unused,
   locations: unused,

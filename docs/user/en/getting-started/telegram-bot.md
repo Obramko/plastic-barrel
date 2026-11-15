@@ -96,6 +96,32 @@ English; the bot also takes the Ukrainian words for today, tomorrow, morning, af
 A command sent without its time asks for it with buttons. `/status` shows the printers, and `/help`
 lists the commands.
 
+## Quiet hours
+
+Quiet hours keep your phone quiet at night. The bot still writes to your private chat, but without a
+sound, so in the morning everything is there and its buttons work. Group chats and the web app are not
+affected.
+
+1. Open **Your account**, then the **Notifications** tab.
+2. Under **Quiet hours**, tick the days and set when quiet starts and ends. A window that ends earlier
+   than it starts runs into the next day: Friday 23:00 to 10:00 lasts until Saturday morning.
+   **Same as Monday on every day** copies Monday to the whole week.
+3. Press **Save quiet hours**.
+
+![The Quiet hours section of the Notifications tab, with a window every night](../../screenshots/en/quiet-hours.png)
+
+Times follow the time zone of your account. Warnings about danger to the hardware still ring: heaters
+left on without a print, an overheating host, board or stepper driver, a shorted driver, and
+under-voltage. Turn off **Danger to the hardware still rings** to get those silently too.
+
+For a quiet stretch outside your usual hours, use **Do not disturb**: **1 hour**, **3 hours**, **Until
+morning** (the end of your next quiet hours, or 08:00 without any) or a time you type. In Telegram,
+send `/quiet` to the bot for the same buttons. **Turn the sound back on** ends it early; your weekly
+hours stay.
+
+Quiet hours count on shift too: a reminder to go to the farm during your quiet hours also arrives
+without a sound.
+
 ## Next
 
 [Send files from a slicer](slicer-address.md).

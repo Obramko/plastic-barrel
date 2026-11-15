@@ -113,6 +113,7 @@ import * as m0107 from './migrations/0107-printer-manual-by-control.ts';
 import * as m0108 from './migrations/0108-printer-log-actor.ts';
 import * as m0109 from './migrations/0109-exception-other-hours.ts';
 import * as m0110 from './migrations/0110-printer-job-history.ts';
+import * as m0111 from './migrations/0111-quiet-hours.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -274,6 +275,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0108-printer-log-actor': m0108,
   '0109-exception-other-hours': m0109,
   '0110-printer-job-history': m0110,
+  '0111-quiet-hours': m0111,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {
