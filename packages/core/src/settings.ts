@@ -1,5 +1,6 @@
 import { DEFAULT_MEASUREMENT_COMMAND, parseMeasurementCommand } from './bed-command.ts';
 import type { BedSettingKey } from './bed-level-settings.ts';
+import type { MacroBinding } from './control.ts';
 import { checkPathPrefix, checkPathTemplate, cleansToSomething } from './printing/printer-path.ts';
 import { checkThumbnailList } from './printing/service-files.ts';
 import type { RunoutPolicy, SwapStrategy } from './scheduler/model.ts';
@@ -479,6 +480,30 @@ export interface Settings {
   serviceThumbnails: string;
   /** How a service file's thumbnail is drawn: in the action's colours or in dark tones (M2c). */
   serviceThumbnailStyle: ServiceThumbnailStyle;
+  /**
+   * The macro that loads filament, with its temperature and tool parameters (printer control spec
+   * 6.1); null runs the printer's `LOAD_FILAMENT` when it has one.
+   */
+  loadFilamentMacro: MacroBinding | null;
+  /** The macro that unloads filament; null runs the printer's `UNLOAD_FILAMENT` when it has one. */
+  unloadFilamentMacro: MacroBinding | null;
+  /** The macro that levels the gantry; null runs the printer's `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL`. */
+  levelMacro: MacroBinding | null;
+  /** The macro that probes a bed mesh; null runs `BED_MESH_CALIBRATE`. */
+  bedMeshMacro: MacroBinding | null;
+  /** The macro of a cold pull; null leads a person through the farm's steps (spec 6.5). */
+  coldPullMacro: MacroBinding | null;
+  /** The macros a person may run from the farm, by name (spec 7.1); empty offers none. */
+  allowedMacros: string[];
+  /** The nozzle temperature a cold pull pushes the filament through at, in °C (spec 6.5). */
+  coldPullHotC: number;
+  /** The nozzle temperature a cold pull pulls the filament out at, in °C (spec 6.5). */
+  coldPullColdC: number;
+  /**
+   * Minutes a printer the farm switched to manual for a person's control may sit without a job and
+   * without another action before the farm reminds that person; 0 turns the reminder off (spec 3.4).
+   */
+  manualReminderMin: number;
   /** How many days a kiosk screen stays signed in without contact (kiosk design, sections 4 and 12). */
   kioskSessionDays: number;
   /** How large a kiosk draws (kiosk design, section 11). */
@@ -598,7 +623,16 @@ export type PrinterSettingKey =
   | 'serviceFileSpoolReplaced'
   | 'serviceFileRepair'
   | 'serviceThumbnails'
-  | 'serviceThumbnailStyle';
+  | 'serviceThumbnailStyle'
+  | 'loadFilamentMacro'
+  | 'unloadFilamentMacro'
+  | 'levelMacro'
+  | 'bedMeshMacro'
+  | 'coldPullMacro'
+  | 'allowedMacros'
+  | 'coldPullHotC'
+  | 'coldPullColdC'
+  | 'manualReminderMin';
 export type PrinterSettings = Pick<Settings, PrinterSettingKey>;
 
 export type SettingType =
@@ -610,7 +644,31 @@ export type SettingType =
   | { kind: 'decimal'; minimum: number; maximum: number; step: number }
   /** Free text up to `maxLength` characters that also passes `check` when there is one. */
   | { kind: 'text'; maxLength: number; check?: (value: string) => boolean }
-  | { kind: 'timeZone' };
+  | { kind: 'timeZone' }
+  /** A macro and the names of its temperature and tool parameters, or null for none. */
+  | { kind: 'macro_binding' }
+  /** Names of macros, each once, up to `maxItems`. */
+  | { kind: 'names'; maxItems: number };
+
+/** A Klipper command or macro name, or a parameter name. */
+const MACRO_NAME = /^[A-Za-z0-9_]{1,64}$/;
+
+/** Commands no binding may run: they restart Klipper or stop the printer (spec 13.3). */
+const NEVER_BOUND = /^(SAVE_CONFIG|M112|RESTART|FIRMWARE_RESTART)$/i;
+
+function isMacroBinding(value: unknown): boolean {
+  if (value === null) return true;
+  if (typeof value !== 'object' || Array.isArray(value)) return false;
+  const { command, tempParam, toolParam, ...rest } = value as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return false;
+  if (typeof command !== 'string' || !MACRO_NAME.test(command) || NEVER_BOUND.test(command)) {
+    return false;
+  }
+  for (const param of [tempParam, toolParam]) {
+    if (param !== undefined && (typeof param !== 'string' || !MACRO_NAME.test(param))) return false;
+  }
+  return tempParam === undefined || tempParam !== toolParam;
+}
 
 export interface SettingDefinition<K extends SettingKey> {
   type: SettingType;
@@ -1164,6 +1222,28 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     default: 'coloured',
     scopes: CATALOG,
   },
+  // Printer control and maintenance (printer control spec 3.4, 6 and 7).
+  loadFilamentMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
+  unloadFilamentMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
+  levelMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
+  bedMeshMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
+  coldPullMacro: { type: { kind: 'macro_binding' }, default: null, scopes: CATALOG },
+  allowedMacros: { type: { kind: 'names', maxItems: 100 }, default: [], scopes: CATALOG },
+  coldPullHotC: {
+    type: { kind: 'integer', minimum: 150, maximum: 350 },
+    default: 250,
+    scopes: CATALOG,
+  },
+  coldPullColdC: {
+    type: { kind: 'integer', minimum: 40, maximum: 200 },
+    default: 90,
+    scopes: CATALOG,
+  },
+  manualReminderMin: {
+    type: { kind: 'integer', minimum: 0, maximum: 1440 },
+    default: 30,
+    scopes: CATALOG,
+  },
   kioskSessionDays: {
     type: { kind: 'integer', minimum: 1, maximum: 365 },
     default: 14,
@@ -1274,6 +1354,15 @@ export function isValidSetting<K extends SettingKey>(key: K, value: unknown): va
       );
     case 'timeZone':
       return typeof value === 'string' && isKnownTimeZone(value);
+    case 'macro_binding':
+      return isMacroBinding(value);
+    case 'names':
+      return (
+        Array.isArray(value) &&
+        value.length <= type.maxItems &&
+        new Set(value).size === value.length &&
+        value.every((name) => typeof name === 'string' && MACRO_NAME.test(name))
+      );
   }
 }
 

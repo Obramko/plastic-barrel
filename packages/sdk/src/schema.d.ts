@@ -24064,6 +24064,44 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceThumbnailStyle: "coloured" | "dark";
+                                /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                loadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                unloadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                levelMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                bedMeshMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                coldPullMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                                allowedMacros: string[];
+                                /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                                coldPullHotC: number;
+                                /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                                coldPullColdC: number;
+                                /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                                manualReminderMin: number;
                                 /** @description How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`). */
                                 kioskSessionDays: number;
                                 /**
@@ -24598,6 +24636,44 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceThumbnailStyle: "coloured" | "dark";
+                                /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                loadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                unloadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                levelMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                bedMeshMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                coldPullMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                                allowedMacros: string[];
+                                /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                                coldPullHotC: number;
+                                /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                                coldPullColdC: number;
+                                /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                                manualReminderMin: number;
                                 /** @description How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`). */
                                 kioskSessionDays: number;
                                 /**
@@ -25028,6 +25104,44 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceThumbnailStyle?: "coloured" | "dark" | null;
+                        /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                        loadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                        unloadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                        levelMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                        bedMeshMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                        coldPullMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                        allowedMacros?: string[] | null;
+                        /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                        coldPullHotC?: number | null;
+                        /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                        coldPullColdC?: number | null;
+                        /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                        manualReminderMin?: number | null;
                         /** @description How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`). */
                         kioskSessionDays?: number | null;
                         /**
@@ -25403,6 +25517,44 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceThumbnailStyle: "coloured" | "dark";
+                                /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                loadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                unloadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                levelMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                bedMeshMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                coldPullMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                                allowedMacros: string[];
+                                /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                                coldPullHotC: number;
+                                /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                                coldPullColdC: number;
+                                /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                                manualReminderMin: number;
                                 /** @description How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`). */
                                 kioskSessionDays: number;
                                 /**
@@ -25937,6 +26089,44 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceThumbnailStyle: "coloured" | "dark";
+                                /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                loadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                unloadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                levelMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                bedMeshMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                coldPullMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                                allowedMacros: string[];
+                                /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                                coldPullHotC: number;
+                                /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                                coldPullColdC: number;
+                                /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                                manualReminderMin: number;
                                 /** @description How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`). */
                                 kioskSessionDays: number;
                                 /**
@@ -26491,6 +26681,44 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceThumbnailStyle: "coloured" | "dark";
+                                /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                loadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                unloadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                levelMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                bedMeshMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                coldPullMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                                allowedMacros: string[];
+                                /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                                coldPullHotC: number;
+                                /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                                coldPullColdC: number;
+                                /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                                manualReminderMin: number;
                                 /** @description How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`). */
                                 kioskSessionDays: number;
                                 /**
@@ -27025,6 +27253,44 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 serviceThumbnailStyle: "coloured" | "dark";
+                                /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                loadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                unloadFilamentMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                levelMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                bedMeshMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                                coldPullMacro: null | {
+                                    command: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                                allowedMacros: string[];
+                                /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                                coldPullHotC: number;
+                                /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                                coldPullColdC: number;
+                                /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                                manualReminderMin: number;
                                 /** @description How many days a kiosk screen stays signed in without contact, 1 to 365. Every request from the screen starts the count again. Set for the farm and for each kiosk, never by a person (`kiosk_setting`). */
                                 kioskSessionDays: number;
                                 /**
@@ -27947,6 +28213,214 @@ export interface paths {
                                 profile: ("coloured" | "dark") | null;
                                 printer: ("coloured" | "dark") | null;
                             };
+                            /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            loadFilamentMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            unloadFilamentMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            levelMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            bedMeshMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            coldPullMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                            allowedMacros: {
+                                /** @description What applies to the printer. */
+                                value: string[];
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: string[];
+                                model: string[] | null;
+                                profile: string[] | null;
+                                printer: string[] | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                            coldPullHotC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                            coldPullColdC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                            manualReminderMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
                         };
                     };
                 };
@@ -28129,6 +28603,44 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceThumbnailStyle?: "coloured" | "dark" | null;
+                        /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        loadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        unloadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        levelMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        bedMeshMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        coldPullMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. Null clears the override, so the next level up applies. */
+                        allowedMacros?: string[] | null;
+                        /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. Null clears the override, so the next level up applies. */
+                        coldPullHotC?: number | null;
+                        /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. Null clears the override, so the next level up applies. */
+                        coldPullColdC?: number | null;
+                        /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. Null clears the override, so the next level up applies. */
+                        manualReminderMin?: number | null;
                     };
                 };
             };
@@ -28819,6 +29331,214 @@ export interface paths {
                                 profile: ("coloured" | "dark") | null;
                                 printer: ("coloured" | "dark") | null;
                             };
+                            /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            loadFilamentMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            unloadFilamentMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            levelMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            bedMeshMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            coldPullMacro: {
+                                /** @description What applies to the printer. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                printer: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                            allowedMacros: {
+                                /** @description What applies to the printer. */
+                                value: string[];
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: string[];
+                                model: string[] | null;
+                                profile: string[] | null;
+                                printer: string[] | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                            coldPullHotC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                            coldPullColdC: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
+                            /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                            manualReminderMin: {
+                                /** @description What applies to the printer. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile" | "printer";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                                printer: number | null;
+                            };
                         };
                     };
                 };
@@ -29437,6 +30157,156 @@ export interface paths {
                                 farm: "coloured" | "dark";
                                 model: ("coloured" | "dark") | null;
                             };
+                            /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            loadFilamentMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            unloadFilamentMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            levelMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            bedMeshMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            coldPullMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                            allowedMacros: {
+                                /** @description What applies. */
+                                value: string[];
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: string[];
+                                model: string[] | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                            coldPullHotC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                            coldPullColdC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                            manualReminderMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
                         };
                     };
                 };
@@ -29610,6 +30480,44 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceThumbnailStyle?: "coloured" | "dark" | null;
+                        /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        loadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        unloadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        levelMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        bedMeshMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        coldPullMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. Null clears the override, so the next level up applies. */
+                        allowedMacros?: string[] | null;
+                        /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. Null clears the override, so the next level up applies. */
+                        coldPullHotC?: number | null;
+                        /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. Null clears the override, so the next level up applies. */
+                        coldPullColdC?: number | null;
+                        /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. Null clears the override, so the next level up applies. */
+                        manualReminderMin?: number | null;
                     };
                 };
             };
@@ -30166,6 +31074,156 @@ export interface paths {
                                  */
                                 farm: "coloured" | "dark";
                                 model: ("coloured" | "dark") | null;
+                            };
+                            /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            loadFilamentMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            unloadFilamentMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            levelMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            bedMeshMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            coldPullMacro: {
+                                /** @description What applies. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                            allowedMacros: {
+                                /** @description What applies. */
+                                value: string[];
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: string[];
+                                model: string[] | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                            coldPullHotC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                            coldPullColdC: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                            };
+                            /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                            manualReminderMin: {
+                                /** @description What applies. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
                             };
                         };
                     };
@@ -30830,6 +31888,185 @@ export interface paths {
                                 model: ("coloured" | "dark") | null;
                                 profile: ("coloured" | "dark") | null;
                             };
+                            /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            loadFilamentMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            unloadFilamentMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            levelMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            bedMeshMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            coldPullMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                            allowedMacros: {
+                                /** @description What applies to the profile. */
+                                value: string[];
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: string[];
+                                model: string[] | null;
+                                profile: string[] | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                            coldPullHotC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                            coldPullColdC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                            manualReminderMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
                         };
                     };
                 };
@@ -31003,6 +32240,44 @@ export interface paths {
                          * @enum {string|null}
                          */
                         serviceThumbnailStyle?: "coloured" | "dark" | null;
+                        /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        loadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        unloadFilamentMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        levelMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        bedMeshMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. Null clears the override, so the next level up applies. */
+                        coldPullMacro?: {
+                            command: string;
+                            tempParam?: string;
+                            toolParam?: string;
+                        } | null;
+                        /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. Null clears the override, so the next level up applies. */
+                        allowedMacros?: string[] | null;
+                        /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. Null clears the override, so the next level up applies. */
+                        coldPullHotC?: number | null;
+                        /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. Null clears the override, so the next level up applies. */
+                        coldPullColdC?: number | null;
+                        /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. Null clears the override, so the next level up applies. */
+                        manualReminderMin?: number | null;
                     };
                 };
             };
@@ -31604,6 +32879,185 @@ export interface paths {
                                 farm: "coloured" | "dark";
                                 model: ("coloured" | "dark") | null;
                                 profile: ("coloured" | "dark") | null;
+                            };
+                            /** @description The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            loadFilamentMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            unloadFilamentMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            levelMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            bedMeshMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here. */
+                            coldPullMacro: {
+                                /** @description What applies to the profile. */
+                                value: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: null | {
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                };
+                                model: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                                profile: ({
+                                    command?: string;
+                                    tempParam?: string;
+                                    toolParam?: string;
+                                } | null) | null;
+                            };
+                            /** @description The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered. */
+                            allowedMacros: {
+                                /** @description What applies to the profile. */
+                                value: string[];
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: string[];
+                                model: string[] | null;
+                                profile: string[] | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pushes the filament through at, in °C. */
+                            coldPullHotC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description The nozzle temperature a cold pull pulls the filament out at, in °C. */
+                            coldPullColdC: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
+                            };
+                            /** @description How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40. */
+                            manualReminderMin: {
+                                /** @description What applies to the profile. */
+                                value: number;
+                                /** @description Where the value comes from; `farm` covers the default. */
+                                from: "farm" | "model" | "profile";
+                                /** @description The farm value, or the default. */
+                                farm: number;
+                                model: number | null;
+                                profile: number | null;
                             };
                         };
                     };

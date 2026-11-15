@@ -226,6 +226,26 @@ export interface CurrentPause {
   printDurationS: number | null;
 }
 
+/** Where a person acted on a printer from: the web app, a kiosk, a chat bot or an API token. */
+export type ControlVia = 'web' | 'kiosk' | 'bot' | 'api';
+
+/**
+ * Who switched a printer from auto to manual by acting on it from the farm, and with what (printer
+ * control spec 3.2). `reminded` turns true once the reminder of 3.4 went out, or once a print started
+ * after the switch, so it goes out at most once per switch.
+ */
+export interface ManualByControl {
+  /** The person's account; null once it is deleted. A kiosk's actions name the kiosk's account. */
+  userId: string | null;
+  /** Their name at the time. */
+  name: string | null;
+  via: ControlVia;
+  /** The action that switched it, one of `CONTROL_ACTIONS`. */
+  action: string;
+  since: Date;
+  reminded: boolean;
+}
+
 /** The farm-side state of a printer that survives restarts (spec 4.1). */
 export interface PrinterRuntime {
   mode: PrinterMode;
@@ -246,6 +266,10 @@ export interface PrinterRuntime {
   finishedAt: Date | null;
   /** The pause of the job while the stored job state is `paused`; null otherwise. */
   pause: CurrentPause | null;
+  /** Set while the printer is in manual because a person acted on it from the farm; else null. */
+  manualBy: ManualByControl | null;
+  /** When a person last acted on it from the farm while `manualBy` holds; null otherwise. */
+  lastControlAt: Date | null;
 }
 
 export const initialRuntime: PrinterRuntime = {
@@ -258,6 +282,8 @@ export const initialRuntime: PrinterRuntime = {
   lastKlippy: null,
   finishedAt: null,
   pause: null,
+  manualBy: null,
+  lastControlAt: null,
 };
 
 /** A heater counts as warming up while it is more than this far below its target. */
@@ -489,8 +515,9 @@ function foldSnapshot(runtime: PrinterRuntime, snapshot: PrinterSnapshot): Print
   return next;
 }
 
+/** A person's change of the mode; it forgets a switch to manual by control (printer control spec 3.2). */
 export function setMode(runtime: PrinterRuntime, mode: PrinterMode): PrinterRuntime {
-  const next = { ...runtime, mode };
+  const next = { ...runtime, mode, manualBy: null, lastControlAt: null };
   return runtime.mode === 'out_of_service' && mode !== 'out_of_service'
     ? latchNeedsCheck(next, 'left_out_of_service')
     : next;

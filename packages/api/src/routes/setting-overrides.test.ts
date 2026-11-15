@@ -116,6 +116,15 @@ const SERVICE_FARM_VALUES = {
   serviceFileRepair: 'on',
   serviceThumbnails: '32x32/PNG,300x300/PNG',
   serviceThumbnailStyle: 'coloured',
+  loadFilamentMacro: null,
+  unloadFilamentMacro: null,
+  levelMacro: null,
+  bedMeshMacro: null,
+  coldPullMacro: null,
+  allowedMacros: [],
+  coldPullHotC: 250,
+  coldPullColdC: 90,
+  manualReminderMin: 30,
 } as const;
 
 /** What a level answers for them while nothing is set at it or above the farm. */
@@ -391,6 +400,26 @@ describe('model, profile and printer setting overrides', () => {
       bedIntervalDays: { from: 'farm', printer: null },
       bedCommand: { from: 'farm', printer: null },
     });
+  });
+
+  it('holds a macro binding and a macro allow-list at a model and a printer', async () => {
+    const binding = { command: 'FILAMENT_IN', tempParam: 'EXTRUDER_TEMP', toolParam: 'TOOL' };
+    const model = await request(admin, 'PUT', modelUrl(), {
+      loadFilamentMacro: binding,
+      allowedMacros: ['PURR_CLEAN_NOZZLE', 'WHISKER_WIPE'],
+    });
+    expect(model.statusCode).toBe(200);
+    const printer = await request(admin, 'PUT', printerUrl(), { allowedMacros: ['MEOW'] });
+    expect(printer.json()).toMatchObject({
+      loadFilamentMacro: { value: binding, from: 'model', farm: null },
+      allowedMacros: { value: ['MEOW'], from: 'printer', printer: ['MEOW'] },
+    });
+    const refused = await request(admin, 'PUT', printerUrl(), {
+      loadFilamentMacro: { command: 'SAVE_CONFIG' },
+    });
+    expect(refused.statusCode).toBe(400);
+    await request(admin, 'PUT', modelUrl(), { loadFilamentMacro: null, allowedMacros: null });
+    await request(admin, 'PUT', printerUrl(), { allowedMacros: null });
   });
 
   it('follows a new farm value of a bed setting', async () => {

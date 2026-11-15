@@ -1,3 +1,5 @@
+import type { ControlVia, PrinterMode, PrinterRuntime } from './printer.ts';
+
 /** An axis a person moves the toolhead along. */
 export type MoveAxis = 'X' | 'Y' | 'Z';
 
@@ -35,4 +37,336 @@ export function isMoveStep(axis: MoveAxis, distanceMm: number): boolean {
 /** Whether an adjustment is one of the babystep steps, either way. */
 export function isBabystep(adjustMm: number): boolean {
   return BABYSTEP_STEPS_MM.includes(Math.abs(adjustMm));
+}
+
+/** Everything a person does to a printer from the farm (spec section 1), the emergency stop aside. */
+export const CONTROL_ACTIONS = [
+  'pause',
+  'resume',
+  'cancel',
+  'set_heater',
+  'cool_down',
+  'babystep',
+  'move',
+  'home',
+  'motors_off',
+  'load_filament',
+  'unload_filament',
+  'cold_pull',
+  'level',
+  'bed_mesh',
+  'save_config',
+  'macro',
+] as const;
+export type ControlAction = (typeof CONTROL_ACTIONS)[number];
+
+/** The actions on a print; they leave the printer's mode as it is (spec 3.1). */
+const PRINT_ACTIONS: ReadonlySet<ControlAction> = new Set(['pause', 'resume', 'cancel']);
+
+export function isPrintAction(action: ControlAction): boolean {
+  return PRINT_ACTIONS.has(action);
+}
+
+/**
+ * Why an action is refused now: the printer is `offline`, Klipper is `not_ready`, a print start
+ * holds the printer (`start_in_progress`), the printer waits for a check (`needs_check`), or the
+ * job is `printing`, `paused` or has `no_print` for an action that needs one.
+ */
+export type ControlRefusal =
+  | 'offline'
+  | 'not_ready'
+  | 'start_in_progress'
+  | 'needs_check'
+  | 'printing'
+  | 'paused'
+  | 'no_print';
+
+/** What the rules read of a printer. */
+export interface ControlView {
+  snapshot: { connection: string; klippy: string | null; job: { state: string } };
+  needsCheck: { reason: string } | null;
+  /** Whether a print start holds the printer now. */
+  startInProgress: boolean;
+}
+
+type JobKind = 'printing' | 'paused' | 'idle';
+
+/** The job states each action takes (spec 2.1, 2.2). */
+const TAKES: Readonly<Record<ControlAction, readonly JobKind[]>> = {
+  pause: ['printing'],
+  resume: ['paused'],
+  cancel: ['printing', 'paused'],
+  set_heater: ['printing', 'paused', 'idle'],
+  cool_down: ['paused', 'idle'],
+  babystep: ['printing', 'paused'],
+  move: ['paused', 'idle'],
+  home: ['idle'],
+  motors_off: ['idle'],
+  load_filament: ['paused', 'idle'],
+  unload_filament: ['paused', 'idle'],
+  cold_pull: ['paused', 'idle'],
+  level: ['idle'],
+  bed_mesh: ['idle'],
+  save_config: ['idle'],
+  macro: ['idle'],
+};
+
+/** The actions a printer that waits for a check does not take (spec 2.4). */
+const NOT_WHILE_CHECKED: ReadonlySet<ControlAction> = new Set([
+  'macro',
+  'level',
+  'bed_mesh',
+  'save_config',
+]);
+
+function jobKind(state: string): JobKind {
+  return state === 'printing' || state === 'paused' ? state : 'idle';
+}
+
+/**
+ * Why `action` is refused on the printer now, or null when it is allowed (spec section 2). A
+ * printer out of service takes everything. Whether the server may write to the printer at all is
+ * the caller's to check.
+ */
+export function controlRefusal(view: ControlView, action: ControlAction): ControlRefusal | null {
+  const { snapshot } = view;
+  if (snapshot.connection !== 'online' || snapshot.klippy === null) return 'offline';
+  if (snapshot.klippy !== 'ready') {
+    return snapshot.klippy === 'disconnected' ? 'offline' : 'not_ready';
+  }
+  if (view.startInProgress) return 'start_in_progress';
+  const kind = jobKind(snapshot.job.state);
+  if (!TAKES[action].includes(kind)) return kind === 'idle' ? 'no_print' : kind;
+  if (view.needsCheck !== null && NOT_WHILE_CHECKED.has(action)) return 'needs_check';
+  return null;
+}
+
+/** Every action with its refusal now, or null where it is allowed. */
+export function controlState(view: ControlView): Record<ControlAction, ControlRefusal | null> {
+  return Object.fromEntries(
+    CONTROL_ACTIONS.map((action) => [action, controlRefusal(view, action)]),
+  ) as Record<ControlAction, ControlRefusal | null>;
+}
+
+/**
+ * Why a babystep of `adjustMm` on top of the Z offset `totalMm` is refused, or null: it must be a
+ * step of the list and keep the total within `MAX_BABYSTEP_TOTAL_MM` (spec 2.6).
+ */
+export function babystepRefusal(
+  totalMm: number,
+  adjustMm: number,
+): 'not_a_step' | 'too_far' | null {
+  if (!isBabystep(adjustMm)) return 'not_a_step';
+  const next = Math.round((totalMm + adjustMm) * 1000) / 1000;
+  return Math.abs(next) > MAX_BABYSTEP_TOTAL_MM ? 'too_far' : null;
+}
+
+/**
+ * The macro or command a maintenance action runs, set on the catalogue scale (spec 6.1), with the
+ * names of its temperature and tool parameters when it takes them.
+ */
+export interface MacroBinding {
+  command: string;
+  tempParam?: string;
+  toolParam?: string;
+}
+
+/** The maintenance actions that run a bound macro or the printer's own command. */
+export type MaintenanceAction =
+  | 'load_filament'
+  | 'unload_filament'
+  | 'level'
+  | 'bed_mesh'
+  | 'cold_pull';
+
+/** What a printer offers for maintenance, as its adapter last read it. */
+export interface MaintenanceObjects {
+  /** The `gcode_macro` names the printer lists. */
+  macros: readonly string[];
+  /** The printer's levelling command; null without one. */
+  levelling: 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL' | null;
+  /** Whether the printer keeps a bed mesh. */
+  bedMesh: boolean;
+}
+
+/** The binding that applies to one action on one printer. */
+export interface ResolvedBinding {
+  command: string;
+  tempParam: string | null;
+  toolParam: string | null;
+  /** `setting` when the catalogue set it, `printer` when it is the printer's own default (6.2). */
+  from: 'setting' | 'printer';
+  /** Whether the printer has the command: a macro it lists, or its own levelling or mesh. */
+  present: boolean;
+}
+
+/** The commands a printer runs by itself rather than as macros. */
+const BUILT_IN = new Set(['Z_TILT_ADJUST', 'QUAD_GANTRY_LEVEL', 'BED_MESH_CALIBRATE']);
+
+function hasCommand(printer: MaintenanceObjects, command: string): boolean {
+  const upper = command.toUpperCase();
+  if (upper === 'BED_MESH_CALIBRATE') return printer.bedMesh;
+  if (BUILT_IN.has(upper)) return printer.levelling === upper;
+  return printer.macros.some((macro) => macro.toUpperCase() === upper);
+}
+
+/**
+ * Whether a resolved binding runs the printer's own levelling or mesh command rather than a macro:
+ * a built-in command with no parameters.
+ */
+export function isBuiltInCommand(
+  binding: Pick<ResolvedBinding, 'command' | 'tempParam' | 'toolParam'>,
+): boolean {
+  return (
+    BUILT_IN.has(binding.command.toUpperCase()) &&
+    binding.tempParam === null &&
+    binding.toolParam === null
+  );
+}
+
+/** The printer's own command for an action when nothing is bound (spec 6.2); null for none. */
+function defaultCommand(action: MaintenanceAction, printer: MaintenanceObjects): string | null {
+  switch (action) {
+    case 'load_filament':
+      return hasCommand(printer, 'LOAD_FILAMENT') ? 'LOAD_FILAMENT' : null;
+    case 'unload_filament':
+      return hasCommand(printer, 'UNLOAD_FILAMENT') ? 'UNLOAD_FILAMENT' : null;
+    case 'level':
+      return printer.levelling;
+    case 'bed_mesh':
+      return printer.bedMesh ? 'BED_MESH_CALIBRATE' : null;
+    case 'cold_pull':
+      return null;
+  }
+}
+
+/**
+ * The binding of a maintenance action on a printer: the catalogue's when set, else the printer's
+ * own command (spec 6.2), else null, when the action has no button. A cold pull without a binding
+ * is null too: the person is led through its steps instead (6.5).
+ */
+export function resolveBinding(
+  action: MaintenanceAction,
+  setting: MacroBinding | null,
+  printer: MaintenanceObjects,
+): ResolvedBinding | null {
+  if (setting !== null) {
+    return {
+      command: setting.command,
+      tempParam: setting.tempParam ?? null,
+      toolParam: setting.toolParam ?? null,
+      from: 'setting',
+      present: hasCommand(printer, setting.command),
+    };
+  }
+  const command = defaultCommand(action, printer);
+  return command === null
+    ? null
+    : { command, tempParam: null, toolParam: null, from: 'printer', present: true };
+}
+
+/** Macros that have their own buttons or must not run alone (spec 7.2). */
+const HIDDEN_MACROS: ReadonlySet<string> = new Set([
+  'PRINT_START',
+  'PRINT_END',
+  'START_PRINT',
+  'END_PRINT',
+  'PAUSE',
+  'RESUME',
+  'CANCEL_PRINT',
+  'SAVE_CONFIG',
+]);
+
+function hiddenMacro(name: string): boolean {
+  return name.startsWith('_') || HIDDEN_MACROS.has(name.toUpperCase());
+}
+
+/** A macro of the printer as the allow-list shows it. */
+export interface MacroEntry {
+  name: string;
+  description: string | null;
+}
+
+/** The macros a person may put on the allow-list: every one the printer lists but the hidden ones. */
+export function macroCandidates(macros: readonly MacroEntry[]): MacroEntry[] {
+  return macros.filter((macro) => !hiddenMacro(macro.name));
+}
+
+/**
+ * The allowed macros a person is offered, in the order of the list, without the hidden ones; each
+ * says whether the printer still has it (spec 7.4).
+ */
+export function offeredMacros(
+  allowed: readonly string[],
+  macros: readonly MacroEntry[],
+): Array<MacroEntry & { present: boolean }> {
+  return allowed
+    .filter((name) => !hiddenMacro(name))
+    .map((name) => {
+      const found = macros.find((macro) => macro.name.toUpperCase() === name.toUpperCase());
+      return found === undefined
+        ? { name, description: null, present: false }
+        : { name: found.name, description: found.description, present: true };
+    });
+}
+
+/** Who acts on a printer from the farm. */
+export interface ControlActor {
+  userId: string | null;
+  name: string | null;
+  via: ControlVia;
+}
+
+/**
+ * The runtime after a person acts on a printer (spec 3.1 to 3.3). The first control or maintenance
+ * action on a printer in auto with no job switches it to manual and keeps who did it; a later one on
+ * a printer switched this way moves `lastControlAt`. A print action, an action on a print that runs
+ * or is paused, a printer out of service and one a person put in manual are left as they are.
+ */
+export function takeForControl(
+  runtime: PrinterRuntime,
+  jobState: string,
+  actor: ControlActor,
+  action: ControlAction,
+  at: Date,
+): PrinterRuntime {
+  if (isPrintAction(action) || jobKind(jobState) !== 'idle') return runtime;
+  if (runtime.mode === 'auto') {
+    return {
+      ...runtime,
+      mode: 'manual',
+      manualBy: { ...actor, action, since: at, reminded: false },
+      lastControlAt: at,
+    };
+  }
+  if (runtime.mode === 'manual' && runtime.manualBy !== null) {
+    return { ...runtime, lastControlAt: at };
+  }
+  return runtime;
+}
+
+/**
+ * One step of the reminder of a printer left in manual (spec 3.4). `open` says whether the reminder
+ * is open now, `jobActive` whether a print runs or is paused, `thresholdMin` the printer's
+ * `manualReminderMin` (0 turns it off). `remind` asks the caller to mark the switch reminded, so the
+ * reminder never comes twice for one switch; a print start marks it too.
+ */
+export function stepManualReminder(input: {
+  mode: PrinterMode;
+  manualBy: PrinterRuntime['manualBy'];
+  lastControlAt: Date | null;
+  jobActive: boolean;
+  open: boolean;
+  now: Date;
+  thresholdMin: number;
+}): { action: 'open' | 'close' | null; remind: boolean } {
+  const { manualBy, open } = input;
+  const close = open ? 'close' : null;
+  if (input.mode !== 'manual' || manualBy === null) return { action: close, remind: false };
+  if (input.jobActive) return { action: close, remind: !manualBy.reminded };
+  if (input.thresholdMin === 0) return { action: close, remind: false };
+  if (manualBy.reminded) return { action: null, remind: false };
+  const from = input.lastControlAt ?? manualBy.since;
+  const due = input.now.getTime() - from.getTime() >= input.thresholdMin * 60_000;
+  return due ? { action: 'open', remind: true } : { action: null, remind: false };
 }

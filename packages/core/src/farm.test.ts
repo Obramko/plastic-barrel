@@ -404,6 +404,8 @@ function printer(id: string, overrides: Partial<StoredPrinter> = {}): StoredPrin
     lastKlippy: null,
     finishedAt: null,
     pause: null,
+    manualBy: null,
+    lastControlAt: null,
     overrides: NO_OVERRIDES,
     ...overrides,
   };
@@ -610,6 +612,36 @@ describe('FarmRuntime', () => {
     });
     expect(store.notifications).toEqual([announced]);
     expect(heard).toEqual([announced]);
+  });
+
+  it('takes an idle auto printer for control and keeps who did it across a restart', async () => {
+    const { store, adapters, farm } = await setup([printer('a', { everConnected: true })]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    const at = new Date('2026-11-15T14:10:00Z');
+    const bob = { userId: 'u-bob', name: 'Bob', via: 'web' as const };
+    const view = await farm.takeForControl('a', bob, 'home', at);
+    expect(view.mode).toBe('manual');
+    expect(store.saved.get('a')).toMatchObject({
+      mode: 'manual',
+      manualBy: { userId: 'u-bob', action: 'home', since: at, reminded: false },
+      lastControlAt: at,
+    });
+    await farm.setMode('a', 'auto');
+    expect(store.saved.get('a')).toMatchObject({ mode: 'auto', manualBy: null });
+  });
+
+  it('leaves a printing printer in auto when a person babysteps it', async () => {
+    const { adapters, farm } = await setup([printer('a', { everConnected: true })]);
+    adapters.get('a')?.push(online('printing'));
+    await farm.whenIdle();
+    const view = await farm.takeForControl(
+      'a',
+      { userId: 'u-bob', name: 'Bob', via: 'kiosk' },
+      'babystep',
+      new Date('2026-11-15T14:10:00Z'),
+    );
+    expect(view.mode).toBe('auto');
   });
 
   it('says in a check notification why the printer needs a check', async () => {

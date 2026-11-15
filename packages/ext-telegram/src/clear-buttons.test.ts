@@ -164,6 +164,8 @@ async function waitingPlate(
     lastKlippy: null,
     finishedAt: null,
     pause: null,
+    manualBy: null,
+    lastControlAt: null,
   });
   await t.farm.reload(printer.id);
   t.clock.advance(1_000);

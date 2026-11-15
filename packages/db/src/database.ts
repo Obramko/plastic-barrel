@@ -28,6 +28,13 @@ export interface PrintersTable {
   pause_cause: string | null;
   pause_filename: string | null;
   pause_print_duration_s: number | null;
+  manual_by_user_id: string | null;
+  manual_by_name: string | null;
+  manual_via: string | null;
+  manual_action: string | null;
+  manual_since: Date | null;
+  manual_reminded: Generated<boolean>;
+  last_control_at: Date | null;
   profile_id: string | null;
   image_id: string | null;
   power_source_id: string | null;

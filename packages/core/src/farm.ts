@@ -20,6 +20,7 @@ import { classifyMeshUpdate } from './bed-mesh-filter.ts';
 import { bedWarningMessage, stepBedWarning } from './bed-warning.ts';
 import { type Camera, sameCameras } from './camera.ts';
 import type { Clock } from './clock.ts';
+import { type ControlAction, type ControlActor, takeForControl } from './control.ts';
 import { estimateRemainingS } from './eta.ts';
 import type { Actor, FarmAction, FarmActionKind, NewFarmAction } from './farm-action.ts';
 import {
@@ -87,6 +88,7 @@ import {
   type KlippyState,
   type LinkLossLimits,
   latchNeedsCheck,
+  type ManualByControl,
   type NeedsCheckReason,
   type PauseCause,
   type PrinterMode,
@@ -164,6 +166,9 @@ export interface StoredPrinter {
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
   pause: CurrentPause | null;
+  /** See `PrinterRuntime.manualBy`. */
+  manualBy: ManualByControl | null;
+  lastControlAt: Date | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out, for everyone. */
@@ -639,7 +644,10 @@ function sameStored(a: PrinterRuntime, b: PrinterRuntime): boolean {
     a.pause?.since.getTime() === b.pause?.since.getTime() &&
     a.pause?.cause === b.pause?.cause &&
     a.pause?.filename === b.pause?.filename &&
-    a.pause?.printDurationS === b.pause?.printDurationS
+    a.pause?.printDurationS === b.pause?.printDurationS &&
+    a.manualBy?.since.getTime() === b.manualBy?.since.getTime() &&
+    a.manualBy?.reminded === b.manualBy?.reminded &&
+    a.lastControlAt?.getTime() === b.lastControlAt?.getTime()
   );
 }
 
@@ -1160,6 +1168,23 @@ export class FarmRuntime {
 
   async setMode(id: string, mode: PrinterMode): Promise<PrinterView> {
     return this.#update(id, (runtime) => setMode(runtime, mode));
+  }
+
+  /**
+   * A person acts on the printer from the farm (printer control spec 3.1): an auto printer with no
+   * job turns manual, as any switch to manual does, and keeps who switched it; one already switched
+   * this way notes the time of the action for the reminder. Call it before the command is sent.
+   */
+  async takeForControl(
+    id: string,
+    actor: ControlActor,
+    action: ControlAction,
+    at: Date,
+  ): Promise<PrinterView> {
+    return this.#update(id, (runtime) => {
+      const state = this.#entries.get(id)?.snapshot.job.state ?? 'standby';
+      return takeForControl(runtime, state, actor, action, at);
+    });
   }
 
   /**
@@ -2155,6 +2180,8 @@ export class FarmRuntime {
         lastKlippy: printer.lastKlippy,
         finishedAt: printer.finishedAt,
         pause: printer.pause,
+        manualBy: printer.manualBy,
+        lastControlAt: printer.lastControlAt,
       },
       capabilities: [],
       cameras: [],

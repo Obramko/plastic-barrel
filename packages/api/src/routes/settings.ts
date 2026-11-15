@@ -43,7 +43,7 @@ function maxLength(key: SettingKey): number {
 }
 
 interface Field {
-  type: 'string' | 'integer' | 'number' | 'array';
+  type: 'string' | 'integer' | 'number' | 'array' | 'object';
   enum?: readonly string[];
   [keyword: string]: unknown;
 }
@@ -65,6 +65,18 @@ const PLACES_TEXT =
 const SORT_TEXT =
   'How the one table is sorted, as a column and a direction (`state:desc`). A person’s own: the ' +
   'farm has no value for it (`personal_setting`), and without one the table is sorted by name.';
+
+/** A macro binding (printer control spec 6.1): a command and its parameter names. */
+const MACRO_BINDING = {
+  type: 'object',
+  properties: {
+    command: { type: 'string', pattern: '^[A-Za-z0-9_]{1,64}$' },
+    tempParam: { type: 'string', pattern: '^[A-Za-z0-9_]{1,64}$' },
+    toolParam: { type: 'string', pattern: '^[A-Za-z0-9_]{1,64}$' },
+  },
+  required: ['command'],
+  additionalProperties: false,
+} as const;
 
 const USER_FIELDS = {
   language: { type: 'string', enum: LANGUAGES },
@@ -779,6 +791,55 @@ const FARM_FIELDS = {
     description:
       'Whether a kiosk keeps the screen on while its page is visible: `on` or `off`. Browsers allow it only over HTTPS. Set for the farm and for each kiosk.',
   },
+  loadFilamentMacro: {
+    ...MACRO_BINDING,
+    description:
+      'The macro that loads filament (printer control spec 6.1). Without one the printer’s own `LOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here.',
+  },
+  unloadFilamentMacro: {
+    ...MACRO_BINDING,
+    description:
+      'The macro that unloads filament. Without one the printer’s own `UNLOAD_FILAMENT` runs when it has it. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here.',
+  },
+  levelMacro: {
+    ...MACRO_BINDING,
+    description:
+      'The macro that levels the gantry. Without one the printer’s `Z_TILT_ADJUST` or `QUAD_GANTRY_LEVEL` runs, whichever it lists. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here.',
+  },
+  bedMeshMacro: {
+    ...MACRO_BINDING,
+    description:
+      'The macro that probes a bed mesh. Without one `BED_MESH_CALIBRATE` runs on a printer with a bed mesh. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here.',
+  },
+  coldPullMacro: {
+    ...MACRO_BINDING,
+    description:
+      'The macro of a cold pull. Without one a person is led through the farm’s steps: heat to `coldPullHotC`, push, cool to `coldPullColdC`, pull. `command` is a macro name; `tempParam` names its temperature parameter and `toolParam` its tool parameter, when it takes them. Null means none is set here.',
+  },
+  allowedMacros: {
+    type: 'array',
+    items: { type: 'string', pattern: '^[A-Za-z0-9_]{1,64}$' },
+    maxItems: 100,
+    uniqueItems: true,
+    description:
+      'The macros a person with `printers.macros` may run from the farm, by name, without parameters (printer control spec 7.1). A lower level replaces the whole list; empty offers none. Names starting with `_` and macros with their own buttons (`PRINT_START`, `PAUSE`, `SAVE_CONFIG` and the like) are never offered.',
+  },
+  coldPullHotC: {
+    type: 'integer',
+    ...bounds('coldPullHotC'),
+    description: 'The nozzle temperature a cold pull pushes the filament through at, in °C.',
+  },
+  coldPullColdC: {
+    type: 'integer',
+    ...bounds('coldPullColdC'),
+    description: 'The nozzle temperature a cold pull pulls the filament out at, in °C.',
+  },
+  manualReminderMin: {
+    type: 'integer',
+    ...bounds('manualReminderMin'),
+    description:
+      'How long a printer the farm switched to manual because a person acted on it may sit without a job and without another action before the farm reminds that person to return it to auto, in minutes; 0 turns the reminder off. For example, with 30 a person who homed Tiger at 14:10 and walked away is asked at 14:40.',
+  },
 } satisfies Record<SettingKey, Field>;
 /** The same fields looked up by a key that is only known at run time. */
 const FIELDS: Record<SettingKey, Field> = FARM_FIELDS;
@@ -800,6 +861,9 @@ function schemaOf(definition: Field): Field {
 
 function field<K extends SettingKey>(key: K) {
   const { enum: values, ...rest } = schemaOf(FIELDS[key]);
+  // A macro binding's value is null while none is set.
+  if (rest.type === 'object')
+    return Type.Unsafe<Settings[K]>({ ...rest, type: ['object', 'null'] });
   return Type.Unsafe<Settings[K]>(values === undefined ? rest : { ...rest, enum: [...values] });
 }
 
@@ -827,9 +891,11 @@ export function settingDescription(key: SettingKey): string {
 
 /** The type of a setting's value in an answer: no range, since the stored value passed it already. */
 export function settingValueSchema(key: SettingKey, description: string) {
-  const { type, enum: values } = FIELDS[key];
+  const { type, enum: values, properties, items } = FIELDS[key];
   return Type.Unsafe<Settings[SettingKey]>({
-    type,
+    type: type === 'object' ? ['object', 'null'] : type,
+    ...(properties === undefined ? {} : { properties }),
+    ...(items === undefined ? {} : { items }),
     description,
     ...(values === undefined ? {} : { enum: [...values] }),
   });
@@ -955,6 +1021,15 @@ const AllSettings = Type.Object({
   serviceFileRepair: field('serviceFileRepair'),
   serviceThumbnails: field('serviceThumbnails'),
   serviceThumbnailStyle: field('serviceThumbnailStyle'),
+  loadFilamentMacro: field('loadFilamentMacro'),
+  unloadFilamentMacro: field('unloadFilamentMacro'),
+  levelMacro: field('levelMacro'),
+  bedMeshMacro: field('bedMeshMacro'),
+  coldPullMacro: field('coldPullMacro'),
+  allowedMacros: field('allowedMacros'),
+  coldPullHotC: field('coldPullHotC'),
+  coldPullColdC: field('coldPullColdC'),
+  manualReminderMin: field('manualReminderMin'),
   kioskSessionDays: field('kioskSessionDays'),
   kioskSize: field('kioskSize'),
   kioskDisplayStyle: field('kioskDisplayStyle'),
@@ -1050,6 +1125,15 @@ const FARM_ONLY = [
   'serviceFileRepair',
   'serviceThumbnails',
   'serviceThumbnailStyle',
+  'loadFilamentMacro',
+  'unloadFilamentMacro',
+  'levelMacro',
+  'bedMeshMacro',
+  'coldPullMacro',
+  'allowedMacros',
+  'coldPullHotC',
+  'coldPullColdC',
+  'manualReminderMin',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a person has; the farm has no value for them. */
 const PERSONAL = [
@@ -1188,6 +1272,15 @@ const AllChanges = Type.Object({
   serviceFileRepair: nullable('serviceFileRepair'),
   serviceThumbnails: nullable('serviceThumbnails'),
   serviceThumbnailStyle: nullable('serviceThumbnailStyle'),
+  loadFilamentMacro: nullable('loadFilamentMacro'),
+  unloadFilamentMacro: nullable('unloadFilamentMacro'),
+  levelMacro: nullable('levelMacro'),
+  bedMeshMacro: nullable('bedMeshMacro'),
+  coldPullMacro: nullable('coldPullMacro'),
+  allowedMacros: nullable('allowedMacros'),
+  coldPullHotC: nullable('coldPullHotC'),
+  coldPullColdC: nullable('coldPullColdC'),
+  manualReminderMin: nullable('manualReminderMin'),
   kioskSessionDays: nullable('kioskSessionDays'),
   kioskSize: nullable('kioskSize'),
   kioskDisplayStyle: nullable('kioskDisplayStyle'),

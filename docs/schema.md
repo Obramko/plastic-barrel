@@ -690,6 +690,13 @@ erDiagram
     text last_job_file
     text pause_filename
     double_precision pause_print_duration_s
+    uuid manual_by_user_id FK
+    text manual_by_name
+    text manual_via
+    text manual_action
+    timestamptz manual_since
+    boolean manual_reminded
+    timestamptz last_control_at
   }
   products {
     uuid id PK
@@ -997,6 +1004,7 @@ erDiagram
   printers ||--o{ printer_spool_history : "printer_id"
   printers |o--o{ printers : "files_from_printer_id"
   stored_files |o--o{ printers : "image_id"
+  users |o--o{ printers : "manual_by_user_id"
   places |o--o{ printers : "place_id"
   power_sources |o--o{ printers : "power_source_id"
   printer_profiles |o--o{ printers : "profile_id"
@@ -2423,11 +2431,19 @@ A printer the farm manages, reached through one adapter.
 | `last_job_file` | `text` | yes |  | The file of the job the manager last saw while Klipper was ready; null when it saw none. After an unclean shutdown a printer still printing or paused this file is adopted without a check (spec 4.7.4). |
 | `pause_filename` | `text` | yes |  | The file of the paused job when the manager saw its current pause, so a restart tells the same pause from one the print made after it ran on (spec 4.10.7); null while the job is not paused or the readings did not give it. |
 | `pause_print_duration_s` | `double precision` | yes |  | The paused job's print time in seconds when the manager saw its current pause; the print time stands still while a job is paused, so a print time that moved means another pause (spec 4.10.7). Null while the job is not paused or the readings did not give it. |
+| `manual_by_user_id` | `uuid` | yes |  | Who switched the printer to manual by acting on it from the farm; null when a person set the mode, or once that account is deleted. A kiosk’s action names the kiosk’s account. |
+| `manual_by_name` | `text` | yes |  | Their name at the time; null when a person set the mode. |
+| `manual_via` | `text` | yes |  | Where they acted from: `web`, `kiosk`, `bot` or `api`; null when a person set the mode. |
+| `manual_action` | `text` | yes |  | The action that switched the printer, such as `home`; null when a person set the mode. |
+| `manual_since` | `timestamp with time zone` | yes |  | When the action switched the printer to manual; null when a person set the mode. |
+| `manual_reminded` | `boolean` | no | `false` | Whether the reminder that the printer is still in manual went out for this switch, or a print started after it, so it comes at most once. |
+| `last_control_at` | `timestamp with time zone` | yes |  | When a person last acted on the printer from the farm since the switch; null when a person set the mode. |
 
 - Primary key: `id`
 - Unique: `place_id`, `place_row`, `place_column`
 - `files_from_printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - `image_id` → [`stored_files`](#stored_files)`.sha256` (on delete restrict)
+- `manual_by_user_id` → [`users`](#users)`.id` (on delete set null)
 - `place_id` → [`places`](#places)`.id` (on delete set null)
 - `power_source_id` → [`power_sources`](#power_sources)`.id` (on delete no action)
 - `profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete restrict)
@@ -2849,4 +2865,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printers`](#printers)`.manual_by_user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

@@ -1,7 +1,9 @@
 import {
+  type ControlVia,
   type CurrentPause,
   type JobState,
   type KlippyState,
+  type ManualByControl,
   type ManualFilament,
   type NeedsCheckReason,
   type PauseCause,
@@ -67,6 +69,8 @@ export interface PrinterRecord {
   lastKlippy: KlippyState | null;
   finishedAt: Date | null;
   pause: CurrentPause | null;
+  manualBy: ManualByControl | null;
+  lastControlAt: Date | null;
   /** Temperature series keys the printer page leaves off its chart, for everyone. */
   hiddenTemperatureSeries: string[];
   /** Cameras, by name, the printer page leaves out for everyone. */
@@ -165,6 +169,18 @@ function toRecord(row: PrinterRow): PrinterRecord {
             filename: row.pause_filename,
             printDurationS: row.pause_print_duration_s,
           },
+    manualBy:
+      row.manual_since === null || row.manual_via === null || row.manual_action === null
+        ? null
+        : {
+            userId: row.manual_by_user_id,
+            name: row.manual_by_name,
+            via: row.manual_via as ControlVia,
+            action: row.manual_action,
+            since: row.manual_since,
+            reminded: row.manual_reminded,
+          },
+    lastControlAt: row.last_control_at,
     hiddenTemperatureSeries: row.hidden_temperature_series,
     hiddenCameras: row.hidden_cameras,
     manualFilament: (row.manual_filament ?? null) as ManualFilament | null,
@@ -691,6 +707,13 @@ export class PrinterRepository {
         pause_cause: runtime.pause?.cause ?? null,
         pause_filename: runtime.pause?.filename ?? null,
         pause_print_duration_s: runtime.pause?.printDurationS ?? null,
+        manual_by_user_id: runtime.manualBy?.userId ?? null,
+        manual_by_name: runtime.manualBy?.name ?? null,
+        manual_via: runtime.manualBy?.via ?? null,
+        manual_action: runtime.manualBy?.action ?? null,
+        manual_since: runtime.manualBy?.since ?? null,
+        manual_reminded: runtime.manualBy?.reminded ?? false,
+        last_control_at: runtime.lastControlAt,
       })
       .where('id', '=', id)
       .execute();

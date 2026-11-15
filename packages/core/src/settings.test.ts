@@ -35,12 +35,80 @@ import {
   USER_SETTING_KEYS,
 } from './settings.ts';
 
+describe('printer control settings', () => {
+  it('a macro binding names a command and at most a temperature and a tool parameter', () => {
+    expect(isValidSetting('loadFilamentMacro', null)).toBe(true);
+    expect(isValidSetting('loadFilamentMacro', { command: 'LOAD_FILAMENT' })).toBe(true);
+    expect(
+      isValidSetting('loadFilamentMacro', {
+        command: 'FILAMENT_IN',
+        tempParam: 'EXTRUDER_TEMP',
+        toolParam: 'TOOL',
+      }),
+    ).toBe(true);
+    for (const value of [
+      { command: '' },
+      { command: 'LOAD FILAMENT' },
+      { command: 'FILAMENT_IN', tempParam: 'TEMP=5' },
+      { command: 'FILAMENT_IN', speed: 'SPEED' },
+      { command: 'FILAMENT_IN', tempParam: 'X', toolParam: 'X' },
+      { command: 'SAVE_CONFIG' },
+      'LOAD_FILAMENT',
+      [],
+    ]) {
+      expect(isValidSetting('loadFilamentMacro', value), JSON.stringify(value)).toBe(false);
+    }
+  });
+
+  it('the allow-list is a list of macro names, each once', () => {
+    expect(isValidSetting('allowedMacros', [])).toBe(true);
+    expect(isValidSetting('allowedMacros', ['PURR_CLEAN_NOZZLE', 'WHISKER_WIPE'])).toBe(true);
+    expect(isValidSetting('allowedMacros', ['PURR', 'PURR'])).toBe(false);
+    expect(isValidSetting('allowedMacros', ['G28 Z'])).toBe(false);
+    expect(isValidSetting('allowedMacros', 'PURR')).toBe(false);
+  });
+
+  it('every control setting sits on the catalogue scale', () => {
+    for (const key of [
+      'loadFilamentMacro',
+      'allowedMacros',
+      'coldPullHotC',
+      'coldPullColdC',
+      'manualReminderMin',
+    ] as const) {
+      expect(SETTINGS[key].scopes).toEqual(['farm', 'model', 'profile', 'printer']);
+    }
+    expect(SETTINGS.manualReminderMin.default).toBe(30);
+    expect(SETTINGS.coldPullHotC.default).toBe(250);
+    expect(SETTINGS.coldPullColdC.default).toBe(90);
+  });
+
+  it('a lower level replaces the whole allow-list', () => {
+    const values: SettingValues = {
+      farm: { farm: { allowedMacros: ['PURR', 'HISS'] } },
+      model: { simba: { allowedMacros: ['MEOW'] } },
+    };
+    expect(
+      resolveSetting(settingDefinition('allowedMacros'), values, { model: 'simba' }).value,
+    ).toEqual(['MEOW']);
+  });
+});
+
 describe('settings registry', () => {
   it('has a valid default for every setting', () => {
     for (const key of SETTING_KEYS) {
       expect(isValidSetting(key, DEFAULT_SETTINGS[key]), key).toBe(true);
     }
     expect(DEFAULT_SETTINGS).toEqual({
+      loadFilamentMacro: null,
+      unloadFilamentMacro: null,
+      levelMacro: null,
+      bedMeshMacro: null,
+      coldPullMacro: null,
+      allowedMacros: [],
+      coldPullHotC: 250,
+      coldPullColdC: 90,
+      manualReminderMin: 30,
       language: 'en',
       timeZone: 'UTC',
       visitToleranceMin: 20,
@@ -577,6 +645,15 @@ describe('settings registry', () => {
       'serviceFileRepair',
       'serviceThumbnails',
       'serviceThumbnailStyle',
+      'loadFilamentMacro',
+      'unloadFilamentMacro',
+      'levelMacro',
+      'bedMeshMacro',
+      'coldPullMacro',
+      'allowedMacros',
+      'coldPullHotC',
+      'coldPullColdC',
+      'manualReminderMin',
     ]);
     expect(SETTINGS.coolingMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);
     expect(SETTINGS.offlineNotifyMin.scopes).toEqual(['farm', 'model', 'profile', 'printer']);

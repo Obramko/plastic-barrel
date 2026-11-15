@@ -109,6 +109,7 @@ import * as m0103 from './migrations/0103-plate-version-settings.ts';
 import * as m0104 from './migrations/0104-plate-version-projects.ts';
 import * as m0105 from './migrations/0105-presence-set-by.ts';
 import * as m0106 from './migrations/0106-notification-block.ts';
+import * as m0107 from './migrations/0107-printer-manual-by-control.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -266,6 +267,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0104-plate-version-projects': m0104,
   '0105-presence-set-by': m0105,
   '0106-notification-block': m0106,
+  '0107-printer-manual-by-control': m0107,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

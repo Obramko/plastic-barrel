@@ -149,6 +149,8 @@ describe('PrinterRepository', () => {
       lastJobFile: 'cat-wand-handle.gcode',
       lastKlippy: 'ready',
       finishedAt: null,
+      manualBy: null,
+      lastControlAt: null,
     } as const;
     expect((await printers.get(created.id))?.pause).toBeNull();
     const at = { filename: 'cat-wand-handle.gcode', printDurationS: 5400.25 } as const;
@@ -162,6 +164,44 @@ describe('PrinterRepository', () => {
       await printers.updateRuntime(created.id, { ...runtime, pause });
       expect((await printers.get(created.id))?.pause).toEqual(pause);
     }
+  });
+
+  it('keeps who switched a printer to manual by acting on it, and forgets it again', async () => {
+    const created = await printers.create({
+      name: 'Homed Tiger',
+      adapter: 'moonraker',
+      baseUrl: 'http://tiger.local',
+      apiKey: null,
+    });
+    const since = new Date('2026-11-15T14:10:00Z');
+    const manualBy = {
+      userId: null,
+      name: 'Bob',
+      via: 'kiosk',
+      action: 'home',
+      since,
+      reminded: true,
+    } as const;
+    const runtime = {
+      mode: 'manual',
+      needsCheck: null,
+      everConnected: true,
+      plateCleared: true,
+      lastJobState: 'standby',
+      lastJobFile: null,
+      lastKlippy: 'ready',
+      finishedAt: null,
+      pause: null,
+      manualBy,
+      lastControlAt: new Date('2026-11-15T14:25:00Z'),
+    } as const;
+    await printers.updateRuntime(created.id, runtime);
+    expect(await printers.get(created.id)).toMatchObject({
+      manualBy,
+      lastControlAt: runtime.lastControlAt,
+    });
+    await printers.updateRuntime(created.id, { ...runtime, manualBy: null, lastControlAt: null });
+    expect(await printers.get(created.id)).toMatchObject({ manualBy: null, lastControlAt: null });
   });
 
   it('refuses a pause cause, file or print time without a time', async () => {
@@ -200,6 +240,8 @@ describe('PrinterRepository', () => {
       lastKlippy: 'ready',
       finishedAt: new Date('2026-10-26T01:10:00Z'),
       pause: null,
+      manualBy: null,
+      lastControlAt: null,
     });
     expect(await printers.get(created.id)).toMatchObject({
       lastJobState: 'cancelled',
@@ -230,6 +272,8 @@ describe('PrinterRepository', () => {
       lastKlippy: 'ready',
       finishedAt: null,
       pause: null,
+      manualBy: null,
+      lastControlAt: null,
     });
     expect((await printers.get(created.id))?.needsCheck).toEqual({ reason: 'preheat_timeout' });
   });
@@ -689,6 +733,8 @@ describe('archiving printers', () => {
       lastKlippy: 'ready',
       finishedAt: null,
       pause: null,
+      manualBy: null,
+      lastControlAt: null,
     });
     await printers.archive(cat.id, { at: archiveAt });
     const restored = await printers.restore(cat.id, {});
