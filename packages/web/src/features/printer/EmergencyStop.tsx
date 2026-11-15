@@ -1,7 +1,8 @@
-import { StopFilled } from '@carbon/icons-react';
+import { StopFilled, StopSignFilled } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { emergencyStopRefusal } from '@plastic-barrel/core';
 import { useEffect, useState } from 'react';
+import { Tooltip, TooltipTrigger } from 'react-aria-components';
 import { errorMessage, type PrinterView, useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -10,6 +11,11 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 export interface EmergencyStopProps {
   printer: PrinterView;
   size?: 'md' | 'lg';
+  /**
+   * An octagon with a tooltip in place of the words, among the print actions of a page header
+   * (printer control spec 12.1).
+   */
+  iconOnly?: boolean;
   /** Called when the question opens and closes. */
   onAsking?: ((asking: boolean) => void) | undefined;
 }
@@ -19,7 +25,12 @@ export interface EmergencyStopProps {
  * button sends: never more, since a person reaching for this has no time for a form. It stays on the
  * page itself, never in a menu, for as long as the printer can take it.
  */
-export function EmergencyStop({ printer, size = 'md', onAsking }: EmergencyStopProps) {
+export function EmergencyStop({
+  printer,
+  size = 'md',
+  iconOnly = false,
+  onAsking,
+}: EmergencyStopProps) {
   const { t } = useLingui();
   const api = useApi();
   const me = useMe().data;
@@ -52,18 +63,35 @@ export function EmergencyStop({ printer, size = 'md', onAsking }: EmergencyStopP
     );
   }
 
+  const label = t`Emergency stop`;
   return (
     <>
-      <Button variant="alarm" size={size} onPress={() => setAsking(true)}>
-        <StopFilled size={size === 'lg' ? 20 : 16} aria-hidden="true" />
-        <Trans>Emergency stop</Trans>
-      </Button>
+      {iconOnly ? (
+        <TooltipTrigger delay={300}>
+          <Button
+            variant="alarm"
+            size={size === 'lg' ? 'iconLg' : 'icon'}
+            aria-label={label}
+            onPress={() => setAsking(true)}
+          >
+            <StopSignFilled size={20} aria-hidden="true" />
+          </Button>
+          <Tooltip offset={6} className="surface px-3 py-2 text-meta text-text shadow-surface">
+            {label}
+          </Tooltip>
+        </TooltipTrigger>
+      ) : (
+        <Button variant="alarm" size={size} onPress={() => setAsking(true)}>
+          <StopFilled size={size === 'lg' ? 20 : 16} aria-hidden="true" />
+          <Trans>Emergency stop</Trans>
+        </Button>
+      )}
       <ConfirmDialog
         title={t`Stop ${printer.name} now?`}
         isOpen={questionOpen}
         onClose={() => setAsking(false)}
         confirmLabel={t`Stop now`}
-        confirmIcon={StopFilled}
+        confirmIcon={iconOnly ? StopSignFilled : StopFilled}
         focusConfirm
         onConfirm={stop}
       >

@@ -107,6 +107,8 @@ export interface ControlOverview {
   bindings: Record<MaintenanceAction, ResolvedBinding | null>;
   /** The nozzle temperature of the last print on each tool, by tool number; empty when unknown. */
   spoolTempsC: Record<number, number>;
+  /** The bed temperature of the last print, in °C; null when unknown. */
+  spoolBedC: number | null;
   /** The Z offset the printer runs with that is not saved to its config, in mm; 0 when none. */
   unsavedZOffsetMm: number;
   /** Whether Klipper holds a configuration change that saving would write. */
@@ -115,6 +117,14 @@ export interface ControlOverview {
   tools: number;
   /** The fans a person may set, with their speed now; empty while the printer cannot be asked. */
   fans: PrinterFan[];
+  /** The fans Klipper runs by itself, by their object names; a person does not set them. */
+  autoFans: string[];
+  /** Where the toolhead is, in mm; null until every axis is homed or while the printer cannot be asked. */
+  position: { X: number; Y: number; Z: number } | null;
+  /** The axes Klipper has homed, such as `xyz`; empty when none or unknown. */
+  homedAxes: string;
+  /** The config sections a save would write, such as `bed_mesh default`. */
+  saveSections: string[];
   /** The temperatures of a guided cold pull (spec 6.5). */
   coldPull: { hotC: number; coldC: number };
 }
@@ -171,6 +181,8 @@ export interface PrinterControlDeps {
   ): Promise<Array<{ heater: string; foundC: number }>>;
   /** The nozzle temperature of the last print on each tool of the printer, by tool number. */
   spoolTemps(printerId: string): Promise<Record<number, number>>;
+  /** The bed temperature of the printer's last print, in °C; null when unknown. */
+  spoolBedTemp(printerId: string): Promise<number | null>;
   settings(printerId: string): ControlSettings | null;
   writesAllowed(printerId: string): Promise<boolean>;
   clock: Clock;
@@ -256,12 +268,15 @@ export class PrinterControl {
       ),
     ) as Record<MaintenanceAction, ResolvedBinding | null>;
     const online = view.snapshot.connection === 'online' && view.snapshot.klippy === 'ready';
-    const [unsavedZOffsetMm, savePending, spoolTempsC, fans] = await Promise.all([
-      online ? adapter?.zOffset?.().catch(() => 0) : 0,
-      online ? adapter?.savePending?.().catch(() => false) : false,
-      this.#deps.spoolTemps(printerId).catch((): Record<number, number> => ({})),
-      online ? adapter?.fans?.().catch((): PrinterFan[] => []) : [],
-    ]);
+    const [unsavedZOffsetMm, savePending, spoolTempsC, spoolBedC, fans, readings] =
+      await Promise.all([
+        online ? adapter?.zOffset?.().catch(() => 0) : 0,
+        online ? adapter?.savePending?.().catch(() => false) : false,
+        this.#deps.spoolTemps(printerId).catch((): Record<number, number> => ({})),
+        this.#deps.spoolBedTemp(printerId).catch(() => null),
+        online ? adapter?.fans?.().catch((): PrinterFan[] => []) : [],
+        online ? adapter?.controlReadings?.().catch(() => undefined) : undefined,
+      ]);
     if (actions.save_config === null && !savePending && (unsavedZOffsetMm ?? 0) === 0) {
       actions.save_config = 'nothing_to_save';
     }
@@ -269,10 +284,15 @@ export class PrinterControl {
       actions,
       bindings,
       spoolTempsC,
+      spoolBedC,
       unsavedZOffsetMm: unsavedZOffsetMm ?? 0,
       savePending: savePending ?? false,
       tools: adapter?.controlObjects?.().tools ?? 0,
       fans: fans ?? [],
+      autoFans: adapter?.controlObjects?.().autoFans ?? [],
+      position: readings?.position ?? null,
+      homedAxes: readings?.homedAxes ?? '',
+      saveSections: readings?.saveSections ?? [],
       coldPull: { hotC: settings?.coldPullHotC ?? 250, coldC: settings?.coldPullColdC ?? 90 },
     };
   }

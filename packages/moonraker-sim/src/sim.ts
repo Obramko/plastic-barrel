@@ -910,13 +910,15 @@ export class MoonrakerSim {
 
   /**
    * Gives the printer fans a person may set: the part cooling fan (`[fan]`, by `M106` and `M107`)
-   * and `[fan_generic NAME]`s (by `SET_FAN_SPEED`), all still at the start.
+   * and `[fan_generic NAME]`s (by `SET_FAN_SPEED`), all still at the start; `auto` adds fans Klipper
+   * runs by itself by their full object names (`heater_fan hotend`).
    */
-  addFans(fans: { part?: boolean; generic?: string[] }): void {
+  addFans(fans: { part?: boolean; generic?: string[]; auto?: string[] }): void {
     const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
     const names = [
       ...(fans.part === true ? ['fan'] : []),
       ...(fans.generic ?? []).map((name) => `fan_generic ${name}`),
+      ...(fans.auto ?? []),
     ];
     for (const name of names) {
       this.#objects[name] = { speed: 0, rpm: null };

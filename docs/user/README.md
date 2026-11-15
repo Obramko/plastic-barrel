@@ -48,8 +48,10 @@ For the people who work with the printers.
    works.
 8. [Watch the printers' condition](en/daily-work/printer-condition.md): the printer that needs care
    first.
-9. [Work from the Telegram bot](en/daily-work/chat-bot.md): commands, messages and buttons.
-10. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
+9. [Control a printer](en/daily-work/printer-control.md): pause and cancel a print, heat, move, load
+   filament, a cold pull and the allowed macros.
+10. [Work from the Telegram bot](en/daily-work/chat-bot.md): commands, messages and buttons.
+11. [Use the kiosk](en/daily-work/kiosk.md): the shared screen by the printers, and connecting one.
 
 ## Running the server
 

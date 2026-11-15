@@ -64,6 +64,10 @@ const ControlBody = Type.Object({
     description:
       'The nozzle temperature of the last print on each tool, by tool number: what loading and unloading use when no temperature is given. A tool without one needs the temperature typed.',
   }),
+  spoolBedC: Type.Union([Type.Number(), Type.Null()], {
+    description:
+      'The first-layer bed temperature of the last print, in °C: the quick value a client offers for the bed. Null when unknown.',
+  }),
   unsavedZOffsetMm: Type.Number({
     description:
       'The Z offset the printer runs with that its config does not hold, such as babysteps; 0 when none.',
@@ -86,6 +90,24 @@ const ControlBody = Type.Object({
         'The fans a person may set (`PUT …/fans/{fan}`), with their speed now in per cent; fans Klipper runs by itself (heater, controller and temperature fans) are not listed. Empty while the printer cannot be asked.',
     },
   ),
+  autoFans: Type.Array(Type.String(), {
+    description:
+      'The fans Klipper runs by itself (`heater_fan hotend`, `controller_fan board`, `temperature_fan chamber`), by their object names, for a client to name; nobody sets them. Empty without any.',
+  }),
+  position: Type.Union(
+    [Type.Object({ X: Type.Number(), Y: Type.Number(), Z: Type.Number() }), Type.Null()],
+    {
+      description:
+        'Where the toolhead is, in millimetres; null until every axis is homed and while the printer cannot be asked.',
+    },
+  ),
+  homedAxes: Type.String({
+    description: 'The axes Klipper has homed, such as `xyz`; empty when none or unknown.',
+  }),
+  saveSections: Type.Array(Type.String(), {
+    description:
+      'The config sections a save would write (Klipper’s `save_config_pending_items`), such as `bed_mesh default`; a Z offset waiting is in `unsavedZOffsetMm` instead.',
+  }),
   coldPull: Type.Object({ hotC: Type.Integer(), coldC: Type.Integer() }),
   steps: Type.Object({
     moveMm: Type.Object({

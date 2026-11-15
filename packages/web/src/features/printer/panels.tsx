@@ -40,6 +40,7 @@ import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { printerRunsQuery } from '../printing/queries.ts';
 import { runTarget } from '../printing/RunLink.tsx';
 import { runTitle, startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
+import { HeaterGauge } from './HeaterGauge.tsx';
 import { useHeaterName } from './heaterName.ts';
 
 /** A titled part of the printer page; the title names the region for assistive technology. */
@@ -369,73 +370,6 @@ export function PrintPanel({ printer, now }: { printer: PrinterView; now: Date }
         </div>
       )}
     </Panel>
-  );
-}
-
-/** The ring around a heater's icon: its circumference in the 60-unit box, at radius 26. */
-const RING = 2 * Math.PI * 26;
-
-/**
- * One heater (spec 4.1): its icon in a ring, the temperature and the target. The icon takes the
- * heating colour while the heater has a target and is grey without one; the ring's arc is the power,
- * roughly, as the owner asked, so there is no bar that jumps with every reading.
- */
-function HeaterGauge({ heater }: { heater: PrinterView['snapshot']['heaters'][number] }) {
-  const { i18n, t } = useLingui();
-  const name = useHeaterName()(heater);
-  const degrees = (value: number, digits: number) =>
-    i18n.number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  const temperature = degrees(heater.temperature, 1);
-  const target = degrees(heater.target, 0);
-  const heating = heater.target > 0;
-  const share =
-    !heating || heater.power === null || heater.maxPower === null || heater.maxPower === 0
-      ? null
-      : Math.min(1, Math.max(0, heater.power / heater.maxPower));
-  const percent = share === null ? 0 : Math.round(share * 100);
-  const Icon =
-    heater.kind === 'extruder'
-      ? NozzleIcon
-      : heater.kind === 'bed'
-        ? HeatedBedIcon
-        : TemperatureHot;
-  return (
-    <li data-heating={heating} className="flex min-w-0 items-center gap-3">
-      <span
-        className={`relative inline-flex size-15 shrink-0 items-center justify-center ${heating ? 'text-busy' : 'text-faint'}`}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 60 60"
-          className="absolute inset-0 size-full -rotate-90"
-        >
-          <circle cx="30" cy="30" r="26" fill="none" strokeWidth="4" className="stroke-rule" />
-          {share !== null && (
-            <circle
-              data-power={share}
-              cx="30"
-              cy="30"
-              r="26"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="4"
-              strokeLinecap="round"
-              // A sliver stays visible at the lowest power, so a heater that holds still shows its ring.
-              strokeDasharray={`${Math.max(0.04, share) * RING} ${RING}`}
-            />
-          )}
-        </svg>
-        <Icon size={24} aria-hidden="true" />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-muted">{name}</span>
-        <span className="mono font-semibold text-heading">{t`${temperature} °C`}</span>
-        <span className="mono text-meta text-muted">
-          {heating ? t`target ${target} °C` : <Trans>off</Trans>}
-          {share !== null && <span className="sr-only">{`, ${t`power ${percent}%`}`}</span>}
-        </span>
-      </span>
-    </li>
   );
 }
 

@@ -13,6 +13,7 @@ import type { ClearingHold } from './hold.ts';
 import type { CloseReason } from './notification-closing.ts';
 import type { OnMyWay } from './on-my-way.ts';
 import type {
+  ControlVia,
   NeedsCheckReason,
   PauseCause,
   PrinterMode,
@@ -190,6 +191,11 @@ export interface PrinterView {
    * 4.8.7); any other wait counts from when the manager started after a restart.
    */
   waitingSince: Date | null;
+  /**
+   * Who switched the printer to manual by acting on it from the farm, how and when (printer control
+   * spec 3.2); null or missing while it is not in manual that way.
+   */
+  manualBy?: { name: string | null; via: ControlVia; action: string; since: Date } | null;
   /**
    * Why the print is paused, as far as the farm knows: the cause the readings showed during this
    * pause, even after they stopped showing it (spec 4.8.7), or `filament_change` for a pause the

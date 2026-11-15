@@ -77,7 +77,7 @@ beforeAll(async () => {
       _HELPER: {},
     });
     sim.addLevelling('z_tilt');
-    sim.addFans({ part: true, generic: ['exhaust'] });
+    sim.addFans({ part: true, generic: ['exhaust'], auto: ['heater_fan hotend'] });
   });
 }, 60_000);
 
@@ -95,6 +95,25 @@ describe('printer control from the API', () => {
     expect(homed.statusCode).toBe(204);
     expect(tiger.sim.toolhead.homedAxes).toBe('xyz');
     expect(view()?.mode).toBe('manual');
+    tiger.sim.setSavePending(true);
+    const control = (await send(operator, 'GET', `/api/printers/${tiger.id}/control`)).json();
+    expect(control).toMatchObject({
+      position: { X: 220, Y: 220, Z: 0 },
+      homedAxes: 'xyz',
+      saveSections: ['probe'],
+      autoFans: ['heater_fan hotend'],
+      spoolBedC: null,
+    });
+    tiger.sim.setSavePending(false);
+    const listed = (await send(operator, 'GET', '/api/printers')).json() as Array<{
+      id: string;
+      manualBy: unknown;
+    }>;
+    expect(listed.find((printer) => printer.id === tiger.id)?.manualBy).toMatchObject({
+      name: 'bob',
+      via: 'web',
+      action: 'home',
+    });
     expect((await log()).find((entry) => entry.condition === 'homed')).toMatchObject({
       subject: 'bob',
       via: 'web',
@@ -299,5 +318,6 @@ describe('printer control from the API', () => {
     });
     expect(hotend.json().code).toBe('unknown_fan');
     expect(view()?.mode).toBe('auto');
+    expect(view()?.manualBy).toBeNull();
   });
 });

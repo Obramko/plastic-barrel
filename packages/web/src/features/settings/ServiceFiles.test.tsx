@@ -7,6 +7,7 @@ import {
   bedLevels,
   fakeFetch,
   lightLevels,
+  maintenanceLevels,
   me,
   printerModel,
   printerProfile,
@@ -108,6 +109,7 @@ function openProfile(
           ...lightLevels({}, 'profile'),
           ...timingLevels({}, 'profile'),
           ...serviceLevels(levels, 'profile'),
+          ...maintenanceLevels({}, 'profile'),
           coolingMin: { value: 20, from: 'farm', farm: 20, model: null, profile: null },
           offlineNotifyMin: { value: 5, from: 'farm', farm: 5, model: null, profile: null },
           leftOnWarnMin: { value: 60, from: 'farm', farm: 60, model: null, profile: null },
@@ -147,6 +149,7 @@ function settingsAnswer(
     ...lightLevels({}, answer),
     ...timingLevels(timing, answer),
     ...serviceLevels(levels, answer),
+    ...maintenanceLevels({}, answer),
     // Only a printer's answer has the plate choice, which goes by where the printer stands.
     ...(answer === 'printer' ? swapLevels({}, 'printer') : {}),
     coolingMin: level(20),

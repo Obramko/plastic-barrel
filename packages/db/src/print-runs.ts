@@ -250,6 +250,22 @@ export class PrintRunRepository {
     return Object.fromEntries(slots.map((slot) => [slot.slot, Number(slot.nozzle_c)]));
   }
 
+  /**
+   * The first-layer bed temperature of the printer's last print from a plate version, in °C; null
+   * when there is none or its version does not say.
+   */
+  async lastBedTemp(printerId: string): Promise<number | null> {
+    const row = await this.#db
+      .selectFrom('print_runs')
+      .innerJoin('plate_versions', 'plate_versions.id', 'print_runs.version_id')
+      .select('plate_versions.bed_temp_c')
+      .where('print_runs.printer_id', '=', printerId)
+      .orderBy('print_runs.created_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row?.bed_temp_c ?? null;
+  }
+
   /** When a run on each path last started on any of these printers (M2b spec 3.4). */
   async lastStarts(printerIds: readonly string[]): Promise<Map<string, Date>> {
     if (printerIds.length === 0) return new Map();

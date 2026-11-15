@@ -31,6 +31,8 @@ export interface SegmentedControlProps<K extends string> {
    * needs an icon.
    */
   iconsOnly?: boolean;
+  /** The segments share the full width below the desk breakpoint, as the mode switch on a phone. */
+  fill?: boolean;
 }
 
 /** One choice of a few, shown all at once: a radio group drawn as joined segments. */
@@ -46,6 +48,7 @@ export function SegmentedControl<K extends string>({
   labelAside,
   labelHidden = false,
   iconsOnly = false,
+  fill = false,
 }: SegmentedControlProps<K>) {
   return (
     <RadioGroup
@@ -58,14 +61,16 @@ export function SegmentedControl<K extends string>({
       isDisabled={isDisabled}
       isRequired={isRequired}
       orientation="horizontal"
-      className={`flex gap-2 ${layout === 'inline' ? 'flex-wrap items-center' : 'flex-col items-start'}`}
+      className={`flex gap-2 ${layout === 'inline' ? 'flex-wrap items-center' : 'flex-col items-start'} ${fill ? 'w-full desk:w-auto' : ''}`}
     >
       {!labelHidden && (
         <FieldLabel isRequired={isRequired} aside={labelAside}>
           {label}
         </FieldLabel>
       )}
-      <div className="field inline-flex max-w-full flex-wrap gap-0.5 p-0.5">
+      <div
+        className={`field max-w-full gap-0.5 p-0.5 ${fill ? 'flex w-full desk:inline-flex desk:w-auto' : 'inline-flex flex-wrap'}`}
+      >
         {options.map((option) => {
           const Icon = option.icon;
           return (
@@ -73,7 +78,7 @@ export function SegmentedControl<K extends string>({
               key={option.id}
               value={option.id}
               {...(option.lang === undefined ? {} : { lang: option.lang })}
-              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-[0.25rem] px-3 font-medium text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-progress data-[selected]:bg-surface-hover data-[selected]:text-text data-[selected]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1"
+              className={`${fill ? 'flex-1 whitespace-nowrap px-2 desk:flex-none desk:px-3' : 'px-3'} inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-[0.25rem] font-medium text-muted outline-brass-hi hover:text-text data-[disabled]:cursor-progress data-[selected]:bg-surface-hover data-[selected]:text-text data-[selected]:shadow-[inset_0_0_0_1px_var(--color-control-edge)] data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-1`}
             >
               {Icon !== undefined && <Icon size={16} aria-hidden="true" />}
               {iconsOnly ? <span className="sr-only">{option.label}</span> : option.label}

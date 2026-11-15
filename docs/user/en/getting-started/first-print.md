@@ -26,7 +26,8 @@ and **New version right away** is ticked, as it is by default.
 
 You need the `prints.start` permission (operators and admins have it).
 
-1. Open the printer's page and press **Print**. The picker lists the plates this printer can print now.
+1. Open the printer's page and press **Print**, the brass printer icon under its name. The picker lists
+   the plates this printer can print now.
 2. Pick a plate. If the printer needs a check or its plate is not cleared, the check window opens first:
    look at the camera, press **Checked** and **Cleared**, then **Go on to print**.
 3. In the start dialog, check **Where the parts go**. Each part goes to the batch the manager proposes;
@@ -99,9 +100,9 @@ already; otherwise the printer homes twice and gains nothing.
 
 ## Stop a printer at once
 
-The red **Emergency stop** button is on the printer page and on the printer's slide in the walk-through,
-for anyone who may operate printers, whenever Klipper can take the stop. It works during a print and
-while heating. Press it, then press **Stop now** or Enter in the dialog that names the printer.
+The red **Emergency stop** button is on the printer page, as an octagon at the right of the print icons,
+and on the printer's slide in the walk-through, for anyone who may operate printers, whenever Klipper can
+take the stop. It works during a print and while heating. Press it, then press **Stop now** or Enter in the dialog that names the printer.
 
 The printer halts as it would on `M112`. What it was printing is lost: the run ends with the reason
 "emergency stop" and no parts land, and a start still under way is cancelled. The printer log records

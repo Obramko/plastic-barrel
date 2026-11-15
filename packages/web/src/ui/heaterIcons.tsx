@@ -48,3 +48,15 @@ export function HeatedBedIcon(props: DrawnIconProps) {
     </Drawn>
   );
 }
+
+/** A spool seen from the front, the filament leaving it at the bottom (owner, 2026-11-15). */
+export function SpoolIcon(props: DrawnIconProps) {
+  return (
+    <Drawn {...props}>
+      <circle cx="14" cy="14" r="11" />
+      <circle cx="14" cy="14" r="6" strokeDasharray="2 2.7" />
+      <circle cx="14" cy="14" r="2" />
+      <path d="M14 25h15" />
+    </Drawn>
+  );
+}

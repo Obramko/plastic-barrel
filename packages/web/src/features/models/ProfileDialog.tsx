@@ -24,6 +24,7 @@ import { differs, useUnsavedChanges } from '../../ui/unsavedChanges.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
 import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
+import { OwnerMaintenance } from '../settings/MaintenanceSettings.tsx';
 import { OwnSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import {
   ServiceFilesSettings,
@@ -318,12 +319,21 @@ function ProfileForm({
                 </div>
               }
               maintenance={
-                <BedLevelSettings
-                  level="profile"
-                  values={own}
-                  inherited={inheritedValues(levels, 'profile')}
-                  onChange={(key, value) => setOwn({ ...own, [key]: value })}
-                />
+                <div className="flex flex-col gap-6">
+                  <BedLevelSettings
+                    level="profile"
+                    values={own}
+                    inherited={inheritedValues(levels, 'profile')}
+                    onChange={(key, value) => setOwn({ ...own, [key]: value })}
+                  />
+                  <OwnerMaintenance
+                    owner={{ kind: 'profile', id: profile?.id ?? '' }}
+                    name={name}
+                    values={own}
+                    inherited={inheritedValues(levels, 'profile')}
+                    onChange={(key, value) => setOwn({ ...own, [key]: value })}
+                  />
+                </div>
               }
               service={
                 <ServiceFilesSettings

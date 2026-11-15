@@ -768,6 +768,30 @@ export const PrinterView = Type.Object({
     ),
   ),
   waitingSince: Nullable(DateTime),
+  manualBy: Type.Optional(
+    Nullable(
+      Type.Object(
+        {
+          name: Nullable(Type.String()),
+          via: Type.Union([
+            Type.Literal('web'),
+            Type.Literal('kiosk'),
+            Type.Literal('bot'),
+            Type.Literal('api'),
+          ]),
+          action: Type.String({
+            description:
+              'The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…).',
+          }),
+          since: DateTime,
+        },
+        {
+          description:
+            'Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it.',
+        },
+      ),
+    ),
+  ),
   coolingUntil: Nullable(
     Type.Unsafe<Date>({
       type: 'string',

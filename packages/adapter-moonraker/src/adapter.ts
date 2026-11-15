@@ -6,6 +6,7 @@ import {
   type CheckedDeletePath,
   type CheckedUploadPath,
   type ConnectionState,
+  type ControlReadings,
   type GcodeEntry,
   type GcodeFolderFile,
   type HistoryJob,
@@ -350,6 +351,8 @@ class MoonrakerAdapter implements PrinterAdapter {
   #levelling: LevelCommand | null = null;
   /** The fans a person may set (`fan`, `fan_generic …`), found when Klipper was last ready. */
   #fanObjects: string[] = [];
+  /** The fans Klipper runs by itself (`heater_fan …`, `controller_fan …`, `temperature_fan …`). */
+  #autoFans: string[] = [];
   /** How many tools (`extruder`, `extruder1`, …) the printer has, found when Klipper was last ready. */
   #tools = 0;
   /** The Klipper objects that can be lights, found when Klipper was last ready. */
@@ -847,8 +850,26 @@ class MoonrakerAdapter implements PrinterAdapter {
     await this.#runSteps([{ kind: 'set_fan', fan, speedPct }]);
   }
 
-  controlObjects(): { levelling: LevelCommand | null; tools: number } {
-    return { levelling: this.#levelling, tools: this.#tools };
+  controlObjects(): { levelling: LevelCommand | null; tools: number; autoFans: string[] } {
+    return { levelling: this.#levelling, tools: this.#tools, autoFans: [...this.#autoFans] };
+  }
+
+  async controlReadings(): Promise<ControlReadings> {
+    const objects = {
+      toolhead: ['position', 'homed_axes'],
+      configfile: ['save_config_pending_items'],
+    };
+    const status = record(record(await this.#call('printer.objects.query', { objects })).status);
+    const toolhead = record(status.toolhead);
+    const homedAxes = typeof toolhead.homed_axes === 'string' ? toolhead.homed_axes : '';
+    const [x, y, z] = Array.isArray(toolhead.position) ? toolhead.position : [];
+    const homed = ['x', 'y', 'z'].every((axis) => homedAxes.includes(axis));
+    const all = typeof x === 'number' && typeof y === 'number' && typeof z === 'number';
+    return {
+      position: homed && all ? { X: x, Y: y, Z: z } : null,
+      homedAxes,
+      saveSections: Object.keys(record(record(status.configfile).save_config_pending_items)),
+    };
   }
 
   async resumePrint(): Promise<void> {
@@ -1376,6 +1397,9 @@ class MoonrakerAdapter implements PrinterAdapter {
       this.#tools = objects.filter((name) => /^extruder\d*$/.test(name)).length;
       this.#fanObjects = objects.filter(
         (name) => name === 'fan' || name.startsWith('fan_generic '),
+      );
+      this.#autoFans = objects.filter((name) =>
+        /^(heater_fan|controller_fan|temperature_fan) /.test(name),
       );
       const capabilities: Set<Capability> = capabilitiesFrom(
         objects,

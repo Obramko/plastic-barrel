@@ -14,14 +14,17 @@ import {
   printerSettingsQuery,
   takesUtf8,
 } from '../../app/ownSettings.ts';
+import { printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
 import { swapChanges, swapInherited, swapValues } from '../../app/swapSettings.ts';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { Section } from '../../ui/Section.tsx';
+import { controlQuery, macroCandidatesQuery } from '../control/queries.ts';
 import { LightsBlock } from '../models/LightsBlock.tsx';
 import { BedLevelSettings } from '../settings/BedLevelSettings.tsx';
 import { LightSettingsFields } from '../settings/LightSettingsFields.tsx';
 import { followsOf } from '../settings/lightDraft.ts';
+import { MaintenanceSettings, type PrinterDefaults } from '../settings/MaintenanceSettings.tsx';
 import { OwnSettingsFields, StartSettingsFields } from '../settings/OwnSettingsFields.tsx';
 import {
   ServiceFilesSettings,
@@ -140,6 +143,15 @@ function OwnSettingsForm({
             setState('idle');
           }}
         />
+        <PrinterMaintenance
+          printerId={printerId}
+          values={draft}
+          inherited={inherited}
+          onChange={(key, value) => {
+            setDraft((previous) => ({ ...previous, [key]: value }));
+            setState('idle');
+          }}
+        />
       </div>
       <div data-section="service" hidden={part !== 'service'} className="flex flex-col gap-6">
         <ServiceFilesSettings
@@ -170,6 +182,50 @@ function OwnSettingsForm({
         />
       </div>
     </SettingsForm>
+  );
+}
+
+/**
+ * The printer's maintenance macros and allow-list (printer control spec 12.11), with the macros it
+ * lists and what it has of its own for each action.
+ */
+function PrinterMaintenance({
+  printerId,
+  values,
+  inherited,
+  onChange,
+}: {
+  printerId: string;
+  values: OwnValues;
+  inherited: ReturnType<typeof inheritedValues>;
+  onChange: Parameters<typeof MaintenanceSettings>[0]['onChange'];
+}) {
+  const api = useApi();
+  const candidates = useQuery(macroCandidatesQuery(api, printerId)).data ?? [];
+  const bindings = useQuery(controlQuery(api, printerId)).data?.bindings;
+  const name = useQuery(printersQuery(api)).data?.find((view) => view.id === printerId)?.name;
+  const own = (binding: { command: string; from: string } | null | undefined) =>
+    binding?.from === 'printer' ? binding.command : null;
+  const defaults: PrinterDefaults | undefined =
+    bindings === undefined
+      ? undefined
+      : {
+          loadFilamentMacro: own(bindings.load_filament),
+          unloadFilamentMacro: own(bindings.unload_filament),
+          levelMacro: own(bindings.level),
+          bedMeshMacro: own(bindings.bed_mesh),
+          coldPullMacro: null,
+        };
+  return (
+    <MaintenanceSettings
+      level="printer"
+      values={values}
+      inherited={inherited}
+      onChange={onChange}
+      candidates={candidates}
+      {...(defaults === undefined ? {} : { printerDefaults: defaults })}
+      ownerName={name ?? ''}
+    />
   );
 }
 

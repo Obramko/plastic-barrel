@@ -156,6 +156,18 @@ describe('PrintRunRepository', () => {
     expect(await runs.lastStarts([])).toEqual(new Map());
   });
 
+  it("tells the bed temperature of the printer's last print from a plate", async () => {
+    const tiger = await printer('Tiger 1');
+    expect(await runs.lastBedTemp(tiger)).toBeNull();
+    await test.db
+      .updateTable('plate_versions')
+      .set({ bed_temp_c: 60 })
+      .where('id', '=', versionId)
+      .execute();
+    await runs.create(newRun(tiger));
+    expect(await runs.lastBedTemp(tiger)).toBe(60);
+  });
+
   it('a one-off run is stored with its path and no version, yields or allocation', async () => {
     const luna = await printer('Luna 2');
     const created = await runs.create(

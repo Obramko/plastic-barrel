@@ -1,4 +1,4 @@
-import { ArrowLeft, Play, Settings } from '@carbon/icons-react';
+import { ArrowLeft, Settings } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -11,10 +11,10 @@ import { imageUrl } from '../../app/models.ts';
 import { PageHeader } from '../../app/PageHeader.tsx';
 import { isForbidden, placesQuery, printersQuery } from '../../app/printers.ts';
 import { can, useMe } from '../../app/session.ts';
-import { Button } from '../../ui/Button.tsx';
 import { LoadingModal } from '../../ui/LoadingModal.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { StatusMark } from '../../ui/StatusMark.tsx';
+import { PrintActions } from '../control/PrintActions.tsx';
 import type { PrinterListSearch } from '../farm/farmOrder.ts';
 import { NoPrinterAccess } from '../farm/NoPrinterAccess.tsx';
 import { placeLine } from '../farm/position.ts';
@@ -30,7 +30,6 @@ import { decisionOf, useSchedulerDecisions } from '../scheduler/queries.ts';
 import { ShadowComparison } from '../scheduler/ShadowComparison.tsx';
 import { ActiveWarnings } from './ActiveWarnings.tsx';
 import { Cameras } from './Cameras.tsx';
-import { EmergencyStop } from './EmergencyStop.tsx';
 import { FilamentSensorsPanel } from './FilamentSensors.tsx';
 import { KlipperRestart } from './KlipperRestart.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
@@ -53,6 +52,14 @@ const PrintTab = lazy(() => loadPrintTab().then((module) => ({ default: module.P
 /** Starts loading the Print tab before it opens; on a failure the tab asks again when it opens. */
 function preloadPrintTab() {
   loadPrintTab().catch(() => {});
+}
+
+const loadControlTab = () => import('../control/ControlTab.tsx');
+const ControlTab = lazy(() => loadControlTab().then((module) => ({ default: module.ControlTab })));
+
+/** Starts loading the Control tab before it opens; on a failure the tab asks again when it opens. */
+function preloadControlTab() {
+  loadControlTab().catch(() => {});
 }
 
 const loadSystemTab = () => import('./SystemTab.tsx');
@@ -165,6 +172,12 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
   const canManage = me != null && can(me, 'printers.manage');
   const canArchive = me != null && can(me, 'printers.archive');
   const canPrint = me != null && can(me, 'prints.start');
+  /** The Control tab is for people who may heat, move, maintain or run macros. */
+  const canSeeControl =
+    me != null &&
+    (['printers.control', 'printers.maintain', 'printers.macros'] as const).some((permission) =>
+      can(me, permission),
+    );
   /** A start by hand in a dialog: a file from the Files tab, or a plate the Print tab compared. */
   const [printing, setPrinting] = useState<Pick<
     PrintFlowProps,
@@ -243,32 +256,31 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           <PageHeader
             title={printer.name}
             summary={<StateLine printer={printer} places={places} />}
-            actions={
-              <div className="flex flex-col items-start gap-2 desk:items-end">
-                <div className="flex flex-wrap items-center gap-2">
-                  <EmergencyStop printer={printer} />
-                  {canPrint && (
-                    <Button variant="brass" onPress={() => changeTab('print')}>
-                      <Play size={16} aria-hidden="true" />
-                      <Trans>Print</Trans>
-                    </Button>
-                  )}
-                  <ModeSwitch printer={printer} canOperate={canOperate} />
-                </div>
-                {(canManage || canArchive) && (
-                  <Link
-                    to="/printers/$printerId/settings"
-                    params={{ printerId: printer.id }}
-                    search={{ from: 'printer' }}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-muted no-underline hover:text-text"
-                  >
-                    <Settings size={16} aria-hidden="true" />
-                    <Trans>Printer settings</Trans>
-                  </Link>
-                )}
-              </div>
-            }
           />
+        </div>
+      </div>
+      {/*
+        The print actions on the left, the mode on the right; stacked on a phone (printer control
+        spec 12.1).
+      */}
+      <div className="flex flex-col gap-4 desk:flex-row desk:items-start desk:justify-between">
+        <PrintActions
+          printer={printer}
+          {...(canPrint ? { onStart: () => changeTab('print') } : {})}
+        />
+        <div className="flex flex-col items-start gap-2 desk:items-end">
+          <ModeSwitch printer={printer} canOperate={canOperate} fill />
+          {(canManage || canArchive) && (
+            <Link
+              to="/printers/$printerId/settings"
+              params={{ printerId: printer.id }}
+              search={{ from: 'printer' }}
+              className="inline-flex min-h-11 items-center gap-1.5 text-muted no-underline hover:text-text"
+            >
+              <Settings size={16} aria-hidden="true" />
+              <Trans>Printer settings</Trans>
+            </Link>
+          )}
         </div>
       </div>
       <KlipperRestart printer={printer} />
@@ -293,6 +305,11 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
           <Tab id="print" className={PAGE_TAB_CLASS} onHoverStart={preloadPrintTab}>
             <Trans context="a printer page tab">Print</Trans>
           </Tab>
+          {canSeeControl && (
+            <Tab id="control" className={PAGE_TAB_CLASS} onHoverStart={preloadControlTab}>
+              <Trans context="a printer page tab">Control</Trans>
+            </Tab>
+          )}
           <Tab id="history" className={PAGE_TAB_CLASS}>
             <Trans>History</Trans>
           </Tab>
@@ -352,6 +369,13 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             off the overview. In shadow mode the scheduler's decisions come first, next to what
             people started.
           */}
+          {canSeeControl && (
+            <TabPanel id="control" className={PAGE_TAB_PANEL_CLASS}>
+              <Suspense fallback={<TabLoading />}>
+                <ControlTab printer={printer} />
+              </Suspense>
+            </TabPanel>
+          )}
           <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>
             <ShadowComparison printerId={printer.id} />
             <Suspense fallback={<TabLoading />}>

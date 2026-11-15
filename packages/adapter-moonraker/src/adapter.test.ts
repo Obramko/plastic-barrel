@@ -1988,6 +1988,24 @@ describe('printer control', () => {
     await waitFor((snapshot) => snapshot.klippy !== 'ready', 'the restart');
   });
 
+  it('reads where the toolhead is and the sections a save would write', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(ready, 'ready');
+    expect(await adapter?.controlReadings?.()).toEqual({
+      position: null,
+      homedAxes: '',
+      saveSections: [],
+    });
+    await adapter?.home?.();
+    await adapter?.move?.('Z', 10);
+    sim.setSavePending(true);
+    expect(await adapter?.controlReadings?.()).toEqual({
+      position: { X: 220, Y: 220, Z: 10 },
+      homedAxes: 'xyz',
+      saveSections: ['probe'],
+    });
+  });
+
   it('refuses to save the config while a print runs', async () => {
     const { sim, waitFor } = await connect();
     await waitFor(ready, 'ready');
@@ -2001,7 +2019,11 @@ describe('printer control', () => {
   it('levels the gantry and probes a bed mesh', async () => {
     const { sim, waitFor } = await connect('cat-key', (printer) => printer.addLevelling('z_tilt'));
     await waitFor(ready, 'ready');
-    expect(adapter?.controlObjects?.()).toEqual({ levelling: 'Z_TILT_ADJUST', tools: 1 });
+    expect(adapter?.controlObjects?.()).toEqual({
+      levelling: 'Z_TILT_ADJUST',
+      tools: 1,
+      autoFans: [],
+    });
     await adapter?.home?.();
     await adapter?.level?.('Z_TILT_ADJUST');
     await adapter?.bedMeshCalibrate?.();
@@ -2065,6 +2087,18 @@ describe('fans', () => {
     await expect(adapter?.setFanSpeed?.('heater_fan hotend', 50)).rejects.toThrow(
       WriteRefusedError,
     );
+  });
+
+  it('names the fans Klipper runs by itself, which are not set', async () => {
+    const { waitFor } = await connect('cat-key', (printer) =>
+      printer.addFans({ part: true, auto: ['heater_fan hotend', 'controller_fan board'] }),
+    );
+    await waitFor((snapshot) => snapshot.klippy === 'ready', 'ready');
+    expect(adapter?.controlObjects?.().autoFans).toEqual([
+      'heater_fan hotend',
+      'controller_fan board',
+    ]);
+    expect((await adapter?.fans?.())?.map((fan) => fan.id)).toEqual(['fan']);
   });
 
   it('a printer without fans to set lists none', async () => {

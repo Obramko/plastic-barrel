@@ -21,10 +21,11 @@ A kiosk has three tabs at the bottom: **Overview**, **Printers** and **Notificat
 - **Printers** shows the places and their printers. Tap a printer to open its page.
 - **Notifications** lists the farm's notifications.
 
-A printer's page on the kiosk has its camera and heaters, the **Mode** switch, **Emergency stop**, and
-under **At the printer** whatever waits there: the check, the plate to clear, the filament.
+A printer's page on the kiosk has its camera and heaters, the **Mode** switch, **Control**, the print
+icons with the **Emergency stop** octagon, and under **At the printer** whatever waits there: the
+check, the plate to clear, the filament.
 
-![Smudge on the kiosk: Back, the Mode switch and Emergency stop at the top, Needs a check with Checked, ready to run, then Last print, Filament and Recent events](../../screenshots/en/kiosk-printer.png)
+![Smudge on the kiosk: Back, the Mode switch, Control, the filament button and Emergency stop at the top, Needs a check with Checked, ready to run, then Last print, Filament and Recent events](../../screenshots/en/kiosk-printer.png)
 
 A kiosk goes back to the **Overview** after a couple of minutes without a touch, and shows a screen
 saver after a few more. The first touch only wakes it; it presses nothing.
@@ -40,6 +41,9 @@ Anyone at the kiosk can:
 - answer **No** to "Spool replaced?";
 - switch the printer's **Mode**;
 - **Turn the heaters off** on a printer with no print;
+- pause, resume and cancel a print, and load or unload filament, from the icons at the top;
+- open **Control** to heat, set fans, move the head, load filament, do a cold pull, level the gantry or
+  measure the bed, as on [Control a printer](printer-control.md), without the macros;
 - press **Emergency stop**.
 
 The manager records each of these as done on the kiosk. Everything else needs the app on your own phone

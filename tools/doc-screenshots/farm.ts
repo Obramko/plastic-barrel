@@ -143,6 +143,16 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       sim.setTime(t.clock.now());
       named[name] = sim;
     }
+    // Ginger stands idle with what its Control tab shows: macros with descriptions, a gantry to
+    // level, a part fan and a chamber fan, and the hotend fan Klipper runs by itself.
+    named.Ginger.addMacros({
+      PURR_CLEAN_NOZZLE: { description: 'Wipes the nozzle on the brush' },
+      PARK_AT_DOOR: { description: 'Parks the head by the door' },
+      LOAD_FILAMENT: { description: 'Loads filament' },
+      UNLOAD_FILAMENT: { description: 'Unloads filament' },
+    });
+    named.Ginger.addLevelling('z_tilt');
+    named.Ginger.addFans({ part: true, generic: ['chamber'], auto: ['heater_fan hotend'] });
     // Luna and Tom print parts of the catalog and finish within minutes of each other, as the
     // overview page tells. Their progress never moves: the simulators only change when told to.
     named.Luna.setFileMetadata('Wand handles.gcode', { estimated_time: 3 * 3600 });
@@ -219,6 +229,9 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       username: null,
     });
     await put('PUT', '/api/channel-links/telegram/bot', { username: BOT_USERNAME });
+    await put('PUT', `/api/printers/${printerIds.Ginger}/settings`, {
+      allowedMacros: ['PURR_CLEAN_NOZZLE', 'PARK_AT_DOOR'],
+    });
 
     // The kiosk and its screen, connected with a typed code as a person would.
     const kiosk = (await send('admin', 'POST', '/api/kiosks', {

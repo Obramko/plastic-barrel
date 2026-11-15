@@ -223,6 +223,31 @@ export const shots: readonly Shot[] = [
   },
   { name: 'filaments-colour-names', route: '/filaments', viewport: 'desktop' },
   {
+    name: 'printer-control',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'desktop',
+    prepare: async (_farm, page) => {
+      await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+    },
+  },
+  {
+    name: 'printer-control-phone',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'phone',
+    prepare: async (_farm, page) => {
+      await page.getByRole('heading', { name: /Movement|Рух/ }).waitFor();
+    },
+  },
+  {
+    name: 'printer-maintenance-settings',
+    route: '/printers/{Ginger}/settings',
+    viewport: 'desktop',
+    prepare: async (_farm, page) => {
+      await page.getByRole('button', { name: /^(Maintenance|Обслуговування)$/ }).click();
+      await page.getByRole('heading', { name: /Allowed macros|Дозволені макроси/ }).waitFor();
+    },
+  },
+  {
     name: 'telegram-link',
     route: '/account?tab=notifications',
     viewport: 'desktop',

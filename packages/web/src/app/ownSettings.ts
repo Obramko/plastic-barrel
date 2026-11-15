@@ -46,6 +46,16 @@ export const SERVICE_SETTING_KEYS = [
   'serviceThumbnailStyle',
 ] as const satisfies readonly SettingKey[];
 export type ServiceSettingKey = (typeof SERVICE_SETTING_KEYS)[number];
+/** The macros of the maintenance actions and the macro allow-list (printer control spec 6.1, 7.1). */
+export const MAINTENANCE_SETTING_KEYS = [
+  'loadFilamentMacro',
+  'unloadFilamentMacro',
+  'levelMacro',
+  'bedMeshMacro',
+  'coldPullMacro',
+  'allowedMacros',
+] as const satisfies readonly SettingKey[];
+export type MaintenanceSettingKey = (typeof MAINTENANCE_SETTING_KEYS)[number];
 /** The settings a model, a profile and a printer may set for themselves. */
 export type OwnSettingKey =
   | 'coolingMin'
@@ -67,7 +77,8 @@ export type OwnSettingKey =
   | BedSettingKey
   | LightSettingKey
   | 'cameraAccess'
-  | ServiceSettingKey;
+  | ServiceSettingKey
+  | MaintenanceSettingKey;
 /** A model's, a profile's or a printer's own values; null inherits. */
 export type OwnValues = { [K in OwnSettingKey]: Settings[K] | null };
 /** The levels a form sets its own values at. */
@@ -102,6 +113,7 @@ export const OWN_SETTING_KEYS: readonly OwnSettingKey[] = [
   ...LIGHT_SETTING_KEYS,
   'cameraAccess',
   ...SERVICE_SETTING_KEYS,
+  ...MAINTENANCE_SETTING_KEYS,
 ];
 
 export function printerSettingsKey(id: string) {

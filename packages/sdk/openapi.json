@@ -25801,6 +25801,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -143298,6 +143363,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -145616,6 +145746,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -147705,6 +147900,71 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                         },
                         {
                           "type": "null"
@@ -231730,6 +231990,71 @@
                           }
                         ]
                       },
+                      "manualBy": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "via",
+                              "action",
+                              "since"
+                            ],
+                            "properties": {
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "via": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "web"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "kiosk"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bot"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "api"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "action": {
+                                "type": "string",
+                                "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                              },
+                              "since": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "coolingUntil": {
                         "anyOf": [
                           {
@@ -233242,6 +233567,71 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                         },
                         {
                           "type": "null"
@@ -235549,6 +235939,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -237363,6 +237818,71 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                         },
                         {
                           "type": "null"
@@ -243788,6 +244308,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -246676,6 +247261,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -248426,6 +249076,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -250159,6 +250874,71 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                         },
                         {
                           "type": "null"
@@ -251904,6 +252684,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -253626,6 +254471,71 @@
                           {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "manualBy": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "via",
+                              "action",
+                              "since"
+                            ],
+                            "properties": {
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "via": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "web"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "kiosk"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "bot"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "api"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "action": {
+                                "type": "string",
+                                "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                              },
+                              "since": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                           },
                           {
                             "type": "null"
@@ -255418,6 +256328,71 @@
                               {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "manualBy": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "via",
+                                  "action",
+                                  "since"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "via": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "web"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "kiosk"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "bot"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "api"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                                  },
+                                  "since": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                },
+                                "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                               },
                               {
                                 "type": "null"
@@ -259272,6 +260247,71 @@
                             }
                           ]
                         },
+                        "manualBy": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "name",
+                                "via",
+                                "action",
+                                "since"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "via": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "web"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "kiosk"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "bot"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "api"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                                },
+                                "since": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "coolingUntil": {
                           "anyOf": [
                             {
@@ -261960,6 +263000,71 @@
                         }
                       ]
                     },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "coolingUntil": {
                       "anyOf": [
                         {
@@ -264585,6 +265690,71 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                         },
                         {
                           "type": "null"
@@ -275279,10 +276449,15 @@
                     "actions",
                     "bindings",
                     "spoolTempsC",
+                    "spoolBedC",
                     "unsavedZOffsetMm",
                     "savePending",
                     "tools",
                     "fans",
+                    "autoFans",
+                    "position",
+                    "homedAxes",
+                    "saveSections",
                     "coldPull",
                     "steps"
                   ],
@@ -275636,6 +276811,17 @@
                         "type": "number"
                       }
                     },
+                    "spoolBedC": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The first-layer bed temperature of the last print, in °C: the quick value a client offers for the bed. Null when unknown."
+                    },
                     "unsavedZOffsetMm": {
                       "type": "number",
                       "description": "The Z offset the printer runs with that its config does not hold, such as babysteps; 0 when none."
@@ -275686,6 +276872,51 @@
                         }
                       },
                       "description": "The fans a person may set (`PUT …/fans/{fan}`), with their speed now in per cent; fans Klipper runs by itself (heater, controller and temperature fans) are not listed. Empty while the printer cannot be asked."
+                    },
+                    "autoFans": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The fans Klipper runs by itself (`heater_fan hotend`, `controller_fan board`, `temperature_fan chamber`), by their object names, for a client to name; nobody sets them. Empty without any."
+                    },
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "X",
+                            "Y",
+                            "Z"
+                          ],
+                          "properties": {
+                            "X": {
+                              "type": "number"
+                            },
+                            "Y": {
+                              "type": "number"
+                            },
+                            "Z": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where the toolhead is, in millimetres; null until every axis is homed and while the printer cannot be asked."
+                    },
+                    "homedAxes": {
+                      "type": "string",
+                      "description": "The axes Klipper has homed, such as `xyz`; empty when none or unknown."
+                    },
+                    "saveSections": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The config sections a save would write (Klipper’s `save_config_pending_items`), such as `bed_mesh default`; a Z offset waiting is in `unsavedZOffsetMm` instead."
                     },
                     "coldPull": {
                       "type": "object",
@@ -293669,6 +294900,71 @@
                         {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "manualBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "via",
+                            "action",
+                            "since"
+                          ],
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "via": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "web"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "kiosk"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "bot"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "api"
+                                  ]
+                                }
+                              ]
+                            },
+                            "action": {
+                              "type": "string",
+                              "description": "The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…)."
+                            },
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "description": "Who switched the printer to manual by acting on it from the farm, how and when (printer control spec 3.2): the name of the person or kiosk at the time. Null or missing while the printer is not in manual that way; a mode change by hand clears it."
                         },
                         {
                           "type": "null"

@@ -549,6 +549,13 @@ function samePower(
  * The filament loaded: one entered by hand wins over the Spoolman spool (I18). While the printer
  * uses another Spoolman than the farm's, its spool's filament id means nothing to the farm.
  */
+/** Who switched the printer to manual from the farm, while it stays in manual that way. */
+function manualByOf(runtime: PrinterRuntime): NonNullable<PrinterView['manualBy']> | null {
+  const by = runtime.manualBy;
+  if (runtime.mode !== 'manual' || by === null) return null;
+  return { name: by.name, via: by.via, action: by.action, since: by.since };
+}
+
 function spoolOf(entry: Entry): Spool | null {
   const manual = entry.printer.manualFilament;
   if (manual !== null) return { id: null, filamentId: null, ...manual, source: 'manual' };
@@ -2919,6 +2926,7 @@ export class FarmRuntime {
         remainingS === null ? null : now + remainingS * 1000,
       ),
       waitingSince: entry.waitingSince,
+      manualBy: manualByOf(entry.runtime),
       pauseCause: this.#pauseCauseOf(entry),
       coolingUntil: cools ? new Date(finishedAt.getTime() + coolingS * 1000) : null,
       coolingS,

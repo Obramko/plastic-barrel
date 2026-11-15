@@ -399,6 +399,22 @@ msgstr "{closed} із {total} деталей закрито"
 msgid "{columns} × {rows}, bed {0} °C"
 msgstr "{columns} × {rows}, стіл {0} °C"
 
+#: src/features/control/ControlTab.tsx
+msgid "{command} after heating to {temp} °C"
+msgstr "{command} після нагріву до {temp} °C"
+
+#: src/features/control/ControlTab.tsx
+msgid "{command} at {temp} °C"
+msgstr "{command} при {temp} °C"
+
+#: src/features/control/ControlTab.tsx
+msgid "{command} is not on the printer"
+msgstr "{command} немає на принтері"
+
+#: src/features/control/ControlTab.tsx
+msgid "{command}, at a temperature you enter"
+msgstr "{command}, при температурі, яку ви введете"
+
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
 msgstr "{configVersions, plural, one {# версія конфігурації} few {# версії конфігурації} many {# версій конфігурації} other {# версії конфігурації}}"
@@ -891,6 +907,10 @@ msgstr "ще {minutes} хв"
 msgid "{models, plural, one {# model} other {# models}}"
 msgstr "{models, plural, one {# модель} few {# моделі} many {# моделей} other {# моделі}}"
 
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} acted on the printer"
+msgstr "{name} — дія на принтері"
+
 #: src/features/archive/RestoreDialog.tsx
 msgid "{name} comes back without a place and needs a check before it prints on its own."
 msgstr "{name} повернеться без місця, і перед самостійним друком його треба перевірити."
@@ -914,6 +934,10 @@ msgstr "Для {name} невідомий філамент"
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} has time until {time}."
 msgstr "{name}: є час до {time}."
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} homed the printer"
+msgstr "{name} — додому всі осі"
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} is at the farm from now until then: visits and reminders count on them."
@@ -942,6 +966,10 @@ msgstr "{name} уже в дорозі."
 #: src/features/schedule/PersonPresence.tsx
 msgid "{name} is here until {until}"
 msgstr "{name} на місці до {until}"
+
+#: src/features/control/ControlTab.tsx
+msgid "{name} is in auto. The first action here switches it to manual: the scheduler gives it no print until you return it to Auto."
+msgstr "{name} в автоматичному режимі. Перша дія тут переведе його в ручний: планувальник не даватиме йому друк, доки ви не повернете «Авто»."
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "{name} is no longer on {printerName}."
@@ -1012,6 +1040,22 @@ msgstr "{name} зникне з ферми. Його історія залиши�
 msgid "{name} left."
 msgstr "{name} уже не на місці."
 
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} levelled the gantry"
+msgstr "{name} — вирівнювання порталу"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} loaded filament"
+msgstr "{name} — завантаження філаменту"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} measured the bed mesh"
+msgstr "{name} — карта столу"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} moved the head"
+msgstr "{name} — рух голови"
+
 #: src/features/calendar/MonthView.tsx
 msgid "{name} not coming"
 msgstr "{name} не прийде"
@@ -1024,21 +1068,53 @@ msgstr "{name} не знайдено на цьому принтері"
 msgid "{name} on this day"
 msgstr "{name} цього дня"
 
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} ran a macro"
+msgstr "{name} — запуск макросу"
+
 #: src/features/schedule/QuickChange.tsx
 msgid "{name} said for you: {text}"
 msgstr "{name} за вас: {text}"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} saved the config"
+msgstr "{name} — збереження в конфіг"
 
 #: src/features/printer/PrinterSays.tsx
 msgid "{name} says:"
 msgstr "{name} каже:"
 
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} set a fan"
+msgstr "{name} — швидкість обдуву"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} set a heater"
+msgstr "{name} — нагрів"
+
 #: src/features/printer/PrinterSettings.tsx
 msgid "{name} settings"
 msgstr "Налаштування {name}"
 
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} started a cold pull"
+msgstr "{name} — cold pull"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} switched the heaters off"
+msgstr "{name} — вимкнення нагрівачів"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} switched the motors off"
+msgstr "{name} — вимкнення моторів"
+
 #: src/features/account/QuietHoursPanel.tsx
 msgid "{name} to"
 msgstr "{name}, до"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "{name} unloaded filament"
+msgstr "{name} — вивантаження філаменту"
 
 #: src/features/printing/SpoolWarnings.tsx
 msgid "{name} will not count for {label}: the parts land in stock, not in it. Pick another batch above, or no order."
@@ -1137,6 +1213,10 @@ msgstr "{number, plural, =1 {щодня} one {кожні # день} few {кож
 #: src/features/files/LinkFileDialog.tsx
 msgid "{objectCount, plural, one {# object} other {# objects}}"
 msgstr "{objectCount, plural, one {# об’єкт} few {# об’єкти} many {# об’єктів} other {# об’єкта}}"
+
+#: src/features/control/ControlTab.tsx
+msgid "{offsetText} mm"
+msgstr "{offsetText} мм"
 
 #: src/features/farm/FarmEdit.tsx
 msgid "{only} stays on the farm without a place."
@@ -1480,6 +1560,10 @@ msgstr "{slicer}, завантажено {when}"
 msgid "{sourceName} is busy. {printerName} starts by itself when power is free."
 msgstr "Джерело «{sourceName}» зайняте. Друк на {printerName} запуститься сам, коли звільниться живлення."
 
+#: src/features/control/ControlTab.tsx
+msgid "{speed} %"
+msgstr "{speed} %"
+
 #: src/features/printing/RunStatus.tsx
 msgid "{speed} MB/s, about {left} s left"
 msgstr "{speed} МБ/с, ще близько {left} с"
@@ -1517,8 +1601,8 @@ msgstr "{takenAt} · видалено"
 msgid "{takenAt} (removed)"
 msgstr "{takenAt} (видалено)"
 
+#: src/features/printer/HeaterGauge.tsx
 #: src/features/printer/HostPanel.tsx
-#: src/features/printer/panels.tsx
 #: src/features/printer/TemperatureChart.tsx
 msgid "{temperature} °C"
 msgstr "{temperature} °C"
@@ -1935,6 +2019,10 @@ msgstr "На соту частку міліметра менше"
 msgid "A hundredth of a millimetre more"
 msgstr "На соту частку міліметра більше"
 
+#: src/features/printer/ModeSwitch.tsx
+msgid "A kiosk"
+msgstr "Кіоск"
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A level less"
 msgstr "На рівень нижче"
@@ -2211,6 +2299,10 @@ msgstr "На цей принтер встановлено блокування �
 #: src/features/notifications/kinds.tsx
 msgid "A print did not start"
 msgstr "Друк не почався"
+
+#: src/features/control/refusals.ts
+msgid "A print is being started on this printer. The controls wait until it runs."
+msgstr "На цьому принтері запускається друк. Керування чекає, доки він почнеться."
 
 #: src/app/api.ts
 msgid "A print is still on the plate. Wait until it ends."
@@ -2886,6 +2978,10 @@ msgstr "Усі збережені файли відповідають цим н�
 msgid "Allow mixing colours during a print"
 msgstr "Дозволити змішування кольорів у друці"
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Allowed macros"
+msgstr "Дозволені макроси"
+
 #: src/features/files/DistributeDialog.tsx
 msgid "Already on {names}."
 msgstr "Уже є на {names}."
@@ -3267,6 +3363,10 @@ msgstr "Немає на місці до {to}"
 msgid "Axes homed by {subject}"
 msgstr "{subject} паркує осі"
 
+#: src/features/control/ControlTab.tsx
+msgid "Babystep, mm"
+msgstr "Крок зміщення, мм"
+
 #: src/features/kiosk/KioskPrinter.tsx
 msgid "Back"
 msgstr "Назад"
@@ -3467,6 +3567,12 @@ msgstr "Стіл міряли"
 #: src/features/blocks/BlockDialog.tsx
 msgid "Bed measurements may run inside it"
 msgstr "Виміри стола можуть іти всередині"
+
+#: src/features/control/ControlTab.tsx
+#: src/features/settings/MaintenanceSettings.tsx
+msgctxt "a maintenance action"
+msgid "Bed mesh"
+msgstr "Карта столу"
 
 #. placeholder {0}: height(Math.min(...flat))
 #. placeholder {1}: height(Math.max(...flat))
@@ -3688,6 +3794,8 @@ msgstr "Можна йти"
 #: src/features/calendar/HoursDialog.tsx
 #: src/features/calendar/PeopleView.tsx
 #: src/features/calendar/WeekEditorDialog.tsx
+#: src/features/control/ColdPullDialog.tsx
+#: src/features/control/FilamentDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/MoveDialog.tsx
@@ -3748,6 +3856,14 @@ msgstr "Скасувати замовлення"
 #: src/features/access/permissions.ts
 msgid "Cancel prints"
 msgstr "Скасовувати друк"
+
+#: src/features/control/PrintActions.tsx
+msgid "Cancel the print"
+msgstr "Скасувати друк"
+
+#: src/features/control/PrintActions.tsx
+msgid "Cancel the print on {name}?"
+msgstr "Скасувати друк на {name}?"
 
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Cancel the rest"
@@ -4010,6 +4126,10 @@ msgstr "Зміни відносно версії {otherNumber}"
 #: src/features/printer/ConfigHistory.tsx
 msgid "Changes"
 msgstr "Зміни"
+
+#: src/features/control/ControlTab.tsx
+msgid "Changes Klipper holds:"
+msgstr "Зміни, які чекають у Klipper:"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "Changes: {fields}"
@@ -4377,6 +4497,10 @@ msgstr "Зачинено цього дня"
 msgid "Closed: {reason}"
 msgstr "Закрито: {reason}"
 
+#: src/features/control/ControlTab.tsx
+msgid "Closer to the bed"
+msgstr "Ближче до столу"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "closest to a visit"
 msgstr "найближче до обходу"
@@ -4393,9 +4517,17 @@ msgstr "співекструзія"
 msgid "Coextruded: {words}"
 msgstr "Співекструзія: {words}"
 
+#: src/features/control/ColdPullDialog.tsx
+msgid "Cold pull on {name}"
+msgstr "Cold pull на {name}"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Cold pull run by {subject}"
 msgstr "{subject} робить холодне протягування"
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "Cold, °C"
+msgstr "Холодна, °C"
 
 #: src/features/printer/LightControl.tsx
 #: src/features/printer/SpoolCard.tsx
@@ -4607,6 +4739,15 @@ msgstr "Повідомлення консолі"
 msgid "Continues from the day before"
 msgstr "Продовження з попереднього дня"
 
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "Control"
+msgstr "Керування"
+
+#: src/features/printer/PrinterDetail.tsx
+msgctxt "a printer page tab"
+msgid "Control"
+msgstr "Керування"
+
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Control board (MCU) limit (°C)"
 msgstr "Межа плати керування (MCU), °C"
@@ -4618,6 +4759,10 @@ msgstr "Керувати світлом"
 #: src/features/access/permissions.ts
 msgid "Control printers"
 msgstr "Керувати принтерами"
+
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "Control: {name}"
+msgstr "Керування: {name}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Controlled limit L (mm)"
@@ -4631,6 +4776,17 @@ msgstr "Контрольне вимірювання"
 msgid "Controlled measurement: filled points, joined"
 msgstr "Контрольне вимірювання: суцільні точки, з’єднані лінією"
 
+#: src/features/control/ColdPullDialog.tsx
+msgid "Cool"
+msgstr "Охолодити"
+
+#: src/features/control/ColdPullDialog.tsx
+#: src/features/control/ControlTab.tsx
+#: src/features/control/FilamentDialog.tsx
+msgid "Cooler"
+msgstr "Холодніше"
+
+#: src/features/control/ColdPullDialog.tsx
 #: src/features/farm/status.ts
 msgid "Cooling"
 msgstr "Остигає"
@@ -4642,6 +4798,10 @@ msgstr "Остигання перед зняттям (хвилини)"
 #: src/features/farm/states.tsx
 msgid "Cooling, ready to clear at {at}"
 msgstr "Остигає, можна зняти о {at}"
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "Cooling: {current} °C, down to {cold} °C"
+msgstr "Охолоджується: {current} °C, до {cold} °C"
 
 #: src/ui/CopyButton.tsx
 msgid "Copied"
@@ -4828,6 +4988,7 @@ msgstr "Не вдалося завантажити локації."
 msgid "Could not load the log."
 msgstr "Не вдалося завантажити журнал."
 
+#: src/features/control/ControlTab.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Could not load the macros."
 msgstr "Не вдалося завантажити макроси."
@@ -4959,6 +5120,10 @@ msgstr "Не вдалося завантажити користувачів."
 #: src/features/production/RulePreview.tsx
 msgid "Could not load this. Reload the page."
 msgstr "Не вдалося завантажити. Перезавантажте сторінку."
+
+#: src/features/control/ControlTab.tsx
+msgid "Could not load what the printer takes."
+msgstr "Не вдалося завантажити, що зараз приймає принтер."
 
 #: src/features/schedule/PersonPresence.tsx
 msgid "Could not load what was said."
@@ -5640,11 +5805,22 @@ msgstr "Ще не знаю"
 msgid "Done"
 msgstr "Готово"
 
+#: src/features/control/ColdPullDialog.tsx
+#: src/features/control/FilamentDialog.tsx
+msgctxt "finish the steps"
+msgid "Done"
+msgstr "Готово"
+
 #: src/features/production/OrderDetail.tsx
 #: src/features/production/OrdersView.tsx
 msgctxt "order state"
 msgid "Done"
 msgstr "Виконане"
+
+#. placeholder {0}: time(at)
+#: src/features/control/ControlTab.tsx
+msgid "Done at {0}"
+msgstr "Виконано о {0}"
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Download the farm"
@@ -5693,6 +5869,10 @@ msgstr "Заскочу…"
 msgctxt "another person"
 msgid "Dropping by…"
 msgstr "Заскочить…"
+
+#: src/features/control/ControlTab.tsx
+msgid "During a print the file sets this fan and overrides your speed at the next layer."
+msgstr "Під час друку файл сам керує цим обдувом і перезапише вашу швидкість на наступному шарі."
 
 #: src/features/account/QuietHoursPanel.tsx
 msgid "During quiet hours the bot writes to your own chat without a sound. Group chats and the app are not affected."
@@ -6248,6 +6428,10 @@ msgstr "Ферма: {0}"
 msgid "Farm: {text}"
 msgstr "Ферма: {text}"
 
+#: src/features/control/ControlTab.tsx
+msgid "Faster"
+msgstr "Швидше"
+
 #: src/features/settings/FeaturesForm.tsx
 #: src/features/settings/texts.ts
 msgid "Features"
@@ -6273,6 +6457,7 @@ msgstr "Менше рядів"
 msgid "Fewer seconds"
 msgstr "Менше секунд"
 
+#: src/features/control/PrintActions.tsx
 #: src/features/models/ModelDialog.tsx
 #: src/features/printer/SpoolCard.tsx
 #: src/features/printing/StartDialog.tsx
@@ -6794,6 +6979,10 @@ msgstr "З історії, г/см³:"
 msgid "from the farm"
 msgstr "від ферми"
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "From the farm: {command}"
+msgstr "З ферми: {command}"
+
 #: src/features/files/PlateNameChoice.tsx
 msgid "from the file name"
 msgstr "з назви файлу"
@@ -6802,6 +6991,11 @@ msgstr "з назви файлу"
 #: src/features/files/LinkFileDialog.tsx
 msgid "From the file. {0} would refuse it."
 msgstr "З файлу. {0} його не прийме."
+
+#. placeholder {0}: degrees(spoolC)
+#: src/features/control/FilamentDialog.tsx
+msgid "From the last print on this tool: {0} °C"
+msgstr "З останнього друку на цьому інструменті: {0} °C"
 
 #: src/features/settings/inheritedLabel.ts
 msgid "from the location"
@@ -6819,6 +7013,10 @@ msgstr "від моделі"
 #: src/features/models/LightsBlock.tsx
 msgid "From the model"
 msgstr "З моделі"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "From the model: {command}"
+msgstr "З моделі: {command}"
 
 #: src/features/settings/inheritedLabel.ts
 msgid "from the place"
@@ -6856,6 +7054,10 @@ msgstr "від профілю"
 #: src/features/models/LightsBlock.tsx
 msgid "From the profile"
 msgstr "З профілю"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "From the profile: {command}"
+msgstr "З профілю: {command}"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "From the slicer address the file came through."
@@ -6895,6 +7097,10 @@ msgctxt "bed mesh"
 msgid "Front · X {minX}–{maxX} mm"
 msgstr "Перед · X {minX}–{maxX} мм"
 
+#: src/features/control/ControlTab.tsx
+msgid "Full"
+msgstr "На повну"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/WalkScreen.tsx
 msgid "Full screen"
@@ -6907,6 +7113,10 @@ msgstr "На весь екран: {name}"
 #: src/features/printer/SpoolCard.tsx
 msgid "Full spool weighs"
 msgstr "Повна котушка важить"
+
+#: src/features/control/ControlTab.tsx
+msgid "Further from the bed"
+msgstr "Далі від столу"
 
 #: src/features/models/OrcaPicker.tsx
 #: src/features/models/ProfileDialog.tsx
@@ -7184,6 +7394,15 @@ msgstr "{subject} рухає голову"
 msgid "Health"
 msgstr "Стан"
 
+#: src/features/control/ColdPullDialog.tsx
+#: src/features/control/ControlTab.tsx
+msgid "Heat"
+msgstr "Нагріти"
+
+#: src/features/control/ControlTab.tsx
+msgid "Heat and fans"
+msgstr "Нагрів і обдув"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Heated"
 msgstr "Нагріте"
@@ -7219,6 +7438,8 @@ msgstr "Нагрівачі вимкнено"
 msgid "Heaters turned off by {subject}"
 msgstr "Нагрівачі вимкнено: {subject}"
 
+#: src/features/control/ColdPullDialog.tsx
+#: src/features/control/FilamentDialog.tsx
 #: src/features/farm/states.tsx
 #: src/features/kiosk/KioskOverview.tsx
 msgid "Heating"
@@ -7235,6 +7456,16 @@ msgstr "Гріє стіл"
 #: src/features/printing/useOpenRuns.ts
 msgid "Heating the bed {now}/{target} °C"
 msgstr "Гріє стіл {now}/{target} °C"
+
+#. placeholder {0}: degrees(now)
+#. placeholder {1}: degrees(target)
+#: src/features/control/FilamentDialog.tsx
+msgid "Heating the nozzle: {0} of {1} °C"
+msgstr "Гріє сопло: {0} з {1} °C"
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "Heating the nozzle: {current} of {hot} °C"
+msgstr "Гріє сопло: {current} з {hot} °C"
 
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Heats the bed and starts the next plate by itself once a printer is cleared."
@@ -7316,9 +7547,17 @@ msgstr "Заборонити зняття"
 msgid "Hold clearing…"
 msgstr "Заборонити зняття…"
 
+#: src/features/control/ColdPullDialog.tsx
+msgid "Hold the filament; do not pull yet."
+msgstr "Тримайте пруток, але ще не тягніть."
+
 #: src/features/access/RolesPanel.tsx
 msgid "Holds every permission"
 msgstr "Має всі дозволи"
+
+#: src/features/control/ControlTab.tsx
+msgid "Home all axes"
+msgstr "Додому всі осі"
 
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Home while the bed heats"
@@ -7348,6 +7587,10 @@ msgstr "Процесор хоста"
 #: src/features/printer/HostPanel.tsx
 msgid "Host name"
 msgstr "Ім’я хоста"
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "Hot, °C"
+msgstr "Гаряча, °C"
 
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Hours are in the location’s time zone: {zone}."
@@ -7761,6 +8004,18 @@ msgstr "Друк не почався"
 msgid "It ends at {ends}; it must end by {limit}."
 msgstr "Закінчує о {ends}, а має до {limit}."
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "It follows the farm’s list, empty unless someone set it."
+msgstr "Він бере список ферми, порожній, доки його ніхто не задав."
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "It follows the model’s list."
+msgstr "Він бере список моделі."
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "It follows the profile’s list."
+msgstr "Він бере список профілю."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "It goes to every working printer of the plate’s profile, as if someone pressed “Distribute to printers”."
 msgstr "Вона йде на кожен робочий принтер профілю плити, ніби хтось натиснув «Розіслати на принтери»."
@@ -7840,6 +8095,10 @@ msgstr "Лишити відкритою"
 #: src/features/settings/system/DebugLogsSection.tsx
 msgid "Keep printer and user names and addresses in the file"
 msgstr "Залишити у файлі назви принтерів, імена користувачів і адреси"
+
+#: src/features/control/PrintActions.tsx
+msgid "Keep printing"
+msgstr "Друкувати далі"
 
 #: src/features/settings/PrinterSpaceFields.tsx
 msgid "Keep space free on printers"
@@ -7938,6 +8197,14 @@ msgstr "LED Klipper"
 msgid "Klipper macros"
 msgstr "Макроси Klipper"
 
+#: src/features/control/ControlTab.tsx
+msgid "Klipper on {name} restarts, which takes up to a minute."
+msgstr "Klipper на {name} перезапуститься, це займе до хвилини."
+
+#: src/features/control/refusals.ts
+msgid "Klipper on this printer is not ready, so it takes no action from here."
+msgstr "Klipper на цьому принтері не готовий, тож звідси він нічого не приймає."
+
 #: src/app/api.ts
 msgid "Klipper on this printer is not ready."
 msgstr "Klipper на цьому принтері не готовий."
@@ -7957,6 +8224,10 @@ msgstr "Klipper перезапущено"
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper restarted by {subject}"
 msgstr "Klipper перезапущено: {subject}"
+
+#: src/features/control/ControlTab.tsx
+msgid "Klipper runs these fans by itself; they are not set here: {autoList}."
+msgstr "Ці вентилятори Klipper вмикає сам, тут ними не керують: {autoList}."
 
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Klipper shut down"
@@ -8143,6 +8414,20 @@ msgstr "менше хвилини тому"
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Lets the farm measure a bed by itself when one is due. Off by default even with the check on, so you can allow it for one model or one printer at a time."
 msgstr "Дозволяє фермі вимірювати стіл самій, коли настає час. Типово вимкнено, навіть коли перевірка ввімкнена, тож це можна дозволити для однієї моделі чи одного принтера за раз."
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Letters, digits and _ only, as Klipper names a macro."
+msgstr "Лише літери, цифри й _, як Klipper називає макроси."
+
+#: src/features/control/ControlTab.tsx
+msgid "Level"
+msgstr "Вирівняти"
+
+#: src/features/control/ControlTab.tsx
+#: src/features/settings/MaintenanceSettings.tsx
+msgctxt "a maintenance action"
+msgid "Level the gantry"
+msgstr "Вирівняти портал"
 
 #: src/features/blocks/BlocksPage.tsx
 msgid "Lift"
@@ -8386,6 +8671,10 @@ msgstr "Живі з’єднання"
 msgid "Live status"
 msgstr "Стан наживо"
 
+#: src/features/control/FilamentDialog.tsx
+msgid "Load"
+msgstr "Завантажити"
+
 #: src/features/notifications/kinds.tsx
 msgid "Load {reason}"
 msgstr "Вставте {reason}"
@@ -8411,13 +8700,35 @@ msgstr "заправка й виймання філаменту, холодне 
 msgid "Load filament"
 msgstr "Заправити філамент"
 
+#: src/features/control/ControlTab.tsx
+#: src/features/settings/MaintenanceSettings.tsx
+msgctxt "a maintenance action"
+msgid "Load filament"
+msgstr "Завантажити філамент"
+
+#: src/features/control/FilamentDialog.tsx
+msgid "Load filament into {name}"
+msgstr "Завантажити філамент у {name}"
+
+#: src/features/control/PrintActions.tsx
+msgid "Load filament…"
+msgstr "Завантажити філамент…"
+
 #: src/features/notifications/kinds.tsx
 msgid "Load the next filament"
 msgstr "Вставте наступний філамент"
 
+#: src/features/control/ControlTab.tsx
+msgid "Load…"
+msgstr "Завантажити…"
+
 #: src/features/scheduler/StartConfirmation.tsx
 msgid "Loaded"
 msgstr "Заряджено"
+
+#: src/features/control/FilamentDialog.tsx
+msgid "Loaded at {at}"
+msgstr "Завантажено о {at}"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Loading all entries…"
@@ -8535,6 +8846,7 @@ msgstr "Завантажуємо локації…"
 msgid "Loading the log…"
 msgstr "Завантажуємо журнал…"
 
+#: src/features/control/ControlTab.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Loading the macros…"
 msgstr "Завантажуємо макроси…"
@@ -8703,6 +9015,10 @@ msgstr "Завантаження токенів…"
 msgid "Loading the users…"
 msgstr "Завантаження користувачів…"
 
+#: src/features/control/ControlTab.tsx
+msgid "Loading what the printer takes…"
+msgstr "Завантаження того, що приймає принтер…"
+
 #: src/features/schedule/PersonPresence.tsx
 msgid "Loading what was said…"
 msgstr "Завантажуємо записи…"
@@ -8721,6 +9037,7 @@ msgstr "Завантажуємо ваш розклад…"
 
 #: src/app/Root.tsx
 #: src/app/RouteStatus.tsx
+#: src/features/kiosk/KioskPrinter.tsx
 #: src/features/printer/BedMeshPicture.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/ui/LoadingModal.tsx
@@ -8815,6 +9132,10 @@ msgstr "Найнижча точка"
 msgid "Machine name"
 msgstr "Машинне ім’я"
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Macro parameters"
+msgstr "Параметри макросу"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Macro run by {subject}"
 msgstr "{subject} запускає макрос"
@@ -8831,9 +9152,14 @@ msgstr "Макрос вимкнення"
 msgid "Macro that turns it on"
 msgstr "Макрос ввімкнення"
 
+#: src/features/control/ControlTab.tsx
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Macros"
 msgstr "Макроси"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Macros for actions"
+msgstr "Макроси дій"
 
 #. placeholder {0}: dates.format(new Date(chosen.manifest.createdAt), { dateStyle: 'long', timeStyle: 'short', })
 #. placeholder {1}: chosen.manifest.appVersion
@@ -8854,6 +9180,7 @@ msgstr "Головне меню"
 msgid "Maintain printers"
 msgstr "Обслуговувати принтери"
 
+#: src/features/control/ControlTab.tsx
 #: src/features/models/EditTabs.tsx
 #: src/features/printer/PrinterOwnSettings.tsx
 #: src/features/printer/PrinterSettings.tsx
@@ -8952,6 +9279,12 @@ msgstr "Лише менеджер"
 msgid "Manual"
 msgstr "Вручну"
 
+#. placeholder {0}: time(new Date(manualBy.since))
+#. placeholder {1}: manualByText(manualBy)
+#: src/features/printer/ModeSwitch.tsx
+msgid "Manual since {0}: {1}"
+msgstr "Вручну з {0}: {1}"
+
 #: src/features/production/BomEditor.tsx
 msgid "Margin"
 msgstr "Запас на брак"
@@ -9044,6 +9377,10 @@ msgstr "Температура попередження для плати MCU (�
 #: src/features/settings/ExternalServices.tsx
 msgid "Meaning"
 msgstr "Що це значить"
+
+#: src/features/control/ControlTab.tsx
+msgid "Measure"
+msgstr "Зняти карту"
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Measured"
@@ -9222,6 +9559,10 @@ msgstr "Більше секунд"
 msgid "More ways to clear {name}"
 msgstr "Інші способи зняти плиту на {name}"
 
+#: src/features/control/ControlTab.tsx
+msgid "Motors off"
+msgstr "Вимкнути мотори"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Motors switched off by {subject}"
 msgstr "{subject} вимикає мотори"
@@ -9241,6 +9582,10 @@ msgstr "Перемістити «{0}» нижче"
 #: src/features/settings/GroupOrderField.tsx
 msgid "Move {0} up"
 msgstr "Перемістити «{0}» вище"
+
+#: src/features/control/ControlTab.tsx
+msgid "Move {axis} by {distance} mm"
+msgstr "Зсунути {axis} на {distance} мм"
 
 #: src/features/farm/FarmEdit.tsx
 #: src/features/farm/MoveDialog.tsx
@@ -9288,6 +9633,10 @@ msgstr "Перенести замовлення до черги"
 #: src/features/models/PrinterModelsView.tsx
 msgid "Move them to"
 msgstr "Перевести на"
+
+#: src/features/control/ControlTab.tsx
+msgid "Movement"
+msgstr "Рух"
 
 #: src/features/blocks/BlockDialog.tsx
 msgid "Moving a printer"
@@ -9603,6 +9952,10 @@ msgstr "Новий токен"
 msgid "newest"
 msgstr "найновіша"
 
+#: src/features/control/ColdPullDialog.tsx
+msgid "Next"
+msgstr "Далі"
+
 #: src/features/farm/NextVisit.tsx
 msgid "Next at the farm: <0/>"
 msgstr "Наступного разу на фермі: <0/>"
@@ -9751,6 +10104,10 @@ msgstr "Замовників ще нема. Виріб чи замовлення
 msgid "No decisions to compare yet. A row appears once someone starts a print after the scheduler decided, or the scheduler would have started one and nobody did."
 msgstr "Порівнювати ще нічого. Рядок з’явиться, коли після рішення планувальника хтось запустить друк або коли планувальник запустив би плиту, а ніхто нічого не запустив."
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "No description in Klipper"
+msgstr "Без опису в Klipper"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "No disk storage"
 msgstr "Немає сховища на диску"
@@ -9826,6 +10183,7 @@ msgstr "Без файлу: друкувати ще не можна"
 msgid "No heater of this printer is on."
 msgstr "На цьому принтері не ввімкнено жодного нагрівача."
 
+#: src/features/control/ControlTab.tsx
 #: src/features/printer/panels.tsx
 msgid "No heaters reported yet."
 msgstr "Принтер ще не повідомив про нагрівачі."
@@ -9853,6 +10211,10 @@ msgstr "Привʼязок ще нема"
 #: src/features/scheduler/decisionText.tsx
 msgid "no loaded filament matches the orders’ colours"
 msgstr "жоден заряджений філамент не підходить під кольори замовлень"
+
+#: src/features/control/ControlTab.tsx
+msgid "No macros are allowed on this printer yet."
+msgstr "На цьому принтері ще не дозволено жодного макросу."
 
 #: src/features/printer/BedLevelPanel.tsx
 msgid "No measurement yet"
@@ -10084,6 +10446,14 @@ msgstr "Жоден принтер не потребує уваги."
 msgid "No printer needs you right now."
 msgstr "Зараз ви не потрібні жодному принтеру."
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "No printer of this kind lists it; stays listed until unticked"
+msgstr "Жоден такий принтер його не має; лишиться в списку, доки його не знімуть"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "No printer of this kind lists macros for this, or none can be asked now."
+msgstr "Жоден такий принтер не має відповідних макросів, або жодного зараз не можна запитати."
+
 #: src/features/farm/FarmEdit.tsx
 msgid "No printer stands there."
 msgstr "Там не стоїть жоден принтер."
@@ -10299,6 +10669,7 @@ msgstr "У цій локації ще ніхто не працює."
 
 #: src/features/access/UsersPanel.tsx
 #: src/features/printing/Recount.tsx
+#: src/features/settings/MaintenanceSettings.tsx
 msgid "none"
 msgstr "немає"
 
@@ -10335,6 +10706,18 @@ msgstr "Поки немає"
 msgid "None: any printer of the profile fits."
 msgstr "Немає: підходить будь-який принтер цього профілю."
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "None: the action has no button"
+msgstr "Немає: дія не має кнопки"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "None: the app guides step by step"
+msgstr "Немає: застосунок веде крок за кроком"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "none: the app heats first"
+msgstr "немає: застосунок спершу гріє сам"
+
 #: src/features/production/bits.tsx
 msgid "Normal"
 msgstr "Звичайна"
@@ -10342,6 +10725,11 @@ msgstr "Звичайна"
 #: src/features/files/LinkFileDialog.tsx
 msgid "Not a part"
 msgstr "Не деталь"
+
+#: src/features/control/PrintActions.tsx
+#: src/features/control/refusals.ts
+msgid "Not available now"
+msgstr "Зараз недоступно"
 
 #: src/features/files/VersionProject.tsx
 msgid "Not checked: this slicer’s project layout is not read yet."
@@ -10459,6 +10847,14 @@ msgstr "Ще не виміряно"
 msgid "Not on the chart"
 msgstr "Не показано на графіку"
 
+#: src/features/control/ControlTab.tsx
+msgid "Not on the printer"
+msgstr "Немає на принтері"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Not on the printer; stays listed until unticked"
+msgstr "Немає на принтері; лишиться в списку, доки його не знімуть"
+
 #: src/features/kiosk/NotOnThisScreen.tsx
 msgid "Not on this screen"
 msgstr "На цьому екрані цього немає"
@@ -10522,6 +10918,7 @@ msgid "Nothing is saved. Next time it is offered as not linked again."
 msgstr "Нічого не зберігається. Наступного разу її знову запропонують як непривʼязану."
 
 #: src/app/api.ts
+#: src/features/control/FilamentDialog.tsx
 msgid "Nothing is set to run for this. Set a macro in the printer's maintenance settings."
 msgstr "Для цього нічого не налаштовано. Задайте макрос у налаштуваннях обслуговування принтера."
 
@@ -10577,6 +10974,14 @@ msgstr "Тихо"
 #: src/features/printing/RunHistory.tsx
 msgid "nothing to enter"
 msgstr "нічого вносити"
+
+#: src/features/control/ControlTab.tsx
+msgid "Nothing to save"
+msgstr "Нічого зберігати"
+
+#: src/features/control/refusals.ts
+msgid "Nothing to save: the Z offset is unchanged"
+msgstr "Нічого зберігати: зміщення Z не змінювали"
 
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Nothing was logged."
@@ -10694,6 +11099,10 @@ msgstr "Температура сопла (°C)"
 msgid "Nozzle temperature while measuring"
 msgstr "Температура сопла під час вимірювання"
 
+#: src/features/control/FilamentDialog.tsx
+msgid "Nozzle temperature, °C"
+msgstr "Температура сопла, °C"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "nozzle type"
 msgstr "тип сопла"
@@ -10758,7 +11167,8 @@ msgstr "з {full} г"
 msgid "Of the work still left on the order; it absorbs a printer failing on the way."
 msgstr "Від роботи, що лишилась у замовленні; покриває збій принтера по дорозі."
 
-#: src/features/printer/panels.tsx
+#: src/features/control/ControlTab.tsx
+#: src/features/printer/HeaterGauge.tsx
 #: src/features/printer/TemperatureChart.tsx
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -10787,6 +11197,11 @@ msgstr "Вимкнено"
 msgctxt "filament sensor"
 msgid "Off"
 msgstr "Вимкнено"
+
+#: src/features/control/ControlTab.tsx
+msgctxt "switch a heater or a fan off"
+msgid "Off"
+msgstr "Вимкнути"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Off by default. While it is off, no meshes are read, no history is kept and no warnings are raised. The settings below apply only while it is on."
@@ -11139,6 +11554,10 @@ msgstr "Лише адміністратор може запустити попр
 msgid "Only an archived printer can be deleted. Archive it first."
 msgstr "Видалити можна лише архівований принтер. Спершу архівуйте його."
 
+#: src/features/control/refusals.ts
+msgid "Only during a print"
+msgstr "Лише під час друку"
+
 #: src/features/printer/ConfigHistory.tsx
 msgid "Only one version so far. A new one appears when the file changes."
 msgstr "Поки що є лише одна версія. Нова з’явиться, коли файл зміниться."
@@ -11449,6 +11868,10 @@ msgstr "Деталь і філамент"
 msgid "Part by part"
 msgstr "Деталь за деталлю"
 
+#: src/features/control/ControlTab.tsx
+msgid "Part cooling"
+msgstr "Обдув деталі"
+
 #. placeholder {0}: group.label
 #: src/features/files/LinkFileDialog.tsx
 msgid "Part for {0}"
@@ -11495,6 +11918,10 @@ msgstr "Частини налаштувань принтера"
 #: src/features/settings/system/SystemTab.tsx
 msgid "Parts of the system tab"
 msgstr "Частини вкладки «Система»"
+
+#: src/features/control/ControlTab.tsx
+msgid "Parts of the tab"
+msgstr "Блоки вкладки"
 
 #: src/features/files/PlateNameChoice.tsx
 msgid "parts only"
@@ -11566,6 +11993,10 @@ msgstr "ставити друк на паузу й продовжувати пі
 msgid "Pause and resume prints"
 msgstr "Ставити друк на паузу й продовжувати"
 
+#: src/features/control/PrintActions.tsx
+msgid "Pause the print"
+msgstr "Призупинити друк"
+
 #: src/features/walk/WalkScreen.tsx
 msgid "Pause the slideshow"
 msgstr "Призупинити автопоказ"
@@ -11605,9 +12036,25 @@ msgstr "На паузі, немає філаменту"
 msgid "Paused: filament stuck"
 msgstr "На паузі: філамент застряг"
 
+#: src/features/control/refusals.ts
+msgid "Paused: not available"
+msgstr "На паузі: недоступно"
+
+#: src/features/control/refusals.ts
+msgid "Paused: only when the printer is idle"
+msgstr "На паузі: лише коли принтер простоює"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Paused: out of filament"
 msgstr "На паузі: закінчився філамент"
+
+#: src/features/control/refusals.ts
+msgid "Paused: the head would lose its place"
+msgstr "На паузі: голова втратить своє місце"
+
+#: src/features/control/refusals.ts
+msgid "Paused: the nozzle would come down on the print"
+msgstr "На паузі: сопло опуститься на друк"
 
 #: src/features/schedule/BreaksEditor.tsx
 msgid "Pauses that repeat every week, such as lunch. A break counts as away: no visit reminders then, and prints are planned to finish before or after it."
@@ -11932,7 +12379,7 @@ msgctxt "start step"
 msgid "Power"
 msgstr "Живлення"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/HeaterGauge.tsx
 msgid "power {percent}%"
 msgstr "потужність {percent}%"
 
@@ -12017,7 +12464,7 @@ msgstr "Попередня сторінка"
 msgid "Previous printer: {name}"
 msgstr "Попередній принтер: {name}"
 
-#: src/features/printer/PrinterDetail.tsx
+#: src/features/control/PrintActions.tsx
 #: src/features/production/PartDetail.tsx
 #: src/features/production/PlateDetail.tsx
 #: src/features/scheduler/DecisionPanel.tsx
@@ -12466,6 +12913,23 @@ msgstr "Друкує, простоює, потребує перевірки; п�
 msgid "Printing, no file of this plate"
 msgstr "Друкує, файлу цієї плити нема"
 
+#: src/features/control/refusals.ts
+msgid "Printing: moves are not available"
+msgstr "Друкує: рух недоступний"
+
+#: src/features/control/PrintActions.tsx
+#: src/features/control/refusals.ts
+msgid "Printing: not available"
+msgstr "Друкує: недоступно"
+
+#: src/features/control/refusals.ts
+msgid "Printing: only when the printer is idle"
+msgstr "Друкує: лише коли принтер простоює"
+
+#: src/features/control/refusals.ts
+msgid "Printing: the heaters stay on until the print ends; set a target for one instead"
+msgstr "Друкує: нагрівачі працюють до кінця друку; задайте ціль окремому"
+
 #: src/features/condition/columns.tsx
 #: src/features/printing/NeedsDetails.tsx
 #: src/features/printing/RunHistory.tsx
@@ -12657,9 +13121,17 @@ msgstr "Проєкт додано"
 msgid "Proposals come from version {number}, the newest one."
 msgstr "Пропозиції зібрано з версії {number}, найновішої."
 
+#: src/features/control/ColdPullDialog.tsx
+msgid "Pull"
+msgstr "Витягти"
+
 #: src/ui/ColourChooser.tsx
 msgid "purple"
 msgstr "фіолетовий"
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "Push"
+msgstr "Протягнути"
 
 #: src/features/access/permissions.ts
 msgid "put clearing on hold"
@@ -13286,6 +13758,7 @@ msgstr "Результат"
 msgid "Resume"
 msgstr "Продовжити"
 
+#: src/features/control/PrintActions.tsx
 #: src/features/printing/PauseChange.tsx
 msgid "Resume the print"
 msgstr "Продовжити друк"
@@ -13335,6 +13808,10 @@ msgstr "Круглий"
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "Rows"
 msgstr "Ряди"
+
+#: src/features/control/ControlTab.tsx
+msgid "Run"
+msgstr "Запустити"
 
 #: src/features/access/permissions.ts
 msgid "Run printer macros"
@@ -13431,6 +13908,10 @@ msgstr "Та сама плита в {same} з {total}"
 msgid "Save"
 msgstr "Зберегти"
 
+#: src/features/control/ControlTab.tsx
+msgid "Save and restart"
+msgstr "Зберегти й перезапустити"
+
 #: src/features/production/LotCorrection.tsx
 msgid "Save correction"
 msgstr "Зберегти виправлення"
@@ -13486,6 +13967,18 @@ msgstr "Зберегти привʼязку"
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "Save the token"
 msgstr "Зберегти токен"
+
+#: src/features/control/ControlTab.tsx
+msgid "Save to config"
+msgstr "Зберегти в конфіг"
+
+#: src/features/control/ControlTab.tsx
+msgid "Save to the config of {name}?"
+msgstr "Зберегти в конфіг {name}?"
+
+#: src/features/control/ControlTab.tsx
+msgid "Save…"
+msgstr "Зберегти…"
 
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Saved to the printer's config by {subject}"
@@ -13833,6 +14326,7 @@ msgid "Service files"
 msgstr "Службові файли"
 
 #: src/features/account/QuietHoursPanel.tsx
+#: src/features/control/ControlTab.tsx
 msgid "Set"
 msgstr "Встановити"
 
@@ -14189,6 +14683,10 @@ msgstr "змінилися слоти"
 msgid "Slots:"
 msgstr "Слоти:"
 
+#: src/features/control/ControlTab.tsx
+msgid "Slower"
+msgstr "Повільніше"
+
 #: src/features/settings/MySettings.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Slowest (seconds)"
@@ -14238,6 +14736,10 @@ msgstr "Частковий брак, чекає чисел"
 #: src/features/printing/ClearButton.tsx
 msgid "Some rejected…"
 msgstr "Частковий брак…"
+
+#: src/features/printer/ModeSwitch.tsx
+msgid "Someone"
+msgstr "Хтось"
 
 #: src/features/printing/ClearButton.tsx
 msgid "someone counts them later"
@@ -14317,6 +14819,10 @@ msgstr "Запас"
 msgid "Spare parts against rejects"
 msgstr "Запас на брак"
 
+#: src/features/control/ControlTab.tsx
+msgid "Speed of {name}, %"
+msgstr "Швидкість: {name}, %"
+
 #: src/features/farm/spoolRunout.tsx
 msgctxt "printer tile"
 msgid "spool"
@@ -14333,6 +14839,10 @@ msgstr "Котушка"
 #: src/features/printer/SpoolHistory.tsx
 msgid "Spool {0}"
 msgstr "Котушка №{0}"
+
+#: src/features/control/ControlTab.tsx
+msgid "Spool {quickText} °C"
+msgstr "Котушка {quickText} °C"
 
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
@@ -14591,6 +15101,10 @@ msgstr "Почніть із літери; використовуйте a-z, 0-9 
 msgid "Start without a spool for {unknownNames}?"
 msgstr "Почати без котушки для {unknownNames}?"
 
+#: src/features/control/ControlTab.tsx
+msgid "Start…"
+msgstr "Почати…"
+
 #: src/features/spools/SpoolPicker.tsx
 msgctxt "spool"
 msgid "started"
@@ -14698,6 +15212,11 @@ msgstr "Не світить, доки ви не зміните"
 msgid "Stays on until you change it"
 msgstr "Світить, доки ви не зміните"
 
+#. placeholder {0}: steps[current]
+#: src/ui/StepStrip.tsx
+msgid "Step {number} of {total}: {0}"
+msgstr "Крок {number} з {total}: {0}"
+
 #: src/features/settings/SwapSettingsFields.tsx
 msgid "Step by step"
 msgstr "Крок за кроком"
@@ -14705,6 +15224,14 @@ msgstr "Крок за кроком"
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Step by step (default)"
 msgstr "Крок за кроком (типово)"
+
+#: src/features/control/ControlTab.tsx
+msgid "Step by step: heat to {hot} °C, push through, cool to {coldC} °C, pull"
+msgstr "Покроково: нагріти до {hot} °C, протягнути, охолодити до {coldC} °C, витягти"
+
+#: src/features/control/ControlTab.tsx
+msgid "Step, mm"
+msgstr "Крок, мм"
 
 #: src/features/notifications/kinds.tsx
 msgid "Still in manual since someone worked on it. Return it to auto?"
@@ -14736,6 +15263,7 @@ msgstr "Цей колір використовує склад, замовлен�
 msgid "Stock, orders and plate versions of this part keep working: the existing colour keeps everything it had."
 msgstr "Склад, замовлення й версії плит цієї деталі працюють як раніше: наявний колір зберігає все, що мав."
 
+#: src/features/control/ColdPullDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
 msgid "Stop"
 msgstr "Зупинити"
@@ -14794,6 +15322,10 @@ msgstr "Наприклад, http://mittens.local:7125."
 #: src/features/printer/PrinterSettings.tsx
 msgid "supported"
 msgstr "підтримується"
+
+#: src/features/control/ControlTab.tsx
+msgid "Switch heaters off"
+msgstr "Вимкнути нагрівачі"
 
 #: src/features/access/permissions.ts
 msgid "switch lights on and off by hand"
@@ -14903,9 +15435,13 @@ msgstr "Висока таблиця"
 msgid "Target"
 msgstr "Ціль"
 
-#: src/features/printer/panels.tsx
+#: src/features/printer/HeaterGauge.tsx
 msgid "target {target} °C"
 msgstr "ціль {target} °C"
+
+#: src/features/control/ControlTab.tsx
+msgid "Target for {name}, °C"
+msgstr "Ціль: {name}, °C"
 
 #: src/features/production/OrderForm.tsx
 msgid "Target:"
@@ -14930,6 +15466,10 @@ msgstr "Сповістити також групові чати"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Temperature limits"
 msgstr "Температурні межі"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Temperature parameter"
+msgstr "Параметр температури"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Temperature without a plate (°C)"
@@ -15151,6 +15691,10 @@ msgstr "Роль адміністратора не можна видалити, 
 #: src/features/printing/PauseChange.tsx
 msgid "The answer was not taken. Try again."
 msgstr "Відповідь не прийнято. Спробуйте ще раз."
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "The app heats the nozzle, you push filament through, the nozzle cools, and you pull it out sharply with the dirt."
+msgstr "Застосунок нагріє сопло, ви протягнете пруток, тоді сопло охолоне, і ви різко витягнете пруток разом із брудом."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "The archive alone restores the farm. Whoever has it can read the printer keys and the passwords of outside services, so keep it like a password."
@@ -15626,6 +16170,14 @@ msgstr "Привʼязку не збережено."
 msgid "The list appears once the rule has a material and a value."
 msgstr "Список зʼявиться, коли в правилі будуть матеріал і значення."
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "The list is set for {ownerName} and replaces the model’s."
+msgstr "Список задано для {ownerName}, і він замінює список моделі."
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "The list is set for {ownerName}."
+msgstr "Список задано для {ownerName}."
+
 #: src/features/notifications/kinds.tsx
 msgid "the loaded filament does not suit an order"
 msgstr "завантажений філамент не підходить для замовлення"
@@ -15763,6 +16315,27 @@ msgstr "Наступний друк закінчиться о <0>{clock}</0>."
 #: src/features/files/LinkFileDialog.tsx
 msgid "The next send of this slicer plate goes to the plate you link the file to."
 msgstr "Наступне надсилання цієї плити слайсера піде на плиту, до якої ви прив’яжете файл."
+
+#: src/features/control/FilamentDialog.tsx
+msgid "The nozzle heats to {temp} °C, then the printer runs {command}."
+msgstr "Сопло нагріється до {temp} °C, тоді принтер запустить {command}."
+
+#: src/features/control/FilamentDialog.tsx
+msgid "The nozzle heats to {temp} °C, then the printer runs {command}. Feed the filament in once it is hot."
+msgstr "Сопло нагріється до {temp} °C, тоді принтер запустить {command}. Вставте пруток у подавач, коли сопло нагріється."
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "The nozzle is at {cold} °C. Pull the filament out sharply. The nozzle switches off when you press Done or close this."
+msgstr "Сопло на {cold} °C. Різко витягніть пруток. Сопло вимкнеться, коли ви натиснете «Готово» або закриєте вікно."
+
+#: src/features/control/ColdPullDialog.tsx
+msgid "The nozzle is at {hot} °C. Push filament through until it comes out clean, then press Next."
+msgstr "Сопло на {hot} °C. Протискайте пруток, доки з сопла не піде чистий, тоді натисніть «Далі»."
+
+#. placeholder {0}: degrees(target)
+#: src/features/control/FilamentDialog.tsx
+msgid "The nozzle stays at {0} °C. Switch it off under Heat when you are done."
+msgstr "Сопло лишається на {0} °C. Вимкніть його в блоці «Нагрів і обдув», коли закінчите."
 
 #: src/features/notifications/kinds.tsx
 msgid "the numbers were entered"
@@ -15919,6 +16492,10 @@ msgstr "Плита має зміну філаменту на паузі; хто�
 #: src/features/notifications/kinds.tsx
 msgid "the plate is for another printer profile"
 msgstr "плита призначена для іншого профілю принтера"
+
+#: src/features/control/PrintActions.tsx
+msgid "The plate is lost."
+msgstr "Плиту буде втрачено."
 
 #: src/features/notifications/kinds.tsx
 msgid "the plate is not cleared"
@@ -16131,6 +16708,10 @@ msgstr "Принтер гріється для чогось іншого."
 msgid "the printer is offline"
 msgstr "принтер не на зв’язку"
 
+#: src/features/control/refusals.ts
+msgid "The printer is offline, so it takes no action from here."
+msgstr "Принтер не на зв’язку, тож звідси він нічого не приймає."
+
 #: src/app/api.ts
 msgid "The printer is offline."
 msgstr "Принтер не на звʼязку."
@@ -16176,6 +16757,10 @@ msgstr "Принтер не має камер."
 msgid "The printer lists no configuration files."
 msgstr "Принтер не має файлів конфігурації."
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "The printer lists no macros for this, or it cannot be asked now."
+msgstr "На принтері немає відповідних макросів, або його зараз не можна запитати."
+
 #: src/features/notifications/kinds.tsx
 msgid "the printer needs a check"
 msgstr "принтеру потрібна перевірка"
@@ -16207,6 +16792,10 @@ msgstr "Принтер відхилив: {done}"
 #: src/features/printer/PrinterSettings.tsx
 msgid "The printer reports what it can do once it is online."
 msgstr "Принтер повідомить, що він уміє, коли буде на зв’язку."
+
+#: src/features/control/FilamentDialog.tsx
+msgid "The printer runs {command} at {temp} °C; the macro heats the nozzle itself."
+msgstr "Принтер запустить {command} при {temp} °C; макрос сам нагріє сопло."
 
 #: src/features/printing/RejectsDialog.tsx
 msgid "The printer skipped {skipped} during the print: the count cannot go below that."
@@ -16261,6 +16850,10 @@ msgstr "Плати керування принтера перезавантаж�
 #: src/features/power/PrinterPower.tsx
 msgid "The printer’s location has no power sources, so the printer has no limit. Add them in Farm settings, on the Power tab."
 msgstr "У локації принтера немає джерел живлення, тож принтер без обмеження. Додайте їх у налаштуваннях ферми, на вкладці «Живлення»."
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "The printer's macros"
+msgstr "Макроси принтера"
 
 #: src/app/api.ts
 msgid "The printer's plate is not cleared yet."
@@ -16494,6 +17087,9 @@ msgstr "Сервер не відповів."
 msgid "The server did not answer. Switch the printer off at the machine."
 msgstr "Сервер не відповів. Вимкніть принтер вручну."
 
+#: src/features/control/ControlTab.tsx
+#: src/features/control/PrintActions.tsx
+#: src/features/control/queries.ts
 #: src/features/printer/KlipperRestart.tsx
 msgid "The server did not answer. Try again in a moment."
 msgstr "Сервер не відповів. Спробуйте ще раз за мить."
@@ -16991,6 +17587,16 @@ msgstr "Уся плита"
 msgid "The Z offset of this print would go beyond 1 mm."
 msgstr "Зміщення Z цього друку вийшло б за 1 мм."
 
+#. placeholder {0}: binding?.command ?? ''
+#: src/features/control/FilamentDialog.tsx
+msgid "Then {0} runs and the filament comes out."
+msgstr "Далі запуститься {0}, і пруток вийде."
+
+#. placeholder {0}: binding?.command ?? ''
+#: src/features/control/FilamentDialog.tsx
+msgid "Then {0} runs. Feed the filament in."
+msgstr "Далі запуститься {0}. Вставте пруток у подавач."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Then likely"
 msgstr "Далі, ймовірно"
@@ -17031,6 +17637,10 @@ msgstr "Ці не вдасться імпортувати:"
 #: src/features/settings/texts.ts
 msgid "These choices apply to new files only. Files already stored stay where they are."
 msgstr "Ці вибори діють лише на нові файли. Уже збережені файли лишаються на місці."
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "These macros can be run from the Control tab, by people with the permission to run macros and never from a kiosk. Internal macros (starting with “_”, PRINT_START, PAUSE and the like) are not listed."
+msgstr "Ці макроси можна запускати з вкладки «Керування»: тим, хто має право запускати макроси, і ніколи з кіоску. Службові макроси (з «_», PRINT_START, PAUSE і подібні) тут не показано."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "These were not imported:"
@@ -17254,6 +17864,10 @@ msgstr "На екрані кіоска цього немає. Відкрийте
 msgid "This is not the encryption key of the archive’s farm."
 msgstr "Це не ключ шифрування ферми, з якої архів."
 
+#: src/features/control/ControlTab.tsx
+msgid "This is saved:"
+msgstr "Буде збережено:"
+
 #: src/app/api.ts
 msgid "This is set for the farm and for each kiosk, not for a person."
 msgstr "Це задають для ферми та для кожного кіоска, а не для людини."
@@ -17432,6 +18046,10 @@ msgstr "Цей сервер не може на нього писати"
 msgid "this server may not write to the printer"
 msgstr "цей сервер не має права писати на принтер"
 
+#: src/features/control/refusals.ts
+msgid "This server may not write to this printer, so it takes no action from here."
+msgstr "Цьому серверу не можна писати на цей принтер, тож звідси він нічого не приймає."
+
 #: src/features/printer/EmergencyStop.tsx
 msgid "This server may not write to this printer. Switch it off at the machine."
 msgstr "Цьому серверу не дозволено надсилати команди на цей принтер. Вимкніть його вручну."
@@ -17602,6 +18220,10 @@ msgstr "До"
 msgid "To delete a printer for good, archive it first. Its page in the archive has the delete button."
 msgstr "Щоб видалити принтер назовсім, спершу заархівуйте його. Кнопка видалення є на його сторінці в архіві."
 
+#: src/features/kiosk/KioskPrinter.tsx
+msgid "To the printer"
+msgstr "До принтера"
+
 #: src/features/condition/columns.tsx
 msgid "today"
 msgstr "сьогодні"
@@ -17642,6 +18264,14 @@ msgstr "завтра {time}"
 #: src/app/api.ts
 msgid "Too many failed attempts. Wait a few minutes and try again."
 msgstr "Забагато невдалих спроб. Зачекайте кілька хвилин і спробуйте ще раз."
+
+#: src/features/control/FilamentDialog.tsx
+msgid "Tool"
+msgstr "Інструмент"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Tool parameter"
+msgstr "Параметр інструмента"
 
 #. placeholder {0}: stretch.tool
 #: src/features/printer/SpoolHistory.tsx
@@ -17719,6 +18349,10 @@ msgstr "Вмикає світло камер у принтерів обабіч 
 msgid "Type {name} to confirm"
 msgstr "Введіть {name} для підтвердження"
 
+#: src/features/control/FilamentDialog.tsx
+msgid "Type it"
+msgstr "Введіть"
+
 #: src/features/kiosk/CodeDialog.tsx
 msgid "Type this code on the kiosk. It works once, for 10 minutes."
 msgstr "Наберіть цей код на кіоску. Він спрацює один раз і діє 10 хвилин."
@@ -17743,6 +18377,32 @@ msgstr "Відв’язати"
 #: src/features/production/FilamentsView.tsx
 msgid "Unlink {name}"
 msgstr "Відв’язати {name}"
+
+#: src/features/control/FilamentDialog.tsx
+msgid "Unload"
+msgstr "Вивантажити"
+
+#: src/features/control/ControlTab.tsx
+#: src/features/settings/MaintenanceSettings.tsx
+msgctxt "a maintenance action"
+msgid "Unload filament"
+msgstr "Вивантажити філамент"
+
+#: src/features/control/FilamentDialog.tsx
+msgid "Unload filament from {name}"
+msgstr "Вивантажити філамент із {name}"
+
+#: src/features/control/PrintActions.tsx
+msgid "Unload filament…"
+msgstr "Вивантажити філамент…"
+
+#: src/features/control/ControlTab.tsx
+msgid "Unload…"
+msgstr "Вивантажити…"
+
+#: src/features/control/FilamentDialog.tsx
+msgid "Unloaded at {at}"
+msgstr "Вивантажено о {at}"
 
 #: src/features/settings/RepackPanel.tsx
 msgid "Unpacking takes {needed} more disk."
@@ -17972,6 +18632,10 @@ msgstr "Використати інтервал ферми"
 msgid "Use the farm’s language"
 msgstr "Використати мову ферми"
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Use the farm’s list again"
+msgstr "Повернути список ферми"
+
 #: src/features/settings/MySettings.tsx
 msgid "Use the farm’s longest clearing time"
 msgstr "Використати найдовший час зняття ферми"
@@ -18014,10 +18678,18 @@ msgstr "Використати значення ферми"
 msgid "Use the farm’s visit tolerance"
 msgstr "Використати допуск обходу ферми"
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Use the model’s list again"
+msgstr "Повернути список моделі"
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
 msgid "Use the model’s value"
 msgstr "Використати значення моделі"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Use the profile’s list again"
+msgstr "Повернути список профілю"
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -18272,9 +18944,27 @@ msgstr "На вашу відповідь до {waitsUntil} чекають: {wait
 msgid "waiting since <0>{clock}</0>"
 msgstr "чекає з <0>{clock}</0>"
 
+#. placeholder {0}: sections.join(', ')
+#: src/features/control/ControlTab.tsx
+msgid "Waiting to be saved: {0}"
+msgstr "Чекає збереження: {0}"
+
+#: src/features/control/ControlTab.tsx
+msgid "Waiting to be saved: Z offset {offsetText} mm"
+msgstr "Чекає збереження: зміщення Z {offsetText} мм"
+
+#. placeholder {0}: sections.join(', ')
+#: src/features/control/ControlTab.tsx
+msgid "Waiting to be saved: Z offset {offsetText} mm and {0}"
+msgstr "Чекає збереження: зміщення Z {offsetText} мм і {0}"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "waits {wait}"
 msgstr "чекає {wait}"
+
+#: src/features/control/refusals.ts
+msgid "Waits for a check: mark the printer as checked first"
+msgstr "Чекає перевірки: спершу позначте принтер перевіреним"
 
 #: src/features/scheduler/DecisionPanel.tsx
 #: src/features/scheduler/NextPrintPanel.tsx
@@ -18333,6 +19023,12 @@ msgstr "Ручки для дражнилок"
 msgid "Warm white"
 msgstr "Теплий білий"
 
+#: src/features/control/ColdPullDialog.tsx
+#: src/features/control/ControlTab.tsx
+#: src/features/control/FilamentDialog.tsx
+msgid "Warmer"
+msgstr "Тепліше"
+
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Warn the owner ahead by, h"
 msgstr "Попереджати власника за, год"
@@ -18382,6 +19078,10 @@ msgstr "Що важливіше, коли котушка закінчуєтьс�
 msgid "What each print gets"
 msgstr "Що отримає кожен друк"
 
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "What each printer has"
+msgstr "Що є на кожному принтері"
+
 #: src/features/settings/system/HealthSection.tsx
 msgid "What each printer sent and how long its events waited before the manager handled them, over the last 5 minutes. Long waits mean the manager falls behind."
 msgstr "Що надіслав кожен принтер і скільки його події чекали, поки менеджер їх обробить, за останні 5 хвилин. Довге очікування означає, що менеджер не встигає."
@@ -18406,6 +19106,10 @@ msgstr "Те, що в ній є, іде в коробку: {0}."
 #: src/features/condition/columns.tsx
 msgid "What made the printer wait for a check"
 msgstr "Чому принтер чекає перевірки"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "What the printer has: {own}"
+msgstr "Що є на принтері: {own}"
 
 #: src/features/scheduler/ShadowComparison.tsx
 msgid "What the scheduler would have started after each clear, next to what people started. Nothing here reached the printer."
@@ -18537,6 +19241,14 @@ msgstr "Чи увімкнений і чи бачить філамент"
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Which filaments"
 msgstr "Які філаменти"
+
+#: src/features/settings/MaintenanceSettings.tsx
+msgid "Which macro each action on the Control tab runs. An empty field takes the value above, and without one what the printer has. The temperature parameter gets the spool’s temperature; without it the app heats the nozzle first."
+msgstr "Який макрос запускає кожна дія на вкладці «Керування». Порожнє поле бере значення рівнем вище, а без нього те, що є на принтері. Параметр температури отримує температуру котушки; без нього застосунок спершу гріє сопло сам."
+
+#: src/features/control/ControlTab.tsx
+msgid "Which macros are allowed"
+msgstr "Які макроси дозволені"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Which part is each object"
@@ -18811,6 +19523,14 @@ msgstr "Є незбережені зміни"
 msgid "You left."
 msgstr "Ви пішли."
 
+#: src/features/control/FilamentDialog.tsx
+msgid "You may close this; the printer carries on."
+msgstr "Це вікно можна закрити, принтер продовжить сам."
+
+#: src/features/control/ControlTab.tsx
+msgid "You may not control printers. Ask an administrator for the permission."
+msgstr "Вам не можна керувати принтерами. Попросіть адміністратора дати право."
+
 #: src/features/settings/GitHubTokenForm.tsx
 msgid "You need one only when imports stop on the limit. A classic token with no scopes is enough: it lets the server read public data and nothing else. Leave every scope unticked when you create it."
 msgstr "Він потрібен лише тоді, коли імпорт зупиняється на обмеженні. Досить класичного токена без дозволів (scopes): він дає серверу читати лише публічні дані. Створюючи його, не позначайте жодного дозволу."
@@ -18854,9 +19574,25 @@ msgctxt "set for"
 msgid "yourself"
 msgstr "себе"
 
+#: src/features/control/ControlTab.tsx
+msgid "Z moves {maxZ} mm at most."
+msgstr "Z ходить щонайбільше на {maxZ} мм."
+
+#: src/features/control/ControlTab.tsx
+msgid "Z offset {offsetText} mm, added to the endstop position"
+msgstr "Зміщення Z {offsetText} мм: його додадуть до положення кінцевика"
+
+#: src/features/control/ControlTab.tsx
+msgid "Z offset {offsetText} mm, added to the probe offset"
+msgstr "Зміщення Z {offsetText} мм: його додадуть до зміщення датчика"
+
 #: src/features/printer/ActiveWarnings.tsx
 msgid "Z offset changed by {subject}"
 msgstr "{subject} змінює зміщення Z"
+
+#: src/features/control/ControlTab.tsx
+msgid "Z offset during a print"
+msgstr "Зміщення Z під час друку"
 
 #: src/features/files/PrinterFileBrowser.tsx
 msgid "Zoom {name}"

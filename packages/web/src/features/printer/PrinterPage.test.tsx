@@ -220,16 +220,15 @@ describe('printer page', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Needs a check' })).toBeNull());
   });
 
-  it('puts the state, the place and the mode in the header', async () => {
+  it('puts the state and the place in the header, the print icons and the mode under it', async () => {
     renderPrinter(serve(operator, luna));
     const header = (await screen.findByRole('heading', { level: 1, name: 'Luna' })).closest(
       'header',
     );
     expect(header).toHaveTextContent('Idle');
     expect(header).toHaveTextContent('Cat tower · B2');
-    expect(
-      within(header as HTMLElement).getByRole('radiogroup', { name: 'Mode' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Mode' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Emergency stop' })).toBeInTheDocument();
   });
 
   it('says out of service in red at the top of the header, before the state', async () => {

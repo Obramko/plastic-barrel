@@ -20,6 +20,8 @@ interface CommonProps {
   labelSize?: FieldLabelSize;
   /** Keeps the label for assistive technology only, where a row already names the number. */
   labelHidden?: boolean;
+  /** Greys the field, such as while the thing it sets refuses changes; say why nearby. */
+  isDisabled?: boolean;
 }
 
 /** Always holds a number. */
@@ -76,6 +78,7 @@ export function NumberField(props: NumberFieldProps) {
     labelAside,
     step = 1,
     labelHidden = false,
+    isDisabled = false,
   } = props;
   // React Aria names a step button after the field as well ("More rows Rows"); its own name is enough.
   const incrementId = useId();
@@ -100,6 +103,7 @@ export function NumberField(props: NumberFieldProps) {
       maxValue={maxValue}
       step={step}
       isRequired={isRequired}
+      isDisabled={isDisabled}
       formatOptions={{ maximumFractionDigits: fractionDigits(step) }}
       className="flex flex-col gap-1.5"
     >

@@ -1057,6 +1057,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     nozzlesSwitchedOff: (printerId, since) =>
       deps.heaterActions.nozzlesSwitchedOff(printerId, since),
     spoolTemps: (printerId) => deps.runs.lastNozzleTemps(printerId),
+    spoolBedTemp: (printerId) => deps.runs.lastBedTemp(printerId),
     settings: (printerId) => {
       const resolved = deps.farm.printerSettings(printerId);
       if (resolved === null) return null;

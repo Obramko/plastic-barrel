@@ -12,6 +12,7 @@ import {
   cell,
   fakeFetch,
   lightLevels,
+  maintenanceLevels,
   me,
   printer,
   type SwapKey,
@@ -100,6 +101,7 @@ function serve(
     ...lightLevels({}, 'printer'),
     ...timingLevels({}, 'printer'),
     ...serviceLevels({}, 'printer'),
+    ...maintenanceLevels({}, 'printer'),
     ...swapLevels({ ...options.swap, printer: own }, 'printer'),
     coolingMin: {
       value: own.coolingMin ?? options.profileCoolingMin ?? 30,
@@ -201,6 +203,15 @@ function serve(
           },
         }
       );
+    }
+    if (path === `/api/printers/${current.id}/macro-candidates`) {
+      return {
+        status: 200,
+        body: [
+          { name: 'FILAMENT_IN', description: 'Loads filament at a temperature' },
+          { name: 'PURR_CLEAN_NOZZLE', description: 'Wipes the nozzle on the brush' },
+        ],
+      };
     }
     if (path.endsWith('/light-descriptors')) return { status: 200, body: [] };
     if (path.endsWith('/light-candidates')) {
@@ -603,6 +614,35 @@ describe('printer settings', () => {
         }),
       );
       expect(await within(own).findByText('Saved.')).toBeInTheDocument();
+    });
+
+    it('binds a macro to loading with its temperature and allows a macro', async () => {
+      const fetch = serve(manager);
+      renderSettings(fetch);
+      await openSection('Maintenance');
+      const user = userEvent.setup();
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      expect(within(own).getByRole('combobox', { name: 'Unload filament' })).toHaveAttribute(
+        'placeholder',
+        'What each printer has',
+      );
+      await user.type(within(own).getByRole('combobox', { name: 'Load filament' }), 'FILAMENT_IN');
+      await user.keyboard('{Escape}');
+      const params = within(own).getAllByRole('button', { name: 'Macro parameters' });
+      await user.click(params[0] as HTMLElement);
+      await user.type(within(own).getByLabelText('Temperature parameter'), 'EXTRUDER_TEMP');
+      await user.click(await within(own).findByRole('checkbox', { name: /PURR_CLEAN_NOZZLE/ }));
+      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+      await waitFor(() =>
+        expect(fetch.calls).toContainEqual({
+          method: 'PUT',
+          path: `/api/printers/${luna.id}/settings`,
+          body: {
+            loadFilamentMacro: { command: 'FILAMENT_IN', tempParam: 'EXTRUDER_TEMP' },
+            allowedMacros: ['PURR_CLEAN_NOZZLE'],
+          },
+        }),
+      );
     });
 
     it('does not save while the command is not valid', async () => {

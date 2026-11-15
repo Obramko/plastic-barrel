@@ -12,6 +12,11 @@ export interface ConfirmDialogProps {
   /** What happens if the person goes ahead. */
   children: ReactNode;
   confirmLabel: string;
+  /**
+   * The words of the button that goes back, where "Cancel" would read as the action itself, such as
+   * "Keep printing" beside "Cancel the print".
+   */
+  dismissLabel?: string;
   confirmIcon?: CarbonIconType;
   /** `danger` for deleting or revoking, `brass` for anything else. */
   tone?: 'danger' | 'brass';
@@ -33,6 +38,7 @@ export function ConfirmDialog({
   onClose,
   children,
   confirmLabel,
+  dismissLabel,
   confirmIcon: Icon,
   tone = 'danger',
   isConfirmDisabled = false,
@@ -71,9 +77,7 @@ export function ConfirmDialog({
       <div className="m-0 text-muted">{children}</div>
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={onClose}>
-          <Trans>Cancel</Trans>
-        </Button>
+        <Button onPress={onClose}>{dismissLabel ?? <Trans>Cancel</Trans>}</Button>
         <Button
           variant={tone}
           isPending={pending}

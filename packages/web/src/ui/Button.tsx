@@ -21,6 +21,8 @@ const SIZES = {
   lg: 'min-h-13 px-5 text-label',
   /** A square button holding only an icon; it needs an `aria-label`. */
   icon: 'size-11 shrink-0 px-0',
+  /** The same on a kiosk or beside `lg` buttons. */
+  iconLg: 'size-13 shrink-0 px-0',
 } as const;
 
 export interface ButtonProps extends Omit<AriaButtonProps, 'className' | 'children'> {

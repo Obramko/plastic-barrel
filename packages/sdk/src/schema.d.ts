@@ -3942,6 +3942,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -19579,6 +19587,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -19881,6 +19897,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -20176,6 +20200,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -35753,6 +35785,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -36003,6 +36043,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -36297,6 +36345,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -36624,6 +36680,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -37401,6 +37465,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -37718,6 +37790,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -37984,6 +38064,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -38253,6 +38341,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -38522,6 +38618,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -38789,6 +38893,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -39068,6 +39180,14 @@ export interface paths {
                                     spoolId: string | null;
                                 } | null;
                                 waitingSince: string | null;
+                                manualBy?: {
+                                    name: string | null;
+                                    via: "web" | "kiosk" | "bot" | "api";
+                                    /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                    action: string;
+                                    /** Format: date-time */
+                                    since: string;
+                                } | null;
                                 coolingUntil: string | null;
                                 /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                                 coolingS: number;
@@ -39620,6 +39740,14 @@ export interface paths {
                                     spoolId: string | null;
                                 } | null;
                                 waitingSince: string | null;
+                                manualBy?: {
+                                    name: string | null;
+                                    via: "web" | "kiosk" | "bot" | "api";
+                                    /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                    action: string;
+                                    /** Format: date-time */
+                                    since: string;
+                                } | null;
                                 coolingUntil: string | null;
                                 /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                                 coolingS: number;
@@ -39951,6 +40079,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -40272,6 +40408,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;
@@ -41775,6 +41919,8 @@ export interface paths {
                             spoolTempsC: {
                                 [key: string]: number;
                             };
+                            /** @description The first-layer bed temperature of the last print, in °C: the quick value a client offers for the bed. Null when unknown. */
+                            spoolBedC: number | null;
                             /** @description The Z offset the printer runs with that its config does not hold, such as babysteps; 0 when none. */
                             unsavedZOffsetMm: number;
                             /** @description Whether Klipper holds a configuration change that saving would write. */
@@ -41787,6 +41933,18 @@ export interface paths {
                                 kind: "part" | "generic";
                                 speedPct: number;
                             }[];
+                            /** @description The fans Klipper runs by itself (`heater_fan hotend`, `controller_fan board`, `temperature_fan chamber`), by their object names, for a client to name; nobody sets them. Empty without any. */
+                            autoFans: string[];
+                            /** @description Where the toolhead is, in millimetres; null until every axis is homed and while the printer cannot be asked. */
+                            position: {
+                                X: number;
+                                Y: number;
+                                Z: number;
+                            } | null;
+                            /** @description The axes Klipper has homed, such as `xyz`; empty when none or unknown. */
+                            homedAxes: string;
+                            /** @description The config sections a save would write (Klipper’s `save_config_pending_items`), such as `bed_mesh default`; a Z offset waiting is in `unsavedZOffsetMm` instead. */
+                            saveSections: string[];
                             coldPull: {
                                 hotC: number;
                                 coldC: number;
@@ -43515,6 +43673,14 @@ export interface paths {
                                 spoolId: string | null;
                             } | null;
                             waitingSince: string | null;
+                            manualBy?: {
+                                name: string | null;
+                                via: "web" | "kiosk" | "bot" | "api";
+                                /** @description The action that switched it, as `GET /api/printers/{id}/control` names them (`home`, `move`, `set_heater`…). */
+                                action: string;
+                                /** Format: date-time */
+                                since: string;
+                            } | null;
                             coolingUntil: string | null;
                             /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
                             coolingS: number;

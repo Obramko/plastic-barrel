@@ -537,6 +537,26 @@ export function serviceLevels(
   return levelsOf(SERVICE_DEFAULTS, levels, answer);
 }
 
+/** The maintenance macros and the macro allow-list as the server defaults them (printer control 6.1, 7.1). */
+export const MAINTENANCE_DEFAULTS = {
+  loadFilamentMacro: null,
+  unloadFilamentMacro: null,
+  levelMacro: null,
+  bedMeshMacro: null,
+  coldPullMacro: null,
+  allowedMacros: [],
+} as const;
+
+export type MaintenanceKey = keyof typeof MAINTENANCE_DEFAULTS;
+
+/** The maintenance values of a settings answer (see `levelsOf`). */
+export function maintenanceLevels(
+  levels: Parameters<typeof levelsOf<MaintenanceKey>>[1] = {},
+  answer: 'model' | 'profile' | 'printer' = 'model',
+) {
+  return levelsOf(MAINTENANCE_DEFAULTS, levels, answer);
+}
+
 /** The scheduler's plate choice settings as the server defaults them (scheduler spec 12.1). */
 export const SWAP_DEFAULTS = {
   swapStrategy: 'step_by_step',

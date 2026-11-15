@@ -162,6 +162,16 @@ export interface PrinterFan {
   speedPct: number;
 }
 
+/** What the control tab reads of a printer now, asked of the printer in one query. */
+export interface ControlReadings {
+  /** Where the toolhead is, in millimetres; null until every axis is homed. */
+  position: { X: number; Y: number; Z: number } | null;
+  /** The axes Klipper has homed, such as `xyz`; empty when none. */
+  homedAxes: string;
+  /** The config sections a save would write (`configfile.save_config_pending_items`). */
+  saveSections: string[];
+}
+
 /** The command a printer levels its gantry with. */
 export type LevelCommand = 'Z_TILT_ADJUST' | 'QUAD_GANTRY_LEVEL';
 
@@ -331,11 +341,14 @@ export interface PrinterAdapter {
   setFanSpeed?(fan: string, speedPct: number): Promise<void>;
   /** Every `gcode_macro` the printer lists, asked of the printer now. */
   macros?(): Promise<PrinterMacro[]>;
+  /** Where the toolhead is and what a save would write, asked of the printer now. */
+  controlReadings?(): Promise<ControlReadings>;
   /**
    * What the printer offered for control when Klipper was last ready: its levelling command (null
-   * without one) and how many tools it has.
+   * without one), how many tools it has, and the fans Klipper runs by itself (`heater_fan hotend`),
+   * which a person does not set.
    */
-  controlObjects?(): { levelling: LevelCommand | null; tools: number };
+  controlObjects?(): { levelling: LevelCommand | null; tools: number; autoFans: string[] };
   /**
    * Halts the printer at once and leaves it shut down until someone restarts its firmware, through
    * the write guard. Rejects when the printer cannot be asked or did not take it. Optional, like
