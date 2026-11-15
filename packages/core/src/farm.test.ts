@@ -201,9 +201,10 @@ class MemoryStore implements FarmStore {
     for (const { tool, spool } of loaded) {
       const key = `${printerId}/${tool}`;
       const current = this.loadedSpools.get(key);
-      if (current !== undefined && current !== spool?.id) unloaded.push(current);
-      if (spool === null) this.loadedSpools.delete(key);
-      else this.loadedSpools.set(key, spool.id);
+      const id = spool !== null && 'id' in spool ? spool.id : null;
+      if (current !== undefined && current !== id) unloaded.push(current);
+      if (id === null) this.loadedSpools.delete(key);
+      else this.loadedSpools.set(key, id);
     }
     return unloaded;
   }
@@ -4859,6 +4860,58 @@ describe('spool history', () => {
       });
     });
     fakeAdapter(adapters, 'a').emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    expect(store.spoolRecords).toEqual([]);
+  });
+
+  const petg = { material: 'PETG', colour: 'black', remainingG: 800, initialG: 1000 };
+
+  it('records a filament entered by hand, and the reported spool once it is forgotten', async () => {
+    const { adapters, farm, store } = await setup([printer('a')]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.emit({ type: 'spool', spool });
+    await farm.whenIdle();
+    store.spoolRecords = [];
+    await farm.changeFilament('a', petg);
+    await farm.whenIdle();
+    // While it stands, a spool the printer reports does not replace it.
+    adapter.emit({ type: 'spool', spool: { ...spool, id: '12', filamentId: '5' } });
+    await farm.whenIdle();
+    await farm.changeFilament('a', null);
+    await farm.whenIdle();
+    expect(records(store)).toEqual([
+      { loaded: [{ tool: null, spool: { material: 'PETG', colour: 'black' } }], cause: 'picked' },
+      { loaded: [{ tool: null, spool: { id: '12', filamentId: '5' } }], cause: 'picked' },
+    ]);
+  });
+
+  it('a filament entered by hand ends with no spool when the printer reports none', async () => {
+    const { farm, store } = await setup([printer('a')]);
+    await farm.changeFilament('a', petg);
+    await farm.changeFilament('a', null);
+    await farm.whenIdle();
+    expect(records(store)).toEqual([
+      { loaded: [{ tool: null, spool: { material: 'PETG', colour: 'black' } }], cause: 'picked' },
+      { loaded: [{ tool: null, spool: null }], cause: 'picked' },
+    ]);
+  });
+
+  it('records a filament entered by hand that stood before the manager started', async () => {
+    const { farm, store } = await setup([{ ...printer('a'), manualFilament: petg }]);
+    await farm.whenIdle();
+    expect(records(store)).toEqual([
+      { loaded: [{ tool: null, spool: { material: 'PETG', colour: 'black' } }], cause: 'picked' },
+    ]);
+  });
+
+  it('records no filament entered by hand on a printer with tool macros', async () => {
+    const { adapters, farm, store } = await setup([printer('a')]);
+    const adapter = fakeAdapter(adapters, 'a');
+    adapter.toolSpoolMap = { 0: '12' };
+    adapter.emit({ type: 'spool', spool: { ...spool, id: '12' } });
+    await farm.whenIdle();
+    store.spoolRecords = [];
+    await farm.changeFilament('a', petg);
     await farm.whenIdle();
     expect(store.spoolRecords).toEqual([]);
   });

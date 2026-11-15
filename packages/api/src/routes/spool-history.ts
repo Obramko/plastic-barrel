@@ -10,6 +10,11 @@ export interface SpoolHistoryLog {
   list(filter: { printerId?: string; from?: Date; to?: Date }): Promise<SpoolStretch[]>;
   /** Whether a spool sits on any tool of any printer now. */
   isLoaded(spoolId: string): Promise<boolean>;
+  /** Builds a printer's past from its job history, once; how many stretches it added. */
+  fillFromHistory(
+    printerId: string,
+    filamentOf: (spoolId: string) => string | null,
+  ): Promise<number>;
 }
 
 const Cause = Type.Union(
@@ -19,10 +24,11 @@ const Cause = Type.Union(
     Type.Literal('replaced'),
     Type.Literal('taken'),
     Type.Literal('archived'),
+    Type.Literal('history'),
   ],
   {
     description:
-      '`printer`: the printer reported it; `picked`: a person picked the spool; `replaced`: "spool replaced" picked it; `taken`: the spool went to another printer; `archived`: the printer was archived.',
+      '`printer`: the printer reported it; `picked`: a person picked the spool or entered the filament by hand; `replaced`: "spool replaced" picked it; `taken`: the spool went to another printer; `archived`: the printer was archived; `history`: built from the printer\'s own job history, which knows only the first and the last job with the spool.',
   },
 );
 
@@ -30,13 +36,25 @@ const SpoolStretchSchema = Type.Object({
   printerId: Type.String({ format: 'uuid' }),
   tool: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()], {
     description:
-      "The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros.",
+      "The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros, and for a stretch from the printer's job history, which does not say the tool.",
   }),
-  spoolId: Type.String({ description: "The spool's id in the farm's Spoolman." }),
+  spoolId: Type.Union([Type.String(), Type.Null()], {
+    description: "The spool's id in the farm's Spoolman; null for a filament entered by hand.",
+  }),
   filamentId: Type.Union([Type.String(), Type.Null()], {
     description: "The spool's filament in Spoolman when it was loaded; null when not known.",
   }),
-  loadedAt: Type.String({ format: 'date-time' }),
+  manual: Type.Union(
+    [Type.Object({ material: Type.String(), colour: Type.String() }), Type.Null()],
+    {
+      description:
+        'The filament a person entered by hand, material and colour as entered; null for a Spoolman spool.',
+    },
+  ),
+  loadedAt: Type.String({
+    format: 'date-time',
+    description: 'For a `history` stretch, the start of the first job with the spool.',
+  }),
   loadedBy: Cause,
   unloadedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
     description: 'When the spool left the tool; null while it is still on it.',
@@ -55,7 +73,7 @@ export function spoolHistoryRoutes(app: FastifyInstance, deps: { history: SpoolH
       schema: {
         tags: ['printers'],
         description:
-          'Which Spoolman spool sat on which printer and tool, from when to when (spec 4.5.13), in the order the stretches began. The farm learns of a change when a printer reports it or a person puts a spool on, so a change while the manager was down counts from when it was seen; nothing before the farm began recording is known. `printerId` keeps one printer; `from` and `to` keep the stretches that overlap the span, either end open.',
+          "Which spool sat on which printer and tool, from when to when (spec 4.5.13): a Spoolman spool or a filament entered by hand, in the order the stretches began. The farm learns of a change when a printer reports it or a person puts a spool on, so a change while the manager was down counts from when it was seen. Before the farm began recording, stretches come from the printer's own job history (cause `history`). `printerId` keeps one printer; `from` and `to` keep the stretches that overlap the span, either end open.",
         querystring: Type.Object({
           printerId: Type.Optional(Type.String({ format: 'uuid' })),
           from: Type.Optional(Type.String({ format: 'date-time' })),

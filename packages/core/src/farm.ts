@@ -1648,6 +1648,8 @@ export class FarmRuntime {
     active?: { id: string; filamentId: string | null } | null,
   ): void {
     const at = this.#deps.clock.now();
+    // A filament entered by hand is what the active spool holds while it stands.
+    const byHand = entry.printer.manualFilament !== null;
     entry.spoolHistory = entry.spoolHistory
       .then(async () => {
         if (entry.retired) return;
@@ -1666,21 +1668,57 @@ export class FarmRuntime {
               spool: id === null ? null : { id, filamentId: filamentOf(id) },
             })),
           ];
-        } else if (active === undefined) {
+        } else if (active === undefined || byHand) {
           return;
         } else {
           loaded = [{ tool: null, spool: active }];
         }
-        const printerId = entry.printer.id;
-        const spoolIds = await this.#deps.store.recordSpools(printerId, loaded, at, cause);
-        if (spoolIds.length === 0) return;
-        await callSafely(
-          this.#deps.hooks.spoolsUnloaded,
-          { printerId, spoolIds, cause, at },
-          (error, tap) => this.#hookError(error, tap),
-        );
+        await this.#storeSpools(entry, loaded, at, cause);
       })
       .catch((error: unknown) => this.#hookError(error, 'spool-history'));
+  }
+
+  /**
+   * Records a filament a person entered by hand, or, once it is forgotten, the Spoolman spool the
+   * printer reports (spec 4.5.13). A printer with tool macros records its tools only.
+   */
+  #recordByHand(entry: Entry): void {
+    const at = this.#deps.clock.now();
+    const manual = entry.printer.manualFilament;
+    const reported = entry.spoolman;
+    entry.spoolHistory = entry.spoolHistory
+      .then(async () => {
+        if (entry.retired) return;
+        const tools = await this.#toolSpools(entry);
+        if (tools === null || Object.keys(tools).length > 0) return;
+        // Another Spoolman's ids mean nothing to the farm.
+        const mismatch = entry.warnings.list().some((w) => w.condition === 'spoolman_mismatch');
+        const spool: LoadedSpool['spool'] =
+          manual !== null
+            ? { material: manual.material, colour: manual.colour }
+            : reported === null || mismatch
+              ? null
+              : { id: reported.id, filamentId: reported.filamentId };
+        await this.#storeSpools(entry, [{ tool: null, spool }], at, 'picked');
+      })
+      .catch((error: unknown) => this.#hookError(error, 'spool-history'));
+  }
+
+  /** Writes a record of the printer's tools and raises `spoolsUnloaded` for the spools it took off. */
+  async #storeSpools(
+    entry: Entry,
+    loaded: LoadedSpool[],
+    at: Date,
+    cause: SpoolChangeCause,
+  ): Promise<void> {
+    const printerId = entry.printer.id;
+    const spoolIds = await this.#deps.store.recordSpools(printerId, loaded, at, cause);
+    if (spoolIds.length === 0) return;
+    await callSafely(
+      this.#deps.hooks.spoolsUnloaded,
+      { printerId, spoolIds, cause, at },
+      (error, tap) => this.#hookError(error, tap),
+    );
   }
 
   /**
@@ -1720,6 +1758,7 @@ export class FarmRuntime {
     await this.#runExclusive(printerId, async () => {
       await this.#deps.store.saveManualFilament(printerId, filament);
       entry.printer = { ...entry.printer, manualFilament: filament };
+      this.#recordByHand(entry);
       await this.#publish(entry);
     });
     return this.#view(entry);
@@ -2261,6 +2300,8 @@ export class FarmRuntime {
       retired: false,
     };
     this.#trackWaiting(entry);
+    // A Spoolman spool is recorded when the printer reports it; a filament entered by hand, now.
+    if (printer.manualFilament !== null) this.#recordByHand(entry);
     entry.bed.applied = this.#bedSettings(entry);
     await this.#loadBedMeasurements(entry);
     // A printer that is opened again may now resolve to other bed settings (a new profile, say) while

@@ -6,6 +6,7 @@ let viewer: string;
 let stray: string;
 let mittens: string;
 let whiskers: string;
+let ginger: string;
 
 const at = (time: string) => new Date(`2026-11-12T${time}:00Z`);
 
@@ -24,6 +25,7 @@ beforeAll(async () => {
     });
   mittens = (await create('Mittens')).id;
   whiskers = (await create('Whiskers')).id;
+  ginger = (await create('Ginger')).id;
   await t.spoolHistory.record(
     mittens,
     [{ tool: null, spool: { id: '7', filamentId: '3' } }],
@@ -41,6 +43,12 @@ beforeAll(async () => {
     [{ tool: 1, spool: { id: '15', filamentId: null } }],
     at('09:00'),
     'printer',
+  );
+  await t.spoolHistory.record(
+    ginger,
+    [{ tool: null, spool: { material: 'PETG', colour: 'black' } }],
+    at('11:00'),
+    'picked',
   );
 });
 
@@ -65,6 +73,7 @@ describe('GET /api/spool-history', () => {
         tool: null,
         spoolId: '7',
         filamentId: '3',
+        manual: null,
         loadedAt: '2026-11-12T08:00:00.000Z',
         loadedBy: 'printer',
         unloadedAt: '2026-11-12T10:00:00.000Z',
@@ -75,6 +84,7 @@ describe('GET /api/spool-history', () => {
         tool: 1,
         spoolId: '15',
         filamentId: null,
+        manual: null,
         loadedAt: '2026-11-12T09:00:00.000Z',
         loadedBy: 'printer',
         unloadedAt: null,
@@ -85,7 +95,19 @@ describe('GET /api/spool-history', () => {
         tool: null,
         spoolId: '12',
         filamentId: '5',
+        manual: null,
         loadedAt: '2026-11-12T10:00:00.000Z',
+        loadedBy: 'picked',
+        unloadedAt: null,
+        unloadedBy: null,
+      },
+      {
+        printerId: ginger,
+        tool: null,
+        spoolId: null,
+        filamentId: null,
+        manual: { material: 'PETG', colour: 'black' },
+        loadedAt: '2026-11-12T11:00:00.000Z',
         loadedBy: 'picked',
         unloadedAt: null,
         unloadedBy: null,
@@ -98,9 +120,9 @@ describe('GET /api/spool-history', () => {
       viewer,
       `?printerId=${mittens}&from=2026-11-12T08:30:00Z&to=2026-11-12T09:30:00Z`,
     );
-    expect(response.json().map((s: { spoolId: string }) => s.spoolId)).toEqual(['7']);
+    expect(response.json().map((s: { spoolId: string | null }) => s.spoolId)).toEqual(['7']);
     const after = await get(viewer, `?printerId=${mittens}&from=2026-11-12T10:00:00Z`);
-    expect(after.json().map((s: { spoolId: string }) => s.spoolId)).toEqual(['12']);
+    expect(after.json().map((s: { spoolId: string | null }) => s.spoolId)).toEqual(['12']);
   });
 
   it('refuses a span that ends before it begins, and anyone who cannot see printers', async () => {

@@ -17675,7 +17675,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Which Spoolman spool sat on which printer and tool, from when to when (spec 4.5.13), in the order the stretches began. The farm learns of a change when a printer reports it or a person puts a spool on, so a change while the manager was down counts from when it was seen; nothing before the farm began recording is known. `printerId` keeps one printer; `from` and `to` keep the stretches that overlap the span, either end open. */
+        /** @description Which spool sat on which printer and tool, from when to when (spec 4.5.13): a Spoolman spool or a filament entered by hand, in the order the stretches began. The farm learns of a change when a printer reports it or a person puts a spool on, so a change while the manager was down counts from when it was seen. Before the farm began recording, stretches come from the printer's own job history (cause `history`). `printerId` keeps one printer; `from` and `to` keep the stretches that overlap the span, either end open. */
         get: {
             parameters: {
                 query?: {
@@ -17698,19 +17698,27 @@ export interface paths {
                         "application/json": {
                             /** Format: uuid */
                             printerId: string;
-                            /** @description The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros. */
+                            /** @description The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros, and for a stretch from the printer's job history, which does not say the tool. */
                             tool: number | null;
-                            /** @description The spool's id in the farm's Spoolman. */
-                            spoolId: string;
+                            /** @description The spool's id in the farm's Spoolman; null for a filament entered by hand. */
+                            spoolId: string | null;
                             /** @description The spool's filament in Spoolman when it was loaded; null when not known. */
                             filamentId: string | null;
-                            /** Format: date-time */
+                            /** @description The filament a person entered by hand, material and colour as entered; null for a Spoolman spool. */
+                            manual: {
+                                material: string;
+                                colour: string;
+                            } | null;
+                            /**
+                             * Format: date-time
+                             * @description For a `history` stretch, the start of the first job with the spool.
+                             */
                             loadedAt: string;
-                            /** @description `printer`: the printer reported it; `picked`: a person picked the spool; `replaced`: "spool replaced" picked it; `taken`: the spool went to another printer; `archived`: the printer was archived. */
-                            loadedBy: "printer" | "picked" | "replaced" | "taken" | "archived";
+                            /** @description `printer`: the printer reported it; `picked`: a person picked the spool or entered the filament by hand; `replaced`: "spool replaced" picked it; `taken`: the spool went to another printer; `archived`: the printer was archived; `history`: built from the printer's own job history, which knows only the first and the last job with the spool. */
+                            loadedBy: "printer" | "picked" | "replaced" | "taken" | "archived" | "history";
                             /** @description When the spool left the tool; null while it is still on it. */
                             unloadedAt: string | null;
-                            unloadedBy: ("printer" | "picked" | "replaced" | "taken" | "archived") | null;
+                            unloadedBy: ("printer" | "picked" | "replaced" | "taken" | "archived" | "history") | null;
                         }[];
                     };
                 };

@@ -795,8 +795,10 @@ export interface PrinterSpoolHistoryTable {
   id: Generated<string>;
   printer_id: string;
   tool: number | null;
-  spool_id: string;
+  spool_id: string | null;
   filament_id: string | null;
+  manual_material: string | null;
+  manual_colour: string | null;
   loaded_at: Date;
   loaded_by: string;
   unloaded_at: Date | null;

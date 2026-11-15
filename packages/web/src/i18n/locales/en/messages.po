@@ -35,6 +35,10 @@ msgstr "“For printers” is the original with one line added that tells the pr
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
 msgstr "“Maybe until” must come after the end of the hours, within a day of their start."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "“Spool replaced”"
+msgstr "“Spool replaced”"
+
 #. placeholder {0}: left.length
 #: src/features/queues/QueueDialog.tsx
 msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
@@ -276,6 +280,17 @@ msgstr "{0} open, {1} raised in the last hour"
 #: src/features/settings/SwapTimeline.tsx
 msgid "{0} saved"
 msgstr "{0} saved"
+
+#. placeholder {0}: stretch.manual.material
+#. placeholder {1}: stretch.manual.colour
+#: src/features/printer/SpoolHistory.tsx
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#. placeholder {0}: filament.material
+#: src/features/printer/SpoolHistory.tsx
+msgid "{0}, {colour}"
+msgstr "{0}, {colour}"
 
 #. placeholder {0}: spool.material
 #: src/features/scheduler/StartConfirmation.tsx
@@ -1336,6 +1351,11 @@ msgstr "{profileName} has no plate with this name."
 #: src/features/models/OrcaPicker.tsx
 msgid "{profiles, plural, one {# profile} other {# profiles}}"
 msgstr "{profiles, plural, one {# profile} other {# profiles}}"
+
+#. placeholder {0}: off(stretch.unloadedBy)
+#: src/features/printer/SpoolHistory.tsx
+msgid "{put} · {0}"
+msgstr "{put} · {0}"
 
 #: src/features/production/OrderDetail.tsx
 msgid "{quantity, plural, one {Closed: # kit boxed.} other {Closed: # kits boxed.}}"
@@ -3971,6 +3991,14 @@ msgstr "Change: {change}"
 msgid "Changed from the base profiles"
 msgstr "Changed from the base profiles"
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "changed in the manager"
+msgstr "changed in the manager"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "changed on the printer"
+msgstr "changed on the printer"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Changed since an earlier version"
 msgstr "Changed since an earlier version"
@@ -4910,6 +4938,7 @@ msgstr "Could not load the settings."
 msgid "Could not load the slicer settings."
 msgstr "Could not load the slicer settings."
 
+#: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Could not load the spools."
 msgstr "Could not load the spools."
@@ -5988,8 +6017,13 @@ msgid "Enter your username."
 msgstr "Enter your username."
 
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolHistory.tsx
 msgid "Entered by hand"
 msgstr "Entered by hand"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Entered in the manager"
+msgstr "Entered in the manager"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "Entering the numbers needs the “{permission}” permission."
@@ -6798,6 +6832,18 @@ msgstr "from the printer"
 #: src/features/printing/ToolSpools.tsx
 msgid "From the printer: macro {name}."
 msgstr "From the printer: macro {name}."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "from the printer’s job history"
+msgstr "from the printer’s job history"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "From the printer’s job history"
+msgstr "From the printer’s job history"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "From the printer’s job history: the first and the last print with it"
+msgstr "From the printer’s job history: the first and the last print with it"
 
 #: src/features/condition/columns.tsx
 msgid "From the printer’s model and profile"
@@ -8627,6 +8673,7 @@ msgstr "Loading the settings…"
 msgid "Loading the slicer settings…"
 msgstr "Loading the slicer settings…"
 
+#: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Loading the spools…"
 msgstr "Loading the spools…"
@@ -10147,6 +10194,10 @@ msgstr "No Spoolman"
 msgid "No Spoolman filament fits this rule yet."
 msgstr "No Spoolman filament fits this rule yet."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "No spools recorded on this printer yet."
+msgstr "No spools recorded on this printer yet."
+
 #: src/features/calendar/DayList.tsx
 msgid "No staffed hours."
 msgstr "No staffed hours."
@@ -10575,6 +10626,10 @@ msgstr "Notifications raised and closed; browsers, kiosks and bots connecting to
 #: src/features/settings/texts.ts
 msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
 msgstr "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "now"
+msgstr "now"
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -11681,6 +11736,10 @@ msgstr "Pick the spool that is on the printer now. Spoolman tracks it from here.
 msgid "Pick the spool you put on. Unused spools of the same filament come first."
 msgstr "Pick the spool you put on. Unused spools of the same filament come first."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "Picked in the manager"
+msgstr "Picked in the manager"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
 msgstr "picture"
@@ -12212,6 +12271,14 @@ msgstr "Printed parts waiting for an order, and parts held for one"
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Printer"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "printer archived"
+msgstr "printer archived"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Printer archived"
+msgstr "Printer archived"
 
 #: src/app/navItems.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -13072,6 +13139,10 @@ msgstr "Replace the photo"
 msgid "Replace the picture"
 msgstr "Replace the picture"
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "replaced by “Spool replaced”"
+msgstr "replaced by “Spool replaced”"
+
 #: src/features/models/LightsBlock.tsx
 msgid "Replaced here"
 msgstr "Replaced here"
@@ -13793,6 +13864,10 @@ msgstr "Set for the whole farm, and differently for {list}."
 msgid "Set here to {twice}."
 msgstr "Set here to {twice}."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "Set on the printer"
+msgstr "Set on the printer"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Set one here for a source that feeds only this place."
 msgstr "Set one here for a source that feeds only this place."
@@ -13906,6 +13981,10 @@ msgstr "Show archived"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Show fewer"
 msgstr "Show fewer"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Show more"
+msgstr "Show more"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Show on the printer page"
@@ -14250,6 +14329,11 @@ msgstr "spool"
 msgid "Spool"
 msgstr "Spool"
 
+#. placeholder {0}: stretch.spoolId ?? ''
+#: src/features/printer/SpoolHistory.tsx
+msgid "Spool {0}"
+msgstr "Spool {0}"
+
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
@@ -14373,6 +14457,10 @@ msgstr "Spoolman turns the length a printer uses into grams with the filament’
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman's http or https address."
 msgstr "Spoolman's http or https address."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Spools"
+msgstr "Spools"
 
 #: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx
@@ -14785,9 +14873,17 @@ msgstr "Take it off {0} and use it"
 msgid "Take the cheapest plate that saves at least the threshold against the top-ranked one."
 msgstr "Take the cheapest plate that saves at least the threshold against the top-ranked one."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "Taken from another printer"
+msgstr "Taken from another printer"
+
 #: src/features/production/OrderForm.tsx
 msgid "Taken from the product."
 msgstr "Taken from the product."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "taken to another printer"
+msgstr "taken to another printer"
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Taking {name} from {printerName}"
@@ -17546,6 +17642,11 @@ msgstr "tomorrow {time}"
 #: src/app/api.ts
 msgid "Too many failed attempts. Wait a few minutes and try again."
 msgstr "Too many failed attempts. Wait a few minutes and try again."
+
+#. placeholder {0}: stretch.tool
+#: src/features/printer/SpoolHistory.tsx
+msgid "Tool T{0}"
+msgstr "Tool T{0}"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "top-ranked"

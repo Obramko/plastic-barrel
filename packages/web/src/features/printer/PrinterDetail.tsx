@@ -72,6 +72,9 @@ const PrinterFileBrowser = lazy(() =>
 const RunHistory = lazy(() =>
   import('../printing/RunHistory.tsx').then((module) => ({ default: module.RunHistory })),
 );
+const SpoolHistory = lazy(() =>
+  import('./SpoolHistory.tsx').then((module) => ({ default: module.SpoolHistory })),
+);
 const PrintFlow = lazy(() =>
   import('../printing/PrintFlow.tsx').then((module) => ({ default: module.PrintFlow })),
 );
@@ -345,13 +348,15 @@ export function PrinterDetail({ printerId, tab, onTabChange, search = {} }: Prin
             </Suspense>
           </TabPanel>
           {/*
-            What the printer printed, with the rejects to enter; kept off the overview. In shadow
-            mode the scheduler's decisions come first, next to what people started.
+            What the printer printed, with the rejects to enter, and which spools stood on it; kept
+            off the overview. In shadow mode the scheduler's decisions come first, next to what
+            people started.
           */}
           <TabPanel id="history" className={PAGE_TAB_PANEL_CLASS}>
             <ShadowComparison printerId={printer.id} />
             <Suspense fallback={<TabLoading />}>
               <RunHistory printerId={printer.id} />
+              <SpoolHistory printerId={printer.id} />
             </Suspense>
           </TabPanel>
           <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>

@@ -672,6 +672,8 @@ erDiagram
     text loaded_by
     timestamptz unloaded_at
     text unloaded_by
+    text manual_material
+    text manual_colour
   }
   printers {
     uuid id PK
@@ -2439,26 +2441,29 @@ One way a model is set up on the farm, usually one nozzle; printers have a profi
 
 ## printer_spool_history
 
-Which Spoolman spool sat on which printer and tool, from when to when (spec 4.5.13). Spoolman does not know where a spool is, so the farm keeps it from the spools printers report and people put on. Kept from the moment it was first recorded; nothing older is known.
+Which spool sat on which printer and tool, from when to when (spec 4.5.13): a Spoolman spool, or a filament a person entered by hand. Spoolman does not know where a spool is, so the farm keeps it from the spools printers report and people put on, and from before it recorded them, from the printers’ own job history.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
 | `printer_id` | `uuid` | no |  | The printer. |
-| `tool` | `integer` | yes |  | The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros. |
-| `spool_id` | `text` | no |  | Spoolman's id of the spool, as text. |
+| `tool` | `integer` | yes |  | The tool, from 0, as the printer's T0, T1… macros name it; null for the active spool of a printer without tool macros, and for a stretch from the printer's job history, which does not say the tool. |
+| `spool_id` | `text` | yes |  | Spoolman's id of the spool, as text; null for a filament entered by hand. |
 | `filament_id` | `text` | yes |  | Spoolman's id of the spool's filament when the spool was loaded, as text; null when it was not known. |
-| `loaded_at` | `timestamp with time zone` | no |  | When the farm learned the spool was on the tool. A change while the manager was down or the printer away counts from when it was seen. |
-| `loaded_by` | `text` | no |  | What put it there: `printer` (the printer reported it), `picked` (a person picked the spool), `replaced` ("spool replaced" picked it). |
-| `unloaded_at` | `timestamp with time zone` | yes |  | When the farm learned the spool left the tool; null while it is still on it. |
-| `unloaded_by` | `text` | yes |  | What took it off: the cause of the spool that followed it, `printer` when the printer reported no spool, `taken` when it went to another printer, `archived` when the printer was archived; null while it is on. |
+| `loaded_at` | `timestamp with time zone` | no |  | When the farm learned the spool was on the tool. A change while the manager was down or the printer away counts from when it was seen. For a stretch from the printer's job history, the start of the first job with the spool; it went on at some time before. |
+| `loaded_by` | `text` | no |  | What put it there: `printer` (the printer reported it), `picked` (a person picked the spool or entered the filament by hand), `replaced` ("spool replaced" picked it), `history` (built from the printer's job history). |
+| `unloaded_at` | `timestamp with time zone` | yes |  | When the farm learned the spool left the tool; null while it is still on it. For a stretch from the printer's job history, the end of the last job with the spool; it came off at some time after. |
+| `unloaded_by` | `text` | yes |  | What took it off: the cause of the spool that followed it, `printer` when the printer reported no spool, `taken` when it went to another printer, `archived` when the printer was archived, `history` for a stretch from the printer's job history; null while it is on. |
+| `manual_material` | `text` | yes |  | The material of a filament a person entered by hand for the printer; null for a Spoolman spool. |
+| `manual_colour` | `text` | yes |  | The colour of a filament a person entered by hand, as they entered it; null for a Spoolman spool. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
-- Check: `CHECK ((loaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text])))`
+- Check: `CHECK ((loaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text, 'history'::text])))`
+- Check: `CHECK ((((spool_id IS NULL) = (manual_material IS NOT NULL)) AND ((manual_material IS NULL) = (manual_colour IS NULL))))`
 - Check: `CHECK ((tool >= 0))`
 - Check: `CHECK ((((unloaded_at IS NULL) = (unloaded_by IS NULL)) AND ((unloaded_at IS NULL) OR (unloaded_at >= loaded_at))))`
-- Check: `CHECK ((unloaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text])))`
+- Check: `CHECK ((unloaded_by = ANY (ARRAY['printer'::text, 'picked'::text, 'replaced'::text, 'taken'::text, 'archived'::text, 'history'::text])))`
 
 ## printers
 

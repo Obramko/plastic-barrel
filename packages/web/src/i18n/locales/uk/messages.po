@@ -35,6 +35,10 @@ msgstr "«Для принтерів» — це оригінал з одним д
 msgid "“Maybe until” must come after the end of the hours, within a day of their start."
 msgstr "«Можливо до» має бути пізніше за кінець годин і в межах доби від їхнього початку."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "“Spool replaced”"
+msgstr "«Котушку замінено»"
+
 #. placeholder {0}: left.length
 #: src/features/queues/QueueDialog.tsx
 msgid "{0, plural, one {{leftNames} then serves no queue and prints only when someone starts it.} other {{leftNames} then serve no queue and print only when someone starts them.}}"
@@ -276,6 +280,17 @@ msgstr "{0} відкритих, {1} за останню годину"
 #: src/features/settings/SwapTimeline.tsx
 msgid "{0} saved"
 msgstr "заощаджено {0}"
+
+#. placeholder {0}: stretch.manual.material
+#. placeholder {1}: stretch.manual.colour
+#: src/features/printer/SpoolHistory.tsx
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#. placeholder {0}: filament.material
+#: src/features/printer/SpoolHistory.tsx
+msgid "{0}, {colour}"
+msgstr "{0}, {colour}"
 
 #. placeholder {0}: spool.material
 #: src/features/scheduler/StartConfirmation.tsx
@@ -1336,6 +1351,11 @@ msgstr "У {profileName} немає плити з такою назвою."
 #: src/features/models/OrcaPicker.tsx
 msgid "{profiles, plural, one {# profile} other {# profiles}}"
 msgstr "{profiles, plural, one {# профіль} few {# профілі} many {# профілів} other {# профілю}}"
+
+#. placeholder {0}: off(stretch.unloadedBy)
+#: src/features/printer/SpoolHistory.tsx
+msgid "{put} · {0}"
+msgstr "{put} · {0}"
 
 #: src/features/production/OrderDetail.tsx
 msgid "{quantity, plural, one {Closed: # kit boxed.} other {Closed: # kits boxed.}}"
@@ -3971,6 +3991,14 @@ msgstr "Зміна: {change}"
 msgid "Changed from the base profiles"
 msgstr "Змінено відносно базових профілів"
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "changed in the manager"
+msgstr "змінено в менеджері"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "changed on the printer"
+msgstr "змінено на принтері"
+
 #: src/features/production/VersionSettings.tsx
 msgid "Changed since an earlier version"
 msgstr "Зміни відносно попередньої версії"
@@ -4910,6 +4938,7 @@ msgstr "Не вдалося завантажити налаштування."
 msgid "Could not load the slicer settings."
 msgstr "Не вдалося завантажити налаштування слайсера."
 
+#: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Could not load the spools."
 msgstr "Не вдалося завантажити котушки."
@@ -5988,8 +6017,13 @@ msgid "Enter your username."
 msgstr "Введіть ім’я користувача."
 
 #: src/features/printer/SpoolCard.tsx
+#: src/features/printer/SpoolHistory.tsx
 msgid "Entered by hand"
 msgstr "Введено вручну"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Entered in the manager"
+msgstr "Введено в менеджері"
 
 #: src/features/printing/NeedsDetails.tsx
 msgid "Entering the numbers needs the “{permission}” permission."
@@ -6798,6 +6832,18 @@ msgstr "з принтера"
 #: src/features/printing/ToolSpools.tsx
 msgid "From the printer: macro {name}."
 msgstr "З принтера: макрос {name}."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "from the printer’s job history"
+msgstr "з історії завдань принтера"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "From the printer’s job history"
+msgstr "З історії завдань принтера"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "From the printer’s job history: the first and the last print with it"
+msgstr "З історії завдань принтера: перший і останній друк із нею"
 
 #: src/features/condition/columns.tsx
 msgid "From the printer’s model and profile"
@@ -8627,6 +8673,7 @@ msgstr "Завантаження налаштувань…"
 msgid "Loading the slicer settings…"
 msgstr "Завантажуємо налаштування слайсера…"
 
+#: src/features/printer/SpoolHistory.tsx
 #: src/features/spools/SpoolPicker.tsx
 msgid "Loading the spools…"
 msgstr "Завантаження котушок…"
@@ -10147,6 +10194,10 @@ msgstr "Без Spoolman"
 msgid "No Spoolman filament fits this rule yet."
 msgstr "Жоден філамент зі Spoolman поки не підходить під це правило."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "No spools recorded on this printer yet."
+msgstr "На цьому принтері ще не записано жодної котушки."
+
 #: src/features/calendar/DayList.tsx
 msgid "No staffed hours."
 msgstr "Годин з людьми немає."
@@ -10575,6 +10626,10 @@ msgstr "Створені й закриті сповіщення; браузер�
 #: src/features/settings/texts.ts
 msgid "Notifications that arrive this close together go to a chat as one message. 0 sends each one at once."
 msgstr "Сповіщення, що надходять у межах цього часу, приходять у чат одним повідомленням. 0 — надсилати кожне одразу."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "now"
+msgstr "досі"
 
 #: src/features/files/DistributeDialog.tsx
 #: src/features/files/PrintersWithFiles.tsx
@@ -11681,6 +11736,10 @@ msgstr "Оберіть котушку, що стоїть на принтері �
 msgid "Pick the spool you put on. Unused spools of the same filament come first."
 msgstr "Оберіть котушку, яку ви поставили. Спершу — невикористані котушки того самого філаменту."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "Picked in the manager"
+msgstr "Вибрано в менеджері"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "picture"
 msgstr "зображення"
@@ -12212,6 +12271,14 @@ msgstr "Надруковані деталі, що чекають на замов
 #: src/features/settings/ExternalServices.tsx
 msgid "Printer"
 msgstr "Принтер"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "printer archived"
+msgstr "принтер в архіві"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Printer archived"
+msgstr "Принтер в архіві"
 
 #: src/app/navItems.tsx
 #: src/features/condition/ConditionPage.tsx
@@ -13072,6 +13139,10 @@ msgstr "Замінити фото"
 msgid "Replace the picture"
 msgstr "Замінити зображення"
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "replaced by “Spool replaced”"
+msgstr "замінено через «Котушку замінено»"
+
 #: src/features/models/LightsBlock.tsx
 msgid "Replaced here"
 msgstr "Тут замінено"
@@ -13793,6 +13864,10 @@ msgstr "Задається для всієї ферми, а окремо — д�
 msgid "Set here to {twice}."
 msgstr "Тут задано {twice}."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "Set on the printer"
+msgstr "Поставлено на принтері"
+
 #: src/features/farm/PlaceDialog.tsx
 msgid "Set one here for a source that feeds only this place."
 msgstr "Задайте тут джерело, яке живить лише це місце."
@@ -13906,6 +13981,10 @@ msgstr "Показати архівні"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Show fewer"
 msgstr "Показати менше"
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Show more"
+msgstr "Показати ще"
 
 #: src/features/printer/PrinterSettings.tsx
 msgid "Show on the printer page"
@@ -14250,6 +14329,11 @@ msgstr "котушка"
 msgid "Spool"
 msgstr "Котушка"
 
+#. placeholder {0}: stretch.spoolId ?? ''
+#: src/features/printer/SpoolHistory.tsx
+msgid "Spool {0}"
+msgstr "Котушка №{0}"
+
 #. placeholder {0}: selected.id
 #. placeholder {1}: takeFrom.name
 #: src/features/spools/SpoolPicker.tsx
@@ -14373,6 +14457,10 @@ msgstr "Spoolman переводить довжину, яку витрачає п
 #: src/features/settings/ExternalServices.tsx
 msgid "Spoolman's http or https address."
 msgstr "Адреса Spoolman, http або https."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "Spools"
+msgstr "Котушки"
 
 #: src/features/calendar/PeopleView.tsx
 #: src/features/locations/LocationsPanel.tsx
@@ -14785,9 +14873,17 @@ msgstr "Зняти з {0} і взяти"
 msgid "Take the cheapest plate that saves at least the threshold against the top-ranked one."
 msgstr "Взяти найдешевшу плиту, що заощаджує щонайменше поріг проти найвищої за рангом."
 
+#: src/features/printer/SpoolHistory.tsx
+msgid "Taken from another printer"
+msgstr "Знято з іншого принтера"
+
 #: src/features/production/OrderForm.tsx
 msgid "Taken from the product."
 msgstr "Взято з виробу."
+
+#: src/features/printer/SpoolHistory.tsx
+msgid "taken to another printer"
+msgstr "перенесено на інший принтер"
 
 #: src/features/files/FilesNeedingAttention.tsx
 msgid "Taking {name} from {printerName}"
@@ -17546,6 +17642,11 @@ msgstr "завтра {time}"
 #: src/app/api.ts
 msgid "Too many failed attempts. Wait a few minutes and try again."
 msgstr "Забагато невдалих спроб. Зачекайте кілька хвилин і спробуйте ще раз."
+
+#. placeholder {0}: stretch.tool
+#: src/features/printer/SpoolHistory.tsx
+msgid "Tool T{0}"
+msgstr "Інструмент T{0}"
 
 #: src/features/settings/SwapTimeline.tsx
 msgid "top-ranked"

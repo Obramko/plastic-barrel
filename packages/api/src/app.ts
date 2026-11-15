@@ -199,6 +199,7 @@ import { ServiceActions, ServiceFiles } from './service-files.ts';
 import { SettingsService } from './settings.ts';
 import { ShiftEndQuestions } from './shift-end-questions.ts';
 import { loadSlicerPlugin, type SlicerPlugin } from './slicer-plugin.ts';
+import { SpoolHistoryFill } from './spool-history-fill.ts';
 import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
@@ -934,9 +935,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   reconciler.start();
   deps.onReconciler?.(reconciler);
   new PrintTimeBackfill({ ...deps, onHookError }).start(tracker);
-  const historyImport = new HistoryImport({ ...deps, onHookError });
+  const spoolHistoryFill = new SpoolHistoryFill({ ...deps, spoolman, onHookError });
+  const historyImport = new HistoryImport({
+    ...deps,
+    onHookError,
+    read: (printerId) => spoolHistoryFill.fill(printerId),
+  });
   historyImport.start();
-  app.addHook('onClose', () => historyImport.stop());
+  // Printers whose history was read before the farm built the past from it.
+  const filling = spoolHistoryFill.fillAll();
+  app.addHook('onClose', async () => {
+    await historyImport.stop();
+    await filling;
+  });
   await tracker.start();
   const spoolRunouts = new SpoolRunouts({
     ...deps,

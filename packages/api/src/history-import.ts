@@ -15,6 +15,8 @@ export interface HistoryImportDeps {
   printerHistory: PrinterHistoryRepository;
   clock: Clock;
   onHookError: (error: unknown, tap: string) => void;
+  /** Called once a printer's history is read and kept. */
+  read?: (printerId: string) => Promise<void>;
 }
 
 /** Where one printer stands: read, being read, or failed at a time and waiting to retry. */
@@ -89,6 +91,7 @@ export class HistoryImport {
         // A printer without a history to read has nothing to wait for.
         const jobs = (await adapter?.jobsSince?.(ALL_OF_IT)) ?? [];
         await printerHistory.save(printerId, jobs, clock.now());
+        await this.#deps.read?.(printerId);
       }
       this.#state.set(printerId, { read: true });
     } catch (error) {

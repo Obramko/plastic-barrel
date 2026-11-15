@@ -64,6 +64,14 @@ you** on the **Farm** page and in the bot.
 Until someone answers, Spoolman keeps counting the filament against the old spool. If the spool that
 ran out was empty by the manager's count, it records the new spool by itself and does not ask.
 
+## Which spools a printer had
+
+The printer's **History** tab lists under **Spools** what stood on it, the newest first: the spool or
+**Entered by hand**, the filament, from when to when (**now** while it is on), and how it went on and came
+off, such as **“Spool replaced”** or **taken to another printer**. A printer with several tools names the
+tool on each line. Rows from before the manager followed the printer come from the printer's own job
+history; they give only the first and the last print with the spool.
+
 ## Next
 
 [Clearing holds and print blocks](holds-and-blocks.md).

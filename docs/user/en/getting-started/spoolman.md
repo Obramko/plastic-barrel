@@ -11,7 +11,7 @@ and counts each filament under a colour name that orders can ask for.
 
 A farm can skip this page. Without Spoolman the manager still prints and plans; you tell it what is
 loaded on each printer by hand, with **Enter the filament** on the printer's page, and it cannot tell how
-much is left on a spool.
+much is left on a spool. The printer's **History** tab keeps what you entered, and when.
 
 ## What the manager gets from it
 
@@ -23,6 +23,10 @@ much is left on a spool.
   that filament from Spoolman and never offers one it has already given to another printer.
 - If you want it, Spoolman's list stays clean: the manager can archive a spool at 0 g when it leaves a
   printer.
+- Which spool sat on which printer and when, under **Spools** on the printer's **History** tab. Spoolman
+  does not keep this, so the manager does. It also reads it from each printer's own job history, back to
+  before the manager was installed; such an older row gives only the first and the last print with the
+  spool.
 
 ## 1. Point the printers at Spoolman
 

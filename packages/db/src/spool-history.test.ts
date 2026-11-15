@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { FakeClock } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PrinterHistoryRepository } from './printer-history.ts';
 import { PrinterRepository } from './printers.ts';
 import { SpoolHistoryRepository } from './spool-history.ts';
 import {
@@ -14,6 +15,7 @@ let test: TestDatabase;
 let storage: TestFiles;
 let printers: PrinterRepository;
 let history: SpoolHistoryRepository;
+let jobHistory: PrinterHistoryRepository;
 
 beforeAll(async () => {
   test = await createTestDatabase();
@@ -22,6 +24,7 @@ beforeAll(async () => {
   });
   printers = new PrinterRepository(test.db, randomBytes(32), storage.files);
   history = new SpoolHistoryRepository(test.db);
+  jobHistory = new PrinterHistoryRepository(test.db);
 });
 
 afterAll(async () => {
@@ -41,6 +44,7 @@ async function newPrinter(name: string): Promise<string> {
 
 const at = (time: string) => new Date(`2026-11-12T${time}:00Z`);
 const spool = (id: string, filamentId: string | null = '3') => ({ id, filamentId });
+const byHand = (material: string, colour: string) => ({ material, colour });
 
 describe('SpoolHistoryRepository', () => {
   it('opens a stretch for a new spool, keeps it for the same one, closes it for another or none', async () => {
@@ -58,6 +62,7 @@ describe('SpoolHistoryRepository', () => {
         tool: null,
         spoolId: '7',
         filamentId: '3',
+        manual: null,
         loadedAt: at('09:00'),
         loadedBy: 'printer',
         unloadedAt: at('10:00'),
@@ -69,6 +74,7 @@ describe('SpoolHistoryRepository', () => {
         tool: null,
         spoolId: '12',
         filamentId: '5',
+        manual: null,
         loadedAt: at('10:00'),
         loadedBy: 'picked',
         unloadedAt: at('11:00'),
@@ -115,7 +121,8 @@ describe('SpoolHistoryRepository', () => {
     await history.record(tabby, [{ tool: null, spool: spool('22') }], at('12:00'), 'printer');
     await history.record(luna, [{ tool: null, spool: spool('30') }], at('10:00'), 'printer');
     const window = { from: at('09:30'), to: at('11:00') };
-    const spools = (stretches: Array<{ spoolId: string }>) => stretches.map((s) => s.spoolId);
+    const spools = (stretches: Array<{ spoolId: string | null }>) =>
+      stretches.map((s) => s.spoolId);
     expect(spools(await history.list({ printerId: tabby, ...window }))).toEqual(['21']);
     expect(spools(await history.list({ ...window }))).toContain('30');
     expect(spools(await history.list({ printerId: tabby, from: at('12:00') }))).toEqual(['22']);
@@ -156,5 +163,135 @@ describe('SpoolHistoryRepository', () => {
     ).toEqual(['51']);
     expect(await history.isLoaded('51')).toBe(false);
     expect(await history.isLoaded('999')).toBe(false);
+  });
+  it('keeps a filament entered by hand as a stretch without a spool, by its material and colour', async () => {
+    const id = await newPrinter('Ginger');
+    expect(
+      await history.record(
+        id,
+        [{ tool: null, spool: byHand('PETG', 'black') }],
+        at('09:00'),
+        'picked',
+      ),
+    ).toEqual([]);
+    // The same material and colour again, as when only the weight changed, is no change.
+    await history.record(
+      id,
+      [{ tool: null, spool: byHand('PETG', 'black') }],
+      at('09:30'),
+      'picked',
+    );
+    await history.record(
+      id,
+      [{ tool: null, spool: byHand('PLA', 'ginger') }],
+      at('10:00'),
+      'picked',
+    );
+    // A spool after it ends it; the stretch it ends names no spool to the caller.
+    expect(
+      await history.record(id, [{ tool: null, spool: spool('60') }], at('11:00'), 'picked'),
+    ).toEqual([]);
+    expect(await history.list({ printerId: id })).toEqual([
+      {
+        id: expect.any(String),
+        printerId: id,
+        tool: null,
+        spoolId: null,
+        filamentId: null,
+        manual: { material: 'PETG', colour: 'black' },
+        loadedAt: at('09:00'),
+        loadedBy: 'picked',
+        unloadedAt: at('10:00'),
+        unloadedBy: 'picked',
+      },
+      {
+        id: expect.any(String),
+        printerId: id,
+        tool: null,
+        spoolId: null,
+        filamentId: null,
+        manual: { material: 'PLA', colour: 'ginger' },
+        loadedAt: at('10:00'),
+        loadedBy: 'picked',
+        unloadedAt: at('11:00'),
+        unloadedBy: 'picked',
+      },
+      {
+        id: expect.any(String),
+        printerId: id,
+        tool: null,
+        spoolId: '60',
+        filamentId: '3',
+        manual: null,
+        loadedAt: at('11:00'),
+        loadedBy: 'picked',
+        unloadedAt: null,
+        unloadedBy: null,
+      },
+    ]);
+  });
+});
+
+describe('SpoolHistoryRepository.fillFromHistory', () => {
+  const day = (d: number, hour: number) => new Date(Date.UTC(2026, 10, d, hour));
+  const job = (id: string, d: number, spoolIds: string[] | null) => ({
+    jobId: id,
+    filename: 'laser-mouse.gcode',
+    status: 'completed' as const,
+    startedAt: day(d, 8),
+    endedAt: day(d, 12),
+    printDurationS: 14_400,
+    filamentMm: 5000,
+    spoolIds,
+  });
+  const filamentOf = (spoolId: string) => (spoolId === '41' ? '3' : null);
+
+  it('builds the past from the job history once, before the first live stretch', async () => {
+    const id = await newPrinter('Smokey');
+    await jobHistory.save(
+      id,
+      [job('1', 2, ['41']), job('2', 3, ['41']), job('3', 6, ['52']), job('4', 13, ['52'])],
+      day(14, 0),
+    );
+    await history.record(id, [{ tool: null, spool: spool('52') }], day(12, 9), 'printer');
+    expect(await history.fillFromHistory(id, filamentOf)).toBe(2);
+    expect(await history.fillFromHistory(id, filamentOf)).toBe(0);
+    expect(await history.list({ printerId: id })).toEqual([
+      {
+        id: expect.any(String),
+        printerId: id,
+        tool: null,
+        spoolId: '41',
+        filamentId: '3',
+        manual: null,
+        loadedAt: day(2, 8),
+        loadedBy: 'history',
+        unloadedAt: day(3, 12),
+        unloadedBy: 'history',
+      },
+      {
+        id: expect.any(String),
+        printerId: id,
+        tool: null,
+        spoolId: '52',
+        filamentId: null,
+        manual: null,
+        loadedAt: day(6, 8),
+        loadedBy: 'history',
+        unloadedAt: day(6, 12),
+        unloadedBy: 'history',
+      },
+      expect.objectContaining({ spoolId: '52', loadedBy: 'printer', unloadedAt: null }),
+    ]);
+  });
+
+  it('builds nothing before the job history is read, or for an archived printer', async () => {
+    const unread = await newPrinter('Shadow');
+    expect(await history.fillFromHistory(unread, filamentOf)).toBe(0);
+    const archived = await newPrinter('Pumpkin');
+    await jobHistory.save(archived, [job('1', 2, ['41'])], day(14, 0));
+    await printers.archive(archived, { at: day(14, 1) });
+    expect(await history.fillFromHistory(archived, filamentOf)).toBe(0);
+    expect(await history.list({ printerId: archived })).toEqual([]);
   });
 });

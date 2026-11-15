@@ -146,6 +146,9 @@ beforeAll(async () => {
   whiskers = (await farm.t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   admin = await farm.t.login('whiskers', 'purr-purr');
   plate = await farm.plateOf('Wand handles x4');
+  // The loop's first decision run with the scheduler off removes every reservation. The tests write
+  // their own reservations, so they wait for that run to be over first.
+  await farm.t.schedulerLoop.poke({ kind: 'tick' });
 });
 
 afterAll(async () => {

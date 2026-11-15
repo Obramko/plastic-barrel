@@ -677,8 +677,9 @@ counted as used; the diameter cancels out.
 
 {4.5.13} Spool history (owner, 12 November 2026). Spoolman does not record which printer a spool is
 on, so the farm keeps which Spoolman spool sat on which printer and tool, from when to when (table
-`printer_spool_history`). The record starts on the day this shipped. Later work reads it, such as a
-filament density per printer or replaying the scheduler over past starts.
+`printer_spool_history`). The live record starts on the day this shipped; the time before comes from
+each printer's own job history (F161, `2026-11-15-spool-history-design.md`). Later work reads it, such
+as a filament density per printer or replaying the scheduler over past starts.
 
 - A printer without tool macros has one stretch at a time: its active spool, as Moonraker reports it
   on connecting and on every change. A printer with `T0`, `T1`… macros (M2b spec 6.2) has one stretch
@@ -689,12 +690,17 @@ filament density per printer or replaying the scheduler over past starts.
   spool ends the open stretch and starts one at the moment the farm learns of it; "no active spool"
   ends it; archiving the printer ends all of them. A change while the manager was down counts from
   when it was seen.
-- Each end says what caused it: the printer reported it, a person picked the spool, "spool replaced"
-  picked it, the spool was taken to another printer, or the printer was archived.
-- Only Spoolman spools are kept, with the spool's filament when the farm knows it. A filament entered
-  by hand is not, and neither is anything while the printer uses another Spoolman than the farm's.
-- `GET /api/spool-history` lists the stretches, of one printer or all, that overlap a time span. There
-  is no screen for it yet.
+- Each end says what caused it: the printer reported it, a person picked the spool or entered the
+  filament, "spool replaced" picked it, the spool was taken to another printer, the printer was
+  archived, or the stretch comes from the job history.
+- Spoolman spools are kept with the spool's filament when the farm knows it. A filament entered by hand
+  is a stretch without a spool, its material and colour as entered; a new one starts when either
+  changes. Nothing is kept while the printer uses another Spoolman than the farm's.
+- Before the live record, Moonraker's job history names the spools of each job. A run of jobs with the
+  same one spool is a stretch from the first job's start to the last one's end, with the cause
+  `history`; a job with no spool or several breaks the run.
+- `GET /api/spool-history` lists the stretches, of one printer or all, that overlap a time span. The
+  printer's History tab shows them under Spools, the newest first.
 
 {4.5.14} When the spool runs out (owner, 13 November 2026). The farm estimates when the loaded spool
 runs out during a print and shows it as a period, not a minute.
