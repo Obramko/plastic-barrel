@@ -13856,6 +13856,10 @@ msgstr "Крок за кроком"
 msgid "Step by step (default)"
 msgstr "Крок за кроком (типово)"
 
+#: src/features/notifications/kinds.tsx
+msgid "Still in manual since someone worked on it. Return it to auto?"
+msgstr "Досі в режимі «Вручну», відколи з ним працювали. Повернути в «Авто»?"
+
 #. placeholder {0}: list(missing)
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Still missing: {0}. They will not be printed for it."
@@ -14815,6 +14819,10 @@ msgstr "Плата MCU перегрівається"
 #: src/features/printer/ActiveWarnings.tsx
 msgid "The MCU board is overheating: {temperature} °C"
 msgstr "Плата MCU перегрівається: {temperature} °C"
+
+#: src/features/notifications/kinds.tsx
+msgid "the mode changed"
+msgstr "режим змінено"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "The model and its profiles are removed. This cannot be undone."

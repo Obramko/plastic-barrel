@@ -13856,6 +13856,10 @@ msgstr "Step by step"
 msgid "Step by step (default)"
 msgstr "Step by step (default)"
 
+#: src/features/notifications/kinds.tsx
+msgid "Still in manual since someone worked on it. Return it to auto?"
+msgstr "Still in manual since someone worked on it. Return it to auto?"
+
 #. placeholder {0}: list(missing)
 #: src/features/production/CloseBatchDialog.tsx
 msgid "Still missing: {0}. They will not be printed for it."
@@ -14815,6 +14819,10 @@ msgstr "The MCU board is overheating"
 #: src/features/printer/ActiveWarnings.tsx
 msgid "The MCU board is overheating: {temperature} °C"
 msgstr "The MCU board is overheating: {temperature} °C"
+
+#: src/features/notifications/kinds.tsx
+msgid "the mode changed"
+msgstr "the mode changed"
 
 #: src/features/models/PrinterModelsView.tsx
 msgid "The model and its profiles are removed. This cannot be undone."

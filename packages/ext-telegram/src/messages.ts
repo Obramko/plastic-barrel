@@ -133,6 +133,12 @@ const TEXT = {
     allRejectedButton: 'All rejected',
     someRejectedButton: 'Some rejected',
     spoolReplacedButton: 'Spool replaced',
+    switchOffButton: 'Switch off',
+    backToAutoButton: 'Back to auto',
+    switchedOffAnswer: 'Switched off.',
+    backToAutoAnswer: 'Back in auto.',
+    mayNotDoThat: 'You may not do that.',
+    stillPrinting: 'A print is on, so nothing was switched off.',
     yesButton: 'Yes',
     noButton: 'No',
     printerButton: (printer: string, label: string) => `${printer}: ${label}`,
@@ -280,6 +286,12 @@ const TEXT = {
     allRejectedButton: 'Усе в брак',
     someRejectedButton: 'Частковий брак',
     spoolReplacedButton: 'Котушку замінено',
+    switchOffButton: 'Вимкнути',
+    backToAutoButton: 'Повернути в авто',
+    switchedOffAnswer: 'Вимкнено.',
+    backToAutoAnswer: 'Знову в режимі «Авто».',
+    mayNotDoThat: 'Вам не можна цього робити.',
+    stillPrinting: 'Іде друк, тож нічого не вимкнено.',
     yesButton: 'Так',
     noButton: 'Ні',
     printerButton: (printer: string, label: string) => `${printer}: ${label}`,
@@ -451,7 +463,9 @@ export type DoneWhat =
   | 'some_rejected'
   | 'rejects'
   | 'spool'
-  | 'spool_kept';
+  | 'spool_kept'
+  | 'switched_off'
+  | 'auto';
 
 const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => string>> = {
   en: {
@@ -462,6 +476,8 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     rejects: (who, count) => `cleared by ${who}, ${count} rejected`,
     spool: (who) => `spool replaced by ${who}`,
     spool_kept: (who) => `same spool, said ${who}`,
+    switched_off: (who) => `switched off by ${who}`,
+    auto: (who) => `back in auto: ${who}`,
   },
   uk: {
     cleared: (who) => `знято: ${who}`,
@@ -471,6 +487,8 @@ const DONE: Record<Language, Record<DoneWhat, (who: string, count: number) => st
     rejects: (who, count) => `знято: ${who}, у браку: ${count}`,
     spool: (who) => `котушку замінено: ${who}`,
     spool_kept: (who) => `котушка та сама: ${who}`,
+    switched_off: (who) => `вимкнено: ${who}`,
+    auto: (who) => `знову в «Авто»: ${who}`,
   },
 };
 
@@ -566,6 +584,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_start_failed: (printer) => `${printer}: the print did not start`,
     spool_replaced_question: (printer) =>
       `${printer}: the print went on after a runout. Spool replaced?`,
+    manual_left: (printer) => `${printer} is still in manual. Return it to auto?`,
   },
   uk: {
     print_finished: (printer) => `${printer}: друк завершено`,
@@ -581,6 +600,7 @@ const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string
     print_start_failed: (printer) => `${printer}: друк не почався`,
     spool_replaced_question: (printer) =>
       `${printer}: друк продовжився після закінчення філаменту. Котушку замінено?`,
+    manual_left: (printer) => `${printer} досі в режимі «Вручну». Повернути в «Авто»?`,
   },
 };
 
@@ -1051,6 +1071,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     retried: 'sent again',
     spool_replaced: 'spool replaced',
     spool_kept: 'same spool',
+    mode_changed: 'mode changed',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -1070,6 +1091,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     retried: 'надіслано ще раз',
     spool_replaced: 'котушку замінено',
     spool_kept: 'котушка та сама',
+    mode_changed: 'режим змінено',
   },
 };
 

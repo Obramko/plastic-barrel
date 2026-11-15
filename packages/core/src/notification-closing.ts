@@ -19,6 +19,7 @@ export const CLOSE_REASONS = [
   'retried',
   'spool_replaced',
   'spool_kept',
+  'mode_changed',
 ] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
@@ -63,6 +64,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'plate_version_added',
   'distribution_failed',
   'spool_replaced_question',
+  'manual_left',
 ];
 
 /** What the farm knows about one printer now, as far as its notifications care. */
@@ -77,6 +79,8 @@ export interface PrinterState {
   outOfService: boolean;
   /** The conditions of the printer's open warnings. */
   warningConditions: readonly string[];
+  /** The printer is in manual because a person acted on it from the farm (printer control 3.2). */
+  manualByControl: boolean;
 }
 
 export interface Closing {
@@ -183,6 +187,9 @@ function ended(
       return printer.printing ? 'resumed' : 'print_ended';
     case 'needs_check':
       return printer.needsCheck ? null : 'checked';
+    case 'manual_left':
+      if (printer.printing) return 'print_started';
+      return printer.manualByControl ? null : 'mode_changed';
     case 'printer_offline':
       return printer.online ? 'online' : null;
     case 'printer_warning': {

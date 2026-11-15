@@ -45,7 +45,28 @@ const waiting: PrinterState = {
   needsCheck: false,
   outOfService: false,
   warningConditions: [],
+  manualByControl: false,
 };
+
+describe('the reminder of a printer left in manual', () => {
+  const reminded = { ...waiting, manualByControl: true };
+
+  it('stays open while the printer sits in manual by control with no job', () => {
+    expect(settlePrinter([notification('manual_left')], reminded)).toEqual([]);
+  });
+
+  it('closes when the mode changes or a print starts', () => {
+    const left = notification('manual_left');
+    expect(settlePrinter([left], waiting)).toEqual([{ id: left.id, reason: 'mode_changed' }]);
+    expect(settlePrinter([left], { ...reminded, printing: true })).toEqual([
+      { id: left.id, reason: 'print_started' },
+    ]);
+  });
+
+  it('is a kind that closes', () => {
+    expect(CLOSING_KINDS).toContain('manual_left');
+  });
+});
 
 describe('settlePrinter', () => {
   it.each(['print_finished', 'print_failed', 'print_cancelled'] as const)(

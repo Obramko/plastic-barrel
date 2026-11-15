@@ -22991,7 +22991,7 @@ export interface paths {
                             createdAt: string;
                             readAt: string | null;
                             closedAt: string | null;
-                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept") | null;
+                            closedReason: ("plate_cleared" | "print_started" | "checked" | "online" | "warning_cleared" | "hold_ended" | "block_ended" | "resumed" | "print_ended" | "printer_removed" | "printer_archived" | "details_entered" | "upload_decided" | "version_seen" | "retried" | "spool_replaced" | "spool_kept" | "mode_changed") | null;
                         }[];
                     };
                 };
@@ -41957,6 +41957,400 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-links/{channel}/{address}/printers/{printerId}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description A channel extension changes a printer’s mode for a linked private chat, such as “Back to auto” under the reminder of a printer left in manual (`manual_left`): the chat’s user does what `PUT /api/printers/{id}/mode` does. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel: string;
+                    address: string;
+                    printerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        mode: "auto" | "manual" | "out_of_service";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            tags: string[];
+                            place: {
+                                id: string;
+                                name: string;
+                                row: number;
+                                column: number;
+                            } | null;
+                            /** @description The location the printer is in: the location of its place, or the default location for a printer without a place. */
+                            location: {
+                                id: string;
+                                name: string;
+                            };
+                            power: {
+                                sourceId: string;
+                                sourceName: string;
+                                cost: number;
+                                /** @description Where the source is set: on the printer itself, else on its place, else on its location. */
+                                from: "printer" | "place" | "location";
+                            } | null;
+                            profileId: string | null;
+                            photo: {
+                                /** @description The picture, served at `GET /api/images/{id}`. */
+                                id: string;
+                                /** @description True for the picture of the printer’s model, false for its own photo. */
+                                inherited: boolean;
+                            } | null;
+                            /** @description Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`. */
+                            hiddenCameras: string[];
+                            /** @description Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`. */
+                            hiddenTemperatureSeries: string[];
+                            filesFromPrinterId: string | null;
+                            mode: "auto" | "manual" | "out_of_service";
+                            needsCheck: {
+                                reason: string;
+                            } | null;
+                            state: string;
+                            snapshot: {
+                                connection: string;
+                                klippy: string | null;
+                                stateMessage: string | null;
+                                displayMessage: string | null;
+                                job: {
+                                    state: string;
+                                    filename: string | null;
+                                    progress: number | null;
+                                    printDurationS: number | null;
+                                    estimatedTotalS: number | null;
+                                    filamentUsedMm?: number | null;
+                                    extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
+                                    pauseCause: ("runout" | "jam") | null;
+                                    message: string | null;
+                                };
+                                heaters: {
+                                    id: string;
+                                    kind: string;
+                                    temperature: number;
+                                    target: number;
+                                    power: number | null;
+                                    maxPower: number | null;
+                                }[];
+                                sensors: {
+                                    id: string;
+                                    kind: "mcu" | "host" | "other";
+                                    temperature: number;
+                                }[];
+                                steppersEnabled: boolean | null;
+                                /** @description Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none. */
+                                filamentSensors: {
+                                    /** @description The printer’s own name for the sensor. */
+                                    name: string;
+                                    /** @description `switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped. */
+                                    kind: "switch" | "motion";
+                                    /** @description Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing. */
+                                    enabled: boolean;
+                                    filamentDetected: boolean;
+                                }[];
+                                activeTool: number | null;
+                                axisLimits: {
+                                    minX: number;
+                                    minY: number;
+                                    maxX: number;
+                                    maxY: number;
+                                } | null;
+                                /** @description What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host. */
+                                health: {
+                                    host: {
+                                        cpuTemperature: number | null;
+                                        /** @description Limits in force now. */
+                                        throttled: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        /** @description Limits the host has run into since it started, those of now included. */
+                                        throttledSinceBoot: ("under_voltage" | "frequency_capped" | "throttled" | "temperature_limited")[];
+                                        bootedAtS: number | null;
+                                    } | null;
+                                    drivers: {
+                                        /** @description The stepper it drives, such as `stepper_x`. */
+                                        id: string;
+                                        temperature: number | null;
+                                        faults: ("overheating" | "overheated" | "short_circuit")[];
+                                    }[];
+                                    softwareWarnings: string[];
+                                };
+                            };
+                            capabilities: string[];
+                            /** @description The printer’s cameras as it lists them, disabled ones included. */
+                            cameras: {
+                                /** @description Unique per printer, such as `Whisker cam`. */
+                                name: string;
+                                /** @description False when the printer’s software says the camera is off; not shown then. */
+                                enabled: boolean;
+                                service: string | null;
+                                /** @description `mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead. */
+                                streamFormat: "mjpeg" | "other";
+                                streamUrl: string | null;
+                                snapshotUrl: string | null;
+                                /** @description Clockwise rotation in degrees that makes the picture upright. */
+                                rotation: 0 | 90 | 180 | 270;
+                                flipHorizontal: boolean;
+                                flipVertical: boolean;
+                                aspectRatio: number | null;
+                            }[];
+                            /** @description How a browser loads the cameras’ pictures (spec 4.9.6): `server` through `/api/printers/{id}/cameras/{name}/snapshot` and `/stream`, `direct` from the printer’s own URLs. The camera access setting that applies to the printer. */
+                            cameraAccess: "server" | "direct";
+                            remainingS: number | null;
+                            endsAt: string | null;
+                            historyTotalS?: number | null;
+                            spoolRunout?: {
+                                /** Format: date-time */
+                                from: string;
+                                /** Format: date-time */
+                                to: string;
+                                /** @description The period reaches the end of the print: the spool may also last. */
+                                untilEnd: boolean;
+                                tool: number | null;
+                            } | null;
+                            spoolQuestion?: {
+                                /** Format: date-time */
+                                since: string;
+                                spoolId: string | null;
+                            } | null;
+                            waitingSince: string | null;
+                            coolingUntil: string | null;
+                            /** @description How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s. */
+                            coolingS: number;
+                            /** @description Trouble the printer reports about itself that has not cleared yet, oldest first. */
+                            warnings: {
+                                /**
+                                 * Format: uuid
+                                 * @description The entry in the printer log.
+                                 */
+                                id: string;
+                                /**
+                                 * @description What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them.
+                                 * @enum {string}
+                                 */
+                                condition: "host_under_voltage" | "host_under_voltage_since_boot" | "host_throttled" | "host_overheating" | "mcu_overheating" | "driver_overheating" | "driver_overheated" | "driver_short_circuit" | "software_warning" | "klipper_shutdown" | "klipper_error" | "bed_out_of_level" | "light_stuck_on" | "spoolman_mismatch" | "left_on";
+                                subject: string | null;
+                                severity: "warning" | "critical";
+                                message: string | null;
+                                value: number | null;
+                                /** Format: date-time */
+                                raisedAt: string;
+                            }[];
+                            /** @description The bed level check for this printer. */
+                            bedLevel: {
+                                /** @description Whether the bed level check is on for this printer. */
+                                enabled: boolean;
+                                /** @description Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known. */
+                                availability: "available" | "no_bed_mesh" | "no_probe" | "unknown";
+                                /** @description The limit for a controlled measurement that applies to the printer, in mm. */
+                                limitMm: number;
+                                /** @description The limit for a quick mesh from a print that applies to the printer, in mm. */
+                                quickLimitMm: number;
+                                latest: {
+                                    quick: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                    controlled: {
+                                        /** Format: date-time */
+                                        at: string;
+                                        /** @description The highest probed point minus the lowest. */
+                                        deviationMm: number;
+                                        /** @description The limit it was judged against when it was taken. */
+                                        limitMm: number;
+                                    } | null;
+                                };
+                            };
+                            spool: {
+                                id: string | null;
+                                filamentId: string | null;
+                                material: string;
+                                /** @description As Spoolman or the person gave it, such as `FF8800` or `orange`. */
+                                colour: string;
+                                remainingG: number | null;
+                                initialG: number | null;
+                                source: "spoolman" | "manual";
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed";
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-links/{channel}/{address}/printers/{printerId}/switch-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A channel extension switches off what a printer with no print left on, for a linked private chat (the button under a `left_on` warning, printer control spec 11.1): every heater when one has a target, the motors when they are powered. The printer’s mode stays. Answers 204, also when nothing was on. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`; 409 `printing`, `paused`, `start_in_progress`, `offline` or `print_writes_off` when the printer does not take it now; 502 `command_failed` when the printer refused. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel: string;
+                    address: string;
+                    printerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted" | "not_gzip" | "backup_running" | "restore_running" | "not_a_backup" | "backup_format_unknown" | "backup_from_newer_build" | "backup_damaged" | "backup_changed" | "secret_key_needed" | "secret_key_mismatch" | "farm_not_empty" | "farm_in_use" | "not_ready" | "no_print" | "not_supported" | "unknown_heater" | "not_a_step" | "too_far" | "no_binding" | "macro_missing" | "macro_not_allowed" | "temperature_needed" | "unknown_tool" | "nothing_to_save" | "command_failed";
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

@@ -168178,7 +168178,8 @@
                               "version_seen",
                               "retried",
                               "spool_replaced",
-                              "spool_kept"
+                              "spool_kept",
+                              "mode_changed"
                             ],
                             "description": "Why it closed, such as `plate_cleared`; null while it is open, and for a reason from a newer core that this server does not know."
                           },
@@ -279982,6 +279983,3265 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "wrong_current_password",
+                        "too_many_attempts",
+                        "missing_permission",
+                        "kiosk_forbidden",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "kiosk_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "no_spool_question",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "stale_clear",
+                        "nothing_to_confirm",
+                        "scheduler_off",
+                        "plate_not_possible",
+                        "reject_above_yield",
+                        "reject_below_skipped",
+                        "repeat_needs_check",
+                        "repeat_no_version",
+                        "run_not_settled",
+                        "run_delivered_nothing",
+                        "run_has_outcome",
+                        "no_details_mark",
+                        "run_has_no_details",
+                        "recount_row_invalid",
+                        "run_has_version",
+                        "run_not_external",
+                        "run_not_ended",
+                        "run_not_same_file",
+                        "plate_profile_mismatch",
+                        "allocation_invalid",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "camera_unreachable",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "break_ends_before_start",
+                        "latest_end_out_of_order",
+                        "question_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "kiosk_not_found",
+                        "kiosk_name_taken",
+                        "screen_not_found",
+                        "shows_not_found",
+                        "pairing_not_found",
+                        "wrong_code",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "message_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "density_changed",
+                        "density_not_correctable",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "not_3mf",
+                        "sliced_file",
+                        "too_many_entries",
+                        "entry_too_large",
+                        "project_mismatch",
+                        "project_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "queue_not_found",
+                        "last_queue",
+                        "same_queue",
+                        "order_mismatch",
+                        "unknown_queue",
+                        "unknown_printer",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "not_at_change",
+                        "not_paused",
+                        "resume_failed",
+                        "newest_version",
+                        "version_in_use",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing",
+                        "file_damaged",
+                        "repack_running",
+                        "repack_nothing",
+                        "upload_session_not_found",
+                        "upload_session_closed",
+                        "upload_incomplete",
+                        "wrong_offset",
+                        "past_declared_size",
+                        "part_interrupted",
+                        "not_gzip",
+                        "backup_running",
+                        "restore_running",
+                        "not_a_backup",
+                        "backup_format_unknown",
+                        "backup_from_newer_build",
+                        "backup_damaged",
+                        "backup_changed",
+                        "secret_key_needed",
+                        "secret_key_mismatch",
+                        "farm_not_empty",
+                        "farm_in_use",
+                        "not_ready",
+                        "no_print",
+                        "not_supported",
+                        "unknown_heater",
+                        "not_a_step",
+                        "too_far",
+                        "no_binding",
+                        "macro_missing",
+                        "macro_not_allowed",
+                        "temperature_needed",
+                        "unknown_tool",
+                        "nothing_to_save",
+                        "command_failed"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/channel-links/{channel}/{address}/printers/{printerId}/mode": {
+      "put": {
+        "tags": [
+          "channels"
+        ],
+        "description": "A channel extension changes a printer’s mode for a linked private chat, such as “Back to auto” under the reminder of a printer left in manual (`manual_left`): the chat’s user does what `PUT /api/printers/{id}/mode` does. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "auto"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "manual"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "out_of_service"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "address",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "printerId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "tags",
+                    "place",
+                    "location",
+                    "power",
+                    "profileId",
+                    "photo",
+                    "hiddenCameras",
+                    "hiddenTemperatureSeries",
+                    "filesFromPrinterId",
+                    "mode",
+                    "needsCheck",
+                    "state",
+                    "snapshot",
+                    "capabilities",
+                    "cameras",
+                    "cameraAccess",
+                    "remainingS",
+                    "endsAt",
+                    "waitingSince",
+                    "coolingUntil",
+                    "coolingS",
+                    "warnings",
+                    "bedLevel",
+                    "spool"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "place": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "row",
+                            "column"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "description": "The cell the printer stands in, counted from 0, with the place name."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "location": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "description": "The location the printer is in: the location of its place, or the default location for a printer without a place."
+                    },
+                    "power": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "sourceId",
+                            "sourceName",
+                            "cost",
+                            "from"
+                          ],
+                          "properties": {
+                            "sourceId": {
+                              "type": "string"
+                            },
+                            "sourceName": {
+                              "type": "string"
+                            },
+                            "cost": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "printer"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "place"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "location"
+                                  ]
+                                }
+                              ],
+                              "description": "Where the source is set: on the printer itself, else on its place, else on its location."
+                            }
+                          },
+                          "description": "The power source the printer draws from while it heats, and the units of its capacity the printer holds then."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "profileId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The printer’s profile (spec 3.2b)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "photo": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "inherited"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "The picture, served at `GET /api/images/{id}`."
+                            },
+                            "inherited": {
+                              "type": "boolean",
+                              "description": "True for the picture of the printer’s model, false for its own photo."
+                            }
+                          },
+                          "description": "What the printer looks like (spec 3.2c)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "hiddenCameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A camera of the printer, by the name the printer gives it."
+                      },
+                      "description": "Cameras, by name, that the printer page leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-cameras`."
+                    },
+                    "hiddenTemperatureSeries": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "A heater or sensor of the temperature history, as the printer names it."
+                      },
+                      "description": "Series of `GET /api/printers/{id}/temperatures`, by id, that the temperature chart leaves out for everyone. Set with `PUT /api/printers/{id}/hidden-temperature-series`."
+                    },
+                    "filesFromPrinterId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The printer whose `gcodes` folder this one shares (M2b spec 3.2); null for a folder of its own."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "auto"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "manual"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "out_of_service"
+                          ]
+                        }
+                      ]
+                    },
+                    "needsCheck": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "reason"
+                          ],
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "snapshot": {
+                      "type": "object",
+                      "required": [
+                        "connection",
+                        "klippy",
+                        "stateMessage",
+                        "displayMessage",
+                        "job",
+                        "heaters",
+                        "sensors",
+                        "steppersEnabled",
+                        "filamentSensors",
+                        "activeTool",
+                        "axisLimits",
+                        "health"
+                      ],
+                      "properties": {
+                        "connection": {
+                          "type": "string"
+                        },
+                        "klippy": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "stateMessage": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "displayMessage": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "description": "What the printer shows on its display (`M117`), in its own words."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "job": {
+                          "type": "object",
+                          "required": [
+                            "state",
+                            "filename",
+                            "progress",
+                            "printDurationS",
+                            "estimatedTotalS",
+                            "pauseCause",
+                            "message"
+                          ],
+                          "properties": {
+                            "state": {
+                              "type": "string"
+                            },
+                            "filename": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "printDurationS": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "estimatedTotalS": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "filamentUsedMm": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Millimetres of filament the file extruded so far, all tools together (Klipper’s `print_stats.filament_used`, without the flow multiplier)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "extrudeFactor": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The flow multiplier (`M221`), 1 for 100 %."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "thumbnail": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "modifiedS"
+                                  ],
+                                  "properties": {
+                                    "modifiedS": {
+                                      "type": "number",
+                                      "description": "The time of the file in Unix seconds; a new file has a new picture."
+                                    }
+                                  },
+                                  "description": "Set when the file of the job carries a thumbnail the slicer drew; fetch it from `/api/printers/{id}/gcode-files/thumbnail` with the file as `path` and the time as `v`. Null when the file has none."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseCause": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "runout"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "jam"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "Why the job is paused, when the printer's readings show it: `runout` when a filament switch sensor that was switched on saw the filament end during this job and the print has not resumed since; `jam` when only a motion sensor did, so the filament stopped moving. Null while the job is not paused or the cause is unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "What Klipper said about the job, such as why it stopped, in its own words."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "heaters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "kind",
+                              "temperature",
+                              "target",
+                              "power",
+                              "maxPower"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "temperature": {
+                                "type": "number"
+                              },
+                              "target": {
+                                "type": "number"
+                              },
+                              "power": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "maxPower": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "sensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "kind",
+                              "temperature"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "mcu"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "host"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "other"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "temperature": {
+                                "type": "number"
+                              }
+                            },
+                            "description": "A temperature sensor that is not a heater."
+                          }
+                        },
+                        "steppersEnabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean",
+                              "description": "Whether any stepper motor is powered, which holds it in place; null when the printer does not report it."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "filamentSensors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "kind",
+                              "enabled",
+                              "filamentDetected"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "The printer’s own name for the sensor."
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "switch"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "motion"
+                                    ]
+                                  }
+                                ],
+                                "description": "`switch` feels whether filament is there; `motion` feels it move, so its `filamentDetected: false` means the filament stopped."
+                              },
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the sensor is switched on. Some firmwares switch it off outside prints, and an off sensor’s `filamentDetected` says nothing."
+                              },
+                              "filamentDetected": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "description": "Sensors that tell whether filament is loaded, both switch and motion sensors; empty when the printer has none."
+                        },
+                        "activeTool": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "The tool the toolhead has now, from 0, on a printer that says."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "axisLimits": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "minX",
+                                "minY",
+                                "maxX",
+                                "maxY"
+                              ],
+                              "properties": {
+                                "minX": {
+                                  "type": "number"
+                                },
+                                "minY": {
+                                  "type": "number"
+                                },
+                                "maxX": {
+                                  "type": "number"
+                                },
+                                "maxY": {
+                                  "type": "number"
+                                }
+                              },
+                              "description": "The rectangle the toolhead may reach, in millimetres, as the printer reports it now; null while it is offline or reports nothing."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "health": {
+                          "type": "object",
+                          "required": [
+                            "host",
+                            "drivers",
+                            "softwareWarnings"
+                          ],
+                          "properties": {
+                            "host": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "cpuTemperature",
+                                    "throttled",
+                                    "throttledSinceBoot",
+                                    "bootedAtS"
+                                  ],
+                                  "properties": {
+                                    "cpuTemperature": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "throttled": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "under_voltage"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "frequency_capped"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "throttled"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "temperature_limited"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "description": "Limits in force now."
+                                    },
+                                    "throttledSinceBoot": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "under_voltage"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "frequency_capped"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "throttled"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "temperature_limited"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "description": "Limits the host has run into since it started, those of now included."
+                                    },
+                                    "bootedAtS": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "description": "When the host started, in Unix seconds of its own clock."
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "drivers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "temperature",
+                                  "faults"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The stepper it drives, such as `stepper_x`."
+                                  },
+                                  "temperature": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "faults": {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "overheating"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "overheated"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "short_circuit"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "softwareWarnings": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "description": "What the printer reports about its own hardware and software; `warnings` holds what the farm makes of it. `host` is null when the printer does not report on its host."
+                        }
+                      }
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "service",
+                          "streamFormat",
+                          "streamUrl",
+                          "snapshotUrl",
+                          "rotation",
+                          "flipHorizontal",
+                          "flipVertical",
+                          "aspectRatio"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Unique per printer, such as `Whisker cam`."
+                          },
+                          "enabled": {
+                            "type": "boolean",
+                            "description": "False when the printer’s software says the camera is off; not shown then."
+                          },
+                          "service": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The streaming software as the printer names it."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "streamFormat": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mjpeg"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "other"
+                                ]
+                              }
+                            ],
+                            "description": "`mjpeg`: the stream shows as an image. `other`: it needs a player of its own (WebRTC, HLS and such), so the snapshot is shown instead."
+                          },
+                          "streamUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of the stream on the printer; through the server it is `/api/printers/{id}/cameras/{name}/stream`."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "snapshotUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "Absolute http or https URL of one current picture on the printer; through the server it is `/api/printers/{id}/cameras/{name}/snapshot`."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rotation": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  0
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  90
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  180
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  270
+                                ]
+                              }
+                            ],
+                            "description": "Clockwise rotation in degrees that makes the picture upright."
+                          },
+                          "flipHorizontal": {
+                            "type": "boolean"
+                          },
+                          "flipVertical": {
+                            "type": "boolean"
+                          },
+                          "aspectRatio": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "Width divided by height of the picture before rotation; null when unknown."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "description": "A camera of the printer (spec 4.9). The printer view’s `cameraAccess` says whether a browser loads the pictures through the server or straight from these URLs."
+                      },
+                      "description": "The printer’s cameras as it lists them, disabled ones included."
+                    },
+                    "cameraAccess": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "server"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "direct"
+                          ]
+                        }
+                      ],
+                      "description": "How a browser loads the cameras’ pictures (spec 4.9.6): `server` through `/api/printers/{id}/cameras/{name}/snapshot` and `/stream`, `direct` from the printer’s own URLs. The camera access setting that applies to the printer."
+                    },
+                    "remainingS": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "endsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "historyTotalS": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "The print’s whole time from the finished prints of the run’s plate version, in seconds, when `remainingS` and `endsAt` count with it in place of the slicer’s estimate; null or missing when they count with the slicer’s, or there is no end."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolRunout": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to",
+                            "untilEnd",
+                            "tool"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "untilEnd": {
+                              "type": "boolean",
+                              "description": "The period reaches the end of the print: the spool may also last."
+                            },
+                            "tool": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "description": "The tool whose spool runs out, from 0; null for a plate of one filament."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "When the loaded spool may run out during the print (spec 4.5.14): a period from the plate’s recorded filament use and Spoolman’s remaining weight, by the server’s clock like `endsAt`. Null or missing when the spool lasts, the estimate is unknown or nothing prints."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "spoolQuestion": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "since",
+                            "spoolId"
+                          ],
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "spoolId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The Spoolman spool that ran out; null for a filament entered by hand."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "description": "\"Spool replaced?\" (spec 4.5.16): a print paused for a runout resumed and the farm could not tell whether the spool was replaced. Answered by any spool change of the printer or `POST /api/printers/{id}/spool-kept`. Null or missing when nothing is asked."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "waitingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the plate of a finished print is cool enough to clear: the end of the print plus `coolingS`. The printer cools while this is in the future; its `state` stays `awaiting_clear`, and a plate cleared meanwhile is recorded as usual. Null without a cooling time, when no plate waits, while a check is latched and when the end of the print is unknown."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "coolingS": {
+                      "type": "integer",
+                      "description": "How long a plate of this printer cools after a print ends, in seconds; 0 for none: the printer’s own `coolingMin`, else its model’s, else the farm’s."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "condition",
+                          "subject",
+                          "severity",
+                          "message",
+                          "value",
+                          "raisedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The entry in the printer log."
+                          },
+                          "condition": {
+                            "type": "string",
+                            "enum": [
+                              "host_under_voltage",
+                              "host_under_voltage_since_boot",
+                              "host_throttled",
+                              "host_overheating",
+                              "mcu_overheating",
+                              "driver_overheating",
+                              "driver_overheated",
+                              "driver_short_circuit",
+                              "software_warning",
+                              "klipper_shutdown",
+                              "klipper_error",
+                              "bed_out_of_level",
+                              "light_stuck_on",
+                              "spoolman_mismatch",
+                              "left_on"
+                            ],
+                            "description": "What kind of trouble. `klipper_shutdown` and `klipper_error` are logged without a `printer_warning` notification, since the needs-check notification covers them."
+                          },
+                          "subject": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "What it is about when a printer can have several, such as `stepper_x` or a sensor; for `bed_out_of_level` the kind of measurement that found it, `quick` or `controlled`."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "severity": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "warning"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "critical"
+                                ]
+                              }
+                            ]
+                          },
+                          "message": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "The printer's own words, when it gave any."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "The measured value, such as a temperature in °C; for `host_under_voltage_since_boot` when the host started, in Unix seconds of its own clock; for `bed_out_of_level` the bed deviation in millimetres; for `file_deleted` the free space in bytes the manager read on the printer before it began deleting."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "raisedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      },
+                      "description": "Trouble the printer reports about itself that has not cleared yet, oldest first."
+                    },
+                    "bedLevel": {
+                      "type": "object",
+                      "required": [
+                        "enabled",
+                        "availability",
+                        "limitMm",
+                        "quickLimitMm",
+                        "latest"
+                      ],
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean",
+                          "description": "Whether the bed level check is on for this printer."
+                        },
+                        "availability": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "available"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "no_bed_mesh"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "no_probe"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "unknown"
+                              ]
+                            }
+                          ],
+                          "description": "Whether the printer can take part: `no_bed_mesh` without a `bed_mesh` section, `no_probe` with one but without a probe, `unknown` until its capabilities are known."
+                        },
+                        "limitMm": {
+                          "type": "number",
+                          "description": "The limit for a controlled measurement that applies to the printer, in mm."
+                        },
+                        "quickLimitMm": {
+                          "type": "number",
+                          "description": "The limit for a quick mesh from a print that applies to the printer, in mm."
+                        },
+                        "latest": {
+                          "type": "object",
+                          "required": [
+                            "quick",
+                            "controlled"
+                          ],
+                          "properties": {
+                            "quick": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "deviationMm",
+                                    "limitMm"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "deviationMm": {
+                                      "type": "number",
+                                      "description": "The highest probed point minus the lowest."
+                                    },
+                                    "limitMm": {
+                                      "type": "number",
+                                      "description": "The limit it was judged against when it was taken."
+                                    }
+                                  },
+                                  "description": "One bed measurement in short."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "controlled": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "at",
+                                    "deviationMm",
+                                    "limitMm"
+                                  ],
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "deviationMm": {
+                                      "type": "number",
+                                      "description": "The highest probed point minus the lowest."
+                                    },
+                                    "limitMm": {
+                                      "type": "number",
+                                      "description": "The limit it was judged against when it was taken."
+                                    }
+                                  },
+                                  "description": "One bed measurement in short."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "description": "The bed level check for this printer."
+                    },
+                    "spool": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "filamentId",
+                            "material",
+                            "colour",
+                            "remainingG",
+                            "initialG",
+                            "source"
+                          ],
+                          "properties": {
+                            "id": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The Spoolman spool id; null for a filament entered by hand."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "filamentId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "The Spoolman id of the spool’s filament; null for a filament entered by hand, when Spoolman does not say, and while the printer uses another Spoolman than the farm’s (warning `spoolman_mismatch`)."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "material": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string",
+                              "description": "As Spoolman or the person gave it, such as `FF8800` or `orange`."
+                            },
+                            "remainingG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "Grams left, the low end of the estimate; null when unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "initialG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "description": "The weight of a full spool; null when unknown."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "spoolman"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "manual"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "description": "The filament loaded (scheduler spec 8.1): the active Spoolman spool, or a filament entered by hand, which wins; null when neither is known."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "wrong_current_password",
+                        "too_many_attempts",
+                        "missing_permission",
+                        "kiosk_forbidden",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "kiosk_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "no_spool_question",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "stale_clear",
+                        "nothing_to_confirm",
+                        "scheduler_off",
+                        "plate_not_possible",
+                        "reject_above_yield",
+                        "reject_below_skipped",
+                        "repeat_needs_check",
+                        "repeat_no_version",
+                        "run_not_settled",
+                        "run_delivered_nothing",
+                        "run_has_outcome",
+                        "no_details_mark",
+                        "run_has_no_details",
+                        "recount_row_invalid",
+                        "run_has_version",
+                        "run_not_external",
+                        "run_not_ended",
+                        "run_not_same_file",
+                        "plate_profile_mismatch",
+                        "allocation_invalid",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "camera_unreachable",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "break_ends_before_start",
+                        "latest_end_out_of_order",
+                        "question_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "kiosk_not_found",
+                        "kiosk_name_taken",
+                        "screen_not_found",
+                        "shows_not_found",
+                        "pairing_not_found",
+                        "wrong_code",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "message_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "density_changed",
+                        "density_not_correctable",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "not_3mf",
+                        "sliced_file",
+                        "too_many_entries",
+                        "entry_too_large",
+                        "project_mismatch",
+                        "project_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "queue_not_found",
+                        "last_queue",
+                        "same_queue",
+                        "order_mismatch",
+                        "unknown_queue",
+                        "unknown_printer",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "not_at_change",
+                        "not_paused",
+                        "resume_failed",
+                        "newest_version",
+                        "version_in_use",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing",
+                        "file_damaged",
+                        "repack_running",
+                        "repack_nothing",
+                        "upload_session_not_found",
+                        "upload_session_closed",
+                        "upload_incomplete",
+                        "wrong_offset",
+                        "past_declared_size",
+                        "part_interrupted",
+                        "not_gzip",
+                        "backup_running",
+                        "restore_running",
+                        "not_a_backup",
+                        "backup_format_unknown",
+                        "backup_from_newer_build",
+                        "backup_damaged",
+                        "backup_changed",
+                        "secret_key_needed",
+                        "secret_key_mismatch",
+                        "farm_not_empty",
+                        "farm_in_use",
+                        "not_ready",
+                        "no_print",
+                        "not_supported",
+                        "unknown_heater",
+                        "not_a_step",
+                        "too_far",
+                        "no_binding",
+                        "macro_missing",
+                        "macro_not_allowed",
+                        "temperature_needed",
+                        "unknown_tool",
+                        "nothing_to_save",
+                        "command_failed"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "wrong_current_password",
+                        "too_many_attempts",
+                        "missing_permission",
+                        "kiosk_forbidden",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "kiosk_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "no_spool_question",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "stale_clear",
+                        "nothing_to_confirm",
+                        "scheduler_off",
+                        "plate_not_possible",
+                        "reject_above_yield",
+                        "reject_below_skipped",
+                        "repeat_needs_check",
+                        "repeat_no_version",
+                        "run_not_settled",
+                        "run_delivered_nothing",
+                        "run_has_outcome",
+                        "no_details_mark",
+                        "run_has_no_details",
+                        "recount_row_invalid",
+                        "run_has_version",
+                        "run_not_external",
+                        "run_not_ended",
+                        "run_not_same_file",
+                        "plate_profile_mismatch",
+                        "allocation_invalid",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "camera_unreachable",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "break_ends_before_start",
+                        "latest_end_out_of_order",
+                        "question_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "kiosk_not_found",
+                        "kiosk_name_taken",
+                        "screen_not_found",
+                        "shows_not_found",
+                        "pairing_not_found",
+                        "wrong_code",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "message_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "density_changed",
+                        "density_not_correctable",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "not_3mf",
+                        "sliced_file",
+                        "too_many_entries",
+                        "entry_too_large",
+                        "project_mismatch",
+                        "project_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "queue_not_found",
+                        "last_queue",
+                        "same_queue",
+                        "order_mismatch",
+                        "unknown_queue",
+                        "unknown_printer",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "not_at_change",
+                        "not_paused",
+                        "resume_failed",
+                        "newest_version",
+                        "version_in_use",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing",
+                        "file_damaged",
+                        "repack_running",
+                        "repack_nothing",
+                        "upload_session_not_found",
+                        "upload_session_closed",
+                        "upload_incomplete",
+                        "wrong_offset",
+                        "past_declared_size",
+                        "part_interrupted",
+                        "not_gzip",
+                        "backup_running",
+                        "restore_running",
+                        "not_a_backup",
+                        "backup_format_unknown",
+                        "backup_from_newer_build",
+                        "backup_damaged",
+                        "backup_changed",
+                        "secret_key_needed",
+                        "secret_key_mismatch",
+                        "farm_not_empty",
+                        "farm_in_use",
+                        "not_ready",
+                        "no_print",
+                        "not_supported",
+                        "unknown_heater",
+                        "not_a_step",
+                        "too_far",
+                        "no_binding",
+                        "macro_missing",
+                        "macro_not_allowed",
+                        "temperature_needed",
+                        "unknown_tool",
+                        "nothing_to_save",
+                        "command_failed"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/channel-links/{channel}/{address}/printers/{printerId}/switch-off": {
+      "post": {
+        "tags": [
+          "channels"
+        ],
+        "description": "A channel extension switches off what a printer with no print left on, for a linked private chat (the button under a `left_on` warning, printer control spec 11.1): every heater when one has a target, the motors when they are powered. The printer’s mode stays. Answers 204, also when nothing was on. 404 for a chat that is not a linked private chat or a printer that does not exist, 403 when the chat’s user lacks `printers.operate`; 409 `printing`, `paused`, `start_in_progress`, `offline` or `print_writes_off` when the printer does not take it now; 502 `command_failed` when the printer refused.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "in": "path",
+            "name": "channel",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "address",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "printerId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "wrong_current_password",
+                        "too_many_attempts",
+                        "missing_permission",
+                        "kiosk_forbidden",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "kiosk_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "no_spool_question",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "stale_clear",
+                        "nothing_to_confirm",
+                        "scheduler_off",
+                        "plate_not_possible",
+                        "reject_above_yield",
+                        "reject_below_skipped",
+                        "repeat_needs_check",
+                        "repeat_no_version",
+                        "run_not_settled",
+                        "run_delivered_nothing",
+                        "run_has_outcome",
+                        "no_details_mark",
+                        "run_has_no_details",
+                        "recount_row_invalid",
+                        "run_has_version",
+                        "run_not_external",
+                        "run_not_ended",
+                        "run_not_same_file",
+                        "plate_profile_mismatch",
+                        "allocation_invalid",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "camera_unreachable",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "break_ends_before_start",
+                        "latest_end_out_of_order",
+                        "question_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "kiosk_not_found",
+                        "kiosk_name_taken",
+                        "screen_not_found",
+                        "shows_not_found",
+                        "pairing_not_found",
+                        "wrong_code",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "message_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "density_changed",
+                        "density_not_correctable",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "not_3mf",
+                        "sliced_file",
+                        "too_many_entries",
+                        "entry_too_large",
+                        "project_mismatch",
+                        "project_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "queue_not_found",
+                        "last_queue",
+                        "same_queue",
+                        "order_mismatch",
+                        "unknown_queue",
+                        "unknown_printer",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "not_at_change",
+                        "not_paused",
+                        "resume_failed",
+                        "newest_version",
+                        "version_in_use",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing",
+                        "file_damaged",
+                        "repack_running",
+                        "repack_nothing",
+                        "upload_session_not_found",
+                        "upload_session_closed",
+                        "upload_incomplete",
+                        "wrong_offset",
+                        "past_declared_size",
+                        "part_interrupted",
+                        "not_gzip",
+                        "backup_running",
+                        "restore_running",
+                        "not_a_backup",
+                        "backup_format_unknown",
+                        "backup_from_newer_build",
+                        "backup_damaged",
+                        "backup_changed",
+                        "secret_key_needed",
+                        "secret_key_mismatch",
+                        "farm_not_empty",
+                        "farm_in_use",
+                        "not_ready",
+                        "no_print",
+                        "not_supported",
+                        "unknown_heater",
+                        "not_a_step",
+                        "too_far",
+                        "no_binding",
+                        "macro_missing",
+                        "macro_not_allowed",
+                        "temperature_needed",
+                        "unknown_tool",
+                        "nothing_to_save",
+                        "command_failed"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "wrong_current_password",
+                        "too_many_attempts",
+                        "missing_permission",
+                        "kiosk_forbidden",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "kiosk_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "no_spool_question",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "stale_clear",
+                        "nothing_to_confirm",
+                        "scheduler_off",
+                        "plate_not_possible",
+                        "reject_above_yield",
+                        "reject_below_skipped",
+                        "repeat_needs_check",
+                        "repeat_no_version",
+                        "run_not_settled",
+                        "run_delivered_nothing",
+                        "run_has_outcome",
+                        "no_details_mark",
+                        "run_has_no_details",
+                        "recount_row_invalid",
+                        "run_has_version",
+                        "run_not_external",
+                        "run_not_ended",
+                        "run_not_same_file",
+                        "plate_profile_mismatch",
+                        "allocation_invalid",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "camera_unreachable",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "break_ends_before_start",
+                        "latest_end_out_of_order",
+                        "question_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "kiosk_not_found",
+                        "kiosk_name_taken",
+                        "screen_not_found",
+                        "shows_not_found",
+                        "pairing_not_found",
+                        "wrong_code",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "message_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "density_changed",
+                        "density_not_correctable",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "not_3mf",
+                        "sliced_file",
+                        "too_many_entries",
+                        "entry_too_large",
+                        "project_mismatch",
+                        "project_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "queue_not_found",
+                        "last_queue",
+                        "same_queue",
+                        "order_mismatch",
+                        "unknown_queue",
+                        "unknown_printer",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "not_at_change",
+                        "not_paused",
+                        "resume_failed",
+                        "newest_version",
+                        "version_in_use",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing",
+                        "file_damaged",
+                        "repack_running",
+                        "repack_nothing",
+                        "upload_session_not_found",
+                        "upload_session_closed",
+                        "upload_incomplete",
+                        "wrong_offset",
+                        "past_declared_size",
+                        "part_interrupted",
+                        "not_gzip",
+                        "backup_running",
+                        "restore_running",
+                        "not_a_backup",
+                        "backup_format_unknown",
+                        "backup_from_newer_build",
+                        "backup_damaged",
+                        "backup_changed",
+                        "secret_key_needed",
+                        "secret_key_mismatch",
+                        "farm_not_empty",
+                        "farm_in_use",
+                        "not_ready",
+                        "no_print",
+                        "not_supported",
+                        "unknown_heater",
+                        "not_a_step",
+                        "too_far",
+                        "no_binding",
+                        "macro_missing",
+                        "macro_not_allowed",
+                        "temperature_needed",
+                        "unknown_tool",
+                        "nothing_to_save",
+                        "command_failed"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "What went wrong, in English, for people and logs."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request",
+                        "authentication_required",
+                        "invalid_credentials",
+                        "wrong_current_password",
+                        "too_many_attempts",
+                        "missing_permission",
+                        "kiosk_forbidden",
+                        "session_required",
+                        "not_found",
+                        "cross_origin",
+                        "unknown_setting",
+                        "farm_only_setting",
+                        "personal_setting",
+                        "kiosk_setting",
+                        "printer_only_setting",
+                        "not_overridable_setting",
+                        "invalid_setting",
+                        "clearing_range_inverted",
+                        "spool_change_range_inverted",
+                        "printer_not_found",
+                        "no_filament_known",
+                        "no_unused_spool",
+                        "no_spool_question",
+                        "spoolman_unreachable",
+                        "spool_on_other_printer",
+                        "spool_printing",
+                        "printer_not_started",
+                        "printer_unreachable",
+                        "plate_in_use",
+                        "stale_clear",
+                        "nothing_to_confirm",
+                        "scheduler_off",
+                        "plate_not_possible",
+                        "reject_above_yield",
+                        "reject_below_skipped",
+                        "repeat_needs_check",
+                        "repeat_no_version",
+                        "run_not_settled",
+                        "run_delivered_nothing",
+                        "run_has_outcome",
+                        "no_details_mark",
+                        "run_has_no_details",
+                        "recount_row_invalid",
+                        "run_has_version",
+                        "run_not_external",
+                        "run_not_ended",
+                        "run_not_same_file",
+                        "plate_profile_mismatch",
+                        "allocation_invalid",
+                        "printer_has_blocks",
+                        "printer_folder_self",
+                        "printer_folder_gone",
+                        "printer_folder_not_own",
+                        "printer_folder_in_use",
+                        "printing",
+                        "not_archived",
+                        "config_version_not_found",
+                        "diff_too_large",
+                        "already_shut_down",
+                        "emergency_stop_failed",
+                        "not_shut_down",
+                        "restart_failed",
+                        "place_not_found",
+                        "unknown_place",
+                        "unknown_location",
+                        "outside",
+                        "occupied",
+                        "shrink",
+                        "place_has_blocks",
+                        "location_not_found",
+                        "location_has_places",
+                        "location_is_default",
+                        "location_power_in_use",
+                        "location_required",
+                        "power_source_not_found",
+                        "camera_not_found",
+                        "camera_unreachable",
+                        "lease_not_found",
+                        "light_not_found",
+                        "light_address_refused",
+                        "light_name_taken",
+                        "power_source_in_use",
+                        "power_source_other_location",
+                        "unknown_power_source",
+                        "exception_not_found",
+                        "break_ends_before_start",
+                        "latest_end_out_of_order",
+                        "question_not_found",
+                        "block_not_found",
+                        "unknown_block_target",
+                        "model_not_found",
+                        "profile_not_found",
+                        "unknown_model",
+                        "unknown_profile",
+                        "model_in_use",
+                        "profile_in_use",
+                        "invalid_replacement",
+                        "invalid_image",
+                        "image_not_found",
+                        "catalog_source_not_found",
+                        "catalog_entry_not_found",
+                        "catalog_rate_limited",
+                        "catalog_token_rejected",
+                        "catalog_unavailable",
+                        "user_not_found",
+                        "name_taken",
+                        "unknown_roles",
+                        "kiosk_not_found",
+                        "kiosk_name_taken",
+                        "screen_not_found",
+                        "shows_not_found",
+                        "pairing_not_found",
+                        "wrong_code",
+                        "cannot_delete_self",
+                        "last_admin",
+                        "admin_role_protected",
+                        "invalid_role",
+                        "role_not_found",
+                        "unknown_permissions",
+                        "permissions_not_held",
+                        "invalid_link_code",
+                        "link_not_found",
+                        "message_not_found",
+                        "not_on_my_way",
+                        "no_visit_planned",
+                        "customer_not_found",
+                        "customer_in_use",
+                        "part_not_found",
+                        "part_in_use",
+                        "part_role_not_found",
+                        "unnamed_role",
+                        "role_mismatch",
+                        "last_role",
+                        "product_not_found",
+                        "product_in_use",
+                        "duplicate_part",
+                        "archived_part",
+                        "unknown_part",
+                        "unknown_customer",
+                        "named_colour_not_found",
+                        "named_colour_in_use",
+                        "filament_profile_not_found",
+                        "filament_profile_in_use",
+                        "mixed_combination",
+                        "material_mismatch",
+                        "unknown_filament",
+                        "density_changed",
+                        "density_not_correctable",
+                        "materials_required",
+                        "plate_not_found",
+                        "plate_has_versions",
+                        "role_unmapped",
+                        "unknown_slot",
+                        "no_yields",
+                        "foreign_profile",
+                        "upload_not_found",
+                        "upload_decided",
+                        "invalid_object_map",
+                        "binary_gcode",
+                        "three_mf",
+                        "not_gcode",
+                        "thumbnail_not_found",
+                        "version_file_not_found",
+                        "not_3mf",
+                        "sliced_file",
+                        "too_many_entries",
+                        "entry_too_large",
+                        "project_mismatch",
+                        "project_not_found",
+                        "slicer_endpoint_not_found",
+                        "slicer_endpoint_exists",
+                        "invalid_slicer_key",
+                        "order_not_found",
+                        "batch_not_found",
+                        "lot_not_found",
+                        "version_not_found",
+                        "print_writes_off",
+                        "no_marked_file",
+                        "wrong_profile",
+                        "no_space",
+                        "distribution_not_found",
+                        "queue_not_found",
+                        "last_queue",
+                        "same_queue",
+                        "order_mismatch",
+                        "unknown_queue",
+                        "unknown_printer",
+                        "other_profile",
+                        "bed_too_small",
+                        "too_many_tools",
+                        "no_file",
+                        "waiting_upload",
+                        "copy_mode",
+                        "offline",
+                        "paused",
+                        "heating",
+                        "out_of_service",
+                        "start_in_progress",
+                        "needs_check",
+                        "not_cleared",
+                        "print_blocked",
+                        "override_needed",
+                        "not_heating",
+                        "heaters_off_failed",
+                        "too_late",
+                        "not_unclear",
+                        "not_at_change",
+                        "not_paused",
+                        "resume_failed",
+                        "newest_version",
+                        "version_in_use",
+                        "printer_has_run",
+                        "version_without_file",
+                        "printer_file_in_use",
+                        "printer_upload_failed",
+                        "file_printing",
+                        "below_closed",
+                        "stock_off",
+                        "batch_closed",
+                        "order_not_active",
+                        "below_zero",
+                        "note_required",
+                        "archived_target",
+                        "invalid_rule",
+                        "external_service_not_found",
+                        "spoolman_exists",
+                        "spoolman_address_refused",
+                        "file_too_large",
+                        "file_type_not_allowed",
+                        "storage_full",
+                        "file_missing",
+                        "file_damaged",
+                        "repack_running",
+                        "repack_nothing",
+                        "upload_session_not_found",
+                        "upload_session_closed",
+                        "upload_incomplete",
+                        "wrong_offset",
+                        "past_declared_size",
+                        "part_interrupted",
+                        "not_gzip",
+                        "backup_running",
+                        "restore_running",
+                        "not_a_backup",
+                        "backup_format_unknown",
+                        "backup_from_newer_build",
+                        "backup_damaged",
+                        "backup_changed",
+                        "secret_key_needed",
+                        "secret_key_mismatch",
+                        "farm_not_empty",
+                        "farm_in_use",
+                        "not_ready",
+                        "no_print",
+                        "not_supported",
+                        "unknown_heater",
+                        "not_a_step",
+                        "too_far",
+                        "no_binding",
+                        "macro_missing",
+                        "macro_not_allowed",
+                        "temperature_needed",
+                        "unknown_tool",
+                        "nothing_to_save",
+                        "command_failed"
+                      ],
+                      "description": "What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
             "description": "Default Response",
             "content": {
               "application/json": {

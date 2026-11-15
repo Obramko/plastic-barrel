@@ -116,6 +116,7 @@ import { cameraLeaseRoutes } from './routes/camera-leases.ts';
 import { cameraRoutes } from './routes/cameras.ts';
 import { catalogRoutes } from './routes/catalog.ts';
 import { channelClearRoutes } from './routes/channel-clear.ts';
+import { channelControlRoutes } from './routes/channel-control.ts';
 import { channelRecordRoutes } from './routes/channel-record.ts';
 import { channelRoutes } from './routes/channels.ts';
 import { colourRoutes } from './routes/colours.ts';
@@ -1043,6 +1044,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   deps.onPrinterControl?.(printerControl);
   printerControlRoutes(app, { ...deps, printerControl });
+  channelControlRoutes(app, { ...deps, printStarts, printerControl, writesAllowed });
   const printRunDeps = { ...deps, dispatcher, printStarts, onHookError };
   printRunRoutes(app, printRunDeps);
   runOutcomeRoutes(app, { ...printRunDeps, outcomes: new RunOutcomes({ ...deps, onHookError }) });

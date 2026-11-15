@@ -631,6 +631,46 @@ describe('FarmRuntime', () => {
     expect(store.saved.get('a')).toMatchObject({ mode: 'auto', manualBy: null });
   });
 
+  it('reminds the person who switched a printer to manual once, and closes it on auto', async () => {
+    const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    const bob = { userId: 'u-bob', name: 'Bob', via: 'web' as const };
+    await farm.takeForControl('a', bob, 'home', clock.now());
+    clock.advance(29 * 60_000);
+    await farm.checkManualLeft();
+    expect(store.notifications.filter((n) => n.kind === 'manual_left')).toHaveLength(0);
+    clock.advance(60_000);
+    await farm.checkManualLeft();
+    await farm.checkManualLeft();
+    const reminders = store.notifications.filter((n) => n.kind === 'manual_left');
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0]).toMatchObject({ recipientIds: ['u-bob'], toGroupChats: false });
+    expect(store.saved.get('a')?.manualBy?.reminded).toBe(true);
+    await farm.setMode('a', 'auto');
+    expect(store.notifications.find((n) => n.kind === 'manual_left')).toMatchObject({
+      closedReason: 'mode_changed',
+    });
+  });
+
+  it('tells everyone when a kiosk switched the printer', async () => {
+    const { store, adapters, farm, clock } = await setup([printer('a', { everConnected: true })]);
+    adapters.get('a')?.push(online());
+    await farm.whenIdle();
+    await farm.takeForControl(
+      'a',
+      { userId: 'k-rack', name: 'By the rack', via: 'kiosk' },
+      'move',
+      clock.now(),
+    );
+    clock.advance(30 * 60_000);
+    await farm.checkManualLeft();
+    expect(store.notifications.find((n) => n.kind === 'manual_left')).toMatchObject({
+      recipientIds: null,
+      toGroupChats: true,
+    });
+  });
+
   it('leaves a printing printer in auto when a person babysteps it', async () => {
     const { adapters, farm } = await setup([printer('a', { everConnected: true })]);
     adapters.get('a')?.push(online('printing'));

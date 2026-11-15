@@ -28,6 +28,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   run_needs_details: true,
   repeat_not_started: true,
   spool_replaced_question: true,
+  manual_left: true,
 };
 
 const WAITING = {
@@ -355,6 +356,7 @@ describe('closedSuffix', () => {
       ['✓ sent again', '✓ надіслано ще раз'],
       ['✓ spool replaced', '✓ котушку замінено'],
       ['✓ same spool', '✓ котушка та сама'],
+      ['✓ mode changed', '✓ режим змінено'],
     ]);
   });
 

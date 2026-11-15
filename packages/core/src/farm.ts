@@ -20,7 +20,12 @@ import { classifyMeshUpdate } from './bed-mesh-filter.ts';
 import { bedWarningMessage, stepBedWarning } from './bed-warning.ts';
 import { type Camera, sameCameras } from './camera.ts';
 import type { Clock } from './clock.ts';
-import { type ControlAction, type ControlActor, takeForControl } from './control.ts';
+import {
+  type ControlAction,
+  type ControlActor,
+  stepManualReminder,
+  takeForControl,
+} from './control.ts';
 import { estimateRemainingS } from './eta.ts';
 import type { Actor, FarmAction, FarmActionKind, NewFarmAction } from './farm-action.ts';
 import {
@@ -619,6 +624,7 @@ function printerState(entry: Entry): PrinterState {
     needsCheck: runtime.needsCheck !== null,
     outOfService: runtime.mode === 'out_of_service',
     warningConditions: entry.warnings.list().map((warning) => warning.condition),
+    manualByControl: runtime.mode === 'manual' && runtime.manualBy !== null,
   };
 }
 
@@ -796,6 +802,7 @@ export class FarmRuntime {
       this.expireOnMyWay().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.notifyOffline().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
       this.checkLeftOn().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
+      this.checkManualLeft().catch((error: unknown) => this.#hookError(error, 'farm-runtime'));
     }, this.#deps.holdCheckMs ?? DEFAULT_HOLD_CHECK_MS);
   }
 
@@ -2097,6 +2104,54 @@ export class FarmRuntime {
           if (!entry.retired) await this.#stepLeftOn(entry);
         }),
       ),
+    );
+  }
+
+  /**
+   * Reminds the person who switched a printer to manual by acting on it, once it has sat without a
+   * job and without another action for `manualReminderMin` (printer control spec 3.4). Once per
+   * switch; the notification closes when the mode changes or a print starts.
+   */
+  async checkManualLeft(): Promise<void> {
+    await Promise.all(
+      [...this.#entries.values()].map((entry) =>
+        this.#enqueue(entry, async () => {
+          if (!entry.retired) await this.#stepManualLeft(entry);
+        }),
+      ),
+    );
+  }
+
+  async #stepManualLeft(entry: Entry): Promise<void> {
+    const { runtime } = entry;
+    const manualBy = runtime.manualBy;
+    if (manualBy === null || manualBy.reminded) return;
+    const open = (this.#openNotifications.get(entry.printer.id) ?? []).some(
+      (notification) => notification.kind === 'manual_left',
+    );
+    const step = stepManualReminder({
+      mode: runtime.mode,
+      manualBy,
+      lastControlAt: runtime.lastControlAt,
+      jobActive: runtime.lastJobState === 'printing' || runtime.lastJobState === 'paused',
+      open,
+      now: this.#deps.clock.now(),
+      thresholdMin: this.#settings(entry).manualReminderMin.value,
+    });
+    if (step.remind) {
+      entry.runtime = { ...runtime, manualBy: { ...manualBy, reminded: true } };
+      await this.#deps.store.saveRuntime(entry.printer.id, storedRuntime(entry.runtime));
+    }
+    if (step.action !== 'open') return;
+    // A kiosk has nobody to remind: everyone its printer's notifications reach is told instead.
+    const person = manualBy.via !== 'kiosk' && manualBy.userId !== null;
+    await this.announce(
+      'manual_left',
+      manualBy.since.toISOString(),
+      person
+        ? { recipientIds: [manualBy.userId as string], toGroupChats: false }
+        : { recipientIds: null, toGroupChats: true },
+      { printer: { id: entry.printer.id, name: entry.printer.name } },
     );
   }
 

@@ -5,6 +5,7 @@ import type { Bot } from 'grammy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
 import {
+  autoButtonData,
   type ControlHost,
   clearButtonData,
   notifierOutbox,
@@ -12,6 +13,7 @@ import {
   spoolKeptButtonData,
   stepButtonData,
   stepperButtonData,
+  switchOffButtonData,
   waitingRunsOf,
 } from './clear-buttons.ts';
 import { EventsClient, type FarmEvent } from './events-client.ts';
@@ -722,6 +724,52 @@ describe('Spool replaced', () => {
     const answer = await press(SOCKS, spoolButtonData(printerId));
     expect(answer.text).toBe('The printer’s filament is not known, so nothing was changed.');
     expect(shown(SOCKS).rows).not.toEqual([]);
+  });
+});
+
+describe('Switch off and Back to auto (printer control spec 11)', () => {
+  it('puts Switch off under a left-on warning only', async () => {
+    const name = cat();
+    const { printerId } = await waitingPlate(name);
+    await announce(event('printer_warning', printerId, name, 'driver_overheating'));
+    expect(shown(SOCKS).rows).toEqual([]);
+    await announce(event('printer_warning', printerId, name, 'left_on'));
+    expect(shown(SOCKS).rows).toEqual([
+      [{ text: 'Switch off', data: switchOffButtonData(printerId) }],
+    ]);
+    expect(shown(PUMPKIN).rows).toEqual([]);
+  });
+
+  it('returns a printer left in manual to auto, and says who did it', async () => {
+    const name = cat();
+    const { printerId } = await waitingPlate(name);
+    await t.farm.setMode(printerId, 'manual');
+    await announce(event('manual_left', printerId, name, '2026-10-26T03:30:00.000Z'));
+    expect(shown(SOCKS)).toEqual({
+      text: `${name} is still in manual. Return it to auto?`,
+      rows: [[{ text: 'Back to auto', data: autoButtonData(printerId) }]],
+    });
+    expect(await press(SOCKS, autoButtonData(printerId))).toEqual({
+      text: 'Back in auto.',
+      alert: false,
+    });
+    expect(t.farm.view(printerId)?.mode).toBe('auto');
+    expect(shown(SOCKS).text).toBe(
+      `${name} is still in manual. Return it to auto? ✓ back in auto: socks`,
+    );
+  });
+
+  it('answers someone who may not with "You may not do that"', async () => {
+    const name = cat();
+    const { printerId } = await waitingPlate(name);
+    await t.farm.setMode(printerId, 'manual');
+    await announce(event('manual_left', printerId, name));
+    const answer = await press(GROUP, autoButtonData(printerId), {
+      chatType: 'group',
+      fromId: PUMPKIN,
+    });
+    expect(answer.text).toBe('You may not do that.');
+    expect(t.farm.view(printerId)?.mode).toBe('manual');
   });
 });
 

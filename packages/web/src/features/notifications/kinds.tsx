@@ -93,6 +93,11 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: Renew,
       tone: 'text-check',
     },
+    manual_left: {
+      text: t`Still in manual since someone worked on it. Return it to auto?`,
+      icon: PauseOutline,
+      tone: 'text-check',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -121,6 +126,7 @@ export function useClosedText(): (closedReason: string | null) => string {
     retried: t`the file was sent again`,
     spool_replaced: t`the spool was replaced`,
     spool_kept: t`the same spool is on`,
+    mode_changed: t`the mode changed`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];

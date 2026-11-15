@@ -269,7 +269,15 @@ export type NotificationKind =
    * replaced?" (spec 4.5.16). `reason` is the id of the spool that ran out, null for a filament
    * entered by hand.
    */
-  | 'spool_replaced_question';
+  | 'spool_replaced_question'
+  /**
+   * A printer the farm switched to manual because a person acted on it has sat without a job and
+   * without another action for `manualReminderMin` (printer control spec 3.4): "Tiger is still in
+   * manual since 14:10. Return it to auto?". `reason` is when the switch happened, as an ISO time.
+   * It goes to the person who switched it; a switch from a kiosk goes to everyone the printer's
+   * notifications reach.
+   */
+  | 'manual_left';
 
 /**
  * What a notification about the clearing hold (spec 4.2.15) or a print block says: who and why. A

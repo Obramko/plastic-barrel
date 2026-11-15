@@ -22,6 +22,9 @@ const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export const CLEAR_DATA = new RegExp(`^pb:(c|r|x|all|some):(${ID})$`);
 export const SPOOL_DATA = new RegExp(`^pb:sp:(${ID})$`);
 export const SPOOL_KEPT_DATA = new RegExp(`^pb:sk:(${ID})$`);
+/** "Switch off" under a left-on warning and "Back to auto" under a printer left in manual. */
+export const SWITCH_OFF_DATA = new RegExp(`^pb:off:(${ID})$`);
+export const AUTO_DATA = new RegExp(`^pb:auto:(${ID})$`);
 
 /** The rejects stepper: `pb:s:<run id>:<part index>:<+|->`, and `pb:sd|sb|sn:<run id>` for Done, Back and the label. */
 export const STEP_DATA = new RegExp(`^pb:s:(${ID}):(\\d{1,2}):([+-])$`);
@@ -36,6 +39,8 @@ export const clearButtonData = (action: ClearAction, runId: string): string =>
   `pb:${action}:${runId}`;
 export const spoolButtonData = (printerId: string): string => `pb:sp:${printerId}`;
 export const spoolKeptButtonData = (printerId: string): string => `pb:sk:${printerId}`;
+export const switchOffButtonData = (printerId: string): string => `pb:off:${printerId}`;
+export const autoButtonData = (printerId: string): string => `pb:auto:${printerId}`;
 
 /** An inline button: what it says and the callback data it sends. */
 export interface Button {
@@ -57,7 +62,7 @@ export interface Done {
  * printer a spool change or "Spool replaced?" (`spool_question`) names.
  */
 export interface Control {
-  kind: 'clear' | 'spool' | 'spool_question';
+  kind: 'clear' | 'spool' | 'spool_question' | 'switch_off' | 'auto';
   id: string;
   /** The notification the buttons belong to; its line carries the note once someone pressed. */
   eventId: string;
@@ -77,6 +82,12 @@ export function controlRows(language: Language, control: Control, named: boolean
   const label = (name: string) => (named ? texts.printerButton(control.printerName, name) : name);
   if (control.kind === 'spool') {
     return [[{ text: label(texts.spoolReplacedButton), data: spoolButtonData(control.id) }]];
+  }
+  if (control.kind === 'switch_off') {
+    return [[{ text: label(texts.switchOffButton), data: switchOffButtonData(control.id) }]];
+  }
+  if (control.kind === 'auto') {
+    return [[{ text: label(texts.backToAutoButton), data: autoButtonData(control.id) }]];
   }
   if (control.kind === 'spool_question') {
     return [
@@ -539,6 +550,45 @@ export function addClearButtons(bot: Bot, deps: ClearButtonsDeps): void {
     await finish(ctx, chat, printerId, { what: 'spool', who: sender.username });
   });
 
+  bot.callbackQuery(SWITCH_OFF_DATA, async (ctx) => {
+    const printerId = ctx.match[1] as string;
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    const texts = text(sender.language);
+    const answer = await call(async () => {
+      const { response, error } = await deps.client.POST(
+        '/api/channel-links/{channel}/{address}/printers/{printerId}/switch-off',
+        { params: { path: { channel: 'telegram', address: sender.address, printerId } } },
+      );
+      return { ok: response.ok, status: response.status, code: error?.code };
+    });
+    if (!answer.ok) return ctx.answerCallbackQuery({ text: controlRefusal(texts, answer) });
+    await ctx.answerCallbackQuery({ text: texts.switchedOffAnswer });
+    await finish(ctx, chat, printerId, { what: 'switched_off', who: sender.username });
+  });
+
+  bot.callbackQuery(AUTO_DATA, async (ctx) => {
+    const printerId = ctx.match[1] as string;
+    const pressed = await whoPressed(ctx);
+    if (pressed === null) return;
+    const { chat, sender } = pressed;
+    const texts = text(sender.language);
+    const answer = await call(async () => {
+      const { response, error } = await deps.client.PUT(
+        '/api/channel-links/{channel}/{address}/printers/{printerId}/mode',
+        {
+          params: { path: { channel: 'telegram', address: sender.address, printerId } },
+          body: { mode: 'auto' },
+        },
+      );
+      return { ok: response.ok, status: response.status, code: error?.code };
+    });
+    if (!answer.ok) return ctx.answerCallbackQuery({ text: controlRefusal(texts, answer) });
+    await ctx.answerCallbackQuery({ text: texts.backToAutoAnswer });
+    await finish(ctx, chat, printerId, { what: 'auto', who: sender.username });
+  });
+
   bot.callbackQuery(SPOOL_KEPT_DATA, async (ctx) => {
     const printerId = ctx.match[1] as string;
     const pressed = await whoPressed(ctx);
@@ -589,6 +639,15 @@ function clearRefusal(
 }
 
 /** What the bot says when the core refused "Spool replaced". */
+/** Why a "Switch off" or "Back to auto" did not go, for the person who pressed (spec 11.2). */
+function controlRefusal(texts: Texts, answer: Answer): string {
+  if (answer.status === 403) return texts.mayNotDoThat;
+  if (answer.code === 'link_not_found') return texts.notLinked;
+  if (answer.code === 'printer_not_found') return texts.printerGone;
+  if (answer.code === 'printing' || answer.code === 'paused') return texts.stillPrinting;
+  return texts.apiDown;
+}
+
 function spoolRefusal(texts: Texts, answer: Answer): string {
   if (answer.status === 403) return texts.cannotOperate;
   if (answer.code === 'link_not_found') return texts.notLinked;
