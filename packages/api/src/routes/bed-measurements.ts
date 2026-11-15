@@ -1,10 +1,10 @@
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Clock } from '@plastic-barrel/core';
+import type { BedMeasurement, Clock } from '@plastic-barrel/core';
 import type { BedMeasurementRepository, PrinterRepository } from '@plastic-barrel/db';
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { fail } from '../errors.ts';
-import { BedMeasurementSummary, ErrorBody, IdParams } from '../schemas.ts';
+import { BedMeasurementSummary, ErrorBody, IdParams, LatestBedMeshes } from '../schemas.ts';
 
 const NotFound = fail('printer_not_found', 'No such printer');
 
@@ -12,6 +12,13 @@ const DAY_MS = 24 * 3600 * 1000;
 const DEFAULT_HISTORY_DAYS = 365;
 const DEFAULT_LIMIT = 500;
 const MAX_LIMIT = 5000;
+
+/** A measurement with points as the API gives it; null when it has none. */
+function meshOf(measurement: BedMeasurement | null) {
+  if (measurement === null || measurement.matrix === null) return null;
+  const { printerId: _printer, matrix, min, max, ...summary } = measurement;
+  return { ...summary, points: matrix, areaMin: min, areaMax: max };
+}
 
 export function bedMeasurementRoutes(
   app: FastifyInstance,
@@ -73,6 +80,31 @@ export function bedMeasurementRoutes(
         limit: limit ?? DEFAULT_LIMIT,
       });
       return { items: items.map(({ printerId: _printer, ...item }) => item) };
+    },
+  );
+
+  api.get(
+    '/api/printers/:id/bed-measurements/latest',
+    {
+      config: { permission: 'printers.view' },
+      schema: {
+        tags: ['printers'],
+        description:
+          "A printer's newest finished bed mesh of each kind, with its probed points: what a " +
+          'picture of the bed needs. A measurement that failed or was interrupted has no mesh and ' +
+          'never stands in for the last one. Null for a kind the printer has no mesh of.',
+        params: IdParams,
+        response: {
+          200: LatestBedMeshes,
+          404: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const printerId = request.params.id;
+      if ((await deps.printers.status(printerId)) === null) return reply.code(404).send(NotFound);
+      const meshes = await deps.bedMeasurements.latestMeshes(printerId);
+      return { controlled: meshOf(meshes.controlled), quick: meshOf(meshes.quick) };
     },
   );
 }

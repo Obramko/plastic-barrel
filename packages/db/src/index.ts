@@ -12,6 +12,7 @@ export {
   BedMeasurementRepository,
   type BedMeasurementSummary,
   type LatestBedMeasurements,
+  type LatestBedMeshes,
 } from './bed-measurements.ts';
 export { type CatalogRuleCode, CatalogRuleError } from './catalog-errors.ts';
 export { CatalogInputRepository } from './catalog-input.ts';

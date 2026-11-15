@@ -8,6 +8,7 @@ import { fakeFetch, me, printer } from '../../test/fixtures.ts';
 import { renderInApp } from '../../test/render.tsx';
 import { BedLevelPanel } from './BedLevelPanel.tsx';
 import type { BedMeasurement } from './bedChart.ts';
+import type { BedMesh, LatestMeshes } from './bedMesh.ts';
 
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
 const MITTENS = '00000000-0000-4000-8000-000000000031';
@@ -77,10 +78,35 @@ function checked(overrides: Partial<PrinterView['bedLevel']> = {}): PrinterView 
   });
 }
 
-function serve(items: BedMeasurement[] | null) {
+/** Mittens' newest controlled mesh: a raised back left corner and a dip in the middle. */
+const mesh: BedMesh = {
+  ...run({ startedAt: '2026-10-20T10:00:00.000Z', deviationMm: 0.27 }),
+  points: [
+    [-0.01, -0.02, 0.0],
+    [-0.03, -0.05, 0.01],
+    [0.22, 0.04, 0.02],
+  ],
+  areaMin: [20, 20],
+  areaMax: [220, 220],
+};
+
+function serve(
+  items: BedMeasurement[] | null,
+  meshes: LatestMeshes | null = { controlled: null, quick: null },
+) {
   const asked: URLSearchParams[] = [];
-  const fetch = fakeFetch((_method, path, _body, query) => {
+  const saved: unknown[] = [];
+  const fetch = fakeFetch((method, path, body, query) => {
     if (path === '/api/auth/me') return { status: 200, body: me() };
+    if (path === `/api/printers/${MITTENS}/bed-measurements/latest`) {
+      return meshes === null
+        ? { status: 500, body: { error: 'boom' } }
+        : { status: 200, body: meshes };
+    }
+    if (path === '/api/settings/mine' && method === 'PUT') {
+      saved.push(body);
+      return { status: 404, body: { error: 'not here' } };
+    }
     if (path === `/api/printers/${MITTENS}/bed-measurements`) {
       asked.push(query);
       if (items === null) return { status: 500, body: { error: 'boom' } };
@@ -92,7 +118,12 @@ function serve(items: BedMeasurement[] | null) {
     }
     return { status: 404, body: { error: 'not here' } };
   });
-  return { fetch, asked };
+  return { fetch, asked, saved };
+}
+
+/** The chart and the table sit in a dialog behind "History and chart". */
+async function openHistory(name = 'History and chart') {
+  await userEvent.setup().click(await screen.findByRole('button', { name }));
 }
 
 afterEach(() => activateLocale('en'));
@@ -100,9 +131,10 @@ afterEach(() => activateLocale('en'));
 describe('bed level panel', () => {
   it('draws the controlled series as joined filled points and the quick one as hollow points', async () => {
     const { fetch } = serve(history);
-    const { container } = renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     await screen.findByRole('table');
-    const svg = container.querySelector('svg[aria-hidden="true"]');
+    const svg = document.querySelector('[data-series]')?.closest('svg');
     const controlled = svg?.querySelector('[data-series="controlled"]');
     expect(controlled?.querySelectorAll('circle')).toHaveLength(3);
     expect(controlled?.querySelector('path[data-line="controlled"]')).not.toBeNull();
@@ -116,25 +148,28 @@ describe('bed level panel', () => {
 
   it('draws one dashed, labelled limit line for each series', async () => {
     const { fetch } = serve(history);
-    const { container } = renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     await screen.findByRole('table');
-    const limits = container.querySelectorAll('svg line[data-limit]');
+    const limits = document.querySelectorAll('svg line[data-limit]');
     expect([...limits].map((line) => line.getAttribute('data-limit'))).toEqual([
       'controlled',
       'quick',
     ]);
     for (const line of limits) expect(line.getAttribute('stroke-dasharray')).not.toBeNull();
-    const svgText = container.querySelector('svg')?.textContent ?? '';
+    const svgText =
+      document.querySelector('svg line[data-limit]')?.closest('svg')?.textContent ?? '';
     expect(svgText).toContain('Limit 0.5 mm');
     expect(svgText).toContain('Quick limit 1 mm');
   });
 
   it('puts the limit labels at the old end of the lines, clear of the newest points', async () => {
     const { fetch } = serve(history);
-    const { container } = renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     await screen.findByRole('table');
-    const plotLeft = Number(container.querySelector('svg line[data-limit]')?.getAttribute('x1'));
-    const labels = [...container.querySelectorAll('svg text[data-limit-label]')];
+    const plotLeft = Number(document.querySelector('svg line[data-limit]')?.getAttribute('x1'));
+    const labels = [...document.querySelectorAll('svg text[data-limit-label]')];
     expect(labels).toHaveLength(2);
     for (const label of labels) {
       expect(label.getAttribute('text-anchor')).toBe('start');
@@ -146,6 +181,7 @@ describe('bed level panel', () => {
   it('names the marks in a key, so colour is not the only cue', async () => {
     const { fetch } = serve(history);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     await screen.findByRole('table');
     const key = screen.getByRole('list', { name: 'Chart key' });
     expect(
@@ -191,6 +227,7 @@ describe('bed level panel', () => {
   it('lists the numbers in a table, newest first', async () => {
     const { fetch } = serve(history);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     const table = await screen.findByRole('table', {
       name: 'Bed deviation measurements, newest first',
     });
@@ -217,6 +254,7 @@ describe('bed level panel', () => {
       ...history,
     ]);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     const table = await screen.findByRole('table');
     const [first] = within(table).getAllByRole('row').slice(1);
     expect(first).toHaveTextContent('0.67 mm');
@@ -229,6 +267,7 @@ describe('bed level panel', () => {
     ).reverse();
     const { fetch } = serve(many);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(13);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Show all 15 measurements' }));
@@ -237,7 +276,8 @@ describe('bed level panel', () => {
 
   it('lists failed and interrupted runs under the chart with their error, and does not draw them', async () => {
     const { fetch } = serve(history);
-    const { container } = renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     await screen.findByRole('table');
     const list = screen.getByRole('list', { name: 'Runs that did not finish' });
     const items = within(list).getAllByRole('listitem');
@@ -249,7 +289,7 @@ describe('bed level panel', () => {
     expect(items[1]).toHaveTextContent('Quick mesh');
     expect(items[1]).toHaveTextContent('Interrupted');
     // Nine finished measurements are points; the two other runs are not.
-    expect(container.querySelectorAll('[data-series] circle')).toHaveLength(9);
+    expect(document.querySelectorAll('[data-series] circle')).toHaveLength(9);
   });
 
   it('shows an empty state, with the range still to change, when nothing was measured', async () => {
@@ -261,6 +301,7 @@ describe('bed level panel', () => {
         fetch,
       },
     );
+    await openHistory();
     expect(await screen.findByText(/No measurements yet/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByRole('radio', { name: '30 days' })).toBeInTheDocument();
@@ -269,6 +310,7 @@ describe('bed level panel', () => {
   it('asks for a year by default and for 30 days when the range changes', async () => {
     const { fetch, asked } = serve(history);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     await screen.findByRole('table');
     expect(screen.getByRole('radio', { name: '1 year' })).toBeChecked();
     expect(asked[0]?.get('since')).toBe('2025-10-26T23:43:00.000Z');
@@ -283,6 +325,7 @@ describe('bed level panel', () => {
   it('says the period is empty when only the longer one has data', async () => {
     const { fetch } = serve([run({ startedAt: '2026-03-01T10:00:00.000Z' })]);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     await screen.findByRole('table');
     await userEvent.setup().click(screen.getByRole('radio', { name: '30 days' }));
     expect(await screen.findByText('No measurements in the last 30 days.')).toBeInTheDocument();
@@ -291,6 +334,7 @@ describe('bed level panel', () => {
   it('says when the history did not load', async () => {
     const { fetch } = serve(null);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await openHistory();
     expect(await screen.findByText('Could not load the bed measurements.')).toBeInTheDocument();
   });
 
@@ -322,12 +366,79 @@ describe('bed level panel', () => {
     activateLocale('uk');
     const { fetch } = serve(history);
     renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
-    await screen.findByRole('table', { name: 'Відхилення столу, від нових до старих' });
-    expect(screen.getByRole('region', { name: 'Рівень столу' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Рівень столу' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Контрольне вимірювання' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Швидка сітка' })).toBeInTheDocument();
+    await openHistory('Історія й графік');
+    await screen.findByRole('table', { name: 'Відхилення столу, від нових до старих' });
+    expect(screen.getByRole('dialog', { name: 'Рівень столу Mittens' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '30 днів' })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Запуски, що не завершилися' })).toBeInTheDocument();
     expect(screen.getAllByText(/Межа 0,5 мм/).length).toBeGreaterThan(0);
+  });
+
+  it('draws the newest controlled mesh as cells with their heights, back row first', async () => {
+    const { fetch } = serve(history, { controlled: mesh, quick: null });
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    const table = await screen.findByRole('table', {
+      name: 'Bed mesh in millimetres, back row first, each row from the left',
+    });
+    const rows = within(table).getAllByRole('row');
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ['+0.22', '+0.04', '+0.02'],
+      ['-0.03', '-0.05', '+0.01'],
+      ['-0.01', '-0.02', '0.00'],
+    ]);
+    expect(screen.getByText(/^Controlled measurement, Oct 20/)).toBeInTheDocument();
+  });
+
+  it('names the highest and the lowest point with their place on the bed', async () => {
+    const { fetch } = serve(history, { controlled: mesh, quick: null });
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    expect(await screen.findByText('+0.22 mm at X 20, Y 220')).toBeInTheDocument();
+    expect(screen.getByText('-0.05 mm at X 120, Y 120')).toBeInTheDocument();
+    expect(screen.getByText('3 × 3, bed 60 °C')).toBeInTheDocument();
+  });
+
+  it('shows the quick mesh when no controlled one was taken', async () => {
+    const quickMesh = { ...mesh, kind: 'quick' as const, trigger: null };
+    const { fetch } = serve(history, { controlled: null, quick: quickMesh });
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    expect(await screen.findByText(/^Quick mesh, Oct 20/)).toBeInTheDocument();
+  });
+
+  it('turns to a surface on request, keeps the choice and turns it with the arrow keys', async () => {
+    const { fetch, saved } = serve(history, { controlled: mesh, quick: null });
+    const { container } = renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch });
+    await screen.findByRole('table', { name: /^Bed mesh/ });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: '3D' }));
+    const surface = await screen.findByRole('application', { name: /^Bed mesh as a surface/ });
+    expect(saved).toEqual([{ bedMeshView: '3d' }]);
+    expect(screen.queryByRole('table', { name: /^Bed mesh/ })).toBeNull();
+    const first = () => container.querySelector('svg path:nth-of-type(2)')?.getAttribute('d');
+    const before = first();
+    surface.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(first()).not.toBe(before);
+  });
+
+  it('says when there is no mesh yet, and when it did not load', async () => {
+    const empty = serve(history);
+    const { unmount } = renderInApp(<BedLevelPanel printer={checked()} />, {
+      clock,
+      fetch: empty.fetch,
+    });
+    expect(await screen.findByText(/^No mesh yet/)).toBeInTheDocument();
+    unmount();
+    const failed = serve(history, null);
+    renderInApp(<BedLevelPanel printer={checked()} />, { clock, fetch: failed.fetch });
+    expect(await screen.findByText('Could not load the bed mesh.')).toBeInTheDocument();
   });
 });

@@ -103,6 +103,27 @@ describe('printer routes', () => {
     );
   });
 
+  it('says whether the file on the printer has a thumbnail, with the file time', async () => {
+    sim.setFileMetadata('feather-clips.gcode', {
+      estimated_time: 7200,
+      modified: 1794700000,
+      thumbnails: [{ width: 300, height: 300, relative_path: '.thumbs/feather-clips-300x300.png' }],
+    });
+    sim.setStatus({
+      print_stats: { state: 'printing', filename: 'feather-clips.gcode', print_duration: 10 },
+    });
+    for (let i = 0; i < 200 && t.farm.view(id)?.snapshot.job.thumbnail == null; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const response = await t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${id}`,
+      cookies: { pb_session: viewer },
+    });
+    expect(response.json().snapshot.job.thumbnail).toEqual({ modifiedS: 1794700000 });
+    sim.setStatus({ print_stats: { state: 'standby', filename: '', print_duration: 0 } });
+  });
+
   it('lets a viewer look but not change modes', async () => {
     const response = await t.app.inject({
       method: 'PUT',

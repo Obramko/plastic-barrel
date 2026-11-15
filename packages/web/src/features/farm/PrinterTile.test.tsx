@@ -242,6 +242,28 @@ describe('PrinterTile', () => {
     expect(screen.getByRole('progressbar').closest('.text-label')).not.toBeNull();
   });
 
+  it('shows what is on the bed in place of the photo while a plate is on it', async () => {
+    const view = printing({ photo: { id: 'whisker-photo', inherited: false } }, 72 * 60);
+    view.snapshot.job.thumbnail = { modifiedS: 1794700000 };
+    const link = await tile(view);
+    const picture = link.querySelector('img');
+    expect(picture?.getAttribute('src')).toBe(
+      `/api/printers/${view.id}/gcode-files/thumbnail?path=${encodeURIComponent(view.snapshot.job.filename ?? '')}&v=1794700000`,
+    );
+    expect(picture).toHaveClass('size-14');
+  });
+
+  it('shows the photo again once the printer stands idle', async () => {
+    const view = printer({ state: 'idle', photo: { id: 'whisker-photo', inherited: false } });
+    view.snapshot.job = {
+      ...view.snapshot.job,
+      filename: 'mouse.gcode',
+      thumbnail: { modifiedS: 1 },
+    };
+    const link = await tile(view);
+    expect(link.querySelector('img')?.getAttribute('src')).toContain('whisker-photo');
+  });
+
   it('writes the state in label size', async () => {
     const link = await tile(printer({ state: 'idle' }));
     expect(

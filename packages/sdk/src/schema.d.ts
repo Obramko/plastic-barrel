@@ -3829,6 +3829,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -4243,6 +4247,102 @@ export interface paths {
                                 limitMm: number | null;
                                 error: string | null;
                             }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description What went wrong, in English, for people and logs. */
+                            error: string;
+                            /**
+                             * @description What went wrong, as a stable name a client can act on or translate (docs/api/errors.md). Missing only when the server failed in a way it did not expect.
+                             * @enum {string}
+                             */
+                            code?: "invalid_request" | "authentication_required" | "invalid_credentials" | "wrong_current_password" | "too_many_attempts" | "missing_permission" | "kiosk_forbidden" | "session_required" | "not_found" | "cross_origin" | "unknown_setting" | "farm_only_setting" | "personal_setting" | "kiosk_setting" | "printer_only_setting" | "not_overridable_setting" | "invalid_setting" | "clearing_range_inverted" | "spool_change_range_inverted" | "printer_not_found" | "no_filament_known" | "no_unused_spool" | "no_spool_question" | "spoolman_unreachable" | "spool_on_other_printer" | "spool_printing" | "printer_not_started" | "printer_unreachable" | "plate_in_use" | "stale_clear" | "nothing_to_confirm" | "scheduler_off" | "plate_not_possible" | "reject_above_yield" | "reject_below_skipped" | "repeat_needs_check" | "repeat_no_version" | "run_not_settled" | "run_delivered_nothing" | "run_has_outcome" | "no_details_mark" | "run_has_no_details" | "recount_row_invalid" | "run_has_version" | "run_not_external" | "run_not_ended" | "run_not_same_file" | "plate_profile_mismatch" | "allocation_invalid" | "printer_has_blocks" | "printer_folder_self" | "printer_folder_gone" | "printer_folder_not_own" | "printer_folder_in_use" | "printing" | "not_archived" | "config_version_not_found" | "diff_too_large" | "already_shut_down" | "emergency_stop_failed" | "not_shut_down" | "restart_failed" | "place_not_found" | "unknown_place" | "unknown_location" | "outside" | "occupied" | "shrink" | "place_has_blocks" | "location_not_found" | "location_has_places" | "location_is_default" | "location_power_in_use" | "location_required" | "power_source_not_found" | "camera_not_found" | "camera_unreachable" | "lease_not_found" | "light_not_found" | "light_address_refused" | "light_name_taken" | "power_source_in_use" | "power_source_other_location" | "unknown_power_source" | "exception_not_found" | "break_ends_before_start" | "latest_end_out_of_order" | "question_not_found" | "block_not_found" | "unknown_block_target" | "model_not_found" | "profile_not_found" | "unknown_model" | "unknown_profile" | "model_in_use" | "profile_in_use" | "invalid_replacement" | "invalid_image" | "image_not_found" | "catalog_source_not_found" | "catalog_entry_not_found" | "catalog_rate_limited" | "catalog_token_rejected" | "catalog_unavailable" | "user_not_found" | "name_taken" | "unknown_roles" | "kiosk_not_found" | "kiosk_name_taken" | "screen_not_found" | "shows_not_found" | "pairing_not_found" | "wrong_code" | "cannot_delete_self" | "last_admin" | "admin_role_protected" | "invalid_role" | "role_not_found" | "unknown_permissions" | "permissions_not_held" | "invalid_link_code" | "link_not_found" | "message_not_found" | "not_on_my_way" | "no_visit_planned" | "customer_not_found" | "customer_in_use" | "part_not_found" | "part_in_use" | "part_role_not_found" | "unnamed_role" | "role_mismatch" | "last_role" | "product_not_found" | "product_in_use" | "duplicate_part" | "archived_part" | "unknown_part" | "unknown_customer" | "named_colour_not_found" | "named_colour_in_use" | "filament_profile_not_found" | "filament_profile_in_use" | "mixed_combination" | "material_mismatch" | "unknown_filament" | "density_changed" | "density_not_correctable" | "materials_required" | "plate_not_found" | "plate_has_versions" | "role_unmapped" | "unknown_slot" | "no_yields" | "foreign_profile" | "upload_not_found" | "upload_decided" | "invalid_object_map" | "binary_gcode" | "three_mf" | "not_gcode" | "thumbnail_not_found" | "version_file_not_found" | "not_3mf" | "sliced_file" | "too_many_entries" | "entry_too_large" | "project_mismatch" | "project_not_found" | "slicer_endpoint_not_found" | "slicer_endpoint_exists" | "invalid_slicer_key" | "order_not_found" | "batch_not_found" | "lot_not_found" | "version_not_found" | "print_writes_off" | "no_marked_file" | "wrong_profile" | "no_space" | "distribution_not_found" | "queue_not_found" | "last_queue" | "same_queue" | "order_mismatch" | "unknown_queue" | "unknown_printer" | "other_profile" | "bed_too_small" | "too_many_tools" | "no_file" | "waiting_upload" | "copy_mode" | "offline" | "paused" | "heating" | "out_of_service" | "start_in_progress" | "needs_check" | "not_cleared" | "print_blocked" | "override_needed" | "not_heating" | "heaters_off_failed" | "too_late" | "not_unclear" | "not_at_change" | "not_paused" | "resume_failed" | "newest_version" | "version_in_use" | "printer_has_run" | "version_without_file" | "printer_file_in_use" | "printer_upload_failed" | "file_printing" | "below_closed" | "stock_off" | "batch_closed" | "order_not_active" | "below_zero" | "note_required" | "archived_target" | "invalid_rule" | "external_service_not_found" | "spoolman_exists" | "spoolman_address_refused" | "file_too_large" | "file_type_not_allowed" | "storage_full" | "file_missing" | "file_damaged" | "repack_running" | "repack_nothing" | "upload_session_not_found" | "upload_session_closed" | "upload_incomplete" | "wrong_offset" | "past_declared_size" | "part_interrupted";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/printers/{id}/bed-measurements/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A printer's newest finished bed mesh of each kind, with its probed points: what a picture of the bed needs. A measurement that failed or was interrupted has no mesh and never stands in for the last one. Null for a kind the printer has no mesh of. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            controlled: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description `quick` is the mesh the printer took itself at the start of a print; `controlled` is a measurement the farm ran under fixed conditions. */
+                                kind: "quick" | "controlled";
+                                outcome: "done" | "failed" | "interrupted";
+                                trigger: ("manual" | "automatic" | "forced") | null;
+                                /** Format: date-time */
+                                startedAt: string;
+                                durationS: number | null;
+                                bedTemperatureC: number | null;
+                                nozzleTemperatureC: number | null;
+                                deviationMm: number | null;
+                                limitMm: number | null;
+                                error: string | null;
+                                /** @description The probed heights in millimetres, one row per Y line from the front (lowest Y) to the back, each row from the lowest X to the highest, as Klipper’s `probed_matrix` gives them. */
+                                points: number[][];
+                                areaMin: number[] | null;
+                                areaMax: number[] | null;
+                            } | null;
+                            quick: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description `quick` is the mesh the printer took itself at the start of a print; `controlled` is a measurement the farm ran under fixed conditions. */
+                                kind: "quick" | "controlled";
+                                outcome: "done" | "failed" | "interrupted";
+                                trigger: ("manual" | "automatic" | "forced") | null;
+                                /** Format: date-time */
+                                startedAt: string;
+                                durationS: number | null;
+                                bedTemperatureC: number | null;
+                                nozzleTemperatureC: number | null;
+                                deviationMm: number | null;
+                                limitMm: number | null;
+                                error: string | null;
+                                /** @description The probed heights in millimetres, one row per Y line from the front (lowest Y) to the back, each row from the lowest X to the highest, as Klipper’s `probed_matrix` gives them. */
+                                points: number[][];
+                                areaMin: number[] | null;
+                                areaMax: number[] | null;
+                            } | null;
                         };
                     };
                 };
@@ -17773,6 +17873,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -18071,6 +18175,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -18362,6 +18470,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -22930,6 +23042,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
+                                /**
+                                 * @description How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a surface. A person’s own; the farm has no value.
+                                 * @enum {string}
+                                 */
+                                bedMeshView?: "2d" | "3d";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -23165,6 +23282,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 displaySortPhone: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
+                                /**
+                                 * @description How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a surface. A person’s own; the farm has no value.
+                                 * @enum {string}
+                                 */
+                                bedMeshView: "2d" | "3d";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -24245,6 +24367,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
+                                /**
+                                 * @description How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a surface. A person’s own; the farm has no value.
+                                 * @enum {string}
+                                 */
+                                bedMeshView?: "2d" | "3d";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -24480,6 +24607,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 displaySortPhone: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
+                                /**
+                                 * @description How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a surface. A person’s own; the farm has no value.
+                                 * @enum {string}
+                                 */
+                                bedMeshView: "2d" | "3d";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -24802,6 +24934,11 @@ export interface paths {
                          * @enum {string|null}
                          */
                         displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc" | null;
+                        /**
+                         * @description How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a surface. A person’s own; the farm has no value.
+                         * @enum {string|null}
+                         */
+                        bedMeshView?: "2d" | "3d" | null;
                         /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                         attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[] | null;
                         /**
@@ -25297,6 +25434,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 displaySortPhone?: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
+                                /**
+                                 * @description How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a surface. A person’s own; the farm has no value.
+                                 * @enum {string}
+                                 */
+                                bedMeshView?: "2d" | "3d";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder?: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -25532,6 +25674,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 displaySortPhone: "name:asc" | "name:desc" | "place:asc" | "place:desc" | "state:asc" | "state:desc" | "progress:asc" | "progress:desc" | "ends:asc" | "ends:desc" | "file:asc" | "file:desc";
+                                /**
+                                 * @description How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a surface. A person’s own; the farm has no value.
+                                 * @enum {string}
+                                 */
+                                bedMeshView: "2d" | "3d";
                                 /** @description The order of the “Needs you” groups, top to bottom: every group exactly once. `check` (a check or a Klipper error), `clear` (plates to clear), `load_filament` (paused without filament), `paused` (any other pause), `overrun` (past the estimate). */
                                 attentionGroupOrder: ("check" | "clear" | "load_filament" | "paused" | "overrun")[];
                                 /**
@@ -31588,6 +31735,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -31834,6 +31985,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -32124,6 +32279,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -32447,6 +32606,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -33217,6 +33380,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -33530,6 +33697,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -33792,6 +33963,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -34057,6 +34232,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -34322,6 +34501,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -34585,6 +34768,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -34860,6 +35047,10 @@ export interface paths {
                                         estimatedTotalS: number | null;
                                         filamentUsedMm?: number | null;
                                         extrudeFactor?: number | null;
+                                        thumbnail?: {
+                                            /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                            modifiedS: number;
+                                        } | null;
                                         pauseCause: ("runout" | "jam") | null;
                                         message: string | null;
                                     };
@@ -35408,6 +35599,10 @@ export interface paths {
                                         estimatedTotalS: number | null;
                                         filamentUsedMm?: number | null;
                                         extrudeFactor?: number | null;
+                                        thumbnail?: {
+                                            /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                            modifiedS: number;
+                                        } | null;
                                         pauseCause: ("runout" | "jam") | null;
                                         message: string | null;
                                     };
@@ -35735,6 +35930,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };
@@ -36052,6 +36251,10 @@ export interface paths {
                                     estimatedTotalS: number | null;
                                     filamentUsedMm?: number | null;
                                     extrudeFactor?: number | null;
+                                    thumbnail?: {
+                                        /** @description The time of the file in Unix seconds; a new file has a new picture. */
+                                        modifiedS: number;
+                                    } | null;
                                     pauseCause: ("runout" | "jam") | null;
                                     message: string | null;
                                 };

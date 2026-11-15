@@ -126,6 +126,7 @@ const EFFECTIVE_DEFAULTS = {
   ...DEFAULTS,
   displaySortComputer: 'name:asc',
   displaySortPhone: 'name:asc',
+  bedMeshView: '2d',
   printerFileNamesUtf8: 'on',
   homeWhileHeating: 'off',
 };
@@ -308,6 +309,15 @@ describe('settings API', () => {
       displaySortComputer: 'name:asc',
       attentionGroupOrder: DEFAULTS.attentionGroupOrder,
     });
+  });
+
+  it('keeps how a person views a bed mesh, and refuses it for the farm', async () => {
+    const set = await put(viewer, 'mine', { bedMeshView: '3d' });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().effective).toMatchObject({ bedMeshView: '3d' });
+    expect((await get(admin)).json().effective).toMatchObject({ bedMeshView: '2d' });
+    expect((await put(admin, 'farm', { bedMeshView: '3d' })).statusCode).toBe(400);
+    await put(viewer, 'mine', { bedMeshView: null });
   });
 
   it('sets the farm’s display and group order for everyone without their own', async () => {

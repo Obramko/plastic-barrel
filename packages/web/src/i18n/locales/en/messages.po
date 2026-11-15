@@ -162,6 +162,14 @@ msgstr "{0} g on hand"
 msgid "{0} is not linked to {1}"
 msgstr "{0} is not linked to {1}"
 
+#. placeholder {0}: height(point.z)
+#. placeholder {1}: point.x
+#. placeholder {2}: point.y
+#: src/features/printer/BedLevelPanel.tsx
+msgctxt "bed mesh point"
+msgid "{0} mm at X {1}, Y {2}"
+msgstr "{0} mm at X {1}, Y {2}"
+
 #. placeholder {0}: bytes(memory.usedKb * 1024)
 #. placeholder {1}: bytes(memory.totalKb * 1024)
 #: src/features/printer/HostPanel.tsx
@@ -277,6 +285,11 @@ msgstr "{closed} of {total} kits closed"
 #: src/features/production/OrderDetail.tsx
 msgid "{closed} of {total} parts closed"
 msgstr "{closed} of {total} parts closed"
+
+#. placeholder {0}: Math.round(mesh.bedTemperatureC)
+#: src/features/printer/BedLevelPanel.tsx
+msgid "{columns} × {rows}, bed {0} °C"
+msgstr "{columns} × {rows}, bed {0} °C"
 
 #: src/features/archive/DeleteArchivedDialog.tsx
 msgid "{configVersions, plural, one {# configuration version} other {# configuration versions}}"
@@ -2880,6 +2893,11 @@ msgstr "Avoid runouts this day"
 msgid "Back"
 msgstr "Back"
 
+#: src/features/printer/BedMeshPicture.tsx
+msgctxt "bed mesh"
+msgid "Back"
+msgstr "Back"
+
 #: src/features/farm/states.tsx
 msgid "Back after a lost connection"
 msgstr "Back after a lost connection"
@@ -3038,9 +3056,24 @@ msgstr "Bed level"
 msgid "Bed level check"
 msgstr "Bed level check"
 
+#. placeholder {0}: printer.name
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Bed level of {0}"
+msgstr "Bed level of {0}"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Bed measurements may run inside it"
 msgstr "Bed measurements may run inside it"
+
+#. placeholder {0}: height(Math.min(...flat))
+#. placeholder {1}: height(Math.max(...flat))
+#: src/features/printer/BedMeshPicture.tsx
+msgid "Bed mesh as a surface, from {0} to {1} mm"
+msgstr "Bed mesh as a surface, from {0} to {1} mm"
+
+#: src/features/printer/BedMeshPicture.tsx
+msgid "Bed mesh in millimetres, back row first, each row from the left"
+msgstr "Bed mesh in millimetres, back row first, each row from the left"
 
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
@@ -4167,6 +4200,10 @@ msgstr "Could not load the backups."
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Could not load the bed measurements."
 msgstr "Could not load the bed measurements."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Could not load the bed mesh."
+msgstr "Could not load the bed mesh."
 
 #: src/features/printer/ConfigFiles.tsx
 msgid "Could not load the configuration files."
@@ -6072,6 +6109,16 @@ msgstr "From, date"
 msgid "From, time"
 msgstr "From, time"
 
+#: src/features/printer/BedMeshPicture.tsx
+msgctxt "bed mesh"
+msgid "Front"
+msgstr "Front"
+
+#: src/features/printer/BedMeshPicture.tsx
+msgctxt "bed mesh"
+msgid "Front · X {minX}–{maxX} mm"
+msgstr "Front · X {minX}–{maxX} mm"
+
 #: src/features/printer/Cameras.tsx
 #: src/features/walk/WalkScreen.tsx
 msgid "Full screen"
@@ -6404,12 +6451,20 @@ msgstr "Higher priority"
 msgid "Highest"
 msgstr "Highest"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Highest point"
+msgstr "Highest point"
+
 #: src/features/archive/ArchivedPrinterPage.tsx
 #: src/features/printer/ConfigFiles.tsx
 #: src/features/printer/PrinterDetail.tsx
 #: src/features/production/StockHistory.tsx
 msgid "History"
 msgstr "History"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "History and chart"
+msgstr "History and chart"
 
 #: src/features/production/StockView.tsx
 msgid "History of {name}"
@@ -7440,6 +7495,10 @@ msgstr "Loading the backups…"
 msgid "Loading the bed measurements…"
 msgstr "Loading the bed measurements…"
 
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Loading the bed mesh…"
+msgstr "Loading the bed mesh…"
+
 #: src/features/production/FilamentsView.tsx
 msgid "Loading the colours…"
 msgstr "Loading the colours…"
@@ -7691,6 +7750,7 @@ msgstr "Loading your schedule…"
 
 #: src/app/Root.tsx
 #: src/app/RouteStatus.tsx
+#: src/features/printer/BedMeshPicture.tsx
 #: src/features/printer/PrinterDetail.tsx
 msgid "Loading…"
 msgstr "Loading…"
@@ -7773,6 +7833,10 @@ msgstr "Lower priority"
 #: src/features/printer/TemperatureChart.tsx
 msgid "Lowest"
 msgstr "Lowest"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Lowest point"
+msgstr "Lowest point"
 
 #: src/features/access/RoleDialog.tsx
 msgid "Machine name"
@@ -8017,6 +8081,14 @@ msgstr "Memory"
 #: src/app/MoreView.tsx
 msgid "Menu"
 msgstr "Menu"
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "Mesh"
+msgstr "Mesh"
+
+#: src/features/printer/BedMeshPicture.tsx
+msgid "Mesh view"
+msgstr "Mesh view"
 
 #: src/features/settings/texts.ts
 msgid "Message about the next visit after (minutes)"
@@ -8759,6 +8831,10 @@ msgstr "No measurements in the last year before it was archived."
 #: src/features/printer/BedLevelPanel.tsx
 msgid "No measurements yet. They appear after the next quick mesh or controlled measurement."
 msgstr "No measurements yet. They appear after the next quick mesh or controlled measurement."
+
+#: src/features/printer/BedLevelPanel.tsx
+msgid "No mesh yet. It appears after the next quick mesh or controlled measurement."
+msgstr "No mesh yet. It appears after the next quick mesh or controlled measurement."
 
 #: src/features/models/OrcaPicker.tsx
 msgid "No models of {vendor} match."
@@ -15144,6 +15220,10 @@ msgstr "The stored file is damaged. Upload it again."
 msgid "The test failed."
 msgstr "The test failed."
 
+#: src/features/printer/BedMeshPicture.tsx
+msgid "The thick edge is the front. Heights are stretched to show the shape. Drag or use the arrow keys to turn it."
+msgstr "The thick edge is the front. Heights are stretched to show the shape. Drag or use the arrow keys to turn it."
+
 #: src/features/account/TokensPanel.tsx
 msgid "The token for {createdName} is shown only once. After you close this, nobody can see it again."
 msgstr "The token for {createdName} is shown only once. After you close this, nobody can see it again."
@@ -15683,6 +15763,11 @@ msgstr "Through the server"
 #: src/features/settings/CameraAccessField.tsx
 msgid "Through the server, cameras show wherever the manager opens. Straight from the printer, only on a device that can reach the printer itself."
 msgstr "Through the server, cameras show wherever the manager opens. Straight from the printer, only on a device that can reach the printer itself."
+
+#. placeholder {0}: job.filename
+#: src/features/printer/panels.tsx
+msgid "Thumbnail of {0}"
+msgstr "Thumbnail of {0}"
 
 #: src/features/settings/ServiceFilesSettings.tsx
 msgid "Thumbnail sizes and formats"

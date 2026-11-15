@@ -62,7 +62,8 @@ A raw colour is allowed only for something that is not a look of the app, and ea
 value in `tools/raw-colours/exceptions.ts` with its reason:
 
 - data a person picks or the server stores, such as filament swatches and light colours;
-- a drawing with fixed colours: the logo, a QR code;
+- a drawing with fixed colours: the logo, a QR code, the height scale of a bed mesh (Fluidd's, blue through
+  yellow to red, owner 2026-11-15);
 - a place that cannot read a CSS variable, such as the canvas of the tab icon.
 
 `index.html` and the web manifest cannot read a token either; the check holds their colours to a token's value.

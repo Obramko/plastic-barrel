@@ -81,6 +81,7 @@ describe('settings registry', () => {
       attentionGroupOrder: ['check', 'clear', 'load_filament', 'paused', 'overrun'],
       animations: 'on',
       tabBadge: 'on',
+      bedMeshView: '2d',
       walkButtonsComputer: 'beside',
       walkButtonsPhone: 'below',
       walkIntervalS: 10,
@@ -446,6 +447,7 @@ describe('settings registry', () => {
       'attentionGroupOrder',
       'animations',
       'tabBadge',
+      'bedMeshView',
       'walkButtonsComputer',
       'walkButtonsPhone',
       'walkIntervalS',
@@ -469,6 +471,14 @@ describe('settings registry', () => {
     expect(isValidSetting('animations', 'auto')).toBe(false);
     expect(isValidSetting('animations', true)).toBe(false);
     expect(isValidSetting('animations', null)).toBe(false);
+  });
+
+  it('keeps how a person views a bed mesh, 2D by default, with no farm value', () => {
+    expect(SETTINGS.bedMeshView.scopes).toEqual(['user']);
+    expect(SETTINGS.bedMeshView.type).toEqual({ kind: 'choice', values: ['2d', '3d'] });
+    expect(DEFAULT_SETTINGS.bedMeshView).toBe('2d');
+    expect(isValidSetting('bedMeshView', '3d')).toBe(true);
+    expect(isValidSetting('bedMeshView', '4d')).toBe(false);
   });
 
   it('the walk-through settings have a farm value and a personal one', () => {

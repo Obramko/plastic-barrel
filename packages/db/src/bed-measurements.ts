@@ -27,6 +27,12 @@ export interface LatestBedMeasurements {
   done: BedMeasurement | null;
 }
 
+/** The newest mesh of each kind of one printer: a finished measurement with its points; null where none. */
+export interface LatestBedMeshes {
+  quick: BedMeasurement | null;
+  controlled: BedMeasurement | null;
+}
+
 type Row = {
   id: string;
   printer_id: string;
@@ -112,6 +118,18 @@ export class BedMeasurementRepository {
     return { quick, controlled, done };
   }
 
+  /**
+   * The newest finished measurement of each kind that has points: what a picture of the bed needs. A
+   * run that failed or was interrupted has no mesh, so it never hides the last one.
+   */
+  async latestMeshes(printerId: string): Promise<LatestBedMeshes> {
+    const [quick, controlled] = await Promise.all([
+      this.#newest(printerId, { kind: 'quick', outcome: 'done', withPoints: true }),
+      this.#newest(printerId, { kind: 'controlled', outcome: 'done', withPoints: true }),
+    ]);
+    return { quick, controlled };
+  }
+
   /** One printer's measurements without their points, newest first (ties by id). */
   async list(
     printerId: string,
@@ -161,7 +179,7 @@ export class BedMeasurementRepository {
 
   async #newest(
     printerId: string,
-    only: { kind?: BedMeasurementKind; outcome?: BedMeasurementOutcome },
+    only: { kind?: BedMeasurementKind; outcome?: BedMeasurementOutcome; withPoints?: boolean },
   ): Promise<BedMeasurement | null> {
     let query = this.#db
       .selectFrom('bed_measurements')
@@ -169,6 +187,7 @@ export class BedMeasurementRepository {
       .where('printer_id', '=', printerId);
     if (only.kind !== undefined) query = query.where('kind', '=', only.kind);
     if (only.outcome !== undefined) query = query.where('outcome', '=', only.outcome);
+    if (only.withPoints === true) query = query.where('points', 'is not', null);
     const row = await query
       .orderBy('started_at', 'desc')
       .orderBy('id', 'desc')

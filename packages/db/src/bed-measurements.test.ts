@@ -152,6 +152,59 @@ describe('BedMeasurementRepository', () => {
     expect(await measurements.latest(socks)).toEqual({ quick: null, controlled: null, done: null });
   });
 
+  it('gives the newest mesh of each kind with its points, skipping runs without one', async () => {
+    const nala = (
+      await printers.create({
+        name: 'Nala',
+        adapter: 'moonraker',
+        baseUrl: 'http://cat.local',
+        apiKey: null,
+      })
+    ).id;
+    expect(await measurements.latestMeshes(nala)).toEqual({ quick: null, controlled: null });
+
+    const quickMesh = [
+      [0.02, 0.01],
+      [-0.01, 0.03],
+    ];
+    const controlledOld = await measurements.add(measurement(nala, { startedAt: at('08:00') }));
+    const quickDone = await measurements.add(
+      measurement(nala, {
+        kind: 'quick',
+        trigger: null,
+        startedAt: at('09:00'),
+        matrix: quickMesh,
+      }),
+    );
+    // A failed and an interrupted run carry no mesh, so they never stand in for the last one.
+    await measurements.add(
+      measurement(nala, {
+        kind: 'quick',
+        outcome: 'failed',
+        trigger: null,
+        matrix: null,
+        min: null,
+        max: null,
+        deviationMm: null,
+        error: 'Timeout',
+        startedAt: at('11:00'),
+      }),
+    );
+    await measurements.add(
+      measurement(nala, { outcome: 'interrupted', startedAt: at('12:00'), matrix: null }),
+    );
+
+    const meshes = await measurements.latestMeshes(nala);
+    expect(meshes.controlled).toMatchObject({
+      id: controlledOld,
+      matrix,
+      min: [10, 20],
+      max: [210, 220],
+    });
+    expect(meshes.quick).toMatchObject({ id: quickDone, matrix: quickMesh });
+    expect(await measurements.latestMeshes(socks)).toEqual({ quick: null, controlled: null });
+  });
+
   it('lists newest first by since, before, kind and limit, without points', async () => {
     const cleo = (
       await printers.create({

@@ -529,6 +529,23 @@ export const PrinterView = Type.Object({
       extrudeFactor: Type.Optional(
         Nullable(Type.Number({ description: 'The flow multiplier (`M221`), 1 for 100 %.' })),
       ),
+      thumbnail: Type.Optional(
+        Nullable(
+          Type.Object(
+            {
+              modifiedS: Type.Number({
+                description: 'The time of the file in Unix seconds; a new file has a new picture.',
+              }),
+            },
+            {
+              description:
+                'Set when the file of the job carries a thumbnail the slicer drew; fetch it from ' +
+                '`/api/printers/{id}/gcode-files/thumbnail` with the file as `path` and the time as ' +
+                '`v`. Null when the file has none.',
+            },
+          ),
+        ),
+      ),
       pauseCause: Nullable(
         Type.Union([Type.Literal('runout'), Type.Literal('jam')], {
           description:
@@ -1143,6 +1160,34 @@ export const BedMeasurementSummary = Type.Object({
     Type.Number({ description: 'The limit the deviation was judged against, in millimetres.' }),
   ),
   error: Nullable(Type.String({ description: 'Why it failed or was interrupted.' })),
+});
+
+/** A measurement with its probed points: what a picture of the bed needs. */
+export const BedMeasurementMesh = Type.Object({
+  ...BedMeasurementSummary.properties,
+  points: Type.Array(Type.Array(Type.Number()), {
+    description:
+      'The probed heights in millimetres, one row per Y line from the front (lowest Y) to the back, ' +
+      'each row from the lowest X to the highest, as Klipper’s `probed_matrix` gives them.',
+  }),
+  areaMin: Nullable(
+    Type.Array(Type.Number(), {
+      description:
+        'The `[x, y]` corner of the probed area with the lowest X and Y, in bed millimetres.',
+    }),
+  ),
+  areaMax: Nullable(
+    Type.Array(Type.Number(), {
+      description:
+        'The `[x, y]` corner of the probed area with the highest X and Y, in bed millimetres.',
+    }),
+  ),
+});
+
+/** The newest mesh of each kind of one printer; null for a kind it has none of. */
+export const LatestBedMeshes = Type.Object({
+  controlled: Nullable(BedMeasurementMesh),
+  quick: Nullable(BedMeasurementMesh),
 });
 
 /** What a repeat of a plate did (M2c spec 6): it started, or something stood in the way. */

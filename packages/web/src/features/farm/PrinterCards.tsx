@@ -8,6 +8,7 @@ import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
 import { PrinterTimeSource } from '../printing/PrintTimeSource.tsx';
 import { ListSearchContext } from './farmOrder.ts';
+import { jobThumbnailUrl } from './jobThumbnail.ts';
 import { OUT_OF_SERVICE_TILE, useModeLabel } from './states.tsx';
 import { type LegendEntry, useLegendEntries, usePrinterStatus } from './status.ts';
 import { describedWith, useWarningSummary, WarningMark } from './WarningMark.tsx';
@@ -52,6 +53,8 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
   const nameId = useId();
   const stateId = useId();
   const outOfService = status.key === 'out_of_service';
+  const picture =
+    jobThumbnailUrl(printer) ?? (printer.photo === null ? null : imageUrl(printer.photo.id));
   const numbers =
     status.percent === null
       ? null
@@ -69,9 +72,9 @@ export function LargeCard({ printer, now, model }: LargeCardProps) {
       className={`surface flex min-w-0 flex-col gap-2 px-3.5 py-3 no-underline outline-brass-hi hover:bg-surface-hover ${warnings === null ? LARGE_HEIGHT : 'desk:min-h-46'} ${outOfService ? `${OUT_OF_SERVICE_TILE} text-muted` : 'text-text'}`}
     >
       <span className="flex min-w-0 items-center gap-3">
-        {printer.photo !== null && (
+        {picture !== null && (
           <img
-            src={imageUrl(printer.photo.id)}
+            src={picture}
             alt=""
             loading="lazy"
             className="size-16 shrink-0 rounded-control bg-ground object-contain"

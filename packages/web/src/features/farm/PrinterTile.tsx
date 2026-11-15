@@ -19,6 +19,7 @@ import {
   printProgress,
 } from './attention.ts';
 import { ListSearchContext } from './farmOrder.ts';
+import { jobThumbnailUrl } from './jobThumbnail.ts';
 import { SpoolRunoutMark } from './spoolRunout.tsx';
 import {
   OUT_OF_SERVICE_TILE,
@@ -112,6 +113,9 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
       ? (step ?? printerLook)
       : { label: t`Load filament`, icon: WarningAlt, tone: 'text-check' as const };
   const progress = printProgress(printer);
+  // What is on the bed while a plate is there, the printer's photo otherwise.
+  const picture =
+    jobThumbnailUrl(printer) ?? (printer.photo === null ? null : imageUrl(printer.photo.id));
   const over = overrunS(printer, now);
   const outOfService = printer.mode === 'out_of_service';
   const printingLine = !outOfService && printer.state === 'printing' && printer.needsCheck === null;
@@ -195,9 +199,9 @@ export function TileBody({ printer, now, named = true, nameId, stateId }: TileBo
 
   return (
     <>
-      {printer.photo !== null && (
+      {picture !== null && (
         <img
-          src={imageUrl(printer.photo.id)}
+          src={picture}
           alt=""
           loading="lazy"
           className="size-14 shrink-0 self-center rounded-control bg-ground object-contain"

@@ -191,3 +191,21 @@ export function pointsPath(
     )
     .join(' ');
 }
+
+/** A fallback for a mesh that changes without a printer update; a new run shows on its own. */
+const MESH_REFRESH_MS = 60_000;
+
+/** Under `['printers', id]`, so a new stream connection refreshes it with the printer. */
+export function latestMeshesQuery(api: Api, id: string) {
+  return queryOptions({
+    queryKey: [...PRINTERS_KEY, id, 'bed-meshes'] as const,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/printers/{id}/bed-measurements/latest', {
+        params: { path: { id } },
+      });
+      if (data === undefined) throw new ApiError('GET latest bed meshes', response.status);
+      return data;
+    },
+    refetchInterval: MESH_REFRESH_MS,
+  });
+}

@@ -275,6 +275,27 @@ describe('printer page', () => {
     expect(print.compareDocumentPosition(heaters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('shows the thumbnail the slicer drew beside the current print', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    base.snapshot.job.thumbnail = { modifiedS: 1794700000 };
+    renderPrinter(serve(operator, base));
+
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    const picture = within(print).getByRole('img', { name: 'Thumbnail of laser-mouse_x6.gcode' });
+    expect(picture).toHaveAttribute(
+      'src',
+      `/api/printers/${luna.id}/gcode-files/thumbnail?path=laser-mouse_x6.gcode&v=1794700000`,
+    );
+  });
+
+  it('shows no picture for a file without a thumbnail', async () => {
+    const base = printing({ id: luna.id, name: luna.name, place: luna.place }, 72 * 60);
+    base.snapshot.job.thumbnail = null;
+    renderPrinter(serve(operator, base));
+    const print = await screen.findByRole('region', { name: 'Current print' });
+    expect(within(print).queryByRole('img')).toBeNull();
+  });
+
   it('counts the current print with the time of its finished prints, and marks it', async () => {
     const base = printing(
       { id: luna.id, name: luna.name, place: luna.place, historyTotalS: 7500 },

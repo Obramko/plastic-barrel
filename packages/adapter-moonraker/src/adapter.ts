@@ -60,6 +60,7 @@ import {
   spoolsFrom,
   systemFrom,
   throttleFlags,
+  thumbnailOf,
   toSnapshot,
 } from './normalize.ts';
 import { RpcConnection, RpcError } from './rpc.ts';
@@ -312,6 +313,7 @@ class MoonrakerAdapter implements PrinterAdapter {
   #sensorKinds: Record<string, SensorReading['kind']> = {};
   #filename: string | null = null;
   #estimatedTotalS: number | null = null;
+  #thumbnail: { modifiedS: number } | null = null;
   #host: HostHealth | null = null;
   /** Bumped by every host notification, so an older `machine.proc_stats` answer does not undo one. */
   #hostUpdates = 0;
@@ -972,6 +974,7 @@ class MoonrakerAdapter implements PrinterAdapter {
       heaterMaxPower: this.#heaterMaxPower,
       sensorKinds: this.#sensorKinds,
       estimatedTotalS: this.#estimatedTotalS,
+      thumbnail: this.#thumbnail,
       host: this.#host,
       softwareWarnings: this.#softwareWarnings,
       ranOut: this.#ranOut,
@@ -1462,12 +1465,14 @@ class MoonrakerAdapter implements PrinterAdapter {
     if (current === this.#filename) return;
     this.#filename = current;
     this.#estimatedTotalS = null;
+    this.#thumbnail = null;
     if (current !== null) {
       try {
         const metadata = record(await this.#call('server.files.metadata', { filename: current }));
         if (this.#filename === current && typeof metadata.estimated_time === 'number') {
           this.#estimatedTotalS = metadata.estimated_time;
         }
+        if (this.#filename === current) this.#thumbnail = thumbnailOf(metadata);
       } catch {
         // No metadata (file deleted or not analysed): the ETA falls back to progress.
       }

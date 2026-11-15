@@ -9,7 +9,7 @@
         "src/app/Shell.tsx",
         "src/pages/FarmPage.tsx"
       ],
-      "maxKB": 486
+      "maxKB": 488
     },
     "printer": {
       "modules": [

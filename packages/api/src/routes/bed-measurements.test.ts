@@ -196,3 +196,51 @@ describe('the bed measurement history', () => {
     expect(response.statusCode).toBe(403);
   });
 });
+
+describe('the latest bed meshes', () => {
+  const latest = (session: string, printerId = id) =>
+    t.app.inject({
+      method: 'GET',
+      url: `/api/printers/${printerId}/bed-measurements/latest`,
+      cookies: { pb_session: session },
+    });
+
+  it('gives a viewer the newest mesh of each kind with its points and area', async () => {
+    const response = await latest(viewer);
+    expect(response.statusCode).toBe(200);
+    const { controlled, quick } = response.json();
+    // The failed run of a day ago has no mesh, so the one of three days ago stands.
+    expect(controlled).toEqual({
+      id: expect.any(String),
+      kind: 'controlled',
+      outcome: 'done',
+      trigger: 'manual',
+      startedAt: daysAgo(3).toISOString(),
+      durationS: 1500,
+      bedTemperatureC: 60,
+      nozzleTemperatureC: null,
+      deviationMm: 0.67,
+      limitMm: 0.5,
+      error: null,
+      points: [
+        [0, 0.1],
+        [0.2, 0.67],
+      ],
+      areaMin: [10, 10],
+      areaMax: [200, 200],
+    });
+    expect(quick).toMatchObject({ kind: 'quick', startedAt: daysAgo(10).toISOString() });
+  });
+
+  it('answers null for a kind the printer has no mesh of', async () => {
+    const { controlled, quick } = (await latest(admin, otherId)).json();
+    expect(controlled).toMatchObject({ startedAt: daysAgo(2).toISOString() });
+    expect(quick).toBeNull();
+  });
+
+  it('answers 404 for a printer that does not exist', async () => {
+    const response = await latest(admin, '00000000-0000-4000-8000-000000000000');
+    expect(response.statusCode).toBe(404);
+    expect(response.json().code).toBe('printer_not_found');
+  });
+});

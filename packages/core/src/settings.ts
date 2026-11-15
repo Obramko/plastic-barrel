@@ -58,6 +58,9 @@ export type FileBackend = (typeof FILE_BACKENDS)[number];
 /** Where the walk-through's previous and next buttons sit around the camera (walk-through spec 10). */
 export const WALK_BUTTONS = ['beside', 'above', 'below'] as const;
 export type WalkButtons = (typeof WALK_BUTTONS)[number];
+/** How a bed mesh is drawn: flat cells with their heights, or a surface. */
+export const BED_MESH_VIEWS = ['2d', '3d'] as const;
+export type BedMeshView = (typeof BED_MESH_VIEWS)[number];
 
 /** The columns the one table can be sorted by. */
 export const TABLE_SORT_COLUMNS = ['name', 'place', 'state', 'progress', 'ends', 'file'] as const;
@@ -207,6 +210,8 @@ export interface Settings {
    * needs a person (favicon badge spec).
    */
   tabBadge: OnOff;
+  /** How a person sees a printer's bed mesh, flat or as a surface; a person's own, with no farm value. */
+  bedMeshView: BedMeshView;
   /** Where the walk-through's previous and next buttons sit on a wide screen (walk-through spec 10). */
   walkButtonsComputer: WalkButtons;
   /** Where the walk-through's previous and next buttons sit on a phone (walk-through spec 10). */
@@ -476,6 +481,7 @@ export type UserSettingKey =
   | 'attentionGroupOrder'
   | 'animations'
   | 'tabBadge'
+  | 'bedMeshView'
   | 'walkButtonsComputer'
   | 'walkButtonsPhone'
   | 'walkIntervalS'
@@ -740,6 +746,11 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
     type: { kind: 'choice', values: ON_OFF },
     default: 'on',
     scopes: BOTH,
+  },
+  bedMeshView: {
+    type: { kind: 'choice', values: BED_MESH_VIEWS },
+    default: '2d',
+    scopes: PERSONAL,
   },
   walkButtonsComputer: {
     type: { kind: 'choice', values: WALK_BUTTONS },

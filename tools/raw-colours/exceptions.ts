@@ -22,6 +22,23 @@ export const EXCEPTIONS: ColourException[] = [
     why: "A canvas cannot read CSS variables. A test holds the dot to the tokens; the ring is favicon.svg's background.",
   },
   {
+    file: 'packages/web/src/features/printer/meshColours.ts',
+    colours: [
+      '#313695',
+      '#4575b4',
+      '#74add1',
+      '#abd9e9',
+      '#e0f3f8',
+      '#ffffbf',
+      '#fee090',
+      '#fdae61',
+      '#f46d43',
+      '#d73027',
+      '#a50026',
+    ],
+    why: 'A bed mesh takes the height scale people know from Fluidd, blue through yellow to red, not the tokens (owner, 2026-11-15).',
+  },
+  {
     file: 'packages/web/src/ui/QrCode.tsx',
     colours: ['#fff', '#000'],
     why: 'A QR code stays black on white in any theme, or a scanner misses it.',

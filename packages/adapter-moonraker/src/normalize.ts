@@ -39,6 +39,8 @@ export interface SnapshotMeta {
   /** What each temperature sensor measures, from the config; missing means `other`. */
   sensorKinds: Record<string, SensorReading['kind']>;
   estimatedTotalS: number | null;
+  /** From the file's metadata: whether it has a thumbnail, keyed by the file's time. */
+  thumbnail?: { modifiedS: number } | null;
   /** From `machine.proc_stats` and its notifications; null when Moonraker did not say. */
   host: HostHealth | null;
   /** `server.info` warnings. */
@@ -380,6 +382,7 @@ export function toSnapshot(status: ObjectState, meta: SnapshotMeta): PrinterSnap
       excludedObjects: namesIn(status.exclude_object?.excluded_objects),
       filamentUsedMm: num(printStats.filament_used),
       extrudeFactor: num(status.gcode_move?.extrude_factor),
+      thumbnail: filename === null ? null : (meta.thumbnail ?? null),
     },
     heaters,
     sensors,
@@ -749,6 +752,18 @@ export function answeredGcodeEntry(answer: unknown): GcodeEntry | null {
   const modified = num(item.modified);
   if (path === null || size === null || modified === null) return null;
   return { path, sizeBytes: size, modifiedAt: new Date(Math.round(modified * 1000)) };
+}
+
+/**
+ * Whether a file's metadata lists a thumbnail, with the file's time to tell one file from the next
+ * under the same name; null without thumbnails or without a time.
+ */
+export function thumbnailOf(metadata: Record<string, unknown>): { modifiedS: number } | null {
+  const pictures = metadata.thumbnails;
+  const modified = num(metadata.modified);
+  if (!Array.isArray(pictures) || modified === null) return null;
+  const any = pictures.some((thumbnail) => text(fields(thumbnail).relative_path) !== null);
+  return any ? { modifiedS: modified } : null;
 }
 
 /** The largest thumbnail of a file, as a path under `gcodes`; Moonraker gives it from the file's folder. */

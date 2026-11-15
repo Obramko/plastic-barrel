@@ -14,6 +14,7 @@ import {
   sensorKinds,
   spoolFrom,
   systemFrom,
+  thumbnailOf,
   toSnapshot,
 } from './normalize.ts';
 
@@ -84,7 +85,18 @@ describe('toSnapshot', () => {
       excludedObjects: null,
       filamentUsedMm: null,
       extrudeFactor: null,
+      thumbnail: null,
     });
+  });
+
+  it('says a file has a thumbnail only when its metadata lists one and its time', () => {
+    const picture = { width: 300, height: 300, relative_path: '.thumbs/mouse-300x300.png' };
+    expect(thumbnailOf({ modified: 1794700000, thumbnails: [picture] })).toEqual({
+      modifiedS: 1794700000,
+    });
+    expect(thumbnailOf({ modified: 1794700000, thumbnails: [] })).toBeNull();
+    expect(thumbnailOf({ modified: 1794700000 })).toBeNull();
+    expect(thumbnailOf({ thumbnails: [picture] })).toBeNull();
   });
 
   it('reads the filament the file used so far and the flow multiplier', () => {

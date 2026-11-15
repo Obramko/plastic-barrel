@@ -153,6 +153,13 @@ const USER_FIELDS = {
     enum: choices('displaySortComputer'),
     description: `${SORT_TEXT} On a wide screen.`,
   },
+  bedMeshView: {
+    type: 'string',
+    enum: choices('bedMeshView'),
+    description:
+      'How the person sees a printer’s bed mesh: `2d`, cells with their heights, or `3d`, a ' +
+      'surface. A person’s own; the farm has no value.',
+  },
   displayStylePhone: {
     type: 'string',
     enum: DISPLAY_STYLES,
@@ -882,6 +889,7 @@ const AllSettings = Type.Object({
   displayStylePhone: field('displayStylePhone'),
   displayPlacesPhone: field('displayPlacesPhone'),
   displaySortPhone: field('displaySortPhone'),
+  bedMeshView: field('bedMeshView'),
   attentionGroupOrder: field('attentionGroupOrder'),
   animations: field('animations'),
   tabBadge: field('tabBadge'),
@@ -1031,6 +1039,7 @@ const FARM_ONLY = [
 const PERSONAL = [
   'displaySortComputer',
   'displaySortPhone',
+  'bedMeshView',
 ] as const satisfies readonly SettingKey[];
 /** Settings only a printer model, a profile or a printer has; the farm has no value for them. */
 const PRINTER_ONLY = [
@@ -1110,6 +1119,7 @@ const AllChanges = Type.Object({
   displayStylePhone: nullable('displayStylePhone'),
   displayPlacesPhone: nullable('displayPlacesPhone'),
   displaySortPhone: nullable('displaySortPhone'),
+  bedMeshView: nullable('bedMeshView'),
   attentionGroupOrder: nullable('attentionGroupOrder'),
   animations: nullable('animations'),
   tabBadge: nullable('tabBadge'),

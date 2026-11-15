@@ -104,6 +104,12 @@ export interface JobSnapshot {
   filamentUsedMm?: number | null;
   /** The flow multiplier (`M221`, Klipper's `gcode_move.extrude_factor`), 1 for 100 %; null or missing when unknown. */
   extrudeFactor?: number | null;
+  /**
+   * Set when the job's file carries a thumbnail the slicer drew; `modifiedS` is the file's time in
+   * Unix seconds, so a new file under the same name has a new picture. Null when the file has none,
+   * missing when the printer does not say.
+   */
+  thumbnail?: { modifiedS: number } | null;
 }
 
 /** The rectangle a printer's toolhead may reach, in G-code coordinates and millimetres. */

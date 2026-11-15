@@ -108,6 +108,29 @@ describe('Moonraker adapter', () => {
     expect(snapshot.job).toMatchObject({ state: 'printing', progress: 0.1 });
   });
 
+  it('says whether the file of the job has a thumbnail, with the time of the file', async () => {
+    const { sim, waitFor } = await connect();
+    await waitFor(online, 'online');
+    sim.setFileMetadata('laser-mouse.gcode', {
+      estimated_time: 5400,
+      modified: 1794700000.5,
+      thumbnails: [
+        { width: 300, height: 300, size: 30000, relative_path: '.thumbs/laser-mouse-300x300.png' },
+      ],
+    });
+    sim.setStatus({
+      print_stats: { state: 'printing', filename: 'laser-mouse.gcode', print_duration: 60 },
+    });
+    const snapshot = await waitFor((s) => s.job.estimatedTotalS === 5400, 'metadata');
+    expect(snapshot.job.thumbnail).toEqual({ modifiedS: 1794700000.5 });
+
+    // A file the slicer left without pictures has none.
+    sim.setFileMetadata('scratching-post.gcode', { estimated_time: 900, modified: 1794700100 });
+    sim.setStatus({ print_stats: { filename: 'scratching-post.gcode' } });
+    const plain = await waitFor((s) => s.job.estimatedTotalS === 900, 'the second file');
+    expect(plain.job.thumbnail).toBeNull();
+  });
+
   it('reports how far the printer reaches, and reads it again after Klipper restarts', async () => {
     const { sim, waitFor } = await connect();
     const snapshot = await waitFor(online, 'online');
