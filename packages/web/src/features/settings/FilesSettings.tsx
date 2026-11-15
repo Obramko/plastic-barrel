@@ -8,7 +8,6 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type SettingsBody, useApi } from '../../app/api.ts';
-import { SERVICE_SETTING_KEYS } from '../../app/ownSettings.ts';
 import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -19,8 +18,9 @@ import { SectionList } from '../../ui/SectionList.tsx';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { FILES_TAB_KEYS } from './farmSettingsKeys.ts';
 import { PlateNamePreview } from './PlateNamePreview.tsx';
-import { PRINTER_SPACE_KEYS, PrinterSpaceFields } from './PrinterSpaceFields.tsx';
+import { PrinterSpaceFields } from './PrinterSpaceFields.tsx';
 import { RepackPanel } from './RepackPanel.tsx';
 import { REPACK_KEY } from './repackQuery.ts';
 import { ServiceFilesSettings } from './ServiceFilesSettings.tsx';
@@ -39,33 +39,6 @@ type Section =
   | 'storage'
   | 'compression'
   | 'backups';
-
-/** The settings of the Files tab; the General form leaves them alone. */
-export const FILES_TAB_KEYS = [
-  'printerPathTemplate',
-  'printerPathPrefix',
-  'sharedFolderName',
-  'plateAutoVersion',
-  'plateNameModel',
-  'plateNameProfile',
-  'plateNameNozzle',
-  'plateNameNozzleType',
-  'plateNameFilament',
-  'filesAutoDistribute',
-  'printerUploadConcurrency',
-  ...PRINTER_SPACE_KEYS,
-  ...SERVICE_SETTING_KEYS,
-  'gcodeMaxMiB',
-  'projectMaxMiB',
-  'fileBackendGcode',
-  'fileBackendImage',
-  'fileBackendConfig',
-  'fileReserveMiB',
-  'gcodeCompress',
-  'gcodeCompressLevel',
-  'configBackupIntervalH',
-  'configBackupKeepVersions',
-] as const;
 
 const TOKENS = ['plate', 'version', 'customer', 'product', 'profile', 'material', 'date'];
 

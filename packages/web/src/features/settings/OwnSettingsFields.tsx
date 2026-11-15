@@ -5,7 +5,8 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { CameraAccessField } from './CameraAccessField.tsx';
-import { type PRINTER_SPACE_KEYS, PrinterSpaceFields } from './PrinterSpaceFields.tsx';
+import type { PRINTER_SPACE_KEYS } from './farmSettingsKeys.ts';
+import { PrinterSpaceFields } from './PrinterSpaceFields.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 

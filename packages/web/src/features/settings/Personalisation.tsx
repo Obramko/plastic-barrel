@@ -28,26 +28,13 @@ import { SegmentedControl } from '../../ui/SegmentedControl.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { usePlacesTexts, useStyleTexts } from '../farm/display.ts';
 import { useGroupLook } from '../farm/groupLooks.ts';
+import { PERSONALISATION_KEYS } from './farmSettingsKeys.ts';
 import { GroupOrderField } from './GroupOrderField.tsx';
 import { WithSettings } from './MySettings.tsx';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { TabIconExplainer } from './TabIconExplainer.tsx';
 
-/** The settings on the Personalisation tab: how the app looks, for the farm and for each person. */
-export const PERSONALISATION_KEYS = [
-  'displayStyleComputer',
-  'displayPlacesComputer',
-  'displayStylePhone',
-  'displayPlacesPhone',
-  'attentionGroupOrder',
-  'animations',
-  'tabBadge',
-  'walkButtonsComputer',
-  'walkButtonsPhone',
-  'walkIntervalS',
-  'walkLightAhead',
-] as const;
 type Key = (typeof PERSONALISATION_KEYS)[number];
 type Effective = SettingsBody['effective'];
 /** A value per setting; at a person's level null follows the farm. */

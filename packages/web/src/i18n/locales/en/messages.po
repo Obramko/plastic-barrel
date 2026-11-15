@@ -8156,6 +8156,10 @@ msgstr "Loading the stock…"
 msgid "Loading the system tab…"
 msgstr "Loading the system tab…"
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Loading the tab…"
+msgstr "Loading the tab…"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Loading the temperatures…"
 msgstr "Loading the temperatures…"
@@ -8314,7 +8318,7 @@ msgstr "Maintain printers"
 msgid "Maintenance"
 msgstr "Maintenance"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Maintenance settings"
 msgstr "Maintenance settings"
 
@@ -12651,7 +12655,7 @@ msgstr "Save light"
 msgid "Save light defaults"
 msgstr "Save light defaults"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Save maintenance settings"
 msgstr "Save maintenance settings"
 

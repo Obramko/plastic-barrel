@@ -1,6 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { BED_SETTING_KEYS, type ClosedMessages } from '@plastic-barrel/core';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { SettingsBody } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
@@ -13,16 +13,14 @@ import { NumberField } from '../../ui/NumberField.tsx';
 import { PAGE_TAB_CLASS, PAGE_TAB_LIST_CLASS, PAGE_TAB_PANEL_CLASS } from '../../ui/pageTabs.ts';
 import { SegmentedControl, type SegmentedOption } from '../../ui/SegmentedControl.tsx';
 import { TimeZoneField } from '../../ui/TimeZoneField.tsx';
-import { LocationsPanel } from '../locations/LocationsPanel.tsx';
-import { BedLevelSettings } from './BedLevelSettings.tsx';
 import { CameraAccessField } from './CameraAccessField.tsx';
-import { ExternalServices } from './ExternalServices.tsx';
 import { FarmFeaturesForm, FEATURE_KEYS } from './FeaturesForm.tsx';
-import { FILES_TAB_KEYS, FilesSettings } from './FilesSettings.tsx';
-import { LightsTab } from './LightsTab.tsx';
-import { FarmPersonalisation, PERSONALISATION_KEYS } from './Personalisation.tsx';
-import { POWER_TAB_KEYS, PowerSettings } from './PowerSettings.tsx';
-import { SCHEDULER_TAB_KEYS, SchedulerSettings } from './SchedulerSettings.tsx';
+import {
+  FILES_TAB_KEYS,
+  PERSONALISATION_KEYS,
+  POWER_TAB_KEYS,
+  SCHEDULER_TAB_KEYS,
+} from './farmSettingsKeys.ts';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import {
@@ -31,13 +29,53 @@ import {
   type FarmSettingsTab,
   type SystemSection,
 } from './settingsTabs.ts';
-import { SystemTab } from './system/SystemTab.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
-/** The Kiosks tab loads when opened: only people who manage kiosks need it. */
-const KiosksTab = lazy(() =>
-  import('../kiosk/KiosksTab.tsx').then((module) => ({ default: module.KiosksTab })),
+/**
+ * Every tab but General loads when the first of them is opened, so the page shows sooner. They load
+ * together: one chunk instead of one per tab keeps the build from splitting the code the other pages
+ * share into more, smaller files.
+ */
+const loadOtherTabs = () => import('./otherTabs.ts');
+const FarmMaintenanceForm = lazy(() =>
+  loadOtherTabs().then((module) => ({ default: module.FarmMaintenanceForm })),
 );
+const FarmPersonalisation = lazy(() =>
+  loadOtherTabs().then((module) => ({ default: module.FarmPersonalisation })),
+);
+const LightsTab = lazy(() => loadOtherTabs().then((module) => ({ default: module.LightsTab })));
+const LocationsPanel = lazy(() =>
+  loadOtherTabs().then((module) => ({ default: module.LocationsPanel })),
+);
+const SchedulerSettings = lazy(() =>
+  loadOtherTabs().then((module) => ({ default: module.SchedulerSettings })),
+);
+const PowerSettings = lazy(() =>
+  loadOtherTabs().then((module) => ({ default: module.PowerSettings })),
+);
+const ExternalServices = lazy(() =>
+  loadOtherTabs().then((module) => ({ default: module.ExternalServices })),
+);
+const FilesSettings = lazy(() =>
+  loadOtherTabs().then((module) => ({ default: module.FilesSettings })),
+);
+const KiosksTab = lazy(() => loadOtherTabs().then((module) => ({ default: module.KiosksTab })));
+const SystemTab = lazy(() => loadOtherTabs().then((module) => ({ default: module.SystemTab })));
+
+/** Says the tab's code is on its way while it loads. */
+function TabLoading({ children, message }: { children: ReactNode; message?: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <p role="status" className="m-0 text-muted">
+          {message ?? <Trans>Loading the tab…</Trans>}
+        </p>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 type FarmSettings = SettingsBody['farm'];
 
@@ -55,7 +93,6 @@ const ELSEWHERE: ReadonlySet<string> = new Set([
   ...FILES_TAB_KEYS,
   ...POWER_TAB_KEYS,
 ]);
-const BED_KEYS: ReadonlySet<string> = new Set(BED_SETTING_KEYS);
 
 /** The farm's own values that differ from what is stored and that `wanted` names, as a partial update. */
 function changed(
@@ -230,45 +267,6 @@ function FarmSettingsForm({ farm }: { farm: FarmSettings }) {
   );
 }
 
-/** The farm's machine care settings: today the bed level check, with its own save. */
-function FarmMaintenanceForm({ farm }: { farm: FarmSettings }) {
-  const { t } = useLingui();
-  const save = useSaveSettings();
-  const [draft, setDraft] = useState(farm);
-  const [state, setState] = useState<SaveState>('idle');
-
-  const changes = changed(draft, farm, (key) => BED_KEYS.has(key));
-
-  async function submit(): Promise<boolean> {
-    setState('pending');
-    const result = await runSave(() => save.farm(changes));
-    setState(result);
-    return result === 'saved';
-  }
-
-  return (
-    <SettingsForm
-      label={t`Maintenance settings`}
-      submitLabel={t`Save maintenance settings`}
-      state={state}
-      isDirty={Object.keys(changes).length > 0}
-      onSave={submit}
-    >
-      <BedLevelSettings
-        level="farm"
-        values={draft}
-        inherited={null}
-        onChange={(key, value) => {
-          // The farm has no level above to follow, so a value is never empty here.
-          if (value === null) return;
-          setDraft((previous) => ({ ...previous, [key]: value }));
-          setState('idle');
-        }}
-      />
-    </SettingsForm>
-  );
-}
-
 export interface FarmSettingsViewProps {
   /** The tab shown; the page keeps it in its address. Without it the view keeps its own. */
   tab?: FarmSettingsTab;
@@ -405,59 +403,71 @@ export function FarmSettingsView({
                 <FarmFeaturesForm farm={settings.data.farm} />
               </TabPanel>
               <TabPanel id="maintenance" className={PAGE_TAB_PANEL_CLASS}>
-                <FarmMaintenanceForm farm={settings.data.farm} />
+                <TabLoading>
+                  <FarmMaintenanceForm farm={settings.data.farm} />
+                </TabLoading>
               </TabPanel>
               <TabPanel id="personalisation" className={PAGE_TAB_PANEL_CLASS}>
-                <FarmPersonalisation settings={settings.data} />
+                <TabLoading>
+                  <FarmPersonalisation settings={settings.data} />
+                </TabLoading>
               </TabPanel>
               {lights && (
                 <TabPanel id="lights" className={PAGE_TAB_PANEL_CLASS}>
-                  <LightsTab farm={settings.data.farm} />
+                  <TabLoading>
+                    <LightsTab farm={settings.data.farm} />
+                  </TabLoading>
                 </TabPanel>
               )}
               <TabPanel id="locations" className={PAGE_TAB_PANEL_CLASS}>
-                <LocationsPanel farmZone={settings.data.farm.timeZone} />
+                <TabLoading>
+                  <LocationsPanel farmZone={settings.data.farm.timeZone} />
+                </TabLoading>
               </TabPanel>
               <TabPanel id="scheduler" className={PAGE_TAB_PANEL_CLASS}>
-                <SchedulerSettings farm={settings.data.farm} />
+                <TabLoading>
+                  <SchedulerSettings farm={settings.data.farm} />
+                </TabLoading>
               </TabPanel>
               <TabPanel id="power" className={PAGE_TAB_PANEL_CLASS}>
-                <PowerSettings farm={settings.data.farm} />
+                <TabLoading>
+                  <PowerSettings farm={settings.data.farm} />
+                </TabLoading>
               </TabPanel>
               <TabPanel id="external-services" className={PAGE_TAB_PANEL_CLASS}>
-                <ExternalServices initialSection={externalSection} />
+                <TabLoading>
+                  <ExternalServices initialSection={externalSection} />
+                </TabLoading>
               </TabPanel>
               <TabPanel id="files" className={PAGE_TAB_PANEL_CLASS}>
-                <FilesSettings farm={settings.data.farm} />
+                <TabLoading>
+                  <FilesSettings farm={settings.data.farm} />
+                </TabLoading>
               </TabPanel>
             </>
           )}
           {kiosks && (
             <TabPanel id="kiosks" className={PAGE_TAB_PANEL_CLASS}>
-              <Suspense
-                fallback={
-                  <p role="status" className="m-0 text-muted">
-                    <Trans>Loading the kiosks…</Trans>
-                  </p>
-                }
-              >
+              <TabLoading message={<Trans>Loading the kiosks…</Trans>}>
                 <KiosksTab />
-              </Suspense>
+              </TabLoading>
             </TabPanel>
           )}
           {system && (
             <TabPanel id="system" className={PAGE_TAB_PANEL_CLASS}>
-              <SystemTab
-                section={systemSection}
-                {...(onSystemSectionChange === undefined
-                  ? {}
-                  : { onSectionChange: onSystemSectionChange })}
-                loading={
-                  <p role="status" className="m-0 text-muted">
-                    <Trans>Loading the system tab…</Trans>
-                  </p>
-                }
-              />
+              <TabLoading message={<Trans>Loading the system tab…</Trans>}>
+                <SystemTab
+                  section={systemSection}
+                  {...(onSystemSectionChange === undefined
+                    ? {}
+                    : { onSectionChange: onSystemSectionChange })}
+                  loading={
+                    <p role="status" className="m-0 text-muted">
+                      <Trans>Loading the system tab…</Trans>
+                    </p>
+                  }
+                />
+              </TabLoading>
             </TabPanel>
           )}
         </Tabs>

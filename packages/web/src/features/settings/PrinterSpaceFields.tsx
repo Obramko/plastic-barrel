@@ -5,15 +5,10 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { Select } from '../../ui/Select.tsx';
+import type { PRINTER_SPACE_KEYS } from './farmSettingsKeys.ts';
 import { SettingLevels } from './SettingLevels.tsx';
 import { bounds } from './texts.ts';
 
-/** The settings that keep space free on printers (M2b spec 3.4). */
-export const PRINTER_SPACE_KEYS = [
-  'printerKeepFreeMiB',
-  'printerKeepFreePct',
-  'printerDeleteOthersFiles',
-] as const;
 type SpaceKey = (typeof PRINTER_SPACE_KEYS)[number];
 
 /** A level's own values; null inherits. The farm's are never null. */

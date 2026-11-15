@@ -12,9 +12,6 @@ import { bounds } from './texts.ts';
 type FarmSettings = SettingsBody['farm'];
 type Section = 'sources' | 'startCost';
 
-/** The settings of the Power tab; the General form leaves them alone. */
-export const POWER_TAB_KEYS = ['startCost'] as const;
-
 /** Farm settings, Power: the power sources, and what a printer takes from one while it heats. */
 export function PowerSettings({ farm }: { farm: FarmSettings }) {
   const { t } = useLingui();

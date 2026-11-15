@@ -8,37 +8,13 @@ import { ChoiceCards } from '../../ui/ChoiceCards.tsx';
 import { FieldGroup } from '../../ui/FieldGroup.tsx';
 import { NumberField } from '../../ui/NumberField.tsx';
 import { SectionList } from '../../ui/SectionList.tsx';
+import { SCHEDULER_TAB_KEYS } from './farmSettingsKeys.ts';
 import { SettingLevels } from './SettingLevels.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 import { SwapTimeline } from './SwapTimeline.tsx';
 import { bounds, useSettingTexts } from './texts.ts';
 
 type FarmSettings = SettingsBody['farm'];
-
-/** The settings on the Scheduler tab; the General form leaves them alone. */
-export const SCHEDULER_TAB_KEYS = [
-  'schedulerMode',
-  'swapStrategy',
-  'swapThresholdMin',
-  'reservationMinSavingMin',
-  'runoutPolicy',
-  'dropInMin',
-  'fullSpoolG',
-  'spoolChangeMinS',
-  'spoolChangeMaxS',
-  'runoutIdleMaxMin',
-  'deadlineWarningLeadH',
-  'deadlineMarginPct',
-  'visitToleranceMin',
-  'visitIntervalMin',
-  'visitIdleAllowance',
-  'onMyWayTimeoutMin',
-  'clearMinS',
-  'clearMaxS',
-  'coolingMin',
-  'preheatMin',
-  'startMeshMin',
-] as const;
 
 type Section = 'mode' | 'choice' | 'visits' | 'clearing' | 'start' | 'presence' | 'deadlines';
 

@@ -8156,6 +8156,10 @@ msgstr "Завантажуємо склад…"
 msgid "Loading the system tab…"
 msgstr "Завантаження вкладки «Система»…"
 
+#: src/features/settings/FarmSettingsView.tsx
+msgid "Loading the tab…"
+msgstr "Завантаження вкладки…"
+
 #: src/features/printer/TemperatureChart.tsx
 msgid "Loading the temperatures…"
 msgstr "Завантажуємо температури…"
@@ -8314,7 +8318,7 @@ msgstr "Обслуговувати принтери"
 msgid "Maintenance"
 msgstr "Обслуговування"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Maintenance settings"
 msgstr "Налаштування обслуговування"
 
@@ -12651,7 +12655,7 @@ msgstr "Зберегти світло"
 msgid "Save light defaults"
 msgstr "Зберегти типові значення світла"
 
-#: src/features/settings/FarmSettingsView.tsx
+#: src/features/settings/FarmMaintenanceForm.tsx
 msgid "Save maintenance settings"
 msgstr "Зберегти налаштування обслуговування"
 
