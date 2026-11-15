@@ -20,11 +20,13 @@ import {
   type SettingsRepository,
   type SlicerEndpointRepository,
   type SlicerPlateLinkRepository,
+  type StoredFile,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import Type from 'typebox';
+import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
 import { sendFileError } from '../files.ts';
+import { type AttachResult, ProjectRefusedError, type ProjectService } from '../projects.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { SlicerPlugin } from '../slicer-plugin.ts';
 import {
@@ -34,6 +36,7 @@ import {
   type UploadSessions,
 } from '../upload-sessions.ts';
 import type { ReceiveResult, UploadService } from '../uploads.ts';
+import { ProjectCheckSchema } from './plate-projects.ts';
 import { refuseSlicerKey, slicerAddressOf } from './slicer.ts';
 import { sendSessionError, sessionOut, UploadSessionSchema } from './upload-sessions.ts';
 import { gcodeHeadRefusal, gcodeSessionError, storeGcode } from './uploads.ts';
@@ -98,14 +101,35 @@ const SessionResultSchema = Type.Object(
       Type.Literal('already'),
     ]),
     uploadId: Type.Optional(Type.String({ format: 'uuid' })),
+    versionId: Type.Optional(Type.String({ format: 'uuid' })),
     plateName: Type.Optional(Type.String()),
     versionNumber: Type.Optional(Type.Integer()),
   },
   {
     description:
-      'What became of the file: `waiting` with `uploadId`, `version_added` or `already` with `plateName` and `versionNumber`.',
+      'What became of the file: `waiting` with `uploadId`, `version_added` or `already` with `versionId`, `plateName` and `versionNumber`.',
   },
 );
+
+const ProjectResultSchema = Type.Object(
+  {
+    state: Type.Union([Type.Literal('attached'), Type.Literal('mismatch')]),
+    check: ProjectCheckSchema,
+  },
+  {
+    description:
+      'What became of a project: `attached`, or `mismatch` when it needed `accept=mismatch`, with what the farm found (as `POST /api/plate-versions/{id}/project/check`).',
+  },
+);
+
+const ProjectSessionBody = Type.Object({
+  name: Type.String({ minLength: 1, maxLength: 255 }),
+  sizeBytes: Type.Integer({ minimum: 1 }),
+  accept: Type.Optional(Type.Literal('mismatch')),
+  plate: Type.Optional(Type.Integer({ minimum: 1 })),
+});
+
+const ZIP = [0x50, 0x4b, 0x03, 0x04];
 
 /** What a slicer reads in a finished session's `result`. */
 function farmResult(result: ReceiveResult) {
@@ -115,6 +139,7 @@ function farmResult(result: ReceiveResult) {
     case 'version_added':
       return {
         kind: result.kind,
+        versionId: result.version.id,
         plateName: result.plateName,
         versionNumber: result.version.number,
       };
@@ -174,9 +199,10 @@ export function slicerFarmRoutes(
     accounts: Pick<AccountRepository, 'getUser'>;
     models: Pick<PrinterModelRepository, 'getProfile'>;
     settings: SettingsRepository;
-    plates: Pick<PlateRepository, 'list'>;
+    plates: Pick<PlateRepository, 'list' | 'get' | 'version'>;
     plateFiles: Pick<PlateFileRepository, 'objects'>;
-    uploads: Pick<PlateUploadRepository, 'lastFileNames'>;
+    uploads: Pick<PlateUploadRepository, 'lastFileNames' | 'get'>;
+    projects: ProjectService;
     slicerLinks: Pick<SlicerPlateLinkRepository, 'find'>;
     files: FileStore;
     uploadService: UploadService;
@@ -459,7 +485,9 @@ export function slicerFarmRoutes(
         response: {
           200: Type.Intersect([
             UploadSessionSchema,
-            Type.Object({ result: Type.Union([SessionResultSchema, Type.Null()]) }),
+            Type.Object({
+              result: Type.Union([SessionResultSchema, ProjectResultSchema, Type.Null()]),
+            }),
           ]),
           403: ErrorBody,
           404: ErrorBody,
@@ -541,6 +569,156 @@ export function slicerFarmRoutes(
       } catch (error) {
         return sendSessionError(reply, error);
       }
+    },
+  );
+
+  /**
+   * Opens a session for a project 3MF as the address's owner, attached at the finish by `attach`:
+   * the project design's session routes, through the address.
+   */
+  async function openProjectSession(
+    request: FastifyRequest<{ Body: Static<typeof ProjectSessionBody> }>,
+    reply: FastifyReply,
+    attach: (
+      file: StoredFile,
+      options: { accept: boolean; plate?: number; by: string | null },
+    ) => Promise<AttachResult>,
+  ) {
+    const { endpoint, owner } = addressOf(request);
+    const { name, sizeBytes, accept, plate } = request.body;
+    const maxBytes = await deps.projects.maxBytes();
+    if (sizeBytes > maxBytes) {
+      return reply
+        .code(413)
+        .send(fail('file_too_large', `The file is larger than ${maxBytes} bytes`));
+    }
+    const options = {
+      accept: accept === 'mismatch',
+      ...(plate === undefined ? {} : { plate }),
+      by: owner.id,
+    };
+    try {
+      const opened = await deps.uploadSessions.open({
+        owner: owner.id,
+        permission: 'files.upload',
+        scope: scopeOf(endpoint.id),
+        name,
+        sizeBytes,
+        head: {
+          bytes: ZIP.length,
+          check: (head) =>
+            ZIP.every((byte, i) => head[i] === byte)
+              ? null
+              : { status: 415, code: 'not_3mf', message: 'This is not a 3MF project' },
+        },
+        finish: async (bytes) => {
+          try {
+            const result = await attach(await deps.projects.store(bytes), options);
+            return { state: result.kind, check: result.check };
+          } catch (error) {
+            if (error instanceof ProjectRefusedError) {
+              throw new UploadSessionError(415, error.code, error.message);
+            }
+            throw error;
+          }
+        },
+      });
+      return reply.code(201).send(sessionOut(opened));
+    } catch (error) {
+      if (error instanceof FileStorageError) return sendFileError(reply, error);
+      return sendSessionError(reply, error);
+    }
+  }
+
+  const VersionParams = Type.Object({
+    segment: Type.String({ maxLength: 64 }),
+    id: Type.String({ format: 'uuid' }),
+  });
+
+  api.post(
+    '/slicer/:segment/farm/plate-versions/:id/project/sessions',
+    {
+      config,
+      onRequest,
+      schema: {
+        tags,
+        description:
+          'Opens a session for the slicer project of a plate version of the address’s profile that has none, as `POST /api/plate-versions/{id}/project/sessions` does and as the address’s owner. Read the session through `GET /slicer/{segment}/farm/sessions/{id}`; once `done`, `result` is `{ state, check }`. 404 for a version of another profile, 409 `project_exists` for a version with a project, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
+        params: VersionParams,
+        body: ProjectSessionBody,
+        response: {
+          201: UploadSessionSchema,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+          413: ErrorBody,
+          507: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { endpoint } = addressOf(request);
+      const version = await deps.plates.version(request.params.id);
+      const plate = version === null ? null : await deps.plates.get(version.plateId);
+      if (version === null || plate?.printerProfileId !== endpoint.printerProfileId) {
+        return reply.code(404).send(fail('version_not_found', 'No such plate version'));
+      }
+      if ((await deps.projects.project(version.id)) !== null) {
+        return reply
+          .code(409)
+          .send(fail('project_exists', 'The version has a slicer project already'));
+      }
+      return openProjectSession(request, reply, (file, options) =>
+        deps.projects.attachToVersion(version.id, file, options),
+      );
+    },
+  );
+
+  api.post(
+    '/slicer/:segment/farm/uploads/:id/project/sessions',
+    {
+      config,
+      onRequest,
+      schema: {
+        tags,
+        description:
+          'Opens a session for the slicer project of a waiting upload that came through this address, as `POST /api/uploads/{id}/project/sessions` does and as the address’s owner; confirming the upload moves the project to the version. 404 for an upload of another address, 409 `upload_decided` for one confirmed or discarded, 403 `missing_permission` to replace a project without `files.confirm`, 403 `invalid_slicer_key` with a wrong key, before the body is read.',
+        params: VersionParams,
+        body: ProjectSessionBody,
+        response: {
+          201: UploadSessionSchema,
+          403: ErrorBody,
+          404: ErrorBody,
+          409: ErrorBody,
+          413: ErrorBody,
+          507: ErrorBody,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { endpoint, owner } = addressOf(request);
+      const upload = await deps.uploads.get(request.params.id);
+      if (upload === null || upload.slicerEndpointId !== endpoint.id) {
+        return reply.code(404).send(fail('upload_not_found', 'No such upload'));
+      }
+      if (upload.state !== 'waiting') {
+        return reply
+          .code(409)
+          .send(fail('upload_decided', `The upload is ${upload.state} already`));
+      }
+      if (upload.projectSha256 !== null && !owner.permissions.includes('files.confirm')) {
+        return reply
+          .code(403)
+          .send(
+            fail(
+              'missing_permission',
+              'Replacing a slicer project needs the files.confirm permission',
+            ),
+          );
+      }
+      return openProjectSession(request, reply, (file, options) =>
+        deps.projects.attachToUpload(upload.id, file, options),
+      );
     },
   );
 

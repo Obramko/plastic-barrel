@@ -4,8 +4,17 @@ from dataclasses import dataclass
 
 
 class PrinterAgentBase:
+    """The capability base: its stored config as OrcaSlicer's Config tab keeps it."""
+
     def __init__(self):
-        pass
+        self._config = "{}"
+
+    def get_config(self):
+        return self._config
+
+    def save_config(self, config):
+        self._config = config
+        return True
 
 
 @dataclass

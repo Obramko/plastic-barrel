@@ -107,7 +107,9 @@ plate 1 of Cat wand" with a remove button for people with `files.confirm`.
 Whiskers changes nothing. Each Send also saves a copy of the open project, unsaved changes included, and
 sends it after the gcode. It ends up on the version the gcode became, or on the waiting upload, which hands
 it to the version when someone confirms it (project design, "What changes for people", step 4). A plugin
-setting **Send the project with each plate**, on by default **[default]**, turns it off.
+setting **Send the project with each plate**, on by default **[default]**, turns it off. It is the
+capability's config key `send_project_with_each_plate`, edited in OrcaSlicer's **Plugins** → **Config**
+tab.
 
 ## Without the plugin
 
@@ -309,11 +311,17 @@ exists).
 - When the gcode's session is `done`, the agent sends the project in parts to the version it became
   (`/slicer/<segment>/farm/plate-versions/<id>/project/sessions`) or to the waiting upload
   (`/slicer/<segment>/farm/uploads/<id>/project/sessions`). These routes do what the project design's
-  session routes do, through the address. The project is not compressed again: a 3MF is a zip.
+  session routes do, through the address. The project is not compressed again: a 3MF is a zip. The gcode
+  session's result names the `versionId` of `version_added` and `already` for this.
+- The version route takes a version of the address's profile that has no project (409 `project_exists`
+  otherwise), whether or not it came through the address, since an `already` version may have come from
+  the browser; replacing a project stays a person's job on the farm. The upload route takes a waiting
+  upload that came through the address; replacing its project needs `files.confirm`, as the cookie route.
 - The plugin attaches with `accept=mismatch`: the project and the gcode are copies of the same moment in
   the slicer, and the farm keeps the differences it finds and shows them (project design, "Checking that it
   belongs").
-- When the gcode was `already` a version, the project goes to that version only if it has none.
+- When the gcode was `already` a version, the project goes to that version only if it has none: the farm
+  answers 409 `project_exists`, and the plugin says nothing.
 - A project that fails to export or to send does not undo the gcode. The notification says "Sent the
   file; the project was not sent: <reason>".
 

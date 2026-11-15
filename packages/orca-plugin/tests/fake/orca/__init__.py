@@ -102,10 +102,35 @@ class _Ui:
         )
 
 
+class _Plater:
+    """The 3D view's project: `export_3mf_copy` writes a small 3MF, or fails as told."""
+
+    def __init__(self):
+        self.fail: str | None = None
+        self.hang = False
+        self.exports: list[dict] = []
+
+    def export_3mf_copy(self, path):
+        self.exports.append({"path": path, "thread": threading.current_thread().name})
+        if self.hang:
+            threading.Event().wait(5)
+        if self.fail is not None:
+            raise RuntimeError(self.fail)
+        import zipfile
+
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("3D/3dmodel.model", "<model/>")
+            archive.writestr("Metadata/model_settings.config", "<config/>")
+
+
 class _Host:
     def __init__(self):
         self.ui = _Ui()
         self.bundle = None
+        self.the_plater = _Plater()
+
+    def plater(self):
+        return self.the_plater
 
     def preset_bundle(self):
         if self.bundle is None:
@@ -123,6 +148,7 @@ def reset():
     host.ui.closed_windows = 0
     host.ui.answer = None
     host.bundle = None
+    host.the_plater = _Plater()
 
 
 class FakeBundle:

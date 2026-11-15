@@ -130,8 +130,9 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(updates[0][0], plugin.STAGE_CREATE)
         stages = {(stage, message.split(" ")[0]) for stage, _, message in updates[1:]}
         self.assertEqual(stages, {(1, "Compressing"), (1, "Sending"), (1, "Reading")})
-        [session] = self.farm.sessions.values()
+        session, project = self.farm.sessions.values()
         self.assertEqual(session["name"], "Cat wand.gcode")
+        self.assertEqual(project["name"], "Cat wand.3mf")
         self.assertFalse(session["print"])
         [notice] = orca.host.ui.notifications
         self.assertEqual(notice["text"], "Waiting on the farm: Cat wand.gcode")
@@ -144,7 +145,7 @@ class AgentTest(unittest.TestCase):
         self.connect()
         status, _ = self.send(print_=True)
         self.assertEqual(status, 0)
-        [session] = self.farm.sessions.values()
+        session = next(iter(self.farm.sessions.values()))
         self.assertTrue(session["print"])
 
     def test_a_new_version_and_an_existing_one_are_named(self):
@@ -190,14 +191,14 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(self.notifications(), ["Чекає на фермі: Cat wand.gcode"])
 
     def test_tells_once_per_run_of_a_newer_plugin(self):
-        self.farm.plugin_version = "1.2.0"
+        self.farm.plugin_version = "9.1.0"
         self.connect()
         self.record.connected.clear()
         self.connect()
         [notice] = orca.host.ui.notifications
         self.assertEqual(
             notice["text"],
-            "The farm has a newer plastic-barrel plugin (1.2.0). Download it from the slicer address dialog.",
+            "The farm has a newer plastic-barrel plugin (9.1.0). Download it from the slicer address dialog.",
         )
         self.assertEqual(notice["hyper_text"], "Open the farm")
 

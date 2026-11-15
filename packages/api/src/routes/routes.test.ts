@@ -44,6 +44,8 @@ const SLICER_KEY = new Set([
   'PATCH /slicer/:segment/farm/sessions/:id',
   'POST /slicer/:segment/farm/sessions/:id/finish',
   'POST /slicer/:segment/farm/plate-links/lookup',
+  'POST /slicer/:segment/farm/plate-versions/:id/project/sessions',
+  'POST /slicer/:segment/farm/uploads/:id/project/sessions',
 ]);
 
 describe('route table', () => {

@@ -103,6 +103,17 @@ of Cat wand". The box **Remember for this slicer plate** links that slicer plate
 the file into. It is ticked when the send asked for it or a link exists; **Remove the link** removes an
 existing one.
 
+## The project goes along
+
+Each **Send** also saves a copy of the open project, unsaved changes included, and sends it after the
+gcode. It goes to the version the file became, or to the waiting upload, which hands it to the version
+when someone links the file (see the plate version's **Project**). OrcaSlicer's send window shows
+"Sending the project 40 %" after the gcode. A version that has a project already keeps it.
+
+When the copy cannot be saved or sent, the gcode stays as it is and a notification says "Sent the file;
+the project was not sent", with the reason. To send the gcode alone, open **Plugins**, the plugin's
+**Config** tab, and set `send_project_with_each_plate` to `false`.
+
 ## Updating
 
 When the manager has a newer plugin than the one installed, OrcaSlicer says so once per run, with

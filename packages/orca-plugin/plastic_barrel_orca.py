@@ -5,7 +5,7 @@
 # name = "plastic-barrel"
 # description = "Sends sliced plates to a plastic-barrel farm through your slicer address, compressed and in parts."
 # author = "plastic-barrel"
-# version = "1.1.0"
+# version = "1.2.0"
 # type = "printer-connection"
 #
 # [tool.plastic-barrel]
@@ -47,7 +47,7 @@ from typing import Callable
 
 import orca
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 AGENT_ID = "plastic-barrel"
 AGENT_NAME = "plastic-barrel"
 
@@ -71,6 +71,10 @@ POLL_SECONDS = 1.0
 # How often the device's state is pushed, so OrcaSlicer keeps it connected (it drops it after 30 s).
 STATUS_SECONDS = 5.0
 GZIP_LEVEL = 6
+# How long the UI thread may take to write the project copy before the send goes on without it.
+EXPORT_SECONDS = 60.0
+# The capability's setting that sends the project with each plate; on unless turned off.
+SEND_PROJECT = "send_project_with_each_plate"
 CHUNK_BYTES = 1024 * 1024
 
 STRINGS: dict[str, dict[str, str]] = {
@@ -97,6 +101,10 @@ STRINGS: dict[str, dict[str, str]] = {
         ),
         "no_plate_gcode": "The sliced file has no gcode for plate {plate}.",
         "too_many_failures": "The farm stopped answering while the file was on its way: {reason}",
+        "sending_project": "Sending the project {percent} %",
+        "project_not_sent": "Sent the file; the project was not sent: {reason}",
+        "export_timed_out": "OrcaSlicer did not save a copy of the project within a minute",
+        "cancelled": "the send was cancelled",
         "window_title": "Where does {plate} of “{project}” go?",
         "plate_number": "plate {number}",
         "plate_named": "“{name}”",
@@ -138,6 +146,10 @@ STRINGS: dict[str, dict[str, str]] = {
         ),
         "no_plate_gcode": "У нарізаному файлі немає G-коду для плити {plate}.",
         "too_many_failures": "Ферма перестала відповідати, поки йшов файл: {reason}",
+        "sending_project": "Надсилання проєкту {percent} %",
+        "project_not_sent": "Файл надіслано; проєкт не надіслано: {reason}",
+        "export_timed_out": "OrcaSlicer не зберіг копію проєкту за хвилину",
+        "cancelled": "надсилання скасовано",
         "window_title": "Куди йде {plate} проєкту «{project}»?",
         "plate_number": "плита {number}",
         "plate_named": "плита «{name}»",
@@ -283,6 +295,11 @@ class Farm:
 
     def lookup(self, payload: dict) -> dict:
         return self._json("POST", "farm/plate-links/lookup", payload)
+
+    def open_project_session(self, path: str, payload: dict) -> dict:
+        """A project session at ``farm/plate-versions/<id>/project/sessions`` or
+        ``farm/uploads/<id>/project/sessions``."""
+        return self._json("POST", path, payload)
 
     def upload_plain(self, name: str, body_path: str, boundary: str, print_: bool) -> dict:
         """The OctoPrint upload of a slicer without the plugin: one multipart request."""
@@ -466,6 +483,38 @@ class Sender:
                 **fields,
             }
         )
+        return self._upload(opened, temp, info, language, "sending", progress, cancelled)
+
+    def send_project(
+        self,
+        path: str,
+        route: str,
+        name: str,
+        info: dict,
+        progress: Progress,
+        cancelled: Callable[[], bool],
+    ) -> dict:
+        """Sends a project 3MF as it is (a 3MF is a zip already) to a version or a waiting upload,
+        accepting the differences the farm finds; answers the session's ``result``."""
+        language = info.get("language", "en")
+        opened = self.farm.open_project_session(
+            route, {"name": name, "sizeBytes": os.path.getsize(path), "accept": "mismatch"}
+        )
+        return self._upload(opened, path, info, language, "sending_project", progress, cancelled)
+
+    def _upload(
+        self,
+        opened: dict,
+        temp: str,
+        info: dict,
+        language: str,
+        label: str,
+        progress: Progress,
+        cancelled: Callable[[], bool],
+    ) -> dict:
+        """Sends the file in parts to an open session, resuming after a dropped part, then finishes
+        it and waits until the farm has read it."""
+        size = os.path.getsize(temp)
         session_id = opened["id"]
         part_bytes = int(opened.get("partBytes") or info.get("partSizeBytes") or 8 * 1024 * 1024)
         offset = int(opened.get("offsetBytes", 0))
@@ -474,7 +523,7 @@ class Sender:
             while offset < size:
                 if cancelled():
                     raise Cancelled()
-                progress(text(language, "sending", percent=offset * 100 // size), offset * 100 // size)
+                progress(text(language, label, percent=offset * 100 // size), offset * 100 // size)
                 packed.seek(offset)
                 part = packed.read(part_bytes)
                 try:
@@ -488,7 +537,7 @@ class Sender:
                         raise
                     failures = self._wait(failures, error, language, cancelled)
                     offset = self._resync(session_id, failures, language, cancelled)
-        progress(text(language, "sending", percent=100), 100)
+        progress(text(language, label, percent=100), 100)
         return self._finish(session_id, language, progress, cancelled)
 
     def _offset(self, session_id: str) -> int:
@@ -757,6 +806,17 @@ def window_html(language: str, project: str, key: str, lookup: dict) -> str:
     return WINDOW_HTML.replace("__DATA__", blob)
 
 
+def project_route(result: dict) -> str | None:
+    """Where the project of a send goes: the version the gcode became or already was, or the
+    waiting upload; None when the farm named neither."""
+    kind = result.get("kind")
+    if kind in ("version_added", "already") and isinstance(result.get("versionId"), str):
+        return f"farm/plate-versions/{result['versionId']}/project/sessions"
+    if kind == "waiting" and isinstance(result.get("uploadId"), str):
+        return f"farm/uploads/{result['uploadId']}/project/sessions"
+    return None
+
+
 def session_fields(answer: dict) -> dict:
     """The window's answer as the session's opening fields."""
     choice = answer.get("choice")
@@ -829,6 +889,17 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
 
     def get_name(self) -> str:
         return AGENT_NAME
+
+    def get_default_config(self):
+        return {SEND_PROJECT: True}
+
+    def send_project_enabled(self) -> bool:
+        """The setting **Send the project with each plate**, on unless the person turned it off."""
+        try:
+            config = json.loads(self.get_config())
+        except Exception:  # noqa: BLE001 - no stored config, or a host without the call
+            return True
+        return not isinstance(config, dict) or config.get(SEND_PROJECT, True) is not False
 
     def get_agent_info(self):
         return orca.printer_agent.AgentInfo(
@@ -1158,21 +1229,101 @@ class PlasticBarrelAgent(orca.printer_agent.PrinterAgentBase):
             self._notify("WarningNotificationLevel", text(self.language(), "old_farm"))
         farm = self.make_farm(self.address)
         fields = {} if self.old_farm else self._where(farm, source, plate, name, project, stop)
+        progress = lambda message, percent: events.put(("progress", (message, percent)))  # noqa: E731
         sender = Sender(farm, self.work_dir, sleep=self.sleep)
-        result = sender.send(
-            source,
-            plate,
-            name,
-            print_,
-            None if self.old_farm else self.info,
-            lambda message, percent: events.put(("progress", (message, percent))),
-            stop.is_set,
-            fields,
+        sends_project = not self.old_farm and self.info is not None and self.send_project_enabled()
+        exported: tuple[str | None, str | None] = (None, None)
+        try:
+            if sends_project:
+                exported = self._export_project(stop)
+            result = sender.send(
+                source,
+                plate,
+                name,
+                print_,
+                None if self.old_farm else self.info,
+                progress,
+                stop.is_set,
+                fields,
+            )
+            message = outcome_message(self.language(), result, name)
+            if message is not None:
+                self._notify("RegularNotificationLevel", message, link=result.get("kind") == "waiting")
+            if sends_project:
+                self._send_project(sender, exported, result, project, progress, stop)
+            return result
+        finally:
+            if exported[0] is not None:
+                try:
+                    os.remove(exported[0])
+                except FileNotFoundError:
+                    pass
+
+    def _export_project(self, stop: threading.Event) -> tuple[str | None, str | None]:
+        """Asks OrcaSlicer's UI thread to save a copy of the open project, unsaved changes
+        included, and waits for it; answers the copy's path, or None and why not."""
+        os.makedirs(self.work_dir, exist_ok=True)
+        path = os.path.join(self.work_dir, f"project-{uuid.uuid4().hex}.3mf")
+        done = threading.Event()
+        outcome: dict[str, str] = {}
+
+        def export() -> None:
+            try:
+                orca.host.plater().export_3mf_copy(path)
+            except Exception as error:  # noqa: BLE001 - reported in the notice, the gcode goes on
+                outcome["error"] = str(error) or type(error).__name__
+            finally:
+                done.set()
+
+        self._on_main(export)
+        waited = 0.0
+        while not done.wait(0.2):
+            waited += 0.2
+            if stop.is_set():
+                outcome.setdefault("error", text(self.language(), "cancelled"))
+                break
+            if waited >= EXPORT_SECONDS:
+                outcome.setdefault("error", text(self.language(), "export_timed_out"))
+                break
+        if "error" in outcome or not os.path.isfile(path):
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+            return None, outcome.get("error", "no file")
+        return path, None
+
+    def _send_project(
+        self,
+        sender: Sender,
+        exported: tuple[str | None, str | None],
+        result: dict,
+        project: str,
+        progress: Progress,
+        stop: threading.Event,
+    ) -> None:
+        """Sends the project after the gcode to where the gcode went; a failure is told and leaves
+        the gcode as it is."""
+        route = project_route(result)
+        if route is None:
+            return
+        path, problem = exported
+        if path is not None:
+            try:
+                sender.send_project(
+                    path, route, f"{project}.3mf", self.info or {}, progress, stop.is_set
+                )
+                return
+            except FarmError as error:
+                if error.code == "project_exists":
+                    # The version had a project already: it keeps it.
+                    return
+                problem = error.message
+            except Cancelled:
+                problem = text(self.language(), "cancelled")
+        self._notify(
+            "WarningNotificationLevel", text(self.language(), "project_not_sent", reason=problem)
         )
-        message = outcome_message(self.language(), result, name)
-        if message is not None:
-            self._notify("RegularNotificationLevel", message, link=result.get("kind") == "waiting")
-        return result
 
     def _where(
         self, farm: Farm, source: str, plate: int, name: str, project: str, stop: threading.Event

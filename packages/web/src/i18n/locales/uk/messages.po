@@ -17369,6 +17369,10 @@ msgid "This upload has already ended. Send the file again."
 msgstr "Це завантаження вже завершилося. Надішліть файл ще раз."
 
 #: src/app/api.ts
+msgid "This version has a slicer project already."
+msgstr "Ця версія вже має проєкт слайсера."
+
+#: src/app/api.ts
 msgid "This version has no file for printers."
 msgstr "Ця версія не має файлу для принтерів."
 

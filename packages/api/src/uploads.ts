@@ -93,7 +93,7 @@ export interface ConfirmInput {
 export type ReceiveResult =
   | { kind: 'waiting'; upload: PlateUpload }
   | { kind: 'version_added'; version: StoredPlateVersion; plateName: string }
-  | { kind: 'already'; plateName: string; versionNumber: number };
+  | { kind: 'already'; plateName: string; versionNumber: number; versionId: string };
 
 /** Where a file came from and who sent it. */
 export interface ReceiveMeta {
@@ -261,7 +261,12 @@ export class UploadService {
       // People send a file again to repair it. Storing it mended the original, and the marker gives
       // the same bytes each time, so writing the marked copy over mends what the printers get.
       await this.#mark(file, known.versionId);
-      return { kind: 'already', plateName: known.plateName, versionNumber: known.versionNumber };
+      return {
+        kind: 'already',
+        plateName: known.plateName,
+        versionNumber: known.versionNumber,
+        versionId: known.versionId,
+      };
     }
     const analysis = await this.#analyse(file);
     const candidates = await this.#candidates();

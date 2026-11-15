@@ -93,6 +93,9 @@ class FakeFarm:
         # What `farm/plate-links/lookup` answers; None makes it a farm without the route (404).
         self.lookup: dict | None = {"linked": None, "proposed": None, "plates": []}
         self.lookups: list[dict] = []
+        # What a project session ends with, and an opening refusal for it.
+        self.project_result = {"state": "attached", "check": {"state": "matched", "mismatch": False}}
+        self.project_open_error: tuple[int, dict] | None = None
         self.lock = threading.Lock()
         self.parts_seen = 0
         self.on_part = None
@@ -207,6 +210,29 @@ class FakeFarm:
             request._answer(201, self.view(session))
             return
         parts = path.split("/")
+        if (
+            method == "POST"
+            and len(parts) == 5
+            and parts[0] == "farm"
+            and parts[1] in ("plate-versions", "uploads")
+            and parts[3:] == ["project", "sessions"]
+        ):
+            body = json.loads(request._body())
+            if self.project_open_error is not None:
+                request._answer(*self.project_open_error)
+                return
+            session_id = f"00000000-0000-4000-8000-{len(self.sessions):012d}"
+            session = {
+                **body,
+                "id": session_id,
+                "bytes": b"",
+                "state": "receiving",
+                "polls": 0,
+                "project_for": f"{parts[1]}/{parts[2]}",
+            }
+            self.sessions[session_id] = session
+            request._answer(201, self.view(session))
+            return
         if len(parts) >= 3 and parts[0] == "farm" and parts[1] == "sessions":
             session = self.sessions.get(parts[2])
             if session is None:
@@ -259,6 +285,9 @@ class FakeFarm:
             session["state"] = "failed"
             session["error"] = self.fail_finish
             return
-        session["plain"] = gzip.decompress(session["bytes"])
         session["state"] = "done"
+        if "project_for" in session:
+            session["result"] = self.project_result
+            return
+        session["plain"] = gzip.decompress(session["bytes"])
         session["result"] = self.result

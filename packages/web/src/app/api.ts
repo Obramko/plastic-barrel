@@ -256,6 +256,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   entry_too_large: msg`A part of the 3MF is too large to read.`,
   project_mismatch: msg`The project does not fit this version.`,
   project_not_found: msg`There is no slicer project here. Reload the page.`,
+  project_exists: msg`This version has a slicer project already.`,
   slicer_endpoint_not_found: msg`This slicer endpoint is gone. Reload the page.`,
   slicer_endpoint_exists: msg`This printer profile has a slicer endpoint already. Replace its key instead.`,
   invalid_slicer_key: msg`The slicer endpoint’s address or key is wrong.`,

@@ -522,7 +522,12 @@ describe('UploadService', () => {
       by: null,
       endpoint: { id: null, profileId: catTower },
     });
-    expect(again).toEqual({ kind: 'already', plateName: 'Auto wand x4', versionNumber: 2 });
+    expect(again).toEqual({
+      kind: 'already',
+      plateName: 'Auto wand x4',
+      versionNumber: 2,
+      versionId: expect.any(String),
+    });
     expect((await t.plates.list()).find((p) => p.name === 'Auto wand x4')?.versions).toHaveLength(
       2,
     );
@@ -637,7 +642,12 @@ describe('UploadService', () => {
       by: mittens,
       endpoint: null,
     });
-    expect(again).toEqual({ kind: 'already', plateName: 'Named wand x4', versionNumber: 1 });
+    expect(again).toEqual({
+      kind: 'already',
+      plateName: 'Named wand x4',
+      versionNumber: 1,
+      versionId: expect.any(String),
+    });
   });
 
   describe('a version’s file sent again repairs its marked copy', () => {

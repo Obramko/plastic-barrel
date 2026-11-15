@@ -101,8 +101,9 @@ class WindowTest(unittest.TestCase):
 
     def opened(self) -> dict:
         """The body the plugin opened its one session with."""
-        self.assertEqual(len(self.farm.sessions), 1)
-        session = next(iter(self.farm.sessions.values()))
+        gcode = [s for s in self.farm.sessions.values() if "project_for" not in s]
+        self.assertEqual(len(gcode), 1)
+        session = gcode[0]
         return {k: v for k, v in session.items() if k not in ("bytes", "state", "polls", "id", "plain", "result", "error")}
 
     def test_first_send_without_a_link_proposes_the_farms_plate_and_sends_the_choice(self):

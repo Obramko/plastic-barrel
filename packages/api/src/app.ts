@@ -800,6 +800,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...deps,
     uploadService,
     uploadSessions,
+    projects,
     slicerPlugin: deps.slicerPlugin === undefined ? loadSlicerPlugin() : deps.slicerPlugin,
   });
   slicerPlateLinkRoutes(app, deps);

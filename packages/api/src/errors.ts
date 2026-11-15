@@ -199,6 +199,7 @@ export const ERROR_CODES = [
   'entry_too_large',
   'project_mismatch',
   'project_not_found',
+  'project_exists',
   // Slicer endpoints
   'slicer_endpoint_not_found',
   'slicer_endpoint_exists',
