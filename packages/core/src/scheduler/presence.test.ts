@@ -843,7 +843,9 @@ describe('free and busy (scheduler spec 17.4)', () => {
     saidAt: at(when),
   });
   const marks = (changes: ScheduleInput['changes'], people = [luna]) =>
-    freeMarks(input({ people, changes })).map((m) => `${m.userId} ${show(m.from)} ${show(m.to)}`);
+    freeMarks(input({ people, changes }), WEEK_FROM, WEEK_TO).map(
+      (m) => `${m.userId} ${show(m.from)} ${show(m.to)}`,
+    );
 
   it('neither changes presence', () => {
     const changes = [free('09:00', '14:00'), busy('11:00')];
@@ -909,6 +911,99 @@ describe('free and busy (scheduler spec 17.4)', () => {
     const presence = [stretch('luna', at('08:00'), at('18:00'))];
     expect(rows(apply(presence, free('09:00', '14:00'), at('09:00')))).toEqual(rows(presence));
     expect(rows(apply(presence, busy('09:00'), at('09:00')))).toEqual(rows(presence));
+  });
+});
+
+describe('free hours in a weekly schedule (scheduler spec 17.4)', () => {
+  const FRIDAY_FROM = at('00:00');
+  const FRIDAY_TO = at('00:00', '2026-11-07');
+  const weekdays = [1, 2, 3, 4, 5] as const;
+  const luna = {
+    userId: 'luna',
+    mayOperate: true,
+    weekly: hoursWeek('08:00', '20:00'),
+    freeHours: [{ days: [...weekdays], from: '10:00', to: '16:00' }],
+  };
+  const lines = (marks: ReturnType<typeof freeMarks>) =>
+    marks.map((m) => `${m.userId ?? 'hours'} ${show(m.from)} ${show(m.to)}`);
+
+  it("a person's free hours mark each of their days", () => {
+    const marks = freeMarks(input({ people: [luna] }), WEEK_FROM, WEEK_TO);
+    expect(marks).toHaveLength(5);
+    expect(lines(marks)[4]).toBe(`luna ${show(at('10:00'))} ${show(at('16:00'))}`);
+  });
+
+  it('the staffed hours have free hours of their own, for nobody in particular', () => {
+    const hours = input({
+      hours: hoursWeek('08:00', '20:00'),
+      hoursFree: [{ days: [5], from: '12:00', to: '15:00' }],
+    });
+    const marks = freeMarks(hours, WEEK_FROM, WEEK_TO);
+    expect(lines(marks)).toEqual([`hours ${show(at('12:00'))} ${show(at('15:00'))}`]);
+    const marked = markFree(presenceFor(hours, FRIDAY_FROM, FRIDAY_TO, NOW), marks);
+    expect(
+      marked.map((p) => `${p.userId ?? 'hours'} ${show(p.from)} ${show(p.to)} ${p.free === true}`),
+    ).toEqual([
+      `hours ${show(at('08:00'))} ${show(at('12:00'))} false`,
+      `hours ${show(at('12:00'))} ${show(at('15:00'))} true`,
+      `hours ${show(at('15:00'))} ${show(at('20:00'))} false`,
+    ]);
+  });
+
+  it('"busy" ends the free hours of that day and leaves the next day alone', () => {
+    const thursday = '2026-11-05';
+    const busy = {
+      kind: 'busy' as const,
+      userId: 'luna',
+      locationId: 'farm',
+      at: at('11:30', thursday),
+      saidAt: at('11:30', thursday),
+    };
+    const marks = freeMarks(input({ people: [luna], changes: [busy] }), WEEK_FROM, WEEK_TO);
+    expect(lines(marks).slice(3)).toEqual([
+      `luna ${show(at('10:00', thursday))} ${show(at('11:30', thursday))}`,
+      `luna ${show(at('10:00'))} ${show(at('16:00'))}`,
+    ]);
+  });
+
+  it('"I have time until 18:00" adds to the free hours', () => {
+    const later = {
+      kind: 'free' as const,
+      userId: 'luna',
+      locationId: 'farm',
+      from: at('15:00'),
+      to: at('18:00'),
+      saidAt: at('15:00'),
+    };
+    const marks = freeMarks(input({ people: [luna], changes: [later] }), FRIDAY_FROM, FRIDAY_TO);
+    expect(lines(marks)).toEqual([`luna ${show(at('10:00'))} ${show(at('18:00'))}`]);
+  });
+
+  it('free hours add no presence, and a break inside them stays a break', () => {
+    const lunch = { ...luna, breaks: [{ days: [...weekdays], from: '12:00', to: '13:00' }] };
+    const schedule = input({ people: [lunch] });
+    const presence = presenceFor(schedule, FRIDAY_FROM, FRIDAY_TO, NOW);
+    expect(rows(presence)).toEqual(
+      rows(
+        presenceFor(input({ people: [{ ...lunch, freeHours: [] }] }), FRIDAY_FROM, FRIDAY_TO, NOW),
+      ),
+    );
+    const marked = markFree(presence, freeMarks(schedule, FRIDAY_FROM, FRIDAY_TO));
+    expect(
+      marked.filter((p) => p.free === true).map((p) => `${show(p.from)} ${show(p.to)}`),
+    ).toEqual([
+      `${show(at('10:00'))} ${show(at('12:00'))}`,
+      `${show(at('13:00'))} ${show(at('16:00'))}`,
+    ]);
+  });
+
+  it('the free hours of a person without printers.operate mark nothing', () => {
+    const marks = freeMarks(
+      input({ people: [{ ...luna, mayOperate: false }] }),
+      WEEK_FROM,
+      WEEK_TO,
+    );
+    expect(marks).toEqual([]);
   });
 });
 

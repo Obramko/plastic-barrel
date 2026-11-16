@@ -34,6 +34,7 @@ import {
   type Spool,
   standingCount,
   type WeeklyBreak,
+  type WeeklyFreeHours,
   type WeeklyStretch,
 } from '@plastic-barrel/core';
 import type { History } from './history.ts';
@@ -634,10 +635,16 @@ function breaksOf(row: { breaks?: unknown } | undefined): WeeklyBreak[] {
   return Array.isArray(row?.breaks) ? (row.breaks as WeeklyBreak[]) : [];
 }
 
+/** Free hours of a schedule row (newer); none on a farm that had none yet. */
+function freeHoursOf(row: { free_hours?: unknown } | undefined): WeeklyFreeHours[] {
+  return Array.isArray(row?.free_hours) ? (row.free_hours as WeeklyFreeHours[]) : [];
+}
+
 /**
  * Presence at a location as it was known at `at`, built as the server builds it: the staffed hours,
  * the schedules and exceptions set by then and the changes said by then, each applied as of when
- * it was said, with the weekly breaks cut out and the free time people said they had marked. The
+ * it was said, with the weekly breaks cut out and the free time marked: what people said they had
+ * and the free hours of the weekly schedules. The
  * free stretches of the marks file go on top.
  */
 export function presenceAt(farm: Farm, locationId: string, at: number): Presence[] {
@@ -653,6 +660,7 @@ export function presenceAt(farm: Farm, locationId: string, at: number): Presence
       userId: s.user_id,
       weekly: s.weekly as WeeklyStretch[],
       breaks: breaksOf(s),
+      freeHours: freeHoursOf(s),
       mayOperate: true,
     }));
   const changes = history.changes
@@ -684,7 +692,14 @@ export function presenceAt(farm: Farm, locationId: string, at: number): Presence
     new Date(to.getTime() + 24 * HOUR_MS),
     new Date(at),
   );
-  const said = markFree(presence, freeMarks({ locationId, people, changes }));
+  const said = markFree(
+    presence,
+    freeMarks(
+      { locationId, zone, people, changes, hoursFree: freeHoursOf(hours) },
+      new Date(from.getTime() - 24 * HOUR_MS),
+      new Date(to.getTime() + 24 * HOUR_MS),
+    ),
+  );
   return markFreeWindows(
     said.filter((p) => p.to.getTime() > at && p.from.getTime() < to.getTime()),
     farm.marks,

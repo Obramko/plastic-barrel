@@ -68,6 +68,7 @@ function farmFetch(extra: (method: string, path: string, body: unknown) => unkno
           breaks: path.includes(CAT_ROOM.id)
             ? [{ days: [1, 2, 3, 4, 5], from: '12:40', to: '13:40' }]
             : [],
+          freeHours: [],
         },
       };
     }
@@ -103,7 +104,7 @@ describe('the locations tab', () => {
     const user = userEvent.setup();
     const fetch = farmFetch((method, path) =>
       method === 'PUT' && path.endsWith('/hours')
-        ? { status: 200, body: { weekly: [], breaks: [] } }
+        ? { status: 200, body: { weekly: [], breaks: [], freeHours: [] } }
         : null,
     );
     renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
@@ -122,7 +123,7 @@ describe('the locations tab', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: `/api/locations/${ATTIC.id}/hours`,
-        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [] },
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [], freeHours: [] },
       }),
     );
   });
@@ -131,7 +132,7 @@ describe('the locations tab', () => {
     const user = userEvent.setup();
     const fetch = farmFetch((method, path) =>
       method === 'PUT' && path.endsWith('/hours')
-        ? { status: 200, body: { weekly: [], breaks: [] } }
+        ? { status: 200, body: { weekly: [], breaks: [], freeHours: [] } }
         : null,
     );
     renderInApp(<LocationsPanel farmZone="Europe/Paris" />, { clock, fetch });
@@ -148,6 +149,7 @@ describe('the locations tab', () => {
         body: {
           weekly: [{ day: 6, from: '09:00', to: '17:00' }],
           breaks: [{ days: [6], from: '12:00', to: '13:00' }],
+          freeHours: [],
         },
       }),
     );

@@ -901,6 +901,7 @@ export interface PersonSchedulesTable {
   location_id: string;
   weekly: Json;
   breaks: JsonWithDefault;
+  free_hours: JsonWithDefault;
   updated_at: Date;
   changed_by_id: string | null;
   changed_by_name: string | null;
@@ -918,6 +919,7 @@ export interface LocationHoursTable {
   location_id: string;
   weekly: Json;
   breaks: JsonWithDefault;
+  free_hours: JsonWithDefault;
   updated_at: Date;
 }
 

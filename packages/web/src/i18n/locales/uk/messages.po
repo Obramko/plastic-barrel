@@ -891,6 +891,10 @@ msgstr "{kioskCount, plural, one {# кіоск} few {# кіоски} many {# к�
 msgid "{label}: breaks"
 msgstr "{label}: перерви"
 
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "{label}: free hours"
+msgstr "{label}: вільні години"
+
 #: src/features/account/TelegramPanel.tsx
 msgid "{language}, linked on {date}"
 msgstr "{language}, прив’язано {date}"
@@ -2817,6 +2821,10 @@ msgstr "Додати замовника"
 #: src/features/schedule/ExceptionsList.tsx
 msgid "Add exception"
 msgstr "Додати виняток"
+
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Add free hours"
+msgstr "Додати вільні години"
 
 #: src/features/schedule/WeeklyEditor.tsx
 msgid "Add hours on {dayName}"
@@ -5645,6 +5653,10 @@ msgstr "Вихідний цього дня"
 msgid "Days of break {number}"
 msgstr "Дні перерви {number}"
 
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Days of free hours {number}"
+msgstr "Дні вільних годин {number}"
+
 #: src/features/blocks/BlockDialog.tsx
 msgid "Days of stretch {number}"
 msgstr "Дні проміжку {number}"
@@ -7084,6 +7096,27 @@ msgstr "Знайдено {found} із {total} котушок"
 msgid "Free"
 msgstr "Вільні"
 
+#: src/features/schedule/WeeklyEditor.tsx
+msgid "free {days} {hours}"
+msgstr "вільно {days} {hours}"
+
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Free hours"
+msgstr "Вільні години"
+
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Free hours {number}, from"
+msgstr "Вільні години {number}, з"
+
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Free hours {number}, to"
+msgstr "Вільні години {number}, до"
+
+#: src/app/api.ts
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Free hours must end after they start, on the same day."
+msgstr "Вільні години мають закінчуватися пізніше, ніж починаються, того самого дня."
+
 #: src/features/production/PartsView.tsx
 msgid "Free in stock"
 msgstr "Вільних на складі"
@@ -7808,6 +7841,10 @@ msgstr "Гаряча, °C"
 #: src/features/locations/StaffedHoursDialog.tsx
 msgid "Hours are in the location’s time zone: {zone}."
 msgstr "Години вказано за часовим поясом локації: {zone}."
+
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Hours that repeat every week with time for plates that need more care. In them the scheduler lets such plates go first. Outside them it starts one only when nothing else fits. “Busy” ends them for that day."
+msgstr "Години, що повторюються щотижня, коли є час на плити, які потребують більше уваги. У ці години планувальник пускає такі плити першими. В інший час він запускає таку плиту, лише коли більше нічого не підходить. «Немає часу» завершує їх на той день."
 
 #: src/features/settings/LightSettingsFields.tsx
 msgid "How bright a light that can dim shines when the manager turns it on."
@@ -10452,6 +10489,10 @@ msgstr "Файлу цієї плити нема"
 msgid "No file: cannot print yet"
 msgstr "Без файлу: друкувати ще не можна"
 
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "No free hours."
+msgstr "Вільних годин немає."
+
 #: src/app/api.ts
 msgid "No heater of this printer is on."
 msgstr "На цьому принтері не ввімкнено жодного нагрівача."
@@ -12422,6 +12463,7 @@ msgid "Pick another spool"
 msgstr "Вибрати іншу котушку"
 
 #: src/features/schedule/BreaksEditor.tsx
+#: src/features/schedule/FreeHoursEditor.tsx
 msgid "Pick at least one day."
 msgstr "Виберіть хоча б один день."
 
@@ -13714,6 +13756,10 @@ msgstr "Прибрати колір {0}"
 #: src/features/production/PartColoursEditor.tsx
 msgid "Remove colour {name}"
 msgstr "Вилучити колір {name}"
+
+#: src/features/schedule/FreeHoursEditor.tsx
+msgid "Remove free hours {number}"
+msgstr "Прибрати вільні години {number}"
 
 #: src/features/production/BomEditor.tsx
 msgid "Remove line"

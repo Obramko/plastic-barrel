@@ -68,7 +68,7 @@ export async function presenceAt(
 
 /**
  * The stretches of `presenceAt`, the breaks that cut them (scheduler spec 4.1b) and the free time
- * people said they have (spec 17.4), which only the scheduler reads: the marks do not change the
+ * people said they have or their weekly schedules give them (spec 17.4), which only the scheduler reads: the marks do not change the
  * stretches. A break has the same shape as a stretch: the span the person is away and comes back.
  */
 export async function presenceAndFreeAt(
@@ -142,8 +142,10 @@ export async function presenceAndFreeAt(
   return {
     stretches: named(presence),
     breaks: named(breaks),
-    free: freeMarks({ locationId: location.id, people, changes }).filter(
-      (mark) => mark.to > from && mark.from < to,
-    ),
+    free: freeMarks(
+      { locationId: location.id, zone, people, changes, hoursFree: hours.freeHours },
+      wideFrom,
+      wideTo,
+    ).filter((mark) => mark.to > from && mark.from < to),
   };
 }

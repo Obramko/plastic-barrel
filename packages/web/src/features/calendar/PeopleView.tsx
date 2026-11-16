@@ -233,6 +233,7 @@ export function PeopleView({
       ...one,
       weekly: [],
       breaks: [],
+      freeHours: [],
     };
 
   return (
@@ -318,7 +319,7 @@ export function PeopleView({
                       {staffed.length === 0 ? (
                         <Trans>None</Trans>
                       ) : (
-                        summary(staffed, week?.hoursBreaks)
+                        summary(staffed, week?.hoursBreaks, week?.hoursFree)
                       )}
                     </span>
                     {staffing ? (
@@ -360,7 +361,7 @@ export function PeopleView({
                           {person.weekly.length === 0 ? (
                             <Trans>No weekly hours</Trans>
                           ) : (
-                            summary(person.weekly, person.breaks)
+                            summary(person.weekly, person.breaks, person.freeHours)
                           )}
                         </span>
                         {manage ? (

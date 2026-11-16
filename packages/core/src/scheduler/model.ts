@@ -316,6 +316,19 @@ export interface WeeklyBreak {
 }
 
 /**
+ * Hours that repeat every week in which whoever the schedule belongs to has time for hassle plates
+ * (scheduler spec 17.4). They mark the weekly stretches on their days and add no presence.
+ */
+export interface WeeklyFreeHours {
+  /** ISO weekdays they fall on: 1 is Monday, 7 is Sunday. */
+  days: Array<WeeklyStretch['day']>;
+  /** Local start, "HH:MM". */
+  from: string;
+  /** Local end, "HH:MM", later than `from` on the same day. */
+  to: string;
+}
+
+/**
  * A span during which someone is at a location and can clear plates (scheduler spec 4.1). `userId`
  * null is the location's staffed hours: "someone", with the farm's visit values (H3).
  */

@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { BreaksEditor } from '../schedule/BreaksEditor.tsx';
 import { ExceptionsList } from '../schedule/ExceptionsList.tsx';
+import { FreeHoursEditor } from '../schedule/FreeHoursEditor.tsx';
 import { WeeklyEditor } from '../schedule/WeeklyEditor.tsx';
 
 function HoursForm({
@@ -27,6 +28,7 @@ function HoursForm({
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(stored.weekly);
   const [breaks, setBreaks] = useState(stored.breaks);
+  const [freeHours, setFreeHours] = useState(stored.freeHours);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +38,7 @@ function HoursForm({
     try {
       const { data, error: refused } = await api.PUT('/api/locations/{id}/hours', {
         params: { path: { id: location.id } },
-        body: { weekly: draft, breaks },
+        body: { weekly: draft, breaks, freeHours },
       });
       if (data === undefined) {
         setError(errorMessage(refused) ?? t`The server did not take the hours.`);
@@ -68,6 +70,12 @@ function HoursForm({
       </Alert>
       <WeeklyEditor label={t`Staffed hours`} value={draft} onChange={setDraft} />
       <BreaksEditor label={t`Staffed hours`} value={breaks} onChange={setBreaks} weekly={draft} />
+      <FreeHoursEditor
+        label={t`Staffed hours`}
+        value={freeHours}
+        onChange={setFreeHours}
+        weekly={draft}
+      />
       <ExceptionsList locationId={location.id} zone={zone} owner={{ kind: 'hours' }} />
       {error !== null && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">

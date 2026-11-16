@@ -60,7 +60,11 @@ describe('ScheduleRepository', () => {
 
   it('keeps the staffed hours of a location', async () => {
     const home = await locations.create({ name: 'Cat cafe', timeZone: null });
-    expect(await schedules.locationWeek(home.id)).toEqual({ weekly: [], breaks: [] });
+    expect(await schedules.locationWeek(home.id)).toEqual({
+      weekly: [],
+      breaks: [],
+      freeHours: [],
+    });
     await schedules.setLocationHours(
       home.id,
       [{ day: 3, from: '08:00', to: '20:00' }],
@@ -74,6 +78,36 @@ describe('ScheduleRepository', () => {
     expect((await schedules.locationWeek(home.id)).weekly).toEqual([
       { day: 4, from: '08:00', to: '20:00' },
     ]);
+  });
+
+  it('keeps the free hours of a week, and keeps them when only the stretches are set', async () => {
+    const tiger = await accounts.createUser('tiger-free', 'hash', []);
+    const home = await locations.create({ name: 'Feather wand corner', timeZone: null });
+    const week = [{ day: 1 as const, from: '08:00', to: '20:00' }];
+    const quiet = { days: [1 as const], from: '10:00', to: '16:00' };
+    await schedules.setPersonSchedule(tiger.id, home.id, week, at('08:00'), undefined, undefined, [
+      quiet,
+    ]);
+    await schedules.setPersonSchedule(tiger.id, home.id, week, at('09:00'));
+    expect(await schedules.personWeek(tiger.id, home.id)).toMatchObject({
+      weekly: week,
+      breaks: [],
+      freeHours: [quiet],
+    });
+    await schedules.setPersonSchedule(
+      tiger.id,
+      home.id,
+      week,
+      at('10:00'),
+      undefined,
+      undefined,
+      [],
+    );
+    expect((await schedules.personWeek(tiger.id, home.id)).freeHours).toEqual([]);
+
+    await schedules.setLocationHours(home.id, week, at('08:00'), undefined, [quiet]);
+    await schedules.setLocationHours(home.id, week, at('09:00'));
+    expect((await schedules.locationWeek(home.id)).freeHours).toEqual([quiet]);
   });
 
   it('keeps the breaks of a week, and keeps them when only the stretches are set', async () => {
@@ -94,10 +128,18 @@ describe('ScheduleRepository', () => {
     await schedules.setPersonSchedule(mittens.id, home.id, week, at('10:00'), []);
     expect((await schedules.personWeek(mittens.id, home.id)).breaks).toEqual([]);
 
-    expect(await schedules.locationWeek(home.id)).toEqual({ weekly: [], breaks: [] });
+    expect(await schedules.locationWeek(home.id)).toEqual({
+      weekly: [],
+      breaks: [],
+      freeHours: [],
+    });
     await schedules.setLocationHours(home.id, week, at('08:00'), [lunch]);
     await schedules.setLocationHours(home.id, week, at('09:00'));
-    expect(await schedules.locationWeek(home.id)).toEqual({ weekly: week, breaks: [lunch] });
+    expect(await schedules.locationWeek(home.id)).toEqual({
+      weekly: week,
+      breaks: [lunch],
+      freeHours: [],
+    });
   });
 
   it('lists exceptions in a date range and replaces the one of the same person and date', async () => {

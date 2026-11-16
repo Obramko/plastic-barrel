@@ -1,4 +1,10 @@
-import type { Presence, PresenceChange, WeeklyBreak, WeeklyStretch } from './model.ts';
+import type {
+  Presence,
+  PresenceChange,
+  WeeklyBreak,
+  WeeklyFreeHours,
+  WeeklyStretch,
+} from './model.ts';
 import { addDays, expandWeekly, localDate, localToInstant } from './time.ts';
 
 const DAY_MS = 86_400_000;
@@ -14,12 +20,16 @@ export interface ScheduleInput {
   hours: WeeklyStretch[];
   /** Breaks in the staffed hours (spec 4.1b); none when left out. */
   hoursBreaks?: WeeklyBreak[];
+  /** Hours of the staffed hours in which someone has time for hassle plates (spec 17.4). */
+  hoursFree?: WeeklyFreeHours[];
   /** Only people with `mayOperate` make presence (I13). */
   people: Array<{
     userId: string;
     weekly: WeeklyStretch[];
     /** Breaks in their week (spec 4.1b); none when left out. */
     breaks?: WeeklyBreak[];
+    /** The hours of their week in which they have time for hassle plates (spec 17.4). */
+    freeHours?: WeeklyFreeHours[];
     mayOperate: boolean;
   }>;
   /**
@@ -369,38 +379,63 @@ export function presenceWithBreaks(
   };
 }
 
-/** A span during which a person said they have time for hassle plates (scheduler spec 17.4). */
+/**
+ * A span during which someone has time for hassle plates (scheduler spec 17.4): a person said so,
+ * or their weekly schedule does. `userId` null is the staffed hours.
+ */
 export interface FreeMark {
   locationId: string;
-  userId: string;
+  userId: string | null;
   from: Date;
   to: Date;
 }
 
 /**
- * The free time people at the location said they have (scheduler spec 17.4), from the `free` and
- * `busy` changes in the order they were said: `free` adds its span, `busy` takes away everything
- * from its `at` on. A person who may not operate marks nothing (I13). The marks do not add
+ * The free time at the location over `from`..`to` (scheduler spec 17.4). It starts from the free
+ * hours of the weekly schedules, a person's and the staffed hours'. The `free` and `busy` changes
+ * then apply in the order they were said: `free` adds its span; `busy` takes away everything said
+ * free from its `at` on, and the rest of the weekly free hours it falls in, so the next day's
+ * hours hold again. A person who may not operate marks nothing (I13). The marks do not add
  * presence: `markFree` applies them to the stretches someone is there.
  */
 export function freeMarks(
-  input: Pick<ScheduleInput, 'locationId' | 'people' | 'changes'>,
+  input: Pick<ScheduleInput, 'locationId' | 'zone' | 'people' | 'changes' | 'hoursFree'>,
+  from: Date,
+  to: Date,
 ): FreeMark[] {
   const silenced = new Set(input.people.filter((p) => !p.mayOperate).map((p) => p.userId));
-  const spans = new Map<string, Span[]>();
+  const expand = (hours: WeeklyFreeHours[]): Span[] =>
+    expandWeekly(
+      hours.flatMap((one) => one.days.map((day) => ({ day, from: one.from, to: one.to }))),
+      input.zone,
+      from,
+      to,
+    ).map((span) => ({ from: span.from.getTime(), to: span.to.getTime() }));
+  const weekly = new Map<string | null, Span[]>([[null, expand(input.hoursFree ?? [])]]);
+  for (const person of input.people) {
+    if (person.mayOperate) weekly.set(person.userId, expand(person.freeHours ?? []));
+  }
+  const said = new Map<string, Span[]>();
   for (const change of input.changes) {
     if (change.locationId !== input.locationId || silenced.has(change.userId ?? '')) continue;
     if (change.kind === 'free') {
-      const own = spans.get(change.userId) ?? [];
+      const own = said.get(change.userId) ?? [];
       const span = { from: change.from.getTime(), to: change.to.getTime() };
-      spans.set(change.userId, merge([...own, span]));
+      said.set(change.userId, merge([...own, span]));
     } else if (change.kind === 'busy') {
-      const own = spans.get(change.userId) ?? [];
-      spans.set(change.userId, without(own, [{ from: change.at.getTime(), to: Infinity }]));
+      const at = change.at.getTime();
+      said.set(change.userId, without(said.get(change.userId) ?? [], [{ from: at, to: Infinity }]));
+      weekly.set(
+        change.userId,
+        (weekly.get(change.userId) ?? []).map((span) =>
+          span.from <= at && at < span.to ? { from: span.from, to: at } : span,
+        ),
+      );
     }
   }
-  return [...spans].flatMap(([userId, own]) =>
-    own
+  const owners = new Set<string | null>([...weekly.keys(), ...said.keys()]);
+  return [...owners].flatMap((userId) =>
+    merge([...(weekly.get(userId) ?? []), ...(userId === null ? [] : (said.get(userId) ?? []))])
       .filter((span) => span.to > span.from)
       .map((span) => ({
         locationId: input.locationId,
@@ -413,8 +448,8 @@ export function freeMarks(
 
 /**
  * The presence with each person's stretches split where their free marks begin and end, the
- * pieces inside a mark set `free` (scheduler spec 17.4). The staffed hours stay busy; the windows
- * the stretches make are the same as before.
+ * pieces inside a mark set `free` (scheduler spec 17.4). The staffed hours are split by their own
+ * marks, those without a user; the windows the stretches make are the same as before.
  */
 export function markFree(presence: Presence[], marks: FreeMark[]): Presence[] {
   return ordered(

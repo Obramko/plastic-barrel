@@ -292,6 +292,7 @@ erDiagram
     jsonb weekly
     timestamptz updated_at
     jsonb breaks
+    jsonb free_hours
   }
   locations {
     uuid id PK
@@ -401,6 +402,7 @@ erDiagram
     jsonb breaks
     uuid changed_by_id FK
     text changed_by_name
+    jsonb free_hours
   }
   places {
     uuid id PK
@@ -1688,6 +1690,7 @@ A location's staffed hours (scheduler spec 4.1a): when someone is there, without
 | `weekly` | `jsonb` | no | `'[]'::jsonb` | Array of stretches in the same shape as person_schedules.weekly. |
 | `updated_at` | `timestamp with time zone` | no |  | When the hours were last set. |
 | `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
+| `free_hours` | `jsonb` | no | `'[]'::jsonb` | Array of hours that repeat every week in which whoever the schedule belongs to has time for hassle plates (scheduler spec 17.4), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They mark the weekly stretches on those days and add no presence. |
 
 - Primary key: `location_id`
 - `location_id` → [`locations`](#locations)`.id` (on delete cascade)
@@ -1918,6 +1921,7 @@ A person's weekly schedule at one location (scheduler spec 4.1): the stretches t
 | `breaks` | `jsonb` | no | `'[]'::jsonb` | Array of breaks that repeat every week, such as lunch (scheduler spec 4.1b), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They cut the weekly stretches on those days. |
 | `changed_by_id` | `uuid` | yes |  | Who last changed the week; null once that account is deleted, or for weeks changed before it was kept. |
 | `changed_by_name` | `text` | yes |  | Their username at the time, kept after the account is gone; null for weeks changed before it was kept. |
+| `free_hours` | `jsonb` | no | `'[]'::jsonb` | Array of hours that repeat every week in which whoever the schedule belongs to has time for hassle plates (scheduler spec 17.4), each with days (ISO weekdays, 1 is Monday), from and to (local "HH:MM", to later than from). They mark the weekly stretches on those days and add no presence. |
 
 - Primary key: `user_id`, `location_id`
 - `changed_by_id` → [`users`](#users)`.id` (on delete set null)

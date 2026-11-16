@@ -195,6 +195,7 @@ const ERROR_TEXTS: Record<Exclude<ErrorCode, BackupErrorCode>, MessageDescriptor
   not_gzip: msg`The file does not unpack. Send it again.`,
   exception_not_found: msg`That schedule exception no longer exists.`,
   break_ends_before_start: msg`A break must end after it starts, on the same day.`,
+  free_hours_end_before_start: msg`Free hours must end after they start, on the same day.`,
   latest_end_out_of_order: msg`“Maybe until” must come after the end of the hours, within a day of their start.`,
   question_not_found: msg`That question is closed. Reload the page.`,
   block_not_found: msg`That print block no longer exists. Reload the page.`,

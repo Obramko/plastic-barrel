@@ -527,6 +527,37 @@ describe('the scheduler input', () => {
       { from: hour(0), to: hour(4) },
     ]);
   });
+
+  it('marks the free hours of the staffed hours free, for nobody in particular', async () => {
+    const locationId = (await t.locations.list())[0]?.id ?? '';
+    const now = t.clock.now();
+    const day = (((now.getUTCDay() + 6) % 7) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+    const hour = now.getUTCHours();
+    const hhmm = (h: number) => `${String(h).padStart(2, '0')}:00`;
+    const at = (h: number) =>
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h));
+    await t.schedules.setLocationHours(
+      locationId,
+      [{ day, from: hhmm(hour), to: hhmm(hour + 3) }],
+      now,
+      [],
+      [{ days: [day], from: hhmm(hour + 1), to: hhmm(hour + 2) }],
+    );
+    await t.hooks.presenceChanged.promise({ locationId, change: null });
+    const built = await inputs.visitInput();
+    expect(
+      built.presence
+        .filter((stretch) => stretch.userId === null && stretch.to <= at(hour + 3))
+        .map(({ from, to, free }) => ({ from, to, free: free === true })),
+    ).toEqual([
+      { from: at(hour), to: at(hour + 1), free: false },
+      { from: at(hour + 1), to: at(hour + 2), free: true },
+      { from: at(hour + 2), to: at(hour + 3), free: false },
+    ]);
+    await t.schedules.setLocationHours(locationId, [], now, [], []);
+    await t.hooks.presenceChanged.promise({ locationId, change: null });
+  });
+
   it('carries a flexible end into the presence (shift-end spec 2)', async () => {
     const tabby = await t.createUser('tabby', 'purr-purr-purr', ['operator']);
     const locationId = (await t.locations.list())[0]?.id ?? '';

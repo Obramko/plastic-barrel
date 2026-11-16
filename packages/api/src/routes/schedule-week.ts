@@ -17,6 +17,7 @@ import type { SettingsService } from '../settings.ts';
 import {
   Breaks,
   ExceptionSchema,
+  FreeHours,
   isRealDate,
   LocalDate,
   PersonStretch,
@@ -45,12 +46,14 @@ const WeekSchema = Type.Object({
   to: Type.String({ description: 'The last local date of the week, "YYYY-MM-DD".' }),
   hours: Type.Array(Stretch, { description: 'The location’s staffed hours.' }),
   hoursBreaks: Breaks,
+  hoursFree: FreeHours,
   people: Type.Array(
     Type.Object({
       userId: Type.String({ format: 'uuid' }),
       username: Type.String(),
       weekly: Type.Array(PersonStretch),
       breaks: Breaks,
+      freeHours: FreeHours,
       upcomingExceptions: Type.Integer({
         minimum: 0,
         description: 'How many of their exceptions fall on today or later.',
@@ -162,6 +165,7 @@ export function scheduleWeekRoutes(
         to,
         hours: hours.weekly,
         hoursBreaks: hours.breaks,
+        hoursFree: hours.freeHours,
         people,
         operators,
         exceptions: exceptions.map((row) => ({ ...row, locationId })),

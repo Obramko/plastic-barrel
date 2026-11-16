@@ -979,12 +979,11 @@ the plate page with a three-way choice by someone with `catalog.manage` and show
 as a small mark when it is not normal. The catalog input carries it as `SchedulerPlate.hassle`.
 
 {17.4} Free or busy. Someone on site is either free, with time for hassle, or busy with other work.
-Each stretch of a weekly schedule, and of the staffed hours, says which of the two it is, and a quick
+A weekly schedule, a person's or the staffed hours', says in which hours it is free, and a quick
 change with an end overrides it: "I have time until 14:00", "busy". Without a mark, presence is busy.
 Staffed hours stay busy unless marked: someone is there, but may have no time to come and clear.
 
-How it was built (12 November 2026), for the quick change only; marking stretches of a weekly schedule
-or of the staffed hours free is left for later:
+How it was built (12 November 2026), for the quick change:
 
 - Two presence changes (4.2) say it: `free` from `from` to `to` ("I have time until 14:00", said from
   now) and `busy` from `at` on ("busy", said now). They are kinds of their own, stored and pruned
@@ -994,12 +993,36 @@ or of the staffed hours free is left for later:
   taking away everything from its moment on. A later `free` counts again.
 - Free time marks only stretches the person is present for. It neither adds presence nor keeps it:
   a break (4.1b, 4.2), leaving or not coming cuts the stretch, and with it the free time, and
-  returning before the free time ends finds it still there. Staffed hours are always busy.
+  returning before the free time ends finds it still there.
 - The scheduler input splits each person's stretches where their free time begins and ends and
   sets `free` on the pieces inside it. The pieces touch, so the windows and the visits are the same.
 - The web app has "I have time until…" and "Busy" next to "Break until…" and "Staying until…"; the
   bot has `/free 14:00` and `/busy`. A `/free` without a time offers one hour, two hours or another
   time. Neither shows whether you are free now.
+
+Free hours in the weekly schedules (16 November 2026). On the first day in mode `on` the order with
+the highest priority had only hassle plates, people were on shift all day, nobody said "I have time",
+and those plates started only near closing, when the calm work had run out. Of 386 starts people
+made by hand in the ten days before, 63 were hassle plates started while nobody had said so. The owner
+decided that a weekly schedule names its free hours.
+
+- A weekly schedule has free hours beside its breaks: spans that repeat every week, each with local
+  hours within one day and the weekdays it falls on, such as 10:00 to 16:00 on weekdays. A person's
+  week has its own, and so have the staffed hours of a location. They are a list of their own and not
+  a mark on a stretch, so a shift from 08:00 to 20:00 stays one stretch.
+- Free hours mark presence and never add it, like the quick change: a break inside them stays a
+  break, and hours outside every stretch mark nothing. The free hours of the staffed hours mark the
+  presence of "someone", so a hassle plate ranks as free-time work then (17.5) although nobody in
+  particular is free.
+- "I have time until 18:00" adds to the free hours. "Busy" ends the free time said before, as it
+  did, and the rest of the weekly free hours it falls in; the next day's free hours hold again.
+- The web app edits them under "Free hours", below the breaks, in a person's own week, in a week
+  someone with `presence.manage` edits for them, and in the staffed hours of a location. The summary
+  of a week names them after the breaks. The week tracks and the calendar do not draw them yet.
+
+Example: Luna works 08:00 to 20:00 on weekdays with free hours from 10:00 to 16:00. At 11:00 Tiger is
+cleared and gets feather clips x10, a hassle plate, before the wand handles of a higher priority. At
+11:30 Luna says "busy": the next plate is handles again, until 10:00 the next morning.
 
 {17.5} Ranking with hassle. While someone free is on site, a hassle plate whose parts are below their
 stock target (17.2) ranks above order priority. Among plates of the same hassle, 6.2 decides as before.

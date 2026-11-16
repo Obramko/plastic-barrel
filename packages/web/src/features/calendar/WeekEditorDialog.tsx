@@ -2,12 +2,13 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage, useApi } from '../../app/api.ts';
-import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
+import type { WeeklyBreak, WeeklyFreeHours, WeeklyStretch } from '../../app/locations.ts';
 import { VISIT_FORECAST_KEY } from '../../app/visits.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { BreaksEditor } from '../schedule/BreaksEditor.tsx';
+import { FreeHoursEditor } from '../schedule/FreeHoursEditor.tsx';
 import { WeeklyEditor } from '../schedule/WeeklyEditor.tsx';
 
 /** A person and their week at a location; an empty week for someone who has none there. */
@@ -16,6 +17,7 @@ export interface WeekOwner {
   username: string;
   weekly: WeeklyStretch[];
   breaks: WeeklyBreak[];
+  freeHours: WeeklyFreeHours[];
 }
 
 /**
@@ -36,15 +38,18 @@ export function WeekEditorDialog({
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<WeeklyStretch[] | null>(null);
   const [breaksDraft, setBreaks] = useState<WeeklyBreak[] | null>(null);
+  const [freeDraft, setFreeHours] = useState<WeeklyFreeHours[] | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = person?.username ?? '';
   const weekly = draft ?? person?.weekly ?? [];
   const breaks = breaksDraft ?? person?.breaks ?? [];
+  const freeHours = freeDraft ?? person?.freeHours ?? [];
 
   function close() {
     setDraft(null);
     setBreaks(null);
+    setFreeHours(null);
     setError(null);
     onClose();
   }
@@ -55,7 +60,7 @@ export function WeekEditorDialog({
     try {
       const { data, error: refused } = await api.PUT('/api/schedules/users/{userId}/{locationId}', {
         params: { path: { userId: person.userId, locationId } },
-        body: { weekly, breaks },
+        body: { weekly, breaks, freeHours },
       });
       if (data === undefined) {
         setError(errorMessage(refused) ?? t`The server did not take the week.`);
@@ -86,6 +91,12 @@ export function WeekEditorDialog({
           label={t`${name}’s week`}
           value={breaks}
           onChange={setBreaks}
+          weekly={weekly}
+        />
+        <FreeHoursEditor
+          label={t`${name}’s week`}
+          value={freeHours}
+          onChange={setFreeHours}
           weekly={weekly}
         />
         {error !== null && <Alert tone="error">{error}</Alert>}

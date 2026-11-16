@@ -2,7 +2,7 @@ import { Add, Close, Copy, Time } from '@carbon/icons-react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Fragment, useState } from 'react';
 import { readClockTime } from '../../app/clockTime.ts';
-import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
+import type { WeeklyBreak, WeeklyFreeHours, WeeklyStretch } from '../../app/locations.ts';
 import { Button } from '../../ui/Button.tsx';
 
 /** A stretch of a person's week, which may have a flexible end (shift-end spec 2). */
@@ -46,13 +46,17 @@ function dayRuns(days: readonly IsoDay[], short: Record<IsoDay, string>): string
 }
 
 /**
- * "Mon–Fri 08:00–18:00, Sat 10:00–14:00 · break Mon–Fri 12:40–13:40": days with the same hours run
- * together, and the breaks follow.
+ * "Mon–Fri 08:00–18:00, Sat 10:00–14:00 · break Mon–Fri 12:40–13:40 · free Mon–Fri 10:00–16:00":
+ * days with the same hours run together, and the breaks and the free hours follow.
  */
-export function useWeekSummary(): (weekly: EditorStretch[], breaks?: WeeklyBreak[]) => string {
+export function useWeekSummary(): (
+  weekly: EditorStretch[],
+  breaks?: WeeklyBreak[],
+  freeHours?: WeeklyFreeHours[],
+) => string {
   const { i18n, t } = useLingui();
   const short = useDayNames('short');
-  return (weekly, breaks = []) => {
+  return (weekly, breaks = [], freeHours = []) => {
     const byDay = ISO_DAYS.map((day) =>
       weekly
         .filter((stretch) => stretch.day === day)
@@ -85,7 +89,19 @@ export function useWeekSummary(): (weekly: EditorStretch[], breaks?: WeeklyBreak
       const hours = `${one.from}–${one.to}`;
       return t`break ${days} ${hours}`;
     });
-    return [list(parts), ...(pauses.length > 0 ? [list(pauses)] : [])].join(' · ');
+    const free = freeHours.map((one) => {
+      const days = dayRuns(
+        ISO_DAYS.filter((day) => one.days.includes(day)),
+        short,
+      );
+      const hours = `${one.from}–${one.to}`;
+      return t`free ${days} ${hours}`;
+    });
+    return [
+      list(parts),
+      ...(pauses.length > 0 ? [list(pauses)] : []),
+      ...(free.length > 0 ? [list(free)] : []),
+    ].join(' · ');
   };
 }
 

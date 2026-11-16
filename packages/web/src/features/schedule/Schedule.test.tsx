@@ -41,7 +41,7 @@ function serve(
     if (path === '/api/auth/me') return { status: 200, body: who };
     if (path === '/api/locations') return { status: 200, body: [CAT_ROOM, ATTIC] };
     if (path.startsWith('/api/schedules/me/')) {
-      return { status: 200, body: { weekly: [], breaks: [] } };
+      return { status: 200, body: { weekly: [], breaks: [], freeHours: [] } };
     }
     if (path === '/api/schedules/exceptions') return { status: 200, body: [] };
     if (path === '/api/presence') return { status: 200, body: [] };
@@ -61,9 +61,17 @@ function serve(
               username: 'tabby',
               weekly: [{ day: 1, from: '13:00', to: '21:30' }],
               breaks: [{ days: [1], from: '17:00', to: '17:30' }],
+              freeHours: [],
               upcomingExceptions: 2,
             },
-            { userId: PEPPER, username: 'pepper', weekly: [], breaks: [], upcomingExceptions: 0 },
+            {
+              userId: PEPPER,
+              username: 'pepper',
+              weekly: [],
+              breaks: [],
+              freeHours: [],
+              upcomingExceptions: 0,
+            },
           ],
           exceptions: [],
           presence: [
@@ -113,7 +121,7 @@ describe('my week', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: `/api/schedules/me/${ATTIC.id}`,
-        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [] },
+        body: { weekly: [{ day: 5, from: '22:00', to: '00:30' }], breaks: [], freeHours: [] },
       }),
     );
   });
@@ -148,6 +156,39 @@ describe('my week', () => {
           method: 'PUT',
           body: expect.objectContaining({
             breaks: [{ days: [1, 2, 3, 4, 5], from: '12:40', to: '13:40' }],
+          }),
+        }),
+      ),
+    );
+  });
+
+  it('adds free hours on the days with hours and saves them with the week', async () => {
+    const user = userEvent.setup();
+    const fetch = serve(TABBY, (method, path, body) =>
+      method === 'PUT' && path.startsWith('/api/schedules/me/') ? { status: 200, body } : null,
+    );
+    renderInApp(<MySchedulePanel />, { clock, fetch });
+    await user.click(await screen.findByRole('radio', { name: 'Rows' }));
+    await user.click(await screen.findByRole('button', { name: 'Add hours on Monday' }));
+    expect(screen.getByText('No free hours.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add free hours' }));
+    const days = screen.getByRole('group', { name: 'Days of free hours 1' });
+    expect(within(days).getByRole('button', { name: 'Monday' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(days).getByRole('button', { name: 'Tuesday' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    fireEvent.change(screen.getByLabelText('Free hours 1, to'), { target: { value: '15:00' } });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(fetch.calls).toContainEqual(
+        expect.objectContaining({
+          method: 'PUT',
+          body: expect.objectContaining({
+            freeHours: [{ days: [1], from: '10:00', to: '15:00' }],
           }),
         }),
       ),
@@ -536,7 +577,11 @@ describe('the question until when (shift-end spec 8.1)', () => {
       expect(fetch.calls).toContainEqual({
         method: 'PUT',
         path: `/api/schedules/me/${CAT_ROOM.id}`,
-        body: { weekly: [{ day: 5, from: '09:00', to: '17:00', latest: '22:30' }], breaks: [] },
+        body: {
+          weekly: [{ day: 5, from: '09:00', to: '17:00', latest: '22:30' }],
+          breaks: [],
+          freeHours: [],
+        },
       }),
     );
   });

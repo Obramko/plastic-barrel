@@ -22,7 +22,7 @@ import { errorMessage, useApi } from '../../app/api.ts';
 import { useNow } from '../../app/clock.ts';
 import { zonedInstant } from '../../app/dates.ts';
 import { useDevice } from '../../app/device.ts';
-import type { WeeklyBreak, WeeklyStretch } from '../../app/locations.ts';
+import type { WeeklyBreak, WeeklyFreeHours, WeeklyStretch } from '../../app/locations.ts';
 import { VISIT_KEY, visitQuery } from '../../app/printers.ts';
 import { useSettings } from '../../app/settings.ts';
 import { VISIT_FORECAST_KEY } from '../../app/visits.ts';
@@ -48,6 +48,7 @@ export interface PersonPresenceProps {
   week: {
     weekly: WeeklyStretch[];
     breaks: WeeklyBreak[];
+    freeHours?: WeeklyFreeHours[];
     changedBy: { userId: string | null; username: string } | null;
     changedAt: string | null;
   } | null;
@@ -418,7 +419,7 @@ export function PersonPresence({
               {week === null || week.weekly.length === 0 ? (
                 <Trans>No weekly hours</Trans>
               ) : (
-                summary(week.weekly, week.breaks)
+                summary(week.weekly, week.breaks, week.freeHours)
               )}
             </p>
             {changedBy !== null && (

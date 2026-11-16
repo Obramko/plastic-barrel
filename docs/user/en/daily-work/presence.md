@@ -1,6 +1,6 @@
 ---
 title: Tell the farm when you are there
-description: Your week, breaks and days off under Your account, quick changes from the Next visit card, the question about when you leave, and the Calendar.
+description: Your week, breaks, free hours and days off under Your account, quick changes from the Next visit card, the question about when you leave, and the Calendar.
 ---
 
 # Tell the farm when you are there
@@ -34,6 +34,16 @@ Under **Breaks**, press **Add a break** for a pause that repeats every week, suc
 to 13:40 on weekdays. A break counts as away: no reminders during it, and the scheduler plans prints to
 end before or after it.
 
+### Free hours
+
+Under **Free hours**, press **Add free hours** for the hours of the week in which you have time for
+plates that take attention, such as many small parts to pick off and sort: for example 10:00 to 16:00
+on weekdays. In those hours the scheduler lets such plates go first. Outside them it starts one only
+when nothing else fits.
+
+Free hours do not change when you are at the farm. **Busy** on the **Next visit** card ends them for
+that day, and **I have time until…** adds to them.
+
 ### Days that differ
 
 Under **Exceptions**, press **Add exception** for one day: **I am not here** for a day off, or **Extra
@@ -51,8 +61,8 @@ On a computer the same choices sit beside **I'm going**.
 | **Leaving now** | you leave now; the rest of today counts as away |
 | **Break until…** | you are away until that time; no reminders until then |
 | **Staying until…** | you stay later than your week says |
-| **I have time until…** | until then you have time for plates that take attention, such as many small parts to pick off and sort |
-| **Busy** | you have no time for such plates |
+| **I have time until…** | until then you have time for plates that take attention, such as many small parts to pick off and sort; your [free hours](#free-hours) say the same for every week |
+| **Busy** | you have no time for such plates, for the rest of today's free hours too |
 | **Not coming tomorrow** | you are away all of tomorrow |
 | **Dropping by…** | you come for a short while at that time; a visit is planned for it |
 | **My schedule…** | opens the Schedule tab |
