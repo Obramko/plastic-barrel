@@ -100,6 +100,13 @@ describe('route access', () => {
     expect(response.statusCode).toBe(403);
   });
 
+  it('a route without a permission fails at startup', async () => {
+    app = Fastify();
+    await app.register(cookie);
+    registerAuth(app, stubAccounts({}), new FakeClock(new Date('2026-10-30T03:00:00Z')));
+    expect(() => app?.get('/test/forgotten', async () => 'oops')).toThrow(/has no permission/);
+  });
+
   it('an empty list fails at startup', async () => {
     app = Fastify();
     await app.register(cookie);

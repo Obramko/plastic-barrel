@@ -7556,7 +7556,7 @@ msgstr "Заборонити зняття…"
 msgid "Hold the filament; do not pull yet."
 msgstr "Тримайте пруток, але ще не тягніть."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "Holds every permission"
 msgstr "Має всі дозволи"
 
@@ -7953,7 +7953,7 @@ msgstr "У слайсері додайте фізичний принтер із 
 msgid "In your time zone."
 msgstr "У вашому часовому поясі."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "included in {includerLabel}"
 msgstr "входить у «{includerLabel}»"
 
@@ -12117,7 +12117,7 @@ msgstr "У комплекті: {name}"
 msgid "Period"
 msgstr "Період"
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "Permission"
 msgstr "Дозвіл"
 
@@ -13745,7 +13745,7 @@ msgstr "Відновлено"
 msgid "Restored by {subject}"
 msgstr "Відновлення: {subject}"
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "restricted"
 msgstr "обмежений"
 
@@ -17944,7 +17944,7 @@ msgstr "Цю сторінку видно з дозволом «{label}»."
 msgid "This part is archived. Restore it before you add it to a product."
 msgstr "Ця деталь в архіві. Відновіть її, перш ніж додати до виробу."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "This permission no longer exists"
 msgstr "Цього дозволу вже не існує"
 

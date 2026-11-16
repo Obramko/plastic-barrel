@@ -3,6 +3,11 @@ services:
   db:
     image: postgres:18
     container_name: plastic-barrel-db
+    # Test runs, development servers and screenshot runs of every worktree share this server. A
+    # full run holds about 25 connections, plus one for each drop of a test database left to the
+    # server on a busy machine; with the default 100, a second run at the same time made the
+    # server refuse new clients ("too many clients") and whole test files failed in beforeAll.
+    command: ["postgres", "-c", "max_connections=300"]
     environment:
       POSTGRES_PASSWORD: postgres
     ports:

@@ -21,7 +21,6 @@ import {
   proposeAllocation,
   remaining,
   restartRefusal,
-  resumeRefusal,
   rolesAtPause,
   type SpoolmanDirectory,
   type SpoolWarning,

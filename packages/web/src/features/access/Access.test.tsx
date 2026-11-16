@@ -9,6 +9,10 @@ import { activateLocale } from '../../i18n/i18n.ts';
 import { fakeFetch, me } from '../../test/fixtures.ts';
 import { PERMISSIONS } from './permissions.ts';
 
+// Every test renders the whole page, whose matrix holds about 200 checkboxes. In happy-dom a test
+// takes 1 to 4 s on an idle machine and up to ten times that while every worker is busy.
+vi.setConfig({ testTimeout: 30_000 });
+
 const clock = new FakeClock(new Date('2026-10-26T23:43:00Z'));
 
 class SilentSocket {

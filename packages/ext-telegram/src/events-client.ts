@@ -139,7 +139,10 @@ export class EventsClient {
     };
   }
 
-  /** Resolves once the first connection is open. */
+  /**
+   * Resolves once the first connection is open and has read what came before it. A notification
+   * stored after that reaches the client only over the stream or the next reconnect's read.
+   */
   async start(): Promise<void> {
     await this.#backfill().catch((error: unknown) => this.#options.onError?.(error));
     await new Promise<void>((resolve) => this.#connect(resolve));
@@ -179,8 +182,8 @@ export class EventsClient {
         answered = false;
         socket.ping();
       }, this.#options.pingMs);
-      void this.#backfill().catch((error: unknown) => this.#options.onError?.(error));
-      onOpen?.();
+      const caughtUp = this.#backfill().catch((error: unknown) => this.#options.onError?.(error));
+      if (onOpen !== undefined) void caughtUp.then(onOpen);
     });
     socket.on('message', (data) => {
       let message: {

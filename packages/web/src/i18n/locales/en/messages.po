@@ -7556,7 +7556,7 @@ msgstr "Hold clearing…"
 msgid "Hold the filament; do not pull yet."
 msgstr "Hold the filament; do not pull yet."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "Holds every permission"
 msgstr "Holds every permission"
 
@@ -7953,7 +7953,7 @@ msgstr "In your slicer, add a physical printer with host type Moonraker or Octo/
 msgid "In your time zone."
 msgstr "In your time zone."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "included in {includerLabel}"
 msgstr "included in {includerLabel}"
 
@@ -12117,7 +12117,7 @@ msgstr "Per kit: {name}"
 msgid "Period"
 msgstr "Period"
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "Permission"
 msgstr "Permission"
 
@@ -13745,7 +13745,7 @@ msgstr "Restored"
 msgid "Restored by {subject}"
 msgstr "Restored by {subject}"
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "restricted"
 msgstr "restricted"
 
@@ -17944,7 +17944,7 @@ msgstr "This page needs the “{label}” permission."
 msgid "This part is archived. Restore it before you add it to a product."
 msgstr "This part is archived. Restore it before you add it to a product."
 
-#: src/features/access/RolesPanel.tsx
+#: src/features/access/PermissionMatrix.tsx
 msgid "This permission no longer exists"
 msgstr "This permission no longer exists"
 

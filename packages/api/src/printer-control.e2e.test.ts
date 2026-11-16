@@ -284,6 +284,16 @@ describe('printer control from the API', () => {
     );
     expect(view()?.snapshot.job.state).toBe('paused');
     tiger.sim.tick(600);
+    // The resume looks at the nozzle again each second on the farm's scheduler, which only the test
+    // moves. It may have looked before the tick, so the scheduler moves until the resume answers.
+    let answered = false;
+    void resumed.finally(() => {
+      answered = true;
+    });
+    await until('the resume', async () => {
+      await farm.t.lightSchedule.advance(1000);
+      return answered;
+    });
     expect((await resumed).statusCode).toBe(204);
     await until('printing again', () => view()?.snapshot.job.state === 'printing');
   });

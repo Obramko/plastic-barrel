@@ -1,12 +1,4 @@
-import { createFarmHooks } from '@plastic-barrel/core';
-import {
-  ChannelMessageRepository,
-  PrinterHistoryRepository,
-  PrinterStatsRepository,
-  SystemStateRepository,
-} from '@plastic-barrel/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../app.ts';
 import { createTestApp, type TestApp } from '../test-app.ts';
 
 let t: TestApp;
@@ -93,71 +85,6 @@ describe('access control', () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.body).not.toMatch(/argon2|password/i);
-  });
-
-  it('refuses a route registered without a permission', async () => {
-    const fresh = await buildApp({
-      permissions: t.permissions,
-      farm: t.farm,
-      hooks: createFarmHooks(),
-      accounts: t.accounts,
-      kiosks: t.kiosks,
-      channels: t.channels,
-      quietHours: t.quietHours,
-      printers: t.printers,
-      places: t.places,
-      uploads: t.uploads,
-      plateFiles: t.plateFiles,
-      versionSettings: t.versionSettings,
-      versionProjects: t.versionProjects,
-      slicerLinks: t.slicerLinks,
-      printerFiles: t.printerFiles,
-      distributions: t.distributions,
-      runs: t.runs,
-      slicerEndpoints: t.slicerEndpoints,
-      locations: t.locations,
-      powerSources: t.powerSources,
-      customers: t.customers,
-      parts: t.parts,
-      products: t.products,
-      plates: t.plates,
-      bookStore: t.bookStore,
-      orders: t.orders,
-      queues: t.queues,
-      stock: t.stock,
-      externalServices: t.externalServices,
-      colours: t.colours,
-      densityCorrections: t.densityCorrections,
-      spoolHistory: t.spoolHistory,
-      farmActions: t.farmActions,
-      filamentCurves: t.filamentCurves,
-      lights: t.lights,
-      lightSchedule: t.lightSchedule,
-      printBlocks: t.printBlocks,
-      reservations: t.reservations,
-      shiftEndQuestions: t.shiftEndQuestions,
-      decisionLog: t.decisionLog,
-      channelRecord: new ChannelMessageRepository(t.database.db),
-      schedules: t.schedules,
-      models: t.models,
-      files: t.files,
-      uploadSessionsDir: `${t.disk.tempDir}/sessions`,
-      backups: {} as never,
-      secrets: t.secrets,
-      notifications: t.notifications,
-      printerLog: t.printerLog,
-      heaterActions: t.heaterActions,
-      bedMeasurements: t.bedMeasurements,
-      printerStats: new PrinterStatsRepository(t.database.db),
-      printerHistory: new PrinterHistoryRepository(t.database.db),
-      configBackups: t.configBackups,
-      settings: t.settings,
-      system: new SystemStateRepository(t.database.db),
-      clock: t.clock,
-      cookieSecure: false,
-    });
-    expect(() => fresh.get('/api/forgotten', async () => 'oops')).toThrow(/permission/);
-    await fresh.close();
   });
 });
 

@@ -1,28 +1,21 @@
-import { Add, Checkmark, Locked, Reset, Subtract, TrashCan, WarningAlt } from '@carbon/icons-react';
+import { Add, Reset, Subtract, TrashCan } from '@carbon/icons-react';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { includersOf } from '@plastic-barrel/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { can, useMe } from '../../app/session.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Modal } from '../../ui/Modal.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { DeletedBuiltinRoles } from './DeletedBuiltinRoles.tsx';
 import { useRoleLabel, useRoles } from './labels.ts';
-import {
-  allPermissions,
-  RESTRICTED,
-  useIsStalePermission,
-  usePermissionLabel,
-} from './permissions.ts';
+import { PermissionMatrix } from './PermissionMatrix.tsx';
+import { usePermissionLabel } from './permissions.ts';
 import { ROLES_KEY, type Role, usersQuery } from './queries.ts';
 import { RoleDialog } from './RoleDialog.tsx';
-import { RoleMenu } from './RoleMenu.tsx';
 import { useDeleteRole, useRestoreRole, useSaveRole } from './roleActions.ts';
 
 type Target =
@@ -32,8 +25,8 @@ type Target =
   | { kind: 'delete'; role: Role }
   | { kind: 'revoke'; role: Role; permission: string };
 
-/** Taking these from a role you hold can lock you out of this page. */
-const SELF_LOCKING: readonly string[] = ['roles.manage', 'users.manage'];
+/** The list before the roles arrive, the same each time so that the matrix need not render again. */
+const NO_ROLES: Role[] = [];
 
 /** At most this many people are named in the delete dialog; the rest are counted. */
 const NAMED = 5;
@@ -137,65 +130,62 @@ function DeleteEffect({ role }: { role: Role }) {
 export function RolesPanel() {
   const { t } = useLingui();
   const roles = useRoles();
-  const me = useMe().data;
   const queryClient = useQueryClient();
   const save = useSaveRole();
   /** The last save queued for each role; the next one for that role waits for it. */
   const queues = useRef(new Map<string, Promise<void>>());
   const roleLabel = useRoleLabel();
   const permissionLabel = usePermissionLabel();
-  const isStale = useIsStalePermission();
   // The delete dialog names who is left with no role, so it waits for the list before it lets go.
   const holders = useHolders();
   const [target, setTarget] = useState<Target | null>(null);
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const list = roles.data ?? [];
-  const permissions = allPermissions(list.flatMap((role) => role.permissions));
+  const list = roles.data ?? NO_ROLES;
+  // The matrix renders again only when the roles or the saves under way change, not when a dialog
+  // opens; the callbacks it gets therefore keep their identity.
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
 
   /**
    * Saves one tick. A save sends the role's whole list, so saves of one role run one after another
    * and each starts from the list the previous one left; quick ticks then add up instead of the
    * later one undoing the earlier.
    */
-  function toggle(roleName: string, permission: string, on: boolean) {
-    const cell = `${roleName}:${permission}`;
-    setError(null);
-    setPending((previous) => new Set([...previous, cell]));
-    const run = async () => {
-      const role = queryClient
-        .getQueryData<Role[]>(ROLES_KEY)
-        ?.find((candidate) => candidate.name === roleName);
-      if (role === undefined) return;
-      const next = on
-        ? [...new Set([...role.permissions, permission])]
-        : role.permissions.filter((name) => name !== permission);
-      const problem = await save(roleName, { permissions: next });
-      if (problem !== null) setError(problem);
-    };
-    const queued = (queues.current.get(roleName) ?? Promise.resolve()).then(run);
-    queues.current.set(roleName, queued);
-    void queued.finally(() => {
-      setPending((previous) => new Set([...previous].filter((key) => key !== cell)));
-      if (queues.current.get(roleName) === queued) queues.current.delete(roleName);
-    });
-  }
-
-  /**
-   * Whether unticking this would cost the viewer their own access to the page: they hold the role
-   * and no other role of theirs gives the permission (the admin role gives every one).
-   */
-  function locksOut(role: Role, permission: string): boolean {
-    if (me == null || !SELF_LOCKING.includes(permission) || !me.roles.includes(role.name)) {
-      return false;
-    }
-    return !list.some(
-      (other) =>
-        other.name !== role.name &&
-        me.roles.includes(other.name) &&
-        (other.isAdmin || other.permissions.includes(permission)),
-    );
-  }
+  const toggle = useCallback(
+    (roleName: string, permission: string, on: boolean) => {
+      const cell = `${roleName}:${permission}`;
+      setError(null);
+      setPending((previous) => new Set([...previous, cell]));
+      const run = async () => {
+        const role = queryClient
+          .getQueryData<Role[]>(ROLES_KEY)
+          ?.find((candidate) => candidate.name === roleName);
+        if (role === undefined) return;
+        const next = on
+          ? [...new Set([...role.permissions, permission])]
+          : role.permissions.filter((name) => name !== permission);
+        const problem = await saveRef.current(roleName, { permissions: next });
+        if (problem !== null) setError(problem);
+      };
+      const queued = (queues.current.get(roleName) ?? Promise.resolve()).then(run);
+      queues.current.set(roleName, queued);
+      void queued.finally(() => {
+        setPending((previous) => new Set([...previous].filter((key) => key !== cell)));
+        if (queues.current.get(roleName) === queued) queues.current.delete(roleName);
+      });
+    },
+    [queryClient],
+  );
+  const revoke = useCallback(
+    (role: Role, permission: string) => setTarget({ kind: 'revoke', role, permission }),
+    [],
+  );
+  const edit = useCallback((role: Role) => setTarget({ kind: 'edit', role }), []);
+  const restore = useCallback((role: Role) => setTarget({ kind: 'restore', role }), []);
+  const remove = useCallback((role: Role) => setTarget({ kind: 'delete', role }), []);
 
   const deleteRole = useDeleteRole();
   const restoreRole = useRestoreRole();
@@ -222,127 +212,15 @@ export function RolesPanel() {
           )}
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="text-left text-meta text-muted">
-                <th className="border-rule border-b px-3 py-2.5 font-medium">
-                  <Trans>Permission</Trans>
-                </th>
-                {list.map((role) => {
-                  const label = roleLabel(role);
-                  return (
-                    <th
-                      key={role.name}
-                      scope="col"
-                      className="border-rule border-b px-1 py-1 text-left font-normal"
-                    >
-                      <span className="inline-flex items-center gap-0.5">
-                        <span className="flex flex-col pl-2">
-                          <span className="font-medium text-text">{label}</span>
-                          {label !== role.name && (
-                            <span className="mono text-meta text-muted">{role.name}</span>
-                          )}
-                        </span>
-                        <RoleMenu
-                          role={role}
-                          onEdit={() => setTarget({ kind: 'edit', role })}
-                          onRestore={() => setTarget({ kind: 'restore', role })}
-                          onDelete={() => setTarget({ kind: 'delete', role })}
-                        />
-                      </span>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {permissions.map((permission, index) => {
-                const restricted = RESTRICTED.includes(permission);
-                const stale = isStale(permission);
-                const { label: name, hint } = permissionLabel(permission);
-                const includers = includersOf(permission);
-                return (
-                  <tr
-                    key={permission}
-                    className="[&:not(:last-child)>*]:border-rule [&:not(:last-child)>*]:border-b"
-                  >
-                    <th scope="row" className="px-3 py-1.5 text-left font-normal">
-                      {stale ? (
-                        <>
-                          <span className="mono font-medium">{permission}</span>
-                          <span className="ml-2 inline-flex items-center gap-1 text-meta text-check">
-                            <WarningAlt size={12} aria-hidden="true" />
-                            <Trans>This permission no longer exists</Trans>
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="font-medium">{name}</span>
-                          {restricted && (
-                            <span className="ml-2 inline-flex items-center gap-1 text-meta text-check">
-                              <Locked size={12} aria-hidden="true" />
-                              <Trans>restricted</Trans>
-                            </span>
-                          )}
-                          <span className="block text-meta text-muted">
-                            <span className="mono">{permission}</span>
-                            {hint !== null && ` (${hint})`}
-                          </span>
-                        </>
-                      )}
-                    </th>
-                    {list.map((role) => {
-                      if (role.isAdmin) {
-                        // One cell spans the column: the admin role holds every permission.
-                        return index === 0 ? (
-                          <td
-                            key={role.name}
-                            rowSpan={permissions.length}
-                            className="border-b-0! px-3 text-center align-middle text-muted"
-                          >
-                            <span className="inline-flex items-center gap-1.5">
-                              <Checkmark size={16} aria-hidden="true" />
-                              <Trans>Holds every permission</Trans>
-                            </span>
-                          </td>
-                        ) : null;
-                      }
-                      // A view that a held permission includes is ticked and locked (spec 6.2c).
-                      const includer = includers.find((one) => role.permissions.includes(one));
-                      const included = includer !== undefined;
-                      const includerLabel =
-                        includer === undefined ? '' : permissionLabel(includer).label;
-                      return (
-                        <td key={role.name} className="px-1 text-center">
-                          <Checkbox
-                            aria-label={
-                              included
-                                ? `${roleLabel(role)}: ${name}, ${t`included in ${includerLabel}`}`
-                                : `${roleLabel(role)}: ${name}`
-                            }
-                            isSelected={included || role.permissions.includes(permission)}
-                            isDisabled={
-                              included ||
-                              pending.has(`${role.name}:${permission}`) ||
-                              (stale && !role.permissions.includes(permission))
-                            }
-                            onChange={(on) =>
-                              !on && locksOut(role, permission)
-                                ? setTarget({ kind: 'revoke', role, permission })
-                                : toggle(role.name, permission, on)
-                            }
-                            className="justify-center"
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <PermissionMatrix
+          list={list}
+          pending={pending}
+          onToggle={toggle}
+          onRevoke={revoke}
+          onEdit={edit}
+          onRestore={restore}
+          onDelete={remove}
+        />
       )}
       {roles.data !== undefined && <DeletedBuiltinRoles roles={roles.data} />}
       <p className="m-0 text-meta text-muted">

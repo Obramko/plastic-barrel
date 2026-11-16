@@ -1,7 +1,7 @@
 import { createTestApp, type TestApp } from '@plastic-barrel/api/testing';
 import { createPlasticBarrelClient } from '@plastic-barrel/sdk';
 import { Bot } from 'grammy';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FarmEvent } from './events-client.ts';
 import { FakeTelegram } from './fake-telegram.ts';
 import { LinkCache } from './links.ts';
@@ -33,6 +33,14 @@ beforeAll(async () => {
 afterAll(async () => {
   await telegram?.stop();
   await t?.close();
+});
+
+// Each test links chats of its own. A notification goes to every linked chat, so the chats of the
+// tests before would make each test slower than the last; they are unlinked first.
+beforeEach(async () => {
+  for (const link of await t.channels.listLinks('telegram')) {
+    await t.channels.deleteLink('telegram', link.address);
+  }
 });
 
 interface ChatOptions {
@@ -544,7 +552,7 @@ describe('closed notifications', { timeout: 15_000 }, () => {
     expect(edits.at(-1)?.text).toBe(
       '2 notifications:\nWhiskers: print finished ✓ plate cleared\nSocks: print finished ✓ plate cleared',
     );
-    // Chats from earlier tests may have blocked the bot; no edit may fail.
+    // No edit may fail.
     expect(
       errors.filter((error) => (error as { method?: string }).method === 'editMessageText'),
     ).toEqual([]);

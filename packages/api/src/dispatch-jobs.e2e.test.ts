@@ -143,6 +143,9 @@ async function ready(name: string, change: Record<string, unknown> = {}) {
 
 beforeAll(async () => {
   farm = await printFarm();
+  // The loop's first run after the start, half a second later, drops every reservation while the
+  // scheduler is off. A reservation saved before that run would vanish under its job.
+  await farm.t.schedulerLoop.poke({ kind: 'tick' });
   whiskers = (await farm.t.createUser('whiskers', 'purr-purr', ['admin'])).id;
   admin = await farm.t.login('whiskers', 'purr-purr');
   plate = await farm.plateOf('Wand handles x4');

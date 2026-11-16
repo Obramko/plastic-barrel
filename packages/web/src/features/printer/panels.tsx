@@ -7,7 +7,6 @@ import {
   MisuseOutline,
   PauseOutline,
   StopOutline,
-  TemperatureHot,
   Time,
   WarningAlt,
 } from '@carbon/icons-react';
@@ -23,7 +22,6 @@ import { useHold, useHoldSummary } from '../../app/hold.ts';
 import { PRINTERS_KEY, VISIT_KEY } from '../../app/printers.ts';
 import { Alert } from '../../ui/Alert.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { HeatedBedIcon, NozzleIcon } from '../../ui/heaterIcons.tsx';
 import { ProgressBar } from '../../ui/ProgressBar.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { StatusMark } from '../../ui/StatusMark.tsx';
@@ -41,7 +39,6 @@ import { printerRunsQuery } from '../printing/queries.ts';
 import { runTarget } from '../printing/RunLink.tsx';
 import { runTitle, startUnderWay, useOpenRuns } from '../printing/useOpenRuns.ts';
 import { HeaterGauge } from './HeaterGauge.tsx';
-import { useHeaterName } from './heaterName.ts';
 
 /** A titled part of the printer page; the title names the region for assistive technology. */
 export function Panel({
