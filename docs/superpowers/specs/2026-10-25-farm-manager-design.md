@@ -2085,6 +2085,12 @@ OrcaSlicer command line, for example for another printer profile or another fila
 slices a project without a display in seconds; pictures need software OpenGL. Raised by the owner on 14
 November 2026 and set aside for later.
 
+{12.4bw} Bed screws. The farm measures a printer's bed screws with Klipper's `SCREWS_TILT_CALCULATE` and
+shows how far and which way to turn each one on a picture of the bed, until every screw is within
+tolerance. Raised by the owner on 16 November 2026 and designed the same day in
+`2026-11-16-bed-screws-design.md`. Left for later: the paper test for printers without a probe
+(`[bed_screws]`) and measuring several printers at once.
+
 {12.5} Doubtful: a customer portal.
 
 ## 13. Left to the builder
