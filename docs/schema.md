@@ -785,6 +785,15 @@ erDiagram
     boolean awaits_confirmation
     jsonb explanation
   }
+  scheduler_mode_changes {
+    uuid id PK
+    text from_mode
+    text to_mode
+    uuid changed_by_id FK
+    text changed_by_name
+    timestamptz at
+    bigint seq
+  }
   scheduler_person_picks {
     uuid id PK
     uuid printer_id FK
@@ -1066,6 +1075,7 @@ erDiagram
   users |o--o{ schedule_exceptions : "set_by_id"
   users |o--o{ schedule_exceptions : "user_id"
   printers ||--o{ scheduler_decision_log : "printer_id"
+  users |o--o{ scheduler_mode_changes : "changed_by_id"
   printers ||--o{ scheduler_person_picks : "printer_id"
   users |o--o{ scheduler_reservations : "confirmed_by_id"
   orders ||--o{ scheduler_reservations : "order_id"
@@ -2679,6 +2689,25 @@ The scheduler's decision for a printer, written whenever it differs from the pri
 - Check: `CHECK ((kind = ANY (ARRAY['start'::text, 'wait'::text, 'measure'::text, 'none'::text])))`
 - Check: `CHECK ((mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
 
+## scheduler_mode_changes
+
+Every change of the scheduler mode, from the switch on the farm page or the farm settings (scheduler switch spec 7.1). The farm page shows the latest as "since 19:30, Bob". Kept for good.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | Identifier. |
+| `from_mode` | `text` | no |  | The mode before the change: `off`, `shadow` or `on`. |
+| `to_mode` | `text` | no |  | The mode after the change: `off`, `shadow` or `on`. |
+| `changed_by_id` | `uuid` | yes |  | Who changed it; null for a change nobody made by hand and once the account is deleted. |
+| `changed_by_name` | `text` | no |  | Their username at the time, kept for when the account is gone. |
+| `at` | `timestamp with time zone` | no |  | When the mode changed. |
+| `seq` | `bigint` | no |  | The order of the changes, for two made within the same moment. |
+
+- Primary key: `id`
+- `changed_by_id` → [`users`](#users)`.id` (on delete set null)
+- Check: `CHECK ((from_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
+- Check: `CHECK ((to_mode = ANY (ARRAY['off'::text, 'shadow'::text, 'on'::text])))`
+
 ## scheduler_person_picks
 
 A person's pick of a printer's next plate (M3 plan Task 7.6a): a switch to another plate or the confirmation of the scheduler's start, with the plate the scheduler had chosen then. Kept as long as the decision log. The person and the plates are kept as ids without a reference, so an entry outlives them.
@@ -2999,4 +3028,4 @@ A person who can sign in.
 
 - Primary key: `id`
 - Unique: `username`
-- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`
+- Referenced by: [`api_tokens`](#api_tokens)`.user_id`, [`batches`](#batches)`.closed_by`, [`channel_link_codes`](#channel_link_codes)`.user_id`, [`channel_links`](#channel_links)`.user_id`, [`channel_messages`](#channel_messages)`.user_id`, [`channel_presses`](#channel_presses)`.user_id`, [`clearing_holds`](#clearing_holds)`.set_by_id`, [`distributions`](#distributions)`.started_by`, [`farm_actions`](#farm_actions)`.user_id`, [`heater_actions`](#heater_actions)`.user_id`, [`kiosks`](#kiosks)`.user_id`, [`light_modes`](#light_modes)`.changed_by`, [`notification_reads`](#notification_reads)`.user_id`, [`on_my_way`](#on_my_way)`.set_by_id`, [`on_my_way`](#on_my_way)`.user_id`, [`orders`](#orders)`.created_by`, [`person_schedules`](#person_schedules)`.changed_by_id`, [`person_schedules`](#person_schedules)`.user_id`, [`plate_uploads`](#plate_uploads)`.decided_by`, [`plate_uploads`](#plate_uploads)`.sent_by`, [`plate_version_projects`](#plate_version_projects)`.attached_by`, [`presence_changes`](#presence_changes)`.said_by_id`, [`presence_changes`](#presence_changes)`.user_id`, [`print_blocks`](#print_blocks)`.set_by_id`, [`print_runs`](#print_runs)`.started_by`, [`printer_log`](#printer_log)`.user_id`, [`printers`](#printers)`.manual_by_user_id`, [`quiet_hours`](#quiet_hours)`.user_id`, [`schedule_exceptions`](#schedule_exceptions)`.set_by_id`, [`schedule_exceptions`](#schedule_exceptions)`.user_id`, [`scheduler_mode_changes`](#scheduler_mode_changes)`.changed_by_id`, [`scheduler_reservations`](#scheduler_reservations)`.confirmed_by_id`, [`sessions`](#sessions)`.user_id`, [`shift_end_questions`](#shift_end_questions)`.user_id`, [`slicer_endpoints`](#slicer_endpoints)`.user_id`, [`slicer_plate_links`](#slicer_plate_links)`.made_by`, [`stock_movements`](#stock_movements)`.user_id`, [`user_roles`](#user_roles)`.user_id`, [`user_settings`](#user_settings)`.user_id`

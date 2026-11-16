@@ -49,9 +49,12 @@ function stateKey(state: ReturnType<typeof stateOf>): string {
  * spool, power, presence, a print block or a setting. Only in the mode `on`, which a person sets,
  * does it hand reservations to dispatch jobs that heat beds and start prints (Task 7.4).
  */
-export async function createSchedulerLoop(
-  wiring: SchedulerLoopWiring,
-): Promise<{ loop: SchedulerLoop; close: () => Promise<void> }> {
+export async function createSchedulerLoop(wiring: SchedulerLoopWiring): Promise<{
+  loop: SchedulerLoop;
+  /** Takes the farm's mode now and waits for the decision run that saw it. */
+  syncMode: () => Promise<void>;
+  close: () => Promise<void>;
+}> {
   const { hooks, settings, clock } = wiring;
   const modeOf = async (): Promise<SchedulerMode> =>
     effectiveSettings(await settings.farm(), {}).schedulerMode;
@@ -142,6 +145,10 @@ export async function createSchedulerLoop(
   });
   return {
     loop,
+    syncMode: async () => {
+      mode = await modeOf();
+      await loop.poke({ kind: 'settings_changed' });
+    },
     close: async () => {
       stopSettings();
       stopBlocks();

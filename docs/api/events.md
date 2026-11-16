@@ -45,6 +45,7 @@ The server only sends; it ignores incoming messages. Every message is one JSON o
 | `file_repack_changed` | every principal | `status`: the same shape as `GET /api/files/repack`. Progress comes at most twice a second; a start of cancelling and the end of a run come at once. |
 | `notification` | principals with `notifications.view` that it is for: everyone when `recipientIds` is null, else the people it names; an extension's token (with `channels.link`) gets every one so it can route them | `notification`: `{ id, kind, printerId, printerName, reason, hold, bed, upload, blockId, recipientIds, toGroupChats, createdAt, closedAt, closedReason }` |
 | `scheduler` | principals with `printers.view` | `printerId`, and `decision`: the printer's decision of the scheduler's last run, the same shape as an entry of `decisions` in `GET /api/scheduler/decisions`, or `null` when the printer has none any more |
+| `scheduler_mode` | principals with `printers.view` | `state`: the scheduler's mode and who changed it last, the same shape as `GET /api/scheduler/mode`; sent when someone switches it from the farm page or the farm settings |
 | `presence` | principals with `printers.view` | `locationId`: a schedule, the staffed hours, an exception or an announced change was written at that location |
 | `notification_closed` | the same streams as its `notification`: principals with `notifications.view` that it was for, and an extension's token | `id`, `closedAt` and `closedReason`: a notification closed because its state ended |
 | `notifications_changed` | principals with `notifications.view` | none |
@@ -169,6 +170,12 @@ The three `print_block_*` kinds carry the block in `blockId`; every other kind h
 and so has a block notification stored before the block was recorded. A `print_block_set` or
 `print_block_changed` notification closes with `block_ended` once its block is lifted or a one-off
 block passes its end; `print_block_lifted` never closes.
+
+`scheduler_mode_changed` tells that someone switched the scheduler's mode, from the farm page or the
+farm settings. It is about the farm. `reason` is the mode after the change (`off`, `shadow` or `on`)
+and `hold` is `{ by, note: '', endsAt: null }` with `by` the person who switched. It goes to the group
+chats and to everyone who holds `scheduler.mode` except that person, and closes with `mode_switched`
+when a newer switch comes.
 
 A `printer_warning` about a bed that deviates too much from level has `bed` set to
 `{ kind, deviationMm, limitMm }`: `kind` is `quick` or `controlled`, the kind of measurement that found

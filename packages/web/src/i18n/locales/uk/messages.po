@@ -407,6 +407,18 @@ msgstr "{by, plural, one {{name}: у брак {now} замість {was}, тож
 msgid "{by, plural, one {{name}: {now} rejected instead of {was}, so # more counts as good.} other {{name}: {now} rejected instead of {was}, so # more count as good.}}"
 msgstr "{by, plural, one {{name}: у брак {now} замість {was}, тож придатних на # більше.} few {{name}: у брак {now} замість {was}, тож придатних на # більше.} many {{name}: у брак {now} замість {was}, тож придатних на # більше.} other {{name}: у брак {now} замість {was}, тож придатних на # більше.}}"
 
+#: src/features/notifications/kinds.tsx
+msgid "{by} switched the scheduler off."
+msgstr "Планувальник вимкнено ({by})."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} switched the scheduler to Auto: the farm starts prints by itself."
+msgstr "Планувальник перемкнуто в «Авто» ({by}): ферма сама стартує друк."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} switched the scheduler to Shadow: the farm suggests plates and starts none."
+msgstr "Планувальник перемкнуто в «Тіньовий» ({by}): ферма підказує плити, але сама не стартує."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "Ваш тиждень востаннє змінено ({changerName}, {changedAt})"
@@ -15702,6 +15714,14 @@ msgstr "Увімкнути"
 msgid "Switch on {name}"
 msgstr "Увімкнути {name}"
 
+#: src/features/access/permissions.ts
+msgid "Switch the scheduler"
+msgstr "Перемикати планувальник"
+
+#: src/features/access/permissions.ts
+msgid "switch the scheduler between Auto and Shadow on the farm page"
+msgstr "перемикання планувальника між «Авто» і «Тіньовим» на сторінці ферми"
+
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
 msgstr "Тут вимкнено"
@@ -17405,6 +17425,14 @@ msgstr "Тоді планувальник вважає, що вистачить.
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "Планувальник вважає закінчення філаменту без людей на місці крайнім варіантом."
+
+#: src/features/notifications/kinds.tsx
+msgid "The scheduler was switched"
+msgstr "Планувальник перемкнуто"
+
+#: src/features/notifications/kinds.tsx
+msgid "the scheduler was switched again"
+msgstr "планувальник перемкнули знову"
 
 #: src/features/kiosk/PairView.tsx
 msgid "The screen"

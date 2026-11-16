@@ -431,6 +431,44 @@ describe('notifications', () => {
   });
 
   it.each([
+    [
+      'en',
+      'shadow',
+      'tiger switched the scheduler to Shadow: the farm suggests plates and starts none.',
+    ],
+    ['en', 'on', 'tiger switched the scheduler to Auto: the farm starts prints by itself.'],
+    ['en', 'off', 'tiger switched the scheduler off.'],
+    [
+      'uk',
+      'shadow',
+      'Планувальник перемкнуто в «Тіньовий» (tiger): ферма підказує плити, але сама не стартує.',
+    ],
+    ['uk', 'on', 'Планувальник перемкнуто в «Авто» (tiger): ферма сама стартує друк.'],
+    ['uk', 'off', 'Планувальник вимкнено (tiger).'],
+  ] as const)(
+    'says who switched the scheduler and to what, in %s (%s; scheduler switch spec 7.3)',
+    async (language, mode, expected) => {
+      activateLocale(language);
+      renderNotifications(
+        serve([
+          notification({
+            id: idFor(9, 1),
+            kind: 'scheduler_mode_changed',
+            printerId: null,
+            printerName: '',
+            reason: mode,
+            hold: { by: 'tiger', note: '', endsAt: null },
+          }),
+        ]),
+      );
+      const list = await screen.findByRole('region', {
+        name: language === 'en' ? 'Notification list' : 'Список сповіщень',
+      });
+      expect(await within(list).findByText(expected)).toBeVisible();
+    },
+  );
+
+  it.each([
     ['en', 'controlled', 0.67, 0.5, 'Bed deviation 0.67 mm, limit 0.5 (controlled measurement)'],
     ['en', 'quick', 1.2, 1, 'Bed deviation 1.20 mm, limit 1 (quick mesh)'],
     ['uk', 'controlled', 0.67, 0.5, 'Відхилення столу 0,67 мм, межа 0,5 (контрольне вимірювання)'],

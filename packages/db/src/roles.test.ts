@@ -40,6 +40,7 @@ const KNOWN = [
   'queues.view',
   'rejects.view',
   'roles.manage',
+  'scheduler.mode',
   'settings.manage',
   'stock.adjust',
   'stock.view',

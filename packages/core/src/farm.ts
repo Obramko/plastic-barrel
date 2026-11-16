@@ -3207,6 +3207,8 @@ export class FarmRuntime {
     await callSafely(this.#deps.hooks.notification, notification, (error, tap) =>
       this.#hookError(error, tap),
     );
+    // A newer notification about the farm can end an older one, such as a switch of the scheduler.
+    if (notification.printerId === null) await this.#settleFarmNotifications();
     return notification;
   }
 

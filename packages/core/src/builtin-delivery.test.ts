@@ -121,6 +121,7 @@ describe('the camera light permissions', () => {
           'prints.start',
           'queues.view',
           'rejects.view',
+          'scheduler.mode',
           'stock.adjust',
           'stock.view',
         ],

@@ -361,6 +361,31 @@ describe('Notifier', () => {
       await n.stop();
     });
 
+    it('announces a switch of the scheduler at once, naming who did it (scheduler switch spec 7.4)', async () => {
+      const { chatId } = await linkedChat({ language: 'uk', roles: ['operator'] });
+      const group = nextChat++;
+      const { cookie } = await linkedChat({ roles: ['operator'] });
+      await link(cookie, group, 'group');
+      const n = notifier();
+      await n.push({
+        id: crypto.randomUUID(),
+        kind: 'scheduler_mode_changed',
+        printerId: null,
+        printerName: '',
+        reason: 'shadow',
+        hold: { by: 'tiger', note: '', endsAt: null },
+        createdAt: '2026-10-26T04:00:00.000Z',
+      });
+      await settle();
+      expect(sentTo(chatId).map((m) => m.text)).toEqual([
+        'Планувальник перемкнуто в «Тіньовий» (tiger): ферма підказує плити, але сама не стартує.',
+      ]);
+      expect(sentTo(group).map((m) => m.text)).toEqual([
+        'tiger switched the scheduler to Shadow: the farm suggests plates and starts none.',
+      ]);
+      await n.stop();
+    });
+
     it('announces a change and both kinds of end', async () => {
       const { chatId } = await linkedChat({ roles: ['operator'] });
       const n = notifier();

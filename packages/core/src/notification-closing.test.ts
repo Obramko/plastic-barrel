@@ -273,6 +273,18 @@ describe('settleFarm', () => {
       { id: changed.id, reason: 'hold_ended' },
     ]);
   });
+
+  it('keeps only the newest switch of the scheduler open (scheduler switch spec 7.5)', () => {
+    const farm = { printerId: null, printerName: '' };
+    const toShadow = notification('scheduler_mode_changed', { ...farm, reason: 'shadow' });
+    const toAuto = notification('scheduler_mode_changed', { ...farm, reason: 'on' });
+    expect(CLOSING_KINDS).toContain('scheduler_mode_changed');
+    expect(settleFarm([toShadow], false)).toEqual([]);
+    // Listed in any order, the newer one stays.
+    expect(settleFarm([toAuto, toShadow], true)).toEqual([
+      { id: toShadow.id, reason: 'mode_switched' },
+    ]);
+  });
 });
 
 describe('settleBlocks', () => {

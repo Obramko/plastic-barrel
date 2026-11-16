@@ -62,6 +62,7 @@ import {
   type QuietHoursRepository,
   type ScheduleRepository,
   type SchedulerDecisionLogRepository,
+  type SchedulerModeChangeRepository,
   type SettingsRepository,
   type ShiftEndQuestionRepository,
   type SlicerEndpointRepository,
@@ -169,6 +170,7 @@ import { runOutcomeRoutes } from './routes/runs-outcome.ts';
 import { scheduleWeekRoutes } from './routes/schedule-week.ts';
 import { decisionsAfterClear, schedulerRoutes } from './routes/scheduler.ts';
 import { schedulerDecisionLogRoutes } from './routes/scheduler-decision-log.ts';
+import { schedulerModeRoutes } from './routes/scheduler-mode.ts';
 import { scheduleRoutes } from './routes/schedules.ts';
 import { serviceFileRoutes } from './routes/service-files.ts';
 import { settingOverrideRoutes } from './routes/setting-overrides.ts';
@@ -195,6 +197,7 @@ import { RunTracker } from './run-tracker.ts';
 import { type RunoutReplacementDeps, RunoutReplacements } from './runout-replacement.ts';
 import { SchedulerInputs } from './scheduler-input.ts';
 import { createSchedulerLoop } from './scheduler-loop.ts';
+import { SchedulerModeSwitch } from './scheduler-mode.ts';
 import { compileOnFirstUse } from './schema-compilers.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 import { ServiceActions, ServiceFiles } from './service-files.ts';
@@ -271,6 +274,8 @@ export interface AppDeps {
   printBlocks: PrintBlockRepository;
   /** The scheduler's reservations (M3 plan Task 7.2). */
   reservations: ReservationStore;
+  /** Every change of the scheduler's mode (scheduler switch spec 7.1). */
+  schedulerModeChanges: SchedulerModeChangeRepository;
   /** The scheduler's decision log (M3 plan Task 7.3). */
   decisionLog: DecisionLog & Pick<SchedulerDecisionLogRepository, 'list' | 'picks'>;
   schedules: ScheduleRepository;
@@ -912,7 +917,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const quiet = new QuietHoursService({ repository: deps.quietHours, settings, clock: deps.clock });
   channelRoutes(app, { ...deps, settings, quiet });
   quietHoursRoutes(app, { ...deps, quiet });
-  settingsRoutes(app, { settings });
+  // The loop starts later; until then a switch has no run to wait for.
+  let syncScheduler: (() => Promise<void>) | null = null;
+  const schedulerMode = new SchedulerModeSwitch({
+    settings,
+    changes: deps.schedulerModeChanges,
+    farm: deps.farm,
+    accounts: deps.accounts,
+    clock: deps.clock,
+    syncLoop: async () => {
+      await syncScheduler?.();
+    },
+    onError: (error) => app.log.error({ err: error }, 'A scheduler mode change failed to tell'),
+  });
+  settingsRoutes(app, { settings, schedulerMode });
+  schedulerModeRoutes(app, { schedulerMode });
   const repack = new RepackService({
     files: deps.files,
     target: () => repackTarget(filePolicy(deps.settings)),
@@ -1185,6 +1204,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   await scheduler.loop.start();
   schedulerLoop = scheduler.loop;
+  syncScheduler = scheduler.syncMode;
   schedulerRoutes(app, { ...deps, loop: scheduler.loop });
   deps.onSchedulerLoop?.(scheduler.loop);
   const events = await registerEvents(app, {
@@ -1195,6 +1215,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     accountChanges,
     blocks,
     schedulerLoop: scheduler.loop,
+    schedulerMode,
     debug: logBook,
   });
   const loop = scheduler.loop;

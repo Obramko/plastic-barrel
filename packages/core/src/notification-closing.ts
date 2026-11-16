@@ -20,6 +20,8 @@ export const CLOSE_REASONS = [
   'spool_replaced',
   'spool_kept',
   'mode_changed',
+  /** A newer switch of the scheduler's mode replaced this one (scheduler switch spec 7.5). */
+  'mode_switched',
 ] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
@@ -68,6 +70,7 @@ export const CLOSING_KINDS: readonly NotificationKind[] = [
   'distribution_failed',
   'spool_replaced_question',
   'manual_left',
+  'scheduler_mode_changed',
 ];
 
 /** What the farm knows about one printer now, as far as its notifications care. */
@@ -130,12 +133,28 @@ export function archivePrinter(open: readonly FarmNotification[]): Closing[] {
   return open.map((notification) => ({ id: notification.id, reason: 'printer_archived' }));
 }
 
-/** The open notifications about the farm whose state has ended: the hold ones once no hold is in force. */
+/**
+ * The open notifications about the farm whose state has ended: the hold ones once no hold is in
+ * force, and every switch of the scheduler's mode but the newest (scheduler switch spec 7.5).
+ */
 export function settleFarm(open: readonly FarmNotification[], holdInForce: boolean): Closing[] {
-  if (holdInForce) return [];
-  return open
-    .filter((notification) => HOLD_KINDS.has(notification.kind))
-    .map((notification) => ({ id: notification.id, reason: 'hold_ended' }));
+  const holds: Closing[] = holdInForce
+    ? []
+    : open
+        .filter((notification) => HOLD_KINDS.has(notification.kind))
+        .map((notification) => ({ id: notification.id, reason: 'hold_ended' }));
+  const switches = open.filter((notification) => notification.kind === 'scheduler_mode_changed');
+  const newest = switches.reduce<FarmNotification | null>(
+    (latest, notification) =>
+      latest === null || newer(notification, latest) ? notification : latest,
+    null,
+  );
+  return [
+    ...holds,
+    ...switches
+      .filter((notification) => notification !== newest)
+      .map((notification): Closing => ({ id: notification.id, reason: 'mode_switched' })),
+  ];
 }
 
 /** A print block not lifted and not over, as the closing of its notifications needs it. */

@@ -1,4 +1,5 @@
 import {
+  Automatic,
   type CarbonIconType,
   CheckmarkOutline,
   ConnectionSignal,
@@ -104,6 +105,11 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: PauseOutline,
       tone: 'text-check',
     },
+    scheduler_mode_changed: {
+      text: t`The scheduler was switched`,
+      icon: Automatic,
+      tone: 'text-muted',
+    },
   };
   return (kind) => looks[kind] ?? { text: kind, icon: NotificationIcon, tone: 'text-muted' };
 }
@@ -133,6 +139,7 @@ export function useClosedText(): (closedReason: string | null) => string {
     spool_replaced: t`the spool was replaced`,
     spool_kept: t`the same spool is on`,
     mode_changed: t`the mode changed`,
+    mode_switched: t`the scheduler was switched again`,
   };
   return (closedReason) => {
     const reason = closedReason === null ? undefined : reasons[closedReason];
@@ -192,6 +199,30 @@ function useBlockText(): (
         return by === null
           ? t`Print block lifted: ${note}`
           : t`Print block lifted by ${by}: ${note}`;
+      default:
+        return null;
+    }
+  };
+}
+
+/**
+ * "tiger switched the scheduler to Shadow: …", for a switch of the scheduler (scheduler switch spec
+ * 7.3). The Ukrainian names the person in brackets, so it needs no grammatical gender.
+ */
+function useModeText(): (
+  notification: Pick<Notification, 'kind' | 'hold' | 'reason'>,
+) => string | null {
+  const { t } = useLingui();
+  return ({ kind, hold, reason }) => {
+    if (kind !== 'scheduler_mode_changed') return null;
+    const by = hold?.by ?? '';
+    switch (reason) {
+      case 'shadow':
+        return t`${by} switched the scheduler to Shadow: the farm suggests plates and starts none.`;
+      case 'on':
+        return t`${by} switched the scheduler to Auto: the farm starts prints by itself.`;
+      case 'off':
+        return t`${by} switched the scheduler off.`;
       default:
         return null;
     }
@@ -296,6 +327,7 @@ export function useNotificationText(): (
   const bedText = useBedText();
   const uploadText = useUploadText();
   const repeatText = useRepeatText();
+  const modeText = useModeText();
   const checks: Record<string, string> = {
     first_connection: t`Needs a check: connected for the first time`,
     klipper_error: t`Needs a check after a Klipper error`,
@@ -332,6 +364,7 @@ export function useNotificationText(): (
     token: t`GitHub limited the printer database import, even with the farm’s GitHub token. Try again later.`,
   };
   return ({ kind, reason, hold, bed, upload }) =>
+    modeText({ kind, hold: hold ?? null, reason }) ??
     uploadText({ kind, upload, reason }) ??
     blockText({ kind, hold: hold ?? null, reason }) ??
     (kind === 'printer_warning' ? bedText(bed) : undefined) ??

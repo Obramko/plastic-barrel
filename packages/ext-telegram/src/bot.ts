@@ -149,9 +149,10 @@ export function createBot(deps: BotDeps): Bot {
     if (link === null) return help(ctx);
     const language = link.language;
     if (!link.permissions.includes('printers.view')) return ctx.reply(text(language).noPrinters);
-    const [{ data }, runs] = await Promise.all([
+    const [{ data }, runs, scheduler] = await Promise.all([
       deps.client.GET('/api/printers'),
       deps.client.GET('/api/print-runs', { params: { query: { open: true } } }),
+      deps.client.GET('/api/scheduler/mode'),
     ]);
     if (data === undefined) return ctx.reply(text(language).apiDown);
     const now = (deps.clock ?? systemClock).now().toISOString();
@@ -161,7 +162,9 @@ export function createBot(deps: BotDeps): Bot {
       ...printer,
       strayHeat: open !== null && strayHeat(printer, open.has(printer.id)),
     }));
-    return ctx.reply(statusText(language, link.timeZone, printers, now));
+    // Without the mode the status goes out without its first line.
+    const mode = scheduler.data?.mode ?? null;
+    return ctx.reply(statusText(language, link.timeZone, printers, now, mode));
   });
 
   bot.callbackQuery(BUTTON_DATA, async (ctx) => {

@@ -118,6 +118,7 @@ import * as m0112 from './migrations/0112-slicer-plate-links.ts';
 import * as m0113 from './migrations/0113-spool-history-by-hand.ts';
 import * as m0114 from './migrations/0114-schedule-free-hours.ts';
 import * as m0115 from './migrations/0115-one-off-files.ts';
+import * as m0116 from './migrations/0116-scheduler-mode-changes.ts';
 
 export interface MigrateOptions {
   /** Where migrations report data they could not carry over; ignored by default. */
@@ -284,6 +285,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0113-spool-history-by-hand': m0113,
   '0114-schedule-free-hours': m0114,
   '0115-one-off-files': m0115,
+  '0116-scheduler-mode-changes': m0116,
 };
 
 function migrator(db: Kysely<Database>, options: MigrateOptions = {}): Migrator {

@@ -60,6 +60,7 @@ import {
   ReservationRepository,
   ScheduleRepository,
   SchedulerDecisionLogRepository,
+  SchedulerModeChangeRepository,
   SettingsRepository,
   ShiftEndQuestionRepository,
   SlicerEndpointRepository,
@@ -307,6 +308,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const schedules = new ScheduleRepository(database.db);
   const system = new SystemStateRepository(database.db);
   const holds = new HoldRepository(database.db);
+  const schedulerModeChanges = new SchedulerModeChangeRepository(database.db);
   const ways = new OnMyWayRepository(database.db);
   const printerLog = new PrinterLogRepository(database.db);
   const heaterActions = new HeaterActionRepository(database.db);
@@ -419,6 +421,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     reservations,
     shiftEndQuestions,
     decisionLog,
+    schedulerModeChanges,
     channelRecord,
     schedules,
     models,

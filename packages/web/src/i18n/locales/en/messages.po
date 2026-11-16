@@ -407,6 +407,18 @@ msgstr "{by, plural, one {{name}: {now} rejected instead of {was}, so # less cou
 msgid "{by, plural, one {{name}: {now} rejected instead of {was}, so # more counts as good.} other {{name}: {now} rejected instead of {was}, so # more count as good.}}"
 msgstr "{by, plural, one {{name}: {now} rejected instead of {was}, so # more counts as good.} other {{name}: {now} rejected instead of {was}, so # more count as good.}}"
 
+#: src/features/notifications/kinds.tsx
+msgid "{by} switched the scheduler off."
+msgstr "{by} switched the scheduler off."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} switched the scheduler to Auto: the farm starts prints by itself."
+msgstr "{by} switched the scheduler to Auto: the farm starts prints by itself."
+
+#: src/features/notifications/kinds.tsx
+msgid "{by} switched the scheduler to Shadow: the farm suggests plates and starts none."
+msgstr "{by} switched the scheduler to Shadow: the farm suggests plates and starts none."
+
 #: src/features/schedule/MySchedulePanel.tsx
 msgid "{changerName} last changed your week, {changedAt}"
 msgstr "{changerName} last changed your week, {changedAt}"
@@ -15702,6 +15714,14 @@ msgstr "Switch on"
 msgid "Switch on {name}"
 msgstr "Switch on {name}"
 
+#: src/features/access/permissions.ts
+msgid "Switch the scheduler"
+msgstr "Switch the scheduler"
+
+#: src/features/access/permissions.ts
+msgid "switch the scheduler between Auto and Shadow on the farm page"
+msgstr "switch the scheduler between Auto and Shadow on the farm page"
+
 #: src/features/models/LightsBlock.tsx
 msgid "Switched off here"
 msgstr "Switched off here"
@@ -17405,6 +17425,14 @@ msgstr "The scheduler then assumes there is enough."
 #: src/features/schedule/ExceptionsList.tsx
 msgid "The scheduler treats a runout with nobody there as a last resort."
 msgstr "The scheduler treats a runout with nobody there as a last resort."
+
+#: src/features/notifications/kinds.tsx
+msgid "The scheduler was switched"
+msgstr "The scheduler was switched"
+
+#: src/features/notifications/kinds.tsx
+msgid "the scheduler was switched again"
+msgstr "the scheduler was switched again"
 
 #: src/features/kiosk/PairView.tsx
 msgid "The screen"

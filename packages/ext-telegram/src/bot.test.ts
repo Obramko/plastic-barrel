@@ -141,6 +141,27 @@ describe('bot commands', () => {
     expect(await reply(502, '/status')).toMatch(/^Printers: /);
   });
 
+  it('opens status with the scheduler mode once the scheduler is on (scheduler switch spec 8.1)', async () => {
+    const admin = await t.login('whiskers', 'purr-purr');
+    const saved = await t.app.inject({
+      method: 'PUT',
+      url: '/api/settings/farm',
+      cookies: { pb_session: admin },
+      payload: { schedulerMode: 'shadow' },
+    });
+    expect(saved.statusCode).toBe(200);
+    try {
+      expect(await reply(502, '/status')).toMatch(/^Scheduler: Shadow\nPrinters: /);
+    } finally {
+      await t.app.inject({
+        method: 'PUT',
+        url: '/api/settings/farm',
+        cookies: { pb_session: admin },
+        payload: { schedulerMode: 'off' },
+      });
+    }
+  });
+
   it('speaks Ukrainian to Ukrainian clients', async () => {
     expect(await reply(504, '/start', 'uk')).toMatch(/код/);
   });

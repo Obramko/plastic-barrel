@@ -102,7 +102,7 @@ describe('the scheduler loop in shadow mode', () => {
   });
 
   it('in shadow mode it records decisions and nothing reaches the printer', async () => {
-    const before = { writes: writes(), counts: await counts() };
+    const switched = { writes: writes(), counts: await counts() };
     const saved = await t.app.inject({
       method: 'PUT',
       url: '/api/settings/farm',
@@ -111,6 +111,13 @@ describe('the scheduler loop in shadow mode', () => {
     });
     expect(saved.statusCode).toBe(200);
     await t.schedulerLoop.poke({ kind: 'settings_changed' });
+    // A person switched the mode, and that alone is announced (scheduler switch spec 7.3, 9.3);
+    // what the scheduler does from here on in shadow mode is what this test watches.
+    expect(await counts()).toEqual({
+      ...switched.counts,
+      notifications: switched.counts.notifications + 1,
+    });
+    const before = { writes: writes(), counts: await counts() };
     await t.schedulerLoop.poke({ kind: 'plate_cleared', printerId: mittens });
     t.clock.advance(60 * 60_000);
     await t.schedulerLoop.poke({ kind: 'tick' });

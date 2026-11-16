@@ -263,6 +263,10 @@ export {
   SchedulerDecisionLogRepository,
 } from './scheduler-decision-log.ts';
 export {
+  type SchedulerModeChange,
+  SchedulerModeChangeRepository,
+} from './scheduler-mode-changes.ts';
+export {
   type LocatedScheduleException,
   type PersonWeekSchedule,
   type ScheduleChange,

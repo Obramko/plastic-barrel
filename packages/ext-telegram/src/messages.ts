@@ -572,6 +572,7 @@ export function statusText(
   timeZone: string,
   printers: readonly PrinterStatus[],
   now: string,
+  schedulerMode: string | null = null,
 ): string {
   const nowMs = Date.parse(now);
   const cooling = printers
@@ -598,8 +599,35 @@ export function statusText(
   }
   const needsCheck = printers.filter((printer) => printer.needsCheck !== null).length;
   if (needsCheck > 0) parts.push(TEXT[language].needsCheck(needsCheck));
-  return TEXT[language].status(parts);
+  const mode = schedulerMode === null ? undefined : SCHEDULER_MODE[language][schedulerMode];
+  const status = TEXT[language].status(parts);
+  return mode === undefined ? status : `${mode}\n${status}`;
 }
+
+/** The first line of /status: the scheduler's mode, none while it is off (scheduler switch spec 8.1). */
+const SCHEDULER_MODE: Record<Language, Record<string, string>> = {
+  en: { on: 'Scheduler: Auto', shadow: 'Scheduler: Shadow' },
+  uk: { on: 'Планувальник: Авто', shadow: 'Планувальник: Тіньовий' },
+};
+
+/**
+ * A switch of the scheduler (scheduler switch spec 7.3) by the mode after it. The Ukrainian names the
+ * person in brackets, so it needs no grammatical gender.
+ */
+const MODE_SWITCHED: Record<Language, Record<string, (by: string) => string>> = {
+  en: {
+    shadow: (by) =>
+      `${by} switched the scheduler to Shadow: the farm suggests plates and starts none.`,
+    on: (by) => `${by} switched the scheduler to Auto: the farm starts prints by itself.`,
+    off: (by) => `${by} switched the scheduler off.`,
+  },
+  uk: {
+    shadow: (by) =>
+      `Планувальник перемкнуто в «Тіньовий» (${by}): ферма підказує плити, але сама не стартує.`,
+    on: (by) => `Планувальник перемкнуто в «Авто» (${by}): ферма сама стартує друк.`,
+    off: (by) => `Планувальник вимкнено (${by}).`,
+  },
+};
 
 const NOTIFICATIONS: Record<Language, Record<string, (printer: string) => string>> = {
   en: {
@@ -730,6 +758,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     one_off_waiting: () => 'A one-off file waits to be printed.',
     plate_version_added: () => 'A plate got a new version.',
     distribution_failed: () => 'A plate version did not reach every printer.',
+    scheduler_mode_changed: () => 'The scheduler was switched.',
   },
   uk: {
     catalog_rate_limited: (reason) =>
@@ -747,6 +776,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     one_off_waiting: () => 'Разовий файл чекає на друк.',
     plate_version_added: () => 'Плита отримала нову версію.',
     distribution_failed: () => 'Версія плити дійшла не до всіх принтерів.',
+    scheduler_mode_changed: () => 'Планувальник перемкнуто.',
   },
 };
 
@@ -947,6 +977,10 @@ export function notificationLine(
   by: string | null = null,
 ): string {
   if (upload !== null) return uploadLine(language, kind, upload, reason);
+  if (kind === 'scheduler_mode_changed') {
+    const line = reason === null ? undefined : MODE_SWITCHED[language][reason];
+    if (line !== undefined) return line(by ?? '');
+  }
   const block = BLOCK_NOTIFICATIONS[language][kind];
   if (block !== undefined && by !== null && reason !== null) return block(by, reason);
   if (kind === 'printer_warning') {
@@ -1133,6 +1167,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     spool_replaced: 'spool replaced',
     spool_kept: 'same spool',
     mode_changed: 'mode changed',
+    mode_switched: 'switched again',
   },
   uk: {
     plate_cleared: 'друк знято',
@@ -1153,6 +1188,7 @@ const CLOSED: Record<Language, Record<string, string>> = {
     spool_replaced: 'котушку замінено',
     spool_kept: 'котушка та сама',
     mode_changed: 'режим змінено',
+    mode_switched: 'перемкнуто знову',
   },
 };
 
@@ -1165,6 +1201,11 @@ export function closedSuffix(language: Language, reason: string): string {
 /** Whether a notification kind announces a clearing hold (spec 4.2.15). */
 export function isHoldKind(kind: string): boolean {
   return kind.startsWith('clearing_hold_');
+}
+
+/** A switch of the scheduler goes out at once, like a hold, outside the grouping window (spec 7.4). */
+export function isModeKind(kind: string): boolean {
+  return kind === 'scheduler_mode_changed';
 }
 
 /** The announcement of a set, changed or ended clearing hold, with the end time in `timeZone`. */

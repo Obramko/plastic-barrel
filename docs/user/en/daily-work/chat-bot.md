@@ -22,7 +22,7 @@ and `/help` work; the rest are about one person and work in your private chat.
 
 | Command | What it does |
 |---|---|
-| `/status` | how many printers print, wait and need a check |
+| `/status` | how many printers print, wait and need a check; while the scheduler runs, the first line says whether it is in **Auto** or **Shadow** |
 | `/leaving` or `/leaving 18:00` | you leave now, or at that time |
 | `/break 14:00` | you take a break until that time |
 | `/staying 23:00` | you stay until that time |
@@ -69,6 +69,10 @@ print runs again. See [Spools and runouts](spools.md).
 print; after a switch on a kiosk, to everyone the printer's notifications reach and to the group chats.
 
 **No print, but a heater or the motors are on**, with **Switch off**.
+
+**tiger switched the scheduler to Shadow** (or to **Auto**, or off): someone switched the scheduler.
+It goes at once to the group chats and to everyone who may switch it, apart from the person who did.
+It has no buttons; switching happens in the app.
 
 **Needs a check**: this one has no button. Check the printer in the app or on the kiosk; see
 [Check a printer](checks.md).

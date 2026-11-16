@@ -288,7 +288,12 @@ export type NotificationKind =
    * It goes to the person who switched it; a switch from a kiosk goes to everyone the printer's
    * notifications reach.
    */
-  | 'manual_left';
+  | 'manual_left'
+  /**
+   * Someone switched the scheduler's mode (scheduler switch spec 7.3); about the farm. `reason` is
+   * the mode after the change (`off`, `shadow` or `on`) and `hold.by` who switched it.
+   */
+  | 'scheduler_mode_changed';
 
 /**
  * What a notification about the clearing hold (spec 4.2.15) or a print block says: who and why. A

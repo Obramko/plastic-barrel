@@ -93,6 +93,11 @@ describe('permission registry', () => {
     expect(PERMISSION_KIOSK['farm.restore']).toBe(false);
   });
 
+  it('knows scheduler.mode, which no kiosk may hold (scheduler switch spec 4.1, 4.2)', () => {
+    expect(isPermission('scheduler.mode')).toBe(true);
+    expect(PERMISSION_KIOSK['scheduler.mode']).toBe(false);
+  });
+
   it('knows kiosks.manage, which no kiosk may hold', () => {
     expect(isPermission('kiosks.manage')).toBe(true);
     expect(PERMISSION_KIOSK['kiosks.manage']).toBe(false);

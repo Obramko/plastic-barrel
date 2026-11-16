@@ -13,6 +13,7 @@ import {
   doneNote,
   holdText,
   isHoldKind,
+  isModeKind,
   type Language,
   notificationLine,
   notificationLink,
@@ -165,11 +166,22 @@ export class Notifier implements ControlHost {
 
   async push(event: FarmEvent): Promise<void> {
     if (isHoldKind(event.kind) && event.hold != null) {
-      await this.#announceHold(event, {
-        kind: event.kind,
-        hold: event.hold,
-        createdAt: event.createdAt,
-      });
+      const message = { kind: event.kind, hold: event.hold, createdAt: event.createdAt };
+      await this.#announceNow(event, (link) => holdText(link.language, link.timeZone, message));
+      return;
+    }
+    if (isModeKind(event.kind)) {
+      await this.#announceNow(event, (link) =>
+        notificationLine(
+          link.language,
+          event.kind,
+          '',
+          event.reason ?? null,
+          null,
+          null,
+          event.hold?.by ?? null,
+        ),
+      );
       return;
     }
     const links = await this.#options.links.all();
@@ -270,7 +282,7 @@ export class Notifier implements ControlHost {
       if (recorded.shelf === 'reply' || recorded.notificationIds.length === 0) continue;
       const carried = recorded.notificationIds.flatMap((id) => known.get(id) ?? []);
       if (carried.length !== recorded.notificationIds.length) continue;
-      if (carried.some((event) => isHoldKind(event.kind))) continue;
+      if (carried.some((event) => isHoldKind(event.kind) || isModeKind(event.kind))) continue;
       const link = await this.#options.links.get(recorded.address);
       if (link === null) continue;
       const message: Sent = {
@@ -369,10 +381,11 @@ export class Notifier implements ControlHost {
     void sending.finally(() => this.#sending.delete(sending));
   }
 
-  async #announceHold(event: FarmEvent, message: Parameters<typeof holdText>[2]): Promise<void> {
+  /** Sends a farm announcement to every chat it is for at once, outside the grouping window. */
+  async #announceNow(event: FarmEvent, textFor: (link: TelegramLink) => string): Promise<void> {
     for (const link of await this.#options.links.all()) {
       if (!canReceiveHold(link) || !addressedTo(event, link)) continue;
-      const text = holdText(link.language, link.timeZone, message);
+      const text = textFor(link);
       const render = (closed: ReadonlyMap<string, string>) => {
         const reason = closed.get(event.id);
         return reason === undefined ? text : `${text} ${closedSuffix(link.language, reason)}`;

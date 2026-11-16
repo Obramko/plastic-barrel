@@ -52,6 +52,7 @@ export const PERMISSIONS = [
   'queues.view',
   'rejects.view',
   'roles.manage',
+  'scheduler.mode',
   'settings.manage',
   'stock.adjust',
   'stock.view',
@@ -117,6 +118,8 @@ export const PERMISSION_KIOSK: Readonly<Record<Permission, boolean>> = {
   'queues.view': false,
   'rejects.view': false,
   'roles.manage': false,
+  // A screen at the farm shows the scheduler's mode and never changes it (scheduler switch spec 4.2).
+  'scheduler.mode': false,
   'settings.manage': false,
   'stock.adjust': false,
   'stock.view': false,

@@ -722,6 +722,16 @@ export interface ClearingHoldsTable {
   ended_by_name: string | null;
 }
 
+export interface SchedulerModeChangesTable {
+  id: Generated<string>;
+  from_mode: string;
+  to_mode: string;
+  changed_by_id: string | null;
+  changed_by_name: string;
+  at: Date;
+  seq: Generated<string>;
+}
+
 export interface SchedulerDecisionLogTable {
   id: Generated<string>;
   printer_id: string;
@@ -1093,6 +1103,7 @@ export interface Database {
   clearing_holds: ClearingHoldsTable;
   scheduler_reservations: SchedulerReservationsTable;
   scheduler_decision_log: SchedulerDecisionLogTable;
+  scheduler_mode_changes: SchedulerModeChangesTable;
   scheduler_person_picks: SchedulerPersonPicksTable;
   shift_end_questions: ShiftEndQuestionsTable;
   filament_density_corrections: FilamentDensityCorrectionsTable;

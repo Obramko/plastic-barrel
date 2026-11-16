@@ -58,6 +58,7 @@ export const BUILTIN_ROLES: readonly BuiltinRole[] = [
       'prints.start',
       'queues.view',
       'rejects.view',
+      'scheduler.mode',
       'stock.adjust',
       'stock.view',
       'tokens.own',

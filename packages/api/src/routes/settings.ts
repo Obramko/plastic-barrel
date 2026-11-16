@@ -21,6 +21,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import Type from 'typebox';
 import { type ErrorCode, fail } from '../errors.ts';
+import type { SchedulerModeSwitch } from '../scheduler-mode.ts';
 import { ErrorBody } from '../schemas.ts';
 import type { SettingsService } from '../settings.ts';
 
@@ -1407,7 +1408,14 @@ const SPOOL_CHANGE_INVERTED = fail(
  * Settings with a farm default and a personal override (spec 9.4a, ADR 0011). Every answer carries
  * the farm values, the caller's overrides and the effective values, so clients never merge layers.
  */
-export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsService }): void {
+export function settingsRoutes(
+  app: FastifyInstance,
+  deps: {
+    settings: SettingsService;
+    /** Records and announces a change of `schedulerMode` (scheduler switch spec 9.3). */
+    schedulerMode?: Pick<SchedulerModeSwitch, 'mode' | 'changed'>;
+  },
+): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const tags = ['settings'];
 
@@ -1483,9 +1491,26 @@ export function settingsRoutes(app: FastifyInstance, deps: { settings: SettingsS
       ) {
         return reply.code(400).send(SPOOL_CHANGE_INVERTED);
       }
+      const changes = request.body as Partial<Settings>;
+      const modeBefore =
+        changes.schedulerMode === undefined || deps.schedulerMode === undefined
+          ? null
+          : await deps.schedulerMode.mode();
       // problem() refused every null above.
-      await deps.settings.setFarm(request.body as Partial<Settings>);
-      return answer(request.principal?.userId ?? '');
+      await deps.settings.setFarm(changes);
+      const principal = request.principal;
+      if (
+        modeBefore !== null &&
+        changes.schedulerMode !== undefined &&
+        changes.schedulerMode !== modeBefore &&
+        principal !== null
+      ) {
+        await deps.schedulerMode?.changed(modeBefore, changes.schedulerMode, {
+          userId: principal.userId,
+          username: principal.username,
+        });
+      }
+      return answer(principal?.userId ?? '');
     },
   );
 

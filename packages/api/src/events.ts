@@ -25,6 +25,7 @@ import type { NotificationChanges } from './notification-changes.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type HoldOut, holdOut } from './routes/hold.ts';
 import { printerDecision } from './routes/scheduler.ts';
+import { type SchedulerModeOut, schedulerModeOut } from './routes/scheduler-mode.ts';
 import {
   type OnMyWayOut,
   onMyWayOut,
@@ -38,6 +39,7 @@ import {
 import { currentForecast, type ForecastOut, forecastKey } from './routes/visits-forecast.ts';
 import type { DecisionOut } from './scheduler-decisions.ts';
 import type { SchedulerInputs } from './scheduler-input.ts';
+import type { SchedulerModeSwitch } from './scheduler-mode.ts';
 import type { SettingsService } from './settings.ts';
 
 /** At most one message per printer (and one visit) and client in this window; the latest wins. */
@@ -82,6 +84,7 @@ type Message =
     }
   | { type: 'external_print_adopted'; runId: string; printerId: string }
   | { type: 'scheduler'; printerId: string; decision: DecisionOut | null }
+  | { type: 'scheduler_mode'; state: SchedulerModeOut }
   | { type: 'file_repack_changed'; status: RepackStatus };
 
 /**
@@ -244,6 +247,8 @@ export async function registerEvents(
     blocks: PrintBlocks;
     /** The scheduler's loop, whose decisions go out as `scheduler` (M3 plan Task 7.5). */
     schedulerLoop: SchedulerLoop;
+    /** The scheduler switch, whose changes go out as `scheduler_mode` (scheduler switch spec 5.8). */
+    schedulerMode?: Pick<SchedulerModeSwitch, 'onChange'>;
     reservations: ReservationStore;
     plates: Pick<PlateRepository, 'version'>;
     plateFiles: Pick<PlateFileRepository, 'files'>;
@@ -405,6 +410,14 @@ export async function registerEvents(
       }
     }
   }
+
+  // Someone switched the scheduler: every screen shows the new mode at once.
+  const stopWatchingMode = deps.schedulerMode?.onChange((state) => {
+    const message = { type: 'scheduler_mode' as const, state: schedulerModeOut(state) };
+    for (const client of clients) {
+      if (client.principal.permissions.has('printers.view')) send(client, message);
+    }
+  });
 
   // A decision run is done: the printers whose decision changed go out.
   const stopWatchingDecisions = deps.schedulerLoop.onDecided(() => {
@@ -647,6 +660,7 @@ export async function registerEvents(
     stopWatchingNotifications();
     stopWatchingAccounts();
     stopWatchingDecisions();
+    stopWatchingMode?.();
   });
   deps.hooks.notification.tapPromise(TAP, async (notification) => {
     for (const client of clients) {

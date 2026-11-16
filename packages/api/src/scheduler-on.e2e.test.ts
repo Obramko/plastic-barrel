@@ -140,7 +140,7 @@ describe('the scheduler loop with dispatch jobs', () => {
     await until('the reservation to go', async () => (await reservation()) === null, 1000);
   });
 
-  it('leaving the mode on during the bed wait takes the start back and switches the bed off', async () => {
+  it('the switch to Shadow during the bed wait takes the start back, switches the bed off and keeps the plate (scheduler switch spec 3.1)', async () => {
     luna.sim.finishPrint('complete');
     await until('the plate to clear', () => farm.t.farm.view(luna.id)?.state === 'awaiting_clear');
     luna.sim.setHeatRate('heater_bed', 0);
@@ -158,7 +158,14 @@ describe('the scheduler loop with dispatch jobs', () => {
       1000,
     );
     const starts = luna.sim.printStarts.length;
-    await setMode('shadow');
+    const switched = await farm.t.app.inject({
+      method: 'PUT',
+      url: '/api/scheduler/mode',
+      cookies: { pb_session: admin },
+      payload: { mode: 'shadow' },
+    });
+    expect(switched.statusCode).toBe(200);
+    expect(farm.t.schedulerLoop.mode()).toBe('shadow');
     await until(
       'the bed off',
       () => luna.sim.sentScripts.at(-1) === 'SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0',
@@ -170,6 +177,8 @@ describe('the scheduler loop with dispatch jobs', () => {
       'the scheduler left the mode on',
     );
     expect(await farm.t.runs.open(luna.id)).toBeNull();
+    // The plate stays Luna's next one, for a person to start.
+    expect((await reservation())?.plateId).toBe(plate.id);
     luna.sim.setHeatRate('heater_bed', 5);
     luna.sim.tick(1000);
     expect(luna.sim.printStarts).toHaveLength(starts);

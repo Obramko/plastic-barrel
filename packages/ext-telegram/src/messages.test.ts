@@ -37,6 +37,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   repeat_not_started: true,
   spool_replaced_question: true,
   manual_left: true,
+  scheduler_mode_changed: true,
 };
 
 const WAITING = {
@@ -306,6 +307,24 @@ describe('statusText', () => {
     coolingUntil,
   });
 
+  it('opens with the scheduler mode, and leaves it out while the scheduler is off (scheduler switch spec 8.1)', () => {
+    const printers = [printer('printing')];
+    expect(statusText('en', 'UTC', printers, now, 'on')).toBe(
+      'Scheduler: Auto\nPrinters: printing 1',
+    );
+    expect(statusText('en', 'UTC', printers, now, 'shadow')).toBe(
+      'Scheduler: Shadow\nPrinters: printing 1',
+    );
+    expect(statusText('uk', 'UTC', printers, now, 'on')).toBe(
+      'Планувальник: Авто\nПринтери: друкують 1',
+    );
+    expect(statusText('uk', 'UTC', printers, now, 'shadow')).toBe(
+      'Планувальник: Тіньовий\nПринтери: друкують 1',
+    );
+    expect(statusText('en', 'UTC', printers, now, 'off')).toBe('Printers: printing 1');
+    expect(statusText('en', 'UTC', printers, now)).toBe('Printers: printing 1');
+  });
+
   it('counts cooling plates apart from those waiting to be cleared', () => {
     const printers = [
       printer('printing'),
@@ -392,6 +411,7 @@ describe('closedSuffix', () => {
       ['✓ spool replaced', '✓ котушку замінено'],
       ['✓ same spool', '✓ котушка та сама'],
       ['✓ mode changed', '✓ режим змінено'],
+      ['✓ switched again', '✓ перемкнуто знову'],
     ]);
   });
 

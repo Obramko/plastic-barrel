@@ -47,6 +47,7 @@ describe('built-in roles', () => {
       'prints.start',
       'queues.view',
       'rejects.view',
+      'scheduler.mode',
       'stock.adjust',
       'stock.view',
       'tokens.own',
