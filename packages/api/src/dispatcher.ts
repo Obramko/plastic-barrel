@@ -185,23 +185,35 @@ export class MoonrakerDispatcher implements Dispatcher {
   }
 
   async uploadPlate(printerId: string, plate: SchedulerPlate, signal: AbortSignal): Promise<void> {
+    await this.#upload(printerId, (onProgress) =>
+      this.#deps.files.ensure(printerId, plate.versionId, signal, onProgress),
+    );
+  }
+
+  /** Puts a one-off file on the printer for its open run, as `uploadPlate` puts a version's. */
+  async uploadOneOff(printerId: string, uploadId: string, signal: AbortSignal): Promise<void> {
+    await this.#upload(printerId, (onProgress) =>
+      this.#deps.files.ensureUpload(printerId, uploadId, signal, onProgress),
+    );
+  }
+
+  /** Runs `put` for the printer's open run, telling how far it got, and records the path. */
+  async #upload(
+    printerId: string,
+    put: (onProgress: (sentBytes: number, totalBytes: number) => void) => Promise<{ path: string }>,
+  ): Promise<void> {
     const run = await this.#openRun(printerId);
     let reportedAt: number | null = null;
     const report = (progress: UploadProgress) => {
       this.#uploads.set(run.id, progress);
       void this.#raise(run.id, printerId, progress);
     };
-    const { path } = await this.#deps.files.ensure(
-      printerId,
-      plate.versionId,
-      signal,
-      (sentBytes, totalBytes) => {
-        const now = this.#deps.clock.now().getTime();
-        if (reportedAt !== null && now - reportedAt < UPLOAD_REPORT_MS) return;
-        reportedAt = now;
-        report({ sentBytes, totalBytes });
-      },
-    );
+    const { path } = await put((sentBytes, totalBytes) => {
+      const now = this.#deps.clock.now().getTime();
+      if (reportedAt !== null && now - reportedAt < UPLOAD_REPORT_MS) return;
+      reportedAt = now;
+      report({ sentBytes, totalBytes });
+    });
     const total = this.#uploads.get(run.id)?.totalBytes;
     if (total !== undefined) report({ sentBytes: total, totalBytes: total });
     await this.#deps.runs.setState(run.id, 'uploading', this.#deps.clock.now(), { path });

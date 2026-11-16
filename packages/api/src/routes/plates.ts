@@ -109,6 +109,10 @@ export const PlateSchema = Type.Object({
   printerProfileId: Type.String({ format: 'uuid' }),
   requiredTags: Type.Array(Type.String()),
   hassle: HassleSchema,
+  service: Type.Boolean({
+    description:
+      'A service plate, such as a bed-cleaning print (plain printing 9): it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made.',
+  }),
   archived: Type.Boolean(),
   versions: Type.Array(VersionSchema, { description: 'Every version, oldest first.' }),
   lastPrintedAt: Type.Union([Type.String({ format: 'date-time' }), Type.Null()], {
@@ -145,6 +149,7 @@ function plateOut(plate: PlateWithVersions) {
     printerProfileId: plate.printerProfileId,
     requiredTags: plate.requiredTags,
     hassle: plate.hassle,
+    service: plate.service,
     archived: plate.archived,
     versions: plate.versions.map(versionOut),
     lastPrintedAt: plate.lastPrintedAt?.toISOString() ?? null,

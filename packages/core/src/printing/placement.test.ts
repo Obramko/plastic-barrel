@@ -4,6 +4,7 @@ import {
   type Placement,
   type PrinterFileRecord,
   placeFile,
+  placeOneOffFile,
   sameEntry,
 } from './placement.ts';
 
@@ -165,5 +166,50 @@ describe('sameEntry', () => {
       false,
     );
     expect(sameEntry(record(WANTED), undefined)).toBe(false);
+  });
+});
+
+describe('placeOneOffFile', () => {
+  const upload = { id: 'up1', sha256: SHA };
+  const wanted = 'One-off/Keychain cat.gcode';
+  const copy = (path: string, overrides: Partial<PrinterFileRecord> = {}) =>
+    record(path, { versionId: null, plateId: null, uploadId: 'up1', sha256: SHA, ...overrides });
+  const place = (listing: GcodeEntry[], records: PrinterFileRecord[], busy: string[] = []) =>
+    placeOneOffFile({ wanted, upload, listing, records, busyPaths: new Set(busy) });
+
+  it('uploads to the wanted path when nothing lies there', () => {
+    expect(place([], [])).toEqual({ kind: 'upload', path: wanted, replaces: null });
+  });
+
+  it('finds its own copy at any path, as the printer still lists it', () => {
+    const moved = 'Elsewhere/Keychain cat.gcode';
+    expect(place([entry(moved)], [copy(moved)])).toEqual({ kind: 'present', path: moved });
+  });
+
+  it('does not count a copy the printer lists changed', () => {
+    const changed = entry(wanted, 999);
+    expect(place([changed], [copy(wanted)])).toEqual({
+      kind: 'upload',
+      path: 'One-off/Keychain cat-1a2b3c4d.gcode',
+      replaces: null,
+    });
+  });
+
+  it('never overwrites a file at the name, the manager own of another upload included', () => {
+    const other = copy(wanted, { uploadId: 'up2', sha256: 'f'.repeat(64) });
+    expect(place([entry(wanted)], [other])).toEqual({
+      kind: 'upload',
+      path: 'One-off/Keychain cat-1a2b3c4d.gcode',
+      replaces: null,
+    });
+  });
+
+  it('counts up when the hashed name is taken too', () => {
+    const hashed = 'One-off/Keychain cat-1a2b3c4d.gcode';
+    expect(place([entry(wanted), entry(hashed)], [])).toEqual({
+      kind: 'upload',
+      path: 'One-off/Keychain cat-1a2b3c4d-2.gcode',
+      replaces: null,
+    });
   });
 });

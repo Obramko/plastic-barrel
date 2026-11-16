@@ -507,10 +507,21 @@ export class FileStore {
     return this.purge(rows.map((row) => row.sha256));
   }
 
-  /** Runs `cleanup` every `everyMs` (an hour by default) until the returned function is called. */
-  startCleanup(onError: (error: unknown) => void, everyMs = FILE_GRACE_MS): () => void {
+  /**
+   * Runs `cleanup` every `everyMs` (an hour by default) until the returned function is called.
+   * `before` runs first each time, for an owner whose files go on the same beat, such as one-off
+   * files kept for a number of days; when it fails, `onError` hears it and the cleanup still runs.
+   */
+  startCleanup(
+    onError: (error: unknown) => void,
+    options: { everyMs?: number; before?: () => Promise<unknown> } = {},
+  ): () => void {
+    const { everyMs = FILE_GRACE_MS, before } = options;
     const timer = setInterval(() => {
-      this.cleanup().catch(onError);
+      (async () => {
+        await before?.().catch(onError);
+        await this.cleanup();
+      })().catch(onError);
     }, everyMs);
     timer.unref();
     return () => clearInterval(timer);

@@ -942,7 +942,7 @@ export const Notification = Type.Object({
       },
       {
         description:
-          'The file, for `upload_waiting`, `plate_version_added` and `distribution_failed`; null for other kinds.',
+          'The file, for `upload_waiting`, `one_off_waiting` (a one-off file left to the farm, whose **Print once** link is `/plates?printOnce={uploadId}`), `plate_version_added` and `distribution_failed`; null for other kinds.',
       },
     ),
   ),
@@ -1307,13 +1307,20 @@ export const RepeatResult = Type.Union(
       printerId: Type.String({ format: 'uuid' }),
       reasons: Type.Array(Type.String(), {
         description:
-          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version) or `start_failed` (an unexpected error). New codes may come.',
+          'Why nothing started, as codes: a start refusal such as `bed_too_small` or `printing`, `needs_check`, `not_cleared`, `print_blocked`, `spool_unknown` (no spool is known on the printer), `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the last print has no plate version), `file_gone` (the last print’s one-off file was deleted) or `start_failed` (an unexpected error). New codes may come.',
       }),
       versionId: Nullable(
         Type.String({
           format: 'uuid',
           description:
-            'The plate version the repeat would print: the one that just printed. Null when none could be named (`no_version`, `start_failed`).',
+            'The plate version the repeat would print: the one that just printed. Null when none could be named (`no_version`, `start_failed`) and for a one-off file.',
+        }),
+      ),
+      uploadId: Type.Optional(
+        Type.String({
+          format: 'uuid',
+          description:
+            'The one-off file the repeat would print, when the last print was one (plain printing 5.4); the start dialog opens with it.',
         }),
       ),
     }),

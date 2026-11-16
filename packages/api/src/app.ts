@@ -96,6 +96,7 @@ import { shownBy, showsPrinter } from './kiosk-shows.ts';
 import { startLights } from './lights.ts';
 import { isDebugCategory, LogBook } from './log-book.ts';
 import { NotificationChanges } from './notification-changes.ts';
+import { OneOffStarts } from './one-off-start.ts';
 import { announceTouched } from './order-events.ts';
 import type { PermissionRegistry } from './permissions.ts';
 import { createFarmPower } from './power.ts';
@@ -204,6 +205,7 @@ import { SpoolHistoryFill } from './spool-history-fill.ts';
 import { SpoolRunouts, startRunouts } from './spool-runout.ts';
 import { createSpoolmanClient, parseSpoolmanUrl } from './spoolman-client.ts';
 import { createSpoolmanDirectory, type SpoolmanTarget } from './spoolman-directory.ts';
+import { oneOffReading } from './start-checks.ts';
 import { registerWebApp } from './static.ts';
 import type { TrustedProxies } from './trusted-proxies.ts';
 import { UploadSessions } from './upload-sessions.ts';
@@ -345,6 +347,13 @@ export interface AppDeps {
   lightSchedule?: Scheduler;
   /** Called with the print starts once they run, for tests that start prints directly. */
   onPrintStarts?: (starts: PrinterStarts) => void;
+  /** Called with the starts of one-off files with nobody at the dialog, for tests that start one. */
+  onOneOffStarts?: (starts: OneOffStarts) => void;
+  /**
+   * Called with the service that takes uploads in once it exists, so the server's hourly file
+   * cleanup can remove the one-off files the farm no longer keeps first.
+   */
+  onUploadService?: (uploads: UploadService) => void;
   /** Hears the service of printer control once it exists, for tests and extensions. */
   onPrinterControl?: (control: PrinterControl) => void;
   /** Called with the plate clearing once it runs, for tests that clear as a printer or a bot does. */
@@ -702,6 +711,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     profileValuesFilled,
     onHookError: (error, tap) => app.log.warn({ err: error, tap }, 'uploadChanged listener failed'),
   });
+  deps.onUploadService?.(uploadService);
   await followPrintBlocks(app, blocks, settings);
   const lights = await startLights(
     app,
@@ -959,6 +969,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const spoolRunouts = new SpoolRunouts({
     ...deps,
     curves: deps.filamentCurves,
+    oneOffVersion: async (uploadId) => {
+      const upload = await deps.uploads.get(uploadId);
+      return upload === null ? null : oneOffReading(deps, upload);
+    },
     spoolman,
     printerDensity: (printerId, spool) => printerDensities.forSpool(printerId, spool),
     onHookError,
@@ -992,7 +1006,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     onHookError,
   });
   deps.onPrintStarts?.(printStarts);
-  const repeats = new Repeats({ ...deps, printStarts, blocks, writesAllowed, spoolman });
+  const oneOffStarts = new OneOffStarts({ ...deps, printStarts, blocks, writesAllowed, spoolman });
+  deps.onOneOffStarts?.(oneOffStarts);
+  const repeats = new Repeats({
+    ...deps,
+    printStarts,
+    oneOffStarts,
+    blocks,
+    writesAllowed,
+    spoolman,
+  });
   const clearing = new PlateClearing({ ...deps, repeats, onHookError });
   deps.onClearing?.(clearing);
   const serviceActions = new ServiceActions({

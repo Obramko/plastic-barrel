@@ -18,6 +18,8 @@ const atChange = (change: Partial<PrintRun> = {}): PrintRun => ({
   printerId: LUNA,
   printerName: 'Luna',
   versionId: null,
+  uploadId: null,
+  uploadKept: false,
   plate: { id: PINK, name: 'Laser mouse shells x8', versionNumber: 2 },
   source: 'manager',
   startedBy: null,

@@ -90,6 +90,24 @@ export class FilamentCurveRepository {
     return rows.map((row) => pointsOf(row.filament_curve));
   }
 
+  /**
+   * The records of a one-off file's last five runs that ended complete, skipped no object and have
+   * one, newest first (plain printing 5.2).
+   */
+  async uploadCurves(uploadId: string): Promise<CurvePoint[][]> {
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .select('filament_curve')
+      .where('upload_id', '=', uploadId)
+      .where('outcome', '=', 'complete')
+      .where('filament_curve', 'is not', null)
+      .where(sql<boolean>`coalesce(jsonb_array_length(excluded_objects), 0) = 0`)
+      .orderBy('created_at', 'desc')
+      .limit(RUNS_FOR_CURVE)
+      .execute();
+    return rows.map((row) => pointsOf(row.filament_curve));
+  }
+
   async check(runId: string): Promise<StoredRunoutCheck | null> {
     const row = await this.#db
       .selectFrom('print_runs')

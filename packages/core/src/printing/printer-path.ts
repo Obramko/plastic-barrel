@@ -154,3 +154,21 @@ export function printerPath(
   const path = `${lead}${filled}`;
   return utf8 ? path : transliterate(path);
 }
+
+/**
+ * The path of a one-off file under the printer's `gcodes` root (plain printing 6.1): the prefix, the
+ * one-off folder and the file's own name, each cleaned as a token is (R6), with `.gcode` unless the
+ * name is a binary G-code file. A printer without UTF-8 in file names gets the path transliterated.
+ */
+export function oneOffPath(
+  prefix: string,
+  folderName: string,
+  fileName: string,
+  utf8: boolean,
+): string {
+  const binary = /\.bgcode$/i.test(fileName);
+  const stem = fileName.replace(/\.(bgcode|gcode)$/i, '');
+  const lead = prefix === '' || prefix.endsWith('/') ? prefix : `${prefix}/`;
+  const path = `${lead}${cleanToken(folderName)}/${cleanToken(stem)}${binary ? '.bgcode' : '.gcode'}`;
+  return utf8 ? path : transliterate(path);
+}

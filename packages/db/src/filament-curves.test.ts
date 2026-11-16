@@ -101,6 +101,54 @@ describe('FilamentCurveRepository', () => {
     expect(kept.map((points) => points[1]?.mm)).toEqual([106, 105, 104, 103, 102]);
   });
 
+  it("gives a one-off file's curves from its own complete runs only", async () => {
+    const uploadId = (
+      await test.db
+        .insertInto('plate_uploads')
+        .values({
+          original_name: 'Keychain cat.gcode',
+          source: 'browser',
+          sent_by: null,
+          slicer_endpoint_id: null,
+          source_printer_id: null,
+          source_path: null,
+          sha256: 'd'.repeat(64),
+          thumbnail_sha256: null,
+          analysis: '{}',
+          proposal: '{}',
+          reasons: [],
+          state: 'one_off',
+          version_id: null,
+          decided_at: null,
+          decided_by: null,
+          slicer_plate: null,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow()
+    ).id;
+    const oneOff = (minutes: number) =>
+      newRun({ versionId: null, uploadId, yields: {}, at: at(minutes), ended: complete(minutes) });
+    for (const minutes of [30, 31]) {
+      const run = await runs.create(oneOff(minutes));
+      await curves.addPoint(run.id, { s: 0, mm: 10, tool: null });
+      await curves.addPoint(run.id, { s: 60, mm: minutes, tool: null });
+    }
+    const failed = await runs.create(
+      newRun({
+        versionId: null,
+        uploadId,
+        yields: {},
+        at: at(32),
+        ended: { outcome: 'error', at: at(32) },
+      }),
+    );
+    await curves.addPoint(failed.id, { s: 0, mm: 10, tool: null });
+
+    const kept = await curves.uploadCurves(uploadId);
+    expect(kept.map((points) => points[1]?.mm)).toEqual([31, 30]);
+    expect((await curves.versionCurves(versionId)).length).toBeGreaterThan(0);
+  });
+
   it('keeps the prediction and the runout that checked it, and lists checked ones newest first', async () => {
     const run = await runs.create(newRun({ at: at(20) }));
     const check = {

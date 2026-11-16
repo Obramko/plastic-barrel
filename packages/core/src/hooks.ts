@@ -255,6 +255,11 @@ export type NotificationKind =
   | 'deadline_at_risk'
   /** An uploaded file needs a person to confirm it (M2b spec 2.4); about the farm, not a printer. */
   | 'upload_waiting'
+  /**
+   * A one-off file was left to the farm to print (plain printing 4.5): it waits for a person who
+   * starts prints to pick a printer. About the farm, not a printer.
+   */
+  | 'one_off_waiting'
   /** A plate version was made from a re-sliced file without a person (M2b spec 2.4). */
   | 'plate_version_added'
   /** A print started by hand was refused, timed out or is unclear (M2b spec 9). */
@@ -362,8 +367,8 @@ export interface FarmNotification {
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: BedNotice | null;
   /**
-   * The file, for `upload_waiting`, `plate_version_added` and `distribution_failed`; missing or null
-   * for every other kind.
+   * The file, for `upload_waiting`, `one_off_waiting`, `plate_version_added` and
+   * `distribution_failed`; missing or null for every other kind.
    */
   upload?: UploadNotice | null;
   /**

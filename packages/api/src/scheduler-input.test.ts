@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { Readable } from 'node:stream';
 import {
+  createGcodeReader,
   type Decision,
   decide,
   FARM_TARGET,
@@ -8,9 +11,10 @@ import {
   type SchedulerInput,
   type SchedulerPrinterState,
   type SettingValues,
+  uploadAnalysis,
 } from '@plastic-barrel/core';
 import { LASER_MOUSE_FILAMENTS, laserMouse } from '@plastic-barrel/core/testing';
-import { CatalogInputRepository } from '@plastic-barrel/db';
+import { CatalogInputRepository, GCODE_KIND } from '@plastic-barrel/db';
 import { seedCatalog } from '@plastic-barrel/db/testing';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -377,6 +381,30 @@ describe('what the engine may do with a printer in each state (I2)', () => {
     });
     neitherStartNorMeasure(decisions);
   });
+
+  it('a printer whose one-off file uploads is busy until the slicer’s time ends', () => {
+    const open: OpenRun = {
+      run: run({
+        source: 'manager',
+        uploadId: 'keychain-cat',
+        state: 'uploading',
+        reachedAt: { uploading: minutes(-1) },
+      }),
+      version: null,
+      oneOffPrintS: 3600,
+    };
+    const { state, decisions } = decideFor(luna(), open);
+    expect(state).toEqual({
+      kind: 'busy',
+      // The whole ten-minute heat-up, no start mesh, an hour of print.
+      endsAt: minutes(10 + 60),
+      plateId: null,
+      parts: [],
+      paused: false,
+      needsSpool: false,
+    });
+    neitherStartNorMeasure(decisions);
+  });
 });
 
 /** A `SchedulerInputs` over the test app, with the settings it reads through `settings`. */
@@ -406,6 +434,7 @@ async function schedulerInputsOf(
       running: t.runs.toRunningWork(),
     }),
     runs: t.runs,
+    uploads: t.uploads,
     powerSources: t.powerSources,
     power: await createFarmPower({
       farm: t.farm,
@@ -669,6 +698,57 @@ describe('the scheduler input', () => {
         ],
       }),
     ]);
+  });
+
+  it('a one-off file under way keeps its printer busy until the slicer’s time ends', async () => {
+    const before = await inputs.snapshot();
+    const whiskers = before.input.printers.find((printer) => printer.name === 'Whiskers');
+    if (whiskers === undefined) throw new Error('Setup is missing');
+    await t.farm.clearNeedsCheck([whiskers.id], { userId: null, via: 'web' });
+    const bytes = readFileSync(
+      new URL('../../core/src/printing/fixtures/orca-wand-handles-one-slot.gcode', import.meta.url),
+    );
+    const reader = createGcodeReader();
+    for (const line of bytes.toString('utf8').split('\n')) reader.line(line);
+    const analysis = uploadAnalysis(reader.finish());
+    const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);
+    const upload = await t.uploads.create({
+      originalName: 'Keychain cat.gcode',
+      source: 'api',
+      sentBy: null,
+      slicerEndpointId: null,
+      sha256: stored.sha256,
+      thumbnailSha256: null,
+      printRequested: false,
+      analysis,
+      proposal: { profileId: null, plateId: null, newPlateName: '', objectMap: [], mismatch: null },
+      reasons: [],
+    });
+    await t.uploads.makeOneOff(upload.id, null);
+    await t.runs.create({
+      printerId: whiskers.id,
+      printerName: 'Whiskers',
+      versionId: null,
+      uploadId: upload.id,
+      source: 'manager',
+      startedBy: null,
+      path: null,
+      state: 'uploading',
+      yields: {},
+      allocation: [],
+      slots: [],
+      overrides: { block: null, overBudget: false },
+      at: t.clock.now(),
+    });
+
+    const { input } = await inputs.snapshot();
+    const state = input.printers.find((printer) => printer.id === whiskers.id)?.state;
+    if (state?.kind !== 'busy') throw new Error(`Whiskers is ${state?.kind}`);
+    const printS = analysis.printTimeS ?? 0;
+    expect(printS).toBeGreaterThan(0);
+    // The heat-up and the start mesh come before the print.
+    expect(state.endsAt.getTime()).toBeGreaterThanOrEqual(t.clock.now().getTime() + printS * 1000);
+    expect(state.plateId).toBeNull();
   });
 });
 

@@ -1,6 +1,13 @@
 import { CLOSE_REASONS, type NotificationKind } from '@plastic-barrel/core';
 import { describe, expect, it } from 'vitest';
-import { closedSuffix, doneNote, notificationLine, statusText, text } from './messages.ts';
+import {
+  closedSuffix,
+  doneNote,
+  notificationLine,
+  notificationLink,
+  statusText,
+  text,
+} from './messages.ts';
 
 /** Every kind the server raises; a kind added to the core and missing here fails the typecheck. */
 const EVERY_KIND: Record<NotificationKind, true> = {
@@ -22,6 +29,7 @@ const EVERY_KIND: Record<NotificationKind, true> = {
   print_block_lifted: true,
   deadline_at_risk: true,
   upload_waiting: true,
+  one_off_waiting: true,
   plate_version_added: true,
   print_start_failed: true,
   distribution_failed: true,
@@ -127,6 +135,33 @@ describe('notificationLine', () => {
     expect(notificationLine('uk', 'plate_version_added', '', null, null, added)).toBe(
       'Wand handles x4: версія 3 з OrcaSlicer, зіставлення скопійовано',
     );
+  });
+
+  it('says which one-off file waits to be printed, and links to printing it once', () => {
+    const oneOff = { ...WAITING, uploadId: 'u7', fileName: 'Keychain cat.gcode', reasons: [] };
+    expect(notificationLine('en', 'one_off_waiting', '', null, null, oneOff)).toBe(
+      'Keychain cat.gcode waits to be printed once',
+    );
+    expect(notificationLine('uk', 'one_off_waiting', '', null, null, oneOff)).toBe(
+      'Keychain cat.gcode чекає на разовий друк',
+    );
+    expect(notificationLine('en', 'one_off_waiting', '')).toBe(
+      'A one-off file waits to be printed.',
+    );
+    expect(notificationLine('uk', 'one_off_waiting', '')).toBe('Разовий файл чекає на друк.');
+    const web = 'https://farm.example.cat';
+    expect(
+      notificationLink(web, { kind: 'one_off_waiting', printerId: null, upload: oneOff }),
+    ).toBe(`${web}/plates?printOnce=u7`);
+    expect(
+      notificationLink(web, { kind: 'repeat_not_started', printerId: 'p1', upload: null }),
+    ).toBe(`${web}/printers/p1`);
+    expect(notificationLink(web, { kind: 'upload_waiting', printerId: null, upload: oneOff })).toBe(
+      null,
+    );
+    expect(
+      notificationLink(undefined, { kind: 'one_off_waiting', printerId: null, upload: oneOff }),
+    ).toBe(null);
   });
 
   it('says what a printer warning is about, in both languages', () => {

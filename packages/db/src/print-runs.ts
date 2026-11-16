@@ -23,6 +23,8 @@ export interface NewRun {
   printerId: string;
   printerName: string;
   versionId: string | null;
+  /** The one-off upload a run without a version prints (plain printing 5.1); null for any other. */
+  uploadId?: string | null;
   source: RunSource;
   startedBy: string | null;
   /**
@@ -50,6 +52,11 @@ export interface NewRun {
 /** A run with the names a screen shows beside its ids. */
 export interface LabelledRun extends Omit<PrintRun, 'allocation'> {
   plate: { id: string; name: string; versionNumber: number } | null;
+  /**
+   * Whether the one-off file the run printed is still kept as one, so it can print again (plain
+   * printing 5.4); false for a run of no one-off file and once the file is deleted or linked.
+   */
+  uploadKept: boolean;
   startedByName: string | null;
   /** How many of each part the printer skipped, by part id; the objects of the run's version name them. */
   excludedParts: Record<string, number>;
@@ -91,6 +98,7 @@ export class PrintRunRepository {
             printer_id: input.printerId,
             printer_name: input.printerName,
             version_id: input.versionId,
+            upload_id: input.uploadId ?? null,
             source: input.source,
             started_by: input.startedBy,
             started_via: input.startedVia ?? null,
@@ -280,6 +288,19 @@ export class PrintRunRepository {
       .groupBy('path')
       .execute();
     return new Map(rows.map((row) => [row.path as string, new Date(row.started_at)]));
+  }
+
+  /** The one-off uploads that a run of these printers has open, so their files stay on the printers. */
+  async openUploadIds(printerIds: readonly string[]): Promise<Set<string>> {
+    if (printerIds.length === 0) return new Set();
+    const rows = await this.#db
+      .selectFrom('print_runs')
+      .select('upload_id')
+      .where('printer_id', 'in', printerIds)
+      .where('state', '<>', 'ended')
+      .where('upload_id', 'is not', null)
+      .execute();
+    return new Set(rows.flatMap((row) => (row.upload_id === null ? [] : [row.upload_id])));
   }
 
   async openRuns(): Promise<PrintRun[]> {
@@ -788,8 +809,9 @@ export class PrintRunRepository {
     const orderIds = ids(lines.map((line) => line.orderId));
     const batchIds = ids(lines.map((line) => line.batchId));
     const partIds = ids(lines.map((line) => line.partId));
+    const uploadIds = ids(runs.map((run) => run.uploadId ?? null));
     const none = Promise.resolve([]);
-    const [versions, users, orders, batches, parts] = await Promise.all([
+    const [versions, users, orders, batches, parts, kept] = await Promise.all([
       versionIds.length === 0
         ? none
         : this.#db
@@ -822,7 +844,16 @@ export class PrintRunRepository {
       partIds.length === 0
         ? none
         : this.#db.selectFrom('parts').select(['id', 'name']).where('id', 'in', partIds).execute(),
+      uploadIds.length === 0
+        ? none
+        : this.#db
+            .selectFrom('plate_uploads')
+            .select('id')
+            .where('id', 'in', uploadIds)
+            .where('state', '=', 'one_off')
+            .execute(),
     ]);
+    const keptIds = new Set(kept.map((row: { id: string }) => row.id));
     const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]));
     const versionOf = byId<{ id: string; number: number; plate_id: string; name: string }>(
       versions,
@@ -842,6 +873,7 @@ export class PrintRunRepository {
             : { id: version.plate_id, name: version.name, versionNumber: version.number },
         startedByName:
           run.startedBy === null ? null : (userOf.get(run.startedBy)?.username ?? null),
+        uploadKept: run.uploadId !== undefined && keptIds.has(run.uploadId),
         excludedParts: excluded.get(run.id) ?? {},
         allocation: run.allocation.map((line) => ({
           ...line,
@@ -1001,6 +1033,7 @@ export class PrintRunRepository {
       printerId: row.printer_id,
       printerName: row.printer_name,
       versionId: row.version_id,
+      ...(row.upload_id === null ? {} : { uploadId: row.upload_id }),
       source: row.source as RunSource,
       startedBy: row.started_by,
       path: row.path,

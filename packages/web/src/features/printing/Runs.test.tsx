@@ -18,6 +18,8 @@ function run(change: Partial<PrintRun> = {}): PrintRun {
     printerId: LUNA,
     printerName: 'Luna',
     versionId: 'v',
+    uploadId: null,
+    uploadKept: false,
     plate: { id: 'p', name: 'Wand handles x4', versionNumber: 3 },
     source: 'manager',
     startedBy: 'u',

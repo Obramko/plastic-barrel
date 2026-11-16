@@ -517,6 +517,42 @@ describe('notifications', () => {
     },
   );
 
+  it.each([
+    ['en', 'Keychain cat.gcode waits to be printed once', 'Files'],
+    ['uk', 'Keychain cat.gcode чекає на разовий друк', 'Файли'],
+  ] as const)(
+    'says which one-off file waits to be printed, in %s',
+    async (language, line, subject) => {
+      activateLocale(language);
+      renderNotifications(
+        serve(
+          [
+            notification({
+              id: idFor(9, 3),
+              kind: 'one_off_waiting',
+              printerId: null,
+              printerName: '',
+              upload: {
+                uploadId: 'u7',
+                fileName: 'Keychain cat.gcode',
+                plateId: null,
+                plateName: null,
+                versionNumber: null,
+                slicer: 'OrcaSlicer',
+                reasons: [],
+                mismatch: null,
+                printRequested: false,
+              },
+            }),
+          ],
+          { language },
+        ),
+      );
+      expect(await screen.findByText(line)).toBeVisible();
+      expect(screen.getByText(subject)).toBeVisible();
+    },
+  );
+
   it('names the day of a hold end that is not today', async () => {
     renderNotifications(
       serve([

@@ -1,6 +1,6 @@
 import type { SchedulerPlate } from '@plastic-barrel/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type PrintFarm, printFarm, until } from '../print-test-support.ts';
+import { fixture, type PrintFarm, printFarm, until } from '../print-test-support.ts';
 
 let farm: PrintFarm;
 let admin: string;
@@ -31,6 +31,20 @@ const once = (session: string, id: string, path: string, change: Record<string, 
     path,
     sizeBytes: 8,
     modifiedAt: '2026-11-06T10:00:00.000Z',
+    spool: null,
+    overrideBlock: false,
+    power: 'wait',
+    ...change,
+  });
+
+const oneOff = (
+  session: string,
+  id: string,
+  uploadId: string,
+  change: Record<string, unknown> = {},
+) =>
+  send('POST', `/api/printers/${id}/print`, session, {
+    uploadId,
     spool: null,
     overrideBlock: false,
     power: 'wait',
@@ -164,6 +178,102 @@ describe('start routes', () => {
     expect(answer.json()).toMatchObject({
       allocation: [],
       file: { sizeBytes: 8, note: { fileNozzleMm: 0.4, profileNozzleMm: 0.4, matches: true } },
+    });
+  });
+
+  describe('a one-off upload', () => {
+    it('starts with no version and no allocation, and answers 202', async () => {
+      const { id, sim } = await farm.addPrinter('Tiger one-off');
+      const uploadId = await farm.oneOffOf('Keychain cat.gcode');
+      const answer = await oneOff(operator, id, uploadId);
+      expect(answer.statusCode).toBe(202);
+      const { runId } = answer.json();
+      await until('the target', () => (farm.t.farm.view(id)?.snapshot.heaters[0]?.target ?? 0) > 0);
+      expect(farm.t.farm.view(id)?.snapshot.heaters[0]?.target).toBe(60);
+      sim.tick(1000);
+      await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+      expect(await farm.t.runs.get(runId)).toMatchObject({
+        versionId: null,
+        uploadId,
+        allocation: [],
+        path: 'One-off/Keychain cat.gcode',
+      });
+      const stored = await farm.t.database.db
+        .selectFrom('print_runs')
+        .select('started_via')
+        .where('id', '=', runId)
+        .executeTakeFirstOrThrow();
+      expect(stored.started_via).toBe('web');
+    });
+
+    it('previews the file’s reading with no allocation and the spool warnings', async () => {
+      const { id } = await farm.addPrinter('Luna one-off');
+      await send('PUT', `/api/printers/${id}/filament`, operator, {
+        filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+      });
+      const uploadId = await farm.oneOffOf('Laser mouse.gcode');
+      const answer = await send(
+        'GET',
+        `/api/printers/${id}/start-preview?uploadId=${uploadId}`,
+        operator,
+      );
+      expect(answer.statusCode).toBe(200);
+      expect(answer.json()).toMatchObject({
+        allocation: [],
+        batches: [],
+        tools: [],
+        refusals: [],
+        hurdles: [],
+        bedOverrun: null,
+        warnings: [{ kind: 'may_run_short', slot: 0, remainingG: 20, neededG: 41.3 }],
+        oneOff: { durationS: 8045, bedTempC: 60, grams: 41.3 },
+        names: { profiles: { [farm.pla]: 'Cat PLA Black' } },
+      });
+    });
+
+    it('a file that changes filament at a pause or was sliced for another profile is refused', async () => {
+      const { id } = await farm.addPrinter('Mochi one-off');
+      const paused = await farm.oneOffOf(
+        'Laser mice.gcode',
+        fixture('prusa-laser-mouse-pause-change.gcode'),
+      );
+      expect((await oneOff(operator, id, paused)).statusCode).toBe(409);
+      const changing = await send(
+        'GET',
+        `/api/printers/${id}/start-preview?uploadId=${paused}`,
+        operator,
+      );
+      // The mice also pass the edge of the 220 mm bed.
+      expect(changing.json().refusals).toEqual(['bed_too_small', 'one_off_pause_change']);
+      const mismatch = { slicedFor: 'Kitten Mini 0.6', sentThrough: 'Cat Tower 0.4' };
+      const other = await farm.oneOffOf('Kitten cat.gcode', undefined, { mismatch });
+      expect((await oneOff(operator, id, other)).json().code).toBe('other_profile');
+      const preview = await send(
+        'GET',
+        `/api/printers/${id}/start-preview?uploadId=${other}`,
+        operator,
+      );
+      expect(preview.json().refusals).toEqual(['other_profile']);
+      expect(await farm.t.runs.open(id)).toBeNull();
+    });
+
+    it('a discarded file is refused and an unknown one is not found', async () => {
+      const { id } = await farm.addPrinter('Socks one-off');
+      const uploadId = await farm.oneOffOf('Gone cat.gcode');
+      await farm.t.uploads.markDiscarded(uploadId, null);
+      const discarded = await oneOff(operator, id, uploadId);
+      expect(discarded.statusCode).toBe(409);
+      expect(discarded.json().code).toBe('upload_not_one_off');
+      const preview = await send(
+        'GET',
+        `/api/printers/${id}/start-preview?uploadId=${uploadId}`,
+        operator,
+      );
+      expect(preview.statusCode).toBe(409);
+      expect(preview.json().code).toBe('upload_not_one_off');
+      const unknown = await oneOff(operator, id, '00000000-0000-4000-8000-000000000000');
+      expect(unknown.statusCode).toBe(404);
+      expect(unknown.json().code).toBe('upload_not_found');
     });
   });
 

@@ -3,6 +3,7 @@ import {
   checkPathPrefix,
   checkPathTemplate,
   cleanToken,
+  oneOffPath,
   type PathTokens,
   pathTokens,
   printerPath,
@@ -113,5 +114,35 @@ describe('the path on a printer', () => {
     expect(checkPathTemplate('{kitten}')).toBe(false);
     expect(checkPathPrefix('farm/')).toBe(true);
     expect(checkPathPrefix('../farm')).toBe(false);
+  });
+});
+
+describe('the path of a one-off file', () => {
+  it('goes in the one-off folder under the prefix, with .gcode', () => {
+    expect(oneOffPath('farm', 'One-off', 'Keychain cat.gcode', true)).toBe(
+      'farm/One-off/Keychain cat.gcode',
+    );
+    expect(oneOffPath('', 'One-off', 'Keychain cat.gcode', true)).toBe(
+      'One-off/Keychain cat.gcode',
+    );
+  });
+
+  it('adds .gcode to a name without it and keeps a binary one', () => {
+    expect(oneOffPath('', 'One-off', 'Laser mouse', true)).toBe('One-off/Laser mouse.gcode');
+    expect(oneOffPath('', 'One-off', 'Laser mouse.GCODE', true)).toBe('One-off/Laser mouse.gcode');
+    expect(oneOffPath('', 'One-off', 'Laser mouse.bgcode', true)).toBe(
+      'One-off/Laser mouse.bgcode',
+    );
+  });
+
+  it('cleans the name and the folder like a token', () => {
+    expect(oneOffPath('', 'One-off', '../cat/wand.gcode', true)).toBe('One-off/cat-wand.gcode');
+    expect(oneOffPath('', '.hidden/x', 'wand.gcode', true)).toBe('hidden-x/wand.gcode');
+  });
+
+  it('transliterates it all when the printer takes no UTF-8 names', () => {
+    expect(oneOffPath('Кіт', 'Разове', 'Котяча вудка.gcode', false)).toBe(
+      'Kit/Razove/Kotiacha vudka.gcode',
+    );
   });
 });

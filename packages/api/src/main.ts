@@ -79,6 +79,7 @@ import { SlicerSettingsBackfill } from './slicer-settings-backfill.ts';
 import { closeApp, stopInOrder } from './stop.ts';
 import { createFarmStore } from './store.ts';
 import { TrustedProxies } from './trusted-proxies.ts';
+import type { UploadService } from './uploads.ts';
 import { VERSION } from './version.ts';
 
 const config = loadConfig(process.env);
@@ -205,7 +206,11 @@ await trustedProxies.refresh();
 const stopFollowingProxies = trustedProxies.follow(10_000);
 const versionSettings = new PlateVersionSettingsRepository(db);
 const plateFiles = new PlateFileRepository(db, files);
+let uploadService: UploadService | null = null;
 const app = await buildApp({
+  onUploadService: (service) => {
+    uploadService = service;
+  },
   permissions,
   kiosks,
   system,
@@ -302,8 +307,10 @@ if (config.allowPublicLightAddresses) {
 for (const warning of replacedVariableWarnings(process.env)) app.log.warn(warning);
 farm.setHookErrorHandler((error, tap) => app.log.error({ err: error, tap }, 'hook failed'));
 await farm.start();
-const stopFileCleanup = files.startCleanup((error) =>
-  app.log.warn({ err: error }, 'File cleanup failed'),
+// The one-off files the farm no longer keeps go first, so their files leave with the usual grace.
+const stopFileCleanup = files.startCleanup(
+  (error) => app.log.warn({ err: error }, 'File cleanup failed'),
+  { before: async () => uploadService?.removeExpiredOneOffs() },
 );
 await app.listen({ port: config.port, host: config.host });
 // Versions stored before slicer settings were kept get them from their originals, in the background.

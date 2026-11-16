@@ -42,8 +42,13 @@ export interface SpoolRunoutDeps {
   plates: Pick<PlateRepository, 'version'>;
   curves: Pick<
     FilamentCurveRepository,
-    'curve' | 'addPoint' | 'versionCurves' | 'check' | 'setCheck' | 'runoutChecks'
+    'curve' | 'addPoint' | 'versionCurves' | 'uploadCurves' | 'check' | 'setCheck' | 'runoutChecks'
   >;
+  /**
+   * A one-off file's reading as a version (plain printing 5.2), so its run is followed as a
+   * version's is; null when the upload is gone. Without it a run of a one-off file is not followed.
+   */
+  oneOffVersion?: (uploadId: string) => Promise<PlateVersion | null>;
   spoolman: Pick<SpoolmanDirectory, 'filaments' | 'spools'>;
   /**
    * The density a spool's filament has on a printer (density per printer, F162 step 2), when the
@@ -199,11 +204,18 @@ export class SpoolRunouts {
       seen: null,
       noted: this.#followed.get(printerId)?.noted ?? false,
     };
-    if (run === null || run.path !== path || run.versionId === null) return empty;
-    const [version, points, versionCurves, check, checks] = await Promise.all([
-      plates.version(run.versionId),
+    if (run === null || run.path !== path) return empty;
+    const { versionId, uploadId } = run;
+    const read =
+      versionId !== null
+        ? Promise.all([plates.version(versionId), curves.versionCurves(versionId)])
+        : uploadId !== undefined && this.#deps.oneOffVersion !== undefined
+          ? Promise.all([this.#deps.oneOffVersion(uploadId), curves.uploadCurves(uploadId)])
+          : null;
+    if (read === null) return empty;
+    const [[version, versionCurves], points, check, checks] = await Promise.all([
+      read,
       curves.curve(run.id),
-      curves.versionCurves(run.versionId),
       curves.check(run.id),
       curves.runoutChecks(),
     ]);
@@ -359,11 +371,13 @@ export class SpoolRunouts {
   /**
    * When each slot's spool runs out if the version starts now and prints from `printAt` (main
    * design 4.5.14): the period for every slot whose spool may run out, by slot. A slot whose spool
-   * lasts, or is unknown, is left out.
+   * lasts, or is unknown, is left out. With `uploadId`, `version` is that one-off file's reading and
+   * the file's own recorded runs count.
    */
   async forStart(input: {
     printerId: string;
     version: PlateVersion;
+    uploadId?: string;
     spools: ReadonlyMap<number, RunoutSpool>;
     printAt: Date;
     extrudeFactor: number | null;
@@ -374,7 +388,10 @@ export class SpoolRunouts {
       tool: runoutTool(version, slot.slot),
     }));
     if (tools.some(({ tool }) => tool === undefined)) return [];
-    const curves = await this.#deps.curves.versionCurves(version.id);
+    const curves =
+      input.uploadId === undefined
+        ? await this.#deps.curves.versionCurves(version.id)
+        : await this.#deps.curves.uploadCurves(input.uploadId);
     const checks = await this.#deps.curves.runoutChecks();
     const out: Array<{ slot: number; from: Date; to: Date; untilEnd: boolean }> = [];
     for (const { slot, tool } of tools) {
@@ -467,6 +484,8 @@ export async function startRunouts(
   start: {
     view: Pick<PrinterView, 'id' | 'snapshot'>;
     version: PlateVersion;
+    /** The one-off file `version` reads, whose own runs count. */
+    uploadId?: string;
     spools: ReadonlyMap<number, RunoutSpool>;
     orderId: string | null;
   },
@@ -477,6 +496,7 @@ export async function startRunouts(
   const windows = await deps.runouts.forStart({
     printerId: start.view.id,
     version: start.version,
+    ...(start.uploadId === undefined ? {} : { uploadId: start.uploadId }),
     spools: start.spools,
     printAt: new Date(deps.clock.now().getTime() + leadS * 1000),
     extrudeFactor: start.view.snapshot.job.extrudeFactor ?? null,

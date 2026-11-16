@@ -16,6 +16,7 @@ import {
   matchProfile,
   type NewestVersion,
   objectBaseName,
+  oneOffRemoveAt,
   type ProfileCandidate,
   plateBaseName,
   proposeObjectMap,
@@ -85,9 +86,15 @@ export interface ConfirmInput {
   }>;
   /**
    * For an upload sent from a slicer plate: link that slicer plate to the plate the file goes to,
-   * or move its link there (OrcaSlicer plugin design, "Remember").
+   * or move its link there (OrcaSlicer plugin design, "Remember"). A slicer plate remembered as
+   * **Print once** becomes a link to the plate (plain printing 8.3).
    */
   rememberSlicerPlate?: boolean;
+  /**
+   * Make the new plate a service plate (plain printing 9): every object is "not a part", with no
+   * roles and no products. Only with a new plate.
+   */
+  service?: boolean;
 }
 
 export type ReceiveResult =
@@ -127,17 +134,38 @@ type Target = { plate: { id: string; name: string } } | { newPlateName: string }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** A confirmation that does not fit its upload, such as an object map for other objects. */
+/**
+ * A confirmation that does not fit its upload, such as an object map for other objects
+ * (`invalid_object_map`), a service plate with parts, roles or products (`service_yields`) or a
+ * service plate asked of an existing plate (`service_needs_new_plate`).
+ */
 export class UploadInputError extends Error {
-  readonly code: 'invalid_object_map';
+  readonly code: 'invalid_object_map' | 'service_yields' | 'service_needs_new_plate';
 
-  constructor(message: string) {
+  constructor(message: string, code: UploadInputError['code'] = 'invalid_object_map') {
     super(message);
-    this.code = 'invalid_object_map';
+    this.code = code;
   }
 }
 
 export { UploadNotFoundError, UploadStateError };
+
+/**
+ * Refuses a service plate that would yield parts or carry roles or products, and one asked of an
+ * existing plate: whether a plate is a service plate is fixed when it is made (plain printing 9.2).
+ */
+function refuseServiceParts(input: ConfirmInput): void {
+  if ('id' in input.plate) {
+    throw new UploadInputError(
+      'Only a new plate can be made a service plate',
+      'service_needs_new_plate',
+    );
+  }
+  const parts = input.objects.some((entry) => 'newPart' in entry || entry.partId !== null);
+  if (parts || (input.roles ?? []).length > 0 || (input.products ?? []).length > 0) {
+    throw new UploadInputError('A service plate yields no parts', 'service_yields');
+  }
+}
 
 export interface UploadDeps {
   uploads: PlateUploadRepository;
@@ -403,7 +431,8 @@ export class UploadService {
    * Makes the upload the next version of a plate, new or existing, in one transaction (M2b spec
    * 2.4): new parts, the version with its slots, feeds, roles and pause changes, its original, its
    * marked copy and its thumbnail, its objects, and the upload confirmed. Parts without a picture
-   * take the thumbnail.
+   * take the thumbnail. A one-off upload's runs become the version's runs and land nothing (plain
+   * printing 8.2); `service` makes a new service plate (plain printing 9).
    */
   async confirm(
     uploadId: string,
@@ -413,7 +442,10 @@ export class UploadService {
     const { uploads, plateFiles, plates, parts, products, files } = this.#deps;
     const upload = await uploads.get(uploadId);
     if (upload === null) throw new UploadNotFoundError(uploadId);
-    if (upload.state !== 'waiting') throw new UploadStateError(upload.state);
+    if (upload.state !== 'waiting' && upload.state !== 'one_off') {
+      throw new UploadStateError(upload.state);
+    }
+    if (input.service === true) refuseServiceParts(input);
     const objects = upload.analysis.objects;
     if (
       objects.length > 0 &&
@@ -448,6 +480,7 @@ export class UploadService {
             name: input.plate.name.trim(),
             printerProfileId: input.profileId,
             requiredTags: input.plate.requiredTags,
+            service: input.service === true,
           },
           trx,
         );
@@ -731,7 +764,75 @@ export class UploadService {
     }
   }
 
-  /** Discards a waiting upload; its file goes once nothing else uses it. */
+  /**
+   * Makes a waiting upload one-off (plain printing 2.1): it keeps its file and reading, no plate
+   * version comes of it, and its waiting notice closes. One that is decided already throws
+   * `UploadStateError`.
+   */
+  async makeOneOff(uploadId: string, by: string | null): Promise<PlateUpload> {
+    const upload = await this.#deps.uploads.makeOneOff(uploadId, by);
+    await this.#decided(uploadId);
+    return upload;
+  }
+
+  /**
+   * Tells the people who start prints and see notifications, and the sender, that a one-off file
+   * waits for someone to pick a printer (plain printing 4.5): `one_off_waiting`, about the farm. It
+   * closes once the file is linked or discarded, or starts printing. An upload that is not one-off
+   * throws `UploadStateError`, and one that does not exist `UploadNotFoundError`.
+   */
+  async oneOffWaiting(uploadId: string): Promise<void> {
+    const upload = await this.#deps.uploads.get(uploadId);
+    if (upload === null) throw new UploadNotFoundError(uploadId);
+    if (upload.state !== 'one_off') throw new UploadStateError(upload.state);
+    const starters = (await this.#deps.accounts.listUsers())
+      .filter(
+        (user) =>
+          user.permissions.includes('prints.start') &&
+          user.permissions.includes('notifications.view'),
+      )
+      .map((user) => user.id);
+    const sender = upload.sentBy;
+    const recipientIds = [...new Set([...starters, ...(sender === null ? [] : [sender])])];
+    await this.#deps.farm.announce(
+      'one_off_waiting',
+      null,
+      { recipientIds, toGroupChats: false },
+      { upload: this.#notice(upload, null) },
+    );
+  }
+
+  /**
+   * Discards the one-off files the farm no longer keeps (plain printing 7): with `oneOffKeepDays`
+   * N above 0, those whose last run ended N days ago, or that arrived N days ago and never printed,
+   * and never one with an open run. Each goes as a person's discard goes, by nobody, so its stored
+   * file is let go with the usual grace and its runs keep their history. Answers how many went.
+   */
+  async removeExpiredOneOffs(): Promise<number> {
+    const { oneOffKeepDays } = effectiveSettings(await this.#deps.settings.farm(), {});
+    if (oneOffKeepDays <= 0) return 0;
+    const now = this.#deps.clock.now();
+    let removed = 0;
+    for (const item of await this.#deps.uploads.listOneOff()) {
+      const removeAt = oneOffRemoveAt({
+        keepDays: oneOffKeepDays,
+        arrivedAt: item.upload.createdAt,
+        lastRunEndedAt: item.lastRun?.endedAt ?? null,
+        openRun: item.openRun !== null,
+      });
+      if (removeAt === null || removeAt > now) continue;
+      try {
+        await this.discard(item.upload.id, null);
+        removed += 1;
+      } catch (error) {
+        // A person linked, discarded or started it meanwhile; it is theirs now.
+        if (!(error instanceof UploadStateError)) throw error;
+      }
+    }
+    return removed;
+  }
+
+  /** Discards a waiting or one-off upload; its file goes once nothing else uses it. */
   async discard(uploadId: string, by: string | null): Promise<void> {
     const upload = await this.#deps.uploads.get(uploadId);
     if (upload === null) throw new UploadNotFoundError(uploadId);
@@ -750,11 +851,16 @@ export class UploadService {
       .catch((error: unknown) => this.#deps.onHookError?.(error, 'closeAbout'));
   }
 
-  /** Closes the upload's waiting notice and tells how many uploads still wait. */
+  /**
+   * Closes the upload's waiting notice, or the notice that its one-off file waits to be printed,
+   * and tells how many uploads still wait.
+   */
   async #decided(uploadId: string): Promise<void> {
-    await this.#deps.farm
-      .closeAbout('upload_waiting', null, 'upload_decided', (n) => n.upload?.uploadId === uploadId)
-      .catch((error: unknown) => this.#deps.onHookError?.(error, 'closeAbout'));
+    for (const kind of ['upload_waiting', 'one_off_waiting'] as const) {
+      await this.#deps.farm
+        .closeAbout(kind, null, 'upload_decided', (n) => n.upload?.uploadId === uploadId)
+        .catch((error: unknown) => this.#deps.onHookError?.(error, 'closeAbout'));
+    }
     await this.#announceWaiting();
   }
 

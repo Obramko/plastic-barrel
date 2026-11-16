@@ -550,6 +550,52 @@ describe('the start sequence', () => {
     });
   });
 
+  describe('a one-off upload', () => {
+    it('goes to the one-off folder, heats to its first layer and prints with no version', async () => {
+      const { id, sim } = await farm.addPrinter('Tiger one-off');
+      const uploadId = await farm.oneOffOf('Keychain cat.gcode');
+      const startedAt = farm.t.clock.now().getTime();
+      const runId = await farm.t.printStarts.start(
+        request(id, { target: { kind: 'upload', uploadId }, via: 'slicer' }),
+      );
+      await runState(runId, 'preheating');
+      expect(sim.files.get('One-off/Keychain cat.gcode')).not.toBeNull();
+      expect(view(id).snapshot.heaters[0]?.target).toBe(60);
+      const { preheatMin } = farm.t.farm.printerSettings(id) ?? {};
+      const expected = startedAt + ((preheatMin?.value ?? 0) * 60 + 8045) * 1000;
+      expect(view(id).endsAt?.getTime()).toBeGreaterThanOrEqual(expected);
+      await heatUp(sim, id);
+      await runState(runId, 'printing');
+      expect(sim.printStarts).toEqual(['One-off/Keychain cat.gcode']);
+      expect(await farm.t.runs.get(runId)).toMatchObject({
+        versionId: null,
+        uploadId,
+        source: 'manager',
+        startedBy: whiskers,
+        path: 'One-off/Keychain cat.gcode',
+        yields: {},
+        allocation: [],
+      });
+      const stored = await farm.t.database.db
+        .selectFrom('print_runs')
+        .select('started_via')
+        .where('id', '=', runId)
+        .executeTakeFirstOrThrow();
+      expect(stored.started_via).toBe('slicer');
+    });
+
+    it('a discarded upload starts nothing', async () => {
+      const { id, sim } = await farm.addPrinter('Mittens one-off');
+      const uploadId = await farm.oneOffOf('Gone cat.gcode');
+      await farm.t.uploads.markDiscarded(uploadId, null);
+      await expect(
+        farm.t.printStarts.start(request(id, { target: { kind: 'upload', uploadId } })),
+      ).rejects.toMatchObject({ code: 'not_found' });
+      expect(sim.files.uploads).toEqual([]);
+      expect(await farm.t.runs.open(id)).toBeNull();
+    });
+  });
+
   it('a one-off file on Luna starts without an upload and its run has no version', async () => {
     const { id, sim } = await farm.addPrinter('Luna 2');
     sim.files.put('calibration-cube.gcode', new Uint8Array(8), 1_793_100_500);

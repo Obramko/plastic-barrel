@@ -49,6 +49,7 @@ export const ERROR_CODES = [
   'reject_below_skipped',
   'repeat_needs_check',
   'repeat_no_version',
+  'repeat_file_gone',
   'run_not_settled',
   'run_delivered_nothing',
   'run_has_outcome',
@@ -188,7 +189,9 @@ export const ERROR_CODES = [
   // Uploads and the files of plate versions
   'upload_not_found',
   'upload_decided',
+  'upload_not_one_off',
   'invalid_object_map',
+  'service_needs_new_plate',
   'binary_gcode',
   'three_mf',
   'not_gcode',

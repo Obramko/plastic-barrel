@@ -107,6 +107,7 @@ export class PrinterStorage {
       recordedAt: await deps.printerFiles.recordedAt(printerId),
       busyPaths: await busyPaths(deps, printerId),
       protectedVersionIds,
+      protectedUploadIds: await deps.runs.openUploadIds(folderIds),
       lastStarts: await deps.runs.lastStarts(folderIds),
       deleteOthers: keep.deleteOthers,
       now: deps.clock.now(),

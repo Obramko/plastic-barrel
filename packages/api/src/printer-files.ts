@@ -1,17 +1,20 @@
 import { createHash } from 'node:crypto';
 import {
+  type CheckedUploadPath,
   type Clock,
   effectiveSettings,
   type FarmRuntime,
   type GcodeEntry,
   type GcodeFolderFile,
   NO_OVERRIDES,
+  oneOffPath,
   type PrinterAdapter,
   PrinterFileError,
   type PrinterFileRecord,
   PrinterUploadError,
   pathTokens,
   placeFile,
+  placeOneOffFile,
   placeServiceFile,
   printerPath,
   resolvePrinterSettings,
@@ -27,6 +30,7 @@ import type {
   FileStore,
   PlateFileRepository,
   PlateRepository,
+  PlateUploadRepository,
   PrinterFileRepository,
   PrinterModelRepository,
   PrinterRepository,
@@ -55,9 +59,9 @@ export class VersionFileDamagedError extends VersionFileMissingError {}
 
 /** A printer or version the caller named does not exist. */
 export class PrinterFileLookupError extends Error {
-  readonly what: 'printer' | 'version';
+  readonly what: 'printer' | 'version' | 'upload';
 
-  constructor(what: 'printer' | 'version') {
+  constructor(what: 'printer' | 'version' | 'upload') {
     super(`No such ${what}`);
     this.what = what;
   }
@@ -210,6 +214,8 @@ export interface PrinterFileDeps extends PathDeps {
   plates: PlateRepository;
   files: FileStore;
   plateFiles: PlateFileRepository;
+  /** Where a one-off file's name and bytes are kept (plain printing 6.1). */
+  uploads: Pick<PlateUploadRepository, 'get'>;
   clock: Clock;
   /** Whether this server may write to the printer (R1). */
   writesAllowed: (printerId: string) => Promise<boolean>;
@@ -262,6 +268,22 @@ export class PrinterFileService {
   ): Promise<{ path: string; uploaded: boolean }> {
     await this.#checkWrites(printerId);
     return this.#put(printerId, versionId, signal, () => true, onProgress);
+  }
+
+  /**
+   * Puts a one-off upload's file on the printer (plain printing 6.1) under the one-off folder and
+   * returns the recorded path. The file carries no marker, and a file already at its name stays: the
+   * new one gets a short hash in its name. A copy the printer still lists as the manager left it is
+   * reused.
+   */
+  async ensureUpload(
+    printerId: string,
+    uploadId: string,
+    signal: AbortSignal,
+    onProgress?: (sentBytes: number, totalBytes: number) => void,
+  ): Promise<{ path: string; uploaded: boolean }> {
+    await this.#checkWrites(printerId);
+    return this.#putUpload(printerId, uploadId, signal, onProgress);
   }
 
   /**
@@ -589,32 +611,13 @@ export class PrinterFileService {
       if (placement.kind === 'present') return { path: placement.path, uploaded: false };
       const stored = await this.#deps.files.stat(marked);
       if (stored === null) throw new VersionFileMissingError(`The bytes of ${marked} are gone`);
-      await this.#deps.storage?.keepFree(printerId, adapter, stored.sizeBytes);
-      let damaged: VersionFileDamagedError | null = null;
-      const onDamage = (error: FileStorageError) => {
-        damaged = new VersionFileDamagedError(error.message);
-      };
-      const send = () =>
-        adapter.uploadGcode?.({
-          path: placement.path,
-          open: () => this.#read(stored, onDamage),
-          sizeBytes: stored.sizeBytes,
-          sha256: marked,
-          signal,
-          ...(onProgress === undefined
-            ? {}
-            : { onProgress: (sent: number) => onProgress(sent, stored.sizeBytes) }),
-        }) ?? Promise.reject(new PrinterUploadError('unavailable', 'This printer takes no files'));
-      // A damaged transfer is tried once more (M2b spec 3.3).
-      const entry = await send()
-        .catch((error: unknown) => {
-          if (error instanceof PrinterUploadError && error.code === 'checksum') return send();
-          throw error;
-        })
-        .catch((error: unknown) => {
-          // The adapter sees only a broken body; the reason is known here.
-          throw damaged ?? error;
-        });
+      const entry = await this.#transfer(
+        printerId,
+        adapter,
+        { stored, sha256: marked, path: placement.path },
+        signal,
+        onProgress,
+      );
       await this.#record(printerId, {
         path: entry.path,
         versionId,
@@ -629,6 +632,94 @@ export class PrinterFileService {
     return this.#oneAtATime(printerId, wanted, () =>
       this.#uploads.run(adapter, () => this.#turns.run(signal, upload)),
     );
+  }
+
+  async #putUpload(
+    printerId: string,
+    uploadId: string,
+    signal: AbortSignal,
+    onProgress?: (sentBytes: number, totalBytes: number) => void,
+  ): Promise<{ path: string; uploaded: boolean }> {
+    const upload = await this.#deps.uploads.get(uploadId);
+    if (upload === null) throw new PrinterFileLookupError('upload');
+    const wanted = await this.uploadPath(printerId, upload.originalName);
+    const adapter = await this.#writer(printerId);
+    const send = async () => {
+      const records = await this.#deps.printerFiles.forPrinter(printerId);
+      const own = records.filter((record) => record.uploadId === uploadId);
+      const placement = placeOneOffFile({
+        wanted,
+        upload: { id: uploadId, sha256: upload.sha256 },
+        listing: await this.#listing(adapter, [wanted, ...own.map((record) => record.path)]),
+        records,
+        busyPaths: await this.#busyPaths(printerId),
+      });
+      if (placement.kind === 'present') return { path: placement.path, uploaded: false };
+      const stored = await this.#deps.files.stat(upload.sha256);
+      if (stored === null) {
+        throw new VersionFileMissingError(`The bytes of ${upload.sha256} are gone`);
+      }
+      const entry = await this.#transfer(
+        printerId,
+        adapter,
+        { stored, sha256: upload.sha256, path: placement.path },
+        signal,
+        onProgress,
+      );
+      await this.#record(printerId, {
+        path: entry.path,
+        versionId: null,
+        plateId: null,
+        uploadId,
+        sha256: upload.sha256,
+        sizeBytes: entry.sizeBytes,
+        modifiedAt: entry.modifiedAt,
+        origin: 'uploaded',
+      });
+      return { path: entry.path, uploaded: true };
+    };
+    return this.#oneAtATime(printerId, wanted, () =>
+      this.#uploads.run(adapter, () => this.#turns.run(signal, send)),
+    );
+  }
+
+  /**
+   * Makes room, then sends a stored file to `file.path` and answers the entry the printer reports. A
+   * damaged transfer is tried once more (M2b spec 3.3); a stored file that went bad stops it.
+   */
+  async #transfer(
+    printerId: string,
+    adapter: PrinterAdapter,
+    file: { stored: StoredFile; sha256: string; path: CheckedUploadPath },
+    signal: AbortSignal,
+    onProgress?: (sentBytes: number, totalBytes: number) => void,
+  ): Promise<GcodeEntry> {
+    const { stored, sha256, path } = file;
+    await this.#deps.storage?.keepFree(printerId, adapter, stored.sizeBytes);
+    let damaged: VersionFileDamagedError | null = null;
+    const onDamage = (error: FileStorageError) => {
+      damaged = new VersionFileDamagedError(error.message);
+    };
+    const send = () =>
+      adapter.uploadGcode?.({
+        path,
+        open: () => this.#read(stored, onDamage),
+        sizeBytes: stored.sizeBytes,
+        sha256,
+        signal,
+        ...(onProgress === undefined
+          ? {}
+          : { onProgress: (sent: number) => onProgress(sent, stored.sizeBytes) }),
+      }) ?? Promise.reject(new PrinterUploadError('unavailable', 'This printer takes no files'));
+    return send()
+      .catch((error: unknown) => {
+        if (error instanceof PrinterUploadError && error.code === 'checksum') return send();
+        throw error;
+      })
+      .catch((error: unknown) => {
+        // The adapter sees only a broken body; the reason is known here.
+        throw damaged ?? error;
+      });
   }
 
   /** One folder of the printer's files, with the plate version the manager knows each as. */
@@ -765,6 +856,13 @@ export class PrinterFileService {
   async previewPath(printerId: string, versionId: string): Promise<string> {
     const { version, plate } = await this.#version(versionId);
     return versionPath(this.#deps, plate, version, await this.#pathSettings(printerId));
+  }
+
+  /** The path a one-off file of this name gets on the printer, with the folder owner's prefix and names. */
+  async uploadPath(printerId: string, fileName: string): Promise<string> {
+    const { oneOffFolderName } = effectiveSettings(await this.#deps.settings.farm(), {});
+    const { prefix, utf8 } = await this.#pathSettings(printerId);
+    return oneOffPath(prefix, oneOffFolderName, fileName, utf8);
   }
 
   async #pathSettings(printerId: string): Promise<{ prefix: string; utf8: boolean }> {

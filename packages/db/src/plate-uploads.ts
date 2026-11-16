@@ -62,6 +62,23 @@ export interface NewUpload {
   reasons: UploadReason[];
 }
 
+/** A one-off upload with what its runs say, for the list of one-off files (plain printing 4.1). */
+export interface OneOffUpload {
+  upload: PlateUpload;
+  /** Every run of the file, open or ended. */
+  runCount: number;
+  /** The run that has not ended; the file has at most one open run at a time on any printer. */
+  openRun: {
+    id: string;
+    printerId: string | null;
+    printerName: string;
+    state: string;
+    startedAt: Date;
+  } | null;
+  /** The ended run that ended last; null when none has ended. */
+  lastRun: { endedAt: Date; printerName: string } | null;
+}
+
 /** A decision on an upload that is no longer waiting. */
 export class UploadStateError extends Error {
   readonly state: UploadState;
@@ -223,7 +240,12 @@ export class PlateUploadRepository {
 
   /**
    * Records the version a confirmation made, in its transaction, and releases the upload's files;
-   * the version holds them now. One that is not waiting throws `UploadStateError`.
+   * the version holds them now. A one-off upload's runs and its files on printers belong to the
+   * version from then on (plain printing 8.2); they keep their `upload_id`. Such a file holds the
+   * original without the version's marker, so it becomes an `adopted` file of the version, as one
+   * imported from the printer: a start there may print it, a copy the farm uploads wins over it and
+   * the file may be moved to the template's path. One that is neither waiting nor one-off throws
+   * `UploadStateError`.
    */
   async markConfirmed(
     trx: Transaction<Database>,
@@ -231,8 +253,23 @@ export class PlateUploadRepository {
     versionId: string,
     by: string | null,
   ): Promise<PlateUpload> {
-    const row = await this.#decide(trx, id, { state: 'confirmed', version_id: versionId, by });
+    const row = await this.#decide(trx, id, {
+      state: 'confirmed',
+      version_id: versionId,
+      by,
+      from: ['waiting', 'one_off'],
+    });
     await this.#files.detach(trx, { consumer: CONSUMER, refId: id });
+    await trx
+      .updateTable('print_runs')
+      .set({ version_id: versionId })
+      .where('upload_id', '=', id)
+      .execute();
+    await trx
+      .updateTable('printer_files')
+      .set({ version_id: versionId, origin: 'adopted' })
+      .where('upload_id', '=', id)
+      .execute();
     return row;
   }
 
@@ -270,10 +307,87 @@ export class PlateUploadRepository {
     return upload;
   }
 
-  /** Discards a waiting upload and deletes its files when nothing else uses them. */
+  /**
+   * Makes a waiting upload one-off (plain printing 2.1): it keeps its file, thumbnail, project and
+   * reading, settings included, and who decided and when is recorded. One that is not waiting throws
+   * `UploadStateError`.
+   */
+  async makeOneOff(id: string, by: string | null): Promise<PlateUpload> {
+    return this.#db.transaction().execute((trx) =>
+      this.#decide(trx, id, {
+        state: 'one_off',
+        version_id: null,
+        by,
+        from: ['waiting'],
+        keepSettings: true,
+      }),
+    );
+  }
+
+  /** One-off uploads newest first, each with the count and state of its runs. */
+  async listOneOff(): Promise<OneOffUpload[]> {
+    const uploads = await this.list({ state: 'one_off' });
+    if (uploads.length === 0) return [];
+    const runs = await this.#db
+      .selectFrom('print_runs')
+      .select([
+        'id',
+        'upload_id',
+        'printer_id',
+        'printer_name',
+        'state',
+        'created_at',
+        'reached_at',
+      ])
+      .where(
+        'upload_id',
+        'in',
+        uploads.map((upload) => upload.id),
+      )
+      .orderBy('created_at')
+      .execute();
+    return uploads.map((upload) => {
+      const own = runs.filter((run) => run.upload_id === upload.id);
+      const open = own.find((run) => run.state !== 'ended');
+      let lastRun: OneOffUpload['lastRun'] = null;
+      for (const run of own) {
+        if (run.state !== 'ended') continue;
+        const reached = (run.reached_at as Record<string, string>).ended;
+        const endedAt = reached === undefined ? run.created_at : new Date(reached);
+        if (lastRun === null || endedAt >= lastRun.endedAt) {
+          lastRun = { endedAt, printerName: run.printer_name };
+        }
+      }
+      return {
+        upload,
+        runCount: own.length,
+        openRun:
+          open === undefined
+            ? null
+            : {
+                id: open.id,
+                printerId: open.printer_id,
+                printerName: open.printer_name,
+                state: open.state,
+                startedAt: open.created_at,
+              },
+        lastRun,
+      };
+    });
+  }
+
+  /**
+   * Discards a waiting or one-off upload and deletes its files when nothing else uses them. The runs
+   * of a one-off file keep their `upload_id`, path and name.
+   */
   async markDiscarded(id: string, by: string | null): Promise<PlateUpload> {
     const { upload, released } = await this.#db.transaction().execute(async (trx) => {
-      const upload = await this.#decide(trx, id, { state: 'discarded', version_id: null, by });
+      const upload = await this.#decide(trx, id, {
+        state: 'discarded',
+        version_id: null,
+        by,
+        from: ['waiting', 'one_off'],
+      });
       return { upload, released: await this.#files.detach(trx, { consumer: CONSUMER, refId: id }) };
     });
     await this.#files.purge(released);
@@ -283,7 +397,14 @@ export class PlateUploadRepository {
   async #decide(
     trx: Transaction<Database>,
     id: string,
-    decision: { state: UploadState; version_id: string | null; by: string | null },
+    decision: {
+      state: UploadState;
+      version_id: string | null;
+      by: string | null;
+      /** The states the upload may be in; default waiting only. */
+      from?: UploadState[];
+      keepSettings?: boolean;
+    },
   ): Promise<PlateUpload> {
     const current = await trx
       .selectFrom('plate_uploads')
@@ -292,7 +413,9 @@ export class PlateUploadRepository {
       .forUpdate()
       .executeTakeFirst();
     if (current === undefined) throw new UploadNotFoundError(id);
-    if (current.state !== 'waiting') throw new UploadStateError(current.state as UploadState);
+    if (!(decision.from ?? ['waiting']).includes(current.state as UploadState)) {
+      throw new UploadStateError(current.state as UploadState);
+    }
     const row = await trx
       .updateTable('plate_uploads')
       .set({
@@ -300,8 +423,9 @@ export class PlateUploadRepository {
         version_id: decision.version_id,
         decided_at: sql<Date>`now()`,
         decided_by: decision.by,
-        // The settings ride on a waiting upload only; a confirmed one has given them to its version.
-        analysis: sql<string>`analysis - 'settings'`,
+        // The settings ride on a waiting upload; a confirmed one has given them to its version, a
+        // one-off one keeps them for its start.
+        ...(decision.keepSettings === true ? {} : { analysis: sql<string>`analysis - 'settings'` }),
       })
       .where('id', '=', id)
       .returningAll()

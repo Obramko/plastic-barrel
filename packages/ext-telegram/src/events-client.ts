@@ -42,7 +42,10 @@ export interface FarmEvent {
   hold?: { by: string | null; note: string; endsAt: string | null } | null;
   /** The bed numbers of a `printer_warning` about a bed out of level; null or missing otherwise. */
   bed?: BedNotice | null;
-  /** The file of `upload_waiting`, `plate_version_added` and `distribution_failed`; null or missing otherwise. */
+  /**
+   * The file of `upload_waiting`, `one_off_waiting`, `plate_version_added` and
+   * `distribution_failed`; null or missing otherwise.
+   */
   upload?: UploadNotice | null;
   /** The people it is for; null or missing means everyone (H10). */
   recipientIds?: string[] | null;

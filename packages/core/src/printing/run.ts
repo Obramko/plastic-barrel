@@ -58,6 +58,8 @@ export interface PrintRun {
   printerId: string | null;
   printerName: string;
   versionId: string | null;
+  /** The one-off upload a run with no version prints (plain printing 5.1); absent for any other run. */
+  uploadId?: string;
   source: RunSource;
   startedBy: string | null;
   path: string | null;

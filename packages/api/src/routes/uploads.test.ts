@@ -38,6 +38,13 @@ function send(method: 'GET' | 'POST', url: string, session: string, payload?: ob
   });
 }
 
+/** The parts of a one-off list item the tests read. */
+interface OneOffItem {
+  id: string;
+  createdAt: string;
+  removeAt: string | null;
+}
+
 async function waitingCount(): Promise<number> {
   return (await send('GET', '/api/uploads?state=waiting', viewer)).json().length;
 }
@@ -373,6 +380,166 @@ describe('upload routes', () => {
       (await send('POST', '/api/uploads/00000000-0000-4000-8000-000000000000/discard', operator))
         .statusCode,
     ).toBe(404);
+  });
+
+  it('a waiting upload becomes one-off, once, and only for someone who confirms files', async () => {
+    const received = (await upload(operator, unique(WAND, 'one-off'), 'Keychain cat.gcode')).json()
+      .result.upload;
+    const waitingBefore = await waitingCount();
+    expect((await send('POST', `/api/uploads/${received.id}/one-off`, viewer)).statusCode).toBe(
+      403,
+    );
+    const made = await send('POST', `/api/uploads/${received.id}/one-off`, operator);
+    expect(made.statusCode).toBe(200);
+    expect(made.json()).toMatchObject({ id: received.id, state: 'one_off' });
+    expect(made.json().decidedAt).not.toBeNull();
+    expect(await waitingCount()).toBe(waitingBefore - 1);
+    const again = await send('POST', `/api/uploads/${received.id}/one-off`, operator);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('upload_decided');
+    expect(
+      (await send('POST', '/api/uploads/00000000-0000-4000-8000-000000000000/one-off', operator))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it('lists one-off files newest first with their runs, why they cannot start and when they go', async () => {
+    const make = async (note: string, name: string) => {
+      const received = (await upload(operator, unique(WAND, note), name)).json().result.upload;
+      await send('POST', `/api/uploads/${received.id}/one-off`, operator);
+      return received.id as string;
+    };
+    const never = await make('list never', 'Never printed.gcode');
+    const printed = await make('list printed', 'Printed twice.gcode');
+    const open = await make('list open', 'Printing now.gcode');
+    const addRun = (uploadId: string, state: string, name: string, endedAt?: string) =>
+      t.database.db
+        .insertInto('print_runs')
+        .values({
+          printer_id: null,
+          printer_name: name,
+          version_id: null,
+          source: 'manager',
+          upload_id: uploadId,
+          path: 'One-off/file.gcode',
+          state,
+          yields: '{}',
+          reached_at: JSON.stringify(endedAt === undefined ? {} : { ended: endedAt }),
+          created_at: new Date('2026-11-05T09:00:00Z'),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+    await addRun(printed, 'ended', 'Mittens', '2026-11-07T08:00:00Z');
+    await addRun(printed, 'ended', 'Luna', '2026-11-09T08:00:00Z');
+    const openRun = await addRun(open, 'printing', 'Tiger');
+    const waiting = (await upload(operator, unique(WAND, 'list waiting'), 'Waiting.gcode')).json()
+      .result.upload.id;
+
+    expect((await t.app.inject({ method: 'GET', url: '/api/one-off-files' })).statusCode).toBe(401);
+    const response = await send('GET', '/api/one-off-files', viewer);
+    expect(response.statusCode).toBe(200);
+    const list = response.json() as Array<OneOffItem>;
+    const ids = list.map((item) => item.id);
+    expect(ids).not.toContain(waiting);
+    expect(ids.indexOf(open)).toBeLessThan(ids.indexOf(printed));
+    expect(ids.indexOf(printed)).toBeLessThan(ids.indexOf(never));
+    const item = (id: string) => list.find((entry) => entry.id === id) as OneOffItem;
+    expect(item(never)).toMatchObject({
+      originalName: 'Never printed.gcode',
+      source: 'browser',
+      sentBy: expect.any(String),
+      sentByName: 'mittens',
+      profile: { id: catTower, name: 'Cat Tower 0.4' },
+      thumbnailUrl: `/api/uploads/${never}/thumbnail`,
+      runCount: 0,
+      openRun: null,
+      lastRun: null,
+      cannotStart: null,
+      removeAt: null,
+    });
+    expect(item(never).createdAt).toEqual(expect.any(String));
+    expect(item(printed)).toMatchObject({
+      runCount: 2,
+      openRun: null,
+      lastRun: { endedAt: '2026-11-09T08:00:00.000Z', printerName: 'Luna' },
+    });
+    expect(item(open)).toMatchObject({
+      runCount: 1,
+      lastRun: null,
+      openRun: { id: openRun.id, printerId: null, printerName: 'Tiger', state: 'printing' },
+    });
+
+    await t.settings.setFarm({ oneOffKeepDays: 10 }, t.clock.now());
+    try {
+      const kept = (await send('GET', '/api/one-off-files', viewer)).json() as Array<OneOffItem>;
+      const keptItem = (id: string) => kept.find((entry) => entry.id === id) as OneOffItem;
+      expect(keptItem(printed).removeAt).toBe('2026-11-19T08:00:00.000Z');
+      expect(keptItem(open).removeAt).toBeNull();
+      expect(Date.parse(keptItem(never).removeAt ?? '')).toBe(
+        Date.parse(keptItem(never).createdAt) + 10 * 24 * 60 * 60 * 1000,
+      );
+    } finally {
+      await t.settings.setFarm({ oneOffKeepDays: 0 }, t.clock.now());
+    }
+  });
+
+  it('says why a one-off file starts on no printer', async () => {
+    const reasons: Record<string, unknown> = {};
+    for (const [fixtureName, name] of [
+      ['prusa-laser-mouse-pause-change.gcode', 'Laser mouse.gcode'],
+      ['unknown-slicer-post-base.gcode', 'Scratching post base.gcode'],
+    ] as const) {
+      const received = (await upload(operator, unique(fixture(fixtureName), 'why'), name)).json()
+        .result.upload;
+      await send('POST', `/api/uploads/${received.id}/one-off`, operator);
+      const list = (await send('GET', '/api/one-off-files', viewer)).json() as Array<{
+        id: string;
+        cannotStart: string | null;
+        profile: unknown;
+      }>;
+      reasons[name] = list.find((item) => item.id === received.id)?.cannotStart;
+    }
+    expect(reasons).toEqual({
+      'Laser mouse.gcode': 'one_off_pause_change',
+      'Scratching post base.gcode': 'other_profile',
+    });
+  });
+
+  it('discarding a one-off file keeps the link and path of its runs', async () => {
+    const received = (
+      await upload(operator, unique(WAND, 'discard one-off'), 'Gone cat.gcode')
+    ).json().result.upload;
+    await send('POST', `/api/uploads/${received.id}/one-off`, operator);
+    const run = await t.database.db
+      .insertInto('print_runs')
+      .values({
+        printer_id: null,
+        printer_name: 'Luna',
+        version_id: null,
+        source: 'manager',
+        upload_id: received.id,
+        path: 'One-off/Gone cat.gcode',
+        state: 'ended',
+        yields: '{}',
+        created_at: new Date('2026-11-05T09:00:00Z'),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    expect((await send('POST', `/api/uploads/${received.id}/discard`, operator)).statusCode).toBe(
+      204,
+    );
+    const kept = await t.database.db
+      .selectFrom('print_runs')
+      .select(['upload_id', 'path', 'printer_name'])
+      .where('id', '=', run.id)
+      .executeTakeFirstOrThrow();
+    expect(kept).toEqual({
+      upload_id: received.id,
+      path: 'One-off/Gone cat.gcode',
+      printer_name: 'Luna',
+    });
+    const list = (await send('GET', '/api/one-off-files', viewer)).json() as Array<{ id: string }>;
+    expect(list.map((item) => item.id)).not.toContain(received.id);
   });
 
   it("a waiting upload's thumbnail is served and one without a thumbnail answers 404", async () => {

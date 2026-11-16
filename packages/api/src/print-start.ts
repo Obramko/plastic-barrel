@@ -24,6 +24,8 @@ import {
 import {
   OpenRunError,
   type PlateRepository,
+  type PlateUpload,
+  type PlateUploadRepository,
   type PrinterFileRepository,
   type PrinterLogRepository,
   type PrintRunRepository,
@@ -33,10 +35,14 @@ import type { HeaterActor } from './heat-watch.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { PrintWritesOffError } from './printer-files.ts';
 
-/** What a start prints: a plate version with its allocation, or a file already on the printer. */
+/**
+ * What a start prints: a plate version with its allocation, a file already on the printer, or a
+ * one-off upload the farm read and keeps (plain printing 5.1), which has no allocation.
+ */
 export type StartTarget =
   | { kind: 'version'; versionId: string; lines: AllocationLine[] }
-  | { kind: 'file'; path: string; sizeBytes: number; modifiedAt: Date; bedTempC: number | null };
+  | { kind: 'file'; path: string; sizeBytes: number; modifiedAt: Date; bedTempC: number | null }
+  | { kind: 'upload'; uploadId: string };
 
 export interface StartRequest {
   printerId: string;
@@ -44,8 +50,11 @@ export interface StartRequest {
   slots: RunSlot[];
   /** Whoever started it; null for a start nobody asked for by name, such as a repeat from the printer. */
   by: string | null;
-  /** Where the start came from; left out for a start the scheduler made. */
-  via?: ActionVia;
+  /**
+   * Where the start came from: an action channel, or `slicer` for a file a slicer sent with a
+   * printer chosen; left out for a start the scheduler made.
+   */
+  via?: ActionVia | 'slicer';
   overrideBlock: boolean;
   power: 'wait' | 'over_budget';
   /** The person who chose to start over stray heat (spec 5.6), by name for the printer log. */
@@ -110,6 +119,7 @@ export interface PrinterStartsDeps {
   runs: PrintRunRepository;
   plates: PlateRepository;
   printerFiles: PrinterFileRepository;
+  uploads: Pick<PlateUploadRepository, 'get'>;
   printerLog: PrinterLogRepository;
   dispatcher: MoonrakerDispatcher;
   power: PowerBudget;
@@ -117,6 +127,15 @@ export interface PrinterStartsDeps {
   clock: Clock;
   schedule: Scheduler;
   onHookError: (error: unknown, tap: string) => void;
+}
+
+/**
+ * What a start prints, read once before its run: a version's plate, or a one-off upload with its
+ * reading; neither for a file on the printer.
+ */
+interface Printed {
+  plate: SchedulerPlate | null;
+  upload: PlateUpload | null;
 }
 
 /** One start under way: what cancels it and what it holds. */
@@ -211,11 +230,11 @@ export class PrinterStarts {
       this.withLock(request.printerId, async () => {
         const open = this.#open.get(request.printerId);
         if (open === undefined) throw new Error('The lock is gone');
-        const plate = await this.#plate(request.target);
-        const run = await this.#createRun(request, plate);
+        const printed = await this.#printed(request.target);
+        const run = await this.#createRun(request, printed);
         open.runId = run.id;
         resolve(run.id);
-        await this.#sequence(request, plate, run, open);
+        await this.#sequence(request, printed, run, open);
       }).catch(reject);
     });
   }
@@ -271,7 +290,7 @@ export class PrinterStarts {
             overrideBlock: false,
             power: 'wait',
           };
-          return await this.#sequence(start, plate, run, open, request);
+          return await this.#sequence(start, { plate, upload: null }, run, open, request);
         } finally {
           signal.removeEventListener('abort', withdraw);
         }
@@ -406,14 +425,22 @@ export class PrinterStarts {
     await Promise.all(open.map((start) => start.finished));
   }
 
-  async #plate(target: StartTarget): Promise<SchedulerPlate | null> {
-    if (target.kind === 'file') return null;
+  async #printed(target: StartTarget): Promise<Printed> {
+    if (target.kind === 'file') return { plate: null, upload: null };
+    if (target.kind === 'upload') {
+      const upload = await this.#deps.uploads.get(target.uploadId);
+      // A file that was discarded or linked meanwhile is no longer a one-off file to print.
+      if (upload?.state !== 'one_off') {
+        throw new StartConflict('not_found', 'No such one-off file');
+      }
+      return { plate: null, upload };
+    }
     const version = await this.#deps.plates.version(target.versionId);
     const plate = version === null ? null : await this.#deps.plates.get(version.plateId);
     if (version === null || plate === null) {
       throw new StartConflict('not_found', 'No such version');
     }
-    return plateFor(plate, version);
+    return { plate: plateFor(plate, version), upload: null };
   }
 
   /** Records the block a person started through, as soon as it is known. */
@@ -435,7 +462,7 @@ export class PrinterStarts {
     return block === undefined ? null : { id: block.id, note: block.note };
   }
 
-  async #createRun(request: StartRequest, plate: SchedulerPlate | null): Promise<PrintRun> {
+  async #createRun(request: StartRequest, { plate }: Printed): Promise<PrintRun> {
     const { target, printerId, by, via, slots } = request;
     const { dispatcher, farm, runs, clock } = this.#deps;
     const overrides = this.#overrides(request);
@@ -451,17 +478,19 @@ export class PrinterStarts {
       if (run === null) throw new StartConflict('start_in_progress', 'The printer has an open run');
       return run;
     }
-    if (target.kind !== 'file') throw new Error('A version start needs its plate');
+    if (target.kind === 'version') throw new Error('A version start needs its plate');
     try {
       const run = await runs.create({
         printerId,
         printerName: farm.view(printerId)?.name ?? '',
         versionId: null,
+        ...(target.kind === 'upload' ? { uploadId: target.uploadId } : {}),
         source: 'manager',
         startedBy: by,
         ...(via === undefined ? {} : { startedVia: via }),
-        path: target.path,
-        state: 'waiting_for_power',
+        path: target.kind === 'file' ? target.path : null,
+        // A one-off upload goes to the printer first, as a version's file does.
+        state: target.kind === 'file' ? 'waiting_for_power' : 'uploading',
         yields: {},
         allocation: [],
         slots,
@@ -473,6 +502,17 @@ export class PrinterStarts {
         { runId: run.id, printerId },
         this.#deps.onHookError,
       );
+      if (target.kind === 'upload') {
+        // The file left to the farm no longer waits for a printer (plain printing 4.5).
+        await farm
+          .closeAbout(
+            'one_off_waiting',
+            null,
+            'print_started',
+            (n) => n.upload?.uploadId === target.uploadId,
+          )
+          .catch((error: unknown) => this.#deps.onHookError(error, 'closeAbout'));
+      }
       return run;
     } catch (error) {
       if (error instanceof OpenRunError) {
@@ -484,17 +524,18 @@ export class PrinterStarts {
 
   async #sequence(
     request: StartRequest,
-    plate: SchedulerPlate | null,
+    printed: Printed,
     run: PrintRun,
     open: OpenStart,
     scheduled?: ScheduledStartRequest,
   ): Promise<DispatchJobEnd> {
     const { printerId, target } = request;
     const { dispatcher, runs, printerLog, clock } = this.#deps;
+    const { plate, upload } = printed;
     const { signal } = open.control;
     const overHeat = request.overHeat !== undefined;
     try {
-      await this.#noteEnd(request, plate);
+      await this.#noteEnd(request, printed);
       if (request.overHeat !== undefined) {
         const subject = request.overHeat.by;
         await printerLog.addEvent(
@@ -507,9 +548,10 @@ export class PrinterStarts {
         await scheduled?.check('upload');
         await dispatcher.uploadPlate(printerId, plate, signal);
       }
+      if (upload !== null) await dispatcher.uploadOneOff(printerId, upload.id, signal);
       const path = target.kind === 'file' ? target.path : (await runs.get(run.id))?.path;
       if (path === null || path === undefined) throw new StartRefused('The run has no file');
-      const bedTempC = plate === null ? this.#fileBed(target) : plate.bedTempC || null;
+      const bedTempC = this.#bedOf(target, printed);
       await this.#claimPower(request, run, open);
       if (bedTempC !== null) {
         await scheduled?.check('preheat');
@@ -542,19 +584,26 @@ export class PrinterStarts {
 
   /**
    * Tells the farm when the print should end: after the bed's heating time and the print's own, from
-   * the version's finished prints when it has any, else the slicer's.
+   * the version's finished prints when it has any, else the slicer's; a one-off file's from the
+   * slicer's time in the farm's reading of it (plain printing 5.2).
    */
-  async #noteEnd({ printerId }: StartRequest, plate: SchedulerPlate | null): Promise<void> {
+  async #noteEnd({ printerId, target }: StartRequest, printed: Printed): Promise<void> {
     const { farm, clock } = this.#deps;
-    if (plate === null) return;
-    const printS = printTimeS(plate);
+    const { plate, upload } = printed;
+    const printS = plate !== null ? printTimeS(plate) : (upload?.analysis.printTimeS ?? 0);
     if (printS === 0) return;
-    const heatS =
-      plate.bedTempC > 0 ? (farm.printerSettings(printerId)?.preheatMin.value ?? 0) * 60 : 0;
+    const bedTempC = this.#bedOf(target, printed) ?? 0;
+    const heatS = bedTempC > 0 ? (farm.printerSettings(printerId)?.preheatMin.value ?? 0) * 60 : 0;
     await farm.noteStart(printerId, new Date(clock.now().getTime() + (heatS + printS) * 1000));
   }
 
-  #fileBed(target: StartTarget): number | null {
+  /**
+   * The bed temperature the farm heats to before the print: the version's, a one-off file's first
+   * layer from the reading, or what a file on the printer says; null skips the pre-heat.
+   */
+  #bedOf(target: StartTarget, { plate, upload }: Printed): number | null {
+    if (plate !== null) return plate.bedTempC || null;
+    if (upload !== null) return upload.analysis.slots[0]?.firstLayerBedC || null;
     return target.kind === 'file' ? target.bedTempC : null;
   }
 

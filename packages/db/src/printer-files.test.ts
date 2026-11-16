@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PrinterFileRepository } from './printer-files.ts';
+import { copyFileRecords, PrinterFileRepository } from './printer-files.ts';
 import { PrinterRepository } from './printers.ts';
 import { createTestDatabase, createTestFiles, type TestDatabase } from './test-db.ts';
 
@@ -55,6 +55,44 @@ describe('PrinterFileRepository', () => {
       { ...file('Cat Café/wand.gcode'), sizeBytes: 456 },
     ]);
     expect(await repository.paths(luna)).toEqual(new Set(['Cat Café/wand.gcode']));
+  });
+
+  it('records the one-off upload a file holds and hands it on with the folder', async () => {
+    const upload = await database.db
+      .insertInto('plate_uploads')
+      .values({
+        original_name: 'Keychain cat.gcode',
+        source: 'browser',
+        sent_by: null,
+        slicer_endpoint_id: null,
+        source_printer_id: null,
+        source_path: null,
+        sha256: 'b'.repeat(64),
+        thumbnail_sha256: null,
+        analysis: '{}',
+        proposal: '{}',
+        reasons: [],
+        version_id: null,
+        decided_at: null,
+        decided_by: null,
+        slicer_plate: null,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const oneOff = { ...file('One-off/Keychain cat.gcode'), uploadId: upload.id };
+    await repository.record(luna, oneOff, when);
+    expect(await repository.forPrinter(luna)).toContainEqual(oneOff);
+    expect(await repository.forPrinter(luna)).toContainEqual({
+      ...file('Cat Café/wand.gcode'),
+      sizeBytes: 456,
+    });
+    const tiger = await add('Tiger');
+    await copyFileRecords(database.db, luna, tiger);
+    expect(await repository.forPrinter(tiger)).toContainEqual(oneOff);
+    await repository.record(luna, { ...oneOff, uploadId: null }, when);
+    expect(
+      (await repository.forPrinter(luna)).find((r) => r.path === oneOff.path)?.uploadId,
+    ).toBeUndefined();
   });
 
   it("keeps a printer's files apart", async () => {

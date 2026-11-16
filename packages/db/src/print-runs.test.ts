@@ -127,6 +127,58 @@ describe('PrintRunRepository', () => {
       reachedAt: { uploading: clock.now() },
       settledAt: null,
     });
+    expect(await runs.get(created.id)).not.toHaveProperty('uploadId');
+  });
+
+  describe('a run of a one-off upload', () => {
+    async function oneOffUpload(): Promise<string> {
+      const row = await test.db
+        .insertInto('plate_uploads')
+        .values({
+          original_name: 'Keychain cat.gcode',
+          source: 'browser',
+          sent_by: null,
+          slicer_endpoint_id: null,
+          source_printer_id: null,
+          source_path: null,
+          sha256: 'c'.repeat(64),
+          thumbnail_sha256: null,
+          analysis: '{}',
+          proposal: '{}',
+          reasons: [],
+          version_id: null,
+          decided_at: null,
+          decided_by: null,
+          slicer_plate: null,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return row.id;
+    }
+
+    it('keeps the upload and no version, and names the uploads of open runs only', async () => {
+      const [luna, mittens] = [await printer('Luna one-off'), await printer('Mittens one-off')];
+      const open = await oneOffUpload();
+      const done = await oneOffUpload();
+      const run = await runs.create(
+        newRun(luna, { versionId: null, uploadId: open, path: 'One-off/Keychain cat.gcode' }),
+      );
+      const ended = await runs.create(
+        newRun(mittens, { versionId: null, uploadId: done, path: 'One-off/Keychain cat.gcode' }),
+      );
+      await runs.setState(ended.id, 'ended', clock.now(), { outcome: 'complete' });
+      const stored = await test.db
+        .selectFrom('print_runs')
+        .select(['version_id', 'upload_id'])
+        .where('id', '=', run.id)
+        .executeTakeFirstOrThrow();
+      expect(stored).toEqual({ version_id: null, upload_id: open });
+      expect((await runs.get(run.id))?.uploadId).toBe(open);
+      expect(await runs.get(ended.id)).toMatchObject({ uploadId: done, versionId: null });
+      expect(await runs.openUploadIds([luna, mittens])).toEqual(new Set([open]));
+      expect(await runs.openUploadIds([mittens])).toEqual(new Set());
+      expect(await runs.openUploadIds([])).toEqual(new Set());
+    });
   });
 
   it('tells when a run on each path last started on the printers asked', async () => {

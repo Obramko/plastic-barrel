@@ -19,6 +19,7 @@ import type {
   PrinterModelRepository,
   PrintRunRepository,
 } from '@plastic-barrel/db';
+import type { OneOffStarts } from './one-off-start.ts';
 import type { PrintBlocks } from './print-blocks.ts';
 import { type PrinterStarts, StartConflict } from './print-start.ts';
 import { roleFilaments, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
@@ -31,14 +32,22 @@ export type RepeatSource = 'web' | 'printer' | 'bot';
  * codes: a start refusal (`bed_too_small`, `printing`, ...), `needs_check`, `not_cleared`,
  * `print_blocked`, `spool_unknown` (no spool is known on the printer),
  * `several_tools` (a plate for several tools needs a person to pick the spools), a spool warning
- * (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the run has no plate version) or
- * `start_failed` (an unexpected error). `versionId` is null when no version could be named.
+ * (`not_linked`, `colour_refused`, `may_run_short`), `no_version` (the run has no plate version),
+ * `file_gone` (the run's one-off file was deleted) or `start_failed` (an unexpected error).
+ * `versionId` is null when no version could be named; `uploadId` names the one-off file of a run
+ * that printed one.
  */
 export type RepeatResult =
   | { started: true; runId: string }
-  | { started: false; printerId: string; reasons: string[]; versionId: string | null };
+  | {
+      started: false;
+      printerId: string;
+      reasons: string[];
+      versionId: string | null;
+      uploadId?: string;
+    };
 
-export type RepeatProblem = 'printer_not_found' | 'repeat_no_version';
+export type RepeatProblem = 'printer_not_found' | 'repeat_no_version' | 'repeat_file_gone';
 
 /** A repeat that cannot be asked for at all, as opposed to one that does not start. */
 export class RepeatError extends Error {
@@ -64,6 +73,8 @@ export interface RepeatsDeps {
   bookStore: OrderBookStore;
   spoolman: SpoolmanDirectory;
   printStarts: PrinterStarts;
+  /** Starts the one-off file of a run that printed one (plain printing 5.4). */
+  oneOffStarts: Pick<OneOffStarts, 'start'>;
   blocks: PrintBlocks;
   clock: Clock;
   writesAllowed: (printerId: string) => Promise<boolean>;
@@ -89,8 +100,10 @@ export class Repeats {
 
   /**
    * Repeats the printer's newest run that reached printing (a start that failed before it does not
-   * count). Throws `RepeatError` for a printer that does not exist and, as 409 `repeat_no_version`,
-   * for a run with no version, such as an external print. From the printer or the bot, a repeat that
+   * count): its version, or the one-off file it printed while the farm keeps it. Throws
+   * `RepeatError` for a printer that does not exist, as 409 `repeat_no_version` for a run with
+   * neither, such as an external print, and as 409 `repeat_file_gone` for a run whose one-off file
+   * was deleted. From the printer or the bot, a repeat that
    * does not start raises `repeat_not_started` with the reasons for `by`, or for everyone when
    * nobody is known; the web gets the reasons and opens the start dialog.
    */
@@ -101,7 +114,7 @@ export class Repeats {
   /**
    * The repeat of a plate that was just cleared with the outcome `repeat`. The plate is cleared
    * already, so a run with no version does not throw: it answers not started with the reason
-   * `no_version`, told as `repeat` tells it.
+   * `no_version`, or `file_gone` for a one-off file that was deleted, told as `repeat` tells it.
    */
   afterClear(printerId: string, by: string | null, source: RepeatSource): Promise<RepeatResult> {
     return this.#repeat(printerId, by, source, false);
@@ -119,6 +132,9 @@ export class Repeats {
     const recent = await runs.list({ printerId, limit: 20 });
     const last = recent.find((run) => run.reachedAt.printing !== undefined);
     const versionId = last?.versionId ?? null;
+    if (versionId === null && last?.uploadId !== undefined) {
+      return this.#repeatOneOff(printerId, last.uploadId, by, source, refuseNoVersion);
+    }
     if (versionId === null) {
       if (refuseNoVersion) {
         throw new RepeatError('repeat_no_version', 409, 'The last print has no plate version');
@@ -146,6 +162,42 @@ export class Repeats {
       if (!(error instanceof StartConflict)) throw error;
       return this.notStarted(printerId, versionId, [error.code], by, source);
     }
+  }
+
+  /**
+   * Starts the one-off file a run printed again, on the same printer, as a repeat starts a version:
+   * the spool as loaded, no override, and every reason the spools give stops it (plain printing 5.4).
+   */
+  async #repeatOneOff(
+    printerId: string,
+    uploadId: string,
+    by: string | null,
+    source: RepeatSource,
+    refuseGone: boolean,
+  ): Promise<RepeatResult> {
+    const upload = await this.#deps.uploads.get(uploadId);
+    if (upload?.state !== 'one_off') {
+      if (refuseGone) {
+        throw new RepeatError(
+          'repeat_file_gone',
+          409,
+          'The one-off file of the last print is gone',
+        );
+      }
+      return this.notStarted(printerId, null, ['file_gone'], by, source, uploadId);
+    }
+    const started = await this.#deps.oneOffStarts.start({
+      printerId,
+      uploadId,
+      by,
+      via: source,
+      spoolChecks: true,
+    });
+    if (started.started) return started;
+    const reasons = started.reasons.map((reason) =>
+      reason === 'upload_not_one_off' ? 'file_gone' : reason,
+    );
+    return this.notStarted(printerId, null, reasons, by, source, uploadId);
   }
 
   /** What would start now and what stands in the way, read in the order a person reads the dialog. */
@@ -203,6 +255,7 @@ export class Repeats {
     reasons: string[],
     by: string | null,
     source: RepeatSource,
+    uploadId?: string,
   ): Promise<RepeatResult> {
     if (source !== 'web') {
       const { farm } = this.#deps;
@@ -216,6 +269,12 @@ export class Repeats {
         { printer: { id: printerId, name } },
       );
     }
-    return { started: false, printerId, reasons, versionId };
+    return {
+      started: false,
+      printerId,
+      reasons,
+      versionId,
+      ...(uploadId === undefined ? {} : { uploadId }),
+    };
   }
 }

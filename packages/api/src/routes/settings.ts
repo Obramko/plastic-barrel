@@ -669,6 +669,17 @@ const FARM_FIELDS = {
     description:
       'What `{customer}` and `{product}` become when a plate belongs to several customers or products, or to none.',
   },
+  oneOffKeepDays: {
+    type: 'integer',
+    ...bounds('oneOffKeepDays'),
+    description:
+      'Days a one-off file stays after its last run ended, or after it arrived when it never printed; 0 keeps it until a person deletes it. A file with an open run stays.',
+  },
+  oneOffFolderName: {
+    type: 'string',
+    maxLength: maxLength('oneOffFolderName'),
+    description: 'The folder a one-off print goes to under the printer’s `gcodes` root.',
+  },
   printerUploadConcurrency: {
     type: 'integer',
     ...bounds('printerUploadConcurrency'),
@@ -1024,6 +1035,8 @@ const AllSettings = Type.Object({
   printerKeepFreePct: field('printerKeepFreePct'),
   printerDeleteOthersFiles: field('printerDeleteOthersFiles'),
   sharedFolderName: field('sharedFolderName'),
+  oneOffKeepDays: field('oneOffKeepDays'),
+  oneOffFolderName: field('oneOffFolderName'),
   printerUploadConcurrency: field('printerUploadConcurrency'),
   gcodeMaxMiB: field('gcodeMaxMiB'),
   projectMaxMiB: field('projectMaxMiB'),
@@ -1130,6 +1143,8 @@ const FARM_ONLY = [
   'printerKeepFreePct',
   'printerDeleteOthersFiles',
   'sharedFolderName',
+  'oneOffKeepDays',
+  'oneOffFolderName',
   'printerUploadConcurrency',
   'gcodeMaxMiB',
   'projectMaxMiB',
@@ -1280,6 +1295,8 @@ const AllChanges = Type.Object({
   printerKeepFreePct: nullable('printerKeepFreePct'),
   printerDeleteOthersFiles: nullable('printerDeleteOthersFiles'),
   sharedFolderName: nullable('sharedFolderName'),
+  oneOffKeepDays: nullable('oneOffKeepDays'),
+  oneOffFolderName: nullable('oneOffFolderName'),
   printerUploadConcurrency: nullable('printerUploadConcurrency'),
   gcodeMaxMiB: nullable('gcodeMaxMiB'),
   projectMaxMiB: nullable('projectMaxMiB'),

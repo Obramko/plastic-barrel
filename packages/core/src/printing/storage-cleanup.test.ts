@@ -40,6 +40,7 @@ function input(overrides: Partial<CleanupInput> = {}): CleanupInput {
     recordedAt: new Map(),
     busyPaths: new Set(),
     protectedVersionIds: new Set(),
+    protectedUploadIds: new Set(),
     lastStarts: new Map(),
     deleteOthers: false,
     now,
@@ -118,6 +119,31 @@ describe('pickDeletions', () => {
       input({ protectedVersionIds: new Set([`version of ${oldWand.path}`]) }),
     );
     expect(paths(picked)).toEqual([midWand.path, mouse.path]);
+  });
+
+  describe('a one-off file', () => {
+    const keychain = entry('One-off/Keychain cat.gcode', 300 * MiB, daysAgo(30));
+    const oneOff = (file: GcodeEntry) =>
+      own(file, { versionId: null, plateId: null, uploadId: 'keychain-upload' });
+    const withOneOff = (overrides: Partial<CleanupInput> = {}) =>
+      input({
+        freeBytes: 250 * MiB,
+        files: [keychain, midWand],
+        records: [oneOff(keychain), own(midWand)],
+        ...overrides,
+      });
+
+    it('is the farm file: it goes as an uploaded file does, oldest first', () => {
+      const picked = pickDeletions(withOneOff());
+      expect(picked.map((d) => [d.path, d.whose])).toEqual([[keychain.path, 'own']]);
+    });
+
+    it('stays while a run of its upload is open', () => {
+      const picked = pickDeletions(
+        withOneOff({ protectedUploadIds: new Set(['keychain-upload']) }),
+      );
+      expect(paths(picked)).toEqual([midWand.path]);
+    });
   });
 
   it('keeps a service file', () => {

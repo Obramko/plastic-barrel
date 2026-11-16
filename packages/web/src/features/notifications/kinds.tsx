@@ -72,6 +72,11 @@ export function useKindLook(): (kind: string) => KindLook {
       icon: DocumentImport,
       tone: 'text-check',
     },
+    one_off_waiting: {
+      text: t`A one-off file waits to be printed`,
+      icon: DocumentImport,
+      tone: 'text-check',
+    },
     plate_version_added: {
       text: t`A plate got a new version`,
       icon: DocumentAdd,
@@ -213,8 +218,9 @@ function useBedText(): (bed: Notification['bed'] | undefined) => string | null {
 }
 
 /**
- * "Wand handles x4.gcode waits to be linked to a plate: a new plate" or "Wand handles x4: version 3
- * from OrcaSlicer, maps copied", for a notification about an uploaded file; null otherwise.
+ * "Wand handles x4.gcode waits to be linked to a plate: a new plate", "Keychain cat.gcode waits to
+ * be printed once" or "Wand handles x4: version 3 from OrcaSlicer, maps copied", for a notification
+ * about an uploaded file; null otherwise.
  */
 function useUploadText(): (notification: {
   kind: string;
@@ -245,6 +251,7 @@ function useUploadText(): (notification: {
         : t`${plate}: version ${version} from ${slicer}, maps copied`;
     }
     const file = upload.fileName;
+    if (kind === 'one_off_waiting') return t`${file} waits to be printed once`;
     const why = upload.reasons
       .flatMap((reason) => {
         if (reason !== 'profile_mismatch') return reasons[reason] ?? [];
@@ -355,6 +362,7 @@ export function useSubject(): (notification: { kind: string; printerName: string
       : kind === 'catalog_rate_limited'
         ? t`Printer database`
         : kind === 'upload_waiting' ||
+            kind === 'one_off_waiting' ||
             kind === 'plate_version_added' ||
             kind === 'distribution_failed'
           ? t`Files`

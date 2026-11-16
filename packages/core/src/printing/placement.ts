@@ -36,6 +36,8 @@ export interface PrinterFileRecord {
   origin: 'uploaded' | 'adopted' | 'bound';
   /** The action of a service file the manager put there (M2c ruling R9); null or left out for a version's file. */
   serviceAction?: ServiceAction | null;
+  /** The one-off upload the file holds (plain printing 6.2); null or left out for any other file. */
+  uploadId?: string | null;
 }
 
 export type Placement =
@@ -51,8 +53,9 @@ export function sameEntry(record: PrinterFileRecord, entry: GcodeEntry | undefin
 
 /** `path` with text added before its `.gcode`. */
 function withSuffix(path: string, suffix: string): string {
-  const stem = path.replace(/\.gcode$/, '');
-  return `${stem}${suffix}.gcode`;
+  const extension = /\.bgcode$/.test(path) ? '.bgcode' : '.gcode';
+  const stem = path.endsWith(extension) ? path.slice(0, -extension.length) : path;
+  return `${stem}${suffix}${extension}`;
 }
 
 /**
@@ -109,6 +112,44 @@ export function placeFile(input: {
   for (let n = 2; ; n++) {
     const name = withSuffix(names.at(-1) as string, `-${n}`);
     if (!entries.has(name)) return checked(name, null);
+  }
+}
+
+/**
+ * Decides where a one-off file goes on a printer (plain printing 6.1). The file's own copy, as the
+ * printer still lists it, is there already; any file at the wanted name stays, and the new one gets
+ * a short hash in its name, then a number if that is taken too. `busyPaths` takes no part: nothing
+ * is overwritten.
+ */
+export function placeOneOffFile(input: {
+  /** `oneOffPath(...)`. */
+  wanted: string;
+  upload: { id: string; sha256: string };
+  /** The target folder and the folders of this upload's records. */
+  listing: GcodeEntry[];
+  records: PrinterFileRecord[];
+  busyPaths: ReadonlySet<string>;
+}): Placement {
+  const { wanted, upload, listing, records } = input;
+  const entries = new Map(listing.map((entry) => [entry.path, entry]));
+  const copy = records.find(
+    (record) =>
+      record.uploadId === upload.id &&
+      record.origin === 'uploaded' &&
+      sameEntry(record, entries.get(record.path)),
+  );
+  if (copy !== undefined) return { kind: 'present', path: copy.path };
+  const checked = (path: string): Placement => ({
+    kind: 'upload',
+    path: path as CheckedUploadPath,
+    replaces: null,
+  });
+  if (!entries.has(wanted)) return checked(wanted);
+  const hashed = withSuffix(wanted, `-${upload.sha256.slice(0, 8)}`);
+  if (!entries.has(hashed)) return checked(hashed);
+  for (let n = 2; ; n++) {
+    const name = withSuffix(hashed, `-${n}`);
+    if (!entries.has(name)) return checked(name);
   }
 }
 

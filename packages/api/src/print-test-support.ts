@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
-import { type PrinterView, rectangleBed, type SchedulerPlate } from '@plastic-barrel/core';
+import {
+  createGcodeReader,
+  type PrinterView,
+  rectangleBed,
+  type SchedulerPlate,
+  type UploadProposal,
+  uploadAnalysis,
+} from '@plastic-barrel/core';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim, type SimFiles } from '@plastic-barrel/moonraker-sim';
 import { MoonrakerDispatcher } from './dispatcher.ts';
@@ -43,6 +50,11 @@ export interface PrintFarm {
   ): Promise<{ id: string; sim: MoonrakerSim }>;
   /** A plate with one version whose marked file holds `bytes`. */
   plateOf(name: string, bytes?: Buffer, bedTempC?: number): Promise<SchedulerPlate>;
+  /**
+   * A one-off upload of `bytes` named `name`, with the farm's reading of the file and the profile
+   * "Cat Tower 0.4" unless `proposal` says otherwise; resolves with its id.
+   */
+  oneOffOf(name: string, bytes?: Buffer, proposal?: Partial<UploadProposal>): Promise<string>;
   /** A next version of the plate with a marked file, told to the distributions as an upload would. */
   versionAdded(plateId: string, bytes?: Buffer): Promise<string>;
   /**
@@ -168,6 +180,32 @@ export async function printFarm(
         ],
         roles: [],
       };
+    },
+    async oneOffOf(name, bytes = fixture('orca-wand-handles-one-slot.gcode'), proposal = {}) {
+      const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);
+      const reader = createGcodeReader();
+      for (const line of bytes.toString('utf8').split('\n')) reader.line(line);
+      const created = await t.uploads.create({
+        originalName: name,
+        source: 'browser',
+        sentBy: null,
+        slicerEndpointId: null,
+        sha256: stored.sha256,
+        thumbnailSha256: null,
+        printRequested: false,
+        analysis: uploadAnalysis(reader.finish()),
+        proposal: {
+          profileId: catTower,
+          plateId: null,
+          newPlateName: name,
+          objectMap: [],
+          mismatch: null,
+          ...proposal,
+        },
+        reasons: [],
+      });
+      await t.uploads.makeOneOff(created.id, null);
+      return created.id;
     },
     async versionAdded(plateId, bytes = Buffer.from('G1 X3\n')) {
       const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);

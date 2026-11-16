@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import {
   FakeClock,
@@ -14,7 +15,12 @@ import { PROJECT_KIND } from './files/project-kind.ts';
 import { FILE_GRACE_MS } from './files/store.ts';
 import { IMAGE_KIND } from './images.ts';
 import { PartRepository } from './parts.ts';
-import { type NewUpload, PlateUploadRepository, UploadStateError } from './plate-uploads.ts';
+import {
+  type NewUpload,
+  PlateUploadRepository,
+  UploadNotFoundError,
+  UploadStateError,
+} from './plate-uploads.ts';
 import { PlateRepository } from './plates.ts';
 import { PrinterModelRepository } from './printer-models.ts';
 import {
@@ -122,6 +128,30 @@ async function usesOf(id: string) {
     .execute();
 }
 
+/** A run of an upload (or of none), written straight in: starting a one-off print is not this file's job. */
+async function addRun(
+  uploadId: string | null,
+  run: { state: string; printerName?: string; path?: string; endedAt?: string },
+): Promise<string> {
+  const row = await test.db
+    .insertInto('print_runs')
+    .values({
+      printer_id: null,
+      printer_name: run.printerName ?? 'Luna',
+      version_id: null,
+      source: 'manager',
+      upload_id: uploadId,
+      path: run.path ?? 'One-off/file.gcode',
+      state: run.state,
+      yields: '{}',
+      reached_at: JSON.stringify(run.endedAt === undefined ? {} : { ended: run.endedAt }),
+      created_at: new Date('2026-11-05T09:00:00Z'),
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
 describe('PlateUploadRepository', () => {
   it('an upload is stored with its analysis and reasons', async () => {
     const created = await upload('; wand handles\n');
@@ -190,6 +220,97 @@ describe('PlateUploadRepository', () => {
     await expect(uploads.markDiscarded(created.id, whiskers)).rejects.toBeInstanceOf(
       UploadStateError,
     );
+  });
+
+  it('a waiting upload becomes one-off, keeps its file, thumbnail and settings, and does so once', async () => {
+    const thumbnail = (
+      await storage.files.put(
+        Readable.from([Buffer.concat([PNG, Buffer.from('one-off')])]),
+        IMAGE_KIND,
+      )
+    ).sha256;
+    const created = await upload('; keychain cat\n', { thumbnailSha256: thumbnail });
+    const oneOff = await uploads.makeOneOff(created.id, whiskers);
+    expect(oneOff).toMatchObject({ state: 'one_off', decidedBy: whiskers, versionId: null });
+    expect(oneOff.decidedAt).toBeInstanceOf(Date);
+    expect(oneOff.analysis.settings).toEqual(ANALYSIS.settings);
+    expect((await usesOf(created.id)).map((use) => use.role)).toEqual(['original', 'thumbnail']);
+    expect(await uploads.findWaitingBySha(created.sha256)).toBeNull();
+    expect((await uploads.list({ state: 'one_off' })).map((u) => u.id)).toContain(created.id);
+    await expect(uploads.makeOneOff(created.id, whiskers)).rejects.toBeInstanceOf(UploadStateError);
+    await expect(uploads.makeOneOff(randomUUID(), whiskers)).rejects.toBeInstanceOf(
+      UploadNotFoundError,
+    );
+  });
+
+  it('a decided upload does not become one-off', async () => {
+    const created = await upload('; laser mouse\n');
+    await uploads.markDiscarded(created.id, whiskers);
+    await expect(uploads.makeOneOff(created.id, whiskers)).rejects.toMatchObject({
+      state: 'discarded',
+    });
+  });
+
+  it('discarding a one-off upload releases its file as for a waiting one, and the runs keep their link', async () => {
+    const created = await upload('; cat wand one-off\n');
+    await uploads.makeOneOff(created.id, whiskers);
+    const run = await addRun(created.id, { state: 'ended', path: 'One-off/cat wand.gcode' });
+    const discarded = await uploads.markDiscarded(created.id, whiskers);
+    expect(discarded.state).toBe('discarded');
+    expect(await usesOf(created.id)).toEqual([]);
+    const kept = await test.db
+      .selectFrom('print_runs')
+      .select(['upload_id', 'path'])
+      .where('id', '=', run)
+      .executeTakeFirstOrThrow();
+    expect(kept).toEqual({ upload_id: created.id, path: 'One-off/cat wand.gcode' });
+    await expect(uploads.markDiscarded(created.id, whiskers)).rejects.toBeInstanceOf(
+      UploadStateError,
+    );
+  });
+
+  it('lists one-off uploads with their runs, newest first', async () => {
+    const never = await uploads.makeOneOff(
+      (await upload('; never printed\n', { originalName: 'Never.gcode' })).id,
+      whiskers,
+    );
+    const printed = await uploads.makeOneOff(
+      (await upload('; printed twice\n', { originalName: 'Twice.gcode' })).id,
+      whiskers,
+    );
+    const open = await uploads.makeOneOff(
+      (await upload('; printing now\n', { originalName: 'Now.gcode' })).id,
+      whiskers,
+    );
+    await addRun(printed.id, {
+      state: 'ended',
+      printerName: 'Mittens',
+      endedAt: '2026-11-07T08:00:00Z',
+    });
+    await addRun(printed.id, {
+      state: 'ended',
+      printerName: 'Luna',
+      endedAt: '2026-11-09T08:00:00Z',
+    });
+    const openRun = await addRun(open.id, { state: 'printing', printerName: 'Tiger' });
+    await addRun(null, { state: 'ended', printerName: 'Luna' });
+    const waiting = await upload('; waiting\n');
+    const listed = await uploads.listOneOff();
+    const ids = listed.map((item) => item.upload.id);
+    expect(ids).not.toContain(waiting.id);
+    expect(ids.indexOf(open.id)).toBeLessThan(ids.indexOf(never.id));
+    const byId = new Map(listed.map((item) => [item.upload.id, item]));
+    expect(byId.get(never.id)).toMatchObject({ runCount: 0, openRun: null, lastRun: null });
+    expect(byId.get(printed.id)).toMatchObject({
+      runCount: 2,
+      openRun: null,
+      lastRun: { endedAt: new Date('2026-11-09T08:00:00Z'), printerName: 'Luna' },
+    });
+    expect(byId.get(open.id)).toMatchObject({
+      runCount: 1,
+      lastRun: null,
+      openRun: { id: openRun, printerName: 'Tiger', state: 'printing' },
+    });
   });
 
   it('an upload carries its settings while it waits and drops them when decided', async () => {

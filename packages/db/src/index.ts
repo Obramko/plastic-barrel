@@ -169,6 +169,7 @@ export {
 } from './plate-files.ts';
 export {
   type NewUpload,
+  type OneOffUpload,
   type PlateUpload,
   PlateUploadRepository,
   UploadNotFoundError,

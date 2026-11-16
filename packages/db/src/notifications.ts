@@ -40,7 +40,10 @@ export interface NotificationRecord {
   hold: NotificationHold | null;
   /** The bed numbers, for a `printer_warning` about a bed out of level; null for every other kind. */
   bed: NotificationBed | null;
-  /** The file, for `upload_waiting` and `plate_version_added`; null for every other kind. */
+  /**
+   * The file, for `upload_waiting`, `one_off_waiting`, `plate_version_added` and
+   * `distribution_failed`; null for every other kind.
+   */
   upload: NotificationUpload | null;
   /**
    * The print block, for the `print_block_*` kinds; null for every other kind and for a block

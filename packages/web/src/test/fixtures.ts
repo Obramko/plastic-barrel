@@ -199,6 +199,8 @@ export function printRun(overrides: Partial<PrintRun> = {}): PrintRun {
     printerId: '00000000-0000-4000-8000-000000000021',
     printerName: 'Luna',
     versionId: 'version-1',
+    uploadId: null,
+    uploadKept: false,
     plate: { id: 'plate-1', name: 'Laser mice', versionNumber: 2 },
     source: 'manager',
     startedBy: 'u',

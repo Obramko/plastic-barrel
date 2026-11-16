@@ -65,7 +65,8 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `plate_not_possible` | 409 | A printer was given a plate as its next one that it cannot print now, such as one that is not among its candidates (`GET /api/printers/{id}/candidates`). Nothing changed. |
 | `reject_above_yield` | 400 | A clear named more rejects of a part than the run on the plate made. Nothing was cleared; the message names the printers. |
 | `reject_below_skipped` | 400 | `PUT /api/print-runs/{id}/rejects` gave a part fewer rejects than the objects the printer skipped: skipped objects count as rejects and the count cannot go below them. Nothing was changed; the message names the part. |
-| `repeat_no_version` | 409 | `POST /api/printers/{id}/repeat` found no plate version to print again: the last print was started elsewhere, or there is none. A clear with the outcome `repeat` clears the plate anyway and answers that the repeat did not start (`no_version`). |
+| `repeat_file_gone` | 409 | `POST /api/printers/{id}/repeat` found that the last print was a one-off file that has since been deleted. A clear with the outcome `repeat` clears the plate anyway and answers that the repeat did not start (`file_gone`). |
+| `repeat_no_version` | 409 | `POST /api/printers/{id}/repeat` found neither a plate version nor a one-off file to print again: the last print was started elsewhere, or there is none. A clear with the outcome `repeat` clears the plate anyway and answers that the repeat did not start (`no_version`). |
 | `repeat_needs_check` | 409 | `POST /api/printers/{id}/repeat` on a printer that waits for a check. A person marks it checked first. A clear with the outcome `repeat` clears the plate instead and answers that the repeat did not start (`needs_check`). |
 | `run_not_settled` | 409 | The run is still printing or its plate waits to be cleared, so its rejects cannot be changed yet. |
 | `run_delivered_nothing` | 409 | The run was cancelled or failed and delivered no parts, so it has no rejects to change. |
@@ -174,7 +175,9 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `plate_has_versions` | 409 | A plate with versions cannot be deleted; archive it instead. |
 | `upload_not_found` | 404 | No upload with that id. |
 | `upload_decided` | 409 | The upload was confirmed or discarded already; nothing changed. |
+| `upload_not_one_off` | 409 | A start or its preview named an upload that is not a one-off file: it waits, was linked to a plate or was discarded. Nothing started. |
 | `invalid_object_map` | 400 | A confirmation's objects are not the file's objects in the file's order. |
+| `service_needs_new_plate` | 400 | A confirmation asked for a service plate with an existing plate; only a new plate can be made a service plate. |
 | `binary_gcode` | 415 | The file is binary gcode (`.bgcode`), which Klipper does not read; export plain gcode from the slicer. |
 | `three_mf` | 415 | The file is a 3MF project, not gcode; slice it first. |
 | `not_gcode` | 415 | The file does not start like gcode. |
@@ -192,7 +195,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `role_unmapped` | 400 | A plate version leaves a colour of a part it yields without a slot. |
 | `unknown_slot` | 400 | A plate version maps a colour to a slot it does not have. |
 | `no_yields` | 400 | A plate version yields no part. |
-| `service_yields` | 400 | A version of a service plate yields a part; a service plate yields none. |
+| `service_yields` | 400 | A version of a service plate yields a part, or a confirmation that makes a service plate names a part, a colour map or a product; a service plate yields none. |
 | `foreign_profile` | 400 | A slot of a plate version uses a filament profile of another printer profile than the plate's. |
 | `queue_not_found` | 404 | No queue with that id. |
 | `last_queue` | 409 | The last queue cannot be removed. |

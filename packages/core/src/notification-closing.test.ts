@@ -251,6 +251,7 @@ describe('CLOSING_KINDS', () => {
     expect(CLOSING_KINDS).toContain('print_start_failed');
     expect(CLOSING_KINDS).toContain('repeat_not_started');
     expect(CLOSING_KINDS).toContain('upload_waiting');
+    expect(CLOSING_KINDS).toContain('one_off_waiting');
   });
 
   it('watches automatic plate versions and failed distributions, which their code closes', () => {

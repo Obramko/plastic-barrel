@@ -616,3 +616,84 @@ describe('repeating a plate', () => {
     await reset(mittens);
   });
 });
+
+describe('repeating a one-off file', () => {
+  let tiger: Cat;
+
+  /** Prints the one-off file once on the cat, to the end; the plate waits to be cleared. */
+  async function oneOffPrinted(cat: Cat, uploadId: string): Promise<string> {
+    farm.t.clock.advance(1000);
+    const started = await send('POST', `/api/printers/${cat.id}/print`, operator, {
+      uploadId,
+      spool: null,
+      overrideBlock: false,
+      power: 'wait',
+    });
+    expect(started.statusCode).toBe(202);
+    const runId: string = started.json().runId;
+    await until('a bed target', () => (view(cat.id).snapshot.heaters[0]?.target ?? 0) > 0);
+    cat.sim.tick(1000);
+    await until('the print', async () => (await farm.t.runs.get(runId))?.state === 'printing');
+    cat.sim.finishPrint('complete');
+    await until('the end', async () => (await farm.t.runs.get(runId))?.state === 'ended');
+    await until('the plate waits', () => view(cat.id).state === 'awaiting_clear');
+    farm.t.clock.advance(1000);
+    return runId;
+  }
+
+  beforeAll(async () => {
+    tiger = await farm.addPrinter('Tiger');
+    await send('PUT', `/api/printers/${tiger.id}/filament`, operator, LOADED);
+  });
+
+  it('starts the same file again while the farm keeps it', async () => {
+    const uploadId = await farm.oneOffOf('Keychain cat.gcode');
+    const runId = await oneOffPrinted(tiger, uploadId);
+    const cleared = await clearAndRepeat(tiger, runId);
+    const [repeat] = cleared.json().repeats;
+    expect(repeat).toMatchObject({ started: true });
+    const run = await repeatPrinting(tiger, repeat.runId);
+    expect(run).toMatchObject({ uploadId, versionId: null, allocation: [] });
+    expect(run?.path).toBe((await farm.t.runs.get(runId))?.path);
+    await reset(tiger);
+  });
+
+  it('says why a one-off file does not repeat, naming the file for the start dialog', async () => {
+    const uploadId = await farm.oneOffOf('Short cat.gcode');
+    const runId = await oneOffPrinted(tiger, uploadId);
+    await send('PUT', `/api/printers/${tiger.id}/filament`, operator, {
+      filament: { material: 'PLA', colour: 'black', remainingG: 20 },
+    });
+    const cleared = await clearAndRepeat(tiger, runId);
+    expect(cleared.json().repeats).toEqual([
+      {
+        started: false,
+        printerId: tiger.id,
+        reasons: ['may_run_short'],
+        versionId: null,
+        uploadId,
+      },
+    ]);
+    await send('PUT', `/api/printers/${tiger.id}/filament`, operator, LOADED);
+  });
+
+  it('a discarded file is gone: the route refuses and clear and repeat says so', async () => {
+    const uploadId = await farm.oneOffOf('Gone cat.gcode');
+    const runId = await oneOffPrinted(tiger, uploadId);
+    await farm.t.uploads.markDiscarded(uploadId, null);
+    const refused = await send('POST', `/api/printers/${tiger.id}/repeat`, operator);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe('repeat_file_gone');
+    const cleared = await clearAndRepeat(tiger, runId);
+    expect(cleared.json().repeats).toEqual([
+      {
+        started: false,
+        printerId: tiger.id,
+        reasons: ['file_gone'],
+        versionId: null,
+        uploadId,
+      },
+    ]);
+    expect(await farm.t.runs.open(tiger.id)).toBeNull();
+  });
+});

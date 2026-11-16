@@ -1,5 +1,6 @@
+import { Readable } from 'node:stream';
 import { longestTarget } from '@plastic-barrel/core';
-import type { NewRun } from '@plastic-barrel/db';
+import { GCODE_KIND, type NewRun } from '@plastic-barrel/db';
 import { type SeededCatalog, seedCatalog } from '@plastic-barrel/db/testing';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -597,6 +598,100 @@ describe('the run tracker', () => {
         .where('run_id', '=', id)
         .execute();
       expect(moved.length).toBeGreaterThan(0);
+    });
+
+    describe('a one-off file', () => {
+      const ONE_OFF = 'One-off/Keychain cat.gcode';
+
+      async function recordOneOff(): Promise<string> {
+        const stored = await t.files.put(Readable.from([Buffer.from('; keychain\n')]), GCODE_KIND);
+        const upload = await t.uploads.create({
+          originalName: 'Keychain cat.gcode',
+          source: 'browser',
+          sentBy: null,
+          slicerEndpointId: null,
+          sha256: stored.sha256,
+          thumbnailSha256: null,
+          printRequested: false,
+          analysis: {} as never,
+          proposal: {} as never,
+          reasons: [],
+        });
+        await t.uploads.makeOneOff(upload.id, null);
+        const entries = await t.farm.adapter(luna)?.gcodeDirectory?.('One-off');
+        const entry = entries?.find((candidate) => candidate.path === ONE_OFF);
+        if (entry === undefined) throw new Error('The file is not listed');
+        await t.printerFiles.record(
+          luna,
+          {
+            path: ONE_OFF,
+            versionId: null,
+            plateId: null,
+            uploadId: upload.id,
+            sha256: stored.sha256,
+            sizeBytes: entry.sizeBytes,
+            modifiedAt: entry.modifiedAt,
+            origin: 'uploaded',
+          },
+          t.clock.now(),
+        );
+        return upload.id;
+      }
+
+      const uploadOf = async (runId: string) =>
+        (
+          await t.database.db
+            .selectFrom('print_runs')
+            .select('upload_id')
+            .where('id', '=', runId)
+            .executeTakeFirstOrThrow()
+        ).upload_id;
+
+      it('started on the printer’s screen is a printer run of the upload, with no version', async () => {
+        sim.files.put(ONE_OFF, new Uint8Array(6));
+        const uploadId = await recordOneOff();
+        sim.startPrint(ONE_OFF);
+        await until('the run', async () => (await ownRun()) !== null);
+        const run = await ownRun();
+        expect(run).toMatchObject({
+          source: 'printer',
+          versionId: null,
+          path: ONE_OFF,
+          startedBy: null,
+          allocation: [],
+          yields: {},
+        });
+        expect(await uploadOf(run?.id ?? '')).toBe(uploadId);
+      });
+
+      it('once linked to a plate, its copy is an imported file of the version, still recognised', async () => {
+        sim.files.put(ONE_OFF, new Uint8Array(7));
+        const uploadId = await recordOneOff();
+        await t.database.db
+          .transaction()
+          .execute((trx) => t.uploads.markConfirmed(trx, uploadId, versionId, null));
+        const [record] = (await t.printerFiles.forPrinter(luna)).filter(
+          (file) => file.path === ONE_OFF,
+        );
+        // No marker in it, so it is no copy the farm uploaded of the version.
+        expect(record).toMatchObject({ versionId, uploadId, origin: 'adopted' });
+        sim.startPrint(ONE_OFF);
+        await until('the run', async () => (await ownRun()) !== null);
+        const run = await ownRun();
+        // A print of the version now, as any start of a version's file from the screen.
+        expect(run).toMatchObject({ source: 'printer', versionId, path: ONE_OFF });
+      });
+
+      it('a file that changed since is external', async () => {
+        sim.files.put(ONE_OFF, new Uint8Array(6));
+        await recordOneOff();
+        sim.files.put(ONE_OFF, new Uint8Array(9));
+        sim.startPrint(ONE_OFF);
+        await until('the run', async () => (await ownRun()) !== null);
+        const run = await ownRun();
+        expect(run).toMatchObject({ source: 'external', versionId: null });
+        expect(await uploadOf(run?.id ?? '')).toBeNull();
+      });
     });
 
     it('a recorded path whose file changed is not that version', async () => {

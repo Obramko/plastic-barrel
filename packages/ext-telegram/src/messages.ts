@@ -727,6 +727,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     clearing_hold_changed: () => 'Clearing hold changed.',
     clearing_hold_ended: () => 'Clearing hold is over. Plates can be cleared again.',
     upload_waiting: () => 'A file waits to be linked to a plate.',
+    one_off_waiting: () => 'A one-off file waits to be printed.',
     plate_version_added: () => 'A plate got a new version.',
     distribution_failed: () => 'A plate version did not reach every printer.',
   },
@@ -743,6 +744,7 @@ const FARM_NOTIFICATIONS: Record<Language, Record<string, (reason: string | null
     clearing_hold_changed: () => 'Заборону зняття змінено.',
     clearing_hold_ended: () => 'Заборона зняття закінчилася. Друк знову можна знімати.',
     upload_waiting: () => 'Файл чекає на прив’язку до плити.',
+    one_off_waiting: () => 'Разовий файл чекає на друк.',
     plate_version_added: () => 'Плита отримала нову версію.',
     distribution_failed: () => 'Версія плити дійшла не до всіх принтерів.',
   },
@@ -794,6 +796,7 @@ const UPLOADS = {
       `${plate}: version ${version}${slicer === null ? '' : ` from ${slicer}`}, maps copied`,
     failed: (plate: string, version: number, printers: string) =>
       `Version ${version} of ${plate} did not reach ${printers}.`,
+    oneOff: (file: string) => `${file} waits to be printed once`,
   },
   uk: {
     waiting: (file: string, why: string) =>
@@ -806,6 +809,7 @@ const UPLOADS = {
       `${plate}: версія ${version}${slicer === null ? '' : ` з ${slicer}`}, зіставлення скопійовано`,
     failed: (plate: string, version: number, printers: string) =>
       `Версія ${version} плити ${plate} не дійшла до ${printers}.`,
+    oneOff: (file: string) => `${file} чекає на разовий друк`,
   },
 };
 
@@ -822,6 +826,7 @@ function uploadLine(
   if (kind === 'plate_version_added' && upload.versionNumber !== null) {
     return words.added(upload.plateName ?? upload.fileName, upload.versionNumber, upload.slicer);
   }
+  if (kind === 'one_off_waiting') return words.oneOff(upload.fileName);
   const why = upload.reasons.flatMap((reason) => {
     if (reason === 'profile_mismatch')
       return upload.mismatch === null ? [] : [words.mismatch(upload.mismatch)];
@@ -860,6 +865,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     several_tools:
       'the plate prints with several tools, so the spools are picked in the start dialog',
     no_version: 'the last print has no plate version to repeat',
+    file_gone: 'the one-off file of the last print was deleted',
     start_failed: 'the start failed unexpectedly',
   },
   uk: {
@@ -889,6 +895,7 @@ const REPEAT_REASONS: Record<Language, Record<string, string>> = {
     several_tools:
       'плита друкується кількома інструментами, тому котушки обираються в діалозі запуску',
     no_version: 'в останнього друку немає версії плити, яку можна повторити',
+    file_gone: 'разовий файл останнього друку видалено',
     start_failed: 'старт не вдався через несподівану помилку',
   },
 };
@@ -908,6 +915,26 @@ function startFailedLine(language: Language, printer: string, reason: string | n
   const plain = NOTIFICATIONS[language].print_start_failed?.(printer) ?? printer;
   const why = reason === null ? undefined : REPEAT_REASONS[language][reason];
   return why === undefined ? plain : `${plain}: ${why}`;
+}
+
+/**
+ * The page of the web app a notification sends a person to, under its line: the printer of a repeat
+ * that did not start, and **Print once** of a one-off file left to the farm (plain printing 4.5).
+ * Null for every other notification and without the web app's address.
+ */
+export function notificationLink(
+  webUrl: string | undefined,
+  event: { kind: string; printerId: string | null; upload?: UploadNotice | null },
+): string | null {
+  if (webUrl === undefined) return null;
+  if (event.kind === 'repeat_not_started' && event.printerId !== null) {
+    return `${webUrl}/printers/${event.printerId}`;
+  }
+  const uploadId = event.upload?.uploadId ?? null;
+  if (event.kind === 'one_off_waiting' && uploadId !== null) {
+    return `${webUrl}/plates?printOnce=${uploadId}`;
+  }
+  return null;
 }
 
 export function notificationLine(

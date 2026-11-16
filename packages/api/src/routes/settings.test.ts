@@ -97,6 +97,8 @@ const DEFAULTS = {
   printerKeepFreePct: 0,
   printerDeleteOthersFiles: 'off',
   sharedFolderName: 'Shared',
+  oneOffKeepDays: 0,
+  oneOffFolderName: 'One-off',
   shiftEndAskLeadMin: 180,
   shiftEndWaitMin: 15,
   printerUploadConcurrency: 2,

@@ -18,9 +18,9 @@ export async function copyFileRecords(
   await sql`
     insert into printer_files
       (printer_id, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin,
-       service_action)
+       service_action, upload_id)
     select ${to}::uuid, path, version_id, sha256, size_bytes, modified_at, uploaded_at, origin,
-      service_action
+      service_action, upload_id
     from printer_files
     where printer_id = ${from}
     on conflict (printer_id, path) do update set
@@ -30,7 +30,8 @@ export async function copyFileRecords(
       modified_at = excluded.modified_at,
       uploaded_at = excluded.uploaded_at,
       origin = excluded.origin,
-      service_action = excluded.service_action
+      service_action = excluded.service_action,
+      upload_id = excluded.upload_id
     where excluded.modified_at > printer_files.modified_at
   `.execute(trx);
 }
@@ -59,6 +60,7 @@ export class PrinterFileRepository {
         'file.modified_at',
         'file.origin',
         'file.service_action',
+        'file.upload_id',
       ])
       .where('file.printer_id', '=', folderOwner(printerId))
       .orderBy('file.path')
@@ -74,6 +76,7 @@ export class PrinterFileRepository {
       ...(row.service_action === null
         ? {}
         : { serviceAction: row.service_action as ServiceAction }),
+      ...(row.upload_id === null ? {} : { uploadId: row.upload_id }),
     }));
   }
 
@@ -97,6 +100,7 @@ export class PrinterFileRepository {
       uploaded_at: uploadedAt,
       origin: record.origin,
       service_action: record.serviceAction ?? null,
+      upload_id: record.uploadId ?? null,
     };
     await this.#db
       .insertInto('printer_files')

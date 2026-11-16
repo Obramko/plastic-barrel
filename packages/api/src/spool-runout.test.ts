@@ -52,7 +52,17 @@ function view(job: Partial<JobSnapshot>, extra: Partial<PrinterView> = {}): Prin
   } as unknown as PrinterView;
 }
 
-function setup(options: { printerDensity?: SpoolRunoutDeps['printerDensity'] } = {}) {
+/** A one-off file's reading as a version: the same slicer filament, so the same runout. */
+const oneOff: PlateVersion = { ...version, id: 'u1', number: 0, yields: {} };
+
+function setup(
+  options: {
+    printerDensity?: SpoolRunoutDeps['printerDensity'];
+    /** The open run prints the one-off upload `u1` instead of the version `v1`. */
+    oneOffRun?: boolean;
+    uploadCurves?: CurvePoint[][];
+  } = {},
+) {
   const hooks = createFarmHooks();
   const notes: Array<SpoolRunoutNote | null> = [];
   let current: PrinterView | null = null;
@@ -68,17 +78,21 @@ function setup(options: { printerDensity?: SpoolRunoutDeps['printerDensity'] } =
     hooks,
     runs: {
       open: async () =>
-        ({ id: 'run-1', path: 'handles.gcode', versionId: 'v1' }) as Awaited<
+        (options.oneOffRun === true
+          ? { id: 'run-1', path: 'handles.gcode', versionId: null, uploadId: 'u1' }
+          : { id: 'run-1', path: 'handles.gcode', versionId: 'v1' }) as Awaited<
           ReturnType<SpoolRunoutDepsRuns['open']>
         >,
     },
     plates: { version: async () => version as never },
+    oneOffVersion: async (id) => (id === 'u1' ? oneOff : null),
     curves: {
       curve: async (id) => points.get(id) ?? [],
       addPoint: async (id, point) => {
         points.set(id, [...(points.get(id) ?? []), point]);
       },
       versionCurves: async () => [],
+      uploadCurves: async (id) => (id === 'u1' ? (options.uploadCurves ?? []) : []),
       check: async (id) => checks.get(id) ?? null,
       setCheck: async (id, check) => {
         checks.set(id, { ...check });
@@ -176,6 +190,31 @@ describe('SpoolRunouts', () => {
         untilEnd: false,
       },
     ]);
+  });
+});
+
+describe('SpoolRunouts of a one-off file', () => {
+  it("follows the run from the file's reading as a version's run follows its version", async () => {
+    const { runouts, notes, points, checks, show } = setup({ oneOffRun: true });
+    await show(view({ state: 'printing', printDurationS: 600, filamentUsedMm: 1000 }));
+    expect(points.get('run-1')).toEqual([{ s: 600, mm: 1000, tool: null }]);
+    expect(notes.at(-1)?.toS).toBeCloseTo(2520, -1);
+    expect(checks.get('run-1')).toMatchObject({ spoolId: '57', fromMm: 1000 });
+    await runouts.stop();
+  });
+
+  it("places a start's runout on the file's own recorded runs", async () => {
+    // Two runs that used 60 000 mm in an hour, faster than the slicer's 100 g: the runout comes sooner.
+    const recorded = [
+      { s: 0, mm: 0, tool: null },
+      { s: 3600, mm: 60_000, tool: null },
+    ];
+    const { runouts } = setup({ uploadCurves: [recorded, recorded] });
+    const printAt = new Date('2026-11-12T20:10:00Z');
+    const start = { printerId: 'socks', spools: new Map([[0, spool]]), printAt, extrudeFactor: 1 };
+    const fromSlicer = await runouts.forStart({ ...start, version: oneOff });
+    const fromRuns = await runouts.forStart({ ...start, version: oneOff, uploadId: 'u1' });
+    expect(fromRuns[0]?.to.getTime()).toBeLessThan(fromSlicer[0]?.to.getTime() ?? 0);
   });
 });
 

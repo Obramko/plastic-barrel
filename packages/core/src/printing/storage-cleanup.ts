@@ -51,6 +51,8 @@ export interface CleanupInput {
   busyPaths: ReadonlySet<string>;
   /** Versions a reservation or a queued plate of a printer of the folder needs. */
   protectedVersionIds: ReadonlySet<string>;
+  /** One-off uploads a run of a printer of the folder has open (plain printing 6.2). */
+  protectedUploadIds: ReadonlySet<string>;
   /** When a run on each path last started on a printer of the folder. */
   lastStarts: ReadonlyMap<string, Date>;
   /** Whether files the manager did not put there may go too. */
@@ -81,6 +83,9 @@ export function pickDeletions(input: CleanupInput): Deletion[] {
     const unchanged = record !== undefined && sameEntry(record, file);
     if (unchanged && record.serviceAction != null) continue;
     if (unchanged && record.versionId !== null && input.protectedVersionIds.has(record.versionId)) {
+      continue;
+    }
+    if (unchanged && record.uploadId != null && input.protectedUploadIds.has(record.uploadId)) {
       continue;
     }
     const whose = unchanged && record.origin === 'uploaded' ? 'own' : 'others';

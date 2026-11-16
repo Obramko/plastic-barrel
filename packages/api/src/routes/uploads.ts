@@ -1,6 +1,6 @@
 import type { Readable } from 'node:stream';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { effectiveSettings } from '@plastic-barrel/core';
+import { effectiveSettings, oneOffRemoveAt, oneOffStartBlock } from '@plastic-barrel/core';
 import {
   type AccountRepository,
   CatalogRuleError,
@@ -11,6 +11,7 @@ import {
   GCODE_KIND,
   type GcodeRefusal,
   gcodeRefusal,
+  type OneOffUpload,
   type PartRepository,
   type PlateFileRepository,
   type PlateRepository,
@@ -22,7 +23,7 @@ import {
   type StoredFile,
 } from '@plastic-barrel/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import Type from 'typebox';
+import Type, { type Static } from 'typebox';
 import { fail } from '../errors.ts';
 import {
   FILE_ERROR_STATUS,
@@ -331,6 +332,9 @@ const CandidatesSchema = Type.Object(
         name: Type.String(),
         printerProfileId: Uuid,
         requiredTags: Type.Array(Type.String()),
+        service: Type.Boolean({
+          description: 'A service plate: its versions yield no parts, so every object is no part.',
+        }),
         newest: Nullable(
           Type.Object({
             number: Type.Integer(),
@@ -407,7 +411,13 @@ const ConfirmBody = Type.Object({
   rememberSlicerPlate: Type.Optional(
     Type.Boolean({
       description:
-        'For an upload sent from a slicer plate: link that slicer plate to the plate the file goes to, or move its link there.',
+        'For an upload sent from a slicer plate: link that slicer plate to the plate the file goes to, or move its link there. A slicer plate remembered as a one-off choice becomes a link to the plate.',
+    }),
+  ),
+  service: Type.Optional(
+    Type.Boolean({
+      description:
+        'Make the new plate a service plate (plain printing 9): every object is `partId` null, with no `roles` and no `products`. Only with a new plate.',
     }),
   ),
   plate: Type.Union([
@@ -476,6 +486,111 @@ const ConfirmBody = Type.Object({
   durationS: Nullable(Type.Integer({ minimum: 0 })),
   bedTempC: Nullable(Type.Integer({ minimum: 0, maximum: 200 })),
 });
+
+const OneOffFileSchema = Type.Object(
+  {
+    id: Uuid,
+    originalName: Type.String(),
+    thumbnailUrl: Nullable(
+      Type.String({ description: 'Where its thumbnail is; null when it has none.' }),
+    ),
+    sentBy: Nullable(Uuid),
+    sentByName: Nullable(Type.String({ description: 'The username of the person who sent it.' })),
+    source: Type.Union([
+      Type.Literal('browser'),
+      Type.Literal('api'),
+      Type.Literal('slicer'),
+      Type.Literal('printer'),
+    ]),
+    profile: Nullable(
+      Type.Object(
+        { id: Uuid, name: Type.String() },
+        {
+          description: 'The printer profile the file came for; null when the farm could not tell.',
+        },
+      ),
+    ),
+    createdAt: Type.String({ format: 'date-time' }),
+    openRun: Nullable(
+      Type.Object(
+        {
+          id: Uuid,
+          printerId: Nullable(Uuid),
+          printerName: Type.String(),
+          state: Type.String({ description: 'The run’s state, such as `printing` or `paused`.' }),
+          startedAt: Type.String({ format: 'date-time' }),
+        },
+        {
+          description:
+            'The run that has not ended. Its progress is live printer data: read it from the printer’s state by `printerId`.',
+        },
+      ),
+    ),
+    runCount: Type.Integer({ description: 'Every run of the file, open or ended.' }),
+    lastRun: Nullable(
+      Type.Object(
+        { endedAt: Type.String({ format: 'date-time' }), printerName: Type.String() },
+        { description: 'The ended run that ended last.' },
+      ),
+    ),
+    cannotStart: Nullable(
+      Type.Union([Type.Literal('other_profile'), Type.Literal('one_off_pause_change')], {
+        description:
+          'Why the file starts on no printer, whichever the printer: `other_profile` when the farm could not match the profile the file was sliced for to the one it came for, `one_off_pause_change` when it needs filament changes at a pause. Null when it can start.',
+      }),
+    ),
+    removeAt: Nullable(
+      Type.String({
+        format: 'date-time',
+        description:
+          'When the farm removes the file (`oneOffKeepDays`); null when it keeps it until deleted or while a run is open.',
+      }),
+    ),
+  },
+  { description: 'A one-off file with what its runs say (plain printing 4.1).' },
+);
+
+/** A one-off file as the list shows it. */
+export function oneOffFileOut(
+  item: OneOffUpload,
+  names: ReadonlyMap<string, string>,
+  profiles: ReadonlyMap<string, string>,
+  keepDays: number,
+): Static<typeof OneOffFileSchema> {
+  const { upload } = item;
+  const profileId = upload.proposal.profileId;
+  const removeAt = oneOffRemoveAt({
+    keepDays,
+    arrivedAt: upload.createdAt,
+    lastRunEndedAt: item.lastRun?.endedAt ?? null,
+    openRun: item.openRun !== null,
+  });
+  return {
+    id: upload.id,
+    originalName: upload.originalName,
+    thumbnailUrl: upload.thumbnailSha256 === null ? null : `/api/uploads/${upload.id}/thumbnail`,
+    sentBy: upload.sentBy,
+    sentByName: upload.sentBy === null ? null : (names.get(upload.sentBy) ?? null),
+    source: upload.source,
+    profile: profileId === null ? null : { id: profileId, name: profiles.get(profileId) ?? '' },
+    createdAt: upload.createdAt.toISOString(),
+    openRun:
+      item.openRun === null
+        ? null
+        : { ...item.openRun, startedAt: item.openRun.startedAt.toISOString() },
+    runCount: item.runCount,
+    lastRun:
+      item.lastRun === null
+        ? null
+        : { endedAt: item.lastRun.endedAt.toISOString(), printerName: item.lastRun.printerName },
+    cannotStart: oneOffStartBlock({
+      profileId,
+      mismatch: upload.proposal.mismatch,
+      pauseChanges: upload.analysis.pauseChanges,
+    }),
+    removeAt: removeAt?.toISOString() ?? null,
+  };
+}
 
 interface UploadRouteDeps {
   uploadService: UploadService;
@@ -745,6 +860,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
               name: plate.name,
               printerProfileId: plate.printerProfileId,
               requiredTags: plate.requiredTags,
+              service: plate.service,
               newest:
                 newest === undefined
                   ? null
@@ -814,7 +930,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
       schema: {
         tags,
         description:
-          'Links a waiting upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4). New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`.',
+          'Links a waiting or one-off upload to a plate: the next version of an existing plate of the profile, or the first version of a new plate (M2b spec 2.4), which `service` makes a service plate. New parts are made, each slot takes a filament profile of the printer profile, the role map fills itself where it can, and parts without a picture take the file’s thumbnail. The runs of a one-off file and its copies on printers become the version’s; no parts land for them (plain printing 8.2). 409 `upload_decided` for an upload confirmed or discarded already; 400 `invalid_object_map` when the objects are not the file’s, `service_yields` for a service plate with a part, a colour map or a product, `service_needs_new_plate` for `service` with an existing plate, `foreign_profile` for a filament profile of another printer profile, and the plate and product rules’ codes. 403 `missing_permission` for `products` without `catalog.manage`.',
         params: IdParams,
         body: ConfirmBody,
         response: {
@@ -849,13 +965,62 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadRouteDeps): void 
   );
 
   api.post(
+    '/api/uploads/:id/one-off',
+    {
+      config: { permission: 'files.confirm' },
+      schema: {
+        tags,
+        description:
+          'Makes a waiting upload one-off (plain printing 2.1): it keeps its file, picture and reading, makes no plate version and yields no parts, and prints from the list of one-off files. 409 `upload_decided` for an upload that is not waiting, 404 `upload_not_found`.',
+        params: IdParams,
+        response: { 200: UploadSchema, 404: ErrorBody, 409: ErrorBody },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const upload = await deps.uploadService.makeOneOff(
+          request.params.id,
+          request.principal?.userId ?? null,
+        );
+        return uploadOut(upload, await usernames(deps.accounts));
+      } catch (error) {
+        return decisionError(reply, error);
+      }
+    },
+  );
+
+  api.get(
+    '/api/one-off-files',
+    {
+      config: { permission: 'authenticated' },
+      schema: {
+        tags,
+        description:
+          'One-off files, newest first, all of them: each with who sent it, from where, for which printer profile, its open run, how many runs it had, its last ended run, why it starts on no printer (`cannotStart`) and, with `oneOffKeepDays`, when it goes (`removeAt`).',
+        response: { 200: Type.Array(OneOffFileSchema) },
+      },
+    },
+    async () => {
+      const [items, names, profiles, settings] = await Promise.all([
+        deps.uploads.listOneOff(),
+        usernames(deps.accounts),
+        deps.models.listProfiles(),
+        deps.settings.farm(),
+      ]);
+      const profileNames = new Map(profiles.map((profile) => [profile.id, profile.name]));
+      const { oneOffKeepDays } = effectiveSettings(settings, {});
+      return items.map((item) => oneOffFileOut(item, names, profileNames, oneOffKeepDays));
+    },
+  );
+
+  api.post(
     '/api/uploads/:id/discard',
     {
       config: { permission: 'files.confirm' },
       schema: {
         tags,
         description:
-          'Discards a waiting upload; its file is deleted once nothing else uses it. 409 `upload_decided` for one decided already.',
+          'Discards a waiting or one-off upload; its file is deleted once nothing else uses it, and the runs of a one-off file keep their path, name and link to it. 409 `upload_decided` for one decided already.',
         params: IdParams,
         response: { 204: Type.Null(), 404: ErrorBody, 409: ErrorBody },
       },

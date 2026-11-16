@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { FakeClock } from '@plastic-barrel/core';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestDatabase, createTestFiles, type TestDatabase } from '../test-db.ts';
 import { DatabaseBackend } from './database-backend.ts';
 import { DiskBackend } from './disk.ts';
@@ -317,6 +317,32 @@ describe('FileStore uses and purging', () => {
     await files.put(from(toy('stray')), catToy);
     clock.advance(FILE_GRACE_MS + 1);
     expect(await files.cleanup()).toBe(1);
+    await remove();
+  });
+
+  it('runs a step of its owner before each hourly cleanup, and cleans up when the step fails', async () => {
+    const { files, remove } = await setup();
+    await files.put(from(toy('kept until the step')), catToy);
+    clock.advance(FILE_GRACE_MS + 1);
+    const steps: string[] = [];
+    const errors: unknown[] = [];
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const stop = files.startCleanup((error) => errors.push(error), {
+        everyMs: 1000,
+        before: async () => {
+          steps.push(`before, ${await files.stats().then((stats) => stats.unused)} unused`);
+          throw new Error('the cats ate the step');
+        },
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      await vi.waitFor(async () => expect((await files.stats()).unused).toBe(0));
+      stop();
+      expect(steps).toEqual(['before, 1 unused']);
+      expect(errors).toEqual([new Error('the cats ate the step')]);
+    } finally {
+      vi.useRealTimers();
+    }
     await remove();
   });
 

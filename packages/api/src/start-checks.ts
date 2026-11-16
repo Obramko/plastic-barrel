@@ -4,6 +4,7 @@ import {
   type FarmRuntime,
   type LotFilament,
   objectOutlines,
+  oneOffVersion,
   type PlateVersion,
   type PrinterView,
   printerBed,
@@ -11,10 +12,13 @@ import {
   type SpoolmanDirectory,
   type StartRefusal,
   startRefusals,
+  uploadStartRefusals,
 } from '@plastic-barrel/core';
 import type {
+  ColourRepository,
   PlateFileRepository,
   PlateRepository,
+  PlateUpload,
   PlateUploadRepository,
   PrinterModelRepository,
   PrintRunRepository,
@@ -46,6 +50,20 @@ export async function profileOf(deps: Pick<StartCheckDeps, 'models'>, view: Prin
     bed,
     nozzleMm: profile.nozzleDiameters[0] ?? null,
   };
+}
+
+/**
+ * A one-off upload's reading as a version (plain printing 5.2), each slot named by the filament
+ * profile of the file's printer profile that has its name.
+ */
+export async function oneOffReading(
+  deps: { colours: Pick<ColourRepository, 'listProfiles'> },
+  upload: Pick<PlateUpload, 'id' | 'analysis' | 'proposal'>,
+): Promise<PlateVersion> {
+  const { profileId } = upload.proposal;
+  const filaments =
+    profileId === null ? [] : await deps.colours.listProfiles({ printerProfileId: profileId });
+  return oneOffVersion(upload, profileId, filaments);
 }
 
 /** A refusal that needs no look at a version's objects. */
@@ -212,5 +230,45 @@ export function startChecks(deps: StartCheckDeps) {
     return { refusals, bedOverrun: overrun };
   }
 
-  return { stockSpool, toolSpools, toolSlots, versionRefusals };
+  /**
+   * The refusals of a one-off upload on a printer (plain printing 2.3, 2.4) and how far its objects
+   * pass the bed. A file sliced for another profile than the one it came for counts as one of no
+   * known profile, so it starts nowhere until someone links it.
+   */
+  async function uploadRefusals(
+    view: PrinterView,
+    upload: Pick<PlateUpload, 'analysis' | 'proposal'>,
+    ignoreStrayHeat = false,
+  ): Promise<{ refusals: StartRefusal[]; bedOverrun: BedOverrun | null }> {
+    const { analysis, proposal } = upload;
+    const [profile, open, writesAllowed] = await Promise.all([
+      profileOf(deps, view),
+      deps.runs.open(view.id),
+      deps.writesAllowed(view.id),
+    ]);
+    const refusals = uploadStartRefusals({
+      view,
+      profile,
+      upload: {
+        profileId: proposal.mismatch === null ? proposal.profileId : null,
+        slots: analysis.slots,
+        objects: analysis.objects,
+        idexMode: analysis.idexMode,
+        pauseChanges: analysis.pauseChanges,
+      },
+      openRun: open !== null,
+      writesAllowed,
+      ignoreStrayHeat,
+    });
+    const overrun =
+      profile === null
+        ? null
+        : bedOverrun(
+            objectOutlines(analysis.objects),
+            printerBed(profile.bed, view.snapshot.axisLimits),
+          );
+    return { refusals, bedOverrun: overrun };
+  }
+
+  return { stockSpool, toolSpools, toolSlots, versionRefusals, uploadRefusals };
 }

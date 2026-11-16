@@ -153,6 +153,75 @@ describe('keeping space free on a printer', () => {
     ]);
   });
 
+  describe('a one-off file', () => {
+    async function oneOffOf(name: string, bytes: Buffer) {
+      const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);
+      const created = await t.uploads.create({
+        originalName: name,
+        source: 'browser',
+        sentBy: null,
+        slicerEndpointId: null,
+        sha256: stored.sha256,
+        thumbnailSha256: null,
+        printRequested: false,
+        analysis: {} as never,
+        proposal: {} as never,
+        reasons: [],
+      });
+      await t.uploads.makeOneOff(created.id, null);
+      return created.id;
+    }
+
+    it('is a file of the farm: it goes oldest first, as an uploaded file does', async () => {
+      const mittens = await printerWithDisk('Mittens one-off', 8, 2);
+      const { service } = setup();
+      const keychain = await oneOffOf('Keychain cat.gcode', gcode(2, 'k'));
+      await service.ensureUpload(mittens.id, keychain, NEVER);
+      t.clock.advance(3 * DAY);
+      await t.settings.setFarm({ printerKeepFreeMiB: 5 }, t.clock.now());
+      const freeBefore = mittens.sim.files.disk()?.free;
+      await service.keepFree(mittens.id);
+      expect(mittens.sim.files.get('One-off/Keychain cat.gcode')).toBeNull();
+      expect(
+        (await t.printerFiles.forPrinter(mittens.id)).map((record) => record.path),
+      ).not.toContain('One-off/Keychain cat.gcode');
+      expect(await deletions(mittens.id)).toEqual([
+        { path: 'One-off/Keychain cat.gcode', whose: 'own', freeBefore },
+      ]);
+    });
+
+    it('stays while a run of its upload is open', async () => {
+      const socks = await printerWithDisk('Socks one-off', 8, 2);
+      const { service } = setup();
+      const keychain = await oneOffOf('Laser mouse.gcode', gcode(2, 'm'));
+      await service.ensureUpload(socks.id, keychain, NEVER);
+      // The run names no path, so only its upload keeps the file.
+      const run = await t.runs.create({
+        printerId: socks.id,
+        printerName: 'Socks one-off',
+        versionId: null,
+        uploadId: keychain,
+        source: 'manager',
+        startedBy: null,
+        path: null,
+        state: 'printing',
+        yields: {},
+        allocation: [],
+        slots: [],
+        overrides: { block: null, overBudget: false },
+        at: t.clock.now(),
+      });
+      t.clock.advance(3 * DAY);
+      await t.settings.setFarm({ printerKeepFreeMiB: 5 }, t.clock.now());
+      expect(await service.keepFree(socks.id)).toBe(0);
+      expect(socks.sim.files.get('One-off/Laser mouse.gcode')).not.toBeNull();
+      await t.runs.setState(run.id, 'ended', t.clock.now(), { outcome: 'complete' });
+      t.clock.advance(3 * DAY);
+      expect(await service.keepFree(socks.id)).toBe(1);
+      expect(socks.sim.files.get('One-off/Laser mouse.gcode')).toBeNull();
+    });
+  });
+
   it('deletes nothing while it is off, and the upload goes ahead', async () => {
     const socks = await printerWithDisk('Socks', 6, 2);
     const { service } = setup();

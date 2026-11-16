@@ -84,6 +84,7 @@ import type { PlateClearing } from './clearing.ts';
 import type { DispatchJobs } from './dispatch-jobs.ts';
 import { filePolicy } from './file-policy.ts';
 import { LogBook } from './log-book.ts';
+import type { OneOffStarts } from './one-off-start.ts';
 import { createPermissionRegistry, PERMISSIONS, type PermissionRegistry } from './permissions.ts';
 import type { PrinterStarts } from './print-start.ts';
 import type { PrinterDistributions } from './printer-distributions.ts';
@@ -156,6 +157,8 @@ export interface TestApp {
   readonly lightService: LightService;
   /** The running print starts, to start a print without going through a route. */
   readonly printStarts: PrinterStarts;
+  /** The running starts of one-off files with nobody at the dialog, as a slicer's send starts one. */
+  readonly oneOffStarts: OneOffStarts;
   /** The running plate clearing, to clear as a printer or a bot does, without a route. */
   readonly clearing: PlateClearing;
   /** The running service files, to bring a printer's files up to date as a reconnect does. */
@@ -292,6 +295,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   let dispatchJobs: DispatchJobs | null = null;
   let printStarts: PrinterStarts | null = null;
   let clearing: PlateClearing | null = null;
+  let oneOffStarts: OneOffStarts | null = null;
   let serviceFiles: ServiceFiles | null = null;
   let reconciler: Reconciler | null = null;
   let running: { distributions: PrinterDistributions; files: PrinterFileService } | null = null;
@@ -387,6 +391,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     },
     onClearing: (service) => {
       clearing = service;
+    },
+    onOneOffStarts: (service) => {
+      oneOffStarts = service;
     },
     onReconciler: (made) => {
       reconciler = made;
@@ -506,6 +513,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     get serviceFiles(): ServiceFiles {
       if (serviceFiles === null) throw new Error('The service files have not started');
       return serviceFiles;
+    },
+    get oneOffStarts(): OneOffStarts {
+      if (oneOffStarts === null) throw new Error('The one-off starts have not started');
+      return oneOffStarts;
     },
     get printStarts(): PrinterStarts {
       if (printStarts === null) throw new Error('The print starts have not started');

@@ -40,6 +40,7 @@ import type {
   PartRepository,
   PlateFileRepository,
   PlateRepository,
+  PlateUpload,
   PlateUploadRepository,
   PrinterFileRepository,
   PrinterModelRepository,
@@ -58,6 +59,7 @@ import { RepeatResult } from '../schemas.ts';
 import type { RunoutSpool, StartRunout } from '../spool-runout.ts';
 import {
   noVersion,
+  oneOffReading,
   profileOf,
   roleFilaments,
   severalTools,
@@ -95,6 +97,8 @@ interface PrintStartDeps {
   startRunouts: (start: {
     view: PrinterView;
     version: PlateVersion;
+    /** The one-off file `version` reads (plain printing 5.2). */
+    uploadId?: string;
     spools: ReadonlyMap<number, RunoutSpool>;
     orderId: string | null;
   }) => Promise<StartRunout[]>;
@@ -246,7 +250,13 @@ const Preview = Type.Object({
   tools: Type.Array(
     Type.Object({
       slot: Type.Integer({ description: 'The tool, from 0.' }),
-      profileId: Type.String({ format: 'uuid', description: 'The filament profile it prints.' }),
+      profileId: Nullable(
+        Type.String({
+          format: 'uuid',
+          description:
+            'The filament profile it prints; null for a slot of a one-off file whose filament name finds no profile of the printer profile.',
+        }),
+      ),
       grams: Type.Number(),
       roles: Type.Array(Type.String(), { description: 'The colours of the parts it prints.' }),
       spool: SpoolView,
@@ -325,6 +335,24 @@ const Preview = Type.Object({
     parts: Type.Record(Type.String(), Type.String()),
     profiles: Type.Record(Type.String(), Type.String()),
   }),
+  oneOff: Type.Optional(
+    Type.Object(
+      {
+        durationS: Nullable(Type.Number({ description: "The slicer's print time, in seconds." })),
+        bedTempC: Nullable(
+          Type.Number({
+            description:
+              'The first layer’s bed temperature the farm pre-heats to; null skips the pre-heat.',
+          }),
+        ),
+        grams: Type.Number({ description: 'The filament of every slot, as the slicer gives it.' }),
+      },
+      {
+        description:
+          'For a one-off file (`uploadId`), the farm’s reading of it (plain printing 4.2). The print has no plate and no parts.',
+      },
+    ),
+  ),
   file: Type.Optional(
     Type.Object({
       sizeBytes: Type.Integer(),
@@ -385,13 +413,48 @@ const StartBody = Type.Union([
     modifiedAt: Type.String({ format: 'date-time' }),
     ...Common,
   }),
+  Type.Object({
+    uploadId: Type.String({
+      format: 'uuid',
+      description:
+        'A one-off file the farm keeps (plain printing 5.1): no allocation, no plate and no parts.',
+    }),
+    spools: Type.Optional(
+      Type.Array(
+        Type.Object({
+          slot: Type.Integer({ minimum: 0 }),
+          spoolId: Nullable(Type.String({ pattern: '^[1-9][0-9]{0,15}$' })),
+        }),
+        {
+          maxItems: 32,
+          description:
+            'For a file fed by several tools, the spool a person confirmed for each tool, as for a version.',
+        },
+      ),
+    ),
+    ...Common,
+  }),
 ]);
 
 /** Starting a print by hand from a printer's page (M2b spec 5). */
 export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): void {
   const api = app.withTypeProvider<TypeBoxTypeProvider>();
   const signedIn = { permission: 'authenticated' } as const;
-  const { stockSpool, toolSpools, toolSlots, versionRefusals } = startChecks(deps);
+  const { stockSpool, toolSpools, toolSlots, versionRefusals, uploadRefusals } = startChecks(deps);
+
+  /** A one-off file to start, or why it cannot be named: 404 when unknown, 409 when not one-off. */
+  async function oneOffUpload(
+    uploadId: string,
+  ): Promise<{ upload: PlateUpload } | { status: 404 | 409; error: ReturnType<typeof fail> }> {
+    const upload = await deps.uploads.get(uploadId);
+    if (upload === null) {
+      return { status: 404, error: fail('upload_not_found', 'No such upload') };
+    }
+    if (upload.state !== 'one_off') {
+      return { status: 409, error: fail('upload_not_one_off', 'The upload is not a one-off file') };
+    }
+    return { upload };
+  }
 
   /** What each tool has for the preview: the spools of `picked`, as `1:57,2:61`, over the printer's. */
   async function pickedTools(
@@ -777,12 +840,13 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'What the start dialog shows for a version (`versionId`, with `orderId` to put that order first) or for a file on the printer (`path`): the proposed allocation, the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. Changes nothing. 404 `printer_not_found`, `version_not_found` or `not_found` for a path the printer does not list.',
+          'What the start dialog shows for a version (`versionId`, with `orderId` to put that order first), for a file on the printer (`path`) or for a one-off file (`uploadId`): the proposed allocation, the loaded spool and its warnings, a block in force, whether power is free, hurdles and refusals. A one-off file has no allocation and no batches, and `oneOff` gives the farm’s reading of it. Changes nothing. 404 `printer_not_found`, `version_not_found`, `upload_not_found` or `not_found` for a path the printer does not list; 409 `upload_not_one_off` for an upload that is not a one-off file.',
         params: IdParams,
         querystring: Type.Object({
           versionId: Type.Optional(Type.String({ format: 'uuid' })),
           orderId: Type.Optional(Type.String({ format: 'uuid' })),
           path: Type.Optional(Type.String({ minLength: 1 })),
+          uploadId: Type.Optional(Type.String({ format: 'uuid' })),
           spools: Type.Optional(
             Type.String({
               pattern: '^[0-9]+:[1-9][0-9]{0,15}(,[0-9]+:[1-9][0-9]{0,15})*$',
@@ -799,7 +863,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       if (view === null) {
         return reply.code(404).send(fail('printer_not_found', 'No such printer'));
       }
-      const { versionId, orderId, path, spools: picked } = request.query;
+      const { versionId, orderId, path, uploadId, spools: picked } = request.query;
       const shared = {
         spool: view.spool,
         block: blockOf(view),
@@ -837,8 +901,71 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
           },
         };
       }
+      if (uploadId !== undefined) {
+        const found = await oneOffUpload(uploadId);
+        if ('error' in found) return reply.code(found.status).send(found.error);
+        const { upload } = found;
+        const version = await oneOffReading(deps, upload);
+        const tools = severalTools(version) ? await pickedTools(view, version, picked) : [];
+        const spools = spoolsBySlot(view, version, tools);
+        const profiles = (
+          await Promise.all(
+            version.slots.map((slot) =>
+              slot.filamentProfileId === ''
+                ? null
+                : deps.colours.getProfile(slot.filamentProfileId),
+            ),
+          )
+        ).filter((profile) => profile !== null);
+        const warnings: SpoolWarning[] = spoolWarnings({
+          slots: version.slots,
+          spools,
+          profiles,
+          lines: [],
+          book: await deps.bookStore.read(),
+          roles: [],
+        });
+        const runouts = await deps.startRunouts({
+          view,
+          version,
+          uploadId: upload.id,
+          spools,
+          orderId: null,
+        });
+        return {
+          ...shared,
+          tools: tools.flatMap((tool) => {
+            const slot = version.slots.find((candidate) => candidate.slot === tool.slot);
+            if (slot === undefined) return [];
+            // A one-off slot whose filament name finds no profile has an empty id.
+            const profileId = slot.filamentProfileId === '' ? null : slot.filamentProfileId;
+            return [{ ...tool, profileId, grams: slot.grams, roles: [] }];
+          }),
+          allocation: [],
+          warnings,
+          runout: runouts.map((runout) => ({
+            ...runout,
+            from: runout.from.toISOString(),
+            to: runout.to.toISOString(),
+            swapAt: runout.swapAt?.toISOString() ?? null,
+          })),
+          batches: [],
+          names: {
+            parts: {},
+            profiles: Object.fromEntries(profiles.map((profile) => [profile.id, profile.name])),
+          },
+          oneOff: {
+            durationS: version.durationS,
+            bedTempC: version.bedTempC,
+            grams: version.slots.reduce((sum, slot) => sum + slot.grams, 0),
+          },
+          ...(await uploadRefusals(view, upload)),
+        };
+      }
       if (versionId === undefined) {
-        return reply.code(400).send(fail('invalid_request', 'Name a version or a path'));
+        return reply
+          .code(400)
+          .send(fail('invalid_request', 'Name a version, a path or a one-off file'));
       }
       const version = await deps.plates.version(versionId);
       if (version === null) {
@@ -1073,7 +1200,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the allocation a manual start would propose now (open batches that need the parts first, the rest to free stock) and the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. 409 `repeat_needs_check` when the printer waits for a check, and `repeat_no_version` when the last print has no plate version, such as one started elsewhere. 404 `printer_not_found`.',
+          'Prints the printer’s last plate again (M2c spec 6): an ordinary start of the version that just printed, even when a newer one exists, with the allocation a manual start would propose now (open batches that need the parts first, the rest to free stock) and the spool as loaded. A plate for several tools never repeats in one tap (`several_tools`), and neither does a printer with no known spool (`spool_unknown`); the start dialog asks the person. The last print is the newest that reached printing. It starts only when nothing stands in the way, and never overrides a block or a spool warning; otherwise nothing starts and the answer says why, so the start dialog can open with the plate chosen (`reasons` are codes, see `RepeatResult`). A power source with no free unit now does not stop it: the run waits for power like any start. Answers 200 either way; `started` tells which. A last print of a one-off file repeats that file while the farm keeps it, with the same checks and no allocation. 409 `repeat_needs_check` when the printer waits for a check, `repeat_no_version` when the last print has neither a plate version nor a one-off file, such as one started elsewhere, and `repeat_file_gone` when its one-off file was deleted. 404 `printer_not_found`.',
         params: IdParams,
         response: { 200: RepeatResult, 404: ErrorBody, 409: ErrorBody },
       },
@@ -1106,7 +1233,7 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       schema: {
         tags,
         description:
-          'Starts a print by hand (M2b spec 5): a version with its allocation, or a file on the printer once. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared` or `print_blocked`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list.',
+          'Starts a print by hand (M2b spec 5): a version with its allocation, a file on the printer once, or a one-off file the farm keeps (`uploadId`, plain printing 5), which has no allocation, uploads to the printer’s one-off folder and pre-heats to its first layer’s bed temperature. Creates the run and answers 202 while the start sequence runs. 409 with a refusal code, `needs_check`, `not_cleared`, `print_blocked` or `upload_not_one_off`; 403 `override_needed` when `overrideBlock`, `overrideHeat`, `power: over_budget` or `spool.save` need a permission the caller lacks (`prints.override`, `filaments.map`); 404 `not_found` for a path the printer does not list, `version_not_found` or `upload_not_found`.',
         params: IdParams,
         body: StartBody,
         response: {
@@ -1137,14 +1264,24 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
       if ('versionId' in body && version === null) {
         return reply.code(404).send(fail('version_not_found', 'No such plate version'));
       }
+      let upload: PlateUpload | null = null;
+      if ('uploadId' in body) {
+        const found = await oneOffUpload(body.uploadId);
+        if ('error' in found) return reply.code(found.status).send(found.error);
+        upload = found.upload;
+      }
+      // What the start reads its slots from: the version, or the one-off file's reading.
+      const read = upload === null ? version : await oneOffReading(deps, upload);
       const hurdle = startHurdles(view)[0];
       if (hurdle !== undefined) {
         return reply.code(409).send(fail(hurdle, `The printer waits for a person: ${hurdle}`));
       }
       const refusals =
-        version === null
-          ? await printerRefusals(view, overrideHeat)
-          : (await versionRefusals(view, version.id, overrideHeat)).refusals;
+        upload !== null
+          ? (await uploadRefusals(view, upload, overrideHeat)).refusals
+          : version === null
+            ? await printerRefusals(view, overrideHeat)
+            : (await versionRefusals(view, version.id, overrideHeat)).refusals;
       const refusal = refusals[0];
       if (refusal !== undefined) {
         return reply.code(409).send(fail(refusal as ErrorCode, `Refused: ${refusal}`));
@@ -1159,14 +1296,14 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
         bedTempC = file.bedTempC;
       }
       const asked = 'spools' in body ? body.spools : undefined;
-      const tools =
-        version !== null && severalTools(version) ? await toolSlots(view, version, asked) : null;
-      const slots = tools?.slots ?? loadedSlots(view.spool, version?.slots.length ?? 1);
-      if (spool?.save === true && version !== null) {
-        const saved = spool.slots ?? [version.slots[0]?.slot ?? 0];
-        for (const { slot, filamentProfileId } of version.slots) {
+      const tools = read !== null && severalTools(read) ? await toolSlots(view, read, asked) : null;
+      const slots = tools?.slots ?? loadedSlots(view.spool, read?.slots.length ?? 1);
+      if (spool?.save === true && read !== null) {
+        const saved = spool.slots ?? [read.slots[0]?.slot ?? 0];
+        for (const { slot, filamentProfileId } of read.slots) {
           const filamentId = slots.find((run) => run.slot === slot)?.filamentId ?? null;
-          if (saved.includes(slot) && filamentId !== null) {
+          // A slot of a one-off file whose name finds no filament profile has none to link.
+          if (saved.includes(slot) && filamentId !== null && filamentProfileId !== '') {
             await deps.colours.linkProfile(filamentProfileId, [filamentId]);
           }
         }
@@ -1183,7 +1320,9 @@ export function printStartRoutes(app: FastifyInstance, deps: PrintStartDeps): vo
                   modifiedAt: new Date(body.modifiedAt),
                   bedTempC,
                 }
-              : { kind: 'version', versionId: body.versionId, lines: body.allocation },
+              : 'uploadId' in body
+                ? { kind: 'upload', uploadId: body.uploadId }
+                : { kind: 'version', versionId: body.versionId, lines: body.allocation },
           slots,
           ...(tools === null || tools.replaced.length === 0
             ? {}

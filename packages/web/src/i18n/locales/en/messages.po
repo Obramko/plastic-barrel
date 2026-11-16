@@ -762,6 +762,10 @@ msgstr "{file} waits to be linked to a plate"
 msgid "{file} waits to be linked to a plate: {why}"
 msgstr "{file} waits to be linked to a plate: {why}"
 
+#: src/features/notifications/kinds.tsx
+msgid "{file} waits to be printed once"
+msgstr "{file} waits to be printed once"
+
 #: src/features/control/ScrewsDialog.tsx
 msgctxt "a fraction of a turn, such as ¼"
 msgid "{fraction} turn"
@@ -2276,6 +2280,10 @@ msgstr "A newer part replaced this one."
 #: src/features/settings/texts.ts
 msgid "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
 msgstr "A notification stops being current when, for example, the plate is cleared. Choose whether a channel leaves the messages it already sent or marks that line as closed. Telegram supports both."
+
+#: src/features/notifications/kinds.tsx
+msgid "A one-off file waits to be printed"
+msgstr "A one-off file waits to be printed"
 
 #: src/features/printing/StartDialog.tsx
 msgid "A one-off print: no plate and no parts. It shows in {printerName}’s history and nothing is copied into the manager."
@@ -11854,6 +11862,10 @@ msgstr "Only {freeSpace} free"
 msgid "Only {left} free"
 msgstr "Only {left} free"
 
+#: src/app/api.ts
+msgid "Only a new plate can be a service plate."
+msgstr "Only a new plate can be a service plate."
+
 #: src/features/settings/LightFields.tsx
 msgid "Only a pin that can dim has brightness."
 msgstr "Only a pin that can dim has brightness."
@@ -16370,6 +16382,10 @@ msgstr "The file names no objects. Pick the plate of the project it was sliced f
 msgid "The file needs {needed}"
 msgstr "The file needs {needed}"
 
+#: src/features/notifications/repeatReasons.ts
+msgid "the file needs filament changes at a pause, which need a plate"
+msgstr "the file needs filament changes at a pause, which need a plate"
+
 #: src/features/settings/system/BackupSection.tsx
 msgid "The file sent is not the archive that was chosen. Choose it again."
 msgstr "The file sent is not the archive that was chosen. Choose it again."
@@ -16731,6 +16747,14 @@ msgstr "The objects start at {objects} mm on {letter}, and {printerName} starts 
 #: src/features/files/SlicerEndpoint.tsx
 msgid "The old key for {name} stops working at once. A slicer that still uses it gets refused until you paste the new one."
 msgstr "The old key for {name} stops working at once. A slicer that still uses it gets refused until you paste the new one."
+
+#: src/features/notifications/repeatReasons.ts
+msgid "the one-off file of the last print was deleted"
+msgstr "the one-off file of the last print was deleted"
+
+#: src/app/api.ts
+msgid "The one-off file of the last print was deleted, so it cannot repeat."
+msgstr "The one-off file of the last print was deleted, so it cannot repeat."
 
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "The only plate that fits."
@@ -18132,6 +18156,10 @@ msgstr "This farm holds data, and an archive goes into an empty farm only. To mo
 #: src/ui/ColourChooser.tsx
 msgid "This farm’s colours"
 msgstr "This farm’s colours"
+
+#: src/app/api.ts
+msgid "This file is no longer among one-off files. Reload the page."
+msgstr "This file is no longer among one-off files. Reload the page."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "This file is not a farm archive."

@@ -19,6 +19,7 @@ export function useRepeatReasons(): (codes: readonly string[]) => string {
     not_printable: t`the plate version cannot be printed`,
     waiting_upload: t`the file waits to be linked to a plate`,
     copy_mode: t`the file is sliced for copy or mirror mode`,
+    one_off_pause_change: t`the file needs filament changes at a pause, which need a plate`,
     offline: t`the printer is offline`,
     printing: t`the printer is printing`,
     paused: t`the print is paused`,
@@ -32,6 +33,7 @@ export function useRepeatReasons(): (codes: readonly string[]) => string {
     spool_unknown: t`the filament on the printer is not known`,
     several_tools: t`the plate prints with several tools, so the spools are picked in the start dialog`,
     no_version: t`the last print has no plate version to repeat`,
+    file_gone: t`the one-off file of the last print was deleted`,
     start_failed: t`the start failed unexpectedly`,
   };
   return (codes) => codes.flatMap((code) => reasons[code] ?? []).join(', ');

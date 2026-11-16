@@ -15,6 +15,7 @@ import {
   isHoldKind,
   type Language,
   notificationLine,
+  notificationLink,
   text,
 } from './messages.ts';
 import type { About, ChannelRecord } from './record.ts';
@@ -571,10 +572,8 @@ export class Notifier implements ControlHost {
           : reason === undefined
             ? line
             : `${line} ${closedSuffix(language, reason)}`;
-      const web = this.#options.webUrl;
-      return event.kind === 'repeat_not_started' && web !== undefined && event.printerId !== null
-        ? `${marked}\n${web}/printers/${event.printerId}`
-        : marked;
+      const link = notificationLink(this.#options.webUrl, event);
+      return link === null ? marked : `${marked}\n${link}`;
     });
     if (events.length === 1) return lines[0] ?? '';
     const more = events.length - MAX_LINES;

@@ -242,6 +242,8 @@ describe('settings registry', () => {
       printerKeepFreePct: 0,
       printerDeleteOthersFiles: 'off',
       sharedFolderName: 'Shared',
+      oneOffKeepDays: 0,
+      oneOffFolderName: 'One-off',
       shiftEndAskLeadMin: 180,
       shiftEndWaitMin: 15,
       printerUploadConcurrency: 2,
@@ -438,6 +440,8 @@ describe('settings registry', () => {
     expect(DEFAULT_SETTINGS.printerPathPrefix).toBe('');
     expect(DEFAULT_SETTINGS.printerFileNamesUtf8).toBe('on');
     expect(DEFAULT_SETTINGS.sharedFolderName).toBe('Shared');
+    expect(DEFAULT_SETTINGS.oneOffKeepDays).toBe(0);
+    expect(DEFAULT_SETTINGS.oneOffFolderName).toBe('One-off');
     expect(DEFAULT_SETTINGS.printerUploadConcurrency).toBe(2);
     expect(DEFAULT_SETTINGS.gcodeMaxMiB).toBe(512);
     expect(DEFAULT_SETTINGS.fileBackendGcode).toBe('disk');
@@ -453,6 +457,8 @@ describe('settings registry', () => {
       'filesAutoDistribute',
       'printerPathTemplate',
       'sharedFolderName',
+      'oneOffKeepDays',
+      'oneOffFolderName',
       'printerUploadConcurrency',
       'gcodeMaxMiB',
       'projectMaxMiB',
@@ -521,6 +527,13 @@ describe('settings registry', () => {
     expect(isValidSetting('sharedFolderName', '')).toBe(false);
     expect(isValidSetting('sharedFolderName', '..')).toBe(false);
     expect(isValidSetting('sharedFolderName', 'x'.repeat(61))).toBe(false);
+    expect(isValidSetting('oneOffKeepDays', 0)).toBe(true);
+    expect(isValidSetting('oneOffKeepDays', 3650)).toBe(true);
+    expect(isValidSetting('oneOffKeepDays', -1)).toBe(false);
+    expect(isValidSetting('oneOffKeepDays', 3651)).toBe(false);
+    expect(isValidSetting('oneOffFolderName', 'Cat one-offs')).toBe(true);
+    expect(isValidSetting('oneOffFolderName', '')).toBe(false);
+    expect(isValidSetting('oneOffFolderName', '..')).toBe(false);
     expect(isValidSetting('fileBackendGcode', 'database')).toBe(true);
     expect(isValidSetting('fileBackendGcode', 's3')).toBe(false);
   });

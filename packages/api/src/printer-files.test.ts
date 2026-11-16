@@ -8,6 +8,7 @@ import { GCODE_KIND } from '@plastic-barrel/db';
 import { MoonrakerSim } from '@plastic-barrel/moonraker-sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  PrinterFileLookupError,
   PrinterFileService,
   PrintWritesOffError,
   VersionFileDamagedError,
@@ -60,6 +61,25 @@ async function versionOf(name: string, bytes: Buffer, plateId?: string) {
     await t.plateFiles.attach(trx, version.id, 'marked', stored.sha256);
   });
   return { plateId: plate.id, versionId: version.id, sha256: stored.sha256 };
+}
+
+/** A one-off upload whose file holds `bytes`. */
+async function oneOffOf(name: string, bytes: Buffer) {
+  const stored = await t.files.put(Readable.from([bytes]), GCODE_KIND);
+  const created = await t.uploads.create({
+    originalName: name,
+    source: 'browser',
+    sentBy: null,
+    slicerEndpointId: null,
+    sha256: stored.sha256,
+    thumbnailSha256: null,
+    printRequested: false,
+    analysis: {} as never,
+    proposal: {} as never,
+    reasons: [],
+  });
+  await t.uploads.makeOneOff(created.id, null);
+  return { uploadId: created.id, sha256: stored.sha256 };
 }
 
 function createService(
@@ -339,6 +359,93 @@ describe('PrinterFileService', () => {
       { printerFileNamesUtf8: null, printerPathPrefix: null },
       t.clock.now(),
     );
+  });
+
+  describe('a one-off file', () => {
+    it('goes to the one-off folder, is recorded with its upload and is there next time', async () => {
+      const { uploadId, sha256 } = await oneOffOf('Keychain cat.gcode', WAND);
+      const placed = await service.ensureUpload(luna, uploadId, NEVER);
+      expect(placed).toEqual({ path: 'One-off/Keychain cat.gcode', uploaded: true });
+      expect(sim.files.get(placed.path)).toEqual(new Uint8Array(WAND));
+      expect(await t.printerFiles.forPrinter(luna)).toContainEqual(
+        expect.objectContaining({
+          path: placed.path,
+          versionId: null,
+          plateId: null,
+          uploadId,
+          sha256,
+          origin: 'uploaded',
+        }),
+      );
+      const before = sim.files.uploads.length;
+      expect(await service.ensureUpload(luna, uploadId, NEVER)).toEqual({
+        path: placed.path,
+        uploaded: false,
+      });
+      expect(sim.files.uploads.length).toBe(before);
+    });
+
+    it("never overwrites a person's file at the name", async () => {
+      sim.files.put('One-off/Personal cat.gcode', new Uint8Array([1, 2, 3]));
+      const { uploadId, sha256 } = await oneOffOf('Personal cat.gcode', WAND);
+      const placed = await service.ensureUpload(luna, uploadId, NEVER);
+      expect(placed.path).toBe(`One-off/Personal cat-${sha256.slice(0, 8)}.gcode`);
+      expect(sim.files.get('One-off/Personal cat.gcode')).toEqual(new Uint8Array([1, 2, 3]));
+    });
+
+    it('two uploads of one name keep two files', async () => {
+      const first = await oneOffOf('Twin cat.gcode', Buffer.concat([WAND, Buffer.from('; 1\n')]));
+      const second = await oneOffOf('Twin cat.gcode', Buffer.concat([WAND, Buffer.from('; 2\n')]));
+      const a = await service.ensureUpload(luna, first.uploadId, NEVER);
+      const b = await service.ensureUpload(luna, second.uploadId, NEVER);
+      expect(a.path).toBe('One-off/Twin cat.gcode');
+      expect(b.path).toBe(`One-off/Twin cat-${second.sha256.slice(0, 8)}.gcode`);
+      expect(sim.files.get(a.path)).not.toEqual(sim.files.get(b.path));
+    });
+
+    it("takes the folder's name from the settings and the printer's prefix and ASCII names", async () => {
+      await t.settings.setFarm({ oneOffFolderName: 'Разове' }, t.clock.now());
+      await t.settings.setOverrides(
+        'printer',
+        luna,
+        { printerFileNamesUtf8: 'off', printerPathPrefix: 'farm' },
+        t.clock.now(),
+      );
+      const { uploadId } = await oneOffOf('Котяча вудка.gcode', WAND);
+      const placed = await service.ensureUpload(luna, uploadId, NEVER);
+      expect(placed.path).toBe('farm/Razove/Kotiacha vudka.gcode');
+      expect(sim.files.get(placed.path)).not.toBeNull();
+      await t.settings.setOverrides(
+        'printer',
+        luna,
+        { printerFileNamesUtf8: null, printerPathPrefix: null },
+        t.clock.now(),
+      );
+      await t.settings.setFarm({ oneOffFolderName: 'One-off' }, t.clock.now());
+    });
+
+    it('is sent again when the printer no longer has it', async () => {
+      const { uploadId } = await oneOffOf('Lost cat.gcode', WAND);
+      const placed = await service.ensureUpload(luna, uploadId, NEVER);
+      sim.files.delete(placed.path);
+      expect(await service.ensureUpload(luna, uploadId, NEVER)).toEqual({
+        path: placed.path,
+        uploaded: true,
+      });
+    });
+
+    it('a printer outside PB_PRINT_WRITE_HOSTS gets nothing, and an unknown upload is refused', async () => {
+      const { uploadId } = await oneOffOf('Forbidden cat.gcode', WAND);
+      const refused = createService({ writesAllowed: async () => false });
+      const count = other.httpRequests.length;
+      await expect(refused.ensureUpload(tiger, uploadId, NEVER)).rejects.toBeInstanceOf(
+        PrintWritesOffError,
+      );
+      expect(other.httpRequests.length).toBe(count);
+      await expect(
+        service.ensureUpload(luna, '00000000-0000-4000-8000-000000000000', NEVER),
+      ).rejects.toBeInstanceOf(PrinterFileLookupError);
+    });
   });
 
   function exposedGc(): (() => void) | null {

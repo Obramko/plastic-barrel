@@ -46,6 +46,17 @@ export const RunSchema = Type.Object({
   printerId: Nullable(Type.String({ format: 'uuid' })),
   printerName: Type.String(),
   versionId: Nullable(Type.String({ format: 'uuid' })),
+  uploadId: Nullable(
+    Type.String({
+      format: 'uuid',
+      description:
+        'The one-off file the run printed (plain printing 5.1), kept after the file is linked to a plate or deleted; null for any other run.',
+    }),
+  ),
+  uploadKept: Type.Boolean({
+    description:
+      'Whether the farm still keeps the one-off file as one, so **Repeat** can print it again (plain printing 5.4); false for a run of no one-off file and once the file is deleted or linked to a plate.',
+  }),
   plate: Nullable(
     Type.Object({
       id: Type.String({ format: 'uuid' }),
@@ -150,6 +161,7 @@ export const RunSchema = Type.Object({
 export async function runOut(deps: PrintRunDeps, run: LabelledRun) {
   return {
     ...run,
+    uploadId: run.uploadId ?? null,
     pauseChange: await pauseChangeDetails(deps, run),
     spoolChanges: run.spoolChanges.map((change) => ({
       ...change,

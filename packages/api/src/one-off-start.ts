@@ -1,0 +1,142 @@
+import {
+  type ActionVia,
+  type Clock,
+  type FarmRuntime,
+  loadedSlots,
+  type SpoolmanDirectory,
+  spoolWarnings,
+  startHurdles,
+} from '@plastic-barrel/core';
+import type {
+  ColourRepository,
+  OrderBookStore,
+  PlateFileRepository,
+  PlateRepository,
+  PlateUploadRepository,
+  PrinterModelRepository,
+  PrintRunRepository,
+} from '@plastic-barrel/db';
+import type { PrintBlocks } from './print-blocks.ts';
+import { type PrinterStarts, StartConflict } from './print-start.ts';
+import { oneOffReading, severalTools, spoolsBySlot, startChecks } from './start-checks.ts';
+
+export interface OneOffStartsDeps {
+  farm: FarmRuntime;
+  runs: PrintRunRepository;
+  plates: PlateRepository;
+  plateFiles: PlateFileRepository;
+  uploads: PlateUploadRepository;
+  models: PrinterModelRepository;
+  colours: ColourRepository;
+  bookStore: OrderBookStore;
+  spoolman: SpoolmanDirectory;
+  printStarts: PrinterStarts;
+  blocks: PrintBlocks;
+  clock: Clock;
+  writesAllowed: (printerId: string) => Promise<boolean>;
+}
+
+/** A start of a one-off file with nobody at the start dialog, and the person or channel it names. */
+export interface OneOffStartRequest {
+  printerId: string;
+  uploadId: string;
+  /** Who the run names as the one who started it; null for nobody by name. */
+  by: string | null;
+  /** Where the start came from: an action channel, or `slicer` for a file sent with a printer chosen. */
+  via: ActionVia | 'slicer';
+  /**
+   * Whether what the farm knows of the spools stops the start, as it stops a repeat (M2c spec 6): a
+   * file for several tools (`several_tools`), no known spool (`spool_unknown`), a filament not linked
+   * (`not_linked`) and a spool that may run short (`may_run_short`, unless the printer's
+   * `repeatStopsOnShortSpool` is off). Left out, the spools are a person's to watch, as in the slicer
+   * window (plain printing 3.2).
+   */
+  spoolChecks?: boolean;
+}
+
+/**
+ * What became of the start: the new run, or why nothing started, as codes: `printer_not_found`,
+ * `upload_not_one_off`, a hurdle (`needs_check`, `not_cleared`), a start refusal (`other_profile`,
+ * `one_off_pause_change`, `printing`, `heating`, ...), `print_blocked`, a spool reason of
+ * `spoolChecks` or a start conflict such as `start_in_progress`.
+ */
+export type OneOffStartResult =
+  | { started: true; runId: string }
+  | { started: false; reasons: string[] };
+
+/**
+ * Starts a one-off file the farm keeps on a printer with no person at the start dialog (plain
+ * printing 3.5, 5.4): the spools as loaded, no allocation and no override. A print block in force
+ * refuses it, stray heat refuses it, and a full power budget makes the run wait for power. A slicer
+ * that sent the file with a printer chosen and a repeat of a one-off run start this way.
+ */
+export class OneOffStarts {
+  readonly #deps: OneOffStartsDeps;
+  readonly #checks: ReturnType<typeof startChecks>;
+
+  constructor(deps: OneOffStartsDeps) {
+    this.#deps = deps;
+    this.#checks = startChecks(deps);
+  }
+
+  async start(request: OneOffStartRequest): Promise<OneOffStartResult> {
+    const { farm, uploads, blocks, clock, colours, bookStore, printStarts } = this.#deps;
+    const { printerId, uploadId, by, via } = request;
+    const view = farm.view(printerId);
+    if (view === null) return { started: false, reasons: ['printer_not_found'] };
+    const upload = await uploads.get(uploadId);
+    if (upload?.state !== 'one_off') return { started: false, reasons: ['upload_not_one_off'] };
+    const reasons: string[] = [...startHurdles(view)];
+    reasons.push(...(await this.#checks.uploadRefusals(view, upload)).refusals);
+    if (blocks.schedule.at(printerId, clock.now()).blocking.length > 0) {
+      reasons.push('print_blocked');
+    }
+    const version = await oneOffReading(this.#deps, upload);
+    const tools = severalTools(version);
+    if (request.spoolChecks === true) {
+      // Which spool feeds which tool is a person's word (M2b spec 6.2).
+      if (tools) reasons.push('several_tools');
+      else if (view.spool === null) reasons.push('spool_unknown');
+      else {
+        const profiles = await colours.listProfiles();
+        const warnings = spoolWarnings({
+          slots: version.slots,
+          spools: spoolsBySlot(view, version, []),
+          profiles,
+          lines: [],
+          book: await bookStore.read(),
+          roles: [],
+        });
+        const stopsOnShort =
+          farm.printerSettings(printerId)?.repeatStopsOnShortSpool.value !== 'off';
+        for (const { kind } of warnings) {
+          if (kind !== 'may_run_short' || stopsOnShort) reasons.push(kind);
+        }
+      }
+    }
+    if (reasons.length > 0) return { started: false, reasons: [...new Set(reasons)] };
+    const slots = tools
+      ? (await this.#checks.toolSlots(view, version)).slots
+      : loadedSlots(view.spool, version.slots.length);
+    try {
+      const runId = await printStarts.start({
+        printerId,
+        target: { kind: 'upload', uploadId },
+        slots,
+        by,
+        via,
+        overrideBlock: false,
+        power: 'wait',
+      });
+      return { started: true, runId };
+    } catch (error) {
+      if (error instanceof StartConflict) {
+        return {
+          started: false,
+          reasons: [error.code === 'not_found' ? 'upload_not_one_off' : error.code],
+        };
+      }
+      throw error;
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { Readable } from 'node:stream';
 import { GCODE_KIND } from '@plastic-barrel/db';
 import { catSpoolStock, type MoonrakerSim, SimSpoolmanServer } from '@plastic-barrel/moonraker-sim';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { type PrintFarm, printFarm, until } from './print-test-support.ts';
+import { fixture, type PrintFarm, printFarm, until } from './print-test-support.ts';
 
 let farm: PrintFarm;
 let spoolman: SimSpoolmanServer;
@@ -14,6 +14,7 @@ let firstId: number;
 let secondId: number;
 let thirdId: number;
 let filamentId: string;
+let twinProfileId: string;
 
 function send(method: 'GET' | 'POST', url: string, payload?: unknown) {
   return farm.t.app.inject({
@@ -85,6 +86,7 @@ beforeAll(async () => {
     material: 'PLA',
   });
   filamentId = filament.id;
+  twinProfileId = profile.id;
   const spoolOptions = { spoolman: spoolman.asPrinterSpoolman(firstId) };
   twins = await farm.addPrinter(
     'Twins',
@@ -196,6 +198,23 @@ describe('a start on several tools', () => {
     });
     expect(answer.tools[0].roles.length).toBe(1);
     expect(answer.tools[1].roles).toEqual([]);
+  });
+
+  it('a one-off file names no filament profile for a tool whose filament the profile lacks', async () => {
+    // The file's filaments, Cat PETG White and Cat TPU Black, are not filaments of Twin Tower 0.4.
+    const uploadId = await farm.oneOffOf(
+      'Two-colour cat.gcode',
+      fixture('superslicer-twins-two-tools.gcode'),
+      { profileId: twinProfileId },
+    );
+    const answer = (
+      await send('GET', `/api/printers/${twins.id}/start-preview?uploadId=${uploadId}`)
+    ).json();
+    expect(answer.tools.map((tool: { slot: number }) => tool.slot)).toEqual([0, 1]);
+    expect(answer.tools.map((tool: { profileId: string | null }) => tool.profileId)).toEqual([
+      null,
+      null,
+    ]);
   });
 
   it('the preview warns about a spool a person picked for a tool, naming the tool', async () => {

@@ -41,6 +41,7 @@ import {
 } from '@plastic-barrel/core';
 import type {
   AccountRepository,
+  PlateUploadRepository,
   PowerSourceRepository,
   PrintRunRepository,
   QueueRepository,
@@ -148,8 +149,13 @@ export function schedulerSettingsOf(values: SettingValues, context: SettingConte
 /** A printer's open run and the plate version it prints, when the catalog knows it (M2b spec 11). */
 export interface OpenRun {
   run: PrintRun;
-  /** Null for an external file, and for a version the catalog no longer has. */
+  /** Null for an external file, a one-off file, and a version the catalog no longer has. */
   version: RunVersion | null;
+  /**
+   * For a run of a one-off file, the slicer's print time from the upload's reading (plain printing
+   * 5.5): it gives the end while the run uploads or pre-heats. Missing or null otherwise.
+   */
+  oneOffPrintS?: number | null;
 }
 
 /**
@@ -179,10 +185,13 @@ function runFactsOf(open: OpenRun, view: PrinterView, values: PrinterValues, now
   const starting = STARTING.has(open.run.state);
   let endsAt = view.endsAt ?? new Date(Number.NaN);
   if (starting) {
+    const oneOff = open.oneOffPrintS ?? null;
     endsAt =
-      open.version === null
-        ? new Date(Number.NaN)
-        : estimateEndsAt(open.run, open.version, values, now);
+      open.version !== null
+        ? estimateEndsAt(open.run, open.version, values, now)
+        : oneOff !== null
+          ? estimateEndsAt(open.run, { durationS: oneOff, historyS: null }, values, now)
+          : new Date(Number.NaN);
   }
   return {
     starting,
@@ -370,6 +379,8 @@ export interface SchedulerInputsDeps {
   /** Plates, orders with their demand, spare spools and plate versions (M2a spec section 7). */
   catalog: Pick<CatalogInputSource, 'build'>;
   runs: Pick<PrintRunRepository, 'openRuns'>;
+  /** The one-off files that open runs print, for the slicer's time (plain printing 5.5). */
+  uploads: Pick<PlateUploadRepository, 'get'>;
   powerSources: Pick<PowerSourceRepository, 'list'>;
   /** The power the farm's own heat-ups hold (scheduler spec 7.2). */
   power: Pick<PowerBudget, 'holds'>;
@@ -606,6 +617,7 @@ export class SchedulerInputs {
     ]);
     const { views, queues, input } = this.#shared(now, stored);
     const runByPrinter = new Map(openRuns.map((run) => [run.printerId, run]));
+    const oneOffTimes = await this.#oneOffTimes(openRuns);
     const running: RunningPrint[] = [];
     const printers = views.map((view) => {
       const values = this.#valuesOf(view, stored);
@@ -616,6 +628,8 @@ export class SchedulerInputs {
           : {
               run,
               version: run.versionId === null ? null : (books.versions.get(run.versionId) ?? null),
+              oneOffPrintS:
+                run.uploadId === undefined ? null : (oneOffTimes.get(run.uploadId) ?? null),
             };
       if (open !== null) running.push(runningPrintOf(view, open, values, books.orders, now));
       return printerOf(view, { queueIds: queueIdsOf(queues, view.id), values, open }, now);
@@ -644,6 +658,24 @@ export class SchedulerInputs {
     const every = input.plates.map((plate) => plate.id);
     const plates = Object.fromEntries(input.printers.map((printer) => [printer.id, [...every]]));
     return filterSafely(hooks.filterCandidates, plates, { input }, onHookError);
+  }
+
+  /**
+   * The slicer's print time of each one-off file an open run without a version prints, by upload
+   * id; a file without one, or gone, is left out.
+   */
+  async #oneOffTimes(runs: PrintRun[]): Promise<Map<string, number>> {
+    const ids = new Set(
+      runs.flatMap((run) =>
+        run.versionId === null && run.uploadId !== undefined ? [run.uploadId] : [],
+      ),
+    );
+    const times = new Map<string, number>();
+    for (const id of ids) {
+      const printS = (await this.#deps.uploads.get(id))?.analysis.printTimeS ?? null;
+      if (printS !== null) times.set(id, printS);
+    }
+    return times;
   }
 
   /**

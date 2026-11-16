@@ -476,14 +476,18 @@ export class RunTracker {
     heard: string | null = null,
   ): Promise<PrintRun | null> {
     const { runs, plates, hooks, onHookError } = this.#deps;
-    const versionId = (await this.#recordedVersion(view.id, job.path)) ?? heard;
+    const recorded = await this.#recordedFile(view.id, job.path);
+    const versionId = recorded?.versionId ?? heard;
     const version = versionId === null ? null : await plates.version(versionId);
+    // A file of a one-off upload holds no version; a version that is known wins.
+    const uploadId = version === null ? (recorded?.uploadId ?? null) : null;
     try {
       const run = await runs.create({
         printerId: view.id,
         printerName: view.name,
         versionId: version?.id ?? null,
-        source: version === null ? 'external' : 'printer',
+        uploadId,
+        source: version === null && uploadId === null ? 'external' : 'printer',
         startedBy: null,
         startedVia: 'printer',
         path: job.path,
@@ -615,12 +619,18 @@ export class RunTracker {
     return this.#settleRun(run, 'some_rejected', null);
   }
 
-  /** The version of a file the manager recorded on this printer, while it has the same size and time. */
-  async #recordedVersion(printerId: string, path: string): Promise<string | null> {
+  /**
+   * What the manager recorded of a file on this printer, while it has the same size and time: the
+   * version it holds, or the one-off upload it holds (plain printing 6.2).
+   */
+  async #recordedFile(
+    printerId: string,
+    path: string,
+  ): Promise<{ versionId: string | null; uploadId: string | null } | null> {
     const { farm, printerFiles } = this.#deps;
     const records = await printerFiles.forPrinter(printerId);
     const record = records.find((file) => file.path === path);
-    if (record === undefined || record.versionId === null) return null;
+    if (record === undefined || (record.versionId === null && record.uploadId == null)) return null;
     const slash = path.lastIndexOf('/');
     const entries = await farm
       .adapter(printerId)
@@ -630,7 +640,7 @@ export class RunTracker {
     const same =
       entry?.sizeBytes === record.sizeBytes &&
       entry?.modifiedAt.getTime() === record.modifiedAt.getTime();
-    return same ? record.versionId : null;
+    return same ? { versionId: record.versionId, uploadId: record.uploadId ?? null } : null;
   }
 
   /** A print said which version it is: a renamed copy is known by this alone (spec 4.4). */

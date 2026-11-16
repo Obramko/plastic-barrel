@@ -448,6 +448,13 @@ export interface Settings {
   printerDeleteOthersFiles: OnOff;
   /** What `{customer}` and `{product}` become when a plate belongs to several or none (M2b spec 3.1). */
   sharedFolderName: string;
+  /**
+   * Days a one-off file stays after its last run ended, or after it arrived when it never printed;
+   * 0 keeps it until a person deletes it (plain printing 7.1).
+   */
+  oneOffKeepDays: number;
+  /** The folder a one-off print goes to under the printer's `gcodes` root (plain printing 6). */
+  oneOffFolderName: string;
   /** How many files go to printers at the same time (M2b spec 3.3). */
   printerUploadConcurrency: number;
   /** The largest gcode file the manager accepts, in MiB (file storage spec 3). */
@@ -1183,6 +1190,16 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<K> } = {
   sharedFolderName: {
     type: { kind: 'text', maxLength: 60, check: cleansToSomething },
     default: 'Shared',
+    scopes: ['farm'],
+  },
+  oneOffKeepDays: {
+    type: { kind: 'integer', minimum: 0, maximum: 3650 },
+    default: 0,
+    scopes: ['farm'],
+  },
+  oneOffFolderName: {
+    type: { kind: 'text', maxLength: 60, check: cleansToSomething },
+    default: 'One-off',
     scopes: ['farm'],
   },
   printerUploadConcurrency: {
