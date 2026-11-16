@@ -214,6 +214,7 @@ function PrinterMaintenance({
           unloadFilamentMacro: own(bindings.unload_filament),
           levelMacro: own(bindings.level),
           bedMeshMacro: own(bindings.bed_mesh),
+          screwsTiltMacro: own(bindings.screws_tilt),
           coldPullMacro: null,
         };
   return (

@@ -250,6 +250,34 @@ export const shots: readonly Shot[] = [
     },
   },
   {
+    // The bed is already at 60 °C, so the measurement does not wait for it to heat.
+    name: 'bed-screws-dialog',
+    route: '/printers/{Ginger}?tab=control',
+    viewport: 'desktop',
+    crop: '[role="dialog"]',
+    setUp: async (farm) => {
+      farm.sims.Ginger.setStatus({ heater_bed: { temperature: 60, target: 0 } });
+      await until('Ginger’s bed at 60 °C', () =>
+        (farm.t.farm.view(farm.printerIds.Ginger)?.snapshot.heaters ?? []).some(
+          (heater) => heater.id === 'heater_bed' && heater.temperature >= 60,
+        ),
+      );
+      await farm.send(
+        'operator',
+        'POST',
+        `/api/printers/${farm.printerIds.Ginger}/maintenance/screws_tilt`,
+        {
+          bedC: 60,
+        },
+      );
+    },
+    prepare: async (farm, page) => {
+      await page.getByRole('heading', { name: /Maintenance|Обслуговування/ }).waitFor();
+      await press(/^(Measure…|Виміряти…)$/)(farm, page);
+      await page.getByText(/out of tolerance|поза допуском/).waitFor();
+    },
+  },
+  {
     name: 'kiosk-control',
     route: '/printers/{Ginger}',
     viewport: 'tablet',

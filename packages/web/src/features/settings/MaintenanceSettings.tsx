@@ -18,10 +18,11 @@ import { InGroupContext } from '../../ui/FieldLabel.tsx';
 import { Section } from '../../ui/Section.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { macroCandidatesQuery } from '../control/queries.ts';
+import { ScrewToleranceField } from './ScrewToleranceField.tsx';
 
 export type MaintenanceValues = Pick<OwnValues, MaintenanceSettingKey>;
 export type MaintenanceInherited = Pick<OwnInherited, MaintenanceSettingKey>;
-type BindingKey = Exclude<MaintenanceSettingKey, 'allowedMacros'>;
+type BindingKey = Exclude<MaintenanceSettingKey, 'allowedMacros' | 'screwsToleranceMm'>;
 type Binding = NonNullable<OwnValues[BindingKey]>;
 
 /** A macro a printer lists, with the description Klipper gives it. */
@@ -195,6 +196,11 @@ export function MaintenanceSettings({
       withParams: false,
     },
     {
+      key: 'screwsTiltMacro',
+      name: t({ message: 'Bed screws', context: 'a maintenance action' }),
+      withParams: false,
+    },
+    {
       key: 'bedMeshMacro',
       name: t({ message: 'Bed mesh', context: 'a maintenance action' }),
       withParams: false,
@@ -243,6 +249,12 @@ export function MaintenanceSettings({
 
   return (
     <div className="flex max-w-[40rem] flex-col gap-6">
+      <ScrewToleranceField
+        level={level}
+        value={values.screwsToleranceMm}
+        inherited={inherited.screwsToleranceMm}
+        onChange={(value) => onChange('screwsToleranceMm', value)}
+      />
       <Section title={t`Macros for actions`}>
         <p className="m-0 max-w-prose text-meta text-muted">
           <Trans>

@@ -174,6 +174,11 @@ msgstr "{0, plural, one {І ще # філамент.} few {І ще # філам�
 msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 msgstr "{0, plural, one {Перепаковано # файл.} few {Перепаковано # файли.} many {Перепаковано # файлів.} other {Перепаковано # файлу.}}"
 
+#. placeholder {0}: last.out
+#: src/features/control/ScrewsDialog.tsx
+msgid "{0, plural, one {Turn # screw, then measure again.} other {Turn # screws, then measure again.}}"
+msgstr "{0, plural, one {Покрутіть # гвинт, потім виміряйте ще раз.} few {Покрутіть # гвинти, потім виміряйте ще раз.} many {Покрутіть # гвинтів, потім виміряйте ще раз.} other {Покрутіть # гвинта, потім виміряйте ще раз.}}"
+
 #. placeholder {0}: ignored.length
 #: src/features/production/PlateDetail.tsx
 msgid "{0, plural, one {Version {ignoredList} does not say which slot prints it, so the scheduler ignores it.} other {Versions {ignoredList} do not say which slot prints it, so the scheduler ignores them.}}"
@@ -237,6 +242,11 @@ msgstr "{0} за останню хвилину"
 msgid "{0} is not linked to {1}"
 msgstr "{0} не привʼязано до {1}"
 
+#. placeholder {0}: i18n.number(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "{0} mm"
+msgstr "{0} мм"
+
 #. placeholder {0}: height(point.z)
 #. placeholder {1}: point.x
 #. placeholder {2}: point.y
@@ -250,6 +260,12 @@ msgstr "{0} мм у точці X {1}, Y {2}"
 #: src/features/condition/columns.tsx
 msgid "{0} of {1}"
 msgstr "{0} з {1}"
+
+#. placeholder {0}: last.out
+#. placeholder {1}: last.of
+#: src/features/control/ScrewsDialog.tsx
+msgid "{0} of {1} out of tolerance"
+msgstr "{0} з {1} поза допуском"
 
 #. placeholder {0}: bytes(memory.usedKb * 1024)
 #. placeholder {1}: bytes(memory.totalKb * 1024)
@@ -341,6 +357,14 @@ msgstr "{all}: {kinds}"
 msgid "{amount} °C"
 msgstr "{amount} °C"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "{amount} clockwise"
+msgstr "{amount} за годинниковою"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{amount} counter-clockwise"
+msgstr "{amount} проти годинникової"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{amount} mm"
 msgstr "{amount} мм"
@@ -404,6 +428,11 @@ msgstr "{closed} із {total} деталей закрито"
 msgid "{columns} × {rows}, bed {0} °C"
 msgstr "{columns} × {rows}, стіл {0} °C"
 
+#. placeholder {0}: degrees(bedC)
+#: src/features/control/ControlTab.tsx
+msgid "{command} after heating the bed to {0} °C"
+msgstr "{command} після нагріву столу до {0} °C"
+
 #: src/features/control/ControlTab.tsx
 msgid "{command} after heating to {temp} °C"
 msgstr "{command} після нагріву до {temp} °C"
@@ -415,6 +444,10 @@ msgstr "{command} при {temp} °C"
 #: src/features/control/ControlTab.tsx
 msgid "{command} is not on the printer"
 msgstr "{command} немає на принтері"
+
+#: src/features/control/ControlTab.tsx
+msgid "{command}, at a bed temperature you enter"
+msgstr "{command} за температури столу, яку ви введете"
 
 #: src/features/control/ControlTab.tsx
 msgid "{command}, at a temperature you enter"
@@ -665,6 +698,14 @@ msgstr "{days, plural, one {# день} few {# дні} many {# днів} other {
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation}, межа {limit}"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "{diff} mm"
+msgstr "{diff} мм"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{diff} mm from the base"
+msgstr "{diff} мм від базового"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{done, plural, one {Version {number} is on # printer} other {Version {number} is on # printers}}"
 msgstr "{done, plural, one {Версія {number} є на # принтері} few {Версія {number} є на # принтерах} many {Версія {number} є на # принтерах} other {Версія {number} є на # принтера}}"
@@ -721,6 +762,11 @@ msgstr "{file} чекає на прив’язку до плити"
 msgid "{file} waits to be linked to a plate: {why}"
 msgstr "{file} чекає на прив’язку до плити: {why}"
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a fraction of a turn, such as ¼"
+msgid "{fraction} turn"
+msgstr "{fraction} оберта"
+
 #: src/features/production/StockView.tsx
 msgid "{free} free"
 msgstr "{free} вільних"
@@ -773,6 +819,10 @@ msgstr "{hidden, plural, one {Матеріал спочатку такий, як
 #: src/app/ConnectionBanner.tsx
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# год тому} few {# год тому} many {# год тому} other {# год тому}}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{hours, plural, one {# turn} other {# turns}}"
+msgstr "{hours, plural, one {# оберт} few {# оберти} many {# обертів} other {# оберта}}"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/time.ts
@@ -907,6 +957,15 @@ msgstr "{minutes} хв"
 #: src/features/farm/time.ts
 msgid "{minutes} min left"
 msgstr "ще {minutes} хв"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{minutes} min of a turn"
+msgstr "{minutes} хв оберту"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a mixed number of turns, such as 1¼"
+msgid "{mixed} turns"
+msgstr "{mixed} оберта"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
@@ -1689,6 +1748,10 @@ msgstr "{total, plural, one {Показати всі # вимірювання} f
 msgid "{total, plural, one {The part is good.} other {All # parts are good.}}"
 msgstr "{total, plural, one {Деталь придатна.} few {Усі # деталі придатні.} many {Усі # деталей придатні.} other {Усі # деталі придатні.}}"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "{turns} and {minutes} min"
+msgstr "{turns} і {minutes} хв"
+
 #: src/features/access/RolesPanel.tsx
 msgid "{userCount, plural, one {# user has this role.} other {# users have this role.}}"
 msgstr "{userCount, plural, one {# користувач має цю роль.} few {# користувачі мають цю роль.} many {# користувачів мають цю роль.} other {# користувача мають цю роль.}}"
@@ -1807,6 +1870,10 @@ msgstr "≈ {left} г залишилось"
 #: src/features/printing/ToolSpools.tsx
 msgid "≈ {left} g left, needs {grams} g"
 msgstr "≈ {left} г, потрібно {grams} г"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "0 measures it cold."
+msgstr "0 означає міряти холодним."
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "0 minutes means never. Keeping the screen on works only over HTTPS."
@@ -2018,10 +2085,12 @@ msgid "A higher level saves more disk and takes longer to store a file."
 msgstr "Вищий рівень заощаджує більше місця, але файл зберігається довше."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ScrewToleranceField.tsx
 msgid "A hundredth of a millimetre less"
 msgstr "На соту частку міліметра менше"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ScrewToleranceField.tsx
 msgid "A hundredth of a millimetre more"
 msgstr "На соту частку міліметра більше"
 
@@ -2455,6 +2524,10 @@ msgstr "Відновлена роль повертається з типовим
 #: src/features/kiosk/PairView.tsx
 msgid "A screen asks to sign in. Choose the kiosk it works as."
 msgstr "Екран просить входу. Виберіть, яким кіоском він працюватиме."
+
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
+msgstr "Гвинт, чия висота відрізняється від базового менше ніж на це значення, вважається рівним. 0,05 мм — це близько 6 хвилин оберту гвинта M3."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
@@ -3382,6 +3455,11 @@ msgctxt "bed mesh"
 msgid "Back"
 msgstr "Зад"
 
+#: src/features/printer/BedScrews.tsx
+msgctxt "the far side of a printer's bed"
+msgid "Back"
+msgstr "Зад"
+
 #: src/features/farm/states.tsx
 msgid "Back after a lost connection"
 msgstr "Повернувся після втрати зв’язку"
@@ -3395,6 +3473,11 @@ msgctxt "another person"
 msgid "Back at"
 msgstr "Повернеться о"
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Back centre"
+msgstr "Задній центральний"
+
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
 msgstr "Повернуто в роботу"
@@ -3403,6 +3486,11 @@ msgstr "Повернуто в роботу"
 msgid "Back in service, the printer needs a check before it runs again."
 msgstr "Після повернення в роботу принтер треба перевірити, перш ніж він знову запрацює."
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Back left"
+msgstr "Задній лівий"
+
 #: src/features/notifications/kinds.tsx
 msgid "back online"
 msgstr "знову на зв’язку"
@@ -3410,6 +3498,11 @@ msgstr "знову на зв’язку"
 #: src/features/notifications/kinds.tsx
 msgid "Back online"
 msgstr "Знову на зв’язку"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Back right"
+msgstr "Задній правий"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Back to {farm}"
@@ -3465,6 +3558,10 @@ msgstr "Індикатор на іконці вкладки"
 #: src/features/queues/QueueServing.tsx
 msgid "Balanced kits"
 msgstr "Збалансовані комплекти"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Base, leave it"
+msgstr "Базовий, не крутити"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Based on"
@@ -3528,6 +3625,11 @@ msgctxt "start step"
 msgid "Bed"
 msgstr "Стіл"
 
+#. placeholder {0}: i18n.number(last.bedC, { maximumFractionDigits: 0 })
+#: src/features/control/ScrewsDialog.tsx
+msgid "bed {0} °C"
+msgstr "стіл {0} °C"
+
 #: src/features/condition/columns.tsx
 msgctxt "condition card"
 msgid "bed {value}"
@@ -3590,14 +3692,42 @@ msgstr "Сітка столу поверхнею, від {0} до {1} мм"
 msgid "Bed mesh in millimetres, back row first, each row from the left"
 msgstr "Сітка столу в міліметрах, від заднього ряду, кожен ряд зліва направо"
 
+#. placeholder {0}: time(meshAt)
+#: src/features/control/ScrewsDialog.tsx
+msgid "Bed mesh measured at {0}"
+msgstr "Карту столу знято о {0}"
+
 #: src/features/printer/warningText.ts
 msgid "Bed mesh probed by {subject}"
 msgstr "{subject} знімає сітку столу"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "bed not heated"
+msgstr "стіл не гріли"
 
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Bed pre-heat time (minutes)"
 msgstr "Час нагріву стола (хвилини)"
+
+#: src/features/control/ControlTab.tsx
+#: src/features/settings/MaintenanceSettings.tsx
+#: src/features/settings/ScrewToleranceField.tsx
+msgctxt "a maintenance action"
+msgid "Bed screws"
+msgstr "Гвинти столу"
+
+#: src/features/printer/warningText.ts
+msgid "Bed screws measured by {subject}"
+msgstr "{subject} вимірює гвинти столу"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Bed screws on {name}"
+msgstr "Гвинти столу {name}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Bed temperature, °C"
+msgstr "Температура столу, °C"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Bed temperature, first layer, °C"
@@ -3802,6 +3932,7 @@ msgstr "Можна йти"
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/MoveDialog.tsx
@@ -3944,6 +4075,11 @@ msgstr "Категорії"
 #: src/features/farm/display.ts
 msgid "Cell"
 msgstr "Комірка"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Centre"
+msgstr "Центральний"
 
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/DayList.tsx
@@ -4786,6 +4922,7 @@ msgstr "Охолодити"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "Cooler"
 msgstr "Холодніше"
 
@@ -5041,6 +5178,10 @@ msgstr "Не вдалося завантажити моделі принтері
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Could not load the printer."
 msgstr "Не вдалося завантажити принтер."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Could not load the printer's controls."
+msgstr "Не вдалося завантажити керування принтером."
 
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Could not load the printer’s own settings."
@@ -5810,6 +5951,7 @@ msgstr "Готово"
 
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgctxt "finish the steps"
 msgid "Done"
 msgstr "Готово"
@@ -5824,6 +5966,10 @@ msgstr "Виконане"
 #: src/features/control/ControlTab.tsx
 msgid "Done at {0}"
 msgstr "Виконано о {0}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Done switches the bed off."
+msgstr "«Готово» вимикає стіл."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Download the farm"
@@ -6024,6 +6170,10 @@ msgstr "Порожні котушки"
 msgid "Empty uses the farm command."
 msgstr "Порожнє поле бере команду ферми."
 
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Empty uses the farm value: {there}."
+msgstr "Порожнє поле бере значення ферми: {there}."
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -6041,6 +6191,10 @@ msgstr "Порожнє поле бере значення локації: {value
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the model’s command."
 msgstr "Порожнє поле бере команду моделі."
+
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Empty uses the model’s value: {there}."
+msgstr "Порожнє поле бере значення моделі: {there}."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -6061,6 +6215,10 @@ msgstr "Порожнє поле бере значення принтера: {val
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the profile’s command."
 msgstr "Порожнє поле бере команду профілю."
+
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Empty uses the profile’s value: {there}."
+msgstr "Порожнє поле бере значення профілю: {there}."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -7001,6 +7159,11 @@ msgstr "З файлу. {0} його не прийме."
 msgid "From the last print on this tool: {0} °C"
 msgstr "З останнього друку на цьому інструменті: {0} °C"
 
+#. placeholder {0}: degrees(spoolBedC)
+#: src/features/control/ScrewsDialog.tsx
+msgid "From the last print: {0} °C. 0 measures it cold."
+msgstr "З останнього друку: {0} °C. 0 означає міряти холодним."
+
 #: src/features/settings/inheritedLabel.ts
 msgid "from the location"
 msgstr "від локації"
@@ -7100,6 +7263,25 @@ msgstr "Перед"
 msgctxt "bed mesh"
 msgid "Front · X {minX}–{maxX} mm"
 msgstr "Перед · X {minX}–{maxX} мм"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Front centre"
+msgstr "Передній центральний"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Front left"
+msgstr "Передній лівий"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Front right"
+msgstr "Передній правий"
+
+#: src/features/printer/BedScrews.tsx
+msgid "Front, where you stand"
+msgstr "Перед, де ви стоїте"
 
 #: src/features/control/ControlTab.tsx
 msgid "Full"
@@ -7463,6 +7645,12 @@ msgstr "Гріє стіл {now}/{target} °C"
 
 #. placeholder {0}: degrees(now)
 #. placeholder {1}: degrees(target)
+#: src/features/control/ScrewsDialog.tsx
+msgid "Heating the bed: {0} of {1} °C"
+msgstr "Нагрів столу: {0} з {1} °C"
+
+#. placeholder {0}: degrees(now)
+#. placeholder {1}: degrees(target)
 #: src/features/control/FilamentDialog.tsx
 msgid "Heating the nozzle: {0} of {1} °C"
 msgstr "Гріє сопло: {0} з {1} °C"
@@ -7567,6 +7755,10 @@ msgstr "Додому всі осі"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Home while the bed heats"
 msgstr "Паркувати осі, поки гріється стіл"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Homing"
+msgstr "Хомінг"
 
 #: src/features/farm/states.tsx
 msgid "Homing failed before a print"
@@ -8122,6 +8314,10 @@ msgstr "Зберігати журнал надісланих повідомле�
 msgid "Keep the screen on"
 msgstr "Не вимикати екран"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "Keep your hands off the bed while the printer measures."
+msgstr "Не торкайтеся столу, поки принтер міряє."
+
 #: src/features/production/VersionSettings.tsx
 msgid "Key"
 msgstr "Ключ"
@@ -8431,6 +8627,11 @@ msgstr "Лише літери, цифри й _, як Klipper називає ма
 #: src/features/control/ControlTab.tsx
 msgid "Level"
 msgstr "Вирівняти"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw within tolerance"
+msgid "Level"
+msgstr "Рівно"
 
 #: src/features/control/ControlTab.tsx
 #: src/features/settings/MaintenanceSettings.tsx
@@ -8767,6 +8968,10 @@ msgstr "Завантажуємо вимірювання столу…"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Loading the bed mesh…"
 msgstr "Завантажуємо сітку столу…"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Loading the bed screws…"
+msgstr "Завантаження гвинтів столу…"
 
 #: src/features/calendar/CalendarPage.tsx
 msgid "Loading the calendar…"
@@ -9390,6 +9595,23 @@ msgstr "Що це значить"
 msgid "Measure"
 msgstr "Зняти карту"
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "start a measurement"
+msgid "Measure"
+msgstr "Виміряти"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measure again"
+msgstr "Виміряти ще раз"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measure the bed mesh"
+msgstr "Зняти карту столу"
+
+#: src/features/control/ControlTab.tsx
+msgid "Measure…"
+msgstr "Виміряти…"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Measured"
 msgstr "Виміряно"
@@ -9397,6 +9619,11 @@ msgstr "Виміряно"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Measured {measured}"
 msgstr "Виміряно {measured}"
+
+#. placeholder {0}: time(new Date(last.at))
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measured at {0}"
+msgstr "Виміряно о {0}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Measurement command"
@@ -9414,6 +9641,14 @@ msgstr "Температура вимірювання"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Measures its bed from {measureFrom} to {measureTo}."
 msgstr "Вимірює стіл з {measureFrom} до {measureTo}."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measuring: screw {screw}"
+msgstr "Вимір: гвинт {screw}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measuring: screw {screw} of {of}"
+msgstr "Вимір: гвинт {screw} з {of}"
 
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Median of the last finished prints of this version (up to five), pauses left out."
@@ -9455,6 +9690,16 @@ msgstr "Уже надіслані повідомлення"
 #: src/features/condition/columns.tsx
 msgid "Metres of filament the prints used, from the printer’s own history too"
 msgstr "Метри філаменту, які витратили друки, також із власної історії принтера"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Middle left"
+msgstr "Середній лівий"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Middle right"
+msgstr "Середній правий"
 
 #: src/features/condition/columns.tsx
 msgctxt "condition columns"
@@ -14143,6 +14388,14 @@ msgstr "Заставка"
 msgid "Screen saver, min"
 msgstr "Заставка, хв"
 
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Screw tolerance, mm"
+msgstr "Допуск гвинтів, мм"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Screws level"
+msgstr "Гвинти вирівняно"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Search"
 msgstr "Пошук"
@@ -15743,6 +15996,14 @@ msgstr "Стіл має фігурний контур із джерела. Як�
 msgid "The bed heats as soon as you confirm. A better plate found later does not replace this one by itself."
 msgstr "Стіл почне грітися, щойно ви підтвердите. Краща плита, знайдена пізніше, сама цю не замінить."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "The bed heats to {temp} °C, then the printer homes and measures the height over each of the {count} screws. It takes a few minutes."
+msgstr "Стіл нагріється до {temp} °C, принтер зробить хомінг і виміряє висоту над кожним з {count} гвинтів. Це займе кілька хвилин."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "The bed heats to {temp} °C, then the printer homes and measures the height over each screw. It takes a few minutes."
+msgstr "Стіл нагріється до {temp} °C, принтер зробить хомінг і виміряє висоту над кожним гвинтом. Це займе кілька хвилин."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "The bed is measured first, from {from} to {to}."
 msgstr "Спершу виміряють стіл, з {from} до {to}."
@@ -15750,6 +16011,10 @@ msgstr "Спершу виміряють стіл, з {from} до {to}."
 #: src/features/printer/warningText.ts
 msgid "The bed is out of level"
 msgstr "Стіл не вирівняний"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "The bed is still hot: a bed mesh shows whether it is level beyond the screws, and goes into the bed level history."
+msgstr "Стіл ще гарячий: карта столу покаже, чи рівний він не лише над гвинтами, і запишеться в історію рівня столу."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The bed temperature of a controlled measurement. As the next plate measures at the temperature of the plate that prints next, such as 80 °C for a PETG plate."
@@ -16719,6 +16984,14 @@ msgstr "Принтер зараз використовує цей файл"
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "Принтер тримає цей файл завантаженим, тому він лишається як є."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
+msgstr "Принтер зробить хомінг і виміряє висоту над кожним з {count} гвинтів. Це займе кілька хвилин."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "The printer homes and measures the height over each screw. It takes a few minutes."
+msgstr "Принтер зробить хомінг і виміряє висоту над кожним гвинтом. Це займе кілька хвилин."
+
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is heating"
 msgstr "принтер нагрівається"
@@ -16726,6 +16999,10 @@ msgstr "принтер нагрівається"
 #: src/app/api.ts
 msgid "The printer is heating for something else."
 msgstr "Принтер гріється для чогось іншого."
+
+#: src/features/control/ControlTab.tsx
+msgid "The printer is measuring its bed screws. The controls wait until it is done."
+msgstr "Принтер вимірює гвинти столу. Керування чекає, поки він закінчить."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is offline"
@@ -17620,6 +17897,14 @@ msgstr "Далі запуститься {0}, і пруток вийде."
 msgid "Then {0} runs. Feed the filament in."
 msgstr "Далі запуститься {0}. Вставте пруток у подавач."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "Then a measurement over each screw."
+msgstr "Далі вимір над кожним гвинтом."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Then homing and a measurement over each screw."
+msgstr "Далі хомінг і вимір над кожним гвинтом."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Then likely"
 msgstr "Далі, ймовірно"
@@ -18004,6 +18289,10 @@ msgstr "Цей принтер не має такої команди."
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
 msgstr "У цього принтера не налаштована сітка столу, тому стіл не можна виміряти."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "This printer has no bed screws to measure."
+msgstr "Цей принтер не має гвинтів столу, які можна виміряти."
+
 #: src/features/walk/Slide.tsx
 msgid "This printer has no camera"
 msgstr "У цього принтера немає камери"
@@ -18280,6 +18569,11 @@ msgstr "Токен збережено."
 msgid "Tokens"
 msgstr "Токени"
 
+#. placeholder {0}: fixed(screws.toleranceMm)
+#: src/features/control/ScrewsDialog.tsx
+msgid "tolerance {0} mm"
+msgstr "допуск {0} мм"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "tomorrow {time}"
 msgstr "завтра {time}"
@@ -18373,6 +18667,7 @@ msgid "Type {name} to confirm"
 msgstr "Введіть {name} для підтвердження"
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "Type it"
 msgstr "Введіть"
 
@@ -19049,6 +19344,7 @@ msgstr "Теплий білий"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "Warmer"
 msgstr "Тепліше"
 
@@ -19547,6 +19843,7 @@ msgid "You left."
 msgstr "Ви пішли."
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "You may close this; the printer carries on."
 msgstr "Це вікно можна закрити, принтер продовжить сам."
 

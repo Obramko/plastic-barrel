@@ -35,6 +35,7 @@ export function usePrinterRefusalText(): (code: string | null | undefined) => st
 const IDLE_ONLY: ReadonlySet<ControlActionName> = new Set([
   'level',
   'bed_mesh',
+  'screws_tilt',
   'save_config',
   'macro',
 ]);

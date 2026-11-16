@@ -42,6 +42,8 @@ function useControlText(): (entry: LogItem) => string | null {
         return t`Gantry levelled by ${subject}`;
       case 'bed_mesh':
         return t`Bed mesh probed by ${subject}`;
+      case 'screws_measured':
+        return t`Bed screws measured by ${subject}`;
       case 'cold_pull':
         return t`Cold pull run by ${subject}`;
       case 'config_saved':

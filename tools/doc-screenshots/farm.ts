@@ -144,7 +144,7 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       named[name] = sim;
     }
     // Ginger stands idle with what its Control tab shows: macros with descriptions, a gantry to
-    // level, a part fan and a chamber fan, and the hotend fan Klipper runs by itself.
+    // level, four bed screws, a part fan and a chamber fan, and the hotend fan Klipper runs by itself.
     named.Ginger.addMacros({
       PURR_CLEAN_NOZZLE: { description: 'Wipes the nozzle on the brush' },
       PARK_AT_DOOR: { description: 'Parks the head by the door' },
@@ -152,6 +152,8 @@ export async function startDocsFarm(options: { host: string; webDist: string }):
       UNLOAD_FILAMENT: { description: 'Unloads filament' },
     });
     named.Ginger.addLevelling('z_tilt');
+    named.Ginger.addScrewsTilt();
+    named.Ginger.setScrewProbeMs(1);
     named.Ginger.addFans({ part: true, generic: ['chamber'], auto: ['heater_fan hotend'] });
     // Luna and Tom print parts of the catalog and finish within minutes of each other, as the
     // overview page tells. Their progress never moves: the simulators only change when told to.

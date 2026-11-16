@@ -4,11 +4,12 @@ import { useState } from 'react';
 import type { SettingsBody } from '../../app/api.ts';
 import { type FarmSettingsChanges, useSaveSettings } from '../../app/settings.ts';
 import { BedLevelSettings } from './BedLevelSettings.tsx';
+import { ScrewToleranceField } from './ScrewToleranceField.tsx';
 import { runSave, type SaveState, SettingsForm } from './SettingsForm.tsx';
 
 type FarmSettings = SettingsBody['farm'];
 
-/** Farm settings, Maintenance: the farm's machine care settings, today the bed level check. */
+/** Farm settings, Maintenance: the farm's machine care settings: the bed level check and the bed screws. */
 export function FarmMaintenanceForm({ farm }: { farm: FarmSettings }) {
   const { t } = useLingui();
   const save = useSaveSettings();
@@ -16,7 +17,7 @@ export function FarmMaintenanceForm({ farm }: { farm: FarmSettings }) {
   const [state, setState] = useState<SaveState>('idle');
 
   const changes: Record<string, unknown> = {};
-  for (const key of BED_SETTING_KEYS) {
+  for (const key of [...BED_SETTING_KEYS, 'screwsToleranceMm'] as const) {
     if (draft[key] !== farm[key]) changes[key] = draft[key];
   }
 
@@ -43,6 +44,16 @@ export function FarmMaintenanceForm({ farm }: { farm: FarmSettings }) {
           // The farm has no level above to follow, so a value is never empty here.
           if (value === null) return;
           setDraft((previous) => ({ ...previous, [key]: value }));
+          setState('idle');
+        }}
+      />
+      <ScrewToleranceField
+        level="farm"
+        value={draft.screwsToleranceMm}
+        inherited={null}
+        onChange={(value) => {
+          if (value === null) return;
+          setDraft((previous) => ({ ...previous, screwsToleranceMm: value }));
           setState('idle');
         }}
       />

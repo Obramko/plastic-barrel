@@ -947,27 +947,34 @@ export class MoonrakerSim {
   }
 
   /**
-   * Gives the printer `[screws_tilt_adjust]` with four screws near the corners of its bed, named as
-   * people name them, on `CW-M3` threads: front left (the base), front right, back right, back left.
-   * The bed starts with two screws off.
+   * Gives the printer `[screws_tilt_adjust]` on `CW-M3` threads. Without `screws` it has four near
+   * the corners of its bed, named as people name them: front left (the base), front right, back
+   * right, back left, with two of them off. `screws` places others, by the nozzle's X and Y, all
+   * level.
    */
-  addScrewsTilt(): void {
+  addScrewsTilt(screws?: Array<[number, number]>): void {
     const settings = (this.#objects.configfile as { settings: Record<string, unknown> }).settings;
+    const corners: Array<[number, number, string]> = [
+      [30, 30, 'front left screw'],
+      [190, 30, 'front right screw'],
+      [190, 190, 'rear right screw'],
+      [30, 190, 'rear left screw'],
+    ];
+    const placed =
+      screws?.map(([x, y]): [number, number, string | null] => [x, y, null]) ?? corners;
     settings.screws_tilt_adjust = {
-      screw1: [30, 30],
-      screw1_name: 'front left screw',
-      screw2: [190, 30],
-      screw2_name: 'front right screw',
-      screw3: [190, 190],
-      screw3_name: 'rear right screw',
-      screw4: [30, 190],
-      screw4_name: 'rear left screw',
+      ...Object.fromEntries(
+        placed.flatMap(([x, y, name], index) => [
+          [`screw${index + 1}`, [x, y]],
+          ...(name === null ? [] : [[`screw${index + 1}_name`, name]]),
+        ]),
+      ),
       screw_thread: 'CW-M3',
       speed: 50,
       horizontal_move_z: 5,
     };
     this.#objects.screws_tilt_adjust = { error: false, max_deviation: null, results: {} };
-    this.#screwHeights = [2.36, 2.43, 2.29, 2.37];
+    this.#screwHeights = screws === undefined ? [2.36, 2.43, 2.29, 2.37] : screws.map(() => 2.36);
     if (this.#objectNames !== null) this.#objectNames.push('screws_tilt_adjust');
   }
 

@@ -52,8 +52,10 @@ export const MAINTENANCE_SETTING_KEYS = [
   'unloadFilamentMacro',
   'levelMacro',
   'bedMeshMacro',
+  'screwsTiltMacro',
   'coldPullMacro',
   'allowedMacros',
+  'screwsToleranceMm',
 ] as const satisfies readonly SettingKey[];
 export type MaintenanceSettingKey = (typeof MAINTENANCE_SETTING_KEYS)[number];
 /** The settings a model, a profile and a printer may set for themselves. */

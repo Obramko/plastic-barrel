@@ -645,6 +645,27 @@ describe('printer settings', () => {
       );
     });
 
+    it('sets the screw tolerance and a macro for the bed screws', async () => {
+      const fetch = serve(manager);
+      renderSettings(fetch);
+      await openSection('Maintenance');
+      const user = userEvent.setup();
+      const own = await screen.findByRole('form', { name: 'Own settings' });
+      const tolerance = within(own).getByLabelText('Screw tolerance, mm');
+      expect(tolerance).toHaveAttribute('placeholder', '0.05');
+      expect(own).toHaveTextContent('Empty uses the farm value: 0.05 mm.');
+      await user.type(tolerance, '0.1');
+      await user.type(within(own).getByRole('combobox', { name: 'Bed screws' }), 'PURR_SCREWS');
+      await user.keyboard('{Escape}');
+      await user.click(within(own).getByRole('button', { name: 'Save own settings' }));
+      await waitFor(() =>
+        expect(putsOf(fetch).at(-1)?.body).toEqual({
+          screwsToleranceMm: 0.1,
+          screwsTiltMacro: { command: 'PURR_SCREWS' },
+        }),
+      );
+    });
+
     it('does not save while the command is not valid', async () => {
       const fetch = serve(manager, luna, { farm: { bedCheck: 'on' } });
       renderSettings(fetch);

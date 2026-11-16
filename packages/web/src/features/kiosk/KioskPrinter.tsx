@@ -99,7 +99,7 @@ export function KioskPrinter({ printerId, onBack }: KioskPrinterProps) {
               </p>
             }
           >
-            <ControlTab printer={printer} withMacros={false} />
+            <ControlTab printer={printer} withMacros={false} kiosk />
           </Suspense>
         </LastKnown>
       </div>

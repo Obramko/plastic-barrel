@@ -955,6 +955,31 @@ describe('MoonrakerSim', () => {
       });
     });
 
+    it('places other screws where a test asks, all level', async () => {
+      const { sim, client } = await setup();
+      await client.call('server.connection.identify', { api_key: 'cat-key' });
+      sim.addScrewsTilt([
+        [110, 200],
+        [20, 20],
+        [200, 20],
+      ]);
+      sim.setScrewProbeMs(1);
+      const { configfile } = await status(client);
+      expect(configfile.settings.screws_tilt_adjust).toMatchObject({
+        screw1: [110, 200],
+        screw3: [200, 20],
+      });
+      expect(configfile.settings.screws_tilt_adjust?.screw1_name).toBeUndefined();
+      await client.call('printer.gcode.script', { script: 'G28' });
+      await client.call('printer.gcode.script', { script: 'SCREWS_TILT_CALCULATE' });
+      const results = (await status(client)).screws_tilt_adjust.results;
+      expect(Object.values(results).map((screw) => (screw as { adjust: string }).adjust)).toEqual([
+        '00:00',
+        '00:00',
+        '00:00',
+      ]);
+    });
+
     it('refuses to measure before homing', async () => {
       const { client } = await measuring();
       const reply = await client.call('printer.gcode.script', { script: 'SCREWS_TILT_CALCULATE' });

@@ -1,6 +1,6 @@
 ---
 title: Control a printer
-description: Pause, resume and cancel a print, heat, set fans, move the head, load filament, do a cold pull, level, measure the bed and run allowed macros from the manager.
+description: Pause, resume and cancel a print, heat, set fans, move the head, load filament, do a cold pull, level, measure the bed screws and the bed, and run allowed macros from the manager.
 ---
 
 # Control a printer
@@ -39,8 +39,8 @@ An action the printer does not take now stays in place, greyed, with the reason 
 "Printing: moves are not available". When the printer is offline or a start holds it, one line at the top
 says so instead.
 
-A printer that waits for a check takes heat, fans, moves, loading and the cold pull, so you can look it
-over with them. The macros, **Level**, **Measure** and **Save…** wait until someone presses **Checked**,
+A printer that waits for a check takes heat, fans, moves, loading, the cold pull and the bed screws, so you
+can look it over with them. The macros, **Level**, **Measure** and **Save…** wait until someone presses **Checked**,
 with "Waits for a check: mark the printer as checked first". A printer out of service takes every action:
 that is where repairs happen.
 
@@ -93,6 +93,35 @@ Each row says what it runs and has its button.
 
 - **Level the gantry** (**Level**) and **Bed mesh** (**Measure**) home the printer first. A bed mesh lands
   in the bed level history.
+- **Bed screws** (**Measure…**) shows on a printer with `[screws_tilt_adjust]` in its config, or with a
+  macro bound to it. See the next part.
+
+#### Bed screws
+
+Klipper's `SCREWS_TILT_CALCULATE` probes the bed over each levelling screw and works out how far to turn
+it. The manager runs it and draws the answer on the bed.
+
+1. **Measure…** opens the dialog on the bed temperature, from the last print on the printer. Change it if
+   you like; 0 measures the bed as it is. Press **Measure**.
+2. The bed heats ("Heating the bed: 42 of 60 °C"), the printer homes, then the probe goes over each screw
+   ("Measuring: screw 2 of 4"). Keep your hands off the bed meanwhile. You may close the dialog; the
+   printer carries on, and **Measure…** opens it again on the progress.
+3. The result shows the bed as you see it standing in front of the printer, the back at the top. The first
+   screw is the base: "Base, leave it". Every other screw says "Level" or how far to turn it and which way,
+   such as "1¼ turns clockwise", with Klipper's `01:15` and its height above the base under it. A screw
+   counts as level within the screw tolerance, 0.05 mm unless set otherwise.
+4. Turn the screws the result names and press **Measure again**. It starts at once, at the same bed
+   temperature.
+
+![The bed screws of Ginger: two of three out of tolerance, each screw beside its corner of the bed with its turn](../../screenshots/en/bed-screws-dialog.png)
+
+With four screws in the corners the labels stand beside them; any other bed numbers its screws and lists
+them. When every screw is level the dialog says "Screws level" and offers **Measure the bed mesh** while the
+bed is still hot; that mesh lands in the bed level history. A printer that waits for a check measures its
+mesh only after someone presses **Checked**.
+
+The bed stays hot between measurements. **Done** switches it off when the manager heated it. The dialog
+shows Klipper's last result until Klipper restarts.
 - **Save to config** (**Save…**) is active when Klipper holds a change or a Z offset waits; the row says
   which. It asks first and lists what is saved, then Klipper restarts, which takes up to a minute.
 
@@ -118,7 +147,7 @@ on top. The manager records what was done there under the kiosk's name.
 | Pause and resume a print | `prints.pause` | operators, admins, kiosks |
 | Cancel a print | `prints.cancel` | operators, admins, kiosks |
 | Heat, fans, home, move, motors off, Z offset | `printers.control` | operators, admins, kiosks |
-| Load and unload filament, cold pull, level, bed mesh, save to config | `printers.maintain` | operators, admins, kiosks |
+| Load and unload filament, cold pull, level, bed screws, bed mesh, save to config | `printers.maintain` | operators, admins, kiosks |
 | Run the allowed macros | `printers.macros` | admins; a kiosk never |
 | Switch the heaters or the motors off on a printer with no print, emergency stop | `printers.operate` | operators, admins, kiosks |
 | Set up the macros (next section) | `printers.manage` | admins |
@@ -130,17 +159,23 @@ on and **Back to auto** under the reminder about manual (see [Work from the Tele
 
 Every action except a heater's target lands in the **Printer log** on the printer's **System** tab, with who
 did it: "Axes homed by Bob", "Macro run by Bob". Moves, Z offset steps and fan speeds by one person within a
-minute make one entry. A command the printer refused is logged too, with the printer's answer.
+minute make one entry. A command the printer refused is logged too, with the printer's answer. A bed screw
+measurement reads "Bed screws measured by Bob", with the screws to turn and the bed temperature:
+"front right CW 01:15; 1 of 3 out of 0.05 mm; bed 60 °C".
 
 ## Set up the macros
 
-![The Maintenance section of Ginger's settings: the macros for actions and the allowed macros](../../screenshots/en/printer-maintenance-settings.png)
+![The Maintenance section of Ginger's settings: the bed level, the screw tolerance and the macros for actions](../../screenshots/en/printer-maintenance-settings.png)
 
 **Printer settings → Maintenance** holds, under the bed level:
 
+- **Bed screws**: **Screw tolerance, mm**. A screw closer than this to the base screw counts as level. The
+  default 0.05 mm is about 6 minutes of a turn on an M3 screw. **Farm settings → Maintenance** sets it for
+  every printer.
 - **Macros for actions**: the macro each maintenance action runs. An empty field says where its value
   comes from, such as "From the model: UNLOAD_FILAMENT" or "None: the app guides step by step" for the cold
-  pull. **Macro parameters** names the macro's temperature and tool parameters for loading, unloading and
+  pull. **Bed screws** takes a macro without parameters: the manager heats the bed and homes first, and
+  reads the result from Klipper either way. **Macro parameters** names the macro's temperature and tool parameters for loading, unloading and
   the cold pull; with a temperature parameter the macro gets the temperature, without one the manager
   heats the nozzle first.
 - **Allowed macros**: the printer's macros with their descriptions. Tick the ones people may run. Macros

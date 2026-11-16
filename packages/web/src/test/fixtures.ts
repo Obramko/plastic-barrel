@@ -543,8 +543,10 @@ export const MAINTENANCE_DEFAULTS = {
   unloadFilamentMacro: null,
   levelMacro: null,
   bedMeshMacro: null,
+  screwsTiltMacro: null,
   coldPullMacro: null,
   allowedMacros: [],
+  screwsToleranceMm: 0.05,
 } as const;
 
 export type MaintenanceKey = keyof typeof MAINTENANCE_DEFAULTS;

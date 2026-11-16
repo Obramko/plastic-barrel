@@ -38,6 +38,7 @@ const MOMENTS: ReadonlySet<string> = new Set([
   'filament_unloaded',
   'levelled',
   'bed_mesh',
+  'screws_measured',
   'cold_pull',
   'config_saved',
   'macro',

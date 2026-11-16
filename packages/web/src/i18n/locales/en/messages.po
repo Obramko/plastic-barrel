@@ -174,6 +174,11 @@ msgstr "{0, plural, one {And # more filament.} other {And # more filaments.}}"
 msgid "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 msgstr "{0, plural, one {Repacked # file.} other {Repacked # files.}}"
 
+#. placeholder {0}: last.out
+#: src/features/control/ScrewsDialog.tsx
+msgid "{0, plural, one {Turn # screw, then measure again.} other {Turn # screws, then measure again.}}"
+msgstr "{0, plural, one {Turn # screw, then measure again.} other {Turn # screws, then measure again.}}"
+
 #. placeholder {0}: ignored.length
 #: src/features/production/PlateDetail.tsx
 msgid "{0, plural, one {Version {ignoredList} does not say which slot prints it, so the scheduler ignores it.} other {Versions {ignoredList} do not say which slot prints it, so the scheduler ignores them.}}"
@@ -237,6 +242,11 @@ msgstr "{0} in the last minute"
 msgid "{0} is not linked to {1}"
 msgstr "{0} is not linked to {1}"
 
+#. placeholder {0}: i18n.number(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "{0} mm"
+msgstr "{0} mm"
+
 #. placeholder {0}: height(point.z)
 #. placeholder {1}: point.x
 #. placeholder {2}: point.y
@@ -250,6 +260,12 @@ msgstr "{0} mm at X {1}, Y {2}"
 #: src/features/condition/columns.tsx
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
+
+#. placeholder {0}: last.out
+#. placeholder {1}: last.of
+#: src/features/control/ScrewsDialog.tsx
+msgid "{0} of {1} out of tolerance"
+msgstr "{0} of {1} out of tolerance"
 
 #. placeholder {0}: bytes(memory.usedKb * 1024)
 #. placeholder {1}: bytes(memory.totalKb * 1024)
@@ -341,6 +357,14 @@ msgstr "{all}: {kinds}"
 msgid "{amount} °C"
 msgstr "{amount} °C"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "{amount} clockwise"
+msgstr "{amount} clockwise"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{amount} counter-clockwise"
+msgstr "{amount} counter-clockwise"
+
 #: src/features/settings/BedLevelSettings.tsx
 msgid "{amount} mm"
 msgstr "{amount} mm"
@@ -404,6 +428,11 @@ msgstr "{closed} of {total} parts closed"
 msgid "{columns} × {rows}, bed {0} °C"
 msgstr "{columns} × {rows}, bed {0} °C"
 
+#. placeholder {0}: degrees(bedC)
+#: src/features/control/ControlTab.tsx
+msgid "{command} after heating the bed to {0} °C"
+msgstr "{command} after heating the bed to {0} °C"
+
 #: src/features/control/ControlTab.tsx
 msgid "{command} after heating to {temp} °C"
 msgstr "{command} after heating to {temp} °C"
@@ -415,6 +444,10 @@ msgstr "{command} at {temp} °C"
 #: src/features/control/ControlTab.tsx
 msgid "{command} is not on the printer"
 msgstr "{command} is not on the printer"
+
+#: src/features/control/ControlTab.tsx
+msgid "{command}, at a bed temperature you enter"
+msgstr "{command}, at a bed temperature you enter"
 
 #: src/features/control/ControlTab.tsx
 msgid "{command}, at a temperature you enter"
@@ -665,6 +698,14 @@ msgstr "{days, plural, one {# day} other {# days}}"
 msgid "{deviation} over the {limit} limit"
 msgstr "{deviation} over the {limit} limit"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "{diff} mm"
+msgstr "{diff} mm"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{diff} mm from the base"
+msgstr "{diff} mm from the base"
+
 #: src/features/files/PrintersWithFiles.tsx
 msgid "{done, plural, one {Version {number} is on # printer} other {Version {number} is on # printers}}"
 msgstr "{done, plural, one {Version {number} is on # printer} other {Version {number} is on # printers}}"
@@ -721,6 +762,11 @@ msgstr "{file} waits to be linked to a plate"
 msgid "{file} waits to be linked to a plate: {why}"
 msgstr "{file} waits to be linked to a plate: {why}"
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a fraction of a turn, such as ¼"
+msgid "{fraction} turn"
+msgstr "{fraction} turn"
+
 #: src/features/production/StockView.tsx
 msgid "{free} free"
 msgstr "{free} free"
@@ -773,6 +819,10 @@ msgstr "{hidden, plural, one {The material starts as the profile’s own. # spoo
 #: src/app/ConnectionBanner.tsx
 msgid "{hours, plural, one {# h ago} other {# h ago}}"
 msgstr "{hours, plural, one {# h ago} other {# h ago}}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{hours, plural, one {# turn} other {# turns}}"
+msgstr "{hours, plural, one {# turn} other {# turns}}"
 
 #: src/features/condition/columns.tsx
 #: src/features/farm/time.ts
@@ -907,6 +957,15 @@ msgstr "{minutes} min"
 #: src/features/farm/time.ts
 msgid "{minutes} min left"
 msgstr "{minutes} min left"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "{minutes} min of a turn"
+msgstr "{minutes} min of a turn"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a mixed number of turns, such as 1¼"
+msgid "{mixed} turns"
+msgstr "{mixed} turns"
 
 #: src/features/models/OrcaPicker.tsx
 msgid "{models, plural, one {# model} other {# models}}"
@@ -1689,6 +1748,10 @@ msgstr "{total, plural, one {Show all # measurement} other {Show all # measureme
 msgid "{total, plural, one {The part is good.} other {All # parts are good.}}"
 msgstr "{total, plural, one {The part is good.} other {All # parts are good.}}"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "{turns} and {minutes} min"
+msgstr "{turns} and {minutes} min"
+
 #: src/features/access/RolesPanel.tsx
 msgid "{userCount, plural, one {# user has this role.} other {# users have this role.}}"
 msgstr "{userCount, plural, one {# user has this role.} other {# users have this role.}}"
@@ -1807,6 +1870,10 @@ msgstr "≈ {left} g left"
 #: src/features/printing/ToolSpools.tsx
 msgid "≈ {left} g left, needs {grams} g"
 msgstr "≈ {left} g left, needs {grams} g"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "0 measures it cold."
+msgstr "0 measures it cold."
 
 #: src/features/kiosk/KioskDialog.tsx
 msgid "0 minutes means never. Keeping the screen on works only over HTTPS."
@@ -2018,10 +2085,12 @@ msgid "A higher level saves more disk and takes longer to store a file."
 msgstr "A higher level saves more disk and takes longer to store a file."
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ScrewToleranceField.tsx
 msgid "A hundredth of a millimetre less"
 msgstr "A hundredth of a millimetre less"
 
 #: src/features/settings/BedLevelSettings.tsx
+#: src/features/settings/ScrewToleranceField.tsx
 msgid "A hundredth of a millimetre more"
 msgstr "A hundredth of a millimetre more"
 
@@ -2455,6 +2524,10 @@ msgstr "A restored role starts with its default permissions and no holders."
 #: src/features/kiosk/PairView.tsx
 msgid "A screen asks to sign in. Choose the kiosk it works as."
 msgstr "A screen asks to sign in. Choose the kiosk it works as."
+
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
+msgstr "A screw closer than this to the base screw counts as level. 0.05 mm is about 6 minutes of a turn on an M3 screw."
 
 #: src/features/settings/FarmSettingsView.tsx
 #: src/features/settings/LightFields.tsx
@@ -3382,6 +3455,11 @@ msgctxt "bed mesh"
 msgid "Back"
 msgstr "Back"
 
+#: src/features/printer/BedScrews.tsx
+msgctxt "the far side of a printer's bed"
+msgid "Back"
+msgstr "Back"
+
 #: src/features/farm/states.tsx
 msgid "Back after a lost connection"
 msgstr "Back after a lost connection"
@@ -3395,6 +3473,11 @@ msgctxt "another person"
 msgid "Back at"
 msgstr "Back at"
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Back centre"
+msgstr "Back centre"
+
 #: src/features/farm/states.tsx
 msgid "Back from out of service"
 msgstr "Back from out of service"
@@ -3403,6 +3486,11 @@ msgstr "Back from out of service"
 msgid "Back in service, the printer needs a check before it runs again."
 msgstr "Back in service, the printer needs a check before it runs again."
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Back left"
+msgstr "Back left"
+
 #: src/features/notifications/kinds.tsx
 msgid "back online"
 msgstr "back online"
@@ -3410,6 +3498,11 @@ msgstr "back online"
 #: src/features/notifications/kinds.tsx
 msgid "Back online"
 msgstr "Back online"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Back right"
+msgstr "Back right"
 
 #: src/features/production/ColourRuleEditor.tsx
 msgid "Back to {farm}"
@@ -3465,6 +3558,10 @@ msgstr "Badge on the tab icon"
 #: src/features/queues/QueueServing.tsx
 msgid "Balanced kits"
 msgstr "Balanced kits"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Base, leave it"
+msgstr "Base, leave it"
 
 #: src/features/production/FilamentDensity.tsx
 msgid "Based on"
@@ -3528,6 +3625,11 @@ msgctxt "start step"
 msgid "Bed"
 msgstr "Bed"
 
+#. placeholder {0}: i18n.number(last.bedC, { maximumFractionDigits: 0 })
+#: src/features/control/ScrewsDialog.tsx
+msgid "bed {0} °C"
+msgstr "bed {0} °C"
+
 #: src/features/condition/columns.tsx
 msgctxt "condition card"
 msgid "bed {value}"
@@ -3590,14 +3692,42 @@ msgstr "Bed mesh as a surface, from {0} to {1} mm"
 msgid "Bed mesh in millimetres, back row first, each row from the left"
 msgstr "Bed mesh in millimetres, back row first, each row from the left"
 
+#. placeholder {0}: time(meshAt)
+#: src/features/control/ScrewsDialog.tsx
+msgid "Bed mesh measured at {0}"
+msgstr "Bed mesh measured at {0}"
+
 #: src/features/printer/warningText.ts
 msgid "Bed mesh probed by {subject}"
 msgstr "Bed mesh probed by {subject}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "bed not heated"
+msgstr "bed not heated"
 
 #: src/features/settings/OwnSettingsFields.tsx
 #: src/features/settings/SchedulerSettings.tsx
 msgid "Bed pre-heat time (minutes)"
 msgstr "Bed pre-heat time (minutes)"
+
+#: src/features/control/ControlTab.tsx
+#: src/features/settings/MaintenanceSettings.tsx
+#: src/features/settings/ScrewToleranceField.tsx
+msgctxt "a maintenance action"
+msgid "Bed screws"
+msgstr "Bed screws"
+
+#: src/features/printer/warningText.ts
+msgid "Bed screws measured by {subject}"
+msgstr "Bed screws measured by {subject}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Bed screws on {name}"
+msgstr "Bed screws on {name}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Bed temperature, °C"
+msgstr "Bed temperature, °C"
 
 #: src/features/files/LinkFileDialog.tsx
 msgid "Bed temperature, first layer, °C"
@@ -3802,6 +3932,7 @@ msgstr "Can go"
 #: src/features/calendar/WeekEditorDialog.tsx
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 #: src/features/farm/AddPrinterDialog.tsx
 #: src/features/farm/HoldDialog.tsx
 #: src/features/farm/MoveDialog.tsx
@@ -3944,6 +4075,11 @@ msgstr "Categories"
 #: src/features/farm/display.ts
 msgid "Cell"
 msgstr "Cell"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Centre"
+msgstr "Centre"
 
 #: src/features/blocks/BlocksPage.tsx
 #: src/features/calendar/DayList.tsx
@@ -4786,6 +4922,7 @@ msgstr "Cool"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "Cooler"
 msgstr "Cooler"
 
@@ -5041,6 +5178,10 @@ msgstr "Could not load the printer models."
 #: src/features/archive/ArchivedPrinterPage.tsx
 msgid "Could not load the printer."
 msgstr "Could not load the printer."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Could not load the printer's controls."
+msgstr "Could not load the printer's controls."
 
 #: src/features/printer/PrinterOwnSettings.tsx
 msgid "Could not load the printer’s own settings."
@@ -5810,6 +5951,7 @@ msgstr "Done"
 
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgctxt "finish the steps"
 msgid "Done"
 msgstr "Done"
@@ -5824,6 +5966,10 @@ msgstr "Done"
 #: src/features/control/ControlTab.tsx
 msgid "Done at {0}"
 msgstr "Done at {0}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Done switches the bed off."
+msgstr "Done switches the bed off."
 
 #: src/features/settings/system/BackupSection.tsx
 msgid "Download the farm"
@@ -6024,6 +6170,10 @@ msgstr "Empty spools"
 msgid "Empty uses the farm command."
 msgstr "Empty uses the farm command."
 
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Empty uses the farm value: {there}."
+msgstr "Empty uses the farm value: {there}."
+
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightFields.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -6041,6 +6191,10 @@ msgstr "Empty uses the location’s value: {value}."
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the model’s command."
 msgstr "Empty uses the model’s command."
+
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Empty uses the model’s value: {there}."
+msgstr "Empty uses the model’s value: {there}."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -6061,6 +6215,10 @@ msgstr "Empty uses the printer’s value: {value}."
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Empty uses the profile’s command."
 msgstr "Empty uses the profile’s command."
+
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Empty uses the profile’s value: {there}."
+msgstr "Empty uses the profile’s value: {there}."
 
 #: src/features/settings/BedLevelSettings.tsx
 #: src/features/settings/LightSettingsFields.tsx
@@ -7001,6 +7159,11 @@ msgstr "From the file. {0} would refuse it."
 msgid "From the last print on this tool: {0} °C"
 msgstr "From the last print on this tool: {0} °C"
 
+#. placeholder {0}: degrees(spoolBedC)
+#: src/features/control/ScrewsDialog.tsx
+msgid "From the last print: {0} °C. 0 measures it cold."
+msgstr "From the last print: {0} °C. 0 measures it cold."
+
 #: src/features/settings/inheritedLabel.ts
 msgid "from the location"
 msgstr "from the location"
@@ -7100,6 +7263,25 @@ msgstr "Front"
 msgctxt "bed mesh"
 msgid "Front · X {minX}–{maxX} mm"
 msgstr "Front · X {minX}–{maxX} mm"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Front centre"
+msgstr "Front centre"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Front left"
+msgstr "Front left"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Front right"
+msgstr "Front right"
+
+#: src/features/printer/BedScrews.tsx
+msgid "Front, where you stand"
+msgstr "Front, where you stand"
 
 #: src/features/control/ControlTab.tsx
 msgid "Full"
@@ -7463,6 +7645,12 @@ msgstr "Heating the bed {now}/{target} °C"
 
 #. placeholder {0}: degrees(now)
 #. placeholder {1}: degrees(target)
+#: src/features/control/ScrewsDialog.tsx
+msgid "Heating the bed: {0} of {1} °C"
+msgstr "Heating the bed: {0} of {1} °C"
+
+#. placeholder {0}: degrees(now)
+#. placeholder {1}: degrees(target)
 #: src/features/control/FilamentDialog.tsx
 msgid "Heating the nozzle: {0} of {1} °C"
 msgstr "Heating the nozzle: {0} of {1} °C"
@@ -7567,6 +7755,10 @@ msgstr "Home all axes"
 #: src/features/settings/OwnSettingsFields.tsx
 msgid "Home while the bed heats"
 msgstr "Home while the bed heats"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Homing"
+msgstr "Homing"
 
 #: src/features/farm/states.tsx
 msgid "Homing failed before a print"
@@ -8122,6 +8314,10 @@ msgstr "Keep the record of sent messages (days)"
 msgid "Keep the screen on"
 msgstr "Keep the screen on"
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "Keep your hands off the bed while the printer measures."
+msgstr "Keep your hands off the bed while the printer measures."
+
 #: src/features/production/VersionSettings.tsx
 msgid "Key"
 msgstr "Key"
@@ -8429,6 +8625,11 @@ msgid "Letters, digits and _ only, as Klipper names a macro."
 msgstr "Letters, digits and _ only, as Klipper names a macro."
 
 #: src/features/control/ControlTab.tsx
+msgid "Level"
+msgstr "Level"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw within tolerance"
 msgid "Level"
 msgstr "Level"
 
@@ -8767,6 +8968,10 @@ msgstr "Loading the bed measurements…"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Loading the bed mesh…"
 msgstr "Loading the bed mesh…"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Loading the bed screws…"
+msgstr "Loading the bed screws…"
 
 #: src/features/calendar/CalendarPage.tsx
 msgid "Loading the calendar…"
@@ -9390,6 +9595,23 @@ msgstr "Meaning"
 msgid "Measure"
 msgstr "Measure"
 
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "start a measurement"
+msgid "Measure"
+msgstr "Measure"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measure again"
+msgstr "Measure again"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measure the bed mesh"
+msgstr "Measure the bed mesh"
+
+#: src/features/control/ControlTab.tsx
+msgid "Measure…"
+msgstr "Measure…"
+
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Measured"
 msgstr "Measured"
@@ -9397,6 +9619,11 @@ msgstr "Measured"
 #: src/features/printer/BedLevelPanel.tsx
 msgid "Measured {measured}"
 msgstr "Measured {measured}"
+
+#. placeholder {0}: time(new Date(last.at))
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measured at {0}"
+msgstr "Measured at {0}"
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "Measurement command"
@@ -9414,6 +9641,14 @@ msgstr "Measurement temperature"
 #: src/features/scheduler/NextPrintPanel.tsx
 msgid "Measures its bed from {measureFrom} to {measureTo}."
 msgstr "Measures its bed from {measureFrom} to {measureTo}."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measuring: screw {screw}"
+msgstr "Measuring: screw {screw}"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Measuring: screw {screw} of {of}"
+msgstr "Measuring: screw {screw} of {of}"
 
 #: src/features/printing/PrintTimeSource.tsx
 msgid "Median of the last finished prints of this version (up to five), pauses left out."
@@ -9455,6 +9690,16 @@ msgstr "Messages already sent"
 #: src/features/condition/columns.tsx
 msgid "Metres of filament the prints used, from the printer’s own history too"
 msgstr "Metres of filament the prints used, from the printer’s own history too"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Middle left"
+msgstr "Middle left"
+
+#: src/features/control/ScrewsDialog.tsx
+msgctxt "a bed screw"
+msgid "Middle right"
+msgstr "Middle right"
 
 #: src/features/condition/columns.tsx
 msgctxt "condition columns"
@@ -14143,6 +14388,14 @@ msgstr "Screen saver"
 msgid "Screen saver, min"
 msgstr "Screen saver, min"
 
+#: src/features/settings/ScrewToleranceField.tsx
+msgid "Screw tolerance, mm"
+msgstr "Screw tolerance, mm"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Screws level"
+msgstr "Screws level"
+
 #: src/features/models/OrcaPicker.tsx
 msgid "Search"
 msgstr "Search"
@@ -15743,6 +15996,14 @@ msgstr "The bed has a shaped outline from its source. Changing its size here mak
 msgid "The bed heats as soon as you confirm. A better plate found later does not replace this one by itself."
 msgstr "The bed heats as soon as you confirm. A better plate found later does not replace this one by itself."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "The bed heats to {temp} °C, then the printer homes and measures the height over each of the {count} screws. It takes a few minutes."
+msgstr "The bed heats to {temp} °C, then the printer homes and measures the height over each of the {count} screws. It takes a few minutes."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "The bed heats to {temp} °C, then the printer homes and measures the height over each screw. It takes a few minutes."
+msgstr "The bed heats to {temp} °C, then the printer homes and measures the height over each screw. It takes a few minutes."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "The bed is measured first, from {from} to {to}."
 msgstr "The bed is measured first, from {from} to {to}."
@@ -15750,6 +16011,10 @@ msgstr "The bed is measured first, from {from} to {to}."
 #: src/features/printer/warningText.ts
 msgid "The bed is out of level"
 msgstr "The bed is out of level"
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "The bed is still hot: a bed mesh shows whether it is level beyond the screws, and goes into the bed level history."
+msgstr "The bed is still hot: a bed mesh shows whether it is level beyond the screws, and goes into the bed level history."
 
 #: src/features/settings/BedLevelSettings.tsx
 msgid "The bed temperature of a controlled measurement. As the next plate measures at the temperature of the plate that prints next, such as 80 °C for a PETG plate."
@@ -16719,6 +16984,14 @@ msgstr "The printer has this file in use"
 msgid "The printer has this file loaded, so it stays as it is."
 msgstr "The printer has this file loaded, so it stays as it is."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
+msgstr "The printer homes and measures the height over each of the {count} screws. It takes a few minutes."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "The printer homes and measures the height over each screw. It takes a few minutes."
+msgstr "The printer homes and measures the height over each screw. It takes a few minutes."
+
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is heating"
 msgstr "the printer is heating"
@@ -16726,6 +16999,10 @@ msgstr "the printer is heating"
 #: src/app/api.ts
 msgid "The printer is heating for something else."
 msgstr "The printer is heating for something else."
+
+#: src/features/control/ControlTab.tsx
+msgid "The printer is measuring its bed screws. The controls wait until it is done."
+msgstr "The printer is measuring its bed screws. The controls wait until it is done."
 
 #: src/features/notifications/repeatReasons.ts
 msgid "the printer is offline"
@@ -17620,6 +17897,14 @@ msgstr "Then {0} runs and the filament comes out."
 msgid "Then {0} runs. Feed the filament in."
 msgstr "Then {0} runs. Feed the filament in."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "Then a measurement over each screw."
+msgstr "Then a measurement over each screw."
+
+#: src/features/control/ScrewsDialog.tsx
+msgid "Then homing and a measurement over each screw."
+msgstr "Then homing and a measurement over each screw."
+
 #: src/features/scheduler/DecisionPanel.tsx
 msgid "Then likely"
 msgstr "Then likely"
@@ -18004,6 +18289,10 @@ msgstr "This printer does not offer this command."
 msgid "This printer has no bed mesh set up, so its bed cannot be measured."
 msgstr "This printer has no bed mesh set up, so its bed cannot be measured."
 
+#: src/features/control/ScrewsDialog.tsx
+msgid "This printer has no bed screws to measure."
+msgstr "This printer has no bed screws to measure."
+
 #: src/features/walk/Slide.tsx
 msgid "This printer has no camera"
 msgstr "This printer has no camera"
@@ -18280,6 +18569,11 @@ msgstr "Token saved."
 msgid "Tokens"
 msgstr "Tokens"
 
+#. placeholder {0}: fixed(screws.toleranceMm)
+#: src/features/control/ScrewsDialog.tsx
+msgid "tolerance {0} mm"
+msgstr "tolerance {0} mm"
+
 #: src/features/printing/PlatePicker.tsx
 msgid "tomorrow {time}"
 msgstr "tomorrow {time}"
@@ -18373,6 +18667,7 @@ msgid "Type {name} to confirm"
 msgstr "Type {name} to confirm"
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "Type it"
 msgstr "Type it"
 
@@ -19049,6 +19344,7 @@ msgstr "Warm white"
 #: src/features/control/ColdPullDialog.tsx
 #: src/features/control/ControlTab.tsx
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "Warmer"
 msgstr "Warmer"
 
@@ -19547,6 +19843,7 @@ msgid "You left."
 msgstr "You left."
 
 #: src/features/control/FilamentDialog.tsx
+#: src/features/control/ScrewsDialog.tsx
 msgid "You may close this; the printer carries on."
 msgstr "You may close this; the printer carries on."
 

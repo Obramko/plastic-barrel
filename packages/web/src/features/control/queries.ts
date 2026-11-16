@@ -25,6 +25,7 @@ export type ControlActionName =
   | 'cold_pull'
   | 'level'
   | 'bed_mesh'
+  | 'screws_tilt'
   | 'save_config'
   | 'macro';
 /** A macro of the printer's allow-list (`GET /api/printers/{id}/macros`). */

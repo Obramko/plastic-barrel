@@ -40,6 +40,7 @@ import {
   useControlRequest,
 } from './queries.ts';
 import { PRINTER_REFUSALS, usePrinterRefusalText, useRefusalText } from './refusals.ts';
+import { ScrewsDialog } from './ScrewsDialog.tsx';
 
 type Request = ReturnType<typeof useControlRequest>;
 
@@ -47,6 +48,8 @@ interface BlockProps {
   printer: PrinterView;
   control: ControlView;
   request: Request;
+  /** On a kiosk: dialogs with large buttons (kiosk design, section 8). */
+  kiosk: boolean;
 }
 
 /**
@@ -566,7 +569,7 @@ function ActionRow({
 }
 
 /** Maintenance (printer control spec 6, 12.7). */
-function MaintenanceBlock({ printer, control, request }: BlockProps) {
+function MaintenanceBlock({ printer, control, request, kiosk }: BlockProps) {
   const { t, i18n } = useLingui();
   const { time } = useDates();
   const clock = useClock();
@@ -575,6 +578,7 @@ function MaintenanceBlock({ printer, control, request }: BlockProps) {
   const refusal = useRefusal(control);
   const [filament, setFilament] = useState<FilamentAction | null>(null);
   const [coldPull, setColdPull] = useState(false);
+  const [screwsOpen, setScrewsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [doneAt, setDoneAt] = useState<Record<string, Date>>({});
   const degrees = (value: number) => i18n.number(value, { maximumFractionDigits: 0 });
@@ -681,9 +685,33 @@ function MaintenanceBlock({ printer, control, request }: BlockProps) {
       />
     ),
   );
-  for (const action of ['level', 'bed_mesh'] as const) {
+  for (const action of ['level', 'screws_tilt', 'bed_mesh'] as const) {
     const binding = control.bindings[action];
     if (binding === null) continue;
+    if (action === 'screws_tilt') {
+      const bedC = control.spoolBedC;
+      const command = binding.command;
+      // A run under way keeps the dialog within reach, though the printer takes nothing else.
+      const running = control.screwsTilt?.run != null;
+      rows.push(
+        <ActionRow
+          key={action}
+          name={t({ message: 'Bed screws', context: 'a maintenance action' })}
+          line={
+            !binding.present
+              ? missing(command)
+              : bedC === null
+                ? t`${command}, at a bed temperature you enter`
+                : t`${command} after heating the bed to ${degrees(bedC)} °C`
+          }
+          button={t`Measure…`}
+          refusal={running ? null : refusal(action)}
+          isDisabled={(!running && control.actions.screws_tilt !== null) || !binding.present}
+          onPress={() => setScrewsOpen(true)}
+        />,
+      );
+      continue;
+    }
     rows.push(
       <ActionRow
         key={action}
@@ -718,6 +746,12 @@ function MaintenanceBlock({ printer, control, request }: BlockProps) {
     <Section title={t`Maintenance`} className={BLOCK}>
       <ul className="m-0 flex list-none flex-col p-0">{rows}</ul>
       <FilamentDialog printer={printer} action={filament} onClose={() => setFilament(null)} />
+      <ScrewsDialog
+        printer={printer}
+        isOpen={screwsOpen}
+        onClose={() => setScrewsOpen(false)}
+        kiosk={kiosk}
+      />
       <ColdPullDialog
         printer={printer}
         isOpen={coldPull}
@@ -892,6 +926,8 @@ export interface ControlTabProps {
   printer: PrinterView;
   /** Leaves the macros out, as on a kiosk (printer control spec 10.4, 12.10). */
   withMacros?: boolean;
+  /** On a kiosk: dialogs with large buttons and a smaller bed picture (bed screws 7.5). */
+  kiosk?: boolean;
 }
 
 /**
@@ -899,7 +935,7 @@ export interface ControlTabProps {
  * macros, in two columns on a computer and stacked on a phone. Each block shows only for the people
  * who may use it; what the printer refuses now stays greyed with its reason.
  */
-export function ControlTab({ printer, withMacros = true }: ControlTabProps) {
+export function ControlTab({ printer, withMacros = true, kiosk = false }: ControlTabProps) {
   const { t } = useLingui();
   const api = useApi();
   const me = useMe().data;
@@ -929,12 +965,17 @@ export function ControlTab({ printer, withMacros = true }: ControlTabProps) {
   }
   const data = control.data;
   const whole = data.actions.set_heater ?? null;
+  // A screw measurement holds the printer for minutes, so the tab says that rather than a start.
   const wholeText =
-    whole !== null && PRINTER_REFUSALS.has(whole) ? printerRefusalText(whole) : null;
+    whole === 'start_in_progress' && data.screwsTilt?.run != null
+      ? t`The printer is measuring its bed screws. The controls wait until it is done.`
+      : whole !== null && PRINTER_REFUSALS.has(whole)
+        ? printerRefusalText(whole)
+        : null;
   const state = printer.snapshot.job.state;
   const idle = state !== 'printing' && state !== 'paused';
   const name = printer.name;
-  const props = { printer, control: data, request };
+  const props = { printer, control: data, request, kiosk };
 
   const showMove = canControl || canMotors;
   const blocks: Array<readonly [string, string]> = [];
