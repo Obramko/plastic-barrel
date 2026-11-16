@@ -19,8 +19,8 @@ export interface PrinterStats {
   /** How long the printer printed in all its runs and history jobs, in seconds, pauses left out. */
   printedS: number;
   /**
-   * Filament the printer extruded, in millimetres: each run's last recorded point, and what each
-   * history job counted.
+   * Filament the printer extruded, in millimetres: each run's last recorded point, else what the
+   * history job of its own job counted, and what each other history job counted.
    */
   filamentMm: number;
   /** When a person last marked a check on the printer as done; null when never. */
@@ -92,10 +92,17 @@ export class PrinterStatsRepository {
           )
       ),
       activity as (
-        select printer_id, created_at as at, outcome, printed_s,
-          (filament_curve -> -1 ->> 1)::numeric as filament_mm
-        from print_runs
-        where printer_id is not null
+        -- A run's filament is its curve's last point; a run with no curve (a one-off file, a file
+        -- printed once from the printer's list, an external print) takes what the printer's history
+        -- counted for its own job. Such a job is no history row of its own, so it counts once.
+        select r.printer_id, r.created_at as at, r.outcome, r.printed_s,
+          coalesce(
+            (r.filament_curve -> -1 ->> 1)::numeric,
+            (select j.filament_mm::numeric from printer_job_history j
+              where j.printer_id = r.printer_id and j.job_id = r.job_id)
+          ) as filament_mm
+        from print_runs r
+        where r.printer_id is not null
         union all
         select printer_id, started_at,
           case

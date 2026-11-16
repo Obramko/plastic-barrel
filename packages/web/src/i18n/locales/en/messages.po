@@ -2555,6 +2555,10 @@ msgstr "A second less"
 msgid "A second more"
 msgstr "A second more"
 
+#: src/app/api.ts
+msgid "A service plate yields no part."
+msgstr "A service plate yields no part."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A slash makes a folder. The manager adds .gcode."
 msgstr "A slash makes a folder. The manager adds .gcode."
@@ -6668,6 +6672,11 @@ msgstr "Filament {id}"
 #: src/features/scheduler/decisionText.tsx
 msgid "filament change at a pause"
 msgstr "filament change at a pause"
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "Filament changes at a pause need a plate."
+msgstr "Filament changes at a pause need a plate."
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "why a printer waits, short"

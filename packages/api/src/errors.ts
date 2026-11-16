@@ -183,6 +183,7 @@ export const ERROR_CODES = [
   'role_unmapped',
   'unknown_slot',
   'no_yields',
+  'service_yields',
   'foreign_profile',
   // Uploads and the files of plate versions
   'upload_not_found',
@@ -229,6 +230,7 @@ export const ERROR_CODES = [
   'no_file',
   'waiting_upload',
   'copy_mode',
+  'one_off_pause_change',
   'offline',
   'paused',
   'heating',

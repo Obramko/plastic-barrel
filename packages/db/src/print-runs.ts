@@ -25,8 +25,11 @@ export interface NewRun {
   versionId: string | null;
   source: RunSource;
   startedBy: string | null;
-  /** Where the start came from; left out for a start the scheduler made. */
-  startedVia?: ActionVia;
+  /**
+   * Where the start came from: an action channel, or the slicer for a file sent with a printer
+   * chosen; left out for a start the scheduler made.
+   */
+  startedVia?: ActionVia | 'slicer';
   path: string | null;
   state: RunState;
   yields: Record<string, number>;

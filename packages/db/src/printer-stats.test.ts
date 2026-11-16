@@ -18,6 +18,7 @@ let tiger: string;
 let luna: string;
 let mittens: string;
 let biscuit: string;
+let whiskers: string;
 let farm: string;
 
 const since = new Date('2026-10-16T00:00:00Z');
@@ -33,6 +34,7 @@ async function run(
     rejects?: Record<string, number>;
     settled?: boolean;
     jobId?: string;
+    source?: 'manager' | 'printer' | 'external';
   },
 ) {
   const curve =
@@ -44,7 +46,7 @@ async function run(
         ]);
   await sql`insert into print_runs
     (printer_id, printer_name, source, state, outcome, yields, rejects, printed_s, filament_curve, created_at, settled_at, job_id)
-    values (${printerId}, 'cat', 'manager', ${fields.outcome === null ? 'printing' : 'ended'}, ${fields.outcome},
+    values (${printerId}, 'cat', ${fields.source ?? 'manager'}, ${fields.outcome === null ? 'printing' : 'ended'}, ${fields.outcome},
       ${JSON.stringify(fields.yields ?? {})}::jsonb, ${JSON.stringify(fields.rejects ?? {})}::jsonb,
       ${fields.printedS ?? null}, ${curve}::jsonb, ${new Date(fields.at)},
       ${fields.settled === false ? null : new Date(fields.at)}, ${fields.jobId ?? null})`.execute(
@@ -84,6 +86,7 @@ beforeAll(async () => {
   luna = await create('Luna');
   mittens = await create('Mittens');
   biscuit = await create('Biscuit');
+  whiskers = await create('Whiskers');
   farm = (await new LocationRepository(test.db).default()).id;
 });
 
@@ -246,6 +249,73 @@ describe('PrinterStatsRepository', () => {
       prints: 1,
       printedS: 1800,
       filamentMm: 2500,
+    });
+  });
+
+  it('takes the filament of a run with no curve from the history job of its own job', async () => {
+    // A one-off file, a file printed once from the printer's list and a print the farm did not
+    // start: runs with no curve and a job of the printer's own history each.
+    await run(whiskers, {
+      at: '2026-10-20T10:00:00Z',
+      outcome: 'complete',
+      printedS: 3000,
+      jobId: 'one-off',
+    });
+    await imported(whiskers, 'one-off', {
+      at: '2026-10-20T10:00:00Z',
+      status: 'completed',
+      printedS: 2990,
+      filamentMm: 4000,
+    });
+    await run(whiskers, {
+      at: '2026-10-21T10:00:00Z',
+      outcome: 'complete',
+      printedS: 1000,
+      jobId: 'print-once',
+    });
+    await imported(whiskers, 'print-once', {
+      at: '2026-10-21T10:00:00Z',
+      status: 'completed',
+      printedS: 990,
+      filamentMm: 2000,
+    });
+    await run(whiskers, {
+      at: '2026-10-22T10:00:00Z',
+      outcome: 'complete',
+      printedS: 500,
+      source: 'external',
+      jobId: 'external',
+    });
+    await imported(whiskers, 'external', {
+      at: '2026-10-22T10:00:00Z',
+      status: 'completed',
+      printedS: 490,
+      filamentMm: 1000,
+    });
+    // A version's run has a curve: that, and not its history job, is its filament, once.
+    await run(whiskers, {
+      at: '2026-10-23T10:00:00Z',
+      outcome: 'complete',
+      printedS: 700,
+      filamentMm: 6000,
+      jobId: 'version',
+    });
+    await imported(whiskers, 'version', {
+      at: '2026-10-23T10:00:00Z',
+      status: 'completed',
+      printedS: 690,
+      filamentMm: 5900,
+    });
+    // No curve and no history job of its own job, or no job at all: it adds nothing.
+    await run(whiskers, { at: '2026-10-24T10:00:00Z', outcome: 'complete', jobId: 'lost' });
+    await run(whiskers, { at: '2026-10-25T10:00:00Z', outcome: 'complete' });
+
+    const one = (await stats.stats(since)).get(whiskers);
+    expect(one).toMatchObject({
+      ended: 6,
+      prints: 6,
+      printedS: 3000 + 1000 + 500 + 700,
+      filamentMm: 4000 + 2000 + 1000 + 6000,
     });
   });
 });

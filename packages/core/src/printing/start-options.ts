@@ -11,7 +11,7 @@ import {
   ordersByClaim,
 } from '../production/order-book.ts';
 import type { RoleSlot, VersionSlot } from '../production/plates.ts';
-import type { SlotFeed } from './gcode-read.ts';
+import type { GcodeAnalysis, SlotFeed } from './gcode-read.ts';
 
 export type StartRefusal =
   | 'other_profile'
@@ -22,6 +22,8 @@ export type StartRefusal =
   | 'not_printable'
   | 'waiting_upload'
   | 'copy_mode'
+  /** A one-off file needs filament changes at a pause, which only a plate version plans (plain printing 2.4). */
+  | 'one_off_pause_change'
   | 'offline'
   | 'printing'
   | 'paused'
@@ -160,6 +162,27 @@ export function objectOutlines(objects: Array<{ outline: BedPoint[] | null }>): 
   return objects.flatMap((object) => (object.outline === null ? [] : [object.outline]));
 }
 
+/** What the printer's profile checks of a file's reading: the profile, the bed and the tools. */
+function readingRefusals(
+  view: PrinterView,
+  profile: { id: string; extruders: number; bed: BedGeometry } | null,
+  reading: {
+    profileId: string | null;
+    slots: Array<{ feed: SlotFeed }>;
+    objects: Array<{ outline: BedPoint[] | null }>;
+  },
+): StartRefusal[] {
+  const refusals: StartRefusal[] = [];
+  if (profile === null || profile.id !== reading.profileId) refusals.push('other_profile');
+  if (profile !== null) {
+    const bed = printerBed(profile.bed, view.snapshot.axisLimits);
+    if (!bedFits(objectOutlines(reading.objects), bed)) refusals.push('bed_too_small');
+    const tools = reading.slots.filter((slot) => slot.feed === 'tool').length;
+    if (tools > profile.extruders) refusals.push('too_many_tools');
+  }
+  return refusals;
+}
+
 /** What stops this version on this printer, with the reason shown (spec 5.3). */
 export function startRefusals(
   input: PrinterRefusalInput & {
@@ -175,17 +198,40 @@ export function startRefusals(
   },
 ): StartRefusal[] {
   const { view, profile, version } = input;
-  const refusals: StartRefusal[] = [];
-  if (profile?.id !== version.plateProfileId) refusals.push('other_profile');
-  if (profile !== null) {
-    const bed = printerBed(profile.bed, view.snapshot.axisLimits);
-    if (!bedFits(objectOutlines(version.objects), bed)) refusals.push('bed_too_small');
-    const tools = version.slots.filter((slot) => slot.feed === 'tool').length;
-    if (tools > profile.extruders) refusals.push('too_many_tools');
-  }
+  const refusals = readingRefusals(view, profile, {
+    profileId: version.plateProfileId,
+    slots: version.slots,
+    objects: version.objects,
+  });
   if (!version.hasFile) refusals.push('no_file');
   if (version.waitingUpload === true) refusals.push('waiting_upload');
   if (version.idexMode !== null) refusals.push('copy_mode');
+  return [...refusals, ...printerRefusals(input)];
+}
+
+/**
+ * What stops a one-off upload on this printer (plain printing 2.3, 2.4): the refusals of a version's
+ * file (profile, bed, tools, copy mode) and the printer's, without the ones that need a plate (no
+ * file, not printable, waiting upload). `profileId` is the printer profile the file was sliced for,
+ * null when the farm could not tell; a file whose reading has filament changes at a pause is refused
+ * with `one_off_pause_change`, as those changes are planned from a version's slots and roles.
+ */
+export function uploadStartRefusals(
+  input: PrinterRefusalInput & {
+    profile: { id: string; extruders: number; bed: BedGeometry } | null;
+    upload: {
+      profileId: string | null;
+      slots: Array<{ feed: SlotFeed }>;
+      objects: Array<{ outline: BedPoint[] | null }>;
+      idexMode: 'copy' | 'mirror' | null;
+      pauseChanges: GcodeAnalysis['pauseChanges'];
+    };
+  },
+): StartRefusal[] {
+  const { view, profile, upload } = input;
+  const refusals = readingRefusals(view, profile, upload);
+  if (upload.idexMode !== null) refusals.push('copy_mode');
+  if (upload.pauseChanges.length > 0) refusals.push('one_off_pause_change');
   return [...refusals, ...printerRefusals(input)];
 }
 

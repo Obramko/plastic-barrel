@@ -345,6 +345,55 @@ describe('PlateRepository', () => {
     expect(await codeOf(plates.delete(used?.id ?? ''))).toBe('in_use');
   });
 
+  it('a service plate is made once, keeps versions with no yields and refuses a part', async () => {
+    const handle = await parts.create('Cleaning pass handle');
+    const normal = await plates.create({
+      name: 'Normal plate',
+      printerProfileId: luna,
+      requiredTags: [],
+    });
+    expect(normal.service).toBe(false);
+    const service = await plates.create({
+      name: 'Aardvark bed cleaning',
+      printerProfileId: luna,
+      requiredTags: [],
+      service: true,
+    });
+    expect(service.service).toBe(true);
+    expect((await plates.get(service.id))?.service).toBe(true);
+    expect(await plates.update(service.id, { name: 'Bed cleaning' })).toMatchObject({
+      service: true,
+    });
+
+    const version = await plates.addVersion(service.id, {
+      yields: {},
+      slots: [{ slot: 0, filamentProfileId: basic, grams: 2 }],
+      durationS: 600,
+      bedTempC: 60,
+    });
+    expect(version).toMatchObject({ number: 1, yields: {}, roles: [] });
+    const { rows } = await sql<{ count: string }>`
+      select count(*) from plate_version_parts where version_id = ${version.id}`.execute(test.db);
+    expect(rows[0]?.count).toBe('0');
+
+    expect(
+      await codeOf(
+        plates.addVersion(service.id, {
+          yields: { [handle.id]: 1 },
+          slots: [{ slot: 0, filamentProfileId: basic, grams: 2 }],
+        }),
+      ),
+    ).toBe('service_yields');
+    expect(
+      await codeOf(
+        plates.addVersion(normal.id, {
+          yields: {},
+          slots: [{ slot: 0, filamentProfileId: basic, grams: 2 }],
+        }),
+      ),
+    ).toBe('no_yields');
+  });
+
   it('a plate is normal until a person sets its hassle level (scheduler spec 17.3)', async () => {
     const plate = await plates.create({
       name: 'Feather clips x10',

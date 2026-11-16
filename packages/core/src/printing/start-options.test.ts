@@ -18,6 +18,7 @@ import {
   spoolWarnings,
   startHurdles,
   startRefusals,
+  uploadStartRefusals,
   type WarnedSpool,
 } from './start-options.ts';
 
@@ -544,6 +545,65 @@ describe('a one-off print', () => {
     expect(fileProfileNote(0.6, 0.4).matches).toBe(false);
     expect(fileProfileNote(null, 0.4).matches).toBeNull();
     expect(fileProfileNote(0.4, null).matches).toBeNull();
+  });
+});
+
+describe('a one-off upload', () => {
+  const upload = (change = {}) => ({
+    profileId: 'cat-tower',
+    slots: [{ feed: 'tool' as const }],
+    objects: [{ outline: [[10, 10] as [number, number], [50, 50] as [number, number]] }],
+    idexMode: null,
+    pauseChanges: [],
+    ...change,
+  });
+  const refused = (uploadChange = {}, change = {}) =>
+    uploadStartRefusals({
+      view: view(),
+      profile: CAT_TOWER,
+      upload: upload(uploadChange),
+      openRun: false,
+      writesAllowed: true,
+      ...change,
+    });
+
+  it('a file that fits the printer starts, with no plate or file to ask for', () => {
+    expect(refused()).toEqual([]);
+  });
+
+  it('is refused for the profile, the bed, the tools and the copy mode as a version is', () => {
+    expect(refused({ profileId: 'kitten-mini' })).toEqual(['other_profile']);
+    expect(refused({ profileId: null })).toEqual(['other_profile']);
+    expect(
+      refused({
+        objects: [
+          {
+            outline: [
+              [10, 10],
+              [229, 50],
+            ],
+          },
+        ],
+      }),
+    ).toEqual(['bed_too_small']);
+    expect(refused({ slots: [{ feed: 'tool' }, { feed: 'tool' }] })).toEqual(['too_many_tools']);
+    expect(refused({ idexMode: 'copy' })).toEqual(['copy_mode']);
+  });
+
+  it('is refused when the printer is, with the same words as any start', () => {
+    expect(refused({}, { view: view({ state: 'printing' }) })).toEqual(['printing']);
+    expect(refused({}, { openRun: true })).toEqual(['start_in_progress']);
+    expect(refused({}, { writesAllowed: false })).toEqual(['print_writes_off']);
+    expect(refused({}, { profile: null })).toEqual(['other_profile']);
+  });
+
+  it('a filament change at a pause needs a plate', () => {
+    const change = { toSlot: 1, share: 0.4, position: 0.4 };
+    expect(refused({ pauseChanges: [change] })).toEqual(['one_off_pause_change']);
+    expect(refused({ pauseChanges: [change], idexMode: 'mirror' })).toEqual([
+      'copy_mode',
+      'one_off_pause_change',
+    ]);
   });
 });
 

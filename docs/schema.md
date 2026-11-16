@@ -500,6 +500,7 @@ erDiagram
     timestamptz archived_at
     timestamptz created_at
     text hassle
+    boolean service
   }
   power_sources {
     uuid id PK
@@ -594,6 +595,7 @@ erDiagram
     jsonb runout_check
     jsonb nozzle_targets
     text started_via
+    uuid upload_id FK
   }
   printer_files {
     uuid printer_id PK,FK
@@ -605,6 +607,7 @@ erDiagram
     timestamptz uploaded_at
     text origin
     text service_action
+    uuid upload_id FK
   }
   printer_job_history {
     uuid printer_id PK,FK
@@ -876,6 +879,8 @@ erDiagram
     uuid made_by FK
     timestamptz made_at
     timestamptz updated_at
+    text kind
+    uuid one_off_printer_id FK
   }
   stock_lots {
     uuid id PK
@@ -1035,8 +1040,10 @@ erDiagram
   print_runs ||--o{ print_run_spool_changes : "run_id"
   printers |o--o{ print_runs : "printer_id"
   users |o--o{ print_runs : "started_by"
+  plate_uploads |o--o{ print_runs : "upload_id"
   plate_versions |o--o{ print_runs : "version_id"
   printers ||--o{ printer_files : "printer_id"
+  plate_uploads |o--o{ printer_files : "upload_id"
   plate_versions |o--o{ printer_files : "version_id"
   printers ||--o{ printer_job_history : "printer_id"
   printers ||--o{ printer_log : "printer_id"
@@ -1074,7 +1081,8 @@ erDiagram
   printer_profiles ||--o{ slicer_endpoints : "printer_profile_id"
   users ||--o{ slicer_endpoints : "user_id"
   users |o--o{ slicer_plate_links : "made_by"
-  plates ||--o{ slicer_plate_links : "plate_id"
+  printers |o--o{ slicer_plate_links : "one_off_printer_id"
+  plates |o--o{ slicer_plate_links : "plate_id"
   printer_profiles ||--o{ slicer_plate_links : "printer_profile_id"
   batches |o--o{ stock_lots : "batch_id"
   parts ||--o{ stock_lots : "part_id"
@@ -1971,7 +1979,7 @@ A gcode file that came in and is not a plate version yet (M2b spec 2.1). It wait
 | `analysis` | `jsonb` | no |  | What reading the file found (M2b spec 2.2), as JSON, without the thumbnail bytes. |
 | `proposal` | `jsonb` | no |  | The printer profile, plate and object map the manager proposes (M2b spec 2.3), as JSON. |
 | `reasons` | `text[]` | no |  | Why it needs attention: `new_plate`, `profile_mismatch`, `changed_objects`, `changed_slots`, `unknown_slicer`. |
-| `state` | `text` | no | `'waiting'::text` | `waiting`, `confirmed` or `discarded`. |
+| `state` | `text` | no | `'waiting'::text` | `waiting`, `confirmed`, `discarded` or `one_off` (a file kept to print on its own, with no plate). |
 | `version_id` | `uuid` | yes |  | The plate version a confirmation made; null otherwise. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When it came in. |
 | `decided_at` | `timestamp with time zone` | yes |  | When it was confirmed or discarded; null while it waits. |
@@ -1986,7 +1994,8 @@ A gcode file that came in and is not a plate version yet (M2b spec 2.1). It wait
 - `source_printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete no action)
 - Check: `CHECK ((source = ANY (ARRAY['browser'::text, 'api'::text, 'slicer'::text, 'printer'::text])))`
-- Check: `CHECK ((state = ANY (ARRAY['waiting'::text, 'confirmed'::text, 'discarded'::text])))`
+- Check: `CHECK ((state = ANY (ARRAY['waiting'::text, 'confirmed'::text, 'discarded'::text, 'one_off'::text])))`
+- Referenced by: [`print_runs`](#print_runs)`.upload_id`, [`printer_files`](#printer_files)`.upload_id`
 
 ## plate_version_files
 
@@ -2137,6 +2146,7 @@ One sliced file with the parts it prints, such as "Wand handles x4" (M2a spec 2.
 | `archived_at` | `timestamp with time zone` | yes |  | When the plate was archived; null while active. An archived plate gives the scheduler nothing. |
 | `created_at` | `timestamp with time zone` | no | `now()` | When the plate was added. |
 | `hassle` | `text` | no | `'normal'::text` | How much of a person's attention a print takes (scheduler spec 17.3): calm, normal or hassle. Hassle plates need someone to come often or to pick off and sort many parts; the scheduler gives them to people who said they have time. |
+| `service` | `boolean` | no | `false` | True for a service plate, such as a bed-cleaning print: it yields no parts, the scheduler never picks it and order, part and product pages never offer it. Fixed when the plate is made. |
 
 - Primary key: `id`
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete no action)
@@ -2303,11 +2313,13 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 | `filament_curve` | `jsonb` | yes |  | The run's filament use over its print, as [print_duration_s, filament_used_mm, tool] points: the first once the file has extruded 60 mm (past the purge), then one a minute of printing, one at each change of tool and one at the end. Moonraker's print_duration leaves pauses out; filament_used is the file's filament of all tools, without the flow multiplier; tool is from 0, null when the printer does not say. Null before the first point and for runs from before it was kept. The median of a version's last five complete runs that skipped no object is its consumption, which places a spool's runout. |
 | `runout_check` | `jsonb` | yes |  | The spool runout the run predicted when it first could, to measure later estimates by: {spoolId, filamentId, material, tool, fromMm, leftMm, runoutMm}. fromMm is the tool's extrusion then and leftMm the spool's length left in the file's millimetres (Spoolman's remaining weight over density and cross-section, divided by the flow multiplier); runoutMm is the extrusion at which a runout paused the print with that spool, null while none did. Null when nothing was predicted. |
 | `nozzle_targets` | `jsonb` | no | `'{}'::jsonb` | How many seconds the job held each nozzle target while it printed, by tool number and target in °C: {"0": {"215": 600, "230": 3600}}. Counted from the printer's readings, pauses left out, and written when the job pauses or ends; empty for runs from before and runs never seen printing. |
-| `started_via` | `text` | yes |  | Where the start came from: `web` for the app, `bot` for a channel extension, `printer` for a print begun on the printer itself; null for a start the scheduler made and for runs from before it was kept. |
+| `started_via` | `text` | yes |  | Where the start came from: `web` for the app, `bot` for a channel extension, `printer` for a print begun on the printer itself, `slicer` for a file sent from the slicer with a printer chosen; null for a start the scheduler made and for runs from before it was kept. |
+| `upload_id` | `uuid` | yes |  | The one-off file the run printed; null for a run of a plate version or of a file that was never an upload, and once the upload is deleted. Linking the upload to a plate sets `version_id` on its runs. |
 
 - Primary key: `id`
 - `printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - `started_by` → [`users`](#users)`.id` (on delete set null)
+- `upload_id` → [`plate_uploads`](#plate_uploads)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete restrict)
 - Check: `CHECK ((details = ANY (ARRAY['needs_details'::text, 'check_rejects'::text])))`
 - Check: `CHECK ((jsonb_typeof(filament_curve) = 'array'::text))`
@@ -2315,7 +2327,7 @@ One print on one printer (M2b spec 4.1). The partial unique index keeps one open
 - Check: `CHECK ((outcome = ANY (ARRAY['complete'::text, 'cancelled'::text, 'error'::text])))`
 - Check: `CHECK ((printed_s >= 0))`
 - Check: `CHECK ((source = ANY (ARRAY['manager'::text, 'printer'::text, 'external'::text])))`
-- Check: `CHECK ((started_via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text])))`
+- Check: `CHECK ((started_via = ANY (ARRAY['web'::text, 'bot'::text, 'printer'::text, 'slicer'::text])))`
 - Check: `CHECK ((state = ANY (ARRAY['waiting_for_power'::text, 'uploading'::text, 'preheating'::text, 'starting'::text, 'printing'::text, 'paused'::text, 'ended'::text, 'unclear'::text])))`
 - Referenced by: [`farm_actions`](#farm_actions)`.run_id`, [`heater_actions`](#heater_actions)`.run_id`, [`print_run_allocations`](#print_run_allocations)`.run_id`, [`print_run_slots`](#print_run_slots)`.run_id`, [`print_run_spool_changes`](#print_run_spool_changes)`.run_id`, [`stock_movements`](#stock_movements)`.run_id`
 
@@ -2334,9 +2346,11 @@ A file the manager put on a printer or took over from it (M2b spec 3.2): how it 
 | `uploaded_at` | `timestamp with time zone` | no |  | When the manager recorded the file. |
 | `origin` | `text` | no | `'uploaded'::text` | uploaded when the manager put the file there, adopted when it took over a file already on the printer, bound when a person said an external print of the file is that version. The manager never saw a bound file’s bytes, so its sha256 is empty. |
 | `service_action` | `text` | yes |  | The action of a service file the manager put on the printer: cleared, cleared_all_rejected, cleared_some_rejected, cleared_repeat, spool_replaced or repair. Printing the file clears the plate, notes the spool change or puts the printer out of service, and is no print. Null for a file of a plate version. |
+| `upload_id` | `uuid` | yes |  | The one-off file this file on the printer was sent from; null for a file of a plate version and for any other, and once the upload is deleted. |
 
 - Primary key: `printer_id`, `path`
 - `printer_id` → [`printers`](#printers)`.id` (on delete cascade)
+- `upload_id` → [`plate_uploads`](#plate_uploads)`.id` (on delete set null)
 - `version_id` → [`plate_versions`](#plate_versions)`.id` (on delete set null)
 - Check: `CHECK ((origin = ANY (ARRAY['uploaded'::text, 'adopted'::text, 'bound'::text])))`
 - Check: `CHECK ((service_action = ANY (ARRAY['cleared'::text, 'cleared_all_rejected'::text, 'cleared_some_rejected'::text, 'cleared_repeat'::text, 'spool_replaced'::text, 'repair'::text])))`
@@ -2533,7 +2547,7 @@ A printer the farm manages, reached through one adapter.
 - Check: `CHECK ((place_column >= 0))`
 - Check: `CHECK ((place_row >= 0))`
 - Check: `CHECK ((((place_row IS NULL) = (place_column IS NULL)) AND ((place_id IS NULL) OR (place_row IS NOT NULL))))`
-- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`
+- Referenced by: [`bed_measurements`](#bed_measurements)`.printer_id`, [`config_blobs`](#config_blobs)`.printer_id`, [`config_versions`](#config_versions)`.printer_id`, [`distribution_targets`](#distribution_targets)`.printer_id`, [`farm_actions`](#farm_actions)`.printer_id`, [`heater_actions`](#heater_actions)`.printer_id`, [`kiosk_shows`](#kiosk_shows)`.printer_id`, [`light_descriptors`](#light_descriptors)`.printer_id`, [`light_modes`](#light_modes)`.printer_id`, [`notifications`](#notifications)`.printer_id`, [`plate_uploads`](#plate_uploads)`.source_printer_id`, [`print_runs`](#print_runs)`.printer_id`, [`printer_files`](#printer_files)`.printer_id`, [`printer_job_history`](#printer_job_history)`.printer_id`, [`printer_log`](#printer_log)`.printer_id`, [`printer_spool_history`](#printer_spool_history)`.printer_id`, [`printers`](#printers)`.files_from_printer_id`, [`queue_printers`](#queue_printers)`.printer_id`, [`scheduler_decision_log`](#scheduler_decision_log)`.printer_id`, [`scheduler_person_picks`](#scheduler_person_picks)`.printer_id`, [`scheduler_reservations`](#scheduler_reservations)`.printer_id`, [`shared_light_printers`](#shared_light_printers)`.printer_id`, [`shared_lights`](#shared_lights)`.driving_printer_id`, [`slicer_plate_links`](#slicer_plate_links)`.one_off_printer_id`
 
 ## products
 
@@ -2836,7 +2850,7 @@ A slicer address of one person for one printer profile (personal slicer addresse
 
 ## slicer_plate_links
 
-A plate of a slicer project linked to a plate of the farm (OrcaSlicer plugin design, release 2): a send of that slicer plate through a slicer address of the profile goes to the linked plate. One link per profile, project and plate key.
+A plate of a slicer project linked to a plate of the farm (OrcaSlicer plugin design, release 2): a send of that slicer plate through a slicer address of the profile goes to the linked plate. One link per profile, project and plate key. A link can instead remember the choice to print the slicer plate once (plain printing, F175), on one printer or on the farm’s pick.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -2844,16 +2858,21 @@ A plate of a slicer project linked to a plate of the farm (OrcaSlicer plugin des
 | `printer_profile_id` | `uuid` | no |  | The printer profile of the slicer address the plate was sent through; deleting the profile deletes the link. |
 | `project_name` | `text` | no |  | The slicer project’s name, as the slicer names the job (the project’s file name). |
 | `plate_key` | `text` | no |  | The plate within the project: its name when the person named it in the slicer, otherwise its number as `#1`. |
-| `plate_id` | `uuid` | no |  | The farm plate the slicer plate goes to; deleting the plate deletes the link. |
+| `plate_id` | `uuid` | yes |  | The farm plate the slicer plate goes to; deleting the plate deletes the link. Null for a one-off link. |
 | `made_by` | `uuid` | yes |  | Who made or last moved the link; null when that account is gone. |
 | `made_at` | `timestamp with time zone` | no |  | When the link was made. |
 | `updated_at` | `timestamp with time zone` | no |  | When the link was made or last moved to another plate. |
+| `kind` | `text` | no | `'plate'::text` | `plate` for a link to a farm plate, `one_off` for a remembered choice to print the slicer plate once with no plate. |
+| `one_off_printer_id` | `uuid` | yes |  | For a one-off link, the printer the person chose to print on; null when the farm picks one, for a link to a plate, and once the printer is deleted. |
 
 - Primary key: `id`
 - Unique: `printer_profile_id`, `project_name`, `plate_key`
 - `made_by` → [`users`](#users)`.id` (on delete set null)
+- `one_off_printer_id` → [`printers`](#printers)`.id` (on delete set null)
 - `plate_id` → [`plates`](#plates)`.id` (on delete cascade)
 - `printer_profile_id` → [`printer_profiles`](#printer_profiles)`.id` (on delete cascade)
+- Check: `CHECK ((kind = ANY (ARRAY['plate'::text, 'one_off'::text])))`
+- Check: `CHECK ((((kind = 'plate'::text) AND (plate_id IS NOT NULL)) OR ((kind = 'one_off'::text) AND (plate_id IS NULL))))`
 
 ## stock_lots
 

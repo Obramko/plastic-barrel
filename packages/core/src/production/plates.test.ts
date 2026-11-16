@@ -113,7 +113,7 @@ describe('validateVersion', () => {
       yields: { mouse: 1 },
       roles: [{ partId: 'mouse', roleId: 'body', slot: 0 }],
     });
-    expect(validateVersion(v, [mouse], profiles, 'luna')).toBe('role_unmapped');
+    expect(validateVersion(v, [mouse], profiles, 'luna', false)).toBe('role_unmapped');
   });
 
   it('a slot with a profile of another printer profile is refused foreign_profile', () => {
@@ -128,14 +128,23 @@ describe('validateVersion', () => {
         },
       ],
     });
-    expect(validateVersion(v, [handle], profiles, 'luna')).toBe('foreign_profile');
+    expect(validateVersion(v, [handle], profiles, 'luna', false)).toBe('foreign_profile');
   });
 
   it('refuses a map to a slot the version does not have, and a version that yields nothing', () => {
     const v = version({ roles: [{ partId: 'handle', roleId: 'handle-colour', slot: 3 }] });
-    expect(validateVersion(v, [handle], profiles, 'luna')).toBe('unknown_slot');
-    expect(validateVersion(version({ yields: {} }), [handle], profiles, 'luna')).toBe('no_yields');
-    expect(validateVersion(version({}), [handle], profiles, 'luna')).toBe('ok');
+    expect(validateVersion(v, [handle], profiles, 'luna', false)).toBe('unknown_slot');
+    expect(validateVersion(version({ yields: {} }), [handle], profiles, 'luna', false)).toBe(
+      'no_yields',
+    );
+    expect(validateVersion(version({}), [handle], profiles, 'luna', false)).toBe('ok');
+  });
+
+  it('accepts a version with no yields on a service plate and refuses one that yields', () => {
+    const none = version({ yields: {}, roles: [] });
+    expect(validateVersion(none, [], profiles, 'luna', true)).toBe('ok');
+    expect(validateVersion(none, [], profiles, 'luna', false)).toBe('no_yields');
+    expect(validateVersion(version({}), [handle], profiles, 'luna', true)).toBe('service_yields');
   });
 
   it('says which roles a version leaves unmapped after the part gained a colour', () => {

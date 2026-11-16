@@ -215,6 +215,7 @@ export interface PlatesTable {
   hassle: Generated<'calm' | 'normal' | 'hassle'>;
   archived_at: Date | null;
   created_at: Generated<Date>;
+  service: Generated<boolean>;
 }
 
 export interface PlateVersionsTable {
@@ -272,7 +273,9 @@ export interface SlicerPlateLinksTable {
   printer_profile_id: string;
   project_name: string;
   plate_key: string;
-  plate_id: string;
+  plate_id: string | null;
+  kind: Generated<'plate' | 'one_off'>;
+  one_off_printer_id: Generated<string | null>;
   made_by: string | null;
   made_at: Date;
   updated_at: Date;
@@ -296,7 +299,8 @@ export interface PrintRunsTable {
   version_id: string | null;
   source: string;
   started_by: string | null;
-  started_via: 'web' | 'bot' | 'printer' | null;
+  started_via: 'web' | 'bot' | 'printer' | 'slicer' | null;
+  upload_id: Generated<string | null>;
   path: string | null;
   job_id: Generated<string | null>;
   state: string;
@@ -376,6 +380,7 @@ export interface PrinterFilesTable {
   uploaded_at: Date;
   origin: Generated<string>;
   service_action: string | null;
+  upload_id: Generated<string | null>;
 }
 
 export interface DistributionsTable {

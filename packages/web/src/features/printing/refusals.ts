@@ -14,6 +14,7 @@ export function useRefusalText(
     not_printable: t`This version has no file, print time or bed temperature.`,
     waiting_upload: t`This file still waits for someone to link it.`,
     copy_mode: t`This file sets copy or mirror mode, which the manager does not start.`,
+    one_off_pause_change: t`Filament changes at a pause need a plate.`,
     offline: t`${printerName} is offline.`,
     printing: t`${printerName} is printing.`,
     paused: t`${printerName} is paused.`,

@@ -30,7 +30,8 @@ function plateFor(
   parts: Part[],
   profiles: CatalogSnapshot['profiles'],
 ): SchedulerPlate | null {
-  if (plate.archived) return null;
+  // A service plate yields no part, so no order needs it, and only a person starts it (9.4).
+  if (plate.archived || plate.service) return null;
   const version = printableVersion(versions);
   if (version === null || version.durationS === null || version.bedTempC === null) return null;
   // A part that gained a colour after the version was made leaves it without a slot (R19).

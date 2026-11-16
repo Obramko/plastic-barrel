@@ -86,6 +86,8 @@ export interface NewPlate {
   name: string;
   printerProfileId: string;
   requiredTags: string[];
+  /** A service plate yields no parts (plain printing 9.1); fixed for good when the plate is made. */
+  service?: boolean;
 }
 
 export interface NewPlateVersion {
@@ -114,6 +116,7 @@ function toPlate(row: Selectable<PlatesTable>): Plate {
     requiredTags: row.required_tags,
     hassle: row.hassle,
     archived: row.archived_at !== null,
+    service: row.service,
   };
 }
 
@@ -197,6 +200,7 @@ export class PlateRepository {
           name: input.name,
           printer_profile_id: input.printerProfileId,
           required_tags: input.requiredTags,
+          service: input.service ?? false,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -346,6 +350,7 @@ export class PlateRepository {
         parts,
         profiles,
         plate.printer_profile_id,
+        plate.service,
       );
       if (problem !== 'ok') {
         throw new CatalogRuleError(problem, `The version cannot be stored: ${problem}`);
@@ -362,16 +367,19 @@ export class PlateRepository {
         })
         .returning('id')
         .executeTakeFirstOrThrow();
-      await trx
-        .insertInto('plate_version_parts')
-        .values(
-          Object.entries(input.yields).map(([partId, count]) => ({
-            version_id: row.id,
-            part_id: partId,
-            count,
-          })),
-        )
-        .execute();
+      // A service plate's version yields nothing, and an empty insert is no statement.
+      if (Object.keys(input.yields).length > 0) {
+        await trx
+          .insertInto('plate_version_parts')
+          .values(
+            Object.entries(input.yields).map(([partId, count]) => ({
+              version_id: row.id,
+              part_id: partId,
+              count,
+            })),
+          )
+          .execute();
+      }
       if (slots.length > 0) {
         await trx
           .insertInto('plate_version_slots')

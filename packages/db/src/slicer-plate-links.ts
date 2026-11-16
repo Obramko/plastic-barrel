@@ -27,7 +27,8 @@ function toLink(row: Selectable<SlicerPlateLinksTable> & { plate_name: string })
     printerProfileId: row.printer_profile_id,
     projectName: row.project_name,
     plateKey: row.plate_key,
-    plateId: row.plate_id,
+    // The select joins `plates` and keeps `kind = 'plate'`, so a link that reaches here names a plate.
+    plateId: row.plate_id as string,
     plateName: row.plate_name,
     madeBy: row.made_by,
     madeAt: row.made_at,
@@ -50,6 +51,7 @@ export class SlicerPlateLinkRepository {
     return db
       .selectFrom('slicer_plate_links')
       .innerJoin('plates', 'plates.id', 'slicer_plate_links.plate_id')
+      .where('slicer_plate_links.kind', '=', 'plate')
       .selectAll('slicer_plate_links')
       .select('plates.name as plate_name');
   }
@@ -100,9 +102,13 @@ export class SlicerPlateLinkRepository {
         updated_at: at,
       })
       .onConflict((conflict) =>
-        conflict
-          .columns(['printer_profile_id', 'project_name', 'plate_key'])
-          .doUpdateSet({ plate_id: plateId, made_by: by, updated_at: at }),
+        conflict.columns(['printer_profile_id', 'project_name', 'plate_key']).doUpdateSet({
+          plate_id: plateId,
+          kind: 'plate',
+          one_off_printer_id: null,
+          made_by: by,
+          updated_at: at,
+        }),
       )
       .execute();
     const link = await this.find(key, db);

@@ -41,6 +41,7 @@ export function sendCatalogRuleError(
     case 'role_unmapped':
     case 'unknown_slot':
     case 'no_yields':
+    case 'service_yields':
     case 'foreign_profile':
       return reply.code(400).send(fail(error.code, error.message));
   }

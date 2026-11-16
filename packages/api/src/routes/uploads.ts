@@ -301,6 +301,7 @@ export const UploadSchema = Type.Object({
     Type.Literal('waiting'),
     Type.Literal('confirmed'),
     Type.Literal('discarded'),
+    Type.Literal('one_off'),
   ]),
   reasons: Type.Array(Reason),
   analysis: AnalysisSchema,

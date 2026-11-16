@@ -8,7 +8,7 @@ import { type Kysely, type Selectable, sql, type Transaction } from 'kysely';
 import type { Database, PlateUploadsTable } from './database.ts';
 import type { FileStore } from './files/store.ts';
 
-export type UploadState = 'waiting' | 'confirmed' | 'discarded';
+export type UploadState = 'waiting' | 'confirmed' | 'discarded' | 'one_off';
 
 /** The slicer plate a file was sent from by a farm plugin (OrcaSlicer plugin design, release 2). */
 export interface UploadSlicerPlate {

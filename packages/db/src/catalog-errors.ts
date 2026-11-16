@@ -15,6 +15,7 @@ export type CatalogRuleCode =
   | 'role_unmapped'
   | 'unknown_slot'
   | 'no_yields'
+  | 'service_yields'
   | 'foreign_profile'
   | 'not_found';
 

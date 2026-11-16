@@ -64,6 +64,11 @@ export interface Plate {
   requiredTags: string[];
   hassle: Hassle;
   archived: boolean;
+  /**
+   * A service plate, such as a bed-cleaning print, yields no parts and the scheduler never picks it
+   * (plain printing 9.1). Fixed when the plate is made.
+   */
+  service: boolean;
 }
 
 export type VersionProblem =
@@ -71,6 +76,7 @@ export type VersionProblem =
   | 'role_unmapped'
   | 'unknown_slot'
   | 'no_yields'
+  | 'service_yields'
   | 'foreign_profile';
 
 /** The role map that fills itself: one slot, and every yielded part has one role (spec 2.5). */
@@ -113,17 +119,20 @@ export function unmappedRoles(
 }
 
 /**
- * Whether a new version may be stored: it yields something, its slots use filament profiles of the
- * plate's printer profile (plan R30), its map points at its own slots and maps every role of every
- * part it yields.
+ * Whether a new version may be stored: it yields something, or yields nothing on a service plate
+ * (plain printing 9.1) and nothing else; its slots use filament profiles of the plate's printer
+ * profile (plan R30), its map points at its own slots and maps every role of every part it yields.
  */
 export function validateVersion(
   version: Pick<PlateVersion, 'yields' | 'slots' | 'roles'>,
   parts: Part[],
   profiles: Array<{ id: string; printerProfileId: string }>,
   printerProfileId: string,
+  service: boolean,
 ): VersionProblem {
-  if (!Object.values(version.yields).some((count) => count > 0)) return 'no_yields';
+  const yielding = Object.values(version.yields).some((count) => count > 0);
+  if (service && yielding) return 'service_yields';
+  if (!service && !yielding) return 'no_yields';
   const owners = new Map(profiles.map((profile) => [profile.id, profile.printerProfileId]));
   if (version.slots.some((slot) => owners.get(slot.filamentProfileId) !== printerProfileId)) {
     return 'foreign_profile';

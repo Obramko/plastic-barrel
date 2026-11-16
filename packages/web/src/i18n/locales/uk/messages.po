@@ -2555,6 +2555,10 @@ msgstr "На секунду менше"
 msgid "A second more"
 msgstr "На секунду більше"
 
+#: src/app/api.ts
+msgid "A service plate yields no part."
+msgstr "Сервісна плита не дає жодної деталі."
+
 #: src/features/settings/FilesSettings.tsx
 msgid "A slash makes a folder. The manager adds .gcode."
 msgstr "Скісна риска створює теку. Менеджер додає .gcode."
@@ -6668,6 +6672,11 @@ msgstr "Філамент {id}"
 #: src/features/scheduler/decisionText.tsx
 msgid "filament change at a pause"
 msgstr "зміна філаменту на паузі"
+
+#: src/app/api.ts
+#: src/features/printing/refusals.ts
+msgid "Filament changes at a pause need a plate."
+msgstr "Зміни філаменту на паузі потребують плити."
 
 #: src/features/scheduler/decisionText.tsx
 msgctxt "why a printer waits, short"

@@ -192,6 +192,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `role_unmapped` | 400 | A plate version leaves a colour of a part it yields without a slot. |
 | `unknown_slot` | 400 | A plate version maps a colour to a slot it does not have. |
 | `no_yields` | 400 | A plate version yields no part. |
+| `service_yields` | 400 | A version of a service plate yields a part; a service plate yields none. |
 | `foreign_profile` | 400 | A slot of a plate version uses a filament profile of another printer profile than the plate's. |
 | `queue_not_found` | 404 | No queue with that id. |
 | `last_queue` | 409 | The last queue cannot be removed. |
@@ -208,7 +209,7 @@ The OpenAPI document (`/api/openapi.json`) lists the codes as an enum on every e
 | `wrong_profile` | 409 | A named printer has another profile than the plate. |
 | `no_space` | 409 | A named printer has less free space than the file needs. |
 | `distribution_not_found` | 404 | No distribution has that id. |
-| `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode` | 409 | That version cannot start on that printer (M2b spec 5.3). `several_tools` goes when spools per tool arrive. |
+| `other_profile`, `bed_too_small`, `too_many_tools`, `several_tools`, `no_file`, `waiting_upload`, `copy_mode`, `one_off_pause_change` | 409 | That version cannot start on that printer (M2b spec 5.3). `several_tools` goes when spools per tool arrive. `one_off_pause_change`: a one-off file needs filament changes at a pause, which only a plate version plans. |
 | `offline`, `paused`, `heating`, `out_of_service` | 409 | That printer takes no start now. A printing printer answers `printing`. An emergency stop and a restart of Klipper answer `offline` too, when they cannot reach Klipper. |
 | `start_in_progress` | 409 | The printer has a start under way or an open run. A restart of Klipper answers it too while a start or another restart holds the printer. |
 | `needs_check`, `not_cleared` | 409 | A person settles the printer's check or clears its plate first (M2b spec 5.4). |
